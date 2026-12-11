@@ -1,0 +1,3681 @@
+{
+  "initialize": {
+    "protocolVersion": "2025-11-25",
+    "capabilities": {
+      "tools": {
+        "listChanged": true
+      },
+      "resources": {
+        "listChanged": true
+      },
+      "prompts": {
+        "listChanged": true
+      }
+    },
+    "serverInfo": {
+      "name": "pairdraw",
+      "version": "0.22.5"
+    },
+    "instructions": "Pairdraw is a design editor. These tools read and edit the documents open in its running app.\n\nBefore you design, read the pairdraw skill: call read_skill for SKILL.md, then read_skill with path \"references/design-authoring.md\" before you use render. Clients without that tool can read the same files as the resources pairdraw://skills/pairdraw/SKILL.md and pairdraw://skills/pairdraw/references/design-authoring.md.\n\nWhen several documents may be open, call list_documents first and pass its document_id and page_id to later calls. Each session keeps the document it edits. Home is not a document. Closing without document_id only closes a document this session opened. After that document is closed, pass document_id from list_documents, or call document(action: \"new\") or document(action: \"open\"). Check visual changes with export_image. history(action: \"undo\") and history(action: \"redo\") step back only your own changes. Call get_codegen_prompt before turning a design into frontend code. Call design_memory(action: \"get\") before designing in a document: an edit with a color or font its design memory does not allow is undone, and the error names the allowed values to use instead."
+  },
+  "tools": [
+    {
+      "name": "list_documents",
+      "description": "List open Pairdraw documents/tabs with their IDs, file paths, current pages, and pages.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read"
+        ]
+      }
+    },
+    {
+      "name": "read_skill",
+      "description": "Read the Pairdraw agent skill: how to inspect, edit, and export designs with these tools. Returns SKILL.md, or with path \"references/design-authoring.md\" the JSX reference for render. Read both before designing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "enum": [
+              "SKILL.md",
+              "references/design-authoring.md"
+            ],
+            "type": "string",
+            "description": "File inside the skill, as SKILL.md links it. Defaults to SKILL.md."
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": []
+      }
+    },
+    {
+      "name": "get_codegen_prompt",
+      "description": "Get design-to-code generation guidelines. Call before generating frontend code.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": []
+      }
+    },
+    {
+      "name": "get_style",
+      "description": "Curated visual directions (style archetypes) to design in: palette by role, font pairing, type scale, radii, spacing, borders, elevation, and written guidance on layout, imagery, components, and what to avoid. Call it before designing something new without an existing look, or when the user asks for a style, mood, or restyle. Without an id it lists the directions, best match first when a query describes the request (e.g. \"calm health app\", \"dark crypto dashboard\"); with an id it returns that direction in full with how to apply it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "enum": [
+              "swiss-grid",
+              "editorial-serif",
+              "scholarly",
+              "poster-bold",
+              "luxury-noir",
+              "architectural-mono",
+              "soft-minimal",
+              "enterprise-trust",
+              "analytics-console",
+              "bento-showcase",
+              "nordic-light",
+              "wellness-calm",
+              "fintech-night",
+              "neo-brutalist",
+              "playful-pop",
+              "frosted-aurora",
+              "neon-night",
+              "risograph-print",
+              "sketchbook",
+              "terminal",
+              "warm-organic"
+            ],
+            "type": "string",
+            "description": "Direction to return in full"
+          },
+          "query": {
+            "type": "string",
+            "description": "Words describing the product, audience, or mood, to rank the list by"
+          },
+          "appearance": {
+            "enum": [
+              "light",
+              "dark"
+            ],
+            "type": "string",
+            "description": "List only light or only dark directions"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read"
+        ]
+      }
+    },
+    {
+      "name": "get_page_tree",
+      "description": "Get the node tree of the current page. Returns lightweight hierarchy: id, type, name, size, and text for TEXT nodes. Use depth, root_id, or node_types to keep large pages small. Use get_node for full properties of a specific node.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "depth": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 1,
+                "description": "Max nesting depth to return (1 = returned root nodes only). Default: unlimited",
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Max nesting depth to return (1 = returned root nodes only). Default: unlimited"
+              }
+            ]
+          },
+          "root_id": {
+            "type": "string",
+            "description": "Return only this node subtree instead of the whole current page"
+          },
+          "node_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "Keep only these node types and their ancestors, for example FRAME or TEXT"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read"
+        ]
+      }
+    },
+    {
+      "name": "find_nodes",
+      "description": "Find nodes by name pattern and/or type.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name substring to match (case-insensitive)"
+          },
+          "type": {
+            "enum": [
+              "FRAME",
+              "RECTANGLE",
+              "ROUNDED_RECTANGLE",
+              "ELLIPSE",
+              "TEXT",
+              "LINE",
+              "STAR",
+              "POLYGON",
+              "SECTION",
+              "GROUP",
+              "COMPONENT",
+              "INSTANCE",
+              "VECTOR"
+            ],
+            "type": "string",
+            "description": "Node type filter; RECTANGLE also finds rectangles read from .fig files"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read"
+        ]
+      }
+    },
+    {
+      "name": "describe",
+      "description": "Semantic description of one or more nodes. Pass `id` for a single node, or `ids` for multiple nodes in one call. Omit depth for auto — adapts to subtree size (small block → deeper, large page → shallower).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Node ID (single node)"
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "Node IDs (multiple nodes in one call)"
+          },
+          "depth": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Override depth (auto if omitted, max: 5)",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Override depth (auto if omitted, max: 5)"
+              }
+            ]
+          },
+          "grid": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Grid size for alignment checks (default: 8)",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Grid size for alignment checks (default: 8)"
+              }
+            ]
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read"
+        ]
+      }
+    },
+    {
+      "name": "render",
+      "description": "Render JSX to design nodes. Draw a shape of your own as one layer with <Vector d=\"M2 12 L22 12\" stroke=\"#000\" />, styled like any layer; inline <svg> is for artwork copied from elsewhere and draws its shapes, without its text. Use replace_id to replace a placeholder while preserving its position.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "replace_id": {
+            "type": "string",
+            "description": "Node ID to replace — new node takes its position in parent, old node is deleted"
+          },
+          "parent_id": {
+            "type": "string",
+            "description": "Parent node ID to render into"
+          },
+          "insert_index": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Position among siblings (0 = first child). Omit to append at end.",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Position among siblings (0 = first child). Omit to append at end."
+              }
+            ]
+          },
+          "x": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "X position of the root node",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "X position of the root node"
+              }
+            ]
+          },
+          "y": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Y position of the root node",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Y position of the root node"
+              }
+            ]
+          },
+          "jsx": {
+            "type": "string",
+            "description": "JSX string to render"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "jsx"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "batch_update",
+      "description": "Execute multiple modifications in one call, all or nothing: if any operation names a missing node or an invalid prop, nothing changes. Each operation is {id, props} where props can include: spacing, padding, padding_horizontal, padding_vertical, align, counter_align, sizing_horizontal, sizing_vertical, grow, name, visible, corner_radius, opacity, auto_resize, direction, overflow_direction, scroll_behavior. Runs all updates with one layout recompute.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "operations": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "props": {
+                      "type": "object",
+                      "properties": {
+                        "spacing": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1.7976931348623157e+308
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "\\S",
+                              "description": "Numeric value"
+                            }
+                          ]
+                        },
+                        "padding": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1.7976931348623157e+308
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "\\S",
+                              "description": "Numeric value"
+                            }
+                          ]
+                        },
+                        "padding_horizontal": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1.7976931348623157e+308
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "\\S",
+                              "description": "Numeric value"
+                            }
+                          ]
+                        },
+                        "padding_vertical": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1.7976931348623157e+308
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "\\S",
+                              "description": "Numeric value"
+                            }
+                          ]
+                        },
+                        "align": {
+                          "enum": [
+                            "MIN",
+                            "CENTER",
+                            "MAX",
+                            "SPACE_BETWEEN",
+                            "SPACE_AROUND"
+                          ],
+                          "type": "string"
+                        },
+                        "counter_align": {
+                          "enum": [
+                            "MIN",
+                            "CENTER",
+                            "MAX",
+                            "STRETCH"
+                          ],
+                          "type": "string"
+                        },
+                        "sizing_horizontal": {
+                          "enum": [
+                            "FIXED",
+                            "HUG",
+                            "FILL"
+                          ],
+                          "type": "string"
+                        },
+                        "sizing_vertical": {
+                          "enum": [
+                            "FIXED",
+                            "HUG",
+                            "FILL"
+                          ],
+                          "type": "string"
+                        },
+                        "grow": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1.7976931348623157e+308
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "\\S",
+                              "description": "Numeric value"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "visible": {
+                          "type": "boolean"
+                        },
+                        "corner_radius": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1.7976931348623157e+308
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "\\S",
+                              "description": "Numeric value"
+                            }
+                          ]
+                        },
+                        "opacity": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "\\S",
+                              "description": "Numeric value"
+                            }
+                          ]
+                        },
+                        "auto_resize": {
+                          "enum": [
+                            "NONE",
+                            "WIDTH_AND_HEIGHT",
+                            "HEIGHT",
+                            "TRUNCATE"
+                          ],
+                          "type": "string"
+                        },
+                        "direction": {
+                          "enum": [
+                            "HORIZONTAL",
+                            "VERTICAL"
+                          ],
+                          "type": "string"
+                        },
+                        "overflow_direction": {
+                          "enum": [
+                            "NONE",
+                            "HORIZONTAL",
+                            "VERTICAL",
+                            "BOTH"
+                          ],
+                          "type": "string",
+                          "description": "Overflow scrolling in prototype play (FRAME, COMPONENT, INSTANCE). A nested frame scrolls only while it clips its content."
+                        },
+                        "scroll_behavior": {
+                          "enum": [
+                            "SCROLLS",
+                            "FIXED",
+                            "STICKY_SCROLLS"
+                          ],
+                          "type": "string",
+                          "description": "Scroll behavior in prototype play: SCROLLS moves with the content, FIXED stays in the frame, STICKY_SCROLLS scrolls until it reaches the frame's top or left edge."
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "props"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Array of {\"id\",\"props\"}, or the same array as a JSON string: [{\"id\":\"0:5\",\"props\":{\"spacing\":8}},{\"id\":\"0:6\",\"props\":{\"sizing_horizontal\":\"FILL\",\"grow\":1}}]"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "operations"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "set_image_fill",
+      "description": "Set an image fill on a node from base64-encoded image data or an image URL (http, https, or data). A URL is fetched as figma.createImageAsync fetches it, up to 64 MB.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Node ID"
+          },
+          "image_data": {
+            "type": "string",
+            "description": "Base64-encoded image bytes (PNG, JPEG, or WEBP)"
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Image URL to fetch (http, https, or data), instead of image_data"
+          },
+          "scale_mode": {
+            "enum": [
+              "FILL",
+              "FIT",
+              "CROP",
+              "TILE",
+              "STRETCH"
+            ],
+            "type": "string",
+            "description": "Image scale mode. STRETCH stretches the whole image to the layer, ignoring its aspect ratio, as the Stretch mode of the image fill panel does.",
+            "default": "FILL"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write",
+          "network:access"
+        ]
+      }
+    },
+    {
+      "name": "set_reactions",
+      "description": "Replace the prototype connections on a layer. Use get_reactions to read them back. Refuses a trigger, action, transition, navigation or destination the prototype play cannot run. Set overflow scrolling with update_node overflow_direction.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Node ID"
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "trigger": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "ON_CLICK",
+                            "ON_HOVER",
+                            "ON_PRESS"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "AFTER_TIMEOUT"
+                        },
+                        "timeout": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "timeout"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "MOUSE_ENTER",
+                            "MOUSE_LEAVE"
+                          ],
+                          "type": "string"
+                        },
+                        "delay": {
+                          "type": "number",
+                          "minimum": 0,
+                          "default": 0
+                        },
+                        "deprecatedVersion": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "actions": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "NODE"
+                          },
+                          "destinationId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "NAVIGATE/OVERLAY: a top-level frame on the page; CHANGE_TO: a variant of the set the layer is a variant of, an instance of, or inside; SCROLL_TO: a layer in the layer's top-level frame. Omit only for CHANGE_TO, and name the variant with variantProperties."
+                          },
+                          "variantProperties": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "minProperties": 1,
+                            "description": "CHANGE_TO: the values of the variant to change to, in the layer's nearest component set, such as { State: \"Hover\" }. Name every property of a set whose variants share values, as a partial match is refused. Resolved to the variant, so get_reactions reads it back as a destinationId."
+                          },
+                          "navigation": {
+                            "enum": [
+                              "NAVIGATE",
+                              "OVERLAY",
+                              "CHANGE_TO",
+                              "SCROLL_TO"
+                            ],
+                            "type": "string"
+                          },
+                          "transition": {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "enum": [
+                                  "INSTANT",
+                                  "DISSOLVE",
+                                  "SMART_ANIMATE"
+                                ],
+                                "type": "string"
+                              },
+                              "duration": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "easing": {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "enum": [
+                                      "EASE_OUT",
+                                      "EASE_IN",
+                                      "EASE_IN_AND_OUT",
+                                      "LINEAR",
+                                      "EASE_IN_BACK",
+                                      "EASE_OUT_BACK",
+                                      "EASE_IN_AND_OUT_BACK",
+                                      "GENTLE",
+                                      "QUICK",
+                                      "BOUNCY",
+                                      "SLOW",
+                                      "CUSTOM_CUBIC_BEZIER",
+                                      "CUSTOM_SPRING"
+                                    ],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "type"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "duration"
+                            ],
+                            "additionalProperties": false,
+                            "default": {
+                              "type": "INSTANT",
+                              "duration": 0
+                            }
+                          },
+                          "overlayRelativePosition": {
+                            "enum": [
+                              "CENTER",
+                              "TOP_LEFT",
+                              "TOP_CENTER",
+                              "TOP_RIGHT",
+                              "BOTTOM_LEFT",
+                              "BOTTOM_CENTER",
+                              "BOTTOM_RIGHT"
+                            ],
+                            "type": "string",
+                            "default": "CENTER"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "navigation"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "BACK"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "CLOSE"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "SET_VARIABLE"
+                          },
+                          "variableId": {
+                            "type": "string"
+                          },
+                          "variableValue": {
+                            "$ref": "#/$defs/0"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "variableValue"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "SET_VARIABLE_MODE"
+                          },
+                          "variableCollectionId": {
+                            "type": "string"
+                          },
+                          "variableModeId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "CONDITIONAL"
+                          },
+                          "conditionalBlocks": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "condition": {
+                                  "$ref": "#/$defs/0"
+                                },
+                                "actions": {
+                                  "type": "array",
+                                  "items": {}
+                                }
+                              },
+                              "required": [
+                                "actions"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "conditionalBlocks"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "minItems": 1
+                }
+              },
+              "required": [
+                "trigger",
+                "actions"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Prototype connections in Figma's plugin shape: [{ trigger: { type: 'ON_CLICK' | 'ON_HOVER' | 'ON_PRESS' } | { type: 'MOUSE_ENTER' | 'MOUSE_LEAVE', delay?: seconds } | { type: 'AFTER_TIMEOUT', timeout: seconds }, actions: [{ type: 'NODE', destinationId, navigation: 'NAVIGATE' | 'OVERLAY' | 'CHANGE_TO' | 'SCROLL_TO', transition: { type: 'INSTANT' | 'DISSOLVE' | 'SMART_ANIMATE', duration: seconds, easing?: { type: 'EASE_OUT' | 'EASE_IN' | 'EASE_IN_AND_OUT' | 'LINEAR' } }, overlayRelativePosition?: 'CENTER' | ... } | { type: 'BACK' } | { type: 'CLOSE' }] }]. NAVIGATE and OVERLAY point at a top-level frame on the same page; CHANGE_TO at another variant of the set the layer is a variant of, an instance of, or inside (set it once on the main component variant and every instance gets it), named by destinationId or by variantProperties such as { State: \"Hover\" }; SCROLL_TO at a layer in the layer's top-level frame. ON_HOVER and ON_PRESS undo their action when the pointer leaves or lifts. SMART_ANIMATE moves the layers two frames or variants share by name and place, and fades the rest; easing defaults to EASE_OUT."
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "id",
+          "reactions"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "0": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "boolean"
+                  },
+                  "value": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "number"
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "color"
+                  },
+                  "value": {
+                    "type": "object",
+                    "properties": {
+                      "r": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "g": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "b": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "a": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "r",
+                      "g",
+                      "b"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "kind",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "alias"
+                  },
+                  "variableId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "variableId"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "expression"
+                  },
+                  "fn": {
+                    "enum": [
+                      "ADDITION",
+                      "SUBTRACTION",
+                      "RESOLVE_VARIANT",
+                      "MULTIPLY",
+                      "DIVIDE",
+                      "EQUALS",
+                      "NOT_EQUAL",
+                      "LESS_THAN",
+                      "LESS_THAN_OR_EQUAL",
+                      "GREATER_THAN",
+                      "GREATER_THAN_OR_EQUAL",
+                      "AND",
+                      "OR",
+                      "NOT",
+                      "STRINGIFY",
+                      "TERNARY",
+                      "VAR_MODE_LOOKUP",
+                      "NEGATE",
+                      "IS_TRUTHY",
+                      "KEYFRAME",
+                      "COMPOSE_COLOR"
+                    ],
+                    "type": "string"
+                  },
+                  "args": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/0"
+                    }
+                  }
+                },
+                "required": [
+                  "kind",
+                  "fn",
+                  "args"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "delete_node",
+      "description": "Delete a node by ID.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Node ID to delete"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "export_image",
+      "description": "Export nodes as a raster image (PNG, JPG, or WEBP). Returns base64-encoded image data. Use to visually verify designs. quality sets JPG and WEBP compression.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "Node IDs to export. Omit to export all top-level nodes on the current page."
+          },
+          "path": {
+            "type": "string",
+            "description": "Write exported data to this path instead of returning it (requires PAIRDRAW_MCP_ROOT)"
+          },
+          "format": {
+            "enum": [
+              "PNG",
+              "JPG",
+              "WEBP",
+              "png",
+              "jpg",
+              "webp"
+            ],
+            "type": "string",
+            "description": "Image format: PNG, JPG, or WEBP",
+            "default": "PNG"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "JPG and WEBP quality from 1 to 100 (default: 90). PNG ignores it."
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "JPG and WEBP quality from 1 to 100 (default: 90). PNG ignores it."
+              }
+            ]
+          },
+          "scale": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 4,
+                "description": "Export scale multiplier before the maximum-edge limit is applied (default: 1)"
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Export scale multiplier before the maximum-edge limit is applied (default: 1)"
+              }
+            ],
+            "default": 1
+          },
+          "maxEdge": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 64,
+                "maximum": 4096,
+                "description": "Maximum output width or height in pixels. Preserves aspect ratio and never upscales. Defaults to 1280 for bounded model input."
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Maximum output width or height in pixels. Preserves aspect ratio and never upscales. Defaults to 1280 for bounded model input."
+              }
+            ],
+            "default": 1280
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read"
+        ]
+      }
+    },
+    {
+      "name": "reparent_node",
+      "description": "Move a node into a different parent.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Node ID to move"
+          },
+          "parent_id": {
+            "type": "string",
+            "description": "New parent node ID"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "id",
+          "parent_id"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "set_layout",
+      "description": "Set auto-layout (flexbox) on a frame. Direction, alignment, spacing, padding, which also take CSS shorthand: padding=\"16px 24px\", gap=\"12px 4px\".",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Frame node ID"
+          },
+          "direction": {
+            "enum": [
+              "HORIZONTAL",
+              "VERTICAL"
+            ],
+            "type": "string",
+            "description": "Layout direction (keeps current if omitted)"
+          },
+          "spacing": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "description": "Gap between items (only changes if provided)",
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Gap between items (only changes if provided)"
+              }
+            ]
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1.7976931348623157e+308,
+                "description": "Padding: one length for every side, or CSS shorthand \"16px 24px\" / \"8px 16px 4px 24px\""
+              },
+              {
+                "type": "string",
+                "description": "Padding: one length for every side, or CSS shorthand \"16px 24px\" / \"8px 16px 4px 24px\""
+              }
+            ]
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1.7976931348623157e+308,
+                "description": "Gap: one length, or \"12px 4px\" for main-axis and cross-axis spacing"
+              },
+              {
+                "type": "string",
+                "description": "Gap: one length, or \"12px 4px\" for main-axis and cross-axis spacing"
+              }
+            ]
+          },
+          "padding_horizontal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "description": "Horizontal padding",
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Horizontal padding"
+              }
+            ]
+          },
+          "padding_vertical": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "description": "Vertical padding",
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Vertical padding"
+              }
+            ]
+          },
+          "align": {
+            "enum": [
+              "MIN",
+              "CENTER",
+              "MAX",
+              "SPACE_BETWEEN",
+              "SPACE_AROUND"
+            ],
+            "type": "string",
+            "description": "Primary axis alignment (only changes if provided). SPACE_AROUND gives each child an equal share of the free space, half on each side, on top of the gap"
+          },
+          "counter_align": {
+            "enum": [
+              "MIN",
+              "CENTER",
+              "MAX",
+              "STRETCH"
+            ],
+            "type": "string",
+            "description": "Cross axis alignment (only changes if provided)"
+          },
+          "flow_direction": {
+            "enum": [
+              "AUTO",
+              "LTR",
+              "RTL"
+            ],
+            "type": "string",
+            "description": "Child flow direction for auto-layout. AUTO inherits from parent."
+          },
+          "wrap": {
+            "enum": [
+              "NO_WRAP",
+              "WRAP"
+            ],
+            "type": "string",
+            "description": "Wrap children onto more than one line"
+          },
+          "counter_align_content": {
+            "enum": [
+              "AUTO",
+              "SPACE_BETWEEN"
+            ],
+            "type": "string",
+            "description": "Cross-axis spacing of wrapped lines"
+          },
+          "first_on_top": {
+            "type": "boolean",
+            "description": "Draw the first child on top of the later ones"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "update_node",
+      "description": "Update properties of a node, optionally including child auto-layout sizing/positioning and per-corner border radius in one atomic edit.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Node ID"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "X position",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "X position"
+              }
+            ]
+          },
+          "y": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Y position",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Y position"
+              }
+            ]
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 1,
+                "description": "Width",
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Width"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 1,
+                "description": "Height",
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Height"
+              }
+            ]
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Opacity (0-1)"
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Opacity (0-1)"
+              }
+            ]
+          },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "description": "Corner radius",
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Corner radius"
+              }
+            ]
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "Visibility"
+          },
+          "text": {
+            "type": "string",
+            "description": "Text content (TEXT nodes)"
+          },
+          "text_direction": {
+            "enum": [
+              "AUTO",
+              "LTR",
+              "RTL"
+            ],
+            "type": "string",
+            "description": "Text direction for TEXT nodes"
+          },
+          "flow_direction": {
+            "enum": [
+              "AUTO",
+              "LTR",
+              "RTL"
+            ],
+            "type": "string",
+            "description": "Auto-layout flow direction for FRAME nodes"
+          },
+          "font_size": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 1,
+                "description": "Font size",
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Font size"
+              }
+            ]
+          },
+          "font_weight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 100,
+                "maximum": 900,
+                "description": "Font weight (100-900)"
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Font weight (100-900)"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Layer name"
+          },
+          "overflow_direction": {
+            "enum": [
+              "NONE",
+              "HORIZONTAL",
+              "VERTICAL",
+              "BOTH"
+            ],
+            "type": "string",
+            "description": "Overflow scrolling in prototype play (FRAME, COMPONENT, INSTANCE). A nested frame scrolls only while it clips its content."
+          },
+          "scroll_behavior": {
+            "enum": [
+              "SCROLLS",
+              "FIXED",
+              "STICKY_SCROLLS"
+            ],
+            "type": "string",
+            "description": "Scroll behavior in prototype play: SCROLLS moves with the content, FIXED stays in the frame, STICKY_SCROLLS scrolls until it reaches the frame's top or left edge."
+          },
+          "boolean_operation": {
+            "enum": [
+              "UNION",
+              "SUBTRACT",
+              "INTERSECT",
+              "EXCLUDE"
+            ],
+            "type": "string",
+            "description": "How a BOOLEAN_OPERATION combines its children"
+          },
+          "sizing_horizontal": {
+            "enum": [
+              "FIXED",
+              "HUG",
+              "FILL"
+            ],
+            "type": "string",
+            "description": "Horizontal sizing mode"
+          },
+          "sizing_vertical": {
+            "enum": [
+              "FIXED",
+              "HUG",
+              "FILL"
+            ],
+            "type": "string",
+            "description": "Vertical sizing mode"
+          },
+          "grow": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "description": "Flex grow factor (0 = fixed, 1 = grow)",
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Flex grow factor (0 = fixed, 1 = grow)"
+              }
+            ]
+          },
+          "align_self": {
+            "enum": [
+              "INHERIT",
+              "MIN",
+              "CENTER",
+              "MAX",
+              "STRETCH",
+              "BASELINE"
+            ],
+            "type": "string",
+            "description": "Self alignment override (cross-axis)"
+          },
+          "positioning": {
+            "enum": [
+              "AUTO",
+              "ABSOLUTE"
+            ],
+            "type": "string",
+            "description": "ABSOLUTE to take node out of auto-layout flow"
+          },
+          "radius": {
+            "type": "object",
+            "properties": {
+              "radius": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1.7976931348623157e+308,
+                    "description": "Corner radius: one length for every corner, or CSS shorthand \"12px 12px 4px 4px\" (top-left, top-right, bottom-right, bottom-left)"
+                  },
+                  {
+                    "type": "string",
+                    "description": "Corner radius: one length for every corner, or CSS shorthand \"12px 12px 4px 4px\" (top-left, top-right, bottom-right, bottom-left)"
+                  }
+                ]
+              },
+              "top_left": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Top-left radius",
+                    "maximum": 1.7976931348623157e+308
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "description": "Top-left radius"
+                  }
+                ]
+              },
+              "top_right": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Top-right radius",
+                    "maximum": 1.7976931348623157e+308
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "description": "Top-right radius"
+                  }
+                ]
+              },
+              "bottom_right": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Bottom-right radius",
+                    "maximum": 1.7976931348623157e+308
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "description": "Bottom-right radius"
+                  }
+                ]
+              },
+              "bottom_left": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Bottom-left radius",
+                    "maximum": 1.7976931348623157e+308
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "description": "Bottom-left radius"
+                  }
+                ]
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Corner radius settings (uniform or per-corner)"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "set_text",
+      "description": "Update text content and/or text properties (alignment, auto-resize, direction, decoration, hyperlink, OpenType features) of a text node in one atomic edit.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Text node ID"
+          },
+          "content": {
+            "type": "string",
+            "description": "New text content"
+          },
+          "align_horizontal": {
+            "enum": [
+              "LEFT",
+              "CENTER",
+              "RIGHT",
+              "JUSTIFIED"
+            ],
+            "type": "string",
+            "description": "Horizontal text alignment"
+          },
+          "align_vertical": {
+            "enum": [
+              "TOP",
+              "CENTER",
+              "BOTTOM"
+            ],
+            "type": "string",
+            "description": "Vertical text alignment"
+          },
+          "auto_resize": {
+            "enum": [
+              "NONE",
+              "WIDTH_AND_HEIGHT",
+              "HEIGHT",
+              "TRUNCATE"
+            ],
+            "type": "string",
+            "description": "Text auto-resize mode"
+          },
+          "direction": {
+            "enum": [
+              "AUTO",
+              "LTR",
+              "RTL"
+            ],
+            "type": "string",
+            "description": "Text direction"
+          },
+          "text_decoration": {
+            "enum": [
+              "NONE",
+              "UNDERLINE",
+              "STRIKETHROUGH"
+            ],
+            "type": "string",
+            "description": "Text decoration"
+          },
+          "hyperlink": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Link the text opens: an http(s) or mailto address (\"example.com\" becomes https://example.com, \"hi@example.com\" becomes mailto:). null or \"\" removes the link. Links are not underlined automatically; set text_decoration for that."
+          },
+          "font_features": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "OpenType feature toggles by four-letter tag (e.g. {\"TNUM\": true, \"LIGA\": false, \"SS02\": true}); tags left out keep their state. Only features the font has take effect."
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "set_appearance",
+      "description": "Set fill, stroke, and/or effect on a node in one atomic edit (rolls back all steps if any step fails).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Node ID"
+          },
+          "fill": {
+            "type": "object",
+            "properties": {
+              "color": {
+                "type": "string",
+                "description": "Color (hex, rgba(), or color(display-p3 …))."
+              },
+              "color_end": {
+                "type": "string",
+                "description": "End color for a direction gradient"
+              },
+              "gradient": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "top-bottom",
+                      "bottom-top",
+                      "left-right",
+                      "right-left"
+                    ],
+                    "type": "string",
+                    "description": "Gradient direction"
+                  },
+                  {
+                    "type": "string",
+                    "description": "A CSS gradient string from get_css, e.g. linear-gradient(180deg, …)"
+                  }
+                ]
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Solid or gradient fill settings"
+          },
+          "stroke": {
+            "type": "object",
+            "properties": {
+              "color": {
+                "type": "string",
+                "description": "Stroke color (hex)"
+              },
+              "weight": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "description": "Stroke weight",
+                    "maximum": 1.7976931348623157e+308
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "description": "Stroke weight"
+                  }
+                ],
+                "default": 1
+              },
+              "align": {
+                "enum": [
+                  "INSIDE",
+                  "CENTER",
+                  "OUTSIDE"
+                ],
+                "type": "string",
+                "description": "Stroke alignment",
+                "default": "INSIDE"
+              }
+            },
+            "required": [
+              "color"
+            ],
+            "additionalProperties": false,
+            "description": "Stroke settings"
+          },
+          "effect": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "DROP_SHADOW",
+                  "INNER_SHADOW",
+                  "FOREGROUND_BLUR",
+                  "BACKGROUND_BLUR"
+                ],
+                "type": "string",
+                "description": "Effect type"
+              },
+              "color": {
+                "type": "string",
+                "description": "Shadow color (hex). Ignored for blur."
+              },
+              "offset_x": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "description": "Shadow X offset",
+                    "minimum": -1.7976931348623157e+308,
+                    "maximum": 1.7976931348623157e+308
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "description": "Shadow X offset"
+                  }
+                ],
+                "default": 0
+              },
+              "offset_y": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "description": "Shadow Y offset",
+                    "minimum": -1.7976931348623157e+308,
+                    "maximum": 1.7976931348623157e+308
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "description": "Shadow Y offset"
+                  }
+                ],
+                "default": 4
+              },
+              "radius": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Blur radius",
+                    "maximum": 1.7976931348623157e+308
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "description": "Blur radius"
+                  }
+                ],
+                "default": 4
+              },
+              "spread": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "description": "Shadow spread",
+                    "minimum": -1.7976931348623157e+308,
+                    "maximum": 1.7976931348623157e+308
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "description": "Shadow spread"
+                  }
+                ],
+                "default": 0
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "description": "Shadow or blur effect settings"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "document",
+      "description": "Manage Pairdraw documents: open, new, close, save, activate a document tab, or list recent files.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "open",
+              "new",
+              "close",
+              "save",
+              "activate",
+              "recent"
+            ],
+            "type": "string",
+            "description": "Document action to perform"
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Path for the file, absolute or relative to the MCP root"
+          },
+          "unsaved": {
+            "enum": [
+              "error",
+              "save",
+              "discard"
+            ],
+            "type": "string",
+            "description": "What to do with unsaved changes: \"error\" (default) fails, \"save\" saves first, \"discard\" drops them"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read",
+          "document:write",
+          "filesystem:read",
+          "filesystem:write"
+        ]
+      }
+    },
+    {
+      "name": "history",
+      "description": "Undo or redo the newest change made through MCP or the CLI in a document.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "undo",
+              "redo"
+            ],
+            "type": "string",
+            "description": "History action"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "get_node",
+      "description": "Inspect a node by view: node (default full properties), bounds, ancestors, children, reactions, or behaviour.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Node ID"
+          },
+          "view": {
+            "enum": [
+              "node",
+              "bounds",
+              "ancestors",
+              "children",
+              "reactions",
+              "behaviour"
+            ],
+            "type": "string",
+            "description": "View to return (default: \"node\")"
+          },
+          "depth": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Max depth of children to include (0 = no children). Default: unlimited",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Max depth of children to include (0 = no children). Default: unlimited"
+              }
+            ]
+          },
+          "include_text_runs": {
+            "type": "boolean",
+            "description": "Include character style runs and paragraph styles, so mixed text can be read"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read"
+        ]
+      }
+    },
+    {
+      "name": "get_code",
+      "description": "Export a node or selection as JSX or CSS code.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "enum": [
+              "jsx",
+              "css"
+            ],
+            "type": "string",
+            "description": "Code format to generate"
+          },
+          "id": {
+            "type": "string",
+            "description": "Node ID"
+          },
+          "path": {
+            "type": "string",
+            "description": "Write JSX to this path instead of returning it (requires PAIRDRAW_MCP_ROOT)"
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "Node IDs (several nodes in one call)"
+          },
+          "depth": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Child levels to include (default: as many as the budget holds)",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Child levels to include (default: as many as the budget holds)"
+              }
+            ]
+          },
+          "max_bytes": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Byte budget for the reply (default 6000, max 20000)",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Byte budget for the reply (default 6000, max 20000)"
+              }
+            ]
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read"
+        ]
+      }
+    },
+    {
+      "name": "selection",
+      "description": "Get the current selection or select nodes by ID.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "get",
+              "set"
+            ],
+            "type": "string",
+            "description": "Selection action"
+          },
+          "depth": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Levels of children to include (0 = selected nodes only). Default: 1",
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Levels of children to include (0 = selected nodes only). Default: 1"
+              }
+            ]
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "Node IDs to select"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read"
+        ]
+      }
+    },
+    {
+      "name": "page",
+      "description": "List pages, create a page, switch active page, or get current page bounds.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "list",
+              "create",
+              "switch",
+              "bounds"
+            ],
+            "type": "string",
+            "description": "Page action"
+          },
+          "name": {
+            "type": "string",
+            "description": "Page name"
+          },
+          "page": {
+            "type": "string",
+            "description": "Page name or ID"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read",
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "viewport",
+      "description": "Adjust the canvas viewport (zoom to fit nodes).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "zoom_to_fit"
+            ],
+            "type": "string",
+            "description": "Viewport action"
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "Node IDs to fit in view"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read"
+        ]
+      }
+    },
+    {
+      "name": "combine",
+      "description": "Combine nodes with a boolean operation (union, subtract, intersect, exclude) or flatten.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "enum": [
+              "union",
+              "subtract",
+              "intersect",
+              "exclude",
+              "flatten"
+            ],
+            "type": "string",
+            "description": "Combine operation"
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "Node IDs to flatten"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "op",
+          "ids"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "import",
+      "description": "Import SVG markup or HTML/JSX/CSS code onto the canvas.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "enum": [
+              "svg",
+              "code"
+            ],
+            "type": "string",
+            "description": "Source format to import"
+          },
+          "source": {
+            "type": "string",
+            "description": "SVG markup (for format \"svg\") or code string (for format \"code\")"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name for the created frame or group (default: the root <svg> id, else \"Frame\" or \"Group\")"
+          },
+          "color": {
+            "type": "string",
+            "description": "Default color for currentColor fills/strokes (default: #000000)"
+          },
+          "parent_id": {
+            "type": "string",
+            "description": "Parent node ID"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "X position",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "X position"
+              }
+            ]
+          },
+          "y": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Y position",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Y position"
+              }
+            ]
+          },
+          "css": {
+            "type": "string",
+            "description": "Extra CSS applied after the code’s own styles"
+          },
+          "language": {
+            "enum": [
+              "auto",
+              "jsx",
+              "html"
+            ],
+            "type": "string",
+            "description": "How to read the code; auto detects it (default)"
+          },
+          "tailwind": {
+            "type": "boolean",
+            "description": "Compile Tailwind classes; true unless the paste carries no Tailwind"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "format",
+          "source"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "export",
+      "description": "Export nodes or pages as SVG or PDF.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "enum": [
+              "svg",
+              "pdf"
+            ],
+            "type": "string",
+            "description": "Export format"
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "Node IDs to export. Omit to export all top-level nodes on the current page."
+          },
+          "path": {
+            "type": "string",
+            "description": "Write exported data to this path instead of returning it (requires PAIRDRAW_MCP_ROOT)"
+          },
+          "mode": {
+            "enum": [
+              "single",
+              "frames",
+              "pages"
+            ],
+            "type": "string",
+            "description": "\"single\" (default): one PDF page for all ids. \"frames\": one PDF page per id or top-level frame. \"pages\": one PDF page per design page."
+          },
+          "page_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "mode \"pages\": the design pages to export, in order (default: all pages)"
+          },
+          "embed_fonts": {
+            "type": "boolean",
+            "description": "Embed the fonts the text uses (default false: standard PDF fonts). Makes the file larger."
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read"
+        ]
+      }
+    },
+    {
+      "name": "component",
+      "description": "Convert nodes into a component or create an instance of a component.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "create",
+              "instance"
+            ],
+            "type": "string",
+            "description": "Component action"
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "Node IDs to convert"
+          },
+          "component_id": {
+            "type": "string",
+            "description": "Component node ID"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "X position",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "X position"
+              }
+            ]
+          },
+          "y": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Y position",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Y position"
+              }
+            ]
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "variables",
+      "description": "Manage design variables and collections: list, create, set, bind, list_collections, or create_collection.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "list",
+              "create",
+              "set",
+              "bind",
+              "list_collections",
+              "create_collection"
+            ],
+            "type": "string",
+            "description": "Variable action"
+          },
+          "type": {
+            "enum": [
+              "COLOR",
+              "FLOAT",
+              "STRING",
+              "BOOLEAN"
+            ],
+            "type": "string",
+            "description": "Filter by variable type"
+          },
+          "name": {
+            "type": "string",
+            "description": "Variable name"
+          },
+          "collection_id": {
+            "type": "string",
+            "description": "Collection ID"
+          },
+          "value": {
+            "type": "string",
+            "description": "Initial value (hex for COLOR, number for FLOAT, etc.)"
+          },
+          "id": {
+            "type": "string",
+            "description": "Variable ID"
+          },
+          "mode": {
+            "type": "string",
+            "description": "Mode ID"
+          },
+          "node_id": {
+            "type": "string",
+            "description": "Node ID"
+          },
+          "field": {
+            "type": "string",
+            "description": "Property field path. For fills/strokes use indexed format: \"fills/0/color\", \"strokes/0/color\". For FLOAT scalars: \"opacity\", \"width\", \"height\", \"cornerRadius\", \"fontSize\", \"letterSpacing\", \"lineHeight\", \"itemSpacing\", \"strokeWeight\", \"paddingLeft/Right/Top/Bottom\", \"counterAxisSpacing\", \"rotation\", \"x\", \"y\", \"minWidth\", \"maxWidth\", \"minHeight\", \"maxHeight\", \"topLeftRadius\", \"topRightRadius\", \"bottomLeftRadius\", \"bottomRightRadius\", \"borderTopWeight\", \"borderBottomWeight\", \"borderLeftWeight\", \"borderRightWeight\", \"gridRowGap\", \"gridColumnGap\". For STRING: \"fontFamily\". For STRING or FLOAT: \"text\", a number shown as text. For BOOLEAN or STRING: \"visible\", text showing the layer unless empty or \"false\", \"no\", \"off\"."
+          },
+          "variable_id": {
+            "type": "string",
+            "description": "Variable ID"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read",
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "fonts",
+      "description": "Inspect document font status, loaded fonts, or available fonts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "status",
+              "list",
+              "available"
+            ],
+            "type": "string",
+            "description": "Font query action"
+          },
+          "family": {
+            "type": "string",
+            "description": "Filter by family name (substring)"
+          },
+          "scope": {
+            "enum": [
+              "page",
+              "document"
+            ],
+            "type": "string",
+            "description": "page (default): families and weights of the current page. document: every face across the document with missing and layerCount"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read"
+        ]
+      }
+    },
+    {
+      "name": "analyze",
+      "description": "Analyze document colors or typography usage.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "colors",
+              "typography"
+            ],
+            "type": "string",
+            "description": "Analysis kind"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Maximum results to return (default: 30)",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Maximum results to return (default: 30)"
+              }
+            ]
+          },
+          "show_similar": {
+            "type": "boolean",
+            "description": "Include similar-color clusters for potential merging"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Distance threshold for clustering (0-50, default: 15)",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Distance threshold for clustering (0-50, default: 15)"
+              }
+            ]
+          },
+          "group_by": {
+            "enum": [
+              "family",
+              "size",
+              "weight"
+            ],
+            "type": "string",
+            "description": "Group results by a property"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read"
+        ]
+      }
+    },
+    {
+      "name": "lint",
+      "description": "Lint the design for issues, or apply automatic fixes when fix is true.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "fix": {
+            "type": "boolean",
+            "description": "When true, apply automatic lint fixes (lint_fix) instead of reporting"
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Layers to check, with their descendants (default: the current page)"
+          },
+          "preset": {
+            "enum": [
+              "recommended",
+              "strict",
+              "accessibility"
+            ],
+            "type": "string",
+            "description": "Rule preset: recommended (default), strict, or accessibility (contrast, touch targets, text size)"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "no-hardcoded-colors",
+                "no-unbound-token-values",
+                "no-default-names",
+                "prefer-auto-layout",
+                "consistent-spacing",
+                "consistent-radius",
+                "color-contrast",
+                "touch-target-size",
+                "text-style-required",
+                "min-text-size",
+                "no-hidden-layers",
+                "no-deeply-nested",
+                "no-empty-frames",
+                "pixel-perfect",
+                "no-groups",
+                "effect-style-required",
+                "no-mixed-styles",
+                "no-detached-instances",
+                "design-memory-colors",
+                "design-memory-fonts",
+                "design-memory-font-sizes",
+                "design-memory-spacing",
+                "design-memory-radius"
+              ],
+              "type": "string"
+            },
+            "description": "Check only these rules of the preset"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Maximum results to return (default: 30)",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Maximum results to return (default: 30)"
+              }
+            ]
+          },
+          "suggestions": {
+            "type": "boolean",
+            "description": "Also apply the first suggestion of each finding"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read",
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "design_memory",
+      "description": "Read design memory, check candidate values against it, or record a design decision.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "get",
+              "check",
+              "record"
+            ],
+            "type": "string",
+            "description": "Design memory action"
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "description": "CSS colors, such as #1A73E8"
+          },
+          "fonts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "description": "Font families"
+          },
+          "font_sizes": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 64,
+            "description": "Font sizes in px"
+          },
+          "spacing": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 64,
+            "description": "Gaps and padding in px"
+          },
+          "radius": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 64,
+            "description": "Corner radii in px"
+          },
+          "text": {
+            "type": "string",
+            "description": "The decision, at most 400 characters"
+          },
+          "example_node_id": {
+            "type": "string",
+            "description": "A layer that shows it"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read",
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "diff",
+      "description": "Compare two nodes or frames visually.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "enum": [
+              "visual"
+            ],
+            "type": "string",
+            "description": "Diff mode"
+          },
+          "from": {
+            "type": "string",
+            "description": "Source node ID"
+          },
+          "to": {
+            "type": "string",
+            "description": "Target node ID"
+          },
+          "scale": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 4,
+                "description": "Export scale multiplier before the maximum-edge limit is applied (default: 1)"
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Export scale multiplier before the maximum-edge limit is applied (default: 1)"
+              }
+            ],
+            "default": 1
+          },
+          "maxEdge": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 64,
+                "maximum": 4096,
+                "description": "Maximum output width or height in pixels. Preserves aspect ratio and never upscales. Defaults to 1280 for bounded model input."
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Maximum output width or height in pixels. Preserves aspect ratio and never upscales. Defaults to 1280 for bounded model input."
+              }
+            ],
+            "default": 1280
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Per-pixel color tolerance from 0 to 1; smaller is stricter (default: 0.1)"
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Per-pixel color tolerance from 0 to 1; smaller is stricter (default: 0.1)"
+              }
+            ],
+            "default": 0.1
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "mode",
+          "from",
+          "to"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read"
+        ]
+      }
+    },
+    {
+      "name": "tokens",
+      "description": "Synchronize design tokens with external token files.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "sync"
+            ],
+            "type": "string",
+            "description": "Token action"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "text"
+              ]
+            },
+            "minItems": 1,
+            "description": "The linked code, each file with its path and text: stylesheets with CSS custom properties or a Tailwind v4 @theme (and components.json), or W3C design token JSON files"
+          },
+          "conflicts": {
+            "enum": [
+              "skip",
+              "code",
+              "canvas"
+            ],
+            "type": "string",
+            "description": "What a token changed on the canvas or on both sides takes (default skip)",
+            "default": "skip"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Maximum results to return (default: 30)",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Maximum results to return (default: 30)"
+              }
+            ],
+            "default": 30
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "action",
+          "files"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write"
+        ]
+      }
+    },
+    {
+      "name": "browser",
+      "description": "Interact with the open built-in browser window: load a URL, screenshot, import a clicked element, read an element or outline, place a screenshot on canvas, or store a snapshot layer.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "load",
+              "screenshot",
+              "element",
+              "read_element",
+              "read_outline",
+              "screenshot_to_canvas",
+              "snapshot"
+            ],
+            "type": "string",
+            "description": "Built-in browser action"
+          },
+          "url": {
+            "type": "string",
+            "description": "Address to load in the open browser window. A bare host becomes https."
+          },
+          "kind": {
+            "enum": [
+              "visible",
+              "full",
+              "element"
+            ],
+            "type": "string",
+            "description": "visible is the view, full is the page, element waits for one click"
+          },
+          "selector": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "CSS selector of one element on the open page."
+          },
+          "id": {
+            "type": "string",
+            "description": "Layer to refresh for snapshot. Omit to store as a new layer."
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write",
+          "network:access"
+        ]
+      }
+    },
+    {
+      "name": "image_ai",
+      "description": "AI image and stock photo tools: generate an image or SVG, remove or replace an image background, vectorize an image, or fetch stock photos.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "generate",
+              "generate_svg",
+              "remove_background",
+              "replace_background",
+              "vectorize",
+              "stock_photo"
+            ],
+            "type": "string",
+            "description": "Image AI action"
+          },
+          "prompt": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "What the image shows, its style, and its mood, in English"
+          },
+          "id": {
+            "type": "string",
+            "description": "Layer to fill with the image"
+          },
+          "orientation": {
+            "enum": [
+              "square",
+              "landscape",
+              "portrait"
+            ],
+            "type": "string",
+            "description": "Shape of the image (default: the layer’s, else square)"
+          },
+          "transparent": {
+            "type": "boolean",
+            "description": "Ask for a transparent background, for cut-out subjects"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 1,
+                "description": "Width of a new layer; its height follows the image (default: image size)",
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Width of a new layer; its height follows the image (default: image size)"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the new layer (default: the prompt’s first words)"
+          },
+          "parent_id": {
+            "type": "string",
+            "description": "Parent of the new layer (default: the current page)"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "X in the parent (default: beside its content)",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "X in the parent (default: beside its content)"
+              }
+            ]
+          },
+          "y": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Y in the parent (default: beside its content)",
+                "minimum": -1.7976931348623157e+308,
+                "maximum": 1.7976931348623157e+308
+              },
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Y in the parent (default: beside its content)"
+              }
+            ]
+          },
+          "requests": {
+            "type": "string",
+            "description": "JSON array: [{\"id\":\"0:5\",\"query\":\"mountain sunset\"},{\"id\":\"0:8\",\"query\":\"business team\",\"orientation\":\"square\"}]"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:write",
+          "network:access"
+        ]
+      }
+    }
+  ]
+}

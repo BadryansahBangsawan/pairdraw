@@ -1,0 +1,24 @@
+[package]
+name = "js-sandbox"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "The one internal QuickJS engine (ADR-019): runs the vendored elkjs 0.12.0 bundle with no I/O, a memory limit and a time limit"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+rquickjs = { version = "=0.15.0", default-features = false, features = ["std"] }
+ferrigura-jsmath = "=0.11.0"
+
+[dev-dependencies]
+js-json = { path = "../js-json" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

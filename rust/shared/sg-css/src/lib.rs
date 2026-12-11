@@ -7,7 +7,7 @@
 
 mod gradient;
 mod js;
-mod vp;
+pub mod vp;
 
 use serde_json::{Value, json};
 use vp::{Kind, Node};

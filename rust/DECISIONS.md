@@ -414,3 +414,17 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   its list; porting continues meanwhile.
 - Consequences: row 2.1 is ported in measured slices; the MCP spec (row 2.3) is written in
   parallel and row 2.4 starts only after the owner approves it.
+
+## ADR-033: The owner approves the MCP surface spec and the Yoga-vs-taffy list
+
+- Status: Accepted, 2026-12-11 (owner's choice)
+- Context: row 2.4 waited on the owner's approval of `../docs/specs/rust-mcp-surface.md` (ADR-005,
+  ADR-032), and E2 (layout on taffy) waited on the owner's approval of the Yoga-vs-taffy list in
+  `research/layout-diffs-e2.md` (ADR-012, ADR-032).
+- Decision: the MCP spec is approved as written, with the six recommendations it gives (no aliases
+  for old tool names; compositions roll back on failure; `export_image` stays beside
+  `export(svg|pdf)`; `pairdraw-mcp` ships with the app and the installer links it; no settings in
+  v1; `destructiveHint` on mixed families). The listed Yoga-vs-taffy differences (36 E2 cases plus
+  the last-bit cases the CLI replay shows, all float rounding) are accepted as intended differences.
+- Consequences: row 2.4 starts. E2 counts as done at its listed differences; a new layout difference
+  is still added to the list and is not accepted until the owner sees it.

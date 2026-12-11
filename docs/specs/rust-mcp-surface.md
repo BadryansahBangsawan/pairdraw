@@ -1,7 +1,6 @@
 # Spec: the consolidated MCP surface of the Rust app (milestone 2, row 2.3)
 
-Status: **draft for the owner's approval** (2026-12-11). Row 2.4 starts only after approval
-(ADR-005). Evidence and the full tool tables: `rust/research/mcp-rust.md`.
+Status: **approved by the owner** (2026-12-11, ADR-033). Row 2.4 builds on it (ADR-005). Evidence and the full tool tables: `rust/research/mcp-rust.md`.
 
 - **Goal:** the Rust app serves 37 v1 MCP tools that replace the 84 old tools in v1 scope (71
   audit set, 7 `browser_*`, 6 image AI), with 6 later families for the 78 later tools. The table is

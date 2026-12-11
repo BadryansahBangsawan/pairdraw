@@ -104,7 +104,7 @@ estimates.
 |---|---|---:|---:|---|
 | 2.1 Core engine | `packages/core` minus `canvas/` (editor, layout on taffy, text, vector, io, tools, figma-api, design memory, lint) | ~120 | ~85,000 | in progress: plain-value helpers of 46 units gated (`core-*` crates); the editor itself is ported in slices E1-E11 (table below, ADR-032); E1, E2 (owner list pending), E4-E8 done, E3, E9, E10 in progress |
 | 2.2 CLI | `packages/cli` minus `agent`, `models`, `eval` | 20 | 7,320 | open; prepared 2026-12-11 (ADR-031): 39 cases in `app-cases/out-of-scope/`, `.fig` cases compare a decoded dump (`parity/cli-canon.sh`), replay 692/692; commands and flags in `obligations-source.toml` |
-| 2.3 MCP spec | consolidated surface, approved by the owner (ADR-005) | — | — | draft `../docs/specs/rust-mcp-surface.md` waits for the owner's review |
+| 2.3 MCP spec | consolidated surface, approved by the owner (ADR-005) | — | — | done 2026-12-11: `../docs/specs/rust-mcp-surface.md` approved (ADR-033) |
 | 2.4 MCP server | `packages/mcp` minus agents, as a Rust stdio bridge + in-app server | 17 | 5,415 | open |
 
 #### Row 2.1, Core engine slices (ADR-032; measurement and recipe in `research/core-engine.md`)
@@ -115,7 +115,7 @@ is `shared/core-editor`. Slices chain E1's ops (recipe in HANDOFF). TS lines are
 | Slice | TS lines | Needs | State |
 |---|---:|---|---|
 | E1 editor core: state, selection, structure, undo, views, read-only, document settings, overlays | 6,050 | S1-S7 | done 2026-12-11: `core-editor-e1-rs` 651/651, `core-editor-e1b-rs` 593/593, gates passed twice; follow-ups: rename by pattern (JS `RegExp`), colour-space convert |
-| E2 layout on taffy, nudge, previews, layout mode, variable bindings | 5,313 | E1 | done 2026-12-11 apart from the owner list: `core-editor-e2-rs` 978/1014, the 36 others are the Yoga-vs-taffy differences in `research/layout-diffs-e2.md` (owner decides); previews and layout modes included |
+| E2 layout on taffy, nudge, previews, layout mode, variable bindings | 5,313 | E1 | done 2026-12-11 (ADR-033): `core-editor-e2-rs` 1004/1040, the 36 others are the owner-accepted Yoga-vs-taffy differences in `research/layout-diffs-e2.md`; previews, layout modes and saved `.fig` geometry included |
 | E3 history snapshots, pages, clipboard, delete/duplicate | 5,660 | E1, E2, E9 | in progress (lane E3) |
 | E4 components, instances, variants, variations, statuses, play | 4,175 | E1, E2 | done 2026-12-11: `core-editor-e4-rs` 1004/1004, gates passed twice; wired to E2 (slot wrap) and E6 (text properties); `resolvePlayState`, `focus.ts`, authoring text edits open |
 | E5 shapes, vector, geometry, connectors, alignment, scale | 10,069 | E1, E2; path ops | done 2026-12-11: `core-editor-e5-rs` 1389/1389, gate passed three times, fuzz 9598/9598; connectors, pen/pencil (on `shared/core-vector`), image and gradient edit, stickies, shape-with-text; arrange (ELK) and vectorize open; real path booleans are the renderer's (milestone 3) |
@@ -157,9 +157,7 @@ The UI is rewritten, not ported unit by unit (`src/`, `packages/vue`: 602 units,
 |---|---|---|
 | `.fig`: how to store `meta.json`; unknown enum values | owner | row 1.2 |
 | 14 non-standard culori `color(--…)` profiles: port (about 500 lines) or leave unreached | owner | any time |
-| Layout differences list | owner | row 2.1 (layout unit) |
 | Render tolerance per fixture class | owner | row 3.1 |
-| Approve `../docs/specs/rust-mcp-surface.md` (six questions with recommendations) | owner | before row 2.4 |
 
 ## Out of scope
 

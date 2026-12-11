@@ -124,6 +124,16 @@ impl Decoded {
     }
 }
 
+/// What [`Compiled::scan_record_heads`] keeps of a record.
+#[derive(Default)]
+pub struct RecordScan {
+    pub guid: Option<Decoded>,
+    pub parent_index: Option<Decoded>,
+    /// The name of the enum value the `type` field holds, when the schema has one.
+    pub kind: Option<String>,
+    pub symbol_data: Option<Decoded>,
+}
+
 pub struct Compiled<'s> {
     definitions: Vec<CompiledDefinition>,
     by_name: HashMap<&'s str, usize>,
@@ -266,6 +276,82 @@ impl<'s> Compiled<'s> {
             }
         }
         Ok(())
+    }
+
+    /// The records of `field_name` in a message, each read down to the fields a page lookup
+    /// needs and skipped past otherwise: `scannedRecords` of `record-patch/record-pages.ts`,
+    /// which walks the message by hand instead of decoding it. Needs a codec compiled without
+    /// header fields.
+    pub fn scan_record_heads(
+        &self,
+        message: usize,
+        field_name: &str,
+        bytes: &[u8],
+    ) -> Result<Vec<RecordScan>, String> {
+        let mut bb = Reader::new(bytes);
+        let target = &self.definitions[message];
+        let mut records = Vec::new();
+        loop {
+            let id = bb.var_uint()?;
+            if id == 0 {
+                break;
+            }
+            let field = target
+                .by_id
+                .get(&id)
+                .map(|at| &target.fields[*at])
+                .ok_or_else(invalid_message)?;
+            if field.name != field_name || !field.is_array {
+                self.skip(field, &mut bb)?;
+                continue;
+            }
+            let (Ty::Enum(record) | Ty::Struct(record) | Ty::Message(record)) = field.ty else {
+                return Err(format!("Kiwi {} holds no messages", field.name));
+            };
+            let mut count = bb.var_uint()?;
+            while count > 0 {
+                records.push(self.scan_record(record, &mut bb)?);
+                count -= 1;
+            }
+        }
+        Ok(records)
+    }
+
+    fn scan_record(&self, index: usize, bb: &mut Reader) -> Result<RecordScan, String> {
+        let target = &self.definitions[index];
+        let mut scan = RecordScan::default();
+        loop {
+            let id = bb.var_uint()?;
+            if id == 0 {
+                break;
+            }
+            let field = target
+                .by_id
+                .get(&id)
+                .map(|at| &target.fields[*at])
+                .ok_or_else(|| "Attempted to parse invalid record".to_owned())?;
+            let name = if field.is_array {
+                ""
+            } else {
+                field.name.as_str()
+            };
+            match name {
+                "guid" => scan.guid = Some(self.read(field, bb, false)?),
+                "parentIndex" => scan.parent_index = Some(self.read(field, bb, false)?),
+                "type" => {
+                    let value = bb.var_uint()?;
+                    scan.kind = match field.ty {
+                        Ty::Enum(d) | Ty::Struct(d) | Ty::Message(d) => {
+                            self.definitions[d].names.get(&value).cloned()
+                        }
+                        _ => None,
+                    };
+                }
+                "symbolData" => scan.symbol_data = Some(self.read(field, bb, false)?),
+                _ => self.skip(field, bb)?,
+            }
+        }
+        Ok(scan)
     }
 
     fn decode_at(&self, index: usize, bb: &mut Reader, whole: bool) -> Result<Decoded, String> {

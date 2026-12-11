@@ -165,7 +165,12 @@ pub fn parse_fig_kiwi_chunks(binary: String) -> napi::Result<String> {
 pub fn decompress_fig_kiwi_data(compressed: String, limits: String) -> napi::Result<String> {
     run(move || {
         let compressed = crate::js::from_json(&compressed)?;
-        let limits = crate::js::from_json(&limits)?;
+        // Only `undefined` takes the default limits; `null` is passed on and fails where read.
+        let limits: Option<serde_json::Value> = if limits == "{\"$undefined\":true}" {
+            None
+        } else {
+            Some(crate::js::from_json(&limits)?)
+        };
         let out = port::decompress_fig_kiwi_data(compressed, limits)?;
         crate::js::to_json(&out)
     })
@@ -611,7 +616,7 @@ static S_DECOMPRESS_FIG_KIWI_DATA_OUT: wire::Schema = wire::Schema::Dyn;
 pub fn decompress_fig_kiwi_data_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
         let compressed: serde_json::Value = wire::read_value(r, &S_DECOMPRESS_FIG_KIWI_DATA_0)?;
-        let limits: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let limits: Option<serde_json::Value> = wire::read_dyn_undefined(r)?;
         let out = &port::decompress_fig_kiwi_data(compressed, limits)?;
         wire::write_value(w, out, &S_DECOMPRESS_FIG_KIWI_DATA_OUT)?;
         Ok(())

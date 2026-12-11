@@ -10,11 +10,7 @@ description = "Rust port of `packages/core/src/io/formats/design-tokens/`, gener
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-js-json = { path = "../shared/js-json" }
-js-object = { path = "../shared/js-object" }
-js-value = { path = "../shared/js-value" }
-sg-color = { path = "../shared/sg-color" }
-valibot = { path = "../shared/valibot" }
+design-tokens = { path = "../shared/design-tokens" }
 napi = "3"
 napi-derive = "3"
 serde = "1"

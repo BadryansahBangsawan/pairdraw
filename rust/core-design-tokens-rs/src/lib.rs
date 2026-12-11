@@ -3,13 +3,13 @@
 
 use napi_derive::napi;
 
-pub mod js;
+pub use design_tokens::js;
 pub mod port;
 pub mod wire;
 
+pub use design_tokens::utf16;
 #[allow(unused_imports)]
 use serde_json::Value;
-pub mod utf16;
 
 fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
     payload

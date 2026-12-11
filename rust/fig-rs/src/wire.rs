@@ -425,6 +425,15 @@ pub fn read_dyn_opt(r: &mut Reader) -> Result<Option<Value>, String> {
     read_dyn(r).map(Some)
 }
 
+/// A dynamic argument where only `undefined` reads as absent: `null` stays a value.
+pub fn read_dyn_undefined(r: &mut Reader) -> Result<Option<Value>, String> {
+    if matches!(r.bytes.get(r.at), Some(0)) {
+        r.at += 1;
+        return Ok(None);
+    }
+    read_dyn(r).map(Some)
+}
+
 pub fn read_dyn(r: &mut Reader) -> Result<Value, String> {
     let units = |r: &mut Reader| -> Result<Vec<u16>, String> {
         let n = r.count()?;

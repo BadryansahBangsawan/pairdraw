@@ -523,8 +523,9 @@ fn line_network(width: f64, height: f64) -> JsValue {
 }
 
 /// `drawAtFinalSize(build, false)`.
-fn draw_at_final_size(g: &mut Graph, build: &Build) -> Result<(), String> {
-    for (id, pen) in &build.effective {
+fn draw_at_final_size(g: &mut Graph, build: &mut Build, laid_out: bool) -> Result<(), String> {
+    let entries: Vec<(String, JsValue)> = build.effective.clone();
+    for (id, pen) in &entries {
         if g.node(&crate::read::js::key(id.as_str())).is_none() {
             continue;
         }
@@ -540,9 +541,42 @@ fn draw_at_final_size(g: &mut Graph, build: &Build) -> Result<(), String> {
         } else if kind == "line" && text_at(&node, "type").as_deref() == Some("VECTOR") {
             set(&mut node, "vectorNetwork", line_network(width, height));
             store(g, &node)?;
+        } else if kind == "icon" && laid_out {
+            // In the themes the icon was read in, which its colour and glyph may take variables
+            // from.
+            instances::in_ancestor_themes_mut(g, build, id, |g, build| {
+                let leave = match get(pen, "theme").filter(|t| js_value::ops::truthy(t)) {
+                    Some(theme) => Some(build.ctx.enter_theme(&theme_of(theme))),
+                    None => None,
+                };
+                let result = redraw_icon_at_laid_out_size(g, id, pen, build);
+                if let Some(outer) = leave {
+                    build.ctx.leave_theme(outer);
+                }
+                result
+            })?;
         }
     }
     Ok(())
+}
+
+/// `groupsInFlow(graph, groupIds)`: whether a group sits in an auto layout's flow, where fitting
+/// it changes the layout.
+fn groups_in_flow(g: &Graph, group_ids: &[String]) -> Result<bool, String> {
+    for id in group_ids {
+        if g.node(&crate::read::js::key(id.as_str())).is_none() {
+            continue;
+        }
+        let Some(parent_id) = text_at(&load(g, id)?, "parentId") else {
+            continue;
+        };
+        if g.node(&crate::read::js::key(parent_id.as_str())).is_some()
+            && layout_mode_of(g, &parent_id)? != "NONE"
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 fn translated(x: f64, y: f64) -> Mat3 {
@@ -797,6 +831,28 @@ pub fn read_pen_with_options(
     doc: &JsValue,
     options: ReadPenOptions,
 ) -> Result<Vec<(String, String)>, String> {
+    read_pen_inner(g, doc, options, None)
+}
+
+/// A host's `layout` option of `buildPenGraph`: lays out the whole graph.
+pub type LayoutFn<'a> = &'a mut dyn FnMut(&mut Graph) -> Result<(), String>;
+
+/// `buildPenGraph(doc, options)` with a `layout` option.
+pub fn read_pen_laid_out(
+    g: &mut Graph,
+    doc: &JsValue,
+    options: ReadPenOptions,
+    layout: LayoutFn<'_>,
+) -> Result<Vec<(String, String)>, String> {
+    read_pen_inner(g, doc, options, Some(layout))
+}
+
+fn read_pen_inner(
+    g: &mut Graph,
+    doc: &JsValue,
+    options: ReadPenOptions,
+    mut layout: Option<LayoutFn<'_>>,
+) -> Result<Vec<(String, String)>, String> {
     for page in g.get_pages(true) {
         g.delete_node(&page)?;
     }
@@ -842,8 +898,17 @@ pub fn read_pen_with_options(
         create_scene_node,
     )?;
     instances::populate_instances(g, &mut build)?;
-    draw_at_final_size(g, &build)?;
+    if let Some(layout) = layout.as_mut() {
+        layout(g)?;
+    }
+    draw_at_final_size(g, &mut build, layout.is_some())?;
     place_layers(g, &build)?;
+    if let Some(layout) = layout.as_mut()
+        && groups_in_flow(g, &build.group_ids)?
+    {
+        layout(g)?;
+        draw_at_final_size(g, &mut build, true)?;
+    }
     icons::remove_unused_icon_components(g, &mut build)?;
     crate::library::mark_library_roots(g, &library_roots)?;
     if g.get_pages(true).is_empty() {

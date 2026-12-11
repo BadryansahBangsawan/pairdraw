@@ -228,7 +228,7 @@ struct State {
 }
 
 /// `inflt` over a stream's window `buf`: returns the length of the bytes it hands back.
-fn inflt(dat: &[u8], st: &mut State, buf: &mut Vec<u8>) -> Result<usize, String> {
+fn inflt(dat: &[u8], st: &mut State, buf: &mut Vec<u8>, resize: bool) -> Result<usize, String> {
     let t = tables();
     let sl = dat.len();
     if sl == 0 || (st.f != 0 && st.l.is_none()) {
@@ -257,7 +257,12 @@ fn inflt(dat: &[u8], st: &mut State, buf: &mut Vec<u8>) -> Result<usize, String>
                     }
                     break 'blocks;
                 }
-                cbuf(buf, bt + l);
+                if resize {
+                    cbuf(buf, bt + l);
+                } else if bt + l > buf.len() {
+                    // `buf.set(chunk, bt)` on a fixed `out` buffer.
+                    return Err("RangeError: offset is out of bounds".to_owned());
+                }
                 buf[bt..bt + l].copy_from_slice(&dat[s..end]);
                 bt += l;
                 st.b = bt;
@@ -335,7 +340,9 @@ fn inflt(dat: &[u8], st: &mut State, buf: &mut Vec<u8>) -> Result<usize, String>
                 break 'blocks;
             }
         }
-        cbuf(buf, bt + 131_072);
+        if resize {
+            cbuf(buf, bt + 131_072);
+        }
         let lms = (1u32 << lbt) - 1;
         let dms = (1u32 << dbt) - 1;
         let mut lpos = pos;
@@ -396,7 +403,9 @@ fn inflt(dat: &[u8], st: &mut State, buf: &mut Vec<u8>) -> Result<usize, String>
                     }
                     break;
                 }
-                cbuf(buf, bt + 131_072);
+                if resize {
+                    cbuf(buf, bt + 131_072);
+                }
                 let end = bt + add;
                 match dt {
                     Some(dt) => {
@@ -434,6 +443,20 @@ fn inflt(dat: &[u8], st: &mut State, buf: &mut Vec<u8>) -> Result<usize, String>
         }
     }
     Ok(bt.min(buf.len()))
+}
+
+/// `inflateSync(data, { out: new Uint8Array(out_len) })`: raw DEFLATE inflated into a buffer of
+/// fixed size. Output past it is dropped (the buffer it returns is never longer than `out_len`),
+/// and a stored block that does not fit fails as `TypedArray.prototype.set` does.
+pub fn inflate_sync_into(dat: &[u8], out_len: usize) -> Result<Vec<u8>, String> {
+    let mut buf = vec![0u8; out_len];
+    let mut st = State {
+        i: 2,
+        ..State::default()
+    };
+    let end = inflt(dat, &mut st, &mut buf, false)?;
+    buf.truncate(end);
+    Ok(buf)
 }
 
 /// fflate's streaming `Inflate`: each push hands back what it unpacked.
@@ -478,7 +501,7 @@ impl Inflate {
         self.d = last;
         self.s.i = u8::from(last);
         let bts = self.s.b;
-        let dt = inflt(&self.p, &mut self.s, &mut self.o)?;
+        let dt = inflt(&self.p, &mut self.s, &mut self.o, true)?;
         let end = self.s.b.min(dt);
         ondata(self.o.get(bts.min(end)..end).unwrap_or_default())?;
         let start = self.s.b.saturating_sub(32768).min(dt);

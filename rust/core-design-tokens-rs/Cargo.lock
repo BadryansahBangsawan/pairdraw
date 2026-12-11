@@ -36,16 +36,12 @@ dependencies = [
 name = "core-design-tokens-rs"
 version = "0.1.0"
 dependencies = [
- "js-json",
- "js-object",
- "js-value",
+ "design-tokens",
  "napi",
  "napi-build",
  "napi-derive",
  "serde",
  "serde_json",
- "sg-color",
- "valibot",
 ]
 
 [[package]]
@@ -65,6 +61,20 @@ dependencies = [
  "js-object",
  "regex",
  "ryu-js",
+]
+
+[[package]]
+name = "design-tokens"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-object",
+ "js-value",
+ "serde",
+ "serde_json",
+ "sg-color",
+ "sg-css",
+ "valibot",
 ]
 
 [[package]]
@@ -439,6 +449,15 @@ version = "0.1.0"
 dependencies = [
  "culori",
  "emit",
+ "ferrigura-jsmath",
+ "serde_json",
+]
+
+[[package]]
+name = "sg-css"
+version = "0.1.0"
+dependencies = [
+ "culori",
  "ferrigura-jsmath",
  "serde_json",
 ]

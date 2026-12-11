@@ -492,16 +492,12 @@ fn populate(
     detach_replacing_instances(g, build)
 }
 
-/// `inAncestorThemes(build, node, apply)` (`instances.ts:62`).
-pub fn in_ancestor_themes<T, F>(
+/// The themes of `node_id`'s ancestors, outermost first.
+fn ancestor_theme_chain(
     g: &Graph,
-    build: &mut Build,
+    build: &Build,
     node_id: &str,
-    apply: F,
-) -> Result<T, String>
-where
-    F: FnOnce(&mut Build) -> Result<T, String>,
-{
+) -> Result<Vec<super::vars::Theme>, String> {
     let mut chain = Vec::new();
     let mut current = text_at(&load(g, node_id)?, "parentId");
     while let Some(id) = current {
@@ -518,11 +514,47 @@ where
         };
     }
     chain.reverse();
+    Ok(chain)
+}
+
+/// `inAncestorThemes(build, node, apply)` (`instances.ts:62`).
+pub fn in_ancestor_themes<T, F>(
+    g: &Graph,
+    build: &mut Build,
+    node_id: &str,
+    apply: F,
+) -> Result<T, String>
+where
+    F: FnOnce(&mut Build) -> Result<T, String>,
+{
+    let chain = ancestor_theme_chain(g, build, node_id)?;
     let mut entered = Vec::with_capacity(chain.len());
     for theme in &chain {
         entered.push(build.ctx.enter_theme(theme));
     }
     let result = apply(build);
+    for outer in entered.into_iter().rev() {
+        build.ctx.leave_theme(outer);
+    }
+    result
+}
+
+/// `inAncestorThemes(build, node, apply)` where `apply` also writes the graph.
+pub fn in_ancestor_themes_mut<T, F>(
+    g: &mut Graph,
+    build: &mut Build,
+    node_id: &str,
+    apply: F,
+) -> Result<T, String>
+where
+    F: FnOnce(&mut Graph, &mut Build) -> Result<T, String>,
+{
+    let chain = ancestor_theme_chain(g, build, node_id)?;
+    let mut entered = Vec::with_capacity(chain.len());
+    for theme in &chain {
+        entered.push(build.ctx.enter_theme(theme));
+    }
+    let result = apply(g, build);
     for outer in entered.into_iter().rev() {
         build.ctx.leave_theme(outer);
     }

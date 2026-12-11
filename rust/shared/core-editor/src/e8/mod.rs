@@ -18,7 +18,7 @@ mod text;
 pub mod value;
 mod variables;
 mod variants;
-mod visual;
+pub(crate) mod visual;
 
 use std::collections::HashSet;
 

@@ -101,6 +101,7 @@ dependencies = [
  "sha2",
  "taffy",
  "unicode-normalization",
+ "valibot",
 ]
 
 [[package]]

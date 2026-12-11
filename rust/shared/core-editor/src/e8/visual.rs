@@ -890,7 +890,7 @@ fn to_figma_effect(effect: &V) -> V {
 }
 
 /// `figmaFills(node)` / `figmaStrokes(node)` (visual.ts): each paint through `toFigmaPaint`.
-fn figma_paints(node: &SceneNode, list: &str) -> R<V> {
+pub(crate) fn figma_paints(node: &SceneNode, list: &str) -> R<V> {
     let mut bound: Vec<(f64, V)> = Vec::new();
     if let V::Obj(fields) = value::node_field(node, "boundVariables") {
         for (field, variable) in fields {

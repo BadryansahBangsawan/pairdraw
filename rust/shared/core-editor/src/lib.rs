@@ -25,6 +25,7 @@
 
 mod color_space;
 pub mod driver;
+pub mod e10;
 pub mod e4;
 pub mod e5;
 pub mod e6;

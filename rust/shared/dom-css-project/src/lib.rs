@@ -1,19 +1,20 @@
-//! `sceneNodesToDesignDocument` (`packages/dom-css/src/export/projection.ts`) for the part of a
-//! SceneGraph the HTML and Tailwind JSX exports read today: layer boxes, paint, layout, masks and
-//! plain scene text.
+//! `sceneNodesToDesignDocument` (`packages/dom-css/src/export/projection.ts`): layer boxes,
+//! paint, layout, masks, text with styled runs and lists, and vector shapes as inline SVG
+//! ([`vector`]).
 //!
 //! Declined, each with `Unported: <what>`: variable-bound fields and token references
-//! (`DesignTokens` is not ported), styled text runs and links, text lists and paragraph spacing,
-//! vector shapes and icons (the renderer's `<svg>` service), and image paints (data URLs and the
-//! background placement need the image helpers not in a shared crate). The CLI falls back to the
-//! TS export on a decline.
+//! (`DesignTokens` is not ported), icons (their tint is not ported), boolean operations (their
+//! resolved path is the renderer's), and image paints (data URLs and the background placement
+//! need the image helpers not in a shared crate). The CLI falls back to the TS export on a
+//! decline.
 
 pub mod css;
 pub mod layout;
 pub mod project;
 pub mod text;
+pub mod vector;
 
-pub use project::{ProjectOptions, scene_nodes_to_design_document};
+pub use project::{ProjectOptions, VectorElementRenderer, scene_nodes_to_design_document};
 
 use indexmap::IndexMap;
 use layout::Style;
@@ -22,6 +23,16 @@ use layout::Style;
 pub enum DesignNode {
     Text(String),
     Element(Box<Element>),
+}
+
+/// Where the layer a projected element stands for sits in its parent, as `sourceSceneNode` gives
+/// it: the standalone page places its layers absolutely from this.
+#[derive(Clone, Debug)]
+pub struct SourcePlacement {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -33,6 +44,8 @@ pub struct Element {
     pub source_id: String,
     pub source_type: String,
     pub source_name: Option<String>,
+    /// The layer's box; `None` on the elements a text layer's content adds (spans, links, list blocks).
+    pub source: Option<SourcePlacement>,
 }
 
 #[derive(Clone, Debug)]

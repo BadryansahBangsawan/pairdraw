@@ -7,12 +7,17 @@ use scene_graph::types::{JsString, MaskType, NodeType, SceneNode};
 
 use crate::layout::{Style, style_from_scene_node};
 use crate::text;
-use crate::{DesignNode, Document, Element};
+use crate::{DesignNode, Document, Element, SourcePlacement};
 
-#[derive(Clone, Copy, Debug, Default)]
-pub struct ProjectOptions {
+/// Draws a vector-shaped layer as an `<svg>` element, as the HTML export's `vectorElement` does.
+pub type VectorElementRenderer<'a> = &'a dyn Fn(&Graph, &SceneNode) -> Option<Element>;
+
+#[derive(Default)]
+pub struct ProjectOptions<'a> {
     pub include_source_ids: bool,
     pub include_layer_names: bool,
+    /// Draws a vector-shaped layer as the renderer's `<svg>`; without it the layer is a box.
+    pub vector_element: Option<VectorElementRenderer<'a>>,
 }
 
 fn unported(what: &str) -> String {
@@ -21,6 +26,15 @@ fn unported(what: &str) -> String {
 
 fn number(field: &scene_graph::types::Field<f64>) -> f64 {
     field.value().copied().unwrap_or(0.0)
+}
+
+fn placement_of(node: &SceneNode) -> Option<SourcePlacement> {
+    Some(SourcePlacement {
+        x: number(&node.x),
+        y: number(&node.y),
+        width: number(&node.width),
+        height: number(&node.height),
+    })
 }
 
 fn id_of(node: &SceneNode) -> String {
@@ -112,12 +126,6 @@ fn decline_node(node: &SceneNode) -> Result<(), String> {
     }) {
         return Err(unported("variable-bound fields"));
     }
-    if matches!(
-        node.type_.value(),
-        Some(NodeType::Vector | NodeType::BooleanOperation | NodeType::Star | NodeType::Polygon)
-    ) {
-        return Err(unported("vector shapes"));
-    }
     if scene_graph::scene::icons::read_icon(node).is_some() {
         return Err(unported("icons"));
     }
@@ -127,7 +135,7 @@ fn decline_node(node: &SceneNode) -> Result<(), String> {
     Ok(())
 }
 
-fn attrs_for_node(node: &SceneNode, options: ProjectOptions) -> IndexMap<String, String> {
+fn attrs_for_node(node: &SceneNode, options: &ProjectOptions<'_>) -> IndexMap<String, String> {
     let mut attrs = IndexMap::new();
     if options.include_layer_names
         && let Some(name) = own_layer_name(node)
@@ -211,10 +219,58 @@ fn vector_mask_clip(mask: &SceneNode, sibling: &SceneNode) -> Option<String> {
     None
 }
 
+/// What a vector's own SVG draws, so the placement wrapper leaves it out; a backdrop stays on it.
+fn vector_wrapper_paint(property: &str) -> bool {
+    ["background", "border", "box-shadow", "outline", "filter"]
+        .iter()
+        .any(|prefix| property.starts_with(prefix))
+}
+
+/// A vector layer as the renderer's `<svg>`, placed where the layer's box would be: its
+/// position, size, opacity, and transform stay, and its paint is the SVG's, not the box's.
+fn vector_design_node(
+    graph: &Graph,
+    options: &ProjectOptions<'_>,
+    node: &SceneNode,
+    attrs: IndexMap<String, String>,
+    style: Style,
+) -> Option<Element> {
+    let drawn = (options.vector_element?)(graph, node)?;
+    let placement: Style = style
+        .into_iter()
+        .filter(|(property, _)| !vector_wrapper_paint(property))
+        .collect();
+    let mut merged_attrs = drawn.attrs;
+    for (key, value) in attrs {
+        merged_attrs.insert(key, value);
+    }
+    let mut inline = drawn.inline_style.unwrap_or_default();
+    for (key, value) in placement {
+        inline.insert(key, value);
+    }
+    Some(Element {
+        tag_name: drawn.tag_name,
+        attrs: merged_attrs,
+        inline_style: Some(inline),
+        children: drawn.children,
+        source_id: id_of(node),
+        source_type: node
+            .type_
+            .value()
+            .map(|kind| kind.as_str().to_owned())
+            .unwrap_or_default(),
+        source_name: node
+            .name
+            .value()
+            .map(|name| String::from_utf16_lossy(&name.0)),
+        source: placement_of(node),
+    })
+}
+
 fn project_children(
     graph: &Graph,
     parent: &SceneNode,
-    options: ProjectOptions,
+    options: &ProjectOptions<'_>,
 ) -> Result<Vec<DesignNode>, String> {
     let mut projected = Vec::new();
     let mut masks: Vec<&SceneNode> = Vec::new();
@@ -250,7 +306,7 @@ fn project_children(
 fn scene_node_to_design_node(
     graph: &Graph,
     node: &SceneNode,
-    options: ProjectOptions,
+    options: &ProjectOptions<'_>,
 ) -> Result<Option<DesignNode>, String> {
     if node.visible.value() != Some(&true) || node.internal_only.value() == Some(&true) {
         return Ok(None);
@@ -281,6 +337,7 @@ fn scene_node_to_design_node(
             .name
             .value()
             .map(|name| String::from_utf16_lossy(&name.0)),
+        source: placement_of(node),
     };
     let css = |_field: &str, literal: String| literal;
     if node.type_.value() == Some(&NodeType::Text) {
@@ -297,7 +354,23 @@ fn scene_node_to_design_node(
                 .name
                 .value()
                 .map(|name| String::from_utf16_lossy(&name.0)),
+            source: placement_of(node),
         }))));
+    }
+    let vector_shape = matches!(
+        node.type_.value(),
+        Some(NodeType::Vector | NodeType::Star | NodeType::Polygon)
+    );
+    if (vector_shape || scene_graph::scene::icons::read_icon(node).is_some())
+        && let Some(element) = vector_design_node(
+            graph,
+            options,
+            node,
+            attrs.clone(),
+            style_from_scene_node(node, parent, &css)?,
+        )
+    {
+        return Ok(Some(DesignNode::Element(Box::new(element))));
     }
     let children = project_children(graph, node, options)?;
     if node.type_.value() == Some(&NodeType::Canvas) {
@@ -321,7 +394,7 @@ fn scene_node_to_design_node(
 pub fn scene_nodes_to_design_document(
     graph: &Graph,
     node_ids: &[JsString],
-    options: ProjectOptions,
+    options: &ProjectOptions<'_>,
 ) -> Result<Document, String> {
     let mut children = Vec::new();
     for node_id in node_ids {

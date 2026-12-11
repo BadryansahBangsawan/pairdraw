@@ -4,7 +4,8 @@
 #![forbid(unsafe_code)]
 
 use dom_css_project::{
-    DesignNode, Document, Element, ProjectOptions, scene_nodes_to_design_document,
+    DesignNode, Document, Element, ProjectOptions, VectorElementRenderer,
+    scene_nodes_to_design_document,
 };
 use js_json::Json;
 
@@ -12,6 +13,7 @@ fn key(name: &str) -> Vec<u16> {
     name.encode_utf16().collect()
 }
 use scene_graph::scene::Graph;
+use scene_graph::types::JsString;
 use sg_script::read::{field, optional_bool, text_list};
 use sg_script::{Op, Script};
 
@@ -71,7 +73,7 @@ fn document_value(document: &Document) -> Json {
     ])
 }
 
-fn options(op: Op<'_>) -> Result<ProjectOptions, String> {
+fn options<'a>(op: Op<'_>) -> Result<ProjectOptions<'a>, String> {
     match field(op, "tokens") {
         None => return Err(invalid("Unported: tokens")),
         Some(tokens) if tokens != &Json::Bool(false) => {
@@ -79,9 +81,15 @@ fn options(op: Op<'_>) -> Result<ProjectOptions, String> {
         }
         Some(_) => {}
     }
+    let vector_element: Option<VectorElementRenderer<'a>> =
+        match optional_bool(op, "vectorElement")? {
+            Some(true) => Some(&dom_css_project::vector::vector_element),
+            _ => None,
+        };
     Ok(ProjectOptions {
         include_source_ids: optional_bool(op, "includeSourceIds")?.unwrap_or(true),
         include_layer_names: optional_bool(op, "includeLayerNames")?.unwrap_or(false),
+        vector_element,
     })
 }
 
@@ -90,9 +98,9 @@ fn ops(_: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<Result<S
         let options = options(op)?;
         let node_ids = text_list(op, "nodeIds")?
             .into_iter()
-            .map(|id| scene_graph::types::JsString::from(id.as_str()))
+            .map(|id| JsString::from(id.as_str()))
             .collect::<Vec<_>>();
-        let document = scene_nodes_to_design_document(g, &node_ids, options)?;
+        let document = scene_nodes_to_design_document(g, &node_ids, &options)?;
         Ok(String::from_utf16_lossy(&js_json::stringify(
             &document_value(&document),
         )))

@@ -347,6 +347,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "dom-css-bundle"
+version = "0.1.0"
+dependencies = [
+ "dom-css-html",
+ "dom-css-project",
+ "indexmap",
+ "js-json",
+]
+
+[[package]]
 name = "dom-css-graph"
 version = "0.1.0"
 dependencies = [
@@ -361,6 +371,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dom-css-html"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "regex",
+ "twirlwind",
+]
+
+[[package]]
 name = "dom-css-import"
 version = "0.1.0"
 dependencies = [
@@ -370,6 +389,36 @@ dependencies = [
  "js-value",
  "sg-color",
  "sg-css",
+]
+
+[[package]]
+name = "dom-css-project"
+version = "0.1.0"
+dependencies = [
+ "core-svg-export",
+ "core-text",
+ "dom-css-graph",
+ "dom-css-html",
+ "dom-css-tailwind-jsx",
+ "indexmap",
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde_json",
+ "sg-color",
+ "sg-css",
+ "sg-gradient",
+ "url",
+]
+
+[[package]]
+name = "dom-css-tailwind-jsx"
+version = "0.1.0"
+dependencies = [
+ "dom-css-html",
+ "emit",
+ "indexmap",
+ "serde_json",
 ]
 
 [[package]]
@@ -906,6 +955,10 @@ dependencies = [
  "core-overlaps-graph",
  "core-svg-export",
  "core-token-stylesheet",
+ "dom-css-bundle",
+ "dom-css-html",
+ "dom-css-project",
+ "dom-css-tailwind-jsx",
  "fig-kiwi",
  "fig-session",
  "indexmap",
@@ -1477,6 +1530,15 @@ name = "tinyvec"
 version = "1.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
+
+[[package]]
+name = "twirlwind"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "js-json",
+ "sg-css",
+]
 
 [[package]]
 name = "typenum"

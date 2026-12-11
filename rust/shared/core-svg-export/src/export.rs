@@ -1560,6 +1560,74 @@ fn place_node_in_viewport(node: &SceneNode, graph: &Graph, min_x: f64, min_y: f6
     copy
 }
 
+/// `renderNodeSVGElement` (`svg/export.ts`): one layer as the inline `<svg>` sized to its box,
+/// with its defs beside its own drawing. The layer is drawn at the origin, unrotated and opaque,
+/// because the placement wrapper in the HTML export carries its position, turn and opacity.
+pub struct SvgElementOptions {
+    pub id_prefix: String,
+    pub color_space: RenderColorSpace,
+    pub document_color_space: Option<String>,
+}
+
+pub fn render_node_svg_element(
+    graph: &Graph,
+    node: &SceneNode,
+    options: &SvgElementOptions,
+) -> Option<SvgNode> {
+    let mut placed = node.clone();
+    placed.x = Field::Value(0.0);
+    placed.y = Field::Value(0.0);
+    placed.rotation = Field::Value(0.0);
+    placed.opacity = Field::Value(1.0);
+    let doc_space = options
+        .document_color_space
+        .clone()
+        .unwrap_or_else(|| String::from_utf16_lossy(&graph.document_color_space.0));
+    let mut ctx = SvgExportContext {
+        defs: Vec::new(),
+        def_id_counter: 0,
+        graph,
+        color_space: options.color_space,
+        document_color_space: doc_space,
+        id_prefix: Some(options.id_prefix.clone()),
+    };
+    let drawn = render_node(&placed, &mut ctx)?;
+    // `Math.max(1, round(width))`: a straight line has no height or width, but its stroke still
+    // needs a viewport to draw in.
+    let boxed = |value: f64| {
+        let rounded = round2(value);
+        if rounded < 1.0 { 1.0 } else { rounded }
+    };
+    let width = boxed(node.width.value().copied().unwrap_or(f64::NAN));
+    let height = boxed(node.height.value().copied().unwrap_or(f64::NAN));
+    let mut children = Vec::new();
+    if !ctx.defs.is_empty() {
+        let defs: Vec<Option<SvgChild>> = ctx
+            .defs
+            .into_iter()
+            .map(|def| Some(SvgChild::Node(def)))
+            .collect();
+        children.push(Some(SvgChild::Node(svg("defs", Vec::new(), defs))));
+    }
+    children.push(Some(SvgChild::Node(drawn)));
+    Some(svg(
+        "svg",
+        vec![
+            ("width", Some(AttrVal::Num(width))),
+            ("height", Some(AttrVal::Num(height))),
+            (
+                "viewBox",
+                Some(AttrVal::Str(format!(
+                    "0 0 {} {}",
+                    fmt_num(width),
+                    fmt_num(height)
+                ))),
+            ),
+        ],
+        children,
+    ))
+}
+
 pub fn render_region_svg(
     graph: &Graph,
     page_id: &JsString,

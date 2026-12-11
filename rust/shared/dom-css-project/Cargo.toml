@@ -10,6 +10,8 @@ description = "`sceneNodesToDesignDocument` (packages/dom-css/src/export/project
 crate-type = ["rlib"]
 
 [dependencies]
+core-svg-export = { path = "../core-svg-export" }
+core-text = { path = "../core-text" }
 dom-css-graph = { path = "../dom-css-graph" }
 dom-css-html = { path = "../dom-css-html" }
 dom-css-tailwind-jsx = { path = "../dom-css-tailwind-jsx" }
@@ -21,6 +23,7 @@ sg-color = { path = "../sg-color" }
 sg-css = { path = "../sg-css" }
 sg-gradient = { path = "../sg-gradient" }
 serde_json = { version = "1", features = ["preserve_order"] }
+url = "2"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

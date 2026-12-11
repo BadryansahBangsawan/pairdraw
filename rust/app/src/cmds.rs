@@ -1333,6 +1333,16 @@ fn export_target_label(
 }
 
 fn write_export_file(path: &std::path::Path, bytes: &[u8], out: &mut Out) -> Result<(), Error> {
+    write_export_bytes(path, bytes)?;
+    out.line(&format!(
+        "✓ Exported {} ({:.1} KB)",
+        path.display(),
+        bytes.len() as f64 / 1024.0
+    ));
+    Ok(())
+}
+
+fn write_export_bytes(path: &std::path::Path, bytes: &[u8]) -> Result<(), Error> {
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
         fsx::mkdir_recursive(parent).map_err(|e| match e {
             fsx::FsError::Known(m) => plain(m),
@@ -1342,13 +1352,7 @@ fn write_export_file(path: &std::path::Path, bytes: &[u8], out: &mut Out) -> Res
     fsx::write(path, bytes).map_err(|e| match e {
         fsx::FsError::Known(m) => plain(m),
         fsx::FsError::Unknown(m) => Error::Decline(m),
-    })?;
-    out.line(&format!(
-        "✓ Exported {} ({:.1} KB)",
-        path.display(),
-        bytes.len() as f64 / 1024.0
-    ));
-    Ok(())
+    })
 }
 
 fn export_jsx(
@@ -1584,12 +1588,30 @@ fn uses_variable_modes(
         .is_some_and(|ids| ids.iter().any(|child| uses_variable_modes(graph, child)))
 }
 
+/// Whether a node in the exported subtree is a boolean operation, whose SVG path the renderer
+/// resolves and the port does not.
+fn uses_boolean_operations(
+    graph: &scene_graph::scene::Graph,
+    id: &scene_graph::types::JsString,
+) -> bool {
+    let Some(node) = graph.node(id) else {
+        return false;
+    };
+    if node.type_.value() == Some(&scene_graph::types::NodeType::BooleanOperation) {
+        return true;
+    }
+    node.child_ids.value().is_some_and(|ids| {
+        ids.iter()
+            .any(|child| uses_boolean_operations(graph, child))
+    })
+}
+
 /// The typed projection both HTML exports share.
 fn project_for_export(
     ctx: &Ctx,
     doc: &mut Doc,
     page_id: Option<&scene_graph::types::JsString>,
-    options: dom_css_project::ProjectOptions,
+    options: dom_css_project::ProjectOptions<'_>,
 ) -> Result<
     (
         String,
@@ -1611,9 +1633,18 @@ fn project_for_export(
             "export html: variable modes (tokens are not ported)".to_owned(),
         ));
     }
+    if node_ids
+        .iter()
+        .any(|id| uses_boolean_operations(doc.graph(), id))
+    {
+        return Err(Error::Decline(
+            "export html: boolean operations (their resolved path is the renderer's)".to_owned(),
+        ));
+    }
     let _ = ctx;
-    let document = dom_css_project::scene_nodes_to_design_document(doc.graph(), &node_ids, options)
-        .map_err(Error::Decline)?;
+    let document =
+        dom_css_project::scene_nodes_to_design_document(doc.graph(), &node_ids, &options)
+            .map_err(Error::Decline)?;
     Ok((String::new(), node_arg, target_pid, document))
 }
 
@@ -1625,11 +1656,10 @@ fn export_html(
     page_id: Option<&scene_graph::types::JsString>,
     out: &mut Out,
 ) -> R {
-    if ctx.str("html").as_deref() == Some("standalone") {
-        return decline("export html: standalone page assembly");
-    }
-    if ctx.str("assets").as_deref() == Some("external") {
-        return decline("export html: external assets");
+    let standalone = ctx.str("html").as_deref() == Some("standalone");
+    let tailwind = ctx.str("css").as_deref() == Some("tailwind");
+    if standalone && tailwind {
+        return decline("export html: standalone Tailwind stylesheet");
     }
     if ctx.str("fonts").as_deref() == Some("assets") {
         return decline("export html: font assets");
@@ -1641,29 +1671,68 @@ fn export_html(
         dom_css_project::ProjectOptions {
             include_source_ids: ctx.flag("layer-ids"),
             include_layer_names: ctx.flag("layer-names"),
+            vector_element: Some(&dom_css_project::vector::vector_element),
         },
     )?;
     if document.children.is_empty() {
         return Err(plain("Nothing to export."));
     }
-    let style = if ctx.str("css").as_deref() == Some("tailwind") {
-        dom_css_html::HtmlStyle::Tailwind
-    } else {
-        dom_css_html::HtmlStyle::Inline
-    };
-    let html = dom_css_html::serialize_html(
-        &dom_css_project::to_html_document(&document),
-        &dom_css_html::Options {
-            style: Some(style),
-            theme_variables: None,
-            indent: false,
-        },
+    let output = resolve_export_output(file, ctx.some("output"), "html", None);
+    let asset_base_path = format!(
+        "{}.assets",
+        output
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .unwrap_or("export")
     );
-    if html.is_empty() {
+    let bundle = dom_css_bundle::export_html_bundle(
+        &document,
+        &dom_css_bundle::Options {
+            html: if standalone {
+                dom_css_bundle::HtmlMode::Standalone
+            } else {
+                dom_css_bundle::HtmlMode::Fragment
+            },
+            style: if tailwind {
+                dom_css_bundle::CssStyle::Tailwind
+            } else {
+                dom_css_bundle::CssStyle::Inline
+            },
+            assets: if ctx.str("assets").as_deref() == Some("external") {
+                dom_css_bundle::AssetMode::External
+            } else {
+                dom_css_bundle::AssetMode::Inline
+            },
+            asset_base_path,
+        },
+    )
+    .map_err(Error::Decline)?;
+    let entry = bundle
+        .files
+        .iter()
+        .find(|file| file.path == bundle.entrypoint)
+        .ok_or_else(|| plain("Nothing to export."))?;
+    if entry.content.is_empty() {
         return Err(plain("Nothing to export."));
     }
-    let output = resolve_export_output(file, ctx.some("output"), "html", None);
-    write_export_file(&output, html.as_bytes(), out)?;
+    write_export_file(&output, &entry.content, out)?;
+    let directory = output.parent().map(std::path::Path::to_path_buf);
+    let mut assets = 0;
+    for asset in bundle
+        .files
+        .iter()
+        .filter(|file| file.path != bundle.entrypoint)
+    {
+        let path = match &directory {
+            Some(directory) => directory.join(&asset.path),
+            None => std::path::PathBuf::from(&asset.path),
+        };
+        write_export_bytes(&path, &asset.content)?;
+        assets += 1;
+    }
+    if assets > 0 {
+        out.line(&format!("✓ Assets: {assets} files"));
+    }
     let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref());
     out.line(&format!("✓ Target: {label}"));
     Ok(Outcome::Exit(0))
@@ -1685,6 +1754,7 @@ fn export_tailwind_jsx(
         dom_css_project::ProjectOptions {
             include_source_ids: false,
             include_layer_names: false,
+            vector_element: Some(&dom_css_project::vector::vector_element),
         },
     )?;
     if document.children.is_empty() {

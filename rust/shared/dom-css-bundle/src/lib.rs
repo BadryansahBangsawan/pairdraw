@@ -1,0 +1,368 @@
+//! `exportHTMLBundle` (`packages/dom-css/src/export/bundle.ts`) for the HTML export's own
+//! projection: a fragment or a standalone page, with the stylesheet inline or beside it.
+//!
+//! External image files are not produced yet: the projection declines image paints, so no
+//! `data:` image reaches the page (an image is the SVG export's job in this subset).
+
+use std::fmt::Write as _;
+
+use dom_css_html::{HtmlStyle, Options as HtmlOptions, merge_class_names, serialize_html};
+use dom_css_project::{DesignNode, Document, Element, SourcePlacement, to_html_document};
+use indexmap::IndexMap;
+
+const RESET_CSS: &str = "*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:system-ui,sans-serif;background:#fff}";
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HtmlMode {
+    #[default]
+    Fragment,
+    Standalone,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CssStyle {
+    #[default]
+    Inline,
+    Tailwind,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AssetMode {
+    #[default]
+    Inline,
+    External,
+}
+
+#[derive(Clone, Debug)]
+pub struct Options {
+    pub html: HtmlMode,
+    pub style: CssStyle,
+    pub assets: AssetMode,
+    /// A relative folder for external files, as `assetBasePath` defaulting to `assets`.
+    pub asset_base_path: String,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            html: HtmlMode::Fragment,
+            style: CssStyle::Inline,
+            assets: AssetMode::Inline,
+            asset_base_path: "assets".to_owned(),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct BundleFile {
+    pub path: String,
+    pub content: Vec<u8>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Bundle {
+    pub entrypoint: String,
+    pub files: Vec<BundleFile>,
+}
+
+/// The page the fragment holds: the document's roots only, as `serializeHTML` writes them.
+fn fragment_html(document: &Document, style: CssStyle) -> String {
+    serialize_html(
+        &to_html_document(document),
+        &HtmlOptions {
+            style: Some(match style {
+                CssStyle::Inline => HtmlStyle::Inline,
+                CssStyle::Tailwind => HtmlStyle::Tailwind,
+            }),
+            theme_variables: None,
+            indent: false,
+        },
+    )
+}
+
+fn style_to_css(style: &IndexMap<String, String>) -> String {
+    style
+        .iter()
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(property, value)| format!("{property}: {value}"))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+fn standalone_style_for_node(
+    node: &Element,
+    parent: Option<&Element>,
+    origin: &SourcePlacement,
+) -> IndexMap<String, String> {
+    let mut style = node.inline_style.clone().unwrap_or_default();
+    let Some(source) = &node.source else {
+        return style;
+    };
+    style.insert("position".to_owned(), "absolute".to_owned());
+    let left = if parent.is_some() {
+        source.x
+    } else {
+        source.x - origin.x
+    };
+    let top = if parent.is_some() {
+        source.y
+    } else {
+        source.y - origin.y
+    };
+    style.insert(
+        "left".to_owned(),
+        format!("{}px", js_json::number_to_string(left)),
+    );
+    style.insert(
+        "top".to_owned(),
+        format!("{}px", js_json::number_to_string(top)),
+    );
+    style
+}
+
+fn standalone_node(
+    node: &DesignNode,
+    origin: &SourcePlacement,
+    parent: Option<&Element>,
+) -> DesignNode {
+    match node {
+        DesignNode::Text(text) => DesignNode::Text(text.clone()),
+        DesignNode::Element(element) => DesignNode::Element(Box::new(Element {
+            tag_name: element.tag_name.clone(),
+            attrs: element.attrs.clone(),
+            inline_style: Some(standalone_style_for_node(element, parent, origin)),
+            children: element
+                .children
+                .iter()
+                .map(|child| standalone_node(child, origin, Some(element)))
+                .collect(),
+            source_id: element.source_id.clone(),
+            source_type: element.source_type.clone(),
+            source_name: element.source_name.clone(),
+            source: element.source.clone(),
+        })),
+    }
+}
+
+fn node_bounds(node: &DesignNode) -> Option<&SourcePlacement> {
+    match node {
+        DesignNode::Text(_) => None,
+        DesignNode::Element(element) => element.source.as_ref(),
+    }
+}
+
+/// `standaloneSize`: the layer boxes' union, at least one pixel.
+fn standalone_size(document: &Document) -> SourcePlacement {
+    let bounds: Vec<&SourcePlacement> = document.children.iter().filter_map(node_bounds).collect();
+    if bounds.is_empty() {
+        return SourcePlacement {
+            x: 0.0,
+            y: 0.0,
+            width: 1.0,
+            height: 1.0,
+        };
+    }
+    let min_x = bounds.iter().map(|b| b.x).fold(f64::INFINITY, f64::min);
+    let min_y = bounds.iter().map(|b| b.y).fold(f64::INFINITY, f64::min);
+    let max_x = bounds
+        .iter()
+        .map(|b| b.x + b.width)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let max_y = bounds
+        .iter()
+        .map(|b| b.y + b.height)
+        .fold(f64::NEG_INFINITY, f64::max);
+    SourcePlacement {
+        x: min_x,
+        y: min_y,
+        width: (max_x - min_x).max(1.0),
+        height: (max_y - min_y).max(1.0),
+    }
+}
+
+fn css_class_name(index: usize) -> String {
+    const DIGITS: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+    if index == 0 {
+        return "op-0".to_owned();
+    }
+    let mut digits = Vec::new();
+    let mut rest = index;
+    while rest > 0 {
+        digits.push(DIGITS[rest % 36]);
+        rest /= 36;
+    }
+    let mut name = String::from("op-");
+    for digit in digits.into_iter().rev() {
+        name.push(char::from(digit));
+    }
+    name
+}
+
+/// `extractInlineStyles`: each element with a style becomes a class rule, children first.
+fn extract_inline_styles(
+    node: DesignNode,
+    rules: &mut Vec<String>,
+    next_index: &mut usize,
+) -> DesignNode {
+    match node {
+        DesignNode::Text(text) => DesignNode::Text(text),
+        DesignNode::Element(element) => {
+            let mut element = *element;
+            let children = std::mem::take(&mut element.children)
+                .into_iter()
+                .map(|child| extract_inline_styles(child, rules, next_index))
+                .collect();
+            if !element
+                .inline_style
+                .as_ref()
+                .is_some_and(|style| !style.is_empty())
+            {
+                element.children = children;
+                return DesignNode::Element(Box::new(element));
+            }
+            let style = element.inline_style.clone().unwrap_or_default();
+            let class_name = css_class_name(*next_index);
+            *next_index += 1;
+            let mut css = String::new();
+            let _ = write!(css, ".{class_name}{{{}}}", style_to_css(&style));
+            rules.push(css);
+            let existing = element.attrs.get("class").map(String::as_str);
+            let merged = merge_class_names(&[existing, Some(&class_name)]);
+            if let Some(merged) = merged {
+                element.attrs.insert("class".to_owned(), merged);
+            }
+            element.inline_style = None;
+            element.children = children;
+            DesignNode::Element(Box::new(element))
+        }
+    }
+}
+
+/// A relative path as a URL that points at it: each folder and file name percent-encoded.
+fn asset_url(path: &str) -> String {
+    path.split('/')
+        .map(|segment| {
+            let mut out = String::new();
+            for byte in segment.bytes() {
+                let plain = byte.is_ascii_alphanumeric()
+                    || matches!(
+                        byte,
+                        b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')'
+                    );
+                if plain {
+                    out.push(char::from(byte));
+                } else {
+                    let _ = write!(out, "%{byte:02X}");
+                }
+            }
+            out
+        })
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+fn stylesheet_link(path: &str) -> String {
+    format!("<link rel=\"stylesheet\" href=\"{}\">", asset_url(path))
+}
+
+/// A `<style>` element holding `css`, with `</style` made unreadable as a tag end.
+fn style_tag(css: &str) -> String {
+    if css.is_empty() {
+        return String::new();
+    }
+    let lower = css.to_ascii_lowercase();
+    let mut escaped = String::with_capacity(css.len() + 8);
+    let mut at = 0;
+    while let Some(offset) = lower[at..].find("</style") {
+        let end = at + offset;
+        escaped.push_str(&css[at..end]);
+        escaped.push_str("<\\/");
+        at = end + 2;
+    }
+    escaped.push_str(&css[at..]);
+    format!("<style>{escaped}</style>")
+}
+
+fn standalone_document(document: &Document, size: &SourcePlacement) -> Document {
+    Document {
+        children: document
+            .children
+            .iter()
+            .map(|node| standalone_node(node, size, None))
+            .collect(),
+    }
+}
+
+fn page_html(head: &str, body: &str) -> String {
+    format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">{head}</head><body><main data-pairdraw-html=\"standalone\" class=\"pairdraw-stage\">{body}</main></body></html>"
+    )
+}
+
+/// `exportHTMLBundle`: the page and every file it refers to.
+pub fn export_html_bundle(document: &Document, options: &Options) -> Result<Bundle, String> {
+    if options.html == HtmlMode::Fragment {
+        let html = fragment_html(document, options.style);
+        return Ok(Bundle {
+            entrypoint: "index.html".to_owned(),
+            files: vec![BundleFile {
+                path: "index.html".to_owned(),
+                content: html.into_bytes(),
+            }],
+        });
+    }
+
+    if options.style == CssStyle::Tailwind {
+        return Err("Unported: standalone Tailwind stylesheet".to_owned());
+    }
+    let size = standalone_size(document);
+    let doc = standalone_document(document, &size);
+    let stage_css = format!(
+        ".pairdraw-stage{{position:relative;width:{}px;height:{}px;overflow:hidden;background:transparent}}",
+        js_json::number_to_string(size.width),
+        js_json::number_to_string(size.height)
+    );
+    let mut rules = Vec::new();
+    let mut next_index = 0;
+    let styled = Document {
+        children: doc
+            .children
+            .into_iter()
+            .map(|node| extract_inline_styles(node, &mut rules, &mut next_index))
+            .collect(),
+    };
+    let body = serialize_html(
+        &to_html_document(&styled),
+        &HtmlOptions {
+            style: Some(HtmlStyle::Inline),
+            theme_variables: None,
+            indent: false,
+        },
+    );
+    let css = format!("{RESET_CSS}{stage_css}{}", rules.join(""));
+    if options.assets == AssetMode::External {
+        let css_path = format!("{}/pairdraw.css", options.asset_base_path);
+        let html = page_html(&stylesheet_link(&css_path), &body);
+        return Ok(Bundle {
+            entrypoint: "index.html".to_owned(),
+            files: vec![
+                BundleFile {
+                    path: "index.html".to_owned(),
+                    content: html.into_bytes(),
+                },
+                BundleFile {
+                    path: css_path,
+                    content: css.into_bytes(),
+                },
+            ],
+        });
+    }
+    let html = page_html(&style_tag(&css), &body);
+    Ok(Bundle {
+        entrypoint: "index.html".to_owned(),
+        files: vec![BundleFile {
+            path: "index.html".to_owned(),
+            content: html.into_bytes(),
+        }],
+    })
+}

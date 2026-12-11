@@ -1,10 +1,22 @@
 /**
  * Writes the recording inputs of `dom-css-project-rs` (`rust/parity/dom-css/project.ts`) as JSON
  * lines on stdout: S1 op scripts that build a graph and ask for its projection, hand cases per
- * branch and per decline.
+ * branch and per decline, fixed-seed random trees (`generate.ts`) and the fixture documents'
+ * pages, cut to the ported subset.
  *
  *     bun rust/parity/dom-css/project/build-inputs.ts > rust/parity/dom-css/project/inputs.jsonl
  */
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { loadDocument } from '../../../../packages/cli/src/headless.ts'
+import { setIdSession } from '../../../../packages/scene-graph/src/ids.ts'
+import type { SceneGraph } from '../../../../packages/scene-graph/src/graph.ts'
+import type { SceneNode } from '../../../../packages/scene-graph/src/types.ts'
+
+import { encode } from '../../scene-graph/core/codec.ts'
+import { runProjectScript } from '../project.ts'
+import { generateScripts, supported } from './generate.ts'
 const rows: string[] = []
 const script = (ops: unknown[]) =>
   rows.push(JSON.stringify({ fn: 'runProjectScript', args: [JSON.stringify(ops)] }))
@@ -217,4 +229,101 @@ script([
   project(['0:3'])
 ])
 
-for (const row of rows) console.log(row)
+// ---- fixed-seed random trees -----------------------------------------------------------------
+const SEED = 20261212
+const GENERATED = 300
+const SIZE = 16
+for (const ops of generateScripts(SEED, GENERATED, SIZE)) script(ops)
+
+// ---- fixture pages ---------------------------------------------------------------------------
+const SNAPSHOT_BYTES = 300_000
+const MAX_OUTPUT = 400_000
+const MAX_PAGE_CHILDREN = 8
+const FIXTURES = [
+  'circle-text.fig',
+  'design-system.fig',
+  'gold-preview.fig',
+  'slots.fig',
+  'variable-override-precedence.fig',
+  'pen-imports.pen',
+  'pen-layout-defaults.pen',
+  'pen-variables.pen',
+  'pencil_button.pen',
+  'pencil_simple.pen'
+]
+const here = import.meta.dirname
+const fixtureDir = join(here, '../../fixtures')
+
+/** The graph's node table as driver values, cut to `SNAPSHOT_BYTES` depth first. */
+function snapshotTable(graph: SceneGraph): SceneNode[] {
+  const all = [...graph.nodes.values()]
+  const keep = new Set<string>([graph.rootId])
+  let size = 0
+  const pages = graph.getPages(true).map((page) => page.id)
+  for (const page of pages) keep.add(page)
+  const stack = [...(graph.getNode(pages[0] ?? '')?.childIds ?? [])].reverse()
+  while (stack.length > 0) {
+    const id = stack.pop()
+    const node = id === undefined ? undefined : graph.getNode(id)
+    if (!node) continue
+    size += encode(node).length
+    if (size > SNAPSHOT_BYTES) break
+    keep.add(node.id)
+    stack.push(...[...node.childIds].reverse())
+  }
+  return all
+    .filter((node) => keep.has(node.id))
+    .map((node) => ({ ...node, childIds: node.childIds.filter((child) => keep.has(child)) }))
+}
+
+function deeplySupported(graph: SceneGraph, node: SceneNode): boolean {
+  if (!supported(node)) return false
+  return node.childIds.every((id) => {
+    const child = graph.getNode(id)
+    return child === undefined || deeplySupported(graph, child)
+  })
+}
+
+setIdSession(1)
+for (const name of FIXTURES) {
+  const graph = await loadDocument(join(fixtureDir, name))
+  const table = snapshotTable(graph)
+  const kept = new Set(table.map((node) => node.id))
+  const nodes = table.map((node) => JSON.parse(encode(node)))
+  const load = { op: 'loadSnapshot', rootId: graph.rootId, nodes }
+  const page = table.find((node) => node.type === 'CANVAS')
+  if (!page) continue
+  const roots = page.childIds
+    .filter((id) => kept.has(id))
+    .map((id) => graph.getNode(id))
+    .filter((node): node is SceneNode => node !== undefined)
+    .filter((node) => deeplySupported(graph, node))
+  const nodeIds = roots.slice(0, MAX_PAGE_CHILDREN).map((node) => node.id)
+  if (nodeIds.length === 0) continue
+  script([load, { op: 'sceneNodesToDesignDocument', nodeIds, tokens: false }])
+  const whole = page.childIds.every((id) => {
+    const child = graph.getNode(id)
+    return child === undefined || deeplySupported(graph, child)
+  })
+  if (whole) script([load, { op: 'sceneNodesToDesignDocument', nodeIds: [page.id], tokens: false }])
+}
+
+const out: string[] = []
+for (const row of rows) {
+  const parsed: unknown = JSON.parse(row)
+  const scriptText =
+    parsed && typeof parsed === 'object' && 'args' in parsed && Array.isArray(parsed.args)
+      ? parsed.args[0]
+      : ''
+  if (typeof scriptText !== 'string') continue
+  let result = ''
+  try {
+    result = runProjectScript(scriptText)
+  } catch {
+    // A script the driver itself refuses fails identically on both sides.
+  }
+  if (result.length <= MAX_OUTPUT) out.push(row)
+}
+const text = `${out.join('\n')}\n`
+writeFileSync(join(here, 'inputs.jsonl'), text)
+console.log(JSON.stringify({ lines: out.length, leftOut: rows.length - out.length, bytes: text.length }))

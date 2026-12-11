@@ -48,6 +48,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-svg-export"
+version = "0.1.0"
+dependencies = [
+ "icu_properties",
+ "js-json",
+ "js-out",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde_json",
+ "sg-color",
+ "sg-css",
+ "sg-gradient",
+ "sg-images",
+ "sg-vector-network",
+]
+
+[[package]]
+name = "core-text"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-value",
+ "url",
+]
+
+[[package]]
 name = "cpufeatures"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -133,6 +159,8 @@ dependencies = [
 name = "dom-css-project"
 version = "0.1.0"
 dependencies = [
+ "core-svg-export",
+ "core-text",
  "dom-css-graph",
  "dom-css-html",
  "dom-css-tailwind-jsx",
@@ -144,6 +172,7 @@ dependencies = [
  "sg-color",
  "sg-css",
  "sg-gradient",
+ "url",
 ]
 
 [[package]]
@@ -782,6 +811,13 @@ name = "sg-gradient"
 version = "0.1.0"
 
 [[package]]
+name = "sg-images"
+version = "0.1.0"
+dependencies = [
+ "sha1",
+]
+
+[[package]]
 name = "sg-script"
 version = "0.1.0"
 dependencies = [
@@ -798,6 +834,15 @@ dependencies = [
  "js-value",
  "sha1",
  "valibot",
+]
+
+[[package]]
+name = "sg-vector-network"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "ferrigura-jsmath",
+ "serde_json",
 ]
 
 [[package]]

@@ -5,13 +5,16 @@
  *
  * Every S1 operation of `../scene-graph/core.ts` builds the graph, plus:
  * - `sceneNodesToDesignDocument`: `{ nodeIds: string[], options?: { includeSourceIds?: boolean,
- *   includeLayerNames?: boolean, tokens: false } }`. `tokens` must be false: the Rust port does
- *   not carry the token collector, and a document with token references declines.
+ *   includeLayerNames?: boolean, tokens: false, vectorElement?: boolean } }`. `tokens` must be
+ *   false: the Rust port does not carry the token collector, and a document with token references
+ *   declines. `vectorElement: true` draws vector-shaped layers as the HTML export's inline SVG
+ *   (core's `vectorElement`, without a boolean path); otherwise they project as boxes.
  *
  * The result is the document reduced to the fields both sides carry: `type`, `children`,
  * `tagName`, `attrs`, `inlineStyle`, `sourceSceneNodeId`, and text. The graph, the token
  * collector and the full source nodes stay out of the compared value.
  */
+import { vectorElement } from '../../../packages/core/src/io/formats/html/vectors.ts'
 import {
   sceneNodesToDesignDocument,
   type SceneGraphToDesignOptions
@@ -66,7 +69,10 @@ const projectOps: ExtraOps = (name, op, run) => {
     includeSourceIds: optionalBool(op, 'includeSourceIds') ?? true,
     includeLayerNames: optionalBool(op, 'includeLayerNames') ?? false
   }
-  const document = sceneNodesToDesignDocument(run.graph, nodeIds(op), options)
+  const document = sceneNodesToDesignDocument(run.graph, nodeIds(op), {
+    ...options,
+    ...(optionalBool(op, 'vectorElement') ? { vectorElement: (graph, node) => vectorElement(graph, node) } : {})
+  })
   return encode(reducedDocument(document))
 }
 

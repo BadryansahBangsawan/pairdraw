@@ -237,6 +237,25 @@ fn apply_grid_frame_size(st: &mut State, g: &mut Graph, frame: &SceneNode, y: &Y
     write_layout_geometry(st, g, &crate::node_id(frame), updates, None, false)
 }
 
+/// `preservesImportedHugCrossSize(graph, frame, axis)`.
+fn preserves_imported_hug_cross_size(g: &Graph, frame: &SceneNode, axis: Axis) -> bool {
+    if !from_fig(frame) || e(&frame.counter_axis_sizing, |s| s.as_str()) != "HUG" {
+        return false;
+    }
+    let expected = if axis == Axis::Width {
+        "VERTICAL"
+    } else {
+        "HORIZONTAL"
+    };
+    if mode(frame) != expected {
+        return false;
+    }
+    children_of(g, frame).iter().any(|child| {
+        e(&child.layout_align_self, |a| a.as_str()) == "STRETCH"
+            && derived(child, axis_key(axis)).is_some()
+    })
+}
+
 /// `applyFrameSize(graph, frame, yogaNode, keepsSaved, computeLayout)` with
 /// `flexFrameSizeUpdates`.
 fn apply_frame_size(
@@ -286,8 +305,11 @@ fn apply_frame_size(
     }
     if counter_sizing == "HUG" {
         let floor = if holds { 0.0 } else { pick(counter, held) };
-        // `preservesImportedHugCrossSize` needs a `.fig` frame, which keepsSavedLayout refuses.
-        let value = derived_of(counter).unwrap_or(pick(counter, computed));
+        let value = if keeps_saved && preserves_imported_hug_cross_size(g, frame, counter) {
+            axis_size(frame, counter)
+        } else {
+            derived_of(counter).unwrap_or(pick(counter, computed))
+        };
         updates.set(counter, js_max(value, floor));
     }
     if updates.is_empty() {
@@ -318,8 +340,12 @@ fn computed_child_position(
     y: &YNode,
     x_axis: bool,
     origin: f64,
+    preserves_imported_geometry: bool,
     keeps_saved: bool,
 ) -> f64 {
+    if preserves_imported_geometry {
+        return num(if x_axis { &child.x } else { &child.y });
+    }
     let layer = layer_box(y);
     let inner = |n: &YNode| {
         if x_axis {
@@ -341,23 +367,49 @@ fn computed_child_position(
     derived(child, if x_axis { "x" } else { "y" }).unwrap_or(computed)
 }
 
-fn computed_child_size(child: &SceneNode, y: &YNode, axis: Axis, keeps_saved: bool) -> f64 {
+/// `preservesStaleImportedTextSize(child, axis)`.
+fn preserves_stale_imported_text_size(child: &SceneNode, axis: Axis) -> bool {
+    kind(child) == "TEXT"
+        && from_fig(child)
+        && derived(child, axis_key(axis))
+            .is_some_and(|d| (axis_size(child, axis) - d).abs() > 0.001)
+}
+
+fn computed_child_size(
+    child: &SceneNode,
+    y: &YNode,
+    axis: Axis,
+    preserves_imported_frame_geometry: bool,
+    keeps_saved: bool,
+) -> f64 {
+    if preserves_imported_frame_geometry
+        || (keeps_saved && preserves_stale_imported_text_size(child, axis))
+    {
+        return axis_size(child, axis);
+    }
     let layer = layer_box(y);
     let computed = match axis {
         Axis::Width => layer.computed_width,
         Axis::Height => layer.computed_height,
     };
+    if kind(child) == "TEXT" && from_fig(child) {
+        return if computed > 0.0 {
+            computed
+        } else {
+            axis_size(child, axis)
+        };
+    }
     if !keeps_saved {
         return computed;
     }
     derived(child, axis_key(axis)).unwrap_or(computed)
 }
 
-/// `updateChildFromYoga(...)`: the ported paths need no `.fig` source (keepsSavedLayout refuses
-/// one), so imported geometry is never preserved here.
+/// `updateChildFromYoga(graph, frame, child, yogaChild, origin, keepsSaved, computeLayout)`.
 fn update_child_from_yoga(
     st: &mut State,
     g: &mut Graph,
+    frame: &SceneNode,
     child: &SceneNode,
     y: &YNode,
     origin: (f64, f64),
@@ -366,17 +418,16 @@ fn update_child_from_yoga(
     if !flag(&child.visible) || e(&child.layout_positioning, |p| p.as_str()) == "ABSOLUTE" {
         return Ok(());
     }
-    if keeps_saved && from_fig(child) {
-        return Err(crate::unported(
-            "layout that keeps the geometry a file saved (slice E9: flow-change marks)",
-        ));
-    }
+    let saved_fig = keeps_saved && from_fig(child);
+    let preserves_frame = saved_fig && from_fig(frame) && matches!(kind(child), "FRAME" | "LINE");
+    let preserves_position = preserves_frame || (saved_fig && num(&child.rotation).abs() > 0.001);
     let geometry = Geometry {
         x: Some(computed_child_position(
             child,
             y,
             true,
             origin.0,
+            preserves_position,
             keeps_saved,
         )),
         y: Some(computed_child_position(
@@ -384,10 +435,23 @@ fn update_child_from_yoga(
             y,
             false,
             origin.1,
+            preserves_position,
             keeps_saved,
         )),
-        width: Some(computed_child_size(child, y, Axis::Width, keeps_saved)),
-        height: Some(computed_child_size(child, y, Axis::Height, keeps_saved)),
+        width: Some(computed_child_size(
+            child,
+            y,
+            Axis::Width,
+            preserves_frame,
+            keeps_saved,
+        )),
+        height: Some(computed_child_size(
+            child,
+            y,
+            Axis::Height,
+            preserves_frame,
+            keeps_saved,
+        )),
     };
     write_layout_geometry(st, g, &crate::node_id(child), geometry, None, false)
 }
@@ -469,7 +533,7 @@ pub(super) fn apply_yoga_layout(
         let Some(child) = g.node(child_id).cloned() else {
             continue;
         };
-        update_child_from_yoga(st, g, &child, yc, origin, keeps_saved)?;
+        update_child_from_yoga(st, g, &frame, &child, yc, origin, keeps_saved)?;
         let Some(child) = g.node(child_id).cloned() else {
             continue;
         };

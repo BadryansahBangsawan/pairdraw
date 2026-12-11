@@ -76,9 +76,6 @@ pub fn entity(kind: &str, name: &str, id: &str) -> String {
 }
 
 pub fn pages(doc: &Doc, json_out: bool, out: &mut Out) -> Result<(), String> {
-    if let Some(gap) = &doc.generated_ids_gap {
-        return Err(gap.clone());
-    }
     let graph = doc.graph();
     let items: Vec<(String, String, usize)> = doc
         .pages()
@@ -253,9 +250,6 @@ pub fn tree(
     out: &mut Out,
 ) -> Result<(), String> {
     if json_out && let Some(gap) = &doc.layout_gap {
-        return Err(gap.clone());
-    }
-    if !json_out && let Some(gap) = &doc.generated_ids_gap {
         return Err(gap.clone());
     }
     let max = depth.unwrap_or(f64::INFINITY);
@@ -449,11 +443,6 @@ pub fn variables(
         .map(|c| c["variables"].as_array().map_or(0, Vec::len))
         .sum();
     let count = collections.len();
-    if count > 0
-        && let Some(gap) = &doc.generated_ids_gap
-    {
-        return Err(gap.clone());
-    }
     if json_out {
         out.json(&json!({
             "collections": collections,
@@ -513,33 +502,4 @@ pub fn variables(
     out.line(&summary.join(", "));
     out.line("");
     Ok(())
-}
-
-/// How many variables `exportTokenStylesheet` writes: live ones in a live collection whose name
-/// holds `collection`, of type `kind`.
-pub fn token_count(doc: &Doc, collection: Option<String>, kind: Option<String>) -> usize {
-    let graph = doc.graph();
-    let query = collection
-        .filter(|c| !c.is_empty())
-        .map(|c| c.to_lowercase());
-    let collections: Vec<JsString> = graph
-        .live_collections()
-        .into_iter()
-        .filter(|id| {
-            let Some(c) = graph.vars().collections().get(id) else {
-                return false;
-            };
-            query
-                .as_ref()
-                .is_none_or(|q| doc::text(&c.name).to_lowercase().contains(q.as_str()))
-        })
-        .collect();
-    graph
-        .vars()
-        .variables()
-        .values()
-        .filter(|v| !v.is_deleted())
-        .filter(|v| collections.contains(&v.collection_id))
-        .filter(|v| kind.as_ref().is_none_or(|k| v.type_.as_str() == k))
-        .count()
 }

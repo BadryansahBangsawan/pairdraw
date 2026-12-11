@@ -17,7 +17,8 @@
  * last state, so no TS commit timer is left to fire.
  *
  * No script reads `editorView` (layout-scoped render counting is not per event in the Rust
- * driver), sets `derivedLayout` or a `.fig` source, or holds a shape with text or a connector.
+ * driver) or holds a shape with text or a connector. Only the last hand-written block (`D_HAND`)
+ * sets `derivedLayout` or a `.fig` source.
  * The output is a pure function of this file: two runs write the same bytes.
  *
  * Usage: node --import=<tsx loader> rust/parity/core-engine/e2/build-inputs.ts
@@ -1108,13 +1109,177 @@ const W_HAND: Op[][] = [
   ]
 ]
 
+/**
+ * Geometry a file saved (`layout/derived.ts`): layers with a `.fig` source or a `derivedLayout`,
+ * made before the editor exists (as a file's layers load) or after it (edits the editor's graph
+ * events mark), then laid out again after field edits, flow changes and moves.
+ */
+const FIG_PAYLOAD: Op = {
+  rawSize: null,
+  rawTransform: null,
+  rawNodeFields: {},
+  layout: null,
+  symbolOverrides: [],
+  componentPropAssignments: [],
+  derivedSymbolData: [],
+  derivedSymbolDataLayoutVersion: null,
+  uniformScaleFactor: null
+}
+const source = (format: 'fig' | null, editedFields: string[] = []): Op => ({
+  format,
+  id: null,
+  orderKey: null,
+  editedFields,
+  fig: FIG_PAYLOAD
+})
+const fig = (editedFields: string[] = []): Op => source('fig', editedFields)
+const D_GET = (...ids: string[]): Op[] => ids.map((id) => ({ op: 'getNode', id }))
+const ALL: Op = { op: 'computeAllLayouts' }
+/** A saved row `0:3` holding a frame, a rect, a text and a rotated rect, each with saved geometry. */
+const savedRow = (frame: Op = {}, kids: Op = {}): Op[] => [
+  node('FRAME', P, {
+    x: 0, y: 0, width: 300, height: 80, layoutMode: 'HORIZONTAL', itemSpacing: 10,
+    paddingLeft: 5, paddingTop: 5, source: fig(), derivedLayout: { width: 300, height: 80 },
+    ...frame
+  }),
+  node('FRAME', '0:3', {
+    x: 7, y: 6, width: 40, height: 30, source: fig(),
+    derivedLayout: { x: 7, y: 6, width: 40, height: 30 }, ...kids
+  }),
+  rect('0:3', 25, 20, { x: 61, y: 9, source: fig(), derivedLayout: { x: 61, y: 9, width: 25, height: 20 }, ...kids }),
+  node('TEXT', '0:3', {
+    text: 'Saved', x: 90, y: 5, width: 33, height: 14, source: fig(),
+    derivedLayout: { x: 90, y: 5, width: 31, height: 14 }, ...kids
+  }),
+  rect('0:3', 12, 12, { x: 140, y: 20, rotation: 30, source: fig(), derivedLayout: { x: 141, y: 21 }, ...kids })
+]
+const SAVED_IDS = ['0:3', '0:4', '0:5', '0:6', '0:7']
+
+const D_HAND: Op[][] = [
+  // Loaded before the editor: layout keeps what was saved, twice.
+  [...savedRow(), { op: 'editorCreate' }, ALL, ...D_GET(...SAVED_IDS), ALL, ...D_GET(...SAVED_IDS), ...END],
+  // The same with derived geometry but no `.fig` source.
+  [
+    ...savedRow({ source: source(null) }, { source: source(null) }),
+    { op: 'editorCreate' }, ALL, ...D_GET(...SAVED_IDS), ...END
+  ],
+  // A `.fig` frame whose children have no saved geometry.
+  [
+    node('FRAME', P, { x: 0, y: 0, width: 200, height: 60, layoutMode: 'VERTICAL', source: fig() }),
+    rect('0:3', 30, 10, { x: 3, y: 4 }),
+    rect('0:3', 40, 10, { x: 5, y: 30 }),
+    { op: 'editorCreate' }, ALL, ...D_GET('0:3', '0:4', '0:5'), ...END
+  ],
+  // Made after the editor exists: the creations change the flow, so layout lays it out.
+  [{ op: 'editorCreate' }, ...savedRow(), ALL, ...D_GET(...SAVED_IDS), ...END],
+  // A child's layout edited, or the frame's: the frame stops keeping saved geometry.
+  [
+    ...savedRow({}, {}), { op: 'editorCreate' }, ALL,
+    { op: 'updateNode', id: '0:5', changes: { width: 50 } }, ALL, ...D_GET(...SAVED_IDS), ...END
+  ],
+  [
+    ...savedRow(), { op: 'editorCreate' }, ALL,
+    { op: 'updateNode', id: '0:3', changes: { itemSpacing: 20 } }, ALL, ...D_GET(...SAVED_IDS), ...END
+  ],
+  [
+    ...savedRow({ source: fig(['itemSpacing']) }), { op: 'editorCreate' }, ALL, ...D_GET(...SAVED_IDS), ...END
+  ],
+  [
+    ...savedRow({}, { source: fig(['visible']) }), { op: 'editorCreate' }, ALL, ...D_GET(...SAVED_IDS), ...END
+  ],
+  // A field that does not affect layout keeps it.
+  [
+    ...savedRow(), { op: 'editorCreate' }, ALL,
+    { op: 'updateNode', id: '0:5', changes: { name: 'Renamed', opacity: 0.5 } }, ALL, ...D_GET(...SAVED_IDS), ...END
+  ],
+  // Flow changes: a layer leaves the flow (absolute), is reordered, deleted, or added.
+  [
+    ...savedRow(), { op: 'editorCreate' }, ALL,
+    { op: 'updateNode', id: '0:5', changes: { layoutPositioning: 'ABSOLUTE' } }, ALL, ...D_GET(...SAVED_IDS), ...END
+  ],
+  [
+    ...savedRow(), { op: 'editorCreate' }, ALL,
+    { op: 'setChildOrder', parentId: '0:3', order: ['0:5', '0:4', '0:6', '0:7'], label: 'Reorder' },
+    ...D_GET(...SAVED_IDS), ALL, ...D_GET(...SAVED_IDS), { op: 'undoAction' }, ALL, ...D_GET(...SAVED_IDS), ...END
+  ],
+  [
+    ...savedRow(), { op: 'editorCreate' }, ALL,
+    { op: 'deleteNode', id: '0:6' }, ALL, ...D_GET('0:3', '0:4', '0:5', '0:7'), ...END
+  ],
+  [
+    ...savedRow(), { op: 'editorCreate' }, ALL,
+    rect('0:3', 10, 10), { op: 'runLayoutForNode', id: '0:3' }, ...D_GET(...SAVED_IDS, '0:8'), ...END
+  ],
+  // A flow changed before the editor existed: layout sees it against the flow it first saw.
+  [
+    ...savedRow(), { op: 'editorCreate' }, ALL,
+    { op: 'updateNode', id: '0:7', changes: { visible: false } }, ALL, ...D_GET(...SAVED_IDS), ...END
+  ],
+  // Hugging frames: the saved size, the stretched cross size kept, padding left to the file.
+  [
+    node('FRAME', P, {
+      x: 0, y: 0, width: 120, height: 90, layoutMode: 'VERTICAL', primaryAxisSizing: 'HUG',
+      counterAxisSizing: 'HUG', paddingLeft: 30, paddingRight: 30, paddingTop: 40, paddingBottom: 40,
+      source: fig(), derivedLayout: { width: 120, height: 90 }
+    }),
+    rect('0:3', 40, 10, { layoutAlignSelf: 'STRETCH', source: fig(), derivedLayout: { x: 30, y: 40, width: 60 } }),
+    rect('0:3', 20, 10, { source: fig(), derivedLayout: { x: 30, y: 50, width: 20, height: 10 } }),
+    { op: 'editorCreate' }, ALL, ...D_GET('0:3', '0:4', '0:5'), ...END
+  ],
+  [
+    node('FRAME', P, {
+      x: 0, y: 0, width: 50, height: 20, layoutMode: 'HORIZONTAL', primaryAxisSizing: 'HUG',
+      counterAxisSizing: 'HUG', paddingLeft: 30, source: fig(), derivedLayout: { width: 50 }
+    }),
+    rect('0:3', 40, 10, { source: fig() }),
+    { op: 'editorCreate' }, ALL, ...D_GET('0:3', '0:4'),
+    { op: 'updateNode', id: '0:4', changes: { height: 30 } }, ALL, ...D_GET('0:3', '0:4'), ...END
+  ],
+  // A hugging auto layout child with saved geometry laid out on its own (detached), nested.
+  [
+    node('FRAME', P, { x: 0, y: 0, width: 300, height: 100, layoutMode: 'HORIZONTAL', source: fig() }),
+    node('FRAME', '0:3', {
+      x: 0, y: 0, width: 80, height: 40, layoutMode: 'HORIZONTAL', primaryAxisSizing: 'HUG',
+      itemSpacing: 4, source: fig(), derivedLayout: { x: 2, y: 3, width: 70, height: 40 }
+    }),
+    rect('0:4', 30, 20, { source: fig(), derivedLayout: { x: 0, y: 0, width: 30, height: 20 } }),
+    rect('0:4', 30, 20, { source: fig(), derivedLayout: { x: 34, y: 0, width: 30, height: 20 } }),
+    rect('0:3', 10, 10, { source: fig(), derivedLayout: { x: 90, y: 0 } }),
+    { op: 'editorCreate' }, ALL, ...D_GET('0:3', '0:4', '0:5', '0:6', '0:7'),
+    { op: 'updateNode', id: '0:5', changes: { width: 50 } }, ALL, ...D_GET('0:3', '0:4', '0:5', '0:6', '0:7'), ...END
+  ],
+  // A grid holding saved layers, and a fig instance whose insides layout leaves alone.
+  [
+    node('FRAME', P, {
+      x: 0, y: 0, width: 200, height: 100, layoutMode: 'GRID', source: fig(),
+      gridTemplateColumns: [{ sizing: 'FR', value: 1 }, { sizing: 'FR', value: 1 }],
+      gridTemplateRows: [{ sizing: 'FR', value: 1 }], derivedLayout: { width: 200, height: 100 }
+    }),
+    rect('0:3', 30, 20, { source: fig(), derivedLayout: { x: 1, y: 2, width: 30, height: 20 } }),
+    rect('0:3', 30, 20, { source: fig(), derivedLayout: { x: 101, y: 2, width: 30, height: 20 } }),
+    { op: 'editorCreate' }, ALL, ...D_GET('0:3', '0:4', '0:5'), ...END
+  ],
+  // Inner flows first: a nested saved frame changed marks the frame around it.
+  [
+    node('FRAME', P, { x: 0, y: 0, width: 300, height: 100, layoutMode: 'VERTICAL', source: fig() }),
+    node('FRAME', '0:3', { x: 0, y: 0, width: 100, height: 40, layoutMode: 'HORIZONTAL', source: fig() }),
+    rect('0:4', 30, 20, { x: 4, y: 4, source: fig() }),
+    rect('0:4', 30, 20, { x: 50, y: 4, source: fig() }),
+    rect('0:3', 30, 20, { x: 9, y: 60, source: fig() }),
+    { op: 'editorCreate' }, ALL, ...D_GET('0:3', '0:4', '0:5', '0:6', '0:7'),
+    { op: 'updateNode', id: '0:6', changes: { layoutPositioning: 'ABSOLUTE' } }, ALL,
+    ...D_GET('0:3', '0:4', '0:5', '0:6', '0:7'), ...END
+  ]
+]
+
 const lines = [
   ...HAND,
   ...generated(SEED, GENERATED, 'updateNode'),
   ...generated(SEED + 1, EDITOR_GENERATED, 'editorUpdateNode'),
   ...PREVIEW_HAND,
   ...generated(SEED + 2, PREVIEW_GENERATED, 'editorUpdateNode', true),
-  ...W_HAND
+  ...W_HAND,
+  ...D_HAND
 ].map((ops) =>
   JSON.stringify({ fn: 'runEditorE2Script', args: [JSON.stringify(ops)] })
 )

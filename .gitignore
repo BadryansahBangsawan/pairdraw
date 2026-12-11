@@ -137,4 +137,5 @@ rust/core-editor-e5-rs/cases.jsonl
 rust/core-editor-e9-rs/cases.jsonl
 rust/core-editor-e10-rs/cases.jsonl
 rust/core-editor-e3-rs/cases.jsonl
+rust/core-overlaps-graph-rs/cases.jsonl
 rust/core-editor-e9-rs/inputs.jsonl

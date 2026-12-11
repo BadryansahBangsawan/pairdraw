@@ -1,0 +1,22 @@
+[package]
+name = "js-out"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "A JSON value tree written as the parity codec or as JSON.stringify"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+js-json = { path = "../js-json" }
+sg-script = { path = "../sg-script" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

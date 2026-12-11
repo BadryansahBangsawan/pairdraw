@@ -1,0 +1,28 @@
+[package]
+name = "core-token-stylesheet"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "The tokens RPC command (exportTokenStylesheet, dom-css tokenStylesheet) as the headless CLI runs it"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+js-json = { path = "../js-json" }
+js-out = { path = "../js-out" }
+js-value = { path = "../js-value" }
+pairdraw-scene-graph = { path = "../scene-graph" }
+regex = "1"
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+sg-color = { path = "../sg-color" }
+unicode-normalization = "0.1"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

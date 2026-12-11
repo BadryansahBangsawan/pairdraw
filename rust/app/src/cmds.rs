@@ -267,7 +267,7 @@ fn rpc_document(ctx: &Ctx, command: &str) -> Result<(Doc, rpc::PageArg), Error> 
     let fail = |e: String| Error::Decline(format!("page load: {e}"));
     match command {
         "pages" | "variables" => {}
-        "tree" => {
+        "tree" | "analyze_overlaps" => {
             let target = match &page_id {
                 Some(id) => Some(id.clone()),
                 None => doc.pages().first().and_then(|p| p.id.value().cloned()),
@@ -304,6 +304,196 @@ fn load_rpc_data(ctx: &Ctx) -> R {
         }
         Some(file) => load_document(&file),
     }
+}
+
+const OVERLAP_SCOPES: [&str; 5] = [
+    "all",
+    "same-parent",
+    "cross-parent",
+    "top-level",
+    "inside-parent",
+];
+const OVERLAP_CATEGORIES: [&str; 3] = ["sibling-overlap", "parent-overflow", "overlay"];
+const OVERLAP_SEVERITIES: [&str; 4] = ["critical", "major", "minor", "info"];
+
+/// `collectValidationError(args)` of `commands/analyze/overlaps.ts`.
+fn overlap_option_error(ctx: &Ctx, scope: &str, severity: &str, limit: &str) -> Option<String> {
+    if !OVERLAP_SCOPES.contains(&scope.to_lowercase().as_str()) {
+        return Some(format!(
+            "Invalid scope \"{scope}\". Must be one of: {}",
+            OVERLAP_SCOPES.join(", ")
+        ));
+    }
+    if !OVERLAP_SEVERITIES.contains(&severity.to_lowercase().as_str()) {
+        return Some(format!(
+            "Invalid severity \"{severity}\". Must be one of: {}",
+            OVERLAP_SEVERITIES.join(", ")
+        ));
+    }
+    let value = js_number(limit);
+    if !value.is_finite() || value.fract() != 0.0 || value <= 0.0 {
+        return Some("--limit must be a positive integer".into());
+    }
+    if let Some(category) = ctx.some("category") {
+        let values: Vec<String> = category
+            .split(',')
+            .map(|c| c.trim().to_lowercase())
+            .filter(|c| !c.is_empty())
+            .collect();
+        let invalid: Vec<&String> = values
+            .iter()
+            .filter(|c| !OVERLAP_CATEGORIES.contains(&c.as_str()))
+            .collect();
+        let valid = values.len() - invalid.len();
+        if !values.is_empty() && valid == 0 {
+            return Some(format!(
+                "Invalid categories: {}. Must be one or more of: {}",
+                values.join(", "),
+                OVERLAP_CATEGORIES.join(", ")
+            ));
+        }
+        if !invalid.is_empty() {
+            let list: Vec<&str> = invalid.iter().map(|c| c.as_str()).collect();
+            return Some(format!(
+                "Invalid categor{}: {}. Must be one or more of: {}",
+                if invalid.len() == 1 { "y" } else { "ies" },
+                list.join(", "),
+                OVERLAP_CATEGORIES.join(", ")
+            ));
+        }
+    }
+    if let Some(min_area) = ctx.str("min-area") {
+        let value = js_number(&min_area);
+        if !value.is_finite() || value < 0.0 {
+            return Some("--min-area must be a non-negative number".into());
+        }
+    }
+    if let Some(min_ratio) = ctx.some("min-ratio") {
+        let value = js_number(&min_ratio);
+        if value.is_nan() || !(0.0..=1.0).contains(&value) {
+            return Some("--min-ratio must be a number between 0.0 and 1.0".into());
+        }
+    }
+    None
+}
+
+/// `pairdraw fonts <file>`: `resolveFontReadiness` over every page, offline (`commands/fonts.ts`).
+fn fonts(ctx: &Ctx, out: &mut Out, file: &str) -> R {
+    let mut doc = open_document(file)?;
+    doc.load_all()
+        .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    let graph = doc.graph();
+    let mut roots: Vec<JsString> = doc
+        .pages()
+        .iter()
+        .filter_map(|page| page.id.value().cloned())
+        .collect();
+    if roots.is_empty() {
+        roots.push(graph.root_id().clone());
+    }
+    let data = core_font_readiness::font_readiness(graph, &roots)
+        .map_err(|e| Error::Decline(format!("fonts: {e}")))?
+        .json();
+    let data: Value = serde_json::from_str(&data).map_err(|e| Error::Decline(e.to_string()))?;
+    if ctx.flag("json") {
+        out.json(&data);
+        return Ok(Outcome::Exit(0));
+    }
+    let faces = data["faces"].as_array().cloned().unwrap_or_default();
+    if faces.is_empty() {
+        out.line("No fonts found.");
+        return Ok(Outcome::Exit(0));
+    }
+    let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
+    let items: Vec<(String, Vec<(String, String)>)> = faces
+        .iter()
+        .map(|face| {
+            let mut details = vec![("status".to_string(), text(&face["status"]))];
+            if !text(&face["source"]).is_empty() {
+                details.push(("source".into(), text(&face["source"])));
+            }
+            if !text(&face["substituteFamily"]).is_empty() {
+                details.push(("substitute".into(), text(&face["substituteFamily"])));
+            }
+            let nodes = face["nodeIds"].as_array().map_or(0, Vec::len);
+            if nodes > 0 {
+                details.push(("nodes".into(), nodes.to_string()));
+            }
+            let header = rpc::entity(&text(&face["family"]), &text(&face["style"]), "");
+            (header, details)
+        })
+        .collect();
+    let plural = if faces.len() == 1 { "" } else { "s" };
+    out.line("");
+    out.line(&format!("  {} font face{plural}", faces.len()));
+    out.line("");
+    out.line(&fmt_list(&items, true));
+    out.line("");
+    let faithful = data["faithful"].as_bool().unwrap_or(false);
+    out.line(&format!(
+        "Faithful: {}",
+        if faithful { "yes" } else { "no" }
+    ));
+    out.line("");
+    Ok(Outcome::Exit(0))
+}
+
+/// `pairdraw analyze overlaps <file>`: `buildRPCArgs`, then `analyze_overlaps` on the document.
+fn analyze_overlaps(ctx: &Ctx, out: &mut Out) -> R {
+    let scope = ctx.str("scope").unwrap_or_else(|| "all".into());
+    let severity = ctx.str("severity").unwrap_or_else(|| "info".into());
+    let limit = ctx.str("limit").unwrap_or_else(|| "100".into());
+    let category = ctx.some("category").unwrap_or_default();
+    if [&scope, &severity, &category]
+        .iter()
+        .any(|text| !text.is_ascii())
+    {
+        return decline("overlaps options outside ASCII (JS case mapping)");
+    }
+    if let Some(error) = overlap_option_error(ctx, &scope, &severity, &limit) {
+        out.fail(&error);
+        return Ok(Outcome::Exit(1));
+    }
+    if !ctx.flag("json") {
+        return decline("analyze text output");
+    }
+    let (doc, page) = rpc_document(ctx, "analyze_overlaps")?;
+    if let Some(gap) = &doc.layout_gap {
+        return decline(gap.clone());
+    }
+    let js = |text: &str| JsString(text.encode_utf16().collect());
+    let pick = |list: &[&str], raw: &str, fallback: &str| {
+        let normalized = raw.trim().to_lowercase();
+        js(list
+            .iter()
+            .find(|item| **item == normalized)
+            .copied()
+            .unwrap_or(fallback))
+    };
+    let mut args = core_overlaps_graph::OverlapArgs {
+        scope: Some(pick(&OVERLAP_SCOPES, &scope, "all")),
+        severity: Some(pick(&OVERLAP_SEVERITIES, &severity, "info")),
+        limit: Some(js_number(&limit)),
+        category: ctx.some("category").map(|c| js(&c)),
+        min_area: ctx.some("min-area").map(|a| js_number(&a)),
+        min_ratio: ctx.some("min-ratio").map(|r| js_number(&r)),
+        include_hidden: ctx.flag("include-hidden").then_some(true),
+        include_locked: ctx.flag("include-locked").then_some(true),
+        include_absolute: ctx.flag("include-absolute").then_some(true),
+        type_: ctx.some("type").map(|t| js(&t)),
+        ..Default::default()
+    };
+    match page {
+        rpc::PageArg::None => {}
+        rpc::PageArg::Id(id) => args.page_id = Some(js(&id)),
+        rpc::PageArg::Name(name) => args.page = Some(js(&name)),
+    }
+    let text = core_overlaps_graph::compute_overlaps(doc.graph(), &args)
+        .map_err(|e| Error::Decline(format!("overlaps: {e}")))?
+        .json();
+    let value: Value = serde_json::from_str(&text).map_err(|e| Error::Decline(e.to_string()))?;
+    out.json(&value);
+    Ok(Outcome::Exit(0))
 }
 
 /// An `analyze` command with `--json`; its text output is declined.
@@ -386,7 +576,7 @@ fn dispatch(ctx: Ctx, out: &mut Out) -> R {
         }
         ["fonts"] => match file_arg(&ctx) {
             None => load_rpc_data(&ctx),
-            Some(file) => load_document(&file),
+            Some(file) => fonts(&ctx, out, &file),
         },
         ["tree"] => {
             if let Some(depth) = ctx.some("depth")
@@ -437,18 +627,7 @@ fn dispatch(ctx: Ctx, out: &mut Out) -> R {
             };
             analyze_json(&ctx, out, |doc| analyze::clusters(doc, &args))
         }
-        ["analyze", "overlaps"] => {
-            let defaults = ctx.str("scope").as_deref() == Some("all")
-                && ctx.str("severity").as_deref() == Some("info")
-                && ctx.str("limit").as_deref() == Some("100")
-                && ctx.some("category").is_none()
-                && ctx.str("min-area").is_none()
-                && ctx.some("min-ratio").is_none();
-            if !defaults {
-                return decline("overlaps option validation");
-            }
-            load_rpc_data(&ctx)
-        }
+        ["analyze", "overlaps"] => analyze_overlaps(&ctx, out),
         ["lint"] => lint(&ctx, out),
         ["convert"] => convert(&ctx),
         ["export"] => export(&ctx),
@@ -709,13 +888,37 @@ fn tokens(ctx: &Ctx, out: &mut Out) -> R {
             Some(upper)
         }
     };
-    if rpc::token_count(&doc, ctx.str("collection"), kind) > 0 {
-        return decline("token stylesheet");
-    }
+    let collection = ctx.str("collection");
+    let data = core_token_stylesheet::tokens_command(
+        doc.graph(),
+        Some(format.as_str()),
+        collection.as_deref(),
+        kind.as_deref(),
+    )
+    .map_err(|e| Error::Decline(format!("tokens: {e}")))?
+    .json();
+    let data: Value = serde_json::from_str(&data).map_err(|e| Error::Decline(e.to_string()))?;
     if ctx.flag("json") {
-        out.json(&serde_json::json!({ "css": "", "tokenCount": 0, "issues": [] }));
-    } else {
+        out.json(&data);
+        return Ok(Outcome::Exit(0));
+    }
+    if data["tokenCount"].as_f64() == Some(0.0) {
         out.err_line("No variables found.");
+        return Ok(Outcome::Exit(0));
+    }
+    // The stylesheet goes to stdout; what was left out goes to stderr.
+    out.stdout_raw(data["css"].as_str().unwrap_or_default());
+    let issues: Vec<(String, Vec<(String, String)>)> = data["issues"]
+        .as_array()
+        .map(|issues| {
+            issues
+                .iter()
+                .map(|issue| (issue.as_str().unwrap_or_default().to_string(), Vec::new()))
+                .collect()
+        })
+        .unwrap_or_default();
+    if !issues.is_empty() {
+        out.err_line(&fmt_list(&issues, true));
     }
     Ok(Outcome::Exit(0))
 }
@@ -852,17 +1055,17 @@ fn lint(ctx: &Ctx, out: &mut Out) -> R {
     if let Some(gap) = &doc.layout_gap {
         return decline(gap.clone());
     }
-    let mut op = serde_json::json!({ "op": "lint", "rootIds": [] });
-    if let Some(preset) = ctx.str("preset") {
-        op["preset"] = Value::String(preset);
-    }
-    let results = doc.run_ops(vec![op]).map_err(Error::Decline)?;
-    let Some(result) = results.first().and_then(|r| r.get("ok")) else {
-        return decline(format!(
-            "lint: {}",
-            results.first().map(Value::to_string).unwrap_or_default()
-        ));
+    let options = core_editor::e7::LintOptions {
+        preset: ctx.str("preset"),
+        ..core_editor::e7::LintOptions::default()
     };
+    let encoded = match core_editor::e7::lint(doc.graph(), &options) {
+        Ok(encoded) => encoded,
+        Err(error) => return decline(format!("lint: {error}")),
+    };
+    let result: Value =
+        serde_json::from_str(&encoded).map_err(|e| Error::Decline(format!("lint: {e}")))?;
+    let result = &result;
     let errors = result["errorCount"].as_f64().unwrap_or(0.0);
     let empty = result["messages"].as_array().is_none_or(Vec::is_empty);
     if ctx.flag("json") {
@@ -870,7 +1073,45 @@ fn lint(ctx: &Ctx, out: &mut Out) -> R {
     } else if empty {
         out.line("✓ No lint issues found.");
     } else {
-        return decline("lint text output");
+        // `formatMessage` with colours off: `ok`/`fail` add their mark, `bold`/`dim` nothing.
+        let text = |v: &Value| v.as_str().unwrap_or_default().to_owned();
+        let items: Vec<(String, Vec<(String, String)>)> = result["messages"]
+            .as_array()
+            .map_or(&[][..], Vec::as_slice)
+            .iter()
+            .map(|m| {
+                let severity = match m["severity"].as_str() {
+                    Some("error") => "✗ error",
+                    Some("warning") => "✗ warn",
+                    _ => "✓ info",
+                };
+                let path: Vec<String> = m["nodePath"]
+                    .as_array()
+                    .map_or(&[][..], Vec::as_slice)
+                    .iter()
+                    .map(text)
+                    .collect();
+                (
+                    format!("{severity} {} {}", text(&m["ruleId"]), path.join(" / ")),
+                    vec![
+                        ("message".to_owned(), text(&m["message"])),
+                        (
+                            "node".to_owned(),
+                            format!("{} ({})", text(&m["nodeName"]), text(&m["nodeId"])),
+                        ),
+                        ("suggest".to_owned(), text(&m["suggest"])),
+                    ],
+                )
+            })
+            .collect();
+        let count = |key: &str| crate::jsjson::number(result[key].as_f64().unwrap_or(0.0));
+        out.stdout_raw(&format!(
+            "\nLint issues: {} errors, {} warnings, {} info\n\n{}\n\n",
+            count("errorCount"),
+            count("warningCount"),
+            count("infoCount"),
+            fmt_list(&items, false)
+        ));
     }
     Ok(Outcome::Exit(if errors > 0.0 { 1 } else { 0 }))
 }

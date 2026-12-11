@@ -85,3 +85,21 @@ events before that point match. No tolerance, known-diffs entry or `--accept-*` 
 | 580 (generated: `editorUpdateNode` on a hugging VERTICAL frame) | second nested pass | TS writes `0:3 {width: 11}`, `0:6 {x: -49.5}` | Rust writes nothing more | 6, nested hug chain |
 | 591 (generated: a wrapping flow with a `STRETCH` ellipse and an absolute sibling, previewed back to AUTO) | `0:5 y` | `16` | `29` | 5, wrapped line alignment |
 | 476 (hand: `setGridPlacement` with `row: Infinity`, `column: -Infinity`) | auto placement | `0:4 {x: 100}` (the infinite child takes a track) | `0:5 {x: 0, y: 190}` | new, 7: an infinite grid line. The Yoga fork and the E2 taffy mapping place a non-finite line differently; not investigated (owner decision pending on this list). |
+
+## Added by lane GAP (saved `.fig` geometry, 2026-12-11)
+
+With `derived.ts` ported (flow-change marks, saved flows, `reflowed`, the kept positions and sizes),
+the 19 E2 driver scripts that set `derivedLayout` or a `.fig` source (the last block of
+`e2/inputs.jsonl`) match the TS. One CLI case that was declined before now shows a layout
+difference:
+
+| Case | First difference | TS (Yoga) | Rust (taffy) | Group |
+|---|---|---|---|---|
+| CLI `lint-gold` (`lint gold-preview.fig --json`), nodes `1:3491`-`1:3493` ("Lists", three equal fill children in a row) | `width`, and the `x` of the 2nd and 3rd | `282.6666564941406`, `x: 297.6666564941406`, `595.3333129882812` | `282.66668701171875`, `297.66668701171875`, `595.3333740234375` | 1, last-bit float: the same signature as lines 29 and 78 (Yoga's `freeSpace / totalGrow * grow` rounds to the f32 below a third, taffy's to the one above); not isolated further |
+| CLI `analyze-overlaps-gold` (`analyze overlaps gold-preview.fig --json`) | the same three "Lists" children, then every intersection with them; `1:3493` ends at `878.0000610351562` in Rust and `877.9999694824219` in TS, so Rust also reports a `parent-overflow` of `1:3493` out of `1:3490` (0 px, `info`): 519 findings against 518 | as above | as above | 1, last-bit float (follows from the row above) |
+
+The same case also differs in `$.overlaps[1].intersection.y` (`229.13949502168006` recorded,
+`229.1394950216801` in Rust). That is not layout: `computeNodeBounds` of `1:3481` gives
+`229.1394950216801` under Node too (checked with the TS at `003ed1ce49` under Node); the CLI
+recording runs the TS under Bun (`rust/parity/ts-cli.sh`), and JavaScriptCore's math differs from
+V8's in the last bit there, as HANDOFF records for `Math.atan2`. Rust follows Node.

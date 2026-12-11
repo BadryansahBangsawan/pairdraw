@@ -12,15 +12,18 @@ path = "src/main.rs"
 
 [dependencies]
 core-editor = { path = "../shared/core-editor" }
+core-font-readiness = { path = "../shared/core-font-readiness" }
+core-token-stylesheet = { path = "../shared/core-token-stylesheet" }
+core-overlaps-graph = { path = "../shared/core-overlaps-graph" }
 fig-kiwi = { path = "../shared/fig-kiwi" }
 fig-session = { path = "../shared/fig-session" }
 indexmap = { version = "2", features = ["serde"] }
+js-json = { path = "../shared/js-json" }
 js-value = { path = "../shared/js-value" }
 pairdraw-pen = { path = "../shared/pen" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
 serde = "1"
 sg-color = { path = "../shared/sg-color" }
-sg-script = { path = "../shared/sg-script" }
 regex = "1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 

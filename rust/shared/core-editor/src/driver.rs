@@ -673,6 +673,13 @@ pub fn editor_ops(
                 &["created", "updated", "deleted", "reparented", "reordered"],
                 crate::e4::note_event,
             );
+            let flow_events = script.record_node_events(
+                &["created", "deleted", "reparented", "reordered"],
+                crate::layout::keep_flow_event,
+            );
+            editor
+                .layout
+                .observe_flow_events(script.recorder_log(flow_events));
             script.with_slice_state(|_, s: &mut Slot| {
                 s.editor = Some(editor);
                 s.recorder = Some(recorder);

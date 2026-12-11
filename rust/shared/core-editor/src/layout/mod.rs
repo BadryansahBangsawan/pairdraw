@@ -7,10 +7,9 @@
 //! taffy with Yoga's defaults stated explicitly; every case where taffy's numbers differ from
 //! Yoga's is listed for the owner (`rust/target/lanes/lane-E2-layout-diffs.md`).
 //!
-//! Refused as `Unported` where TS would go on (no recorded case reaches them): a shape with text
-//! (`fitShapeWithTextFrame`, slice E5), connectors to route (`routeUnroutedConnectors`, E5),
-//! geometry a `.fig` file saved (`derived.ts` with flow-change marks, E9). No text measurer is
-//! installed, as in a headless TS editor, so text measuring through one (E6) is never reached.
+//! Geometry a `.fig` file saved is kept as `derived.ts` decides, with the flow-change marks the
+//! editor's graph events give ([`State::observe_flow_events`]). No text measurer is installed, as
+//! in a headless TS editor, so text measuring through one (E6) is never reached.
 
 mod apply;
 mod build;
@@ -22,6 +21,7 @@ mod update;
 mod wrap;
 mod yoga;
 
+pub use derived::keep_flow_event;
 pub use modes::{PlacementPatch, TrackProp};
 pub use preview::PreviewStep;
 pub use wrap::AutoWrap;
@@ -46,6 +46,8 @@ pub struct State {
     nudge: nudge::Nudge,
     /// The node preview last begun (`node-preview.ts`).
     preview: Option<preview::Preview>,
+    /// The flow memory of `derived.ts`.
+    flows: derived::Flows,
 }
 
 /// `restoredHuggedSize(frame)` (apply.ts): a frame whose hugged size is held keeps its current
@@ -102,7 +104,9 @@ fn computed_direction(g: &Graph, node: &SceneNode) -> bool {
 
 /// `computeLayout(graph, frameId)`.
 pub fn compute_layout(st: &mut State, g: &mut Graph, frame_id: &JsString) -> R<()> {
-    g.with_layout_mutations(|g| compute_layout_internal(st, g, frame_id))
+    derived::scoped(st, |st| {
+        g.with_layout_mutations(|g| compute_layout_internal(st, g, frame_id))
+    })
 }
 
 fn compute_layout_internal(st: &mut State, g: &mut Graph, frame_id: &JsString) -> R<()> {
@@ -134,12 +138,14 @@ fn compute_layout_internal(st: &mut State, g: &mut Graph, frame_id: &JsString) -
 
 /// `computeAllLayouts(graph, scopeId)`.
 pub fn compute_all_layouts(st: &mut State, g: &mut Graph, scope: Option<&JsString>) -> R<()> {
-    g.with_layout_mutations(|g| {
-        let root = scope.cloned().unwrap_or_else(|| g.root_id().clone());
-        let mut visited = Vec::new();
-        bottom_up(st, g, &root, &mut visited)?;
-        // `applyEffectiveGeneratedTextLayout` measures nothing without a text measurer.
-        crate::e5::connectors::route_unrouted_connectors(g, &root)
+    derived::scoped(st, |st| {
+        g.with_layout_mutations(|g| {
+            let root = scope.cloned().unwrap_or_else(|| g.root_id().clone());
+            let mut visited = Vec::new();
+            bottom_up(st, g, &root, &mut visited)?;
+            // `applyEffectiveGeneratedTextLayout` measures nothing without a text measurer.
+            crate::e5::connectors::route_unrouted_connectors(g, &root)
+        })
     })
 }
 

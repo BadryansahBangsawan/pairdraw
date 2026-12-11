@@ -99,6 +99,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-font-readiness"
+version = "0.1.0"
+dependencies = [
+ "js-out",
+ "pairdraw-scene-graph",
+ "sg-font-style",
+]
+
+[[package]]
+name = "core-overlaps-graph"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-out",
+ "js-value",
+ "pairdraw-scene-graph",
+]
+
+[[package]]
 name = "core-svg-element"
 version = "0.1.0"
 dependencies = [
@@ -124,6 +143,20 @@ dependencies = [
  "js-json",
  "js-value",
  "url",
+]
+
+[[package]]
+name = "core-token-stylesheet"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-out",
+ "js-value",
+ "pairdraw-scene-graph",
+ "regex",
+ "serde_json",
+ "sg-color",
+ "unicode-normalization",
 ]
 
 [[package]]
@@ -606,6 +639,14 @@ name = "js-object"
 version = "0.1.0"
 
 [[package]]
+name = "js-out"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "sg-script",
+]
+
+[[package]]
 name = "js-value"
 version = "0.1.0"
 dependencies = [
@@ -644,9 +685,13 @@ name = "pairdraw"
 version = "0.1.0"
 dependencies = [
  "core-editor",
+ "core-font-readiness",
+ "core-overlaps-graph",
+ "core-token-stylesheet",
  "fig-kiwi",
  "fig-session",
  "indexmap",
+ "js-json",
  "js-value",
  "pairdraw-pen",
  "pairdraw-scene-graph",
@@ -654,7 +699,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sg-color",
- "sg-script",
 ]
 
 [[package]]

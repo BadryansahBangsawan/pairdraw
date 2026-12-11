@@ -28,6 +28,7 @@ use crate::driver::with_editor;
 use crate::{Editor, R};
 
 pub use bindings::Scope;
+pub use lint::{LintOptions, lint};
 pub use variables::TokenFields;
 
 /// What an undo step of this slice does.

@@ -1,0 +1,328 @@
+//! `resolveFontReadiness(graph, rootIds)` (`packages/core/src/text/prepare.ts`, reporting through
+//! `readFontReadiness` in `text/font/readiness.ts`) as the headless CLI runs it for
+//! `pairdraw fonts <file>`: no online font provider, no web font fetch, no host or installed
+//! fonts, so a face draws from the bundled fonts (`text/font/bundled.ts`) or not at all.
+//!
+//! In that setting the loading is bookkeeping: a bundled face loads and is `available`; any
+//! other face loads from nowhere, the default face (Inter Regular, bundled) loads in its place,
+//! and the face reads `substituted` by Inter. The faces' names come from the bundled catalog,
+//! which names every face as Google Fonts does, so a name is the text's own or the standard
+//! name of its weight and slant.
+//!
+//! Refused as `Unported`: a face of a CSS generic family (`loadGenericFont`), and a face of a
+//! bundled family in a style the bundle lacks, which TS may draw from a variable file the family
+//! loaded (`sharedVariableFace`, read from the font's axes and named instances) or report against
+//! the family a fallback pack or an earlier load left loaded.
+
+#![forbid(unsafe_code)]
+
+use std::collections::HashMap;
+
+pub use js_out::V;
+use scene_graph::scene::Graph;
+use scene_graph::scene::components::locale_compare;
+use scene_graph::scene::shared_styles::range_font_style;
+use scene_graph::types::{CharacterStyleOverride, Field, JsString, SceneNode};
+use sg_font_style::{load_key, spelling, standard_name};
+
+type R<T> = Result<T, String>;
+
+const DEFAULT_FONT_FAMILY: &str = "Inter";
+
+/// Inter's weights, each drawn from Inter's variable files (`INTER_WEIGHTS`).
+const INTER_WEIGHTS: [&str; 9] = [
+    "Thin",
+    "ExtraLight",
+    "Light",
+    "Regular",
+    "Medium",
+    "SemiBold",
+    "Bold",
+    "ExtraBold",
+    "Black",
+];
+
+/// The bundled families other than Inter, each with its one face.
+const OTHER_BUNDLED: [&str; 2] = ["Noto Naskh Arabic", "Pairdraw Emoji Metrics"];
+
+/// `GENERIC_FONT_FAMILIES` (`scene-graph/src/css/text.ts`).
+const GENERIC_FONT_FAMILIES: [&str; 15] = [
+    "serif",
+    "sans-serif",
+    "monospace",
+    "cursive",
+    "fantasy",
+    "system-ui",
+    "ui-serif",
+    "ui-sans-serif",
+    "ui-monospace",
+    "ui-rounded",
+    "-apple-system",
+    "blinkmacsystemfont",
+    "math",
+    "emoji",
+    "fangsong",
+];
+
+fn text(units: &[u16]) -> String {
+    String::from_utf16_lossy(units)
+}
+
+fn units(text: &str) -> Vec<u16> {
+    text.encode_utf16().collect()
+}
+
+/// `BUNDLED_FONTS[family|style]` is set.
+fn is_bundled(family: &str, style: &str) -> bool {
+    if family == DEFAULT_FONT_FAMILY {
+        let upright = style.strip_suffix(" Italic").unwrap_or(style);
+        return INTER_WEIGHTS.contains(&upright);
+    }
+    OTHER_BUNDLED.contains(&family) && style == "Regular"
+}
+
+fn is_bundled_family(family: &str) -> bool {
+    family == DEFAULT_FONT_FAMILY || OTHER_BUNDLED.contains(&family)
+}
+
+/// `isGenericFontFamily(family)`.
+fn is_generic(family: &str) -> bool {
+    let trimmed = family.trim_matches(sg_font_style::is_js_space);
+    GENERIC_FONT_FAMILIES.contains(&trimmed.to_lowercase().as_str())
+}
+
+/// A face a text draws in, keyed as it loads, with the name the text gives it.
+struct Face {
+    family: String,
+    style: String,
+    name: Vec<u16>,
+}
+
+/// `faceStyleKey({ fontWeight, italic, fontStyle })`.
+fn face_style_key(weight: f64, italic: bool, font_style: Option<&JsString>) -> String {
+    let key = load_key(weight, italic);
+    let Some(style) = font_style.filter(|s| !s.0.is_empty()) else {
+        return key;
+    };
+    let style = text(&style.0);
+    let spelled = spelling(&style);
+    let weight_names = [key.clone(), standard_name(weight, italic)];
+    if weight_names.iter().any(|name| spelling(name) == spelled) {
+        key
+    } else {
+        style
+    }
+}
+
+/// `textFontFace(node, style)` and `textFaceName(node, style)`.
+fn node_face(node: &SceneNode, style: &CharacterStyleOverride) -> Face {
+    let truthy = |n: f64| n != 0.0 && !n.is_nan();
+    let weight = match style.font_weight.value() {
+        Some(weight) => *weight,
+        None => node
+            .font_weight
+            .value()
+            .copied()
+            .filter(|w| truthy(*w))
+            .unwrap_or(400.0),
+    };
+    let italic = match style.italic.value() {
+        Some(italic) => *italic,
+        None => node.italic.value().copied().unwrap_or(false),
+    };
+    let family = match style.font_family.value() {
+        Some(family) => text(&family.0),
+        None => node
+            .font_family
+            .value()
+            .filter(|family| !family.0.is_empty())
+            .map_or_else(|| DEFAULT_FONT_FAMILY.to_string(), |family| text(&family.0)),
+    };
+    let range_style = range_font_style(node, style);
+    let range_style = match &range_style {
+        Field::Value(Some(style)) => Some(style),
+        _ => None,
+    };
+    // The bundled catalog names a face as `standardStyleName` does; any other family has no
+    // faces known here, so it takes the standard name too.
+    let name = range_style.map_or_else(|| units(&standard_name(weight, italic)), |s| s.0.clone());
+    Face {
+        style: face_style_key(weight, italic, range_style),
+        family,
+        name,
+    }
+}
+
+/// `collectNamedNodeFontFaces(node)`: each face once per family, style and name.
+fn named_faces(node: &SceneNode) -> Vec<Face> {
+    if node.type_.value().map(|t| t.as_str()) != Some("TEXT") {
+        return Vec::new();
+    }
+    let default_style = CharacterStyleOverride::default();
+    let runs = node.style_runs.value().map_or(&[][..], Vec::as_slice);
+    let mut faces: Vec<Face> = Vec::new();
+    for style in std::iter::once(&default_style).chain(runs.iter().map(|run| &run.style)) {
+        let face = node_face(node, style);
+        let seen = faces
+            .iter()
+            .any(|f| f.family == face.family && f.style == face.style && f.name == face.name);
+        if !seen {
+            faces.push(face);
+        }
+    }
+    faces
+}
+
+/// `rootTextNodes(graph, rootIds)`: each root and its subtree, text layers only.
+fn root_text_nodes<'g>(g: &'g Graph, root_ids: &[JsString]) -> Vec<&'g SceneNode> {
+    let mut nodes = Vec::new();
+    for root_id in root_ids {
+        let Some(root) = g.node(root_id) else {
+            continue;
+        };
+        nodes.push(root);
+        for (id, _) in g.flatten_tree(Some(root_id), 0.0) {
+            if let Some(node) = g.node(&id) {
+                nodes.push(node);
+            }
+        }
+    }
+    nodes.retain(|node| node.type_.value().map(|t| t.as_str()) == Some("TEXT"));
+    nodes
+}
+
+struct Use {
+    family: String,
+    style: String,
+    name: Vec<u16>,
+    node_ids: Vec<Vec<u16>>,
+    node_names: Vec<Vec<u16>>,
+}
+
+fn push_unique(list: &mut Vec<Vec<u16>>, item: Vec<u16>) {
+    if !list.contains(&item) {
+        list.push(item);
+    }
+}
+
+fn s(text: &str) -> V {
+    V::Str(units(text))
+}
+
+fn strings(items: &[Vec<u16>]) -> V {
+    V::Arr(items.iter().cloned().map(V::Str).collect())
+}
+
+/// `resolveFontReadiness(graph, rootIds)` in the headless CLI's font setting.
+pub fn font_readiness(g: &Graph, root_ids: &[JsString]) -> R<V> {
+    let mut uses: Vec<Use> = Vec::new();
+    let mut index: HashMap<(String, String, Vec<u16>), usize> = HashMap::new();
+    for node in root_text_nodes(g, root_ids) {
+        for face in named_faces(node) {
+            if is_generic(&face.family) {
+                return Err(format!(
+                    "Unported: a face of the CSS generic family \"{}\"",
+                    face.family
+                ));
+            }
+            if is_bundled_family(&face.family) && !is_bundled(&face.family, &face.style) {
+                return Err(format!(
+                    "Unported: {} {}, a style the bundled family lacks",
+                    face.family, face.style
+                ));
+            }
+            let key = (face.family.clone(), face.style.clone(), face.name.clone());
+            let at = *index.entry(key).or_insert_with(|| {
+                uses.push(Use {
+                    family: face.family,
+                    style: face.style,
+                    name: face.name,
+                    node_ids: Vec::new(),
+                    node_names: Vec::new(),
+                });
+                uses.len() - 1
+            });
+            let id = node.id.value().map(|id| id.0.clone()).unwrap_or_default();
+            let name = node.name.value().map(|n| n.0.clone()).unwrap_or_default();
+            push_unique(&mut uses[at].node_ids, id);
+            push_unique(&mut uses[at].node_names, name);
+        }
+    }
+    uses.sort_by(|a, b| {
+        let by_family = locale_compare(&units(&a.family), &units(&b.family));
+        let order = if by_family == 0.0 {
+            locale_compare(&a.name, &b.name)
+        } else {
+            by_family
+        };
+        order.partial_cmp(&0.0).unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let mut faces = Vec::new();
+    let mut issues = Vec::new();
+    for face in &uses {
+        let available = is_bundled(&face.family, &face.style);
+        let value = V::Obj(vec![
+            ("family", s(&face.family)),
+            ("style", s(&face.style)),
+            ("name", V::Str(face.name.clone())),
+            (
+                "status",
+                s(if available {
+                    "available"
+                } else {
+                    "substituted"
+                }),
+            ),
+            ("source", if available { s("bundled") } else { V::Null }),
+            (
+                "substituteFamily",
+                if available {
+                    V::Null
+                } else {
+                    s(DEFAULT_FONT_FAMILY)
+                },
+            ),
+            ("reason", V::Null),
+            ("nodeIds", strings(&face.node_ids)),
+            ("nodeNames", strings(&face.node_names)),
+        ]);
+        if !available {
+            issues.push(value.clone());
+        }
+        faces.push(value);
+    }
+    Ok(V::Obj(vec![
+        ("faithful", V::Bool(issues.is_empty())),
+        ("faces", V::Arr(faces)),
+        ("issues", V::Arr(issues)),
+    ]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn knows_the_bundle() {
+        assert!(is_bundled("Inter", "SemiBold Italic"));
+        assert!(is_bundled("Noto Naskh Arabic", "Regular"));
+        assert!(!is_bundled("Noto Naskh Arabic", "Bold"));
+        assert!(!is_bundled("Inter", "Book"));
+        assert!(is_generic(" Sans-Serif "));
+    }
+
+    #[test]
+    fn keys_a_named_face() {
+        let named = |s: &str| JsString(units(s));
+        assert_eq!(
+            face_style_key(600.0, false, Some(&named("Semi Bold"))),
+            "SemiBold"
+        );
+        assert_eq!(
+            face_style_key(400.0, true, Some(&named("italic"))),
+            "Regular Italic"
+        );
+        assert_eq!(face_style_key(450.0, false, Some(&named("Book"))), "Book");
+        assert_eq!(face_style_key(f64::NAN, false, None), "Regular");
+    }
+}

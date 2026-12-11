@@ -3,42 +3,13 @@
 
 use serde_json::Value;
 
-/// `String(n)` / `Number.prototype.toString()` for a finite double.
+/// `String(n)` / `Number.prototype.toString()` for a finite double (V8's digits, the even one
+/// on a tie), and `null` for what `JSON.stringify` cannot spell.
 pub fn number(n: f64) -> String {
     if n.is_nan() || n.is_infinite() {
         return "null".into();
     }
-    if n == 0.0 {
-        return "0".into();
-    }
-    let sign = if n < 0.0 { "-" } else { "" };
-    // Shortest round-trip digits and the decimal exponent, from Rust's `{:e}`.
-    let sci = format!("{:e}", n.abs());
-    let (mantissa, exp) = sci.split_once('e').unwrap_or((&sci, "0"));
-    let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
-    let e: i32 = exp.parse().unwrap_or(0);
-    let k = digits.len() as i32;
-    let n_pos = e + 1;
-    let body = if k <= n_pos && n_pos <= 21 {
-        format!("{digits}{}", "0".repeat((n_pos - k) as usize))
-    } else if 0 < n_pos && n_pos <= 21 {
-        format!(
-            "{}.{}",
-            &digits[..n_pos as usize],
-            &digits[n_pos as usize..]
-        )
-    } else if -6 < n_pos && n_pos <= 0 {
-        format!("0.{}{digits}", "0".repeat((-n_pos) as usize))
-    } else {
-        let exp_sign = if n_pos > 0 { "+" } else { "-" };
-        let tail = if k == 1 {
-            String::new()
-        } else {
-            format!(".{}", &digits[1..])
-        };
-        format!("{}{tail}e{exp_sign}{}", &digits[..1], (n_pos - 1).abs())
-    };
-    format!("{sign}{body}")
+    js_json::number_to_string(n)
 }
 
 fn string(s: &str, out: &mut String) {
@@ -133,5 +104,6 @@ mod tests {
         assert_eq!(number(42.0), "42");
         assert_eq!(number(-3.25), "-3.25");
         assert_eq!(number(123.456), "123.456");
+        assert_eq!(number(f64::from(92.72_f32)), "92.72000122070312");
     }
 }

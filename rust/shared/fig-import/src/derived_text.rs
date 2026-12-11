@@ -156,6 +156,15 @@ pub fn convert_figma_derived_text_glyphs(
     blobs: Value,
     characters: Value,
 ) -> Result<Vec<Value>, String> {
+    convert_glyphs_ref(derived_text_data, &blobs, characters)
+}
+
+/// `convert_figma_derived_text_glyphs` over a borrowed blob list.
+pub fn convert_glyphs_ref(
+    derived_text_data: Value,
+    blobs: &Value,
+    characters: Value,
+) -> Result<Vec<Value>, String> {
     let data = derived_text_data;
     if !jsv::truthy(&data) || is_unshaped(&data, &characters)? {
         return Ok(Vec::new());
@@ -185,10 +194,10 @@ pub fn convert_figma_derived_text_glyphs(
         let blob = if jsv::kind(&blob_index) == Kind::Undefined {
             js::undefined()
         } else {
-            if jsv::is_nullish(Some(&blobs)) {
-                return Err(jsv::read_error(Some(&blobs), "0"));
+            if jsv::is_nullish(Some(blobs)) {
+                return Err(jsv::read_error(Some(blobs), "0"));
             }
-            index(&blobs, &blob_index)?
+            index(blobs, &blob_index)?
         };
         if !jsv::truthy(&blob) {
             return Ok(Vec::new());

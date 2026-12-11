@@ -281,7 +281,7 @@ impl Run<'_> {
             .map(|(k, v)| (k.spelled(), v.clone()))
             .collect();
         let options = MaterializeOptions {
-            blobs: self.blobs.to_vec(),
+            blobs: std::rc::Rc::new(Value::Array(self.blobs.to_vec())),
             source_children: source_children.into_iter().collect(),
             ..MaterializeOptions::default()
         };

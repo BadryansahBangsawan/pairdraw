@@ -214,8 +214,10 @@ impl Editor {
             }
             "boundVariables" => {
                 let node = self.raw(g, id)?;
-                if kind(&node) == "TEXT" {
-                    return Err(unported("boundVariables of a text layer (slice E6)"));
+                if kind(&node) == "TEXT"
+                    && !matches!(value::node_field(&node, "styleRuns"), V::Arr(runs) if runs.is_empty())
+                {
+                    return Err(unported("boundVariables of a styled text layer (slice E6)"));
                 }
                 Ok(figma_bound_variables(&node))
             }
@@ -233,19 +235,30 @@ impl Editor {
                 ))
             }
             "fills" | "strokes" => {
-                let node = self.raw(g, id)?;
+                let node = if prop == "strokes" {
+                    self.stroke_owner(g, id)?
+                } else {
+                    self.raw(g, id)?
+                };
                 if prop == "fills" && kind(&node) == "TEXT" {
-                    return Err(unported("fills of a text layer (slice E6 styles)"));
-                }
-                if prop == "strokes" && kind(&node) == "CONNECTOR" {
-                    return Err(unported("strokes of a connector (slice E5)"));
+                    // `getTextStyle(node, 'fills')`: characters sharing the text's own style read
+                    // its fills without their bindings.
+                    let plain = super::text::reads_own_style(&node)
+                        && !matches!(value::node_field(&node, "boundVariables"), V::Obj(fields)
+                            if fields.iter().any(|(k, _)| scene_graph::scene::variables::paint_binding_target(&String::from_utf16_lossy(k)).is_some()));
+                    if !plain {
+                        return Err(unported("fills of a styled text layer (slice E6 styles)"));
+                    }
                 }
                 figma_paints(&node, prop)
             }
             "fillStyleId" => {
                 let node = self.raw(g, id)?;
-                if kind(&node) == "TEXT" {
-                    return Err(unported("fillStyleId of a text layer (slice E6 styles)"));
+                // Text reads `getTextStyle(node, 'fillStyleId')`: its own while no range differs.
+                if kind(&node) == "TEXT" && !super::text::reads_own_style(&node) {
+                    return Err(unported(
+                        "fillStyleId of a styled text layer (slice E6 styles)",
+                    ));
                 }
                 Ok(match value::node_field(&node, "fillStyleId") {
                     V::Null | V::Undef => s(""),
@@ -396,16 +409,35 @@ impl Editor {
                     }
                     _ => return Err(unported("annotations set to a host object")),
                 };
+                let plain = self.api()?.plain.clone();
+                // `item[key]`; a proxy has only the plain properties a script assigned it.
+                let member = |item: &V, key: &str| -> R<V> {
+                    match item {
+                        V::Node(proxy) => Ok(plain
+                            .get(&(proxy.clone(), key.to_owned()))
+                            .cloned()
+                            .unwrap_or(V::Undef)),
+                        V::Undef | V::Null | V::Obj(_) => super::layout::read_member(item, key),
+                        V::Str(_) | V::Num(_) | V::Bool(_) | V::Arr(_) => Ok(V::Undef),
+                        _ => Err(unported("annotations of a host object")),
+                    }
+                };
                 let mut out = Vec::new();
                 for annotation in items {
-                    let label = super::layout::read_member(&annotation, "label")?;
-                    let markdown = annotation.get("labelMarkdown");
-                    let properties = match annotation.get("properties") {
+                    let label = member(&annotation, "label")?;
+                    let markdown = member(&annotation, "labelMarkdown")?;
+                    let properties = match member(&annotation, "properties")? {
                         V::Undef | V::Null => Vec::new(),
-                        V::Arr(list) if list.iter().all(|p| matches!(p, V::Obj(_))) => {
-                            list.iter().map(|p| p.get("type")).collect()
+                        V::Arr(list) => list
+                            .iter()
+                            .map(|p| member(p, "type"))
+                            .collect::<R<Vec<V>>>()?,
+                        V::Obj(_) | V::Str(_) | V::Num(_) | V::Bool(_) | V::Node(_) => {
+                            return Err(super::type_error(
+                                "(annotation.properties ?? []).map is not a function",
+                            ));
                         }
-                        _ => return Err(unported("annotation properties that are not objects")),
+                        _ => return Err(unported("annotation properties that are host values")),
                     };
                     let or = |v: V, fallback: V| match v {
                         V::Undef | V::Null => fallback,
@@ -415,24 +447,27 @@ impl Editor {
                         ("label", or(label.clone(), s(""))),
                         ("labelMarkdown", or(markdown, or(label, s("")))),
                         ("properties", V::Arr(properties)),
-                        ("categoryId", or(annotation.get("categoryId"), V::Null)),
+                        (
+                            "categoryId",
+                            or(member(&annotation, "categoryId")?, V::Null),
+                        ),
                     ]));
                 }
                 super::layout::typed_edit(g, id, vec![("annotations", V::Arr(out))])
             }
             "strokeWeight" => {
-                self.stroke_owner(g, id)?;
+                let owner = crate::node_id(&self.stroke_owner(g, id)?);
                 let weight = finite_number(g, &value, prop, "set_strokeWeight")?;
-                graph_update(g, id, vec![("strokeWeight", V::Num(weight))])
+                graph_update(g, &owner, vec![("strokeWeight", V::Num(weight))])
             }
             "strokeAlign" => {
-                self.stroke_owner(g, id)?;
-                graph_update(g, id, vec![("strokeAlign", value)])
+                let owner = crate::node_id(&self.stroke_owner(g, id)?);
+                graph_update(g, &owner, vec![("strokeAlign", value)])
             }
             "dashPattern" => {
-                self.stroke_owner(g, id)?;
+                let owner = crate::node_id(&self.stroke_owner(g, id)?);
                 let dashes = dash_pattern_values(g, &value)?;
-                Self::edit_node(g, id, vec![(units("dashPattern"), dashes)])
+                Self::edit_node(g, &owner, vec![(units("dashPattern"), dashes)])
             }
             "strokeCap" | "strokeJoin" => {
                 let node = if prop == "strokeCap" {
@@ -457,9 +492,14 @@ impl Editor {
                     ),
                     _ => V::Arr(Vec::new()),
                 };
+                let target = if prop == "strokeCap" {
+                    id.clone()
+                } else {
+                    crate::node_id(&node)
+                };
                 Self::edit_node(
                     g,
-                    id,
+                    &target,
                     vec![(units(prop), value), (units("strokes"), strokes)],
                 )
             }
@@ -525,11 +565,18 @@ impl Editor {
             }
             "fillStyleId" => {
                 let node = self.raw(g, id)?;
-                if kind(&node) == "TEXT" {
-                    return Err(unported("fillStyleId of a text layer (slice E6 styles)"));
-                }
                 let stored = if value.truthy() { value } else { V::Null };
-                Self::edit_node(g, id, vec![(units("fillStyleId"), stored)])
+                let mut changes = vec![(units("fillStyleId"), stored)];
+                if kind(&node) == "TEXT" {
+                    // `textStyleChanges(node, { fillStyleId })` of a text no range styles.
+                    if !super::text::has_no_runs(&node) {
+                        return Err(unported(
+                            "fillStyleId of a styled text layer (slice E6 styles)",
+                        ));
+                    }
+                    changes.push((units("styleRuns"), V::Arr(Vec::new())));
+                }
+                Self::edit_node(g, id, changes)
             }
             "isMask" => {
                 let node = self.raw(g, id)?;
@@ -578,8 +625,10 @@ impl Editor {
     /// `raw(strokeOwner(this))` (accessor-utils.ts): a connector strokes its line sublayer.
     pub(super) fn stroke_owner(&mut self, g: &mut Graph, id: &JsString) -> R<SceneNode> {
         let node = self.raw(g, id)?;
-        if kind(&node) == "CONNECTOR" {
-            return Err(unported("strokes of a connector (slice E5)"));
+        if kind(&node) == "CONNECTOR"
+            && let Some(parts) = g.connector_sublayers(&node)
+        {
+            return self.raw(g, &parts.line);
         }
         Ok(node)
     }
@@ -708,6 +757,24 @@ fn figma_bound_variables(node: &SceneNode) -> V {
     if radius.truthy() {
         for corner in CORNERS {
             put(&mut result, corner, alias(radius.clone()), true);
+        }
+    }
+    if kind(node) == "TEXT" {
+        // The text's own bindings; its style runs' are none (the caller refuses styled text).
+        for field in [
+            "fontFamily",
+            "fontSize",
+            "fontStyle",
+            "fontWeight",
+            "letterSpacing",
+            "lineHeight",
+            "paragraphSpacing",
+            "paragraphIndent",
+        ] {
+            let id = bound.get(field);
+            if id.truthy() {
+                put(&mut result, field, V::Arr(vec![alias(id)]), false);
+            }
         }
     }
     for (key, mut list) in ["fills", "strokes"].into_iter().zip(paints) {
@@ -951,7 +1018,7 @@ fn checked_enum(g: &Graph, value: &V, allowed: &[&str], property: &str) -> R<V> 
 
 /// `independentCornerChanges(node)` (scene-graph variables/corners.ts), for a layer whose
 /// `cornerRadius` is not bound.
-fn independent_corner_changes(node: &SceneNode) -> R<Vec<(Vec<u16>, V)>> {
+pub(super) fn independent_corner_changes(node: &SceneNode) -> R<Vec<(Vec<u16>, V)>> {
     let bound = value::node_field(node, "boundVariables");
     if bound.get("cornerRadius").truthy() {
         return Err(unported(

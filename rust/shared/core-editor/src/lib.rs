@@ -26,9 +26,11 @@
 mod color_space;
 pub mod driver;
 pub mod e4;
+pub mod e5;
 pub mod e6;
 pub mod e7;
 pub mod e8;
+pub mod e9;
 mod layers;
 pub mod layout;
 mod selection;
@@ -91,6 +93,8 @@ pub enum Act {
     /// A step of slice E7: variables and design memory.
     /// A step of slice E6: text editing and the editor's node updates.
     E6(e6::Act),
+    /// A step of slice E5: shapes, guides, alignment and scale.
+    E5(e5::Act),
     E7(e7::Act),
 }
 
@@ -120,6 +124,8 @@ pub struct Editor {
     pub e4: e4::State,
     /// Slice E6's state: the text being edited and its in-edit history.
     pub e6: e6::State,
+    /// Slice E5's state: pen and pencil, guides, drawing drafts.
+    pub e5: e5::State,
     /// Slice E7's state: the counted style source ids.
     pub e7: e7::State,
     /// Slice E8's state: the script's Figma plugin API.
@@ -223,6 +229,7 @@ impl Editor {
             layout: Default::default(),
             e4: Default::default(),
             e6: Default::default(),
+            e5: Default::default(),
             e7: Default::default(),
             e8: Default::default(),
             live_wraps: Vec::new(),
@@ -255,6 +262,7 @@ impl Editor {
         if previous != self.state.selected_ids {
             self.selection_events
                 .push((self.state.selected_ids.clone(), previous));
+            self.image_edit_selection_changed();
         }
     }
 
@@ -361,6 +369,10 @@ impl Editor {
         let entry = self.undo.entry(label.clone(), forward, inverse, None);
         let marks = self.undo.uses_marks().then(|| g.take_source_marks());
         self.undo.record(entry, marks);
+        // `history:changed`: the ends connectors were carried to join this step (slice E5).
+        if !self.undo.is_batching() {
+            self.record_carried_ends(g, true);
+        }
     }
 
     /// `ctx.undo.runBatch(label, run)`.
@@ -421,6 +433,7 @@ impl Editor {
             Act::AutoWrap(wrap, redo) => self.run_auto_wrap_act(g, wrap, *redo),
             Act::E4(act) => self.run_e4_act(g, act),
             Act::E6(act) => self.run_e6_act(g, act),
+            Act::E5(act) => self.run_e5_act(g, act),
             Act::E7(act) => self.run_e7_act(g, act),
         }
     }
@@ -447,6 +460,7 @@ impl Editor {
             }
             ran?;
         }
+        self.record_carried_ends(g, false);
         self.validate_entered_container(g);
         self.request_render();
         Ok(())

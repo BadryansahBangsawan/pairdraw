@@ -497,13 +497,19 @@ impl Editor {
         if prop == "fills" {
             let node = self.raw(g, id)?;
             let fills = parse_paints(g, &value, "set_fills", "fills")?;
+            let mut changes = vec![(units("fills"), V::Arr(fills))];
             if kind(&node) == "TEXT" {
-                return Err(unported("fills of a text layer (slice E6 styles)"));
+                // `textStyleChanges(node, { fills })` of a text no range styles: no runs stay.
+                if !matches!(value::node_field(&node, "styleRuns"), V::Arr(runs) if runs.is_empty())
+                {
+                    return Err(unported("fills of a styled text layer (slice E6 styles)"));
+                }
+                changes.push((units("styleRuns"), V::Arr(Vec::new())));
             }
             if has_paint_bindings(&node, "fills") {
                 return Err(unported("paint bindings the fills replace"));
             }
-            return Self::edit_node(g, id, vec![(units("fills"), V::Arr(fills))]);
+            return Self::edit_node(g, id, changes);
         }
         let owner = self.stroke_owner(g, id)?;
         let owner_id = crate::node_id(&owner);

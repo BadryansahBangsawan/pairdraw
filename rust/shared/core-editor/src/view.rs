@@ -657,6 +657,7 @@ impl Editor {
             return;
         }
         self.emit("tool:changed", &[enc_str(tool), enc_str(previous)]);
+        self.image_edit_tool_changed(tool);
     }
 
     /// `setReadOnly(readOnly, {comments})` (read-only/index.ts:56).
@@ -679,6 +680,7 @@ impl Editor {
             if self.e6.editing_text_id.is_some() {
                 self.commit_text_edit();
             }
+            self.drop_pen_and_pencil();
             self.set_active_tool("SELECT");
             self.request_render();
             self.request_repaint();

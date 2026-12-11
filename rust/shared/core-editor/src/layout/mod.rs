@@ -35,7 +35,7 @@ use sg_script::read::{field, invalid, node_fields, num as num_arg, optional_text
 use sg_script::{Op, Script};
 
 use crate::driver::with_editor;
-use crate::{Editor, R, unported};
+use crate::{Editor, R};
 
 /// The layout state the TS keeps in module `WeakMap`s: `huggedSizes` (apply.ts), keyed here by
 /// layer id rather than by the node object.
@@ -112,11 +112,16 @@ fn compute_layout_internal(st: &mut State, g: &mut Graph, frame_id: &JsString) -
     if mode(&frame) == "NONE" {
         return Ok(());
     }
-    if kind(&frame) == "SHAPE_WITH_TEXT" {
-        return Err(unported(
-            "fitting a shape with text to its label (slice E5)",
-        ));
-    }
+    // A shape with text takes its size from its label before laying the label out in it.
+    let frame = if kind(&frame) == "SHAPE_WITH_TEXT" {
+        crate::e5::shape_text::fit_frame(g, frame_id)?;
+        let Some(fitted) = g.node(frame_id).cloned() else {
+            return Ok(());
+        };
+        fitted
+    } else {
+        frame
+    };
     let rtl = computed_direction(g, &frame);
     let mut root = if mode(&frame) == "GRID" {
         build::build_grid_tree(g, &frame, rtl)?
@@ -134,25 +139,8 @@ pub fn compute_all_layouts(st: &mut State, g: &mut Graph, scope: Option<&JsStrin
         let mut visited = Vec::new();
         bottom_up(st, g, &root, &mut visited)?;
         // `applyEffectiveGeneratedTextLayout` measures nothing without a text measurer.
-        route_unrouted_connectors(g, &root)
+        crate::e5::connectors::route_unrouted_connectors(g, &root)
     })
-}
-
-/// `routeUnroutedConnectors(graph, rootId)`: connector routing is slice E5's.
-fn route_unrouted_connectors(g: &Graph, root: &JsString) -> R<()> {
-    let mut ids = vec![root.clone()];
-    ids.extend(
-        g.flatten_tree(Some(root), 0.0)
-            .into_iter()
-            .map(|(id, _)| id),
-    );
-    if ids
-        .iter()
-        .any(|id| g.node(id).is_some_and(|n| kind(n) == "CONNECTOR"))
-    {
-        return Err(unported("routing connectors after layout (slice E5)"));
-    }
-    Ok(())
 }
 
 fn bottom_up(st: &mut State, g: &mut Graph, id: &JsString, visited: &mut Vec<JsString>) -> R<()> {

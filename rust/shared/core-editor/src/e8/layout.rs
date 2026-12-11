@@ -182,7 +182,7 @@ impl Editor {
                     None => Ok(V::Null),
                 };
             }
-            _ => return Err(unported(prop)),
+            _ => return self.text_get(g, id, prop),
         })
     }
 
@@ -277,8 +277,20 @@ impl Editor {
             "constraints" => {
                 let node = self.raw(g, id)?;
                 Self::prepare_followed_field_edit(g, &node, prop, "vertical-constraint")?;
-                let horizontal = read_member(&value, "horizontal")?;
-                let vertical = value.get("vertical");
+                // A proxy has neither member, unless a script assigned it as a plain property.
+                let (horizontal, vertical) = match &value {
+                    V::Node(proxy) => {
+                        let plain = &self.api()?.plain;
+                        let read = |key: &str| {
+                            plain
+                                .get(&(proxy.clone(), key.to_owned()))
+                                .cloned()
+                                .unwrap_or(V::Undef)
+                        };
+                        (read("horizontal"), read("vertical"))
+                    }
+                    _ => (read_member(&value, "horizontal")?, value.get("vertical")),
+                };
                 typed_edit(
                     g,
                     id,
@@ -320,7 +332,7 @@ impl Editor {
                 if let Some(field) = plain_field(prop) {
                     return Self::edit_node(g, id, vec![(units(field), value)]);
                 }
-                Err(unported(prop))
+                self.text_set(g, id, prop, value)
             }
         }
     }

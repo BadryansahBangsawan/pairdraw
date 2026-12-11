@@ -1,0 +1,571 @@
+//! `shapes/pen.ts`, `shapes/pencil.ts` and `shapes/vector.ts`: drawing a path with the pen and
+//! freehand strokes with the pencil, each ending as a vector layer.
+//!
+//! Resuming a path (`resumedPath`) is not ported: only the interface sets it, and no editor
+//! action does.
+
+use ferrigura_jsmath::node::hypot;
+use scene_graph::matrix::invert;
+use scene_graph::scene::Graph;
+use scene_graph::scene::fields::PatchExt;
+use scene_graph::types::{JsString, NodeField, NodePatch, Slot, decode_node_patch};
+use serde_json::{Value, json};
+use sg_script::RecordedEvent;
+
+use crate::text::next_numbered_name;
+use crate::{Editor, R, kind};
+
+/// `PEN_CLOSE_THRESHOLD`, `PEN_CLOSE_MIN_POINTS`, `PENCIL_TOLERANCE`, `PENCIL_STROKE_WEIGHT`.
+const PEN_CLOSE_THRESHOLD: f64 = 8.0;
+const PEN_CLOSE_MIN_POINTS: usize = 2;
+const PENCIL_TOLERANCE: f64 = 2.5;
+const PENCIL_STROKE_WEIGHT: f64 = 2.0;
+/// `CANVAS_BG_COLOR`, the page colour of an editor with no theme applied.
+const PAGE_COLOR: [f64; 3] = [0.96, 0.96, 0.96];
+
+type Point = (f64, f64);
+
+/// What `penSetDragTangent` reads of its options (`PenDragOptions`).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PenDragOptions {
+    pub keep_opposite: Option<bool>,
+    pub constrain_to_opposite: bool,
+    /// `oppositeTangent`: `Some(None)` for an explicit `null`.
+    pub opposite_tangent: Option<Option<Point>>,
+}
+
+#[derive(Clone, Debug)]
+struct Vertex {
+    x: f64,
+    y: f64,
+    handle_mirroring: Option<&'static str>,
+}
+
+#[derive(Clone, Debug)]
+struct Segment {
+    start: usize,
+    end: usize,
+    tangent_start: Point,
+    tangent_end: Point,
+}
+
+/// The path the pen is drawing (`penState`).
+#[derive(Clone, Debug)]
+pub struct PenState {
+    vertices: Vec<Vertex>,
+    segments: Vec<Segment>,
+    drag_tangent: Option<Point>,
+    opposite_drag_tangent: Option<Point>,
+    closing_start_tangent: Option<Point>,
+    pending_close: bool,
+    closing_to_first: bool,
+}
+
+/// The stroke the pencil is drawing (`pencilState`).
+#[derive(Clone, Debug)]
+pub struct PencilState {
+    points: Vec<Point>,
+    straight_from: Option<usize>,
+}
+
+/// The style the last pencil layer was restyled to (`remembered`).
+#[derive(Clone, Debug)]
+pub struct PencilStyle(Vec<NodeField>);
+
+/// `projectTangentToAxis(active, opposite)`.
+fn project_tangent_to_axis(active: Point, opposite: Point) -> Point {
+    let axis = (-opposite.0, -opposite.1);
+    let axis_len = hypot(axis.0, axis.1);
+    if axis_len <= 1e-6 {
+        return active;
+    }
+    let dir = (axis.0 / axis_len, axis.1 / axis_len);
+    let len = super::align::js_max(0.0, active.0 * dir.0 + active.1 * dir.1);
+    (dir.0 * len, dir.1 * len)
+}
+
+fn vertex_json(v: &Vertex) -> Value {
+    match v.handle_mirroring {
+        Some(m) => json!({ "x": v.x, "y": v.y, "handleMirroring": m }),
+        None => json!({ "x": v.x, "y": v.y }),
+    }
+}
+
+fn segment_json(s: &Segment) -> Value {
+    json!({
+        "start": s.start,
+        "end": s.end,
+        "tangentStart": { "x": s.tangent_start.0, "y": s.tangent_start.1 },
+        "tangentEnd": { "x": s.tangent_end.0, "y": s.tangent_end.1 },
+    })
+}
+
+fn bad(what: &str) -> String {
+    format!("Error: {what}")
+}
+
+/// A number as the marker JSON writes it: a non-finite one is `{"$num": "Infinity"}` and the like.
+fn marked(x: f64) -> Value {
+    if x.is_finite() {
+        json!(x)
+    } else if x.is_nan() {
+        json!({ "$num": "NaN" })
+    } else if x > 0.0 {
+        json!({ "$num": "Infinity" })
+    } else {
+        json!({ "$num": "-Infinity" })
+    }
+}
+
+fn number(value: &Value, key: &str) -> R<f64> {
+    let found = value.get(key);
+    found
+        .and_then(Value::as_f64)
+        .or_else(|| match found?.get("$num")?.as_str()? {
+            "NaN" => Some(f64::NAN),
+            "Infinity" => Some(f64::INFINITY),
+            "-Infinity" => Some(f64::NEG_INFINITY),
+            _ => None,
+        })
+        .ok_or_else(|| bad("vector bounds"))
+}
+
+impl Editor {
+    // --- vector.ts --------------------------------------------------------------------------
+
+    /// `createVectorFromNetwork(ctx, createShape, network, style, parentId)`: `network` is in
+    /// canvas coordinates and the layer is placed at its bounds in `parent`.
+    fn create_vector_from_network(
+        &mut self,
+        g: &mut Graph,
+        network: Value,
+        mut style: NodePatch,
+        parent: Option<&JsString>,
+    ) -> R<JsString> {
+        let local = in_parent_space(g, network, parent)?;
+        let bounds = core_vector::compute_accurate_bounds(local.clone())?;
+        let (bx, by) = (number(&bounds, "x")?, number(&bounds, "y")?);
+        let shift = |v: &Value| -> R<Value> {
+            let mut moved = v.clone();
+            if let Some(map) = moved.as_object_mut() {
+                map.insert("x".to_owned(), marked(number(v, "x")? - bx));
+                map.insert("y".to_owned(), marked(number(v, "y")? - by));
+            }
+            Ok(moved)
+        };
+        let vertices = local
+            .get("vertices")
+            .and_then(Value::as_array)
+            .ok_or_else(|| bad("vector network"))?
+            .iter()
+            .map(shift)
+            .collect::<R<Vec<_>>>()?;
+        let network = json!({
+            "vertices": vertices,
+            "segments": local.get("segments").cloned().unwrap_or(json!([])),
+            "regions": local.get("regions").cloned().unwrap_or(json!([])),
+        });
+        let id = self.create_shape(
+            g,
+            "VECTOR",
+            bx,
+            by,
+            number(&bounds, "width")?,
+            number(&bounds, "height")?,
+            parent,
+            None,
+        )?;
+        let network = decode_node_patch(&json!({ "vectorNetwork": network }).to_string())?;
+        for field in network.0 {
+            style.put(field);
+        }
+        g.update_node(&id, style)?;
+        Ok(id)
+    }
+
+    // --- pen.ts -----------------------------------------------------------------------------
+
+    /// `penAddVertex(x, y)`.
+    pub fn pen_add_vertex(&mut self, x: f64, y: f64) {
+        let Some(ps) = self.e5.pen.as_mut() else {
+            self.e5.pen = Some(PenState {
+                vertices: vec![Vertex {
+                    x,
+                    y,
+                    handle_mirroring: None,
+                }],
+                segments: Vec::new(),
+                drag_tangent: None,
+                opposite_drag_tangent: None,
+                closing_start_tangent: None,
+                pending_close: false,
+                closing_to_first: false,
+            });
+            self.request_render();
+            return;
+        };
+        let prev = ps.vertices.len() - 1;
+        ps.vertices.push(Vertex {
+            x,
+            y,
+            handle_mirroring: None,
+        });
+        let new = ps.vertices.len() - 1;
+        ps.segments.push(Segment {
+            start: prev,
+            end: new,
+            tangent_start: ps.drag_tangent.unwrap_or((0.0, 0.0)),
+            tangent_end: (0.0, 0.0),
+        });
+        ps.drag_tangent = None;
+        ps.opposite_drag_tangent = None;
+        ps.closing_start_tangent = None;
+        ps.pending_close = false;
+        self.request_render();
+    }
+
+    /// `penSetDragTangent(tx, ty, options)`.
+    pub fn pen_set_drag_tangent(&mut self, tx: f64, ty: f64, options: PenDragOptions) {
+        let Some(ps) = self.e5.pen.as_mut() else {
+            return;
+        };
+        let mut active = (tx, ty);
+        let closing = ps.pending_close && ps.vertices.len() > 2;
+        let anchor = if closing { 0 } else { ps.vertices.len() - 1 };
+        let last = ps.segments.len().checked_sub(1);
+        let opposite = match options.opposite_tangent {
+            Some(Some(t)) => t,
+            _ => ps
+                .opposite_drag_tangent
+                .or_else(|| last.map(|i| ps.segments[i].tangent_end))
+                .unwrap_or((-tx, -ty)),
+        };
+        if options.constrain_to_opposite {
+            active = project_tangent_to_axis(active, opposite);
+        }
+        ps.drag_tangent = Some(active);
+        if options.keep_opposite.unwrap_or(closing) {
+            ps.opposite_drag_tangent = Some(opposite);
+            apply_anchor_tangent(ps, opposite, closing);
+            ps.vertices[anchor].handle_mirroring = Some(if options.constrain_to_opposite {
+                "ANGLE"
+            } else {
+                "NONE"
+            });
+        } else {
+            let symmetric = (-active.0, -active.1);
+            ps.opposite_drag_tangent = Some(symmetric);
+            apply_anchor_tangent(ps, symmetric, closing);
+            ps.vertices[anchor].handle_mirroring = Some("ANGLE_AND_LENGTH");
+        }
+        self.request_render();
+    }
+
+    /// `penSetClosingToFirst(closing)`.
+    pub fn pen_set_closing_to_first(&mut self, closing: bool) {
+        let Some(ps) = self.e5.pen.as_mut() else {
+            return;
+        };
+        ps.closing_to_first = closing;
+        self.request_render();
+    }
+
+    /// `penSetPendingClose(closing)`.
+    pub fn pen_set_pending_close(&mut self, closing: bool) {
+        let Some(ps) = self.e5.pen.as_mut() else {
+            return;
+        };
+        if ps.pending_close == closing {
+            self.request_repaint();
+            return;
+        }
+        if closing {
+            ps.closing_start_tangent = ps.drag_tangent;
+            ps.drag_tangent = None;
+        } else {
+            ps.drag_tangent = ps.closing_start_tangent.take();
+        }
+        ps.opposite_drag_tangent = None;
+        ps.pending_close = closing;
+        self.request_repaint();
+    }
+
+    /// `penSetKnotPosition(x, y)`.
+    pub fn pen_set_knot_position(&mut self, x: f64, y: f64) {
+        let Some(ps) = self.e5.pen.as_mut() else {
+            return;
+        };
+        let closing = ps.pending_close && ps.vertices.len() > 2;
+        let anchor = if closing { 0 } else { ps.vertices.len() - 1 };
+        ps.vertices[anchor].x = x;
+        ps.vertices[anchor].y = y;
+        self.request_render();
+    }
+
+    /// `penCommit(closed)`.
+    pub fn pen_commit(&mut self, g: &mut Graph, closed: bool) -> R<()> {
+        let Some(mut ps) = self.e5.pen.clone().filter(|p| p.vertices.len() >= 2) else {
+            self.e5.pen = None;
+            return Ok(());
+        };
+        if closed && ps.vertices.len() >= PEN_CLOSE_MIN_POINTS {
+            let prev = ps.vertices.len() - 1;
+            // A press on the first point moves the last vertex's outgoing handle to
+            // `closing_start_tangent` while `drag_tangent` tracks any handle pulled on the first
+            // point; closing without a drag arrives straight into vertex 0.
+            let start = if ps.pending_close {
+                ps.closing_start_tangent
+            } else {
+                ps.drag_tangent
+            };
+            let end_drag = if ps.pending_close {
+                ps.drag_tangent
+            } else {
+                None
+            };
+            let negate = |v: f64| if v == 0.0 { 0.0 } else { -v };
+            ps.segments.push(Segment {
+                start: prev,
+                end: 0,
+                tangent_start: start.unwrap_or((0.0, 0.0)),
+                tangent_end: end_drag.map_or((0.0, 0.0), |d| (negate(d.0), negate(d.1))),
+            });
+        }
+        let regions = if closed {
+            let loop_: Vec<usize> = (0..ps.segments.len()).collect();
+            json!([{ "windingRule": "NONZERO", "loops": [loop_] }])
+        } else {
+            json!([])
+        };
+        let network = json!({
+            "vertices": ps.vertices.iter().map(vertex_json).collect::<Vec<_>>(),
+            "segments": ps.segments.iter().map(segment_json).collect::<Vec<_>>(),
+            "regions": regions,
+        });
+        let style = decode_node_patch(
+            r#"{"name":"Vector","fills":[],"strokes":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"weight":2,"opacity":1,"visible":true,"align":"CENTER"}]}"#,
+        )?;
+        let id = self.create_vector_from_network(g, network, style, None)?;
+        self.set_selected_ids(vec![id]);
+        self.finish_path();
+        Ok(())
+    }
+
+    fn finish_path(&mut self) {
+        self.e5.pen = None;
+        self.set_active_tool("SELECT");
+        self.request_render();
+    }
+
+    /// `penCancel()`.
+    pub fn pen_cancel(&mut self) {
+        self.e5.pen = None;
+        self.set_active_tool("SELECT");
+        self.request_render();
+    }
+
+    // --- pencil.ts --------------------------------------------------------------------------
+
+    /// `pencilBegin(x, y)`.
+    pub fn pencil_begin(&mut self, x: f64, y: f64) {
+        self.e5.pencil = Some(PencilState {
+            points: vec![(x, y)],
+            straight_from: None,
+        });
+        self.request_repaint();
+    }
+
+    /// `pencilAddPoint(x, y, straight)`: while `straight`, the stroke runs from where Shift was
+    /// pressed along an axis.
+    pub fn pencil_add_point(&mut self, x: f64, y: f64, straight: bool) {
+        let Some(pencil) = self.e5.pencil.as_mut() else {
+            return;
+        };
+        if straight {
+            let from = *pencil
+                .straight_from
+                .get_or_insert(pencil.points.len().saturating_sub(1));
+            let anchor = pencil.points.get(from).copied().unwrap_or((x, y));
+            pencil.points.truncate(from + 1);
+            // The horizontal or vertical line through the anchor, whichever is nearer.
+            pencil
+                .points
+                .push(if (x - anchor.0).abs() >= (y - anchor.1).abs() {
+                    (x, anchor.1)
+                } else {
+                    (anchor.0, y)
+                });
+        } else {
+            pencil.straight_from = None;
+            pencil.points.push((x, y));
+        }
+        self.request_repaint();
+    }
+
+    /// `pencilCancel()`.
+    pub fn pencil_cancel(&mut self) {
+        self.e5.pencil = None;
+        self.request_repaint();
+    }
+
+    /// `pencilCommit(parentId)`: the stroke as a vector layer, or `None` for a press without
+    /// movement.
+    pub fn pencil_commit(
+        &mut self,
+        g: &mut Graph,
+        parent: Option<&JsString>,
+    ) -> R<Option<JsString>> {
+        let points = self.e5.pencil.take().map(|p| p.points).unwrap_or_default();
+        let zoom = self.view.place.zoom;
+        let ends = match (points.first(), points.last()) {
+            (Some(first), Some(last)) => hypot(last.0 - first.0, last.1 - first.1) * zoom,
+            _ => 0.0,
+        };
+        let tolerance = PENCIL_TOLERANCE / zoom;
+        let samples = json!(
+            points
+                .iter()
+                .map(|p| json!({ "x": p.0, "y": p.1 }))
+                .collect::<Vec<_>>()
+        );
+        let mut controls =
+            core_vector::simplify_freehand(samples.clone(), json!(tolerance), json!(false))?;
+        let count = |v: &Value| v.as_array().map_or(0, Vec::len);
+        let closed = count(&controls) > 3 && ends <= PEN_CLOSE_THRESHOLD;
+        if closed {
+            controls = core_vector::simplify_freehand(samples, json!(tolerance), json!(true))?;
+        }
+        if count(&controls) < 2 {
+            self.request_repaint();
+            return Ok(None);
+        }
+        let page = parent
+            .cloned()
+            .unwrap_or_else(|| self.state.current_page_id.clone());
+        let mut style = self.pencil_stroke_style(g, parent)?;
+        style.put(NodeField::Name(Slot::Value(next_numbered_name(
+            g, &page, "Vector",
+        ))));
+        for field in decode_node_patch(r#"{"fills":[]}"#)?.0 {
+            style.put(field);
+        }
+        let network = core_vector::freehand_network(controls, json!(closed))?;
+        let id = self.create_vector_from_network(g, network, style, parent)?;
+        self.e5.pencil_last = Some(id.clone());
+        self.set_selected_ids(Vec::new());
+        self.request_render();
+        Ok(Some(id))
+    }
+
+    /// `strokeStyle(parentId)`: what the last restyled pencil layer wore, else colours that
+    /// contrast with what the stroke is drawn on.
+    fn pencil_stroke_style(&self, g: &Graph, parent: Option<&JsString>) -> R<NodePatch> {
+        if let Some(PencilStyle(fields)) = &self.e5.pencil_style {
+            return Ok(NodePatch(fields.clone()));
+        }
+        let page = json!({ "r": PAGE_COLOR[0], "g": PAGE_COLOR[1], "b": PAGE_COLOR[2], "a": 1 });
+        let fill = parent
+            .and_then(|id| g.node(id))
+            .and_then(|n| n.fills.value())
+            .and_then(|fills| {
+                fills
+                    .iter()
+                    .rfind(|p| p.visible && p.type_.as_str() == "SOLID")
+            });
+        let background = match fill {
+            Some(f) => sg_color::composite_over(
+                json!({ "r": f.color.r, "g": f.color.g, "b": f.color.b, "a": f.color.a }),
+                page,
+                json!(f.color.a * f.opacity),
+            )?,
+            None => page,
+        };
+        let color = sg_color::readable_foreground(background)?;
+        decode_node_patch(
+            &json!({
+                "strokes": [{
+                    "type": "SOLID",
+                    "color": color,
+                    "weight": PENCIL_STROKE_WEIGHT,
+                    "opacity": 1,
+                    "visible": true,
+                    "align": "CENTER",
+                }],
+                "strokeCap": "ROUND",
+                "strokeJoin": "ROUND",
+            })
+            .to_string(),
+        )
+    }
+
+    /// The `node:updated` subscription of `createPencilActions`: restyling the last pencil layer
+    /// makes its strokes, cap and join the pencil's from then on.
+    pub(crate) fn observe_pencil_style(&mut self, events: &[RecordedEvent]) {
+        let Some(last) = self.e5.pencil_last.clone() else {
+            return;
+        };
+        for recorded in events {
+            let scene_graph::scene::NodeEvent::Updated(id, changes) = &recorded.event else {
+                continue;
+            };
+            if *id != last
+                || !["strokes", "strokeCap", "strokeJoin"]
+                    .iter()
+                    .any(|f| changes.has(f))
+            {
+                continue;
+            }
+            if let Some(Some(node)) = &recorded.after_op {
+                let mut fields = Vec::new();
+                if let Some(s) = node.strokes.value() {
+                    fields.push(NodeField::Strokes(Slot::Value(s.clone())));
+                }
+                if let Some(c) = node.stroke_cap.value() {
+                    fields.push(NodeField::Strokecap(Slot::Value(*c)));
+                }
+                if let Some(j) = node.stroke_join.value() {
+                    fields.push(NodeField::Strokejoin(Slot::Value(*j)));
+                }
+                self.e5.pencil_style = Some(PencilStyle(fields));
+            }
+        }
+    }
+
+    /// Read-only mode drops a pen or pencil stroke, a gradient edit and an image edit in progress (`endEdits`); the tool change and
+    /// renders its cancels ask for are `set_read_only`'s.
+    pub(crate) fn drop_pen_and_pencil(&mut self) {
+        self.e5.pen = None;
+        self.e5.pencil = None;
+        self.e5.image_edit = None;
+        self.e5.gradient_edit = None;
+    }
+}
+
+/// `applyAnchorTangent(tangent, isClosing, firstSeg, lastSeg)`.
+fn apply_anchor_tangent(ps: &mut PenState, tangent: Point, closing: bool) {
+    if closing {
+        if let Some(first) = ps.segments.first_mut() {
+            if first.start == 0 {
+                first.tangent_start = tangent;
+            } else if first.end == 0 {
+                first.tangent_end = tangent;
+            }
+        }
+    } else if let Some(last) = ps.segments.last_mut() {
+        last.tangent_end = tangent;
+    }
+}
+
+/// `inParentSpace`: a network drawn in canvas coordinates, mapped into the axes of `parent`.
+fn in_parent_space(g: &Graph, network: Value, parent: Option<&JsString>) -> R<Value> {
+    let Some(node) = parent.and_then(|id| g.node(id)) else {
+        return Ok(network);
+    };
+    if kind(node) == "CANVAS" {
+        return Ok(network);
+    }
+    match invert(&g.world_matrix_of(node)) {
+        Some(to_local) => sg_vector_network::transform_vector_network(to_local.to_vec(), network),
+        None => Ok(network),
+    }
+}

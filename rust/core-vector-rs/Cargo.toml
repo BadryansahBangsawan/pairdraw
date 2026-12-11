@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 napi = "3"
 napi-derive = "3"
+core-vector = { path = "../shared/core-vector" }
 ferrigura-jsmath = "0.11"
 js-json = { path = "../shared/js-json" }
 js-value = { path = "../shared/js-value" }

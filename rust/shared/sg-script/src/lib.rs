@@ -11,7 +11,7 @@
 pub mod encode;
 mod ops;
 
-pub use ops::{ExtraOps, Op, RecordCheck, RecordedEvent, Script, no_extra_ops, read};
+pub use ops::{ExtraOps, Op, RecordCheck, RecordedEvent, RecorderLog, Script, no_extra_ops, read};
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -408,6 +408,30 @@ mod tests {
                 Ok(encode::enc_str(&format!("{} {settled}", seen.len())))
             })
         })
+    }
+
+    /// `liveCount` reads its recorder's log through a [`RecorderLog`] after an edit in the same op.
+    fn live_ops(
+        script: &mut Script,
+        graph: &mut Graph,
+        name: &str,
+        _: Op<'_>,
+    ) -> Option<Result<String, String>> {
+        (name == "liveCount").then(|| {
+            let at = script.record_node_events(&["created"], |_| Ok(()));
+            let log = script.recorder_log(at);
+            let page = graph.get_pages(false).first().cloned().unwrap_or_default();
+            graph.create_node("FRAME", &page, &scene_graph::types::NodePatch::default())?;
+            let first = log.take().len();
+            let second = log.take().len();
+            Ok(encode::enc_str(&format!("{first} {second}")))
+        })
+    }
+
+    #[test]
+    fn a_recorder_log_reads_events_mid_op() {
+        let out = run_graph_script_with(r#"[{"op":"liveCount"}]"#, live_ops).unwrap_or_default();
+        assert!(out.starts_with(r#"{"results":[{"ok":"1 0"}]"#), "{out}");
     }
 
     #[test]

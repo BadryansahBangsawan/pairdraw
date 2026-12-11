@@ -9,7 +9,7 @@
     {
       "name": "runEditorE8Script",
       "file": "e8.ts",
-      "line": 443,
+      "line": 516,
       "params": [
         {
           "name": "script",

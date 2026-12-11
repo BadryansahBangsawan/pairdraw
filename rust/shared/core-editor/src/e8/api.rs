@@ -36,7 +36,7 @@ fn stroke(paint: V, weight: f64, align: &str) -> V {
 
 /// `newLayerDefaults(type, theme)` plus `_createNode`'s plugin API sizes, for the types this
 /// slice creates; `None` for the others. `section` is the theme's section grey.
-fn create_defaults(kind: &str, section: f64) -> Option<V> {
+pub(super) fn create_defaults(kind: &str, section: f64) -> Option<V> {
     let grey = 217.0 / 255.0;
     let mut fields = match kind {
         "FRAME" => vec![
@@ -205,7 +205,7 @@ impl Editor {
             | "createComponent" => {
                 let kind = method.trim_start_matches("create").to_uppercase();
                 let theme = self.api()?.theme.clone();
-                let section = if theme.same(&s("light")) {
+                let section = if theme.same(&s("light")) || matches!(theme, V::Undef) {
                     1.0
                 } else if theme.same(&s("dark")) {
                     f64::from(0x44) / 255.0
@@ -223,11 +223,57 @@ impl Editor {
                 let id = g.create_node(&kind, &page, &value::to_patch(&defaults)?)?;
                 self.stage_wrap(JsString(id.0))
             }
+            "createConnector" => {
+                // `createConnector(graph, page, ...)` (index.ts): free from the page origin to 200
+                // px right of it, no start cap, an arrow at the end.
+                let free = |x: f64| scene_graph::types::ConnectorEndpoint {
+                    magnet: scene_graph::types::ConnectorMagnet::None,
+                    node_id: None,
+                    position: scene_graph::types::Vector { x, y: 0.0 },
+                };
+                let page = self.api()?.current_page.clone();
+                let id = g.create_connector(
+                    &page,
+                    free(0.0),
+                    free(200.0),
+                    None,
+                    Some(scene_graph::types::StrokeCap::None),
+                    Some(scene_graph::types::StrokeCap::ArrowLines),
+                    None,
+                    scene_graph::types::NodePatch::default(),
+                )?;
+                self.wrap_node(g, &id)
+            }
+            "createText" => {
+                // `_createNode('TEXT')`, then the plugin text's defaults: empty at 12px, sizing
+                // itself to its content (index.ts:652); `graph.getNode` there is a fresh read.
+                let page = self.api()?.current_page.clone();
+                let fills = obj(vec![("fills", V::Arr(vec![solid(0.0, 0.0, 0.0, 1.0)]))]);
+                let id = JsString(g.create_node("TEXT", &page, &value::to_patch(&fills)?)?.0);
+                let proxy = self.wrap_node(g, &id)?;
+                self.flush_pending_layout(g)?;
+                let Some(node) = g.node(&id).cloned() else {
+                    return Err(type_error(
+                        "Cannot read properties of undefined (reading 'type')",
+                    ));
+                };
+                let defaults = value::to_patch(&obj(vec![
+                    ("fontSize", V::Num(12.0)),
+                    ("textAutoResize", s("WIDTH_AND_HEIGHT")),
+                    ("width", V::Num(0.0)),
+                ]))?;
+                let sized = crate::e6::text_auto_resize_changes(&node, &defaults);
+                let mut changes = Vec::new();
+                value::assign(&mut changes, &value::from_patch(&defaults));
+                value::assign(&mut changes, &value::from_patch(&sized));
+                g.update_node(&id, value::to_patch(&V::Obj(changes))?)?;
+                Ok(proxy)
+            }
             "commitUndo" | "triggerUndo" | "showUI" | "closePlugin" => Ok(V::Undef),
             "createPage" => {
                 // `PAGE_DEFAULT_BACKGROUNDS[theme]` (constants.ts).
                 let theme = self.api()?.theme.clone();
-                let grey = if theme.same(&s("light")) {
+                let grey = if theme.same(&s("light")) || matches!(theme, V::Undef) {
                     0.96
                 } else if theme.same(&s("dark")) {
                     30.0 / 255.0
@@ -273,6 +319,8 @@ impl Editor {
                 g.update_node(&page, patch)?;
                 self.stage_wrap(page)
             }
+            "createComponentFromNode" => self.figma_component_from_node(g, args),
+            "combineAsVariants" => self.figma_combine_as_variants(g, args),
             "group" => self.figma_group(g, args),
             "ungroup" => self.figma_ungroup(g, args),
             _ => Err(unported(method)),

@@ -146,6 +146,8 @@ impl Editor {
         if !overridden.is_empty() {
             g.record_instance_override(id, &overridden)?;
         }
+        // A connector that moved takes its free ends along (slice E5).
+        self.carry_moved_connector(g, id, &next)?;
         self.run_changed_layout(g, id, &next)
     }
 

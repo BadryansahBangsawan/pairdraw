@@ -11,10 +11,19 @@ crate-type = ["rlib"]
 
 [dependencies]
 core-text = { path = "../core-text" }
+core-vector = { path = "../core-vector" }
+pairdraw-fig-graph = { path = "../fig-graph" }
 indexmap = "2"
 js-json = { path = "../js-json" }
 taffy = { version = "=0.16.1", default-features = false, features = ["std", "flexbox", "grid", "taffy_tree", "content_size"] }
 js-value = { path = "../js-value" }
+pairdraw-pen = { path = "../pen" }
+design-tokens = { path = "../design-tokens" }
+fig-document = { path = "../fig-document" }
+fig-kiwi = { path = "../fig-kiwi" }
+fig-session = { path = "../fig-session" }
+kiwi = { path = "../kiwi" }
+sha2 = "0.10"
 pairdraw-scene-graph = { path = "../scene-graph" }
 sg-instance-ops = { path = "../sg-instance-ops" }
 sg-script = { path = "../sg-script" }
@@ -22,9 +31,13 @@ sg-font-style = { path = "../sg-font-style" }
 sg-shaders = { path = "../sg-shaders" }
 sg-variable-ops = { path = "../sg-variable-ops" }
 sg-color = { path = "../sg-color" }
+sg-gradient = { path = "../sg-gradient" }
+sg-images = { path = "../sg-images" }
+sg-vector-network = { path = "../sg-vector-network" }
 regex = "1"
 unicode-normalization = "0.1"
 ferrigura-jsmath = "0.11"
+serde = "1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 
 [lints.clippy]

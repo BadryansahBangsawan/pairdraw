@@ -501,11 +501,35 @@ fn derived_layout_size(nc: &Value) -> Value {
     }
 }
 
+/// What `saved_face` reads of the node change: only `derivedTextData.fontMetaData`.
+/// Copying the whole record per text node made large instance trees quadratic.
+fn face_source(nc: &Value) -> Value {
+    let mut slim = Map::new();
+    match nc.get("derivedTextData") {
+        Some(Value::Object(data))
+            if !["$undefined", "$bytes", "$buffer"]
+                .iter()
+                .any(|marker| data.contains_key(*marker)) =>
+        {
+            let mut kept = Map::new();
+            if let Some(meta) = data.get("fontMetaData") {
+                kept.insert("fontMetaData".to_owned(), meta.clone());
+            }
+            slim.insert("derivedTextData".to_owned(), Value::Object(kept));
+        }
+        Some(other) => {
+            slim.insert("derivedTextData".to_owned(), other.clone());
+        }
+        None => {}
+    }
+    Value::Object(slim)
+}
+
 fn put_text_props(props: &mut Map<String, Value>, nc: &Value, blobs: &Value) -> Res<()> {
     let colors = Value::Null;
     let font_name = get(nc, "fontName").filter(|f| truthy(f));
     let face = match font_name {
-        Some(font) => fig_font::saved_face(nc.clone(), font.clone())?,
+        Some(font) => fig_font::saved_face(face_source(nc), font.clone())?,
         None => json!({ "fontWeight": 400, "italic": false }),
     };
     let characters = chain(Some(nc), &["textData", "characters"])
@@ -654,9 +678,9 @@ fn put_text_props(props: &mut Map<String, Value>, nc: &Value, blobs: &Value) -> 
     );
     props.insert(
         "derivedTextGlyphs".into(),
-        Value::Array(crate::derived_text::convert_figma_derived_text_glyphs(
+        Value::Array(crate::derived_text::convert_glyphs_ref(
             or_undefined(nc, "derivedTextData"),
-            blobs.clone(),
+            blobs,
             characters,
         )?),
     );
@@ -880,7 +904,7 @@ fn text_path_data(nc: &Value, blobs: &Value) -> Option<Value> {
 }
 
 fn put_vector_props(props: &mut Map<String, Value>, nc: &Value, blobs: &Value) -> Res<()> {
-    let network = fig_vector::resolve_vector_network(nc.clone(), blobs.clone())?;
+    let network = fig_vector::resolve_vector_network_ref(nc, blobs)?;
     let join = gn(nc, "strokeJoin").cloned().or_else(|| {
         network
             .as_ref()
@@ -892,9 +916,9 @@ fn put_vector_props(props: &mut Map<String, Value>, nc: &Value, blobs: &Value) -
     let join = join.unwrap_or_else(|| json!("MITER"));
     let override_fills =
         fig_vector::resolve_vector_style_override_fills_with(nc.clone(), Value::Null)?;
-    let fill = fig_vector::resolve_geometry_paths(
+    let fill = fig_vector::resolve_geometry_paths_ref(
         or_undefined(nc, "fillGeometry"),
-        blobs.clone(),
+        blobs,
         override_fills,
     )?;
     let fill_geometry =
@@ -903,9 +927,9 @@ fn put_vector_props(props: &mut Map<String, Value>, nc: &Value, blobs: &Value) -
     props.insert("fillGeometry".into(), fill_geometry);
     props.insert(
         "strokeGeometry".into(),
-        Value::Array(fig_vector::resolve_geometry_paths(
+        Value::Array(fig_vector::resolve_geometry_paths_ref(
             or_undefined(nc, "strokeGeometry"),
-            blobs.clone(),
+            blobs,
             js::undefined(),
         )?),
     );
@@ -1417,7 +1441,7 @@ pub fn node_change_to_props(
     placements: Option<&Placements>,
 ) -> Res<Map<String, Value>> {
     let node_type = resolve_node_type(nc);
-    let blob_list: Vec<Value> = blobs.as_array().cloned().unwrap_or_default();
+    let blob_list: &[Value] = blobs.as_array().map_or(&[], Vec::as_slice);
     let mut props = Map::new();
     // `convertVectorAndStrokeProps` runs first, so its errors win.
     let mut vector = Map::new();
@@ -1432,7 +1456,7 @@ pub fn node_change_to_props(
     props.insert(
         "source".into(),
         if metadata == "source" {
-            meta::source_metadata(nc, &blob_list)?
+            meta::source_metadata(nc, blob_list)?
         } else {
             meta::occurrence_metadata(nc)
         },

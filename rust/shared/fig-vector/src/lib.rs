@@ -255,7 +255,12 @@ pub fn decode_vector_network_blob(
 
 /// Port of `resolveVectorNetwork` (`packages/fig/src/node-change/vector/geometry.ts:40`).
 pub fn resolve_vector_network(nc: Value, blobs: Value) -> Result<Option<Value>, String> {
-    let nc = defined(&nc);
+    resolve_vector_network_ref(&nc, &blobs)
+}
+
+/// `resolve_vector_network` over borrowed inputs, so callers need not copy the blob list.
+pub fn resolve_vector_network_ref(nc: &Value, blobs: &Value) -> Result<Option<Value>, String> {
+    let nc = defined(nc);
     let data = prop(nc, "vectorData")?;
     let Some(index) = (if nullish(data.as_ref()) {
         None
@@ -265,11 +270,11 @@ pub fn resolve_vector_network(nc: Value, blobs: Value) -> Result<Option<Value>, 
         return Ok(None);
     };
     let n = to_number(Some(&index))?;
-    let length = to_number(prop(defined(&blobs), "length")?.as_ref())?;
+    let length = to_number(prop(defined(blobs), "length")?.as_ref())?;
     if n < 0.0 || n >= length {
         return Ok(None);
     }
-    Ok(scaled_network(nc, data.as_ref(), &blobs, &index).ok())
+    Ok(scaled_network(nc, data.as_ref(), blobs, &index).ok())
 }
 
 /// The `try` block of `resolveVectorNetwork`.
@@ -672,6 +677,15 @@ pub fn resolve_geometry_paths(
     blobs: Value,
     fills_by_style_id: Value,
 ) -> Result<Vec<Value>, String> {
+    resolve_geometry_paths_ref(paths, &blobs, fills_by_style_id)
+}
+
+/// `resolve_geometry_paths` over a borrowed blob list.
+pub fn resolve_geometry_paths_ref(
+    paths: Value,
+    blobs: &Value,
+    fills_by_style_id: Value,
+) -> Result<Vec<Value>, String> {
     if !truthy(defined(&paths)) {
         return Ok(Vec::new());
     }
@@ -687,11 +701,11 @@ pub fn resolve_geometry_paths(
         if to_number(Some(&cb))? < 0.0 {
             continue;
         }
-        let blobs_len = to_number(prop(defined(&blobs), "length")?.as_ref())?;
+        let blobs_len = to_number(prop(defined(blobs), "length")?.as_ref())?;
         if to_number(Some(&cb))? >= blobs_len {
             continue;
         }
-        let blob = prop(defined(&blobs), &to_js_string(Some(&cb)))?.unwrap_or_else(js::undefined);
+        let blob = prop(defined(blobs), &to_js_string(Some(&cb)))?.unwrap_or_else(js::undefined);
         let blob_len = prop(defined(&blob), "length")?;
         if strict_equals(blob_len.as_ref(), Some(&json!(0))) {
             continue;

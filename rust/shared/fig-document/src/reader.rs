@@ -494,13 +494,21 @@ impl Reader {
 
     /// `readPage(id)`: a page's occurrence tree, slot content frames left out.
     pub fn read_page(&self, scoped: &Scoped, id: &str) -> Result<Tree, E> {
+        self.read_page_with(scoped, id, &Options::default(), &mut Sink::default())
+    }
+
+    /// `readPage(id, options)`: what the callbacks of `options` received lands in `sink`.
+    pub fn read_page_with(
+        &self,
+        scoped: &Scoped,
+        id: &str,
+        options: &Options,
+        sink: &mut Sink,
+    ) -> Result<Tree, E> {
         if !scoped.known_pages.contains(id) {
             return error(format!("Unknown page {id}"));
         }
-        let mut sink = Sink::default();
-        let mut tree = scoped
-            .interpreter
-            .root(id, "CANVAS", &Options::default(), &mut sink)?;
+        let mut tree = scoped.interpreter.root(id, "CANVAS", options, sink)?;
         let arena = &mut tree.arena;
         let keep: Vec<usize> = arena.nodes[tree.root]
             .children
@@ -515,7 +523,7 @@ impl Reader {
     }
 
     /// `sourceInterpreter.component(id)`: over every record but the resources.
-    fn read_component(&mut self, id: &str) -> Result<Tree, E> {
+    fn read_component(&mut self, id: &str, options: &Options, sink: &mut Sink) -> Result<Tree, E> {
         if self.source.is_none() {
             let mut records = Vec::new();
             for position in 0..self.originals.len() {
@@ -525,9 +533,8 @@ impl Reader {
             }
             self.source = Some(Interpreter::new(&records)?);
         }
-        let mut sink = Sink::default();
         match &self.source {
-            Some(source) => source.root(id, "SYMBOL", &Options::default(), &mut sink),
+            Some(source) => source.root(id, "SYMBOL", options, sink),
             None => error("no source interpreter"),
         }
     }
@@ -540,6 +547,27 @@ impl Reader {
         trees: &mut Vec<Tree>,
         roots: &[Occurrence],
     ) -> Result<Vec<Construction>, E> {
+        self.plan_components_with(
+            scoped,
+            trees,
+            roots,
+            &|_: &str| false,
+            &Options::default(),
+            &mut Sink::default(),
+        )
+    }
+
+    /// `planComponents(roots, options, isBuilt)`: components an earlier pass built are neither
+    /// read nor planned again.
+    pub fn plan_components_with(
+        &mut self,
+        scoped: &Scoped,
+        trees: &mut Vec<Tree>,
+        roots: &[Occurrence],
+        is_built: &dyn Fn(&str) -> bool,
+        options: &Options,
+        sink: &mut Sink,
+    ) -> Result<Vec<Construction>, E> {
         let mut page_components: HashMap<String, (usize, usize)> = HashMap::new();
         for root in roots {
             index_page_components(trees, root.tree, root.node, &mut page_components);
@@ -549,6 +577,9 @@ impl Reader {
             complete: HashSet::new(),
             pending: HashSet::new(),
             page_components,
+            is_built,
+            options,
+            sink,
         };
         for root in roots {
             self.visit(scoped, trees, &mut plan, root.tree, root.node)?;
@@ -560,7 +591,7 @@ impl Reader {
         &mut self,
         scoped: &Scoped,
         trees: &mut Vec<Tree>,
-        plan: &mut Plan,
+        plan: &mut Plan<'_>,
         tree: usize,
         node: usize,
     ) -> Result<(), E> {
@@ -584,10 +615,14 @@ impl Reader {
         &mut self,
         scoped: &Scoped,
         trees: &mut Vec<Tree>,
-        plan: &mut Plan,
+        plan: &mut Plan<'_>,
         id: &str,
     ) -> Result<(), E> {
         if plan.complete.contains(id) {
+            return Ok(());
+        }
+        if (plan.is_built)(id) {
+            plan.complete.insert(id.to_owned());
             return Ok(());
         }
         if plan.pending.contains(id) {
@@ -606,7 +641,7 @@ impl Reader {
         let (tree, node) = match plan.page_components.get(id) {
             Some(found) => *found,
             None => {
-                let read = self.read_component(id)?;
+                let read = self.read_component(id, plan.options, plan.sink)?;
                 let root = read.root;
                 trees.push(read);
                 (trees.len() - 1, root)
@@ -646,11 +681,14 @@ impl Reader {
     }
 }
 
-struct Plan {
+struct Plan<'a> {
     ordered: Vec<Construction>,
     complete: HashSet<String>,
     pending: HashSet<String>,
     page_components: HashMap<String, (usize, usize)>,
+    is_built: &'a dyn Fn(&str) -> bool,
+    options: &'a Options,
+    sink: &'a mut Sink,
 }
 
 fn index_page_components(

@@ -7,11 +7,17 @@
 //! the driver lists but this slice has not ported fail with `Unported: figma <member> (slice E8)`.
 
 mod api;
+mod components;
 mod layout;
 mod methods;
 mod node;
+mod overrides;
 mod paints;
+mod sync;
+mod text;
 pub mod value;
+mod variables;
+mod variants;
 mod visual;
 
 use std::collections::HashSet;
@@ -317,18 +323,46 @@ pub struct Api {
     pub log: Vec<V>,
     /// The recorder handle the edits arrive through.
     pub recorder: usize,
+    /// That recorder's log, read as each edit lands (`recordSceneMutations` runs per event).
+    pub edits: sg_script::RecorderLog,
     /// `startPendingLayout`'s impact.
     pub layout: SceneMutationImpact,
     /// `startPendingComponentSync`'s impact.
     pub sync: SceneMutationImpact,
     /// The rest of an API call whose graph edits must reach the impacts as they land.
     pub staged: Option<methods::Staged>,
+    /// Layers an edit moved (`x`/`y` outside layout), which the editor's connector routing carries
+    /// the free ends of when they are connectors (`carryFreeEnds`, routing.ts).
+    pub moved: Vec<JsString>,
 }
 
 /// The slice's editor state: the script's API, once made.
 #[derive(Debug, Default)]
 pub struct State {
     pub api: Option<Api>,
+}
+
+/// When an edit landed, for the recorders' filters: `syncing` (pending-sync.ts) and
+/// `pending.flushing` (pending-layout.ts).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Phase {
+    Edit,
+    Syncing,
+    Flushing,
+}
+
+/// `syncComponentsHolding(graph, ids)` (component-sync.ts).
+fn sync_components_holding(g: &mut Graph, ids: &[JsString]) -> R<()> {
+    let mut components: Vec<JsString> = Vec::new();
+    for id in ids {
+        if let Some(component) = g.closest(id, &mut |_, n| Ok(crate::kind(n) == "COMPONENT"))?
+            && !components.contains(&component)
+        {
+            components.push(component);
+        }
+    }
+    let order = sync::component_sync_order(g, &components)?;
+    g.sync_instances_together(&order)
 }
 
 pub(crate) fn unported(what: &str) -> String {
@@ -387,6 +421,7 @@ fn create(script: &mut Script, g: &mut Graph, op: Op<'_>) -> R<String> {
         &["created", "updated", "deleted", "reparented", "reordered"],
         no_check,
     );
+    let edits = script.recorder_log(recorder);
     with_editor(script, |e| {
         let current_page = page_id.unwrap_or_else(|| {
             g.get_pages(false)
@@ -406,9 +441,11 @@ fn create(script: &mut Script, g: &mut Graph, op: Op<'_>) -> R<String> {
             page_switch: 0,
             log: Vec::new(),
             recorder,
+            edits,
             layout: SceneMutationImpact::new(),
             sync: SceneMutationImpact::new(),
             staged: None,
+            moved: Vec::new(),
         });
         let mut seeded = Vec::new();
         for id in selection.unwrap_or_default() {
@@ -433,7 +470,8 @@ fn run(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String> 
     };
     let recorded = script.take_recorded(recorder);
     let mut result = with_editor(script, |e| {
-        e.note_figma_edits(&recorded);
+        e.note_figma_edits(&recorded, Phase::Edit);
+        e.refuse_moved_connector(g)?;
         e.figma_op(g, name, op)
     })?;
     // TS records each edit as it lands; a staged call hands back here between edits so the
@@ -441,11 +479,57 @@ fn run(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String> 
     while let Some(staged) = with_editor(script, |e| Ok(e.api()?.staged.take()))? {
         let recorded = script.take_recorded(recorder);
         result = with_editor(script, |e| {
-            e.note_figma_edits(&recorded);
+            e.note_figma_edits(&recorded, Phase::Edit);
             e.continue_staged(g, staged)
         })?;
     }
+    let recorded = script.take_recorded(recorder);
+    with_editor(script, |e| {
+        e.note_figma_edits(&recorded, Phase::Edit);
+        e.refuse_moved_connector(g)
+    })?;
     Ok(value::encode(&result))
+}
+
+/// Whether TS's `carryFreeEnds` would move a free end of connector `id`: a free end not at its
+/// line's end (E5's `route_ends`, copied as E5's is private).
+fn carries_free_ends(g: &Graph, id: &JsString) -> bool {
+    use scene_graph::types::Field;
+    let Some(connector) = g.node(id) else {
+        return false;
+    };
+    if crate::kind(connector) != "CONNECTOR" {
+        return false;
+    }
+    let Some(parts) = g.connector_sublayers(connector) else {
+        return false;
+    };
+    let Some(line) = g.node(&parts.line) else {
+        return false;
+    };
+    let Field::Value(Some(network)) = &line.vector_network else {
+        return false;
+    };
+    let (Some(first), Some(last)) = (network.vertices.first(), network.vertices.last()) else {
+        return false;
+    };
+    let num = |f: &Field<f64>| f.value().copied().unwrap_or(0.0);
+    let at = |x: f64, y: f64| {
+        (
+            num(&connector.x) + num(&line.x) + x,
+            num(&connector.y) + num(&line.y) + y,
+        )
+    };
+    let free_moves = |end: &Field<Option<scene_graph::types::ConnectorEndpoint>>,
+                      to: (f64, f64)| match end
+        .value()
+        .and_then(Option::as_ref)
+    {
+        Some(e) if e.node_id.is_none() => (e.position.x, e.position.y) != to,
+        _ => false,
+    };
+    free_moves(&connector.connector_start, at(first.x, first.y))
+        || free_moves(&connector.connector_end, at(last.x, last.y))
 }
 
 impl Editor {
@@ -456,18 +540,65 @@ impl Editor {
 
     /// The recorders of `startPendingLayout` and `startPendingComponentSync`, which TS runs as
     /// each edit lands: layout's own writes are results, and so are imported state and syncs.
-    fn note_figma_edits(&mut self, recorded: &[sg_script::RecordedEvent]) {
+    fn note_figma_edits(&mut self, recorded: &[sg_script::RecordedEvent], phase: Phase) {
         let Some(api) = self.e8.api.as_mut() else {
             return;
         };
         for event in recorded {
+            if let scene_graph::scene::NodeEvent::Updated(id, patch) = &event.event
+                && !event.flags.layout
+                && !event.flags.imported_state
+            {
+                let changes = value::from_patch(patch);
+                let moved = ["x", "y"].iter().any(|k| {
+                    !matches!(changes.get(k), V::Undef)
+                        && !matches!(changes.get(k), V::Num(n) if !n.is_finite())
+                });
+                let rerouted = [
+                    "connectorStart",
+                    "connectorEnd",
+                    "connectorLineType",
+                    "connectorStartCap",
+                    "connectorEndCap",
+                    "connectorControlPoints",
+                    "connectorCurveHandles",
+                    "connectorLabelPosition",
+                ]
+                .iter()
+                .any(|k| !matches!(changes.get(k), V::Undef));
+                if moved && !rerouted {
+                    api.moved.push(id.clone());
+                }
+            }
             if !event.flags.layout {
-                api.layout.record(&event.event);
-                if !event.flags.imported_state {
+                if phase != Phase::Flushing {
+                    api.layout.record(&event.event);
+                }
+                if !event.flags.imported_state && phase != Phase::Syncing {
                     api.sync.record(&event.event);
                 }
             }
         }
+    }
+
+    /// TS's editor carries a moved connector's free ends inside the edit (`carryFreeEnds`,
+    /// routing.ts); that listener is E5's (`carry_moved_connector`), which this driver does not
+    /// run inside a graph update, so an edit that moved a connector is refused.
+    fn refuse_moved_connector(&mut self, g: &Graph) -> R<()> {
+        let moved = std::mem::take(&mut self.api()?.moved);
+        if moved.iter().any(|id| carries_free_ends(g, id)) {
+            return Err(unported(
+                "a moved connector's free ends (E5 connector routing)",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Notes the edits delivered since the last look, made during `phase`.
+    pub(crate) fn drain_figma_edits(&mut self, phase: Phase) -> R<()> {
+        let recorded = self.api()?.edits.take();
+        self.note_figma_edits(&recorded, phase);
+        Ok(())
     }
 
     fn figma_op(&mut self, g: &mut Graph, name: &str, op: Op<'_>) -> R<V> {
@@ -507,6 +638,9 @@ impl Editor {
                 }
                 if let Some(field) = field_setter(&prop_name) {
                     value::to_patch(&value::obj(vec![(field, value.clone())]))?;
+                }
+                if let Some(stored) = self.stored_fields(&prop_name, &value)? {
+                    value::to_patch(&stored)?;
                 }
                 match node {
                     None => self.api_set(g, &prop_name, value)?,
@@ -551,6 +685,80 @@ impl Editor {
         }
     }
 
+    /// `storedFields(prop, value)` of `e8.ts`: what a mapping setter stores, checked like
+    /// `FIELD_SETTERS`; `None` where the mapping would throw, or for other setters.
+    fn stored_fields(&mut self, prop: &str, value: &V) -> R<Option<V>> {
+        let plain = &self.api()?.plain;
+        // `item[key]`, or `None` where reading it throws (a member of null or undefined).
+        let member = |item: &V, key: &str| -> Option<V> {
+            match item {
+                V::Undef | V::Null => None,
+                V::Node(id) => Some(
+                    plain
+                        .get(&(id.clone(), key.to_owned()))
+                        .cloned()
+                        .unwrap_or(V::Undef),
+                ),
+                other => Some(other.get(key)),
+            }
+        };
+        let nullish = |v: &V| matches!(v, V::Undef | V::Null);
+        let or = |v: V, fallback: V| if nullish(&v) { fallback } else { v };
+        let defined = |fields: Vec<(&str, V)>| {
+            value::obj(
+                fields
+                    .into_iter()
+                    .filter(|(_, v)| !matches!(v, V::Undef))
+                    .collect(),
+            )
+        };
+        Ok(match prop {
+            "constraints" => (|| {
+                Some(defined(vec![
+                    ("horizontalConstraint", member(value, "horizontal")?),
+                    ("verticalConstraint", member(value, "vertical")?),
+                ]))
+            })(),
+            "layoutAlign" => {
+                let mapped = if value.same(&value::s("INHERIT")) {
+                    value::s("AUTO")
+                } else {
+                    value.clone()
+                };
+                Some(defined(vec![("layoutAlignSelf", mapped)]))
+            }
+            "annotations" => match value {
+                V::Arr(items) => (|| {
+                    let mut out = Vec::new();
+                    for annotation in items {
+                        let label = member(annotation, "label")?;
+                        let markdown = or(
+                            member(annotation, "labelMarkdown")?,
+                            or(label.clone(), value::s("")),
+                        );
+                        let properties =
+                            match or(member(annotation, "properties")?, V::Arr(Vec::new())) {
+                                V::Arr(list) => list
+                                    .iter()
+                                    .map(|property| member(property, "type"))
+                                    .collect::<Option<Vec<V>>>()?,
+                                _ => return None,
+                            };
+                        out.push(value::obj(vec![
+                            ("label", or(label, value::s(""))),
+                            ("labelMarkdown", markdown),
+                            ("properties", V::Arr(properties)),
+                            ("categoryId", or(member(annotation, "categoryId")?, V::Null)),
+                        ]));
+                    }
+                    Some(value::obj(vec![("annotations", V::Arr(out))]))
+                })(),
+                _ => None,
+            },
+            _ => None,
+        })
+    }
+
     /// `revive` makes each `{"$node": id}` the API's proxy, in document order.
     fn wrap_revived(&mut self, g: &mut Graph, value: &V) -> R<()> {
         match value {
@@ -585,6 +793,7 @@ impl Editor {
     /// `flushPendingComponentSync(graph, layerId)`: syncs instances first when the layer is in one
     /// (or always, without a layer).
     pub(crate) fn flush_pending_sync(&mut self, g: &mut Graph, layer: Option<&JsString>) -> R<()> {
+        self.drain_figma_edits(Phase::Edit)?;
         if let Some(id) = layer {
             let in_instance = g
                 .closest(id, &mut |_, n| Ok(crate::kind(n) == "INSTANCE"))?
@@ -597,34 +806,46 @@ impl Editor {
         if api.sync.changed_node_ids.is_empty() {
             return Ok(());
         }
-        let ids: Vec<JsString> = api
-            .sync
-            .changed_node_ids
-            .iter()
-            .chain(&api.sync.previous_parent_ids)
-            .cloned()
-            .collect();
-        // `syncComponentsHolding`: a component without instances has nothing to bring in line.
-        for id in &ids {
-            if let Some(component) = g.closest(id, &mut |_, n| Ok(crate::kind(n) == "COMPONENT"))?
-                && !g.get_instances(&component).is_empty()
-            {
-                return Err(unported("instance sync of edited components"));
-            }
+        let changed: Vec<JsString> = api.sync.changed_node_ids.iter().cloned().collect();
+        let left: Vec<JsString> = api.sync.previous_parent_ids.iter().cloned().collect();
+        api.sync = SceneMutationImpact::new();
+        let ids: Vec<JsString> = changed.iter().chain(&left).cloned().collect();
+        let synced = sync_components_holding(g, &ids);
+        // The sync's own writes are results: the sync recorder skips them, layout's takes them.
+        self.drain_figma_edits(Phase::Syncing)?;
+        if let Err(error) = synced {
+            // The edits are still unsynced, so the next read tries again.
+            let api = self.api()?;
+            api.sync.changed_node_ids.extend(changed);
+            api.sync.previous_parent_ids.extend(left);
+            return Err(error);
         }
-        self.api()?.sync = SceneMutationImpact::new();
         Ok(())
     }
 
     /// `flushPendingLayout(graph)`.
     pub(crate) fn flush_pending_layout(&mut self, g: &mut Graph) -> R<()> {
         self.flush_pending_sync(g, None)?;
+        self.drain_figma_edits(Phase::Edit)?;
         let api = self.api()?;
         if api.layout.changed_node_ids.is_empty() {
             return Ok(());
         }
         let impact = std::mem::take(&mut api.layout);
-        self.run_layout_for_impact(g, &impact)
+        let laid = self.run_layout_for_impact(g, &impact);
+        self.drain_figma_edits(Phase::Flushing)?;
+        if laid.is_err() {
+            // The edits are still unlaid out, so the next read tries again (`mergeImpact`).
+            let pending = &mut self.api()?.layout;
+            pending.changed_node_ids.extend(impact.changed_node_ids);
+            pending
+                .previous_parent_ids
+                .extend(impact.previous_parent_ids);
+            pending.current_parent_ids.extend(impact.current_parent_ids);
+            pending.created_node_ids.extend(impact.created_node_ids);
+            pending.deleted_node_ids.extend(impact.deleted_node_ids);
+        }
+        laid
     }
 
     /// `runLayoutForImpact(impact)` (layout/mutations.ts).
@@ -671,15 +892,39 @@ impl Editor {
         for id in &scope {
             self.run_layout_for_node(g, id)?;
         }
+        // `routeConnectors(impact)`: the connectors the edit moved, and new ones that join layers
+        // already there; one created with the layers it joins keeps its route.
         let changed: Vec<JsString> = impact.changed_node_ids.iter().cloned().collect();
-        if !g.connectors_affected_by(&changed).is_empty() {
-            return Err(unported("connector routing (slice E5)"));
-        }
-        for id in &impact.created_node_ids {
-            if g.node(id).is_some_and(|n| crate::kind(n) == "CONNECTOR") {
-                return Err(unported("connector routing (slice E5)"));
+        let mut connectors = g.connectors_affected_by(&changed);
+        let created = &impact.created_node_ids;
+        for id in created {
+            let Some(node) = g.node(id) else { continue };
+            if crate::kind(node) != "CONNECTOR" {
+                continue;
+            }
+            let joins_existing = [&node.connector_start, &node.connector_end]
+                .into_iter()
+                .filter_map(|end| end.value().and_then(Option::as_ref))
+                .filter_map(|end| end.node_id.as_ref())
+                .any(|joined| {
+                    !joined.0.is_empty() && !created.contains(joined) && g.node(joined).is_some()
+                });
+            if joins_existing {
+                connectors.push(id.clone());
             }
         }
+        let mut unique: Vec<JsString> = Vec::new();
+        for id in connectors {
+            if !unique.contains(&id) {
+                unique.push(id);
+            }
+        }
+        g.with_layout_mutations(|g| {
+            for id in &unique {
+                g.layout_connector(id, false, false)?;
+            }
+            Ok(())
+        })?;
         Ok(())
     }
 }

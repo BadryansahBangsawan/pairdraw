@@ -152,7 +152,9 @@ pub fn iterate(value: &V, label: &str) -> R<Vec<V>> {
 pub fn array(value: &V, method: &str, label: &str) -> R<Vec<V>> {
     match value {
         V::Array(items) => Ok(items.clone()),
-        V::Undefined | V::Null => Err(ops::check_readable(value, method).unwrap_err()),
+        V::Undefined | V::Null => Err(ops::check_readable(value, method)
+            .err()
+            .unwrap_or_else(|| format!("TypeError: {label}.{method} is not a function"))),
         _ => Err(format!("TypeError: {label}.{method} is not a function")),
     }
 }

@@ -304,15 +304,13 @@ impl Editor {
         let before = g.node(id).cloned();
         let edit = match &before {
             Some(before) => {
-                if kind(before) == "TEXT" {
-                    let plain = ["name", "autoRename", "visible", "locked", "opacity"];
-                    if applied
-                        .iter()
-                        .any(|(k, _)| !plain.iter().any(|p| units(p) == *k))
-                    {
-                        return Err(unported("text auto resize of an edited text layer"));
-                    }
-                }
+                // Auto-sizing text measures its new content, as the editor's updates do.
+                let mut applied = applied;
+                let sized = crate::e6::text_auto_resize_changes(
+                    before,
+                    &value::to_patch(&V::Obj(applied.clone()))?,
+                );
+                value::assign(&mut applied, &value::from_patch(&sized));
                 let patch = value::to_patch(&V::Obj(applied))?;
                 scene_graph::scene::shared_styles::style_detachment_changes(before, &patch)
             }
@@ -414,6 +412,8 @@ impl Editor {
                 }
                 Ok(V::Arr(api.selection.clone()))
             }
+            "resolvedVariableModes" => self.resolved_variable_modes(g, id),
+            "overrides" => self.instance_overrides(g, id),
             _ => self.visual_get(g, id, prop),
         }
     }

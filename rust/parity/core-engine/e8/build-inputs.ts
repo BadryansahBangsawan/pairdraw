@@ -9,10 +9,10 @@
  * 2. generated scripts (mulberry32, seed `SEED`): random API and proxy operations over a page of
  *    rectangles, frames, groups and auto layout stacks.
  *
- * No script makes components, instances, connectors or edited text layers: their instance sync,
- * routing and auto resize are not ported in Rust yet. Auto layout stacks hug plain rectangles, clear
- * of the Yoga/taffy list in `rust/research/layout-diffs-e2.md`. The output is a pure function of
- * this file.
+ * Scripts make components and instances (section 8j and the generator), but no connectors or
+ * edited text layers: their routing and auto resize are not ported in Rust yet. Auto layout stacks
+ * hug plain rectangles, clear of the Yoga/taffy list in `rust/research/layout-diffs-e2.md`. The
+ * output is a pure function of this file.
  *
  * Usage: node --import=<tsx loader> rust/parity/core-engine/e8/build-inputs.ts
  */
@@ -1158,17 +1158,623 @@ add(
   get('width', '0:3')
 )
 
+// 8j. Instances and components: createInstance, detachInstance, swapComponent, resetOverrides,
+// and the pending instance sync a read of a layer in an instance runs (pending-sync.ts).
+const READ_ONLY = { librarySource: { identity: { libraryId: 'lib', assetKey: 'k', revisionId: 'r1' }, sourceNodeId: null, readOnly: true } }
+add(
+  call('createComponent'),
+  call('createRectangle'),
+  call('appendChild', [ref('0:4')], '0:3'),
+  call('createInstance', [], '0:3'),
+  ...['type', 'mainComponent', 'children', 'parent', 'name', 'width'].map((prop) => get(prop, '0:5')),
+  set('name', 'Inner', '0:4'),
+  get('children', '0:5'),
+  get('name', '0:6'),
+  set('fills', [RED], '0:4'),
+  get('fills', '0:6'),
+  call('resize', [30, 40], '0:4'),
+  get('width', '0:6'),
+  get('width', '0:5'),
+  call('createInstance', [], '0:4'),
+  call('createInstance', [], '9:9'),
+  call('createInstance', [], '0:5'),
+  set('currentPage', ref(P)),
+  call('createInstance', [], '0:3'),
+  get('parent', '0:7'),
+  call('remove', [], '0:4'),
+  get('children', '0:5'),
+  get('children', '0:7'),
+  call('remove', [], '0:3'),
+  get('mainComponent', '0:5'),
+  get('children', '0:5')
+)
+add(
+  call('createComponent'),
+  call('createEllipse'),
+  call('appendChild', [ref('0:4')], '0:3'),
+  call('createInstance', [], '0:3'),
+  call('detachInstance', [], '0:3'),
+  call('detachInstance', [], '0:4'),
+  call('detachInstance', [], '0:5'),
+  ...['type', 'mainComponent', 'children'].map((prop) => get(prop, '0:5')),
+  set('name', 'After', '0:4'),
+  get('name', '0:6'),
+  call('detachInstance', [], '0:5'),
+  call('detachInstance', [], '9:9'),
+  node('INSTANCE', P, READ_ONLY),
+  call('detachInstance', [], '0:7'),
+  call('resetOverrides', [], '0:7'),
+  call('swapComponent', [ref('0:3')], '0:7'),
+  call('swapComponent', [ref('0:4')], '0:7'),
+  get('type', '0:7')
+)
+add(
+  call('createComponent'),
+  call('createComponent'),
+  set('name', 'B', '0:4'),
+  call('createRectangle'),
+  call('appendChild', [ref('0:5')], '0:4'),
+  call('createInstance', [], '0:3'),
+  call('swapComponent', [], '0:6'),
+  call('swapComponent', [null], '0:6'),
+  call('swapComponent', [ref('0:5')], '0:6'),
+  call('swapComponent', ['x'], '0:6'),
+  call('swapComponent', [{}], '0:6'),
+  call('swapComponent', [3], '0:6'),
+  call('swapComponent', [ref('9:9')], '0:6'),
+  call('swapComponent', [ref('0:4')], '0:3'),
+  call('swapComponent', [ref('0:4')], '0:5'),
+  call('swapComponent', [ref('0:4')], '0:6'),
+  ...['mainComponent', 'children', 'name', 'width'].map((prop) => get(prop, '0:6')),
+  call('swapComponent', [ref('0:6')], '0:6'),
+  call('swapComponent', [ref('0:3')], '0:6'),
+  get('children', '0:6'),
+  call('swapComponent', [ref('0:3')], '9:9')
+)
+add(
+  call('createComponent'),
+  call('createRectangle'),
+  call('appendChild', [ref('0:4')], '0:3'),
+  call('createInstance', [], '0:3'),
+  set('name', 'Edited', '0:6'),
+  set('opacity', 0.5, '0:6'),
+  set('name', 'Mine', '0:5'),
+  ...['name', 'opacity'].map((prop) => get(prop, '0:6')),
+  call('resetOverrides', [], '0:6'),
+  call('resetOverrides', [], '0:3'),
+  call('resetOverrides', [], '9:9'),
+  call('resetOverrides', [], '0:5'),
+  ...['name', 'opacity'].map((prop) => get(prop, '0:6')),
+  get('name', '0:5'),
+  set('fills', [RED], '0:4'),
+  get('fills', '0:6'),
+  call('resetOverrides', [], '0:5'),
+  get('children', '0:5')
+)
+// Nested components sync inner first; an instance of the outer one shows the inner edit.
+add(
+  call('createComponent'),
+  call('createRectangle'),
+  call('appendChild', [ref('0:4')], '0:3'),
+  call('createComponent'),
+  call('createInstance', [], '0:3'),
+  call('appendChild', [ref('0:6')], '0:5'),
+  call('createInstance', [], '0:5'),
+  get('children', '0:8'),
+  set('fills', [RED], '0:4'),
+  set('name', 'Deep', '0:4'),
+  get('children', '0:9'),
+  ...['name', 'fills'].map((prop) => get(prop, '0:10')),
+  ...['name', 'fills'].map((prop) => get(prop, '0:7')),
+  call('resize', [10, 10], '0:4'),
+  get('width', '0:10'),
+  call('detachInstance', [], '0:6'),
+  get('children', '0:8'),
+  get('type', '0:9')
+)
+// A hugging component: the sync's edits are laid out in the same read.
+add(
+  node('COMPONENT', P, { width: 50, height: 20, layoutMode: 'HORIZONTAL', primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG', itemSpacing: 4 }),
+  node('RECTANGLE', '0:3', { width: 10, height: 10 }),
+  node('RECTANGLE', '0:3', { width: 10, height: 10 }),
+  call('createInstance', [], '0:3'),
+  get('width', '0:6'),
+  call('resize', [30, 10], '0:4'),
+  get('width', '0:3'),
+  get('width', '0:6'),
+  get('x', '0:8'),
+  call('remove', [], '0:5'),
+  get('children', '0:6'),
+  get('width', '0:6'),
+  call('createEllipse'),
+  call('appendChild', [ref('0:9')], '0:3'),
+  get('width', '0:6'),
+  get('children', '0:6'),
+  set('itemSpacing', 20, '0:3'),
+  get('x', '0:7'),
+  get('absoluteBoundingBox', '0:6'),
+  set('x', 300, '0:6'),
+  get('x', '0:6')
+)
+// The editor's own ops edit the component; the next API read syncs and lays out.
+add(
+  node('COMPONENT', P, { width: 50, height: 20, layoutMode: 'VERTICAL', primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG' }),
+  node('RECTANGLE', '0:3', { width: 10, height: 10 }),
+  call('createInstance', [], '0:3'),
+  { op: 'updateNode', id: '0:4', changes: { height: 33, name: 'Tall' } },
+  get('height', '0:5'),
+  get('name', '0:6'),
+  { op: 'createNode', type: 'RECTANGLE', parent: '0:3', overrides: { width: 5, height: 5 } },
+  get('height', '0:5'),
+  { op: 'deleteNode', id: '0:4' },
+  get('children', '0:5'),
+  get('height', '0:5')
+)
+
+// createComponentFromNode: a frame or group becomes a component, any other layer is wrapped.
+add(
+  node('FRAME', P, { x: 10, y: 20, width: 100, height: 60, name: 'Card', layoutMode: 'HORIZONTAL', primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG', itemSpacing: 5 }),
+  node('RECTANGLE', '0:3', { width: 20, height: 20 }),
+  node('ELLIPSE', '0:3', { width: 10, height: 30 }),
+  node('RECTANGLE', P, { x: 200, y: 5, width: 40, height: 40, name: 'Box' }),
+  call('createComponentFromNode', []),
+  call('createComponentFromNode', [null]),
+  call('createComponentFromNode', ['x']),
+  call('createComponentFromNode', [ref('9:9')]),
+  call('createComponentFromNode', [ref('0:3')]),
+  ...['type', 'name', 'children', 'parent', 'x', 'y', 'width', 'height', 'layoutMode', 'itemSpacing'].map((prop) => get(prop, '0:7')),
+  get('removed', '0:3'),
+  get('children', P),
+  call('createComponentFromNode', [ref('0:6')]),
+  ...['type', 'name', 'children', 'x', 'y', 'width', 'height', 'fills'].map((prop) => get(prop, '0:8')),
+  ...['x', 'y', 'parent'].map((prop) => get(prop, '0:6')),
+  get('children', P),
+  call('createComponentFromNode', [ref('0:4')]),
+  call('createComponentFromNode', [ref('0:8')]),
+  call('createInstance', [], '0:8'),
+  call('createComponentFromNode', [ref('0:9')]),
+  call('createComponentFromNode', [ref('0:10')]),
+  call('createComponentFromNode', [ref(P)]),
+  get('children', ROOT),
+  call('createComponentFromNode', [ref(ROOT)])
+)
+add(
+  node('FRAME', P, { x: 0, y: 0, width: 200, height: 100, layoutMode: 'VERTICAL', primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG', itemSpacing: 4 }),
+  node('RECTANGLE', '0:3', { width: 20, height: 20 }),
+  node('GROUP', '0:3', { width: 30, height: 30 }),
+  node('RECTANGLE', '0:5', { width: 30, height: 30 }),
+  node('TEXT', '0:3', { width: 30, height: 10 }),
+  set('itemSpacing', 10, '0:3'),
+  call('createComponentFromNode', [ref('0:4')]),
+  ...['type', 'parent', 'x', 'y', 'width'].map((prop) => get(prop, '0:8')),
+  get('children', '0:3'),
+  call('resize', [50, 50], '0:4'),
+  call('createComponentFromNode', [ref('0:5')]),
+  ...['type', 'children', 'x', 'y', 'height'].map((prop) => get(prop, '0:9')),
+  get('height', '0:3'),
+  get('children', '0:3'),
+  call('createComponentFromNode', [ref('0:7')]),
+  get('children', '0:3'),
+  get('height', '0:3')
+)
+
+// 8k. Variable members: modes per collection and setBoundVariable (accessors/variables.ts).
+const COLL = '0:3'
+add(
+  { op: 'createCollection', name: 'C' },
+  { op: 'createMode', collectionId: COLL, name: 'Dark' },
+  { op: 'createVariable', name: 'gap', type: 'FLOAT', collectionId: COLL, value: 12 },
+  { op: 'createVariable', name: 'shown', type: 'BOOLEAN', collectionId: COLL, value: false },
+  { op: 'createVariable', name: 'label', type: 'STRING', collectionId: COLL, value: 'x' },
+  node('FRAME', P, { width: 100, height: 50, layoutMode: 'HORIZONTAL', primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG' }),
+  node('RECTANGLE', '0:9', { width: 10, height: 10, cornerRadius: 3 }),
+  node('RECTANGLE', '0:9', { width: 10, height: 10 }),
+  node('RECTANGLE', P, { ...READ_ONLY, width: 10, height: 10 }),
+  ...['resolvedVariableModes', 'explicitVariableModes', 'width', 'boundVariables'].map((prop) => get(prop, '0:9')),
+  call('setExplicitVariableModeForCollection', [], '0:9'),
+  call('setExplicitVariableModeForCollection', [null, '0:4'], '0:9'),
+  call('setExplicitVariableModeForCollection', [COLL, 'nope'], '0:9'),
+  call('setExplicitVariableModeForCollection', ['nope', '0:4'], '0:9'),
+  call('setExplicitVariableModeForCollection', [3, '0:4'], '0:9'),
+  call('setExplicitVariableModeForCollection', [{ id: COLL }, 7], '0:9'),
+  call('setExplicitVariableModeForCollection', [COLL, '0:4'], '9:9'),
+  call('setExplicitVariableModeForCollection', [COLL, '0:4'], '0:12'),
+  call('setExplicitVariableModeForCollection', [{ id: COLL }, '0:6'], '0:9'),
+  call('setExplicitVariableModeForCollection', [COLL, '0:5'], '0:9'),
+  call('setExplicitVariableModeForCollection', [COLL, '0:4'], '0:10'),
+  ...['resolvedVariableModes', 'explicitVariableModes'].map((prop) => get(prop, '0:9')),
+  ...['resolvedVariableModes', 'explicitVariableModes'].map((prop) => get(prop, '0:10')),
+  get('resolvedVariableModes', '0:11'),
+  call('setBoundVariable', [], '0:9'),
+  call('setBoundVariable', ['fills', '0:6'], '0:9'),
+  call('setBoundVariable', ['strokes', null], '0:9'),
+  call('setBoundVariable', ['nope', '0:6'], '0:9'),
+  call('setBoundVariable', [3, '0:6'], '0:9'),
+  call('setBoundVariable', ['itemSpacing', 'nope'], '0:9'),
+  call('setBoundVariable', ['itemSpacing', '0:7'], '0:9'),
+  call('setBoundVariable', ['visible', '0:6'], '0:9'),
+  call('setBoundVariable', ['characters', '0:6'], '0:9'),
+  call('setBoundVariable', ['fontFamily', '0:8'], '0:9'),
+  call('setBoundVariable', ['itemSpacing'], '0:9'),
+  call('setBoundVariable', ['itemSpacing', 4], '0:9'),
+  call('setBoundVariable', ['itemSpacing', '0:6'], '9:9'),
+  call('setBoundVariable', ['width', '0:6'], '0:12'),
+  call('setBoundVariable', ['itemSpacing', { id: '0:6' }], '0:9'),
+  ...['itemSpacing', 'width', 'boundVariables'].map((prop) => get(prop, '0:9')),
+  call('setBoundVariable', ['itemSpacing', '0:6'], '0:10'),
+  call('setBoundVariable', ['paddingLeft', '0:6'], '0:10'),
+  call('setBoundVariable', ['width', '0:6'], '0:10'),
+  ...['width', 'boundVariables'].map((prop) => get(prop, '0:10')),
+  get('width', '0:9'),
+  call('setBoundVariable', ['visible', '0:7'], '0:11'),
+  call('setBoundVariable', ['opacity', '0:6'], '0:11'),
+  call('setBoundVariable', ['strokeTopWeight', '0:6'], '0:11'),
+  call('setBoundVariable', ['minWidth', '0:6'], '0:11'),
+  ...['visible', 'opacity', 'strokeTopWeight', 'minWidth', 'boundVariables'].map((prop) => get(prop, '0:11')),
+  get('width', '0:9'),
+  call('setBoundVariable', ['cornerRadius', '0:6'], '0:10'),
+  ...['cornerRadius', 'topLeftRadius', 'boundVariables'].map((prop) => get(prop, '0:10')),
+  call('setBoundVariable', ['cornerRadius', null], '0:10'),
+  call('setBoundVariable', ['topLeftRadius', null], '0:10'),
+  call('setBoundVariable', ['bottomRightRadius', '0:6'], '0:11'),
+  ...['cornerRadius', 'topLeftRadius', 'bottomRightRadius', 'boundVariables'].map((prop) => get(prop, '0:11')),
+  call('setBoundVariable', ['width', null], '0:10'),
+  call('setBoundVariable', ['height', null], '0:10'),
+  ...['width', 'boundVariables'].map((prop) => get(prop, '0:10')),
+  call('clearExplicitVariableModeForCollection', [], '0:9'),
+  call('clearExplicitVariableModeForCollection', [COLL], '9:9'),
+  call('clearExplicitVariableModeForCollection', ['nope'], '0:9'),
+  call('clearExplicitVariableModeForCollection', [{ id: COLL }], '0:12'),
+  call('clearExplicitVariableModeForCollection', [{ id: COLL }], '0:9'),
+  call('clearExplicitVariableModeForCollection', [COLL], '0:10'),
+  ...['resolvedVariableModes', 'explicitVariableModes'].map((prop) => get(prop, '0:10')),
+  call('setBoundVariable', ['width', '0:6'], ROOT),
+  call('setBoundVariable', ['width', '0:6'], P),
+  call('setExplicitVariableModeForCollection', [COLL, '0:5'], P),
+  get('resolvedVariableModes', '0:11')
+)
+// Modes and bindings inside components and instances.
+add(
+  { op: 'createCollection', name: 'C' },
+  { op: 'createMode', collectionId: COLL, name: 'Dark' },
+  { op: 'createVariable', name: 'gap', type: 'FLOAT', collectionId: COLL, value: 8 },
+  node('COMPONENT', P, { width: 40, height: 40, layoutMode: 'VERTICAL', primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG' }),
+  node('RECTANGLE', '0:7', { width: 10, height: 10 }),
+  call('createInstance', [], '0:7'),
+  call('setBoundVariable', ['height', '0:6'], '0:8'),
+  get('height', '0:9'),
+  get('height', '0:10'),
+  call('setBoundVariable', ['width', '0:6'], '0:10'),
+  get('width', '0:10'),
+  get('width', '0:9'),
+  call('setExplicitVariableModeForCollection', [COLL, '0:5'], '0:9'),
+  get('resolvedVariableModes', '0:10'),
+  call('resetOverrides', [], '0:9'),
+  ...['width', 'boundVariables'].map((prop) => get(prop, '0:10')),
+  get('explicitVariableModes', '0:9')
+)
+
+// Setters that map their value before storing it: a stored value outside the field's type fails as
+// InvalidField in both drivers (`storedFields` in e8.ts), after the setter's own type errors.
+add(
+  call('createRectangle'),
+  set('constraints', { horizontal: 'héllo', vertical: 'MIN' }, '0:3'),
+  set('constraints', { horizontal: 'MAX', vertical: 7 }, '0:3'),
+  set('constraints', { horizontal: 'MAX' }, '0:3'),
+  set('constraints', 3, '0:3'),
+  set('constraints', null, '0:3'),
+  set('constraints', ref('0:3'), '0:3'),
+  get('constraints', '0:3'),
+  set('layoutAlign', 'SIDEWAYS', '0:3'),
+  set('layoutAlign', 4, '0:3'),
+  set('layoutAlign', 'INHERIT', '0:3'),
+  get('layoutAlign', '0:3'),
+  set('annotations', [{ label: 'a', properties: [{ type: 'nope' }] }], '0:3'),
+  set('annotations', [{ label: 3 }], '0:3'),
+  set('annotations', [{ label: 'a', labelMarkdown: null, categoryId: 5 }], '0:3'),
+  set('annotations', [{ properties: 'x' }], '0:3'),
+  set('annotations', [{ properties: [null] }], '0:3'),
+  set('annotations', [7, 'x'], '0:3'),
+  set('annotations', [ref('0:3')], '0:3'),
+  get('annotations', '0:3'),
+  set('annotations', [{ label: 'ok', properties: [{ type: 'width' }, 'fills'] }], '0:3'),
+  get('annotations', '0:3'),
+  set('constraints', { horizontal: 'x' }, '9:9')
+)
+
+// 8l. Text accessors. The driver loads no font, so a setter that lays text out again fails on the
+// unloaded font after its own argument checks; getters read the text's own style.
+const TEXT_READS = ['characters', 'fontSize', 'fontName', 'fontWeight', 'textAlignHorizontal', 'textAlignVertical', 'textAutoResize', 'letterSpacing', 'lineHeight', 'textCase', 'hyperlink', 'textStyleId', 'textDecoration', 'openTypeFeatures', 'maxLines', 'listSpacing', 'paragraphSpacing', 'paragraphIndent', 'hangingList', 'textTruncation', 'autoRename']
+const TEXT_FONT_SETTERS = ['characters', 'fontSize', 'textAlignHorizontal', 'textAlignVertical', 'textAutoResize', 'maxLines', 'hangingList', 'textTruncation', 'textCase', 'textDecoration']
+add(
+  call('createText'),
+  ...TEXT_READS.map((prop) => get(prop, '0:3')),
+  ...['width', 'height', 'fills', 'name'].map((prop) => get(prop, '0:3')),
+  ...TEXT_FONT_SETTERS.map((prop) => set(prop, prop === 'characters' ? 'Hi' : 3, '0:3')),
+  set('hangingList', 'x', '0:3'),
+  set('autoRename', false, '0:3'),
+  set('autoRename', 3, '0:3'),
+  get('autoRename', '0:3'),
+  set('letterSpacing', 2, '0:3'),
+  set('letterSpacing', { unit: 'PERCENT', value: 5 }, '0:3'),
+  set('letterSpacing', { unit: 'AUTO' }, '0:3'),
+  set('letterSpacing', { value: 'x', unit: 'EM' }, '0:3'),
+  set('letterSpacing', { value: { $num: 'NaN' } }, '0:3'),
+  set('letterSpacing', [], '0:3'),
+  set('letterSpacing', null, '0:3'),
+  set('letterSpacing', 'x', '0:3'),
+  set('letterSpacing', true, '0:3'),
+  set('lineHeight', null, '0:3'),
+  set('lineHeight', 20, '0:3'),
+  set('lineHeight', { unit: 'AUTO' }, '0:3'),
+  set('lineHeight', { unit: 'EM', value: 1 }, '0:3'),
+  set('lineHeight', { unit: 'PIXELS' }, '0:3'),
+  set('lineHeight', { unit: 'PERCENT', value: null }, '0:3'),
+  set('lineHeight', { unit: 'PIXELS', value: 12 }, '0:3'),
+  set('lineHeight', 'x', '0:3'),
+  ...['listSpacing', 'paragraphSpacing', 'paragraphIndent'].flatMap((prop) => [0, 4, -1, null, true, false, { $num: 'NaN' }].map((value) => set(prop, value, '0:3'))),
+  set('fontWeight', 700, '0:3'),
+  set('fontWeight', 350, '0:3'),
+  set('fontWeight', 0, '0:3'),
+  set('fontWeight', { $num: 'NaN' }, '0:3'),
+  ...TEXT_READS.map((prop) => get(prop, '0:3')),
+  call('remove', [], '0:3'),
+  get('characters', '0:3'),
+  set('characters', 'x', '0:3'),
+  set('fontWeight', 400, '0:3'),
+  set('autoRename', true, '0:3')
+)
+add(
+  node('TEXT', P, { text: 'Hello\nWorld', width: 50, height: 28, fontFamily: '', fontWeight: 700, italic: true, fontStyle: null, textCase: 'UPPER', textDecoration: 'UNDERLINE', maxLines: 2 }),
+  node('TEXT', P, { text: 'Hi', width: 20, height: 14, fontFamily: 'Roboto', fontStyle: 'Semi Bold', fontWeight: 600, fontVariations: [{ axis: 'wdth', value: 80 }, { axis: 'wght', value: 550 }], fontFeatures: [{ tag: 'liga', enabled: false }, { tag: 'ss01', enabled: true }, { tag: 'liga', enabled: true }], lineHeight: { unit: 'PIXELS', value: 20 }, letterSpacing: { unit: 'PERCENT', value: -2 }, textStyleId: 'S:1', paragraphSpacing: 6, listSpacing: 2, paragraphIndent: 3, hangingList: true, textTruncation: 'ENDING', autoRename: false }),
+  node('TEXT', P, { text: '', fontWeight: 0, italic: true, fontStyle: '' }),
+  node('RECTANGLE', P),
+  ...['0:3', '0:4', '0:5', '0:6'].flatMap((id) => TEXT_READS.map((prop) => get(prop, id))),
+  ...['0:3', '0:4', '0:5', '0:6'].flatMap((id) => [set('characters', 'x', id), set('fontSize', 9, id), set('fontWeight', 500, id)]),
+  set('paragraphSpacing', -2, '0:4'),
+  set('lineHeight', { unit: 'PERCENT', value: 120 }, '0:4'),
+  call('createText'),
+  set('autoRename', false, '0:7'),
+  call('appendChild', [ref('0:7')], '0:6'),
+  get('parent', '0:7')
+)
+
+// Text layers through other accessors: bindings of text with no characters, fills, and edits that
+// size auto-sizing text again.
+add(
+  { op: 'createCollection', name: 'C' },
+  { op: 'createVariable', name: 'size', type: 'FLOAT', collectionId: '0:3', value: 18 },
+  { op: 'createVariable', name: 'family', type: 'STRING', collectionId: '0:3', value: 'Roboto' },
+  call('createText'),
+  call('setBoundVariable', ['fontSize', '0:5'], '0:7'),
+  call('setBoundVariable', ['paragraphSpacing', '0:5'], '0:7'),
+  call('setBoundVariable', ['fontFamily', '0:6'], '0:7'),
+  call('setBoundVariable', ['visible', null], '0:7'),
+  call('setBoundVariable', ['opacity', '0:5'], '0:7'),
+  ...['boundVariables', 'fontSize', 'fontName', 'width', 'height', 'fills', 'opacity'].map((prop) => get(prop, '0:7')),
+  call('setBoundVariable', ['fontSize', null], '0:7'),
+  get('boundVariables', '0:7'),
+  set('fills', [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }], '0:7'),
+  node('TEXT', P, { text: 'Wide text here', width: 40, height: 14, textAutoResize: 'HEIGHT', fills: [{ type: 'SOLID', color: { r: 0, g: 0, b: 1, a: 1 }, opacity: 0.5, visible: true }] }),
+  get('fills', '0:9'),
+  set('cornerRadius', 2, '0:9'),
+  call('resize', [120, 10], '0:9'),
+  set('x', 5, '0:8'),
+  call('resize', [30, 30], '0:8'),
+  ...['width', 'height'].flatMap((prop) => [get(prop, '0:8'), get(prop, '0:9')])
+)
+
+// A theme set to undefined makes layers as the light theme does (the default parameter).
+add({ op: 'figmaSet', prop: 'theme' }, get('theme'), call('createSection'), get('fills', '0:3'), call('createPage'), get('name', '0:4'), call('createSection'), get('fills', '0:5'))
+
+// 8m. Style references: a text's fill and text styles are set for every character (no range keeps
+// its own), an edit to the styled fields leaves the style, and other layers keep theirs as fields.
+add(
+  node('TEXT', P, { text: 'Styled', width: 40, height: 14, fillStyleId: 'S:fill', textStyleId: 'S:text', strokeStyleId: 'S:stroke' }),
+  node('RECTANGLE', P, { fillStyleId: 'S:fill', effectStyleId: 'S:fx' }),
+  ...['fillStyleId', 'textStyleId'].flatMap((prop) => [get(prop, '0:3'), get(prop, '0:4')]),
+  set('fillStyleId', 'S:other', '0:3'),
+  set('textStyleId', 'S:t2', '0:3'),
+  ...['fillStyleId', 'textStyleId'].map((prop) => get(prop, '0:3')),
+  set('fills', [{ type: 'SOLID', color: { r: 0, g: 1, b: 0 } }], '0:3'),
+  get('fillStyleId', '0:3'),
+  set('fillStyleId', '', '0:3'),
+  set('textStyleId', null, '0:3'),
+  set('textStyleId', 0, '0:3'),
+  ...['fillStyleId', 'textStyleId'].map((prop) => get(prop, '0:3')),
+  set('textStyleId', 'S:t3', '0:4'),
+  get('textStyleId', '0:4'),
+  set('fills', [], '0:4'),
+  get('fillStyleId', '0:4'),
+  call('createText'),
+  set('textStyleId', 'S:t', '0:5'),
+  set('fillStyleId', 'S:f', '0:5'),
+  ...['fillStyleId', 'textStyleId', 'fills'].map((prop) => get(prop, '0:5')),
+  call('remove', [], '0:5'),
+  set('textStyleId', 'S:t', '0:5'),
+  set('fillStyleId', 'S:t', '0:5')
+)
+// insertCharacters and deleteCharacters check their positions, then need the text's font.
+add(
+  node('TEXT', P, { text: 'Hello', width: 30, height: 14 }),
+  call('insertCharacters', [0, 'x'], '0:3'),
+  call('insertCharacters', [5, 'x', 'AFTER'], '0:3'),
+  call('insertCharacters', [6, 'x'], '0:3'),
+  call('insertCharacters', [-1, 'x'], '0:3'),
+  call('insertCharacters', [1.5, 'x'], '0:3'),
+  call('insertCharacters', ['1', 'x'], '0:3'),
+  call('insertCharacters', [], '0:3'),
+  call('insertCharacters', [0, 'x', 'MIDDLE'], '0:3'),
+  call('insertCharacters', [9, 'x', null], '0:3'),
+  call('deleteCharacters', [0, 1], '0:3'),
+  call('deleteCharacters', [2, 1], '0:3'),
+  call('deleteCharacters', [0, 6], '0:3'),
+  call('deleteCharacters', [-1, 2], '0:3'),
+  call('deleteCharacters', [0], '0:3'),
+  call('deleteCharacters', [{ $num: 'Infinity' }, 1], '0:3'),
+  call('deleteCharacters', [{ $num: '-0' }, 0], '0:3'),
+  call('insertCharacters', [0, 'x'], P),
+  call('deleteCharacters', [0, 0], '9:9'),
+  get('characters', '0:3')
+)
+
+// 8n. Connectors: `figma.createConnector` (scene-graph `createConnector`), strokes on the line
+// sublayer (`strokeOwner`), and pending layout routing the connectors an edit moves.
+const CONNECTOR_READS = ['type', 'name', 'x', 'y', 'width', 'height', 'strokes', 'strokeWeight', 'strokeAlign', 'fills', 'children', 'parent', 'absoluteBoundingBox', 'relativeTransform', 'dashPattern', 'strokeCap', 'strokeJoin', 'opacity', 'visible', 'boundVariables']
+add(
+  call('createConnector'),
+  ...CONNECTOR_READS.map((prop) => get(prop, '0:3')),
+  set('strokes', [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }], '0:3'),
+  set('strokeWeight', 4, '0:3'),
+  set('dashPattern', [2, 2], '0:3'),
+  ...['strokes', 'strokeWeight', 'dashPattern', 'width', 'height'].map((prop) => get(prop, '0:3')),
+  set('strokeJoin', 'ROUND', '0:3'),
+  set('strokeAlign', 'INSIDE', '0:3'),
+  set('strokeCap', 'ROUND', '0:3'),
+  ...['strokeJoin', 'strokeAlign', 'strokeCap', 'strokes'].map((prop) => get(prop, '0:3')),
+  ...['type', 'name', 'strokes', 'x'].map((prop) => get(prop, '0:4')),
+  call('clone', [], '0:3'),
+  call('createConnector'),
+  call('remove', [], '0:3'),
+  get('strokes', '0:3'),
+  get('removed', '0:3')
+)
+add(
+  node('RECTANGLE', P, { x: 0, y: 0, width: 40, height: 40 }),
+  node('RECTANGLE', P, { x: 200, y: 0, width: 40, height: 40 }),
+  node('CONNECTOR', P, { connectorStart: { nodeId: '0:3', magnet: 'AUTO', position: { x: 0, y: 0 } }, connectorEnd: { nodeId: '0:4', magnet: 'AUTO', position: { x: 0, y: 0 } } }),
+  set('x', 30, '0:3'),
+  get('x', '0:5'),
+  get('strokes', '0:5'),
+  call('createConnector'),
+  set('y', 90, '0:4'),
+  get('width', '0:6'),
+  call('remove', [], '0:4'),
+  get('removed', '0:5')
+)
+
+// 8o. `figma.combineAsVariants`: the set wraps its variants exactly and takes their names as
+// variant properties (slash paths, `Property=Value` pairs, or plain names).
+add(
+  node('COMPONENT', P, { name: 'Button/Primary', x: 10, y: 20, width: 40, height: 20 }),
+  node('COMPONENT', P, { name: 'Button/Secondary', x: 60, y: 20, width: 40, height: 30 }),
+  node('COMPONENT', P, { name: 'State=On, Size=L', x: 0, y: 100, width: 10, height: 10 }),
+  node('COMPONENT', P, { name: 'State=Off', x: 20, y: 100, width: 10, height: 10 }),
+  node('COMPONENT', P, { name: ' Card ', x: 0, y: 200, width: 10, height: 10 }),
+  node('COMPONENT', P, { name: 'Card', x: 30, y: 200, width: 10, height: 10 }),
+  node('COMPONENT', P, { name: '', x: 60, y: 200, width: 10, height: 10 }),
+  node('RECTANGLE', P),
+  call('combineAsVariants', [[ref('0:3'), ref('0:4')], ref(P)]),
+  ...['type', 'name', 'x', 'y', 'width', 'height', 'fills', 'strokes', 'cornerRadius', 'children'].map((prop) => get(prop, '0:11')),
+  ...['name', 'x', 'y', 'parent'].flatMap((prop) => [get(prop, '0:3'), get(prop, '0:4')]),
+  call('combineAsVariants', [[ref('0:5'), ref('0:6')], ref(P), 0]),
+  ...['name', 'x', 'children'].map((prop) => get(prop, '0:12')),
+  ...['name'].flatMap((prop) => [get(prop, '0:5'), get(prop, '0:6')]),
+  call('combineAsVariants', [[ref('0:7'), ref('0:8'), ref('0:9')], ref(P)]),
+  ...['name', 'children'].map((prop) => get(prop, '0:13')),
+  ...['0:7', '0:8', '0:9'].map((id) => get('name', id)),
+  call('combineAsVariants', [[], ref(P)]),
+  call('combineAsVariants', [[ref('0:3'), ref('0:3')], ref(P)]),
+  call('combineAsVariants', [[ref('0:10')], ref(P)]),
+  call('combineAsVariants', [[ref('0:3')], ref('9:9')]),
+  call('combineAsVariants', [[{}, {}], ref(P)]),
+  call('combineAsVariants', [[null], ref(P)]),
+  call('combineAsVariants', [null, ref(P)]),
+  call('combineAsVariants', [[ref('0:3')], null]),
+  call('combineAsVariants', [[ref('0:3')], 'x']),
+  call('combineAsVariants', [[ref('9:9')], ref(P)])
+)
+// A set made inside an auto layout frame, at an index, and one around a single variant.
+add(
+  node('FRAME', P, { width: 200, height: 100, layoutMode: 'HORIZONTAL', primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG', itemSpacing: 5 }),
+  node('COMPONENT', '0:3', { name: 'A', width: 20, height: 20 }),
+  node('COMPONENT', '0:3', { name: 'B', width: 30, height: 10 }),
+  node('RECTANGLE', '0:3', { width: 5, height: 5 }),
+  call('combineAsVariants', [[ref('0:5'), ref('0:4')], ref('0:3'), 1]),
+  ...['x', 'y', 'width', 'height', 'parent', 'children'].map((prop) => get(prop, '0:7')),
+  get('children', '0:3'),
+  get('width', '0:3'),
+  call('createComponent'),
+  call('combineAsVariants', [[ref('0:8')], ref(P)]),
+  ...['name', 'width', 'height', 'children'].map((prop) => get(prop, '0:9')),
+  get('name', '0:8')
+)
+
+// 8p. An instance's `overrides`: each layer with the fields an edit changed on it, as Figma names
+// them, only while they differ from the component; nested instances and the instance's own size.
+add(
+  { op: 'createCollection', name: 'C' },
+  { op: 'createMode', collectionId: '0:3', name: 'Dark' },
+  node('COMPONENT', P, { name: 'A', width: 40, height: 40 }),
+  node('RECTANGLE', '0:6', { name: 'R', width: 10, height: 10 }),
+  node('FRAME', '0:6', { name: 'F', width: 10, height: 10 }),
+  node('TEXT', '0:8', { name: 'T', text: 'x', width: 10, height: 10 }),
+  call('createInstance', [], '0:6'),
+  get('overrides', '0:10'),
+  get('overrides', '0:6'),
+  get('overrides', '0:7'),
+  get('children', '0:10'),
+  set('fills', [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }], '0:11'),
+  set('name', 'Renamed', '0:11'),
+  set('opacity', 0.5, '0:12'),
+  set('visible', false, '0:13'),
+  set('cornerRadius', 3, '0:11'),
+  set('strokeWeight', 2, '0:12'),
+  set('strokes', [{ type: 'SOLID', color: { r: 0, g: 0, b: 1 } }], '0:12'),
+  set('itemSpacing', 4, '0:12'),
+  get('overrides', '0:10'),
+  set('opacity', 1, '0:12'),
+  call('resize', [80, 50], '0:10'),
+  call('setExplicitVariableModeForCollection', ['0:3', '0:5'], '0:10'),
+  get('overrides', '0:10'),
+  node('COMPONENT', P, { name: 'B', x: 200, width: 60, height: 60 }),
+  call('createInstance', [], '0:6'),
+  call('appendChild', [{ $node: '0:15' }], '0:14'),
+  call('createInstance', [], '0:14'),
+  get('children', '0:19'),
+  get('overrides', '0:19'),
+  call('resetOverrides', [], '0:10'),
+  get('overrides', '0:10'),
+  call('remove', [], '0:10'),
+  get('overrides', '0:10')
+)
+
 // 9. Generated scripts.
 const random = prng(SEED)
 const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]
 const CREATE = ['createPage', 'createComponent', 'createFrame', 'createRectangle', 'createEllipse', 'createLine', 'createPolygon', 'createStar', 'createSlice', 'createVector', 'createSection']
-const READS = ['id', 'type', 'name', 'removed', 'x', 'y', 'width', 'height', 'parent', 'children', 'opacity', 'visible', 'locked', 'expanded', 'isMask', 'maskType', 'blendMode', 'cornerRadius', 'rotation', 'relativeTransform', 'absoluteBoundingBox', 'pointCount', 'arcData', 'fills', 'strokes', 'strokeWeight', 'strokeAlign', 'strokeTopWeight', 'layoutMode', 'itemSpacing', 'layoutSizingHorizontal', 'constraints', 'layoutGrids', 'effects']
+const READS = ['overrides', 'id', 'type', 'name', 'removed', 'x', 'y', 'width', 'height', 'parent', 'children', 'opacity', 'visible', 'locked', 'expanded', 'isMask', 'maskType', 'blendMode', 'cornerRadius', 'rotation', 'relativeTransform', 'absoluteBoundingBox', 'pointCount', 'arcData', 'fills', 'strokes', 'strokeWeight', 'strokeAlign', 'strokeTopWeight', 'layoutMode', 'itemSpacing', 'layoutSizingHorizontal', 'constraints', 'layoutGrids', 'effects']
 const NUMBERS: unknown[] = [0, 1, -3, 12.5, 100, 1e-9, { $num: 'NaN' }, { $num: '-0' }, 'x', null]
 const NAMES = ['A', 'Box', '', 'héllo', '👩‍👩‍👧', 'Frame 2']
 
+/**
+ * A connector script: connectors (0:3 with sublayers 0:4-0:6, then 0:7-0:10) read and restroked.
+ * Moving one carries its free ends in TS's editor routing, which the E8 port refuses (E5), so
+ * these scripts do not move them.
+ */
+function generatedConnectors(): Op[] {
+  const ops: Op[] = [...START, call('createConnector')]
+  for (let step = 0; step < 10; step++) {
+    const id = pick(['0:3', '0:3', '0:4', '0:5', '0:6'])
+    const r = random()
+    if (r < 0.5) ops.push(get(pick(CONNECTOR_READS), id))
+    else if (r < 0.85) ops.push(set(pick(['strokeWeight', 'strokeJoin', 'dashPattern', 'strokeAlign', 'strokes', 'strokeCap']), pick([2, 'ROUND', [1, 2], 'x', 'INSIDE', [], [{ type: 'SOLID', color: { r: 0, g: 0, b: 1 } }]]), '0:3'))
+    else if (r < 0.95) ops.push(random() < 0.4 ? call('createConnector') : call(pick(['clone', 'remove', 'getPluginDataKeys']), [], id))
+    else ops.push(get(pick(['strokes', 'children']), '0:7'))
+  }
+  return [...ops, ...END]
+}
+
 function generated(): Op[] {
+  if (random() < 0.08) return generatedConnectors()
   const ops: Op[] = [...START]
   let next = 3
+  // A collection (0:3, mode 0:4) and a number variable (0:5) in some scripts.
+  const withVariables = random() < 0.3
+  if (withVariables) {
+    ops.push({ op: 'createCollection', name: 'C' }, { op: 'createVariable', name: 'v', type: 'FLOAT', collectionId: '0:3', value: 6 })
+    next = 6
+  }
   const ids = (): string[] => Array.from({ length: Math.max(0, next - 3) }, (_, i) => `0:${i + 3}`)
   const any = (): string => (next > 3 && random() < 0.9 ? pick(ids()) : pick(['0:1', P, '9:9']))
   for (let step = 0; step < GENERATED_LENGTH; step++) {
@@ -1204,7 +1810,7 @@ function generated(): Op[] {
       )
     else if (r < 0.8) ops.push(call(random() < 0.6 ? 'appendChild' : 'insertChild', random() < 0.6 ? [ref(any())] : [Math.floor(random() * 4) - 1, ref(any())], any()))
     else if (r < 0.84) {
-      const method = pick(['remove', 'remove', 'clone', 'findAll', 'findChildren', 'lockAspectRatio', 'resize', 'rescale', 'group', 'ungroup'])
+      const method = pick(['remove', 'remove', 'clone', 'findAll', 'findChildren', 'lockAspectRatio', 'resize', 'rescale', 'group', 'ungroup', 'createInstance', 'createInstance', 'detachInstance', 'swapComponent', 'resetOverrides', 'combineAsVariants'])
       const id = any()
       // Ungrouping a page or the document moves layers out of pages; grouping into the document is refused.
       const layer = id === ROOT || id === P ? '9:9' : id
@@ -1218,13 +1824,54 @@ function generated(): Op[] {
         ops.push(call('ungroup', [ref(layer)]))
         continue
       }
+      if (method === 'createInstance') {
+        ops.push(call('createInstance', [], id))
+        next++
+        continue
+      }
+      if (method === 'combineAsVariants') {
+        ops.push(call('combineAsVariants', [[ref(any()), ref(any())].slice(0, 1 + Math.floor(random() * 2)), ref(pick([P, any()]))]))
+        next++
+        continue
+      }
+      if (method === 'swapComponent') {
+        ops.push(call('swapComponent', [ref(any())], id))
+        continue
+      }
       // Cloning the document into its own page recurses until the stack overflows.
       const args = method === 'resize' ? [pick(NUMBERS), pick([10, 0, 33.5])] : method === 'rescale' ? [pick([0.5, 2, 0, 1.5, 'x'])] : []
       ops.push(call(method, args, method === 'clone' && id === '0:1' ? P : id))
     }
     else if (r < 0.9) ops.push(call(pick(['setPluginData', 'getPluginData', 'getPluginDataKeys']), pick([['k'], ['k', 'v'], ['k', ''], []]), any()))
-    else if (r < 0.94) ops.push(call('getNodeById', [any()]))
-    else if (r < 0.97) ops.push(get(pick(['root', 'currentPage', 'currentPageId', 'viewport'])))
+    else if (r < 0.92) ops.push(call('getNodeById', [any()]))
+    else if (r < 0.94) {
+      ops.push(call('createComponentFromNode', [ref(any())]))
+      next++
+    }
+    else if (r < 0.945) ops.push(get(pick(['root', 'currentPage', 'currentPageId', 'viewport'])))
+    else if (r < 0.955) ops.push(get(pick(['root', 'currentPage', 'currentPageId', 'viewport'])))
+    else if (r < 0.97) {
+      const roll = random()
+      if (roll < 0.15) {
+        ops.push(call('createText'))
+        next++
+      } else if (roll < 0.5) ops.push(get(pick(TEXT_READS), any()))
+      else if (roll < 0.65) ops.push(set(pick(TEXT_FONT_SETTERS), pick(['Hi', 3, null, 'LEFT']), any()))
+      else if (roll < 0.75) ops.push(set('autoRename', random() < 0.5, any()))
+      else if (roll < 0.85) ops.push(set(pick(['letterSpacing', 'lineHeight']), pick([2, null, 'x', { unit: 'PIXELS', value: 1 }, { unit: 'AUTO' }, { unit: 'EM', value: 'x' }]), any()))
+      else if (roll < 0.93) ops.push(set(pick(['listSpacing', 'paragraphSpacing', 'paragraphIndent']), pick([0, 4, -1, null, true]), any()))
+      else if (roll < 0.96) ops.push(set('fontWeight', pick([400, 700, 350, { $num: 'NaN' }]), any()))
+      else if (roll < 0.98) ops.push(set(pick(['fillStyleId', 'textStyleId']), pick(['S:1', '', null]), any()))
+      else ops.push(call(pick(['insertCharacters', 'deleteCharacters']), pick([[0, 'x'], [0, 0], [1, 0], [-1, 2], ['a']]), any()))
+    }
+    else if (r < 0.995) {
+      const variable = withVariables ? pick(['0:5', '0:5', null, 'x']) : pick([null, 'x'])
+      const roll = random()
+      if (roll < 0.5) ops.push(call('setBoundVariable', [pick(['width', 'height', 'opacity', 'itemSpacing', 'paddingTop', 'cornerRadius', 'topLeftRadius', 'strokeWeight', 'minWidth', 'visible']), variable], any()))
+      else if (roll < 0.7) ops.push(call('setExplicitVariableModeForCollection', ['0:3', pick(['0:4', 'x'])], any()))
+      else if (roll < 0.85) ops.push(call('clearExplicitVariableModeForCollection', ['0:3'], any()))
+      else ops.push(get(pick(['resolvedVariableModes', 'explicitVariableModes', 'boundVariables']), any()))
+    }
     else ops.push(call('toString', [], any()))
   }
   return [...ops, ...END]

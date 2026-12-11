@@ -642,6 +642,8 @@ fn settle(script: &mut Script, g: &Graph) {
     script.with_slice_state(|_, s: &mut Slot| {
         if let Some(editor) = s.editor.as_mut() {
             editor.schedule_component_syncs(&recorded);
+            editor.observe_pencil_style(&recorded);
+            editor.observe_image_edit(g, &recorded);
             for _ in 0..events {
                 editor.request_render_for(editor.view.op_flags);
             }

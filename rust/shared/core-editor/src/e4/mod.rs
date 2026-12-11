@@ -38,6 +38,7 @@ use crate::{Editor, R};
 /// The check of the editor's recorder that feeds the open edits (`recordSceneMutations`).
 pub(crate) use record::note_event;
 pub use record::{Change, Side, SubtreeStep};
+pub(crate) use record::{Subtree, restore_subtree, snapshot_subtree};
 
 /// What an undo step of this slice does.
 #[derive(Clone, Debug)]

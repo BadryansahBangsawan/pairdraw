@@ -88,8 +88,20 @@ fn clone(value: &Decoded) -> Decoded {
 }
 
 /// `deduplicateNodeChangePluginData`: entries repeated in full (id, key and value) are kept once.
-pub fn deduplicate_plugin_data(node_changes: &mut [Decoded]) {
+///
+/// A hole or `null` among the records is the `TypeError` reading its `pluginData` throws.
+pub fn deduplicate_plugin_data(node_changes: &mut [Decoded]) -> Result<(), String> {
     for node in node_changes {
+        if let Decoded::Leaf(hole @ (JsValue::Undefined | JsValue::Null)) = node {
+            let what = if matches!(hole, JsValue::Null) {
+                "null"
+            } else {
+                "undefined"
+            };
+            return Err(format!(
+                "TypeError: Cannot read properties of {what} (reading 'pluginData')"
+            ));
+        }
         let Decoded::Object { entries, .. } = node else {
             continue;
         };
@@ -109,6 +121,7 @@ pub fn deduplicate_plugin_data(node_changes: &mut [Decoded]) {
             }
         }
     }
+    Ok(())
 }
 
 /// The bytes of one `blobs` item: its `bytes` field, as `Uint8Array(Object.values(...))` makes
@@ -187,7 +200,7 @@ pub fn decode_canvas(data: &[u8], headers: Option<&Headers>) -> Result<Canvas, S
         headers,
         Some("The fig-kiwi schema has no Message"),
     )?;
-    deduplicate_plugin_data(&mut node_changes);
+    deduplicate_plugin_data(&mut node_changes)?;
     Ok(Canvas {
         node_changes,
         blobs,

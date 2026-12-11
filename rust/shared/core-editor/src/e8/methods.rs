@@ -117,7 +117,11 @@ impl Editor {
                 self.find(g, id, true, &criteria, &mut out)?;
                 Ok(V::Arr(out))
             }
-            _ => Err(unported(method)),
+            _ => self
+                .component_calls(g, id, method, args)
+                .or_else(|| self.variable_calls(g, id, method, args))
+                .or_else(|| self.text_calls(g, id, method, args))
+                .unwrap_or_else(|| Err(unported(method))),
         }
     }
 

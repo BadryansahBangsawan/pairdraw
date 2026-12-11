@@ -32,12 +32,22 @@ pub struct VariableResourceReporters {
     pub on_unsupported_type: bool,
 }
 
-/// What the reporters were called with, each kind in call order.
+/// Which reporter a call went to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReportKind {
+    Unsupported,
+    Expression,
+    Type,
+}
+
+/// What the reporters were called with, each kind in call order; `sequence` is the order of the
+/// calls across kinds.
 #[derive(Debug, Default)]
 pub struct VariableResourceReports {
     pub unsupported: Vec<JsObject>,
     pub expressions: Vec<JsObject>,
     pub types: Vec<JsObject>,
+    pub sequence: Vec<ReportKind>,
 }
 
 /// An error as a script prints it: `name: message`.
@@ -700,6 +710,7 @@ impl Run<'_> {
     fn report(&mut self, resource: &JsObject, reason: &str) -> Result<(), String> {
         if self.reporters.on_unsupported {
             self.reports.unsupported.push(resource.clone());
+            self.reports.sequence.push(ReportKind::Unsupported);
             return Ok(());
         }
         Err(format!(
@@ -874,6 +885,7 @@ fn add_variables(
         let Some(type_) = modeled_type(type_value) else {
             if run.reporters.on_unsupported_type {
                 run.reports.types.push(resource.clone());
+                run.reports.sequence.push(ReportKind::Type);
             } else {
                 run.report(
                     resource,
@@ -1156,6 +1168,7 @@ fn unsupported_value(
     diagnostic.insert("modeId", JsValue::String(mode_id.0.clone()));
     diagnostic.insert("reason", js_str("unsupported-variable-expression"));
     run.reports.expressions.push(diagnostic);
+    run.reports.sequence.push(ReportKind::Expression);
     Ok(VarValue::Unsupported {
         function,
         value: copy,

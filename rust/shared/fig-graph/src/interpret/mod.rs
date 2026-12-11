@@ -84,6 +84,17 @@ pub struct Sink {
     pub missing_component: Vec<Value>,
     pub missing_slot_content: Vec<Value>,
     pub progress: usize,
+    /// Which list each report went to, in call order across the lists.
+    pub calls: Vec<Call>,
+}
+
+/// The callback a report went to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Call {
+    UnresolvedProperty,
+    UnresolvedAssignment,
+    MissingComponent,
+    MissingSlotContent,
 }
 
 pub struct Tree {
@@ -478,6 +489,7 @@ impl Run<'_> {
             );
             d.insert("slotContentId".into(), Value::String(content));
             self.sink.missing_slot_content.push(Value::Object(d));
+            self.sink.calls.push(Call::MissingSlotContent);
             slot_content = None;
         }
         Ok(Bound {
@@ -625,6 +637,7 @@ impl Run<'_> {
                 main.clone().map_or(Value::Null, Value::String),
             );
             self.sink.unresolved_assignment.push(Value::Object(d));
+            self.sink.calls.push(Call::UnresolvedAssignment);
         }
         Ok(at)
     }
@@ -647,6 +660,7 @@ impl Run<'_> {
             d.insert("ownerId".into(), Value::String(owner.id.clone()));
             d.insert("componentId".into(), Value::String(component_id));
             self.sink.missing_component.push(Value::Object(d));
+            self.sink.calls.push(Call::MissingComponent);
             return Ok(Subtree {
                 base: None,
                 children: Vec::new(),
@@ -971,6 +985,7 @@ impl Run<'_> {
         }
         if let E::Path(d, _) = error {
             self.sink.unresolved_property.push(Value::Object(d));
+            self.sink.calls.push(Call::UnresolvedProperty);
         }
         Ok(None)
     }

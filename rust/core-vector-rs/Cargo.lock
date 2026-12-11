@@ -24,9 +24,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-vector"
+version = "0.1.0"
+dependencies = [
+ "ferrigura-jsmath",
+ "js-json",
+ "js-value",
+ "serde_json",
+]
+
+[[package]]
 name = "core-vector-rs"
 version = "0.1.0"
 dependencies = [
+ "core-vector",
  "ferrigura-jsmath",
  "js-json",
  "js-value",

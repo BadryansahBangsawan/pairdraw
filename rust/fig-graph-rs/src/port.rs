@@ -967,7 +967,7 @@ fn fig_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
                 existing_nodes.insert(index, id);
             }
             let options = MaterializeOptions {
-                blobs: blobs.as_array().cloned().unwrap_or_default(),
+                blobs: std::rc::Rc::new(blobs),
                 source_children: source_children.into_iter().collect(),
                 existing_nodes,
                 record_ids: record_ids.into_iter().collect(),

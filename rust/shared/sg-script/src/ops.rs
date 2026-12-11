@@ -338,6 +338,34 @@ fn bool_text(b: bool) -> String {
     if b { "true" } else { "false" }.to_owned()
 }
 
+/// One recorder's log, read while an op runs ([`Script::recorder_log`]).
+#[derive(Clone)]
+pub struct RecorderLog {
+    listeners: Rc<RefCell<Listeners>>,
+    handle: usize,
+}
+
+impl RecorderLog {
+    /// The events the recorder received since the last take, oldest first, as
+    /// [`Script::take_recorded`] returns them. Must not run while the graph delivers an event.
+    pub fn take(&self) -> Vec<RecordedEvent> {
+        self.listeners
+            .borrow_mut()
+            .logs
+            .get_mut(self.handle)
+            .map(std::mem::take)
+            .unwrap_or_default()
+    }
+}
+
+impl std::fmt::Debug for RecorderLog {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RecorderLog")
+            .field("handle", &self.handle)
+            .finish()
+    }
+}
+
 /// A script run: its results so far, the listeners the script holds and the slice's extra ops.
 pub struct Script {
     results: Vec<String>,
@@ -416,6 +444,16 @@ impl Script {
             .get_mut(handle)
             .map(std::mem::take)
             .unwrap_or_default()
+    }
+
+    /// A live view of recorder `handle`'s log that a slice keeps beside its own state, so code
+    /// running mid-op (with the slice state taken out of the script) can read the events
+    /// delivered so far, as a TS handler sees each edit as it lands.
+    pub fn recorder_log(&self, handle: usize) -> RecorderLog {
+        RecorderLog {
+            listeners: Rc::clone(&self.listeners),
+            handle,
+        }
     }
 
     /// Runs `f` with the slice driver's state of type `T` for this script, made with

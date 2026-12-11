@@ -462,9 +462,47 @@ fn read(tree: &TaffyTree<()>, id: NodeId, node: &mut YNode) -> Result<(), String
     Ok(())
 }
 
+/// Yoga's `StyleSizeLength::points` turns NaN and infinity into undefined, and it does not count
+/// a negative point size as defined (`styleDefinesDimension`), so a node given any of them lays
+/// out as auto, as an unset size does.
+fn undefine_negative_sizes(node: &mut YNode) {
+    for size in [&mut node.width, &mut node.height] {
+        if matches!(size, Dim::Points(v) if *v < 0.0 || !v.is_finite()) {
+            *size = Dim::Undefined;
+        }
+    }
+    // The same constructor turns a non-finite edge, gap, limit, basis or offset into undefined.
+    for v in node
+        .padding
+        .iter_mut()
+        .chain(node.border.iter_mut())
+        .chain(node.margin.iter_mut())
+        .chain([&mut node.gap_column, &mut node.gap_row])
+    {
+        if !v.is_finite() {
+            *v = 0.0;
+        }
+    }
+    for v in [
+        &mut node.min_width,
+        &mut node.min_height,
+        &mut node.max_width,
+        &mut node.max_height,
+        &mut node.basis,
+        &mut node.left,
+        &mut node.top,
+    ] {
+        if v.is_some_and(|x| !x.is_finite()) {
+            *v = None;
+        }
+    }
+    node.children.iter_mut().for_each(undefine_negative_sizes);
+}
+
 /// `root.calculateLayout(undefined, undefined, direction)`: lays the tree out and stores every
 /// node's computed box.
 pub fn calculate(root: &mut YNode, rtl: bool) -> Result<(), String> {
+    undefine_negative_sizes(root);
     let mut tree: TaffyTree<()> = TaffyTree::new();
     tree.disable_rounding();
     let id = build(&mut tree, root, rtl, None)?;

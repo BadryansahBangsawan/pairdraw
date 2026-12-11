@@ -1,0 +1,15 @@
+{
+  "unit": "e5.ts",
+  "files": 3830,
+  "fingerprint": "560653f1afcc0ca5",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1389,
+  "cases_hash": "853770ff81a95c35",
+  "generated": 1389,
+  "dropped": 0,
+  "inapplicable": 0
+}

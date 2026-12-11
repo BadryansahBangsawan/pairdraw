@@ -233,7 +233,8 @@ const SET_KINDS: Record<string, Kind> = {
 }
 
 /**
- * Setters that store the value in a node field as it is, by the field each writes: the value is
+ * Setters that store the value in a node field as it is, by the field each writes (`storedFields`
+ * covers setters that map the value first): the value is
  * checked against that field's TS type first (`checkNodeFields`), failing as
  * `InvalidField: <field>: <problem>`.
  */
@@ -264,6 +265,44 @@ const FIELD_SETTERS: Record<string, string> = {
   paddingRight: 'paddingRight',
   paddingBottom: 'paddingBottom',
   paddingLeft: 'paddingLeft'
+}
+
+/**
+ * The fields a setter stores from its value as it is, where the setter maps the value first; the
+ * same check as `FIELD_SETTERS` runs on them (ADR-029). A value the mapping fails on (reading a
+ * member of null) is left to the setter, so it throws its own error.
+ */
+function storedFields(prop: string, value: unknown): Record<string, unknown> | null {
+  const member = (item: unknown, key: string): unknown => (item as Record<string, unknown>)[key]
+  const defined = (fields: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(fields).filter(([, item]) => item !== undefined))
+  try {
+    switch (prop) {
+      case 'constraints':
+        return defined({
+          horizontalConstraint: member(value, 'horizontal'),
+          verticalConstraint: member(value, 'vertical')
+        })
+      case 'layoutAlign':
+        return defined({ layoutAlignSelf: value === 'INHERIT' ? 'AUTO' : value })
+      case 'annotations':
+        if (!Array.isArray(value)) return null
+        return {
+          annotations: value.map((annotation) => ({
+            label: member(annotation, 'label') ?? '',
+            labelMarkdown: member(annotation, 'labelMarkdown') ?? member(annotation, 'label') ?? '',
+            properties: ((member(annotation, 'properties') ?? []) as unknown[]).map((property) =>
+              member(property, 'type')
+            ),
+            categoryId: member(annotation, 'categoryId') ?? null
+          }))
+        }
+      default:
+        return null
+    }
+  } catch {
+    return null
+  }
 }
 
 class FieldError extends Error {
@@ -405,6 +444,11 @@ const e8Ops: SliceOps = (name, op, run) => {
         const problem = checkNodeFields({ [FIELD_SETTERS[prop]]: value })
         if (problem !== null) throw new FieldError(problem.slice('InvalidField: '.length))
       }
+      const stored = storedFields(prop, value)
+      if (stored !== null) {
+        const problem = checkNodeFields(stored)
+        if (problem !== null) throw new FieldError(problem.slice('InvalidField: '.length))
+      }
       // Plain assignment: a getter-only property throws a TypeError in strict mode.
       ;(target as Record<string, unknown>)[prop] = value
       return encode(undefined)
@@ -439,7 +483,36 @@ function isViewport(value: unknown): value is { center: { x: number; y: number }
   return isRecord(center) && typeof center.x === 'number' && typeof center.y === 'number'
 }
 
+/**
+ * `crypto.getRandomValues` as a counter, as the E4 driver stubs it: the n-th call fills its bytes
+ * with n, big endian, so the component property ids `combineAsVariants` mints
+ * (`createComponentPropertyId`) are `prop:0000000000000001`, ... on both sides.
+ */
+function withCountedRandomValues<T>(run: () => T): T {
+  const original = Object.getOwnPropertyDescriptor(globalThis.crypto, 'getRandomValues')
+  let count = 0
+  const counted = <A extends ArrayBufferView>(array: A): A => {
+    count += 1
+    const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength)
+    bytes.fill(0)
+    for (let i = 0, rest = count; i < bytes.length && rest > 0; i++, rest = Math.floor(rest / 256))
+      bytes[bytes.length - 1 - i] = rest % 256
+    return array
+  }
+  Object.defineProperty(globalThis.crypto, 'getRandomValues', {
+    value: counted,
+    configurable: true,
+    writable: true
+  })
+  try {
+    return run()
+  } finally {
+    if (original) Object.defineProperty(globalThis.crypto, 'getRandomValues', original)
+    else Reflect.deleteProperty(globalThis.crypto, 'getRandomValues')
+  }
+}
+
 /** Runs `script` with the E1 editor operations and Figma's plugin API on a fresh graph. */
 export function runEditorE8Script(script: string): string {
-  return runEditorScriptWith(script, e8Ops)
+  return withCountedRandomValues(() => runEditorScriptWith(script, e8Ops))
 }

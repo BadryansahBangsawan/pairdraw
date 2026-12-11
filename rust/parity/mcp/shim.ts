@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer'
 import { readFileSync } from 'node:fs'
-import { mkdir, lstat, realpath, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readlink, realpath, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { basename, dirname, isAbsolute, join, parse, resolve, sep as osSep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,6 +18,7 @@ import {
 } from '@pairdraw/core/design-memory'
 import type { FigmaAPI } from '@pairdraw/core/figma-api'
 import { sizeAutoResizingText } from '@pairdraw/core/layout'
+import { writeFileAtomic } from '@pairdraw/core/node/fs'
 import { resolveFontReadiness } from '@pairdraw/core/text'
 import {
   ALL_TOOLS,
@@ -218,7 +219,7 @@ function omitUndefined(obj: Record<string, unknown>): Record<string, unknown> {
   return out
 }
 
-// --- Safe path resolution (mirrors packages/mcp/src/tool/output.ts) ---
+// --- Safe path resolution (exact copy of packages/mcp/src/tool/output.ts) ---
 
 function isMissingPathError(e: unknown): boolean {
   const code =
@@ -226,7 +227,9 @@ function isMissingPathError(e: unknown): boolean {
   return code === 'ENOENT' || code === 'ENOTDIR' || code === 'ELOOP'
 }
 
-async function resolveRealAncestor(p: string): Promise<{ realAncestor: string; remainder: string }> {
+async function resolveRealAncestor(
+  p: string
+): Promise<{ realAncestor: string; remainder: string }> {
   let current = resolve(p)
   let remainder = ''
   let iterations = 0
@@ -264,27 +267,124 @@ async function assertNoSymlinksInRemainder(realAncestor: string, remainder: stri
   }
 }
 
-export async function resolveSafePath(
-  filePath: string,
-  rootPath: string
-): Promise<{ resolved: string; realPath: string }> {
-  const normalizedRoot = resolve(rootPath)
-  const parsedRoot = parse(normalizedRoot).root
-  if (normalizedRoot === '/' || normalizedRoot === osSep || normalizedRoot === parsedRoot) {
+function assertNarrowRoot(rootPath: string, original: string): void {
+  const normalized = resolve(rootPath)
+  const parsedRoot = parse(normalized).root
+  if (normalized === '/' || normalized === osSep || normalized === parsedRoot) {
     throw new Error(
-      `Root path is too broad: "${rootPath}" (resolved to "${normalizedRoot}"). Specify a narrower PAIRDRAW_MCP_ROOT directory.`
+      `Root path is too broad: "${original}" (resolved to "${normalized}"). ` +
+        'Specify a narrower PAIRDRAW_MCP_ROOT directory.'
     )
   }
-  const realRoot = await realpath(normalizedRoot)
-  const candidate = isAbsolute(filePath) ? resolve(filePath) : resolve(normalizedRoot, filePath)
-  const { realAncestor, remainder } = await resolveRealAncestor(candidate)
-  await assertNoSymlinksInRemainder(realAncestor, remainder)
-  const realTarget = realAncestor + remainder
-  const rootPrefix = realRoot.endsWith(osSep) ? realRoot : realRoot + osSep
-  if (realTarget !== realRoot && !realTarget.startsWith(rootPrefix)) {
-    throw new Error(`Path is outside the allowed root: ${filePath}`)
+}
+
+async function resolveRealPath(p: string): Promise<string> {
+  try {
+    return await realpath(p)
+  } catch (e) {
+    if (!isMissingPathError(e)) throw e
+    const parentDir = dirname(p)
+    const baseName = basename(p)
+    try {
+      const realParent = await realpath(parentDir)
+      return join(realParent, baseName)
+    } catch (e) {
+      if (!isMissingPathError(e)) throw e
+      const { realAncestor, remainder } = await resolveRealAncestor(parentDir)
+      await assertNoSymlinksInRemainder(realAncestor, remainder)
+      return join(realAncestor, remainder.slice(osSep.length), baseName)
+    }
   }
-  return { resolved: candidate, realPath: realTarget }
+}
+
+export interface SafePathResult {
+  resolved: string
+  realPath: string
+}
+
+const MAX_SYMLINK_DEPTH = 16
+
+async function resolveDanglingSymlink(
+  resolved: string,
+  root: string,
+  realRoot: string,
+  symlinkDepth: number
+): Promise<string | undefined> {
+  try {
+    const stat = await lstat(resolved)
+    if (!stat.isSymbolicLink()) return undefined
+    const linkTarget = await readlink(resolved)
+    const linkDir = dirname(resolved)
+    const resolvedTarget = isAbsolute(linkTarget) ? linkTarget : resolve(linkDir, linkTarget)
+    const targetResult = await resolveSafePathInternal(
+      resolvedTarget,
+      root,
+      symlinkDepth + 1,
+      realRoot
+    )
+    return targetResult.realPath
+  } catch (e) {
+    if (e instanceof Error) {
+      if (
+        e.message.includes('outside the allowed root') ||
+        e.message.includes('Root path is too broad') ||
+        e.message.includes('depth limit exceeded')
+      )
+        throw e
+    }
+    if (!isMissingPathError(e)) throw e
+    return undefined
+  }
+}
+
+async function resolveSafePathInternal(
+  filePath: string,
+  root: string,
+  symlinkDepth: number,
+  realRoot?: string
+): Promise<SafePathResult> {
+  if (symlinkDepth >= MAX_SYMLINK_DEPTH) {
+    throw new Error(
+      `Symlink resolution depth limit exceeded (possible circular symlinks): ${filePath}`
+    )
+  }
+
+  const normalizedRoot = resolve(root)
+  const resolved = isAbsolute(filePath) ? resolve(filePath) : resolve(normalizedRoot, filePath)
+
+  if (!realRoot) {
+    assertNarrowRoot(root, root)
+
+    try {
+      realRoot = await realpath(root)
+    } catch (e) {
+      if (!isMissingPathError(e)) throw e
+      const { realAncestor, remainder } = await resolveRealAncestor(root)
+      realRoot = remainder ? join(realAncestor, remainder.slice(osSep.length)) : realAncestor
+    }
+
+    assertNarrowRoot(realRoot, root)
+  }
+
+  const realSep = realRoot.endsWith('/') || realRoot.endsWith('\\') ? '' : osSep
+
+  let realPath: string
+  try {
+    realPath = await realpath(resolved)
+  } catch (e) {
+    if (!isMissingPathError(e)) throw e
+    const symlinkRealPath = await resolveDanglingSymlink(resolved, root, realRoot, symlinkDepth)
+    realPath = symlinkRealPath ?? (await resolveRealPath(resolved))
+  }
+
+  if (!realPath.startsWith(realRoot + realSep) && realPath !== realRoot) {
+    throw new Error(`Path is outside the allowed root: ${root}`)
+  }
+  return { resolved, realPath }
+}
+
+export async function resolveSafePath(filePath: string, root: string): Promise<SafePathResult> {
+  return resolveSafePathInternal(filePath, root, 0)
 }
 
 // --- Headless document editing (mirrors packages/cli/src/headless.ts & tool-data.ts) ---
@@ -363,7 +463,8 @@ const FILE_OUTPUTS: Record<
   get_jsx: (result) => (typeof result.jsx === 'string' ? result.jsx : null),
   export_image: (result) =>
     typeof result.base64 === 'string' ? toUint8Array(result.base64) : null,
-  export_pdf: (result) => (typeof result.base64 === 'string' ? toUint8Array(result.base64) : null)
+  export_pdf: (result) => (typeof result.base64 === 'string' ? toUint8Array(result.base64) : null),
+  export_video: (result) => (typeof result.base64 === 'string' ? toUint8Array(result.base64) : null)
 }
 
 const NO_ROOT_FILE_OUTPUT_ERROR =
@@ -385,9 +486,10 @@ async function maybeWriteToolOutput(
     return fail(new Error(`"${oldToolName}" returned no data to write to "${filePath}".`))
   }
   const { resolved, realPath } = await resolveSafePath(filePath, mcpRoot)
-  await mkdir(dirname(realPath), { recursive: true })
-  await resolveSafePath(dirname(realPath), mcpRoot)
-  await writeFile(realPath, content)
+  const parentDir = dirname(realPath)
+  await mkdir(parentDir, { recursive: true })
+  await resolveSafePath(parentDir, mcpRoot)
+  await writeFileAtomic(realPath, content)
   await resolveSafePath(realPath, mcpRoot)
   const byteLength =
     typeof content === 'string' ? Buffer.byteLength(content, 'utf8') : content.byteLength
@@ -501,25 +603,12 @@ const browserShotKind = v.pipe(
 
 function snapshotLayer(result: unknown): { id?: string } {
   if (!result || typeof result !== 'object' || !('id' in result)) return {}
-  return typeof (result as { id?: unknown }).id === 'string' &&
-    (result as { id: string }).id !== ''
-    ? { id: (result as { id: string }).id }
-    : {}
+  return typeof result.id === 'string' && result.id !== '' ? { id: result.id } : {}
 }
 
 function browserPngResult(result: unknown, kind: string): MCPResult {
-  if (
-    !result ||
-    typeof result !== 'object' ||
-    !('base64' in result) ||
-    !('mimeType' in result) ||
-    typeof (result as { base64?: unknown }).base64 !== 'string' ||
-    (result as { mimeType?: unknown }).mimeType !== 'image/png'
-  ) {
-    return fail(new Error('The page returned no picture'))
-  }
-  const base64 = (result as { base64: string }).base64
-  const bytes = Buffer.byteLength(base64, 'utf8')
+  if (!isPNGResult(result)) return fail(new Error('The page returned no picture'))
+  const bytes = Buffer.byteLength(result.base64, 'utf8')
   if (bytes > MAX_RESULT_BYTES) {
     return fail(
       new Error(
@@ -532,10 +621,16 @@ function browserPngResult(result: unknown, kind: string): MCPResult {
     )
   }
   return imageResult(
-    base64,
+    result.base64,
     'image/png',
-    `Screenshot of the ${kind} page from "browser_screenshot" (${Math.ceil(decodedBase64Bytes(base64) / 1024)} KB, image/png).`
+    `Screenshot of the ${kind} page from "browser_screenshot" (${Math.ceil(decodedBase64Bytes(result.base64) / 1024)} KB, image/png).`
   )
+}
+
+function isPNGResult(result: unknown): result is { base64: string; mimeType: 'image/png' } {
+  if (!result || typeof result !== 'object') return false
+  if (!('base64' in result) || !('mimeType' in result)) return false
+  return typeof result.base64 === 'string' && result.mimeType === 'image/png'
 }
 
 // --- Consolidated tool definitions (all 38 v1 tools from docs/specs/rust-mcp-surface.md) ---

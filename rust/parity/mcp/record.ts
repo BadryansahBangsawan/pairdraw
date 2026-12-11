@@ -1,12 +1,15 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { IORegistry } from '@pairdraw/core/io'
+import { computeAllLayouts } from '@pairdraw/core/layout'
 import { fontManager } from '@pairdraw/core/text'
 
-import { loadHeadlessToolDocument } from '../../../packages/cli/src/tool-data.ts'
+import { CLI_IO_FORMATS, populateWholeDocument } from '../../../packages/cli/src/headless.ts'
+import { createHeadlessFigma, type HeadlessToolDocument } from '../../../packages/cli/src/tool-data.ts'
 import { dumpGraphState } from './dump.ts'
 import { InMemoryJsonRpcClient } from './generate-manifest.ts'
 import {
@@ -17,8 +20,59 @@ import {
   type ShimRuntime
 } from './shim.ts'
 
-// Offline fonts preload (matches tests/helpers/fonts/offline.ts).
+// Offline fonts & E11-matched text sizing: no online providers, no web-font fetch, no CanvasKit
+// text measurer installed, and drop loaded faces after each call so TS sizes text with the
+// glyph-width estimate like the Rust headless editor (milestone 3 adds CanvasKit measurement).
 fontManager.setOnlineFontProviders({})
+fontManager.setWebFontFetch(null)
+
+const LOADED_FONT_RECORDS = [
+  'loadedFamilies',
+  'loadedFamilyNames',
+  'loadedFamilySources',
+  'unavailableFaces',
+  'supplementalFamilyData',
+  'fileFamilies',
+  'replacedFamilies',
+  'replacedFileData',
+  'remoteCoverage'
+]
+
+function detachFaceListeners(): () => void {
+  const listeners = ['faceListeners', 'unblockListeners'].map((name) => {
+    const record: unknown = Reflect.get(fontManager, name)
+    if (!(record instanceof Set)) throw new Error(`fontManager.${name} is not a Set`)
+    const saved = [...record]
+    record.clear()
+    return { record, saved }
+  })
+  return () => {
+    for (const { record, saved } of listeners) for (const listener of saved) record.add(listener)
+  }
+}
+
+function dropLoadedFonts(): void {
+  for (const name of LOADED_FONT_RECORDS) {
+    const record: unknown = Reflect.get(fontManager, name)
+    if (record instanceof Map || record instanceof Set) record.clear()
+  }
+}
+
+const mcpIo = new IORegistry(CLI_IO_FORMATS)
+
+async function loadHeadlessMcpDocument(filePath: string): Promise<HeadlessToolDocument> {
+  dropLoadedFonts()
+  const bytes = new Uint8Array(await readFile(filePath))
+  const { graph } = await mcpIo.readDocument({
+    name: await realpath(filePath),
+    data: bytes
+  })
+  graph.applyDerivedLayoutDuring(() => computeAllLayouts(graph))
+  populateWholeDocument(graph)
+  const figma = await createHeadlessFigma(graph)
+  dropLoadedFonts()
+  return { graph, figma }
+}
 
 // Deterministic wall-clock & crypto at the source (so PDF CreationDate/ID, import_code
 // SceneGraph UUIDs, and sync_tokens syncedAt/id are identical across runs).
@@ -67,7 +121,7 @@ Object.defineProperty(globalThis.crypto, 'getRandomValues', {
 })
 
 const RESET_IDS_SYMBOL = Symbol.for('pairdraw.ids.reset')
-const resetIds = (globalThis as Record<symbol, ((session?: string) => void) | undefined>)[
+const resetIds = (globalThis as Record<symbol, ((session?: number | string) => void) | undefined>)[
   RESET_IDS_SYMBOL
 ]
 
@@ -132,8 +186,8 @@ interface FixtureInfo {
 }
 
 async function inspectFixture(file: string): Promise<FixtureInfo> {
-  resetIds?.('mcp')
-  const { graph } = await loadHeadlessToolDocument(resolve(REPO_ROOT, file))
+  resetIds?.(2)
+  const { graph } = await loadHeadlessMcpDocument(resolve(REPO_ROOT, file))
   const frameIds: string[] = []
   const visibleFrameIds: string[] = []
   const textIds: string[] = []
@@ -355,8 +409,8 @@ async function runCase(
 
   resetDeterministicCrypto()
   if (spec.file) {
-    resetIds?.('mcp')
-    runtime.headless = await loadHeadlessToolDocument(resolve(REPO_ROOT, spec.file))
+    resetIds?.(2)
+    runtime.headless = await loadHeadlessMcpDocument(resolve(REPO_ROOT, spec.file))
   }
 
   const rpcStart = rpcCtx.requests.length
@@ -390,10 +444,17 @@ async function runCase(
         dumpGraphState(runtime.headless.graph, runtime.headless.figma)
       )
     }
-    const resp = await client.request('tools/call', {
-      name: call.tool,
-      arguments: call.args
-    })
+    const attach = detachFaceListeners()
+    let resp: Awaited<ReturnType<typeof client.request>>
+    try {
+      resp = await client.request('tools/call', {
+        name: call.tool,
+        arguments: call.args
+      })
+    } finally {
+      attach()
+      dropLoadedFonts()
+    }
     if (resp.error !== undefined) {
       replies.push({ jsonrpcError: resp.error })
     } else {

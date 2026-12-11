@@ -102,7 +102,7 @@ estimates.
 
 | Row | Source | Units | Lines | State |
 |---|---|---:|---:|---|
-| 2.1 Core engine | `packages/core` minus `canvas/` (editor, layout on taffy, text, vector, io, tools, figma-api, design memory, lint) | ~120 | ~85,000 | in progress: plain-value helpers of 46 units gated (`core-*` crates); the editor itself is ported in slices E1-E11 (table below, ADR-032); E1, E2 (owner list pending), E4, E6 done, E7 partly |
+| 2.1 Core engine | `packages/core` minus `canvas/` (editor, layout on taffy, text, vector, io, tools, figma-api, design memory, lint) | ~120 | ~85,000 | in progress: plain-value helpers of 46 units gated (`core-*` crates); the editor itself is ported in slices E1-E11 (table below, ADR-032); E1, E2 (owner list pending), E4-E8 done, E3, E9, E10 in progress |
 | 2.2 CLI | `packages/cli` minus `agent`, `models`, `eval` | 20 | 7,320 | open; prepared 2026-12-11 (ADR-031): 39 cases in `app-cases/out-of-scope/`, `.fig` cases compare a decoded dump (`parity/cli-canon.sh`), replay 692/692; commands and flags in `obligations-source.toml` |
 | 2.3 MCP spec | consolidated surface, approved by the owner (ADR-005) | — | — | draft `../docs/specs/rust-mcp-surface.md` waits for the owner's review |
 | 2.4 MCP server | `packages/mcp` minus agents, as a Rust stdio bridge + in-app server | 17 | 5,415 | open |
@@ -116,14 +116,14 @@ is `shared/core-editor`. Slices chain E1's ops (recipe in HANDOFF). TS lines are
 |---|---:|---|---|
 | E1 editor core: state, selection, structure, undo, views, read-only, document settings, overlays | 6,050 | S1-S7 | done 2026-12-11: `core-editor-e1-rs` 651/651, `core-editor-e1b-rs` 593/593, gates passed twice; follow-ups: rename by pattern (JS `RegExp`), colour-space convert |
 | E2 layout on taffy, nudge, previews, layout mode, variable bindings | 5,313 | E1 | done 2026-12-11 apart from the owner list: `core-editor-e2-rs` 978/1014, the 36 others are the Yoga-vs-taffy differences in `research/layout-diffs-e2.md` (owner decides); previews and layout modes included |
-| E3 history snapshots, pages, clipboard, delete/duplicate | 5,660 | E1, E2, E9 | open |
-| E4 components, instances, variants, variations, statuses, play | 4,175 | E1, E2 | done 2026-12-11: `core-editor-e4-rs` 589/589, gate passed twice; component sync flushed by an explicit driver op; `resolvePlayState`, `focus.ts`, authoring text edits open |
-| E5 shapes, vector, geometry, connectors, alignment, scale | 10,069 | E1, E2; path ops | in progress (lane E5) |
-| E6 text engine and editing | 9,288 | E1, E2; FreeType | done 2026-12-11 on the headless path: `core-editor-e6-rs` 813/813, gate passed twice; `formatListNumber` ported (ordinals capped at 100000, ADR-025); new `shared/core-text`; shaping, font loading and path text are the renderer's (milestone 3) |
-| E7 variables, styles, tokens, design memory, icons, lint, library, prototype | 11,347 | E1, E2, E9 | partly done 2026-12-11: `core-editor-e7-rs` 487/487 (variables, design memory, icon colour, 15 lint rules); styles, token files, lint fixes, contrast in progress (lane W, which also wires the slices together) |
-| E8 Figma plugin API | 12,034 | E1, E2, E4-E6 | open |
-| E9 document IO (fig, pen, svg, html, tokens, code, draw.io read), kiwi, design JSX | 18,174 | E2, E5, E6 | open |
-| E10 tool layer (MCP/CLI tools) | 17,393 | E8, E9 | open |
+| E3 history snapshots, pages, clipboard, delete/duplicate | 5,660 | E1, E2, E9 | in progress (lane E3) |
+| E4 components, instances, variants, variations, statuses, play | 4,175 | E1, E2 | done 2026-12-11: `core-editor-e4-rs` 1004/1004, gates passed twice; wired to E2 (slot wrap) and E6 (text properties); `resolvePlayState`, `focus.ts`, authoring text edits open |
+| E5 shapes, vector, geometry, connectors, alignment, scale | 10,069 | E1, E2; path ops | done 2026-12-11: `core-editor-e5-rs` 1389/1389, gate passed three times, fuzz 9598/9598; connectors, pen/pencil (on `shared/core-vector`), image and gradient edit, stickies, shape-with-text; arrange (ELK) and vectorize open; real path booleans are the renderer's (milestone 3) |
+| E6 text engine and editing | 9,288 | E1, E2; FreeType | done 2026-12-11 on the headless path: `core-editor-e6-rs` 821/821, gates passed twice; `formatListNumber` ported (ordinals capped at 100000, ADR-025); `shared/core-text`; shaping, font loading and path text are the renderer's (milestone 3) |
+| E7 variables, styles, tokens, design memory, icons, lint, library, prototype | 11,347 | E1, E2, E9 | done 2026-12-11: `core-editor-e7-rs` 1023/1023, gates passed twice; styles, token rules, lint fixes, contrast, lint with design memory; bound-icon redraw needs the icon provider |
+| E8 Figma plugin API | 12,034 | E1, E2, E4-E6 | done 2026-12-11 apart from text style runs: `core-editor-e8-rs` 819/819, gates passed twice; instance sync through a live recorder accessor on sg-script; `createShapeWithText` waits on a Graph port |
+| E9 document IO (fig, pen, svg, html, tokens, code, draw.io read), kiwi, design JSX | 18,174 | E2, E5, E6 | in progress: `core-editor-e9-rs` 3233/3233; registry, `.pen` read/write, design-token plan, `extractExportGraph`, `.fig` open into the Graph (`shared/fig-kiwi`, `fig-document`, `fig-session`); `.fig` save in progress (lane E9d); SVG, HTML, code, draw.io readers open |
+| E10 tool layer (MCP/CLI tools) | 17,393 | E8, E9 | in progress: registry and read/describe/structure tools (lane E10a) |
 | E11 rpc, profiler, cache, assembled `createEditor` | 2,540 | all | open |
 
 ### Milestone 3: renderer (checkpoint 3)

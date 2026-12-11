@@ -1233,6 +1233,12 @@ fn export(ctx: &Ctx, out: &mut Out) -> R {
     if format == "SVG" {
         return export_svg(ctx, &file, &mut doc, page.as_ref(), page_id.as_ref(), out);
     }
+    if format == "HTML" {
+        return export_html(ctx, &file, &mut doc, page.as_ref(), page_id.as_ref(), out);
+    }
+    if format == "TAILWIND-JSX" || (format == "JSX" && style == "tailwind") {
+        return export_tailwind_jsx(ctx, &file, &mut doc, page.as_ref(), page_id.as_ref(), out);
+    }
     decline(format!("export {}", format.to_lowercase()))
 }
 
@@ -1492,6 +1498,207 @@ fn export_svg(
     };
     let output = resolve_export_output(file, ctx.some("output"), "svg", None);
     write_export_file(&output, data.as_bytes(), out)?;
+    let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref());
+    out.line(&format!("✓ Target: {label}"));
+    Ok(Outcome::Exit(0))
+}
+
+/// The page and node ids a projection export writes, as `export_svg` resolves them.
+fn projection_target(
+    ctx: &Ctx,
+    doc: &mut Doc,
+    page_id: Option<&scene_graph::types::JsString>,
+) -> Result<
+    (
+        scene_graph::types::JsString,
+        Vec<scene_graph::types::JsString>,
+        Option<String>,
+    ),
+    Error,
+> {
+    if let Some(pid) = page_id {
+        doc.load_page(pid)
+            .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    }
+    let node_arg = ctx.some("node");
+    let mut node_id = None;
+    if let Some(id) = &node_arg {
+        let js_id = scene_graph::types::JsString(id.encode_utf16().collect());
+        if doc.graph().node(&js_id).is_none() {
+            doc.load_all()
+                .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+        }
+        if doc.graph().node(&js_id).is_none() {
+            return Err(plain("Nothing to export."));
+        }
+        node_id = Some(js_id);
+    }
+    let target_pid = match &node_id {
+        Some(id) => match doc.graph().page_of(id) {
+            Some(pid) => pid,
+            None => return Err(plain("Nothing to export.")),
+        },
+        None => page_id
+            .cloned()
+            .or_else(|| doc.pages().first().and_then(|p| p.id.value().cloned()))
+            .ok_or_else(|| plain("Nothing to export."))?,
+    };
+    let node_ids: Vec<scene_graph::types::JsString> = match node_id {
+        Some(id) => vec![id],
+        None => doc
+            .graph()
+            .node(&target_pid)
+            .map(|p| {
+                doc::children(p)
+                    .iter()
+                    .filter(|id| {
+                        doc.graph().node(id).and_then(|n| n.type_.value().copied())
+                            != Some(scene_graph::types::NodeType::Slice)
+                    })
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default(),
+    };
+    Ok((target_pid, node_ids, node_arg))
+}
+
+/// Whether a node in the exported subtree sets a variable mode, which the projection's token
+/// collector would write as a mode attribute.
+fn uses_variable_modes(
+    graph: &scene_graph::scene::Graph,
+    id: &scene_graph::types::JsString,
+) -> bool {
+    let Some(node) = graph.node(id) else {
+        return false;
+    };
+    if node
+        .variable_modes
+        .value()
+        .is_some_and(|modes| !modes.0.is_empty())
+    {
+        return true;
+    }
+    node.child_ids
+        .value()
+        .is_some_and(|ids| ids.iter().any(|child| uses_variable_modes(graph, child)))
+}
+
+/// The typed projection both HTML exports share.
+fn project_for_export(
+    ctx: &Ctx,
+    doc: &mut Doc,
+    page_id: Option<&scene_graph::types::JsString>,
+    options: dom_css_project::ProjectOptions,
+) -> Result<
+    (
+        String,
+        Option<String>,
+        scene_graph::types::JsString,
+        dom_css_project::Document,
+    ),
+    Error,
+> {
+    if let Some(gap) = &doc.layout_gap {
+        return Err(Error::Decline(gap.clone()));
+    }
+    let (target_pid, node_ids, node_arg) = projection_target(ctx, doc, page_id)?;
+    if node_ids
+        .iter()
+        .any(|id| uses_variable_modes(doc.graph(), id))
+    {
+        return Err(Error::Decline(
+            "export html: variable modes (tokens are not ported)".to_owned(),
+        ));
+    }
+    let _ = ctx;
+    let document = dom_css_project::scene_nodes_to_design_document(doc.graph(), &node_ids, options)
+        .map_err(Error::Decline)?;
+    Ok((String::new(), node_arg, target_pid, document))
+}
+
+fn export_html(
+    ctx: &Ctx,
+    file: &str,
+    doc: &mut Doc,
+    page: Option<&Page>,
+    page_id: Option<&scene_graph::types::JsString>,
+    out: &mut Out,
+) -> R {
+    if ctx.str("html").as_deref() == Some("standalone") {
+        return decline("export html: standalone page assembly");
+    }
+    if ctx.str("assets").as_deref() == Some("external") {
+        return decline("export html: external assets");
+    }
+    if ctx.str("fonts").as_deref() == Some("assets") {
+        return decline("export html: font assets");
+    }
+    let (_, node_arg, target_pid, document) = project_for_export(
+        ctx,
+        doc,
+        page_id,
+        dom_css_project::ProjectOptions {
+            include_source_ids: ctx.flag("layer-ids"),
+            include_layer_names: ctx.flag("layer-names"),
+        },
+    )?;
+    if document.children.is_empty() {
+        return Err(plain("Nothing to export."));
+    }
+    let style = if ctx.str("css").as_deref() == Some("tailwind") {
+        dom_css_html::HtmlStyle::Tailwind
+    } else {
+        dom_css_html::HtmlStyle::Inline
+    };
+    let html = dom_css_html::serialize_html(
+        &dom_css_project::to_html_document(&document),
+        &dom_css_html::Options {
+            style: Some(style),
+            theme_variables: None,
+            indent: false,
+        },
+    );
+    if html.is_empty() {
+        return Err(plain("Nothing to export."));
+    }
+    let output = resolve_export_output(file, ctx.some("output"), "html", None);
+    write_export_file(&output, html.as_bytes(), out)?;
+    let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref());
+    out.line(&format!("✓ Target: {label}"));
+    Ok(Outcome::Exit(0))
+}
+
+fn export_tailwind_jsx(
+    ctx: &Ctx,
+    file: &str,
+    doc: &mut Doc,
+    page: Option<&Page>,
+    page_id: Option<&scene_graph::types::JsString>,
+    out: &mut Out,
+) -> R {
+    // `sceneNodesToTailwindJSX`: ids off, names only from `sourceSceneNode`.
+    let (_, node_arg, target_pid, document) = project_for_export(
+        ctx,
+        doc,
+        page_id,
+        dom_css_project::ProjectOptions {
+            include_source_ids: false,
+            include_layer_names: false,
+        },
+    )?;
+    if document.children.is_empty() {
+        return Err(plain("Nothing to export."));
+    }
+    let jsx = dom_css_tailwind_jsx::design_document_to_tailwind_jsx(
+        &dom_css_project::to_tailwind_jsx_document(&document),
+    )
+    .map_err(Error::Decline)?;
+    if jsx.is_empty() {
+        return Err(plain("Nothing to export."));
+    }
+    let output = resolve_export_output(file, ctx.some("output"), "jsx", None);
+    write_export_file(&output, jsx.as_bytes(), out)?;
     let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref());
     out.line(&format!("✓ Target: {label}"));
     Ok(Outcome::Exit(0))

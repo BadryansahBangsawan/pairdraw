@@ -1,0 +1,336 @@
+//! `senceNodesToDesignDocument` (`export/projection.ts`): the document assembly for the
+//! layout-and-paint subset; every declined feature fails with `Unported: <what>`.
+
+use indexmap::IndexMap;
+use scene_graph::scene::Graph;
+use scene_graph::types::{JsString, MaskType, NodeType, SceneNode};
+
+use crate::layout::{Style, style_from_scene_node};
+use crate::text;
+use crate::{DesignNode, Document, Element};
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ProjectOptions {
+    pub include_source_ids: bool,
+    pub include_layer_names: bool,
+}
+
+fn unported(what: &str) -> String {
+    format!("Unported: {what}")
+}
+
+fn number(field: &scene_graph::types::Field<f64>) -> f64 {
+    field.value().copied().unwrap_or(0.0)
+}
+
+fn id_of(node: &SceneNode) -> String {
+    node.id
+        .value()
+        .map(|id| String::from_utf16_lossy(&id.0))
+        .unwrap_or_default()
+}
+
+fn text_of(value: Option<&JsString>) -> String {
+    value
+        .map(|value| String::from_utf16_lossy(&value.0))
+        .unwrap_or_default()
+}
+
+fn own_layer_name(node: &SceneNode) -> Option<String> {
+    let name = text_of(node.name.value());
+    let kind = node.type_.value().map(|kind| kind.as_str()).unwrap_or("");
+    (name != kind && !name.is_empty()).then_some(name)
+}
+
+fn image_source_url(node: &SceneNode) -> Option<String> {
+    node.plugin_data
+        .value()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .find(|entry| {
+            text_of(Some(&entry.plugin_id)) == "pairdraw-dom-css"
+                && text_of(Some(&entry.key)) == "image-source-url"
+        })
+        .map(|entry| text_of(Some(&entry.value)))
+}
+
+fn has_image_fill(node: &SceneNode) -> bool {
+    node.fills
+        .value()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .any(|fill| {
+            matches!(
+                fill.type_,
+                scene_graph::types::FillType::Image
+                    | scene_graph::types::FillType::Video
+                    | scene_graph::types::FillType::Mesh
+                    | scene_graph::types::FillType::Pattern
+                    | scene_graph::types::FillType::Noise
+                    | scene_graph::types::FillType::Custom
+            )
+        })
+}
+
+fn decline_node(node: &SceneNode) -> Result<(), String> {
+    // Only the fields `css()` reads are token references; a binding elsewhere (component
+    // properties, text run bindings) never reaches the output.
+    const PROJECTED_FIELDS: [&str; 25] = [
+        "width",
+        "height",
+        "fills/0/color",
+        "strokes/0/color",
+        "strokeWeight",
+        "borderTopWeight",
+        "borderRightWeight",
+        "borderBottomWeight",
+        "borderLeftWeight",
+        "cornerRadius",
+        "topLeftRadius",
+        "topRightRadius",
+        "bottomRightRadius",
+        "bottomLeftRadius",
+        "paddingTop",
+        "paddingRight",
+        "paddingBottom",
+        "paddingLeft",
+        "itemSpacing",
+        "counterAxisSpacing",
+        "gridColumnGap",
+        "gridRowGap",
+        "opacity",
+        "fontSize",
+        "lineHeight",
+    ];
+    if node.bound_variables.value().is_some_and(|bound| {
+        bound.0.iter().any(|(field, _)| {
+            let field = String::from_utf16_lossy(&field.0);
+            PROJECTED_FIELDS.contains(&field.as_str()) || field == "letterSpacing"
+        })
+    }) {
+        return Err(unported("variable-bound fields"));
+    }
+    if matches!(
+        node.type_.value(),
+        Some(NodeType::Vector | NodeType::BooleanOperation | NodeType::Star | NodeType::Polygon)
+    ) {
+        return Err(unported("vector shapes"));
+    }
+    if scene_graph::scene::icons::read_icon(node).is_some() {
+        return Err(unported("icons"));
+    }
+    if has_image_fill(node) {
+        return Err(unported("image paints"));
+    }
+    Ok(())
+}
+
+fn attrs_for_node(node: &SceneNode, options: ProjectOptions) -> IndexMap<String, String> {
+    let mut attrs = IndexMap::new();
+    if options.include_layer_names
+        && let Some(name) = own_layer_name(node)
+    {
+        attrs.insert("data-name".to_owned(), name);
+    }
+    if options.include_source_ids {
+        attrs.insert("data-pairdraw-node-id".to_owned(), id_of(node));
+    }
+    if let Some(source) = image_source_url(node) {
+        attrs.insert("src".to_owned(), source);
+    }
+    attrs
+}
+
+fn tag_name_for_node(node: &SceneNode) -> &'static str {
+    if node.type_.value() == Some(&NodeType::Section) {
+        return "section";
+    }
+    let image = image_source_url(node).is_some();
+    let children = node
+        .child_ids
+        .value()
+        .map(|children| !children.is_empty())
+        .unwrap_or(false);
+    if !image || children {
+        return "div";
+    }
+    "img"
+}
+
+fn node_children<'a>(graph: &'a Graph, node: &SceneNode) -> Vec<&'a SceneNode> {
+    node.child_ids
+        .value()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|id| graph.node(id))
+        .collect()
+}
+
+/// A vector mask's outline as `clip-path`, in the sibling's own box; null where CSS cannot.
+fn vector_mask_clip(mask: &SceneNode, sibling: &SceneNode) -> Option<String> {
+    if mask.mask_type.value() != Some(&MaskType::Vector)
+        || mask
+            .child_ids
+            .value()
+            .is_some_and(|children| !children.is_empty())
+        || number(&mask.rotation) != 0.0
+    {
+        return None;
+    }
+    let left = number(&mask.x) - number(&sibling.x);
+    let top = number(&mask.y) - number(&sibling.y);
+    if mask.type_.value() == Some(&NodeType::Rectangle) {
+        let right = left + number(&mask.width);
+        let bottom = top + number(&mask.height);
+        return Some(format!(
+            "polygon({} {}, {} {}, {} {}, {} {})",
+            crate::css::plain_px(left),
+            crate::css::plain_px(top),
+            crate::css::plain_px(right),
+            crate::css::plain_px(top),
+            crate::css::plain_px(right),
+            crate::css::plain_px(bottom),
+            crate::css::plain_px(left),
+            crate::css::plain_px(bottom)
+        ));
+    }
+    if mask.type_.value() == Some(&NodeType::Ellipse) {
+        let rx = number(&mask.width) / 2.0;
+        let ry = number(&mask.height) / 2.0;
+        return Some(format!(
+            "ellipse({} {} at {} {})",
+            crate::css::plain_px(rx),
+            crate::css::plain_px(ry),
+            crate::css::plain_px(left + rx),
+            crate::css::plain_px(top + ry)
+        ));
+    }
+    None
+}
+
+fn project_children(
+    graph: &Graph,
+    parent: &SceneNode,
+    options: ProjectOptions,
+) -> Result<Vec<DesignNode>, String> {
+    let mut projected = Vec::new();
+    let mut masks: Vec<&SceneNode> = Vec::new();
+    let mut after_mask = false;
+    for child in node_children(graph, parent) {
+        let is_mask = child.is_mask.value() == Some(&true);
+        if child.visible.value() == Some(&true) && is_mask {
+            masks = if after_mask {
+                [masks, vec![child]].concat()
+            } else {
+                vec![child]
+            };
+            after_mask = true;
+            continue;
+        }
+        after_mask = false;
+        let Some(projected_node) = scene_node_to_design_node(graph, child, options)? else {
+            continue;
+        };
+        let mask = (masks.len() == 1).then(|| masks[0]);
+        let mut projected_node = projected_node;
+        if let (Some(mask), DesignNode::Element(element)) = (mask, &mut projected_node)
+            && let Some(clip) = vector_mask_clip(mask, child)
+        {
+            let style = element.inline_style.get_or_insert_with(Style::new);
+            style.insert("clip-path".to_owned(), clip);
+        }
+        projected.push(projected_node);
+    }
+    Ok(projected)
+}
+
+fn scene_node_to_design_node(
+    graph: &Graph,
+    node: &SceneNode,
+    options: ProjectOptions,
+) -> Result<Option<DesignNode>, String> {
+    if node.visible.value() != Some(&true) || node.internal_only.value() == Some(&true) {
+        return Ok(None);
+    }
+    if node.type_.value() == Some(&NodeType::Slice) {
+        return Ok(None);
+    }
+    decline_node(node)?;
+    let parent = node
+        .parent_id
+        .value()
+        .as_ref()
+        .and_then(|id| id.as_ref())
+        .and_then(|id| graph.node(id));
+    let attrs = attrs_for_node(node, options);
+    let identity = || Element {
+        tag_name: String::new(),
+        attrs: attrs.clone(),
+        inline_style: None,
+        children: Vec::new(),
+        source_id: id_of(node),
+        source_type: node
+            .type_
+            .value()
+            .map(|kind| kind.as_str().to_owned())
+            .unwrap_or_default(),
+        source_name: node
+            .name
+            .value()
+            .map(|name| String::from_utf16_lossy(&name.0)),
+    };
+    let css = |_field: &str, literal: String| literal;
+    if node.type_.value() == Some(&NodeType::Text) {
+        let style = text::style_from_text_node(node, parent, &css)?;
+        let content = text::text_element_content(node, style)?;
+        return Ok(Some(DesignNode::Element(Box::new(Element {
+            tag_name: content.tag_name,
+            attrs,
+            inline_style: Some(content.style),
+            children: content.children,
+            source_id: id_of(node),
+            source_type: "TEXT".to_owned(),
+            source_name: node
+                .name
+                .value()
+                .map(|name| String::from_utf16_lossy(&name.0)),
+        }))));
+    }
+    let children = project_children(graph, node, options)?;
+    if node.type_.value() == Some(&NodeType::Canvas) {
+        return Ok(Some(DesignNode::Element(Box::new(Element {
+            tag_name: "main".to_owned(),
+            children,
+            ..identity()
+        }))));
+    }
+    let style = style_from_scene_node(node, parent, &css)?;
+    let tag_name = tag_name_for_node(node);
+    Ok(Some(DesignNode::Element(Box::new(Element {
+        tag_name: tag_name.to_owned(),
+        children,
+        inline_style: Some(style),
+        ..identity()
+    }))))
+}
+
+/// `sceneNodesToDesignDocument`: project several nodes, including each own box.
+pub fn scene_nodes_to_design_document(
+    graph: &Graph,
+    node_ids: &[JsString],
+    options: ProjectOptions,
+) -> Result<Document, String> {
+    let mut children = Vec::new();
+    for node_id in node_ids {
+        let Some(node) = graph.node(node_id) else {
+            continue;
+        };
+        if let Some(projected) = scene_node_to_design_node(graph, node, options)? {
+            children.push(projected);
+        }
+    }
+    Ok(Document { children })
+}

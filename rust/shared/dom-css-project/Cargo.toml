@@ -1,0 +1,31 @@
+[package]
+name = "dom-css-project"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "`sceneNodesToDesignDocument` (packages/dom-css/src/export/projection.ts) for the layout-and-paint subset of a SceneGraph; text runs, tokens, vectors and images decline"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+dom-css-graph = { path = "../dom-css-graph" }
+dom-css-html = { path = "../dom-css-html" }
+dom-css-tailwind-jsx = { path = "../dom-css-tailwind-jsx" }
+js-value = { path = "../js-value" }
+indexmap = "2"
+js-json = { path = "../js-json" }
+scene-graph = { package = "pairdraw-scene-graph", path = "../scene-graph" }
+sg-color = { path = "../sg-color" }
+sg-css = { path = "../sg-css" }
+sg-gradient = { path = "../sg-gradient" }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

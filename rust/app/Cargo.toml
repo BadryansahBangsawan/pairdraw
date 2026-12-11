@@ -16,6 +16,9 @@ core-font-readiness = { path = "../shared/core-font-readiness" }
 core-token-stylesheet = { path = "../shared/core-token-stylesheet" }
 core-overlaps-graph = { path = "../shared/core-overlaps-graph" }
 core-svg-export = { path = "../shared/core-svg-export" }
+dom-css-project = { path = "../shared/dom-css-project" }
+dom-css-html = { path = "../shared/dom-css-html" }
+dom-css-tailwind-jsx = { path = "../shared/dom-css-tailwind-jsx" }
 fig-kiwi = { path = "../shared/fig-kiwi" }
 fig-session = { path = "../shared/fig-session" }
 indexmap = { version = "2", features = ["serde"] }

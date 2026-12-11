@@ -6,15 +6,15 @@
 #![forbid(unsafe_code)]
 
 mod behaviour;
-mod border;
+pub mod border;
 mod controls;
 mod drawn;
 mod encode;
 pub mod flow;
-mod grid;
+pub mod grid;
 mod js;
-mod num;
-mod position;
+pub mod num;
+pub mod position;
 mod read;
 mod references;
 pub mod stacking;

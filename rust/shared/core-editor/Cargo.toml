@@ -10,6 +10,11 @@ description = "The Core engine's editor on the Rust graph (MAP row 2.1, slice E1
 crate-type = ["rlib"]
 
 [dependencies]
+sg-parse-path = { path = "../sg-parse-path" }
+core-svg-element = { path = "../core-svg-element" }
+core-svg-paint = { path = "../core-svg-paint" }
+svgpath = { path = "../svgpath" }
+xmldom = { path = "../xmldom" }
 core-text = { path = "../core-text" }
 core-vector = { path = "../core-vector" }
 pairdraw-fig-graph = { path = "../fig-graph" }

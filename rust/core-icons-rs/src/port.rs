@@ -15,7 +15,7 @@ use svgpath::SvgPath;
 
 use crate::js;
 
-mod extract;
+use core_svg_element::extract;
 
 fn value(arg: &serde_json::Value) -> Result<JsValue, String> {
     js_value::from_marker_json(&arg.to_string())

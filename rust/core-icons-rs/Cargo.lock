@@ -58,6 +58,7 @@ dependencies = [
  "js-json",
  "js-value",
  "regex",
+ "serde_json",
  "xmldom",
 ]
 

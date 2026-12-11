@@ -14,6 +14,7 @@ core-svg-paint = { path = "../core-svg-paint" }
 js-json = { path = "../js-json" }
 js-value = { path = "../js-value" }
 regex = "1"
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 xmldom = { path = "../xmldom" }
 
 [lints.clippy]

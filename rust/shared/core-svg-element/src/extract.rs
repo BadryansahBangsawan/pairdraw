@@ -1,10 +1,11 @@
 //! The SVG extractors of `packages/core/src/icons/svg.ts`: the shapes and text an SVG draws, from
 //! markup (`extractSVGContent`) or from JSX-like element input (`extractPathsFromElements`), on
-//! the element walkers of the shared `core-svg-element` crate.
+//! the element walkers of this crate. Values are JSON with the marker spelling of the napi
+//! wrappers (`{"$num":"NaN"}`, `{"$undefined":true}`).
 
 use std::sync::LazyLock;
 
-use core_svg_element::{
+use crate::{
     Anchor, DEFAULT_PRESENTATION, Decoration, Element, Layer, LayerKind, NodeId, Presentation,
     TextPiece, Tree, collect_text_pieces, combined_transform, element_layer, fmt, num,
     presentation_for, presentation_visible, trim,
@@ -13,7 +14,28 @@ use core_svg_paint::{normalize_svg_paint, opacity_value, parse_float};
 use js_value::{JsValue, ops};
 use serde_json::{Value, json};
 
-use crate::js;
+/// The two marker spellings these extractors write.
+mod js {
+    use serde_json::{Value, json};
+
+    pub fn undefined() -> Value {
+        json!({ "$undefined": true })
+    }
+
+    pub fn number(n: f64) -> Value {
+        if n.is_nan() {
+            json!({ "$num": "NaN" })
+        } else if n.is_infinite() {
+            json!({ "$num": if n > 0.0 { "Infinity" } else { "-Infinity" } })
+        } else if n == 0.0 && n.is_sign_negative() {
+            json!({ "$num": "-0" })
+        } else if n.fract() == 0.0 && n.abs() < 9_007_199_254_740_992.0 {
+            Value::from(n as i64)
+        } else {
+            Value::from(n)
+        }
+    }
+}
 
 const SHAPE_NAMES: [&str; 7] = [
     "path", "circle", "ellipse", "rect", "line", "polygon", "polyline",
@@ -471,7 +493,7 @@ fn collect_document(tree: &Tree, root: NodeId) -> (Vec<Value>, Vec<Value>) {
 
 /// `extractSVGContent(svgBody)`.
 pub fn svg_content(svg_body: &str) -> (Vec<Value>, Vec<Value>) {
-    match core_svg_element::parse_svg_fragment(svg_body) {
+    match crate::parse_svg_fragment(svg_body) {
         Some((tree, root)) => collect_document(&tree, root),
         None => (Vec::new(), Vec::new()),
     }

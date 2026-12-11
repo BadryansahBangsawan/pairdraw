@@ -17,6 +17,7 @@ import { join } from 'node:path'
 
 import { documentLines, openLines } from './build-document-inputs.ts'
 import { figLines } from './build-fig-inputs.ts'
+import { svgLines } from './build-svg-inputs.ts'
 import { writeLines } from './build-write-inputs.ts'
 import { readDesignTokens } from '../../../../packages/core/src/io/formats/design-tokens/read.ts'
 
@@ -741,10 +742,26 @@ for (let i = 0; i < 150; i++) {
   add(...setup, { op: 'ioDefaultTokenImportOptions', bundle }, ...planOps(bundle, options), ...planOps(bundle, { ...options, addMissing: true }))
 }
 
+// --- `.pen` read on a new graph (`ioReadPenFresh`): the ids the app's read draws -------------------
+// `buildPenGraph` makes its own `SceneGraph`, so the root, the first page and every id the read
+// mints come from one counter; the driver's `ioReadDocument` reads onto the editor's graph instead.
+for (const fixture of ['pen-variables', 'pen-imports', 'pen-layout-defaults', 'pencil_button', 'pencil_simple']) {
+  const data = readFileSync(join(import.meta.dirname, `../../fixtures/${fixture}.pen`), 'utf8')
+  add({ op: 'ioReadPenFresh', name: `${fixture}.pen`, data })
+  add({ op: 'ioReadPenFresh', name: `${fixture}.pen`, data, files: {}, imports: {} })
+}
+const penText = (doc: unknown) => JSON.stringify(doc)
+add({ op: 'ioReadPenFresh', data: penText({ version: '2.9', children: [] }) })
+add({ op: 'ioReadPenFresh', name: 'v.pen', data: penText({ version: '2.9', name: 'Named', variables: { a: { type: 'color', value: '#fff' }, b: { type: 'number', value: 4 } }, children: [{ type: 'frame', id: 'f', width: 20, height: 20, fill: '$a' }, { type: 'frame', id: 'g', width: 5, height: 5, fill: '$missing' }] }) })
+add({ op: 'ioReadPenFresh', name: 'i.pen', data: penText({ version: '2.9', imports: { lib: 'lib.pen' }, children: [{ type: 'frame', id: 'f', width: 20, height: 20 }] }), imports: { 'lib.pen': { name: 'lib.pen', data: penText({ version: '2.9', variables: { k: { type: 'color', value: '#000' } }, children: [{ type: 'frame', id: 'c', reusable: true, width: 4, height: 4 }] }) } } })
+add({ op: 'ioReadPenFresh', data: '{' })
+add({ op: 'ioReadPenFresh' })
+
 lines.push(...figLines)
 lines.push(...documentLines)
 lines.push(...openLines)
 lines.push(...writeLines)
+lines.push(...svgLines)
 
 writeFileSync(join(import.meta.dirname, '../../../core-editor-e9-rs/inputs.jsonl'), lines.map((script) => JSON.stringify({ fn: 'runEditorE9Script', args: [script] })).join('\n') + '\n')
 console.log(`wrote ${lines.length} inputs`)

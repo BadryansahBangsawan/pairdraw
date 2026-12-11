@@ -72,6 +72,8 @@ dependencies = [
 name = "core-editor"
 version = "0.1.0"
 dependencies = [
+ "core-svg-element",
+ "core-svg-paint",
  "core-text",
  "core-tool-css",
  "core-vector",
@@ -98,14 +100,17 @@ dependencies = [
  "sg-images",
  "sg-instance-ops",
  "sg-order-keys",
+ "sg-parse-path",
  "sg-script",
  "sg-shaders",
  "sg-variable-ops",
  "sg-vector-network",
  "sha2",
+ "svgpath",
  "taffy",
  "unicode-normalization",
  "valibot",
+ "xmldom",
 ]
 
 [[package]]
@@ -120,6 +125,25 @@ dependencies = [
  "pairdraw-scene-graph",
  "serde_json",
  "sg-script",
+]
+
+[[package]]
+name = "core-svg-element"
+version = "0.1.0"
+dependencies = [
+ "core-svg-paint",
+ "js-json",
+ "js-value",
+ "regex",
+ "serde_json",
+ "xmldom",
+]
+
+[[package]]
+name = "core-svg-paint"
+version = "0.1.0"
+dependencies = [
+ "js-value",
 ]
 
 [[package]]
@@ -1335,6 +1359,13 @@ name = "writeable"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
+
+[[package]]
+name = "xmldom"
+version = "0.9.12"
+dependencies = [
+ "regex",
+]
 
 [[package]]
 name = "yoke"

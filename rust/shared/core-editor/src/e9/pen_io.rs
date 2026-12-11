@@ -572,6 +572,105 @@ pub fn read_document(g: &mut Graph, host: &Host) -> R<Vec<JsValue>> {
     Ok(all)
 }
 
+/// `openImport`: the name and bytes of the document a path names, if it opens.
+pub type OpenImport<'a> = &'a mut dyn FnMut(&str) -> Option<(String, Vec<u8>)>;
+
+/// The host `read_pen_document` builds: its files and imports asked ahead, to the depth
+/// `MAX_IMPORT_DEPTH` allows.
+fn fetch_host(
+    name: Option<String>,
+    text: &str,
+    read_asset: &mut dyn FnMut(&str) -> Option<Vec<u8>>,
+    open_import: OpenImport<'_>,
+    reading: &[String],
+    at: &str,
+) -> Host {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text).to_owned();
+    let mut host = Host {
+        name,
+        data: text,
+        files: Some(Vec::new()),
+        imports: Some(Vec::new()),
+    };
+    let Ok(doc) = parse_document(&host) else {
+        return host;
+    };
+    let mut files: Vec<(String, Option<Vec<u8>>)> = Vec::new();
+    let assets = pen::assets::pen_assets(&doc);
+    for url in array_at(&assets, "images").unwrap_or(&[]) {
+        let Some(url) = pen::read::js::text(url) else {
+            continue;
+        };
+        if pen::assets::parse_imported_image_url(&url).is_some() || pen::assets::is_data_url(&url) {
+            continue;
+        }
+        for path in [url.clone(), decode_asset_path(&url)] {
+            if !files.iter().any(|(known, _)| *known == path) {
+                let bytes = read_asset(&path);
+                files.push((path, bytes));
+            }
+        }
+    }
+    let mut imports: Vec<(String, Option<Host>)> = Vec::new();
+    for (_, path_value) in get(&doc, "imports").map(entries).unwrap_or_default() {
+        let JsValue::String(units) = path_value else {
+            continue;
+        };
+        let path = String::from_utf16_lossy(units);
+        if reading.len() > MAX_IMPORT_DEPTH || imports.iter().any(|(known, _)| *known == path) {
+            continue;
+        }
+        let shown = import_path(at, &path);
+        let nested = open_import(&path).map(|(name, bytes)| {
+            let text = String::from_utf8_lossy(&bytes).into_owned();
+            let label = name.clone();
+            if reading.contains(&label) {
+                // Never read again: a cycle stops where `reading.has(name)` does.
+                return Host {
+                    name: Some(name),
+                    data: text,
+                    files: Some(Vec::new()),
+                    imports: Some(Vec::new()),
+                };
+            }
+            let mut chain = reading.to_vec();
+            chain.push(label);
+            fetch_host(Some(name), &text, read_asset, open_import, &chain, &shown)
+        });
+        imports.push((path, nested));
+    }
+    host.files = Some(files);
+    host.imports = Some(imports);
+    host
+}
+
+/// `penFormat.readDocument` on a graph the caller made, with the host's file access as functions:
+/// `read_asset` gives a file beside the document, `open_import` the name and bytes of an imported
+/// document by the path as written. Both are asked ahead for every image and import the documents
+/// name, so a file a document does not use may be asked for. Returns the read's warnings. For ids
+/// as the TS read draws them, make `g` with [`fresh_pen_graph`].
+pub fn read_pen_document(
+    g: &mut Graph,
+    name: Option<String>,
+    text: &str,
+    read_asset: &mut dyn FnMut(&str) -> Option<Vec<u8>>,
+    open_import: OpenImport<'_>,
+) -> R<Vec<JsValue>> {
+    let reading = vec![name.clone().unwrap_or_default()];
+    let host = fetch_host(name, text, read_asset, open_import, &reading, "");
+    read_document(g, &host)
+}
+
+/// `new SceneGraph()` as `buildPenGraph` makes it: its ids (the root, the first page, and every
+/// id the read mints later) come from the one process-wide counter of `generateId()`, so a read
+/// draws them in the order the TS one does.
+pub fn fresh_pen_graph() -> R<Graph> {
+    let ids: scene_graph::scene::IdGen = std::rc::Rc::new(std::cell::RefCell::new(|_: &Graph| {
+        pen::read::ids::generate_id()
+    }));
+    Graph::new(ids)
+}
+
 /// `penFormat.writeDocument(graph)`: the `ExportResult` as data.
 pub fn write_document(g: &Graph) -> R<JsValue> {
     let written = pen::write::write_pen_document(g)?;
@@ -601,6 +700,21 @@ pub fn write_document(g: &Graph) -> R<JsValue> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_fresh_graph_draws_two_ids_like_new_scene_graph() -> R<()> {
+        pen::read::ids::reset(2);
+        let first = fresh_pen_graph()?;
+        let second = fresh_pen_graph()?;
+        let page = |g: &Graph| g.get_pages(false).first().map(|id| id.0.clone());
+        let id = |g: &Graph| page(g).map(|p| String::from_utf16_lossy(&p));
+        let (Some(a), Some(b)) = (id(&first), id(&second)) else {
+            return Err("a graph has no page".into());
+        };
+        let number = |text: &str| text.rsplit(':').next().and_then(|n| n.parse::<u32>().ok());
+        assert_eq!(number(&b).zip(number(&a)).map(|(b, a)| b - a), Some(2));
+        Ok(())
+    }
 
     #[test]
     fn import_paths_resolve_against_the_importing_file() {

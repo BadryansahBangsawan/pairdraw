@@ -46,7 +46,7 @@ import type { ExportTarget } from '../../../packages/core/src/io/types.ts'
 import { encodeNode } from '../scene-graph/core.ts'
 import { variableOps } from '../scene-graph/variables.ts'
 import { writeDesignMemory } from '../../../packages/scene-graph/src/design-memory/index.ts'
-import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
+import { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
 import { writeStatusWorkflow } from '../../../packages/scene-graph/src/statuses/index.ts'
 import {
   rekeyTokenSources,
@@ -96,6 +96,7 @@ import type {
   IOFormatAdapter,
   ReadDocumentWarning
 } from '../../../packages/core/src/io/types.ts'
+import { createSVGNodes } from '../../../packages/core/src/io/formats/svg/import.ts'
 import { runEditorScriptWith, type SliceOps } from './editor/ops.ts'
 import { figOps, resetFigFiles } from './e9/fig-io.ts'
 import { openFigDocument, populateFigPage, resetOpened } from './e9/fig-open.ts'
@@ -679,6 +680,29 @@ const e9Ops: SliceOps = (name, op, run) => {
       const input = hostInput({ ...op, name }, '"input"')
       const warnings = readPenDocumentOn(run.graph, input)
       return encode(warnings.length > 0 ? { sourceFormat: 'pen', warnings } : { sourceFormat: 'pen' })
+    }
+    case 'svgImport': {
+      // `createSVGNodes(graph, parentId, source, options)` (`io/formats/svg/import.ts`), the import
+      // `import_svg`, paste and `figma.createNodeFromSvg` run, on the script's graph.
+      const source = text(op, 'source')
+      const parentId = optionalText(op, 'parentId') ?? run.graph.getPages()[0].id
+      const node = createSVGNodes(run.graph, parentId, source, {
+        name: optionalText(op, 'name'),
+        defaultColor: optionalText(op, 'defaultColor'),
+        profile: optionalText(op, 'profile') as 'srgb' | 'display-p3' | undefined,
+        x: typeof op.x === 'number' ? op.x : undefined,
+        y: typeof op.y === 'number' ? op.y : undefined,
+        keepEmpty: op.keepEmpty === true
+      })
+      return encode(node ? node.id : null)
+    }
+    case 'ioReadPenFresh': {
+      // `penFormat.readDocument` as the app runs it: `buildPenGraph` makes its own graph, whose
+      // root, first page and every later id come from the one process-wide counter.
+      const input = hostInput({ ...op, name: optionalText(op, 'name') }, '"input"')
+      const graph = new SceneGraph()
+      const warnings = readPenDocumentOn(graph, input)
+      return `{"warnings":${encode(warnings)},"graph":${graphDump(graph, run)}}`
     }
     case 'figOpenDocument':
       return openFigDocument(op, 'all', (graph) => tablesOf(graph, run))

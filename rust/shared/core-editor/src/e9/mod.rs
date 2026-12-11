@@ -11,9 +11,11 @@ mod layout;
 mod pen_io;
 mod registry;
 mod subgraph;
+mod svg;
 mod tokens;
 
 pub(crate) use layout::size_auto_resizing_text;
+pub use pen_io::{OpenImport, fresh_pen_graph, read_pen_document};
 
 /// Forgets the files `figFile` stored and the documents opened: each script starts with none.
 pub fn reset_files() {
@@ -425,6 +427,47 @@ fn io_read_document(script: &mut Script, g: &mut Graph, op: Op<'_>) -> R<String>
     Ok(enc(&JsValue::Object(o)))
 }
 
+/// `ioReadPenFresh`: `penFormat.readDocument` on a new graph whose ids come from the one counter.
+fn io_read_pen_fresh(script: &mut Script, op: Op<'_>) -> R<String> {
+    let name = optional_text(op, "name")?.map(|t| String::from_utf16_lossy(&t.0));
+    let host = pen_io::host_input(&Json::Obj(op.to_vec()), name, "\"input\"")?;
+    let mut graph = pen_io::fresh_pen_graph()?;
+    let warnings = pen_io::read_document(&mut graph, &host)?;
+    let dump = graph_dump(script, &mut graph)?;
+    Ok(format!(
+        "{{\"warnings\":{},\"graph\":{}}}",
+        enc(&JsValue::Array(warnings)),
+        dump
+    ))
+}
+
+/// `svgImport`: `createSVGNodes(graph, parentId, source, options)` on the script's graph.
+fn svg_import(g: &mut Graph, op: Op<'_>) -> R<String> {
+    let source = String::from_utf16_lossy(&text(op, "source")?.0);
+    let option =
+        |key: &str| optional_text(op, key).map(|t| t.map(|t| String::from_utf16_lossy(&t.0)));
+    let number = |key: &str| match field(op, key) {
+        Some(Json::Num(n)) => Some(*n),
+        _ => None,
+    };
+    let options = svg::Options {
+        name: option("name")?,
+        default_color: option("defaultColor")?,
+        profile: option("profile")?,
+        x: number("x"),
+        y: number("y"),
+        keep_empty: flag(op, "keepEmpty"),
+    };
+    let parent = match optional_text(op, "parentId")? {
+        Some(parent) => parent,
+        None => g.get_pages(false).first().cloned().unwrap_or_default(),
+    };
+    let created = svg::create_svg_nodes(g, &parent, &source, &options)?;
+    Ok(enc(
+        &created.map_or(JsValue::Null, |id| JsValue::String(id.0))
+    ))
+}
+
 /// `ioWriteDocument` and `ioExportContent`: the registry's dispatch to an adapter.
 fn io_write(g: &Graph, op: Op<'_>, export: bool) -> R<String> {
     let registry = registry_of(op)?;
@@ -501,6 +544,8 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
         }),
         "ioFind" => io_find(op),
         "ioReadDocument" => io_read_document(script, g, op),
+        "svgImport" => svg_import(g, op),
+        "ioReadPenFresh" => io_read_pen_fresh(script, op),
         "figOpenDocument" => fig_open::open_document(script, op, fig_session::Populate::All),
         "figPopulatePage" => fig_open::populate_page(script, op),
         "ioWriteDocument" => io_write(g, op, false),

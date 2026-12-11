@@ -226,7 +226,7 @@ struct Run<'a> {
 }
 
 /// `assignedSlotContent(value)`: the content frame a slot value names, unless it is the default.
-fn assigned_slot_content(value: Option<&Value>) -> Option<&Value> {
+pub fn assigned_slot_content(value: Option<&Value>) -> Option<&Value> {
     let guid = opt(opt(value, "slotContentIdValue"), "guid").filter(|g| truthy(Some(g)))?;
     if val::is_unset(guid) {
         None

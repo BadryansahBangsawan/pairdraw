@@ -55,7 +55,7 @@ impl Resolver {
     }
 
     /// `resolveReference({assetRef: {key, version}})`.
-    fn resolve_asset(&self, key: &str, version: Option<&str>) -> Option<String> {
+    pub fn resolve_asset(&self, key: &str, version: Option<&str>) -> Option<String> {
         let versions = self.keys.get(key);
         if let Some(version) = version.filter(|v| !v.is_empty()) {
             return versions?.get(version).cloned();
@@ -139,7 +139,7 @@ fn visit_record(
 }
 
 /// `componentDependencies(node, resolveReference, reportExternalPreferred)`.
-fn component_dependencies(
+pub fn component_dependencies(
     node: &Value,
     resolver: &Resolver,
     external: &mut Vec<String>,

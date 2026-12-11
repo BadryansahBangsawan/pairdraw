@@ -1,0 +1,23 @@
+[package]
+name = "fig-document"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "The `.fig` document reader of packages/fig/src/document/read.ts: binding references, inherited property definitions, style references, the dependency closure and page reads over archive records"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+fig-import = { path = "../fig-import" }
+pairdraw-fig-graph = { path = "../fig-graph" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

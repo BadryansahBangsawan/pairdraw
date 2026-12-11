@@ -13,6 +13,71 @@ use scene_graph::types::{
 use crate::node::{AttrVal, SvgNode, svg};
 use crate::paths::{PathSink, SvgPathSink, fmt2, round2};
 
+/// The error a network read raises, as the JS TypeError the original throws at the first
+/// property read of a missing vertex (fractional or out-of-range segment indexes included).
+pub const VERTEX_TYPEERROR: &str = "TypeError: Cannot read properties of undefined (reading 'x')";
+
+thread_local! {
+    static NETWORK_ERROR: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Clears a previous draw's network error; every top-level render calls this first.
+pub fn clear_network_error() {
+    NETWORK_ERROR.with(|slot| *slot.borrow_mut() = None);
+}
+
+/// The network error recorded during the last render, taken so the next render starts clean.
+pub fn take_network_error() -> Option<String> {
+    NETWORK_ERROR.with(|slot| slot.borrow_mut().take())
+}
+
+/// Records the TypeError JS throws on a missing vertex; the first one is the one reported.
+pub fn record_network_error() {
+    NETWORK_ERROR.with(|slot| {
+        if slot.borrow().is_none() {
+            *slot.borrow_mut() = Some(VERTEX_TYPEERROR.to_owned());
+        }
+    });
+}
+
+/// `vertices[index]` as JS reads it: `undefined` for a missing, fractional, negative, NaN or
+/// infinite index, which is a TypeError at the first property read.
+pub fn vertex_at(vertices: &[VectorVertex], index: f64) -> Option<&VectorVertex> {
+    let valid = index.trunc() == index && index >= 0.0 && (index as usize) < vertices.len();
+    if !valid {
+        record_network_error();
+        return None;
+    }
+    Some(&vertices[index as usize])
+}
+
+/// A stand-in vertex so a recorded error leaves the rest of the geometry harmless.
+fn zero_vertex() -> VectorVertex {
+    VectorVertex {
+        corner_radius: scene_graph::types::Field::Absent,
+        handle_mirroring: scene_graph::types::Field::Absent,
+        stroke_cap: scene_graph::types::Field::Absent,
+        stroke_join: scene_graph::types::Field::Absent,
+        x: 0.0,
+        y: 0.0,
+    }
+}
+
+/// Whether every segment of a drawn network names a vertex; records the TypeError otherwise.
+pub fn network_has_vertices(network: &VectorNetwork) -> bool {
+    let vertices = &network.vertices;
+    let valid =
+        |index: f64| index.trunc() == index && index >= 0.0 && (index as usize) < vertices.len();
+    let whole = network
+        .segments
+        .iter()
+        .all(|segment| valid(segment.start) && valid(segment.end));
+    if !whole {
+        record_network_error();
+    }
+    whole
+}
+
 pub struct ArrowEndpoint {
     pub x: f64,
     pub y: f64,
@@ -51,21 +116,29 @@ pub fn loose_segments(network: &VectorNetwork) -> Vec<VectorSegment> {
         .collect()
 }
 
+/// A whole index inside `degrees`, as JS array indexing sees one; a fractional, negative or
+/// out-of-range index has no slot, so its degree reads `undefined` and never equals 1.
+fn degree_slot(index: f64, len: usize) -> Option<usize> {
+    (index.trunc() == index && index >= 0.0 && (index as usize) < len).then_some(index as usize)
+}
+
 fn open_arrow_ends(network: &VectorNetwork, fallback: StrokeCap) -> Vec<(usize, bool, StrokeCap)> {
-    let mut degrees: HashMap<usize, usize> = HashMap::new();
+    let mut degrees = vec![0usize; network.vertices.len()];
     for seg in &network.segments {
-        *degrees.entry(seg.start as usize).or_insert(0) += 1;
-        *degrees.entry(seg.end as usize).or_insert(0) += 1;
+        for index in [seg.start, seg.end] {
+            if let Some(slot) = degree_slot(index, degrees.len()) {
+                degrees[slot] += 1;
+            }
+        }
     }
     let mut ends = Vec::new();
     for (n, seg) in network.segments.iter().enumerate() {
-        for (idx, at_end) in [(seg.start as usize, false), (seg.end as usize, true)] {
-            if degrees.get(&idx) != Some(&1) {
+        for (idx, at_end) in [(seg.start, false), (seg.end, true)] {
+            let degree = degree_slot(idx, degrees.len()).and_then(|slot| degrees.get(slot));
+            if degree != Some(&1) {
                 continue;
             }
-            let text = network
-                .vertices
-                .get(idx)
+            let text = vertex_at(&network.vertices, idx)
                 .and_then(vertex_cap_text)
                 .unwrap_or_else(|| fallback.as_str().to_owned());
             if is_arrow_cap(&text)
@@ -93,12 +166,18 @@ pub fn has_trimmed_shaft(network: &VectorNetwork, fallback: StrokeCap) -> bool {
 fn trim_segment_end(network: &mut VectorNetwork, n: usize, at_end: bool, distance: f64) {
     let seg = &network.segments[n];
     let (from_idx, to_idx) = if at_end {
-        (seg.start as usize, seg.end as usize)
+        (seg.start, seg.end)
     } else {
-        (seg.end as usize, seg.start as usize)
+        (seg.end, seg.start)
     };
-    let from = &network.vertices[from_idx];
-    let to = &network.vertices[to_idx];
+    let Some(from) = vertex_at(&network.vertices, from_idx) else {
+        return;
+    };
+    let Some(to) = vertex_at(&network.vertices, to_idx) else {
+        return;
+    };
+    // `vertex_at` accepted `to_idx`, so it names a vertex.
+    let to_index = to_idx as usize;
     let (out_t, back_t) = if at_end {
         (seg.tangent_start.clone(), seg.tangent_end.clone())
     } else {
@@ -147,8 +226,10 @@ fn trim_segment_end(network: &mut VectorNetwork, n: usize, at_end: bool, distanc
             )),
         )
     };
-    network.vertices[to_idx].x = tip.0;
-    network.vertices[to_idx].y = tip.1;
+    if let Some(vertex) = network.vertices.get_mut(to_index) {
+        vertex.x = tip.0;
+        vertex.y = tip.1;
+    }
     if let Some((kept, trimmed)) = tangents {
         if at_end {
             network.segments[n].tangent_start = kept;
@@ -168,10 +249,8 @@ pub fn trim_arrow_shafts(
     let mut copy = network.clone();
     for (n, at_end, cap) in open_arrow_ends(network, fallback) {
         if is_trimmed_cap(cap) {
-            let distance = SHAFT_TRIM * weight;
-            if distance > 0.0 {
-                trim_segment_end(&mut copy, n, at_end, distance);
-            }
+            // A negative weight extends the shaft past its ends, as the original's trim does.
+            trim_segment_end(&mut copy, n, at_end, SHAFT_TRIM * weight);
         }
     }
     copy
@@ -182,12 +261,13 @@ pub fn collect_arrow_endpoints(network: &VectorNetwork, fallback: StrokeCap) -> 
     for (n, at_end, cap) in open_arrow_ends(network, fallback) {
         let seg = &network.segments[n];
         let (from_idx, to_idx) = if at_end {
-            (seg.start as usize, seg.end as usize)
+            (seg.start, seg.end)
         } else {
-            (seg.end as usize, seg.start as usize)
+            (seg.end, seg.start)
         };
-        let from = &network.vertices[from_idx];
-        let to = &network.vertices[to_idx];
+        let zero = zero_vertex();
+        let from = vertex_at(&network.vertices, from_idx).unwrap_or(&zero);
+        let to = vertex_at(&network.vertices, to_idx).unwrap_or(&zero);
         let back_t = if at_end {
             seg.tangent_end.clone()
         } else {
@@ -224,16 +304,19 @@ fn add_segment_directed(
     vertices: &[VectorVertex],
     forward: bool,
 ) {
+    let zero = zero_vertex();
     let p0 = if forward {
-        &vertices[seg.start as usize]
+        vertex_at(vertices, seg.start)
     } else {
-        &vertices[seg.end as usize]
-    };
+        vertex_at(vertices, seg.end)
+    }
+    .unwrap_or(&zero);
     let p3 = if forward {
-        &vertices[seg.end as usize]
+        vertex_at(vertices, seg.end)
     } else {
-        &vertices[seg.start as usize]
-    };
+        vertex_at(vertices, seg.start)
+    }
+    .unwrap_or(&zero);
     let ts = &seg.tangent_start;
     let te = &seg.tangent_end;
     if is_straight(seg) {
@@ -259,16 +342,16 @@ fn add_segment_directed(
     }
 }
 
-fn find_chain_start(chain: &[usize], segments: &[VectorSegment]) -> usize {
+fn find_chain_start(chain: &[usize], segments: &[VectorSegment]) -> f64 {
     if chain.len() < 2 {
-        return segments[chain[0]].start as usize;
+        return segments[chain[0]].start;
     }
     let first = &segments[chain[0]];
     let second = &segments[chain[1]];
     if first.start == second.start || first.start == second.end {
-        first.end as usize
+        first.end
     } else {
-        first.start as usize
+        first.start
     }
 }
 
@@ -339,10 +422,10 @@ fn add_chain_to_path(
     for &seg_idx in chain {
         let seg = &segments[seg_idx];
         let last = *order.last().unwrap_or(&first);
-        order.push(if seg.start as usize == last {
-            seg.end as usize
+        order.push(if seg.start == last {
+            seg.end
         } else {
-            seg.start as usize
+            seg.start
         });
     }
     let closed = chain.len() > 2 && order.last() == Some(&first);
@@ -352,11 +435,12 @@ fn add_chain_to_path(
         if !is_straight(incoming) || !is_straight(outgoing) {
             return None;
         }
-        let corner = &vertices[order[index]];
+        let zero = zero_vertex();
+        let corner = vertex_at(vertices, order[index]).unwrap_or(&zero);
         rounded_corner(
-            &vertices[order[index - 1]],
+            vertex_at(vertices, order[index - 1]).unwrap_or(&zero),
             corner,
-            &vertices[order[(index % chain.len()) + 1]],
+            vertex_at(vertices, order[(index % chain.len()) + 1]).unwrap_or(&zero),
             corner
                 .corner_radius
                 .value()
@@ -365,9 +449,14 @@ fn add_chain_to_path(
         )
     };
     let wrap = if closed { corner_at(chain.len()) } else { None };
-    let begin = wrap
-        .as_ref()
-        .map_or((vertices[first].x, vertices[first].y), |c| c.end);
+    let begin = wrap.as_ref().map_or_else(
+        || {
+            let zero = zero_vertex();
+            let vertex = vertex_at(vertices, first).unwrap_or(&zero);
+            (vertex.x, vertex.y)
+        },
+        |c| c.end,
+    );
     path.move_to(begin.0, begin.1);
     for index in 0..chain.len() {
         let last = index == chain.len() - 1;
@@ -384,7 +473,7 @@ fn add_chain_to_path(
             continue;
         }
         let seg = &segments[chain[index]];
-        add_segment_directed(path, seg, vertices, seg.start as usize == order[index]);
+        add_segment_directed(path, seg, vertices, seg.start == order[index]);
     }
     if closed {
         path.close();
@@ -463,10 +552,9 @@ pub fn add_open_segments_to_path(
         if visited.contains(&i) {
             continue;
         }
-        path.move_to(
-            vertices[seg.start as usize].x,
-            vertices[seg.start as usize].y,
-        );
+        let zero = zero_vertex();
+        let from = vertex_at(vertices, seg.start).unwrap_or(&zero);
+        path.move_to(from.x, from.y);
         add_segment_directed(path, seg, vertices, true);
     }
 }

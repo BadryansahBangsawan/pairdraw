@@ -14,6 +14,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { prng } from '../../scene-graph/core/generate.ts'
+import { blob } from '../../scene-graph/spatial/hand.ts'
 import { generateScripts } from '../../scene-graph/spatial/generate.ts'
 
 type Op = Record<string, unknown>
@@ -512,6 +513,264 @@ const HAND: Op[][] = [
       fills: [solid(0, 0, 0)]
     }),
     render(['0:3'])
+  ],
+
+  // A vector network whose segment names no vertex: JS reads `undefined.x` and throws the
+  // TypeError, and the Rust port must answer with the same error rather than an index panic.
+  ...[
+    {
+      segment: { start: 0, end: 42 },
+      label: 'out-of-range end'
+    },
+    {
+      segment: { start: 42, end: 0 },
+      label: 'out-of-range start'
+    },
+    {
+      segment: { start: 0, end: 1.5 },
+      label: 'fractional end'
+    },
+    {
+      segment: { start: 0.5, end: 1 },
+      label: 'fractional start'
+    },
+    {
+      segment: { start: -1, end: 0 },
+      label: 'negative start'
+    }
+  ].map(({ segment }) => {
+    const network = {
+      vertices: [
+        { x: 0, y: 0 },
+        { x: 20, y: 10 },
+        { x: 30, y: 20 }
+      ],
+      segments: [{ ...segment, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }],
+      regions: []
+    }
+    return [
+      node('VECTOR', P, {
+        x: 0,
+        y: 0,
+        width: 40,
+        height: 30,
+        vectorNetwork: network,
+        fills: [solid(1, 0, 0)],
+        strokes: [stroke('CENTER', 2)]
+      }),
+      render(['0:3'])
+    ]
+  }),
+  // A broken open end under an arrow cap reads its vertex for the head.
+  [
+    node('VECTOR', P, {
+      x: 0,
+      y: 0,
+      width: 40,
+      height: 30,
+      strokeCap: 'TRIANGLE_FILLED',
+      vectorNetwork: {
+        vertices: [
+          { x: 0, y: 0 },
+          { x: 20, y: 10 },
+          { x: 30, y: 20 }
+        ],
+        segments: [
+          { start: 0, end: 1, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+          { start: 1, end: 42, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }
+        ],
+        regions: []
+      },
+      fills: [solid(1, 0, 0)],
+      strokes: [stroke('CENTER', 2)]
+    }),
+    render(['0:3'])
+  ],
+  // A drawn geometry path keeps its broken network out of the fill's path building, but the
+  // stroke's arrow heads still read its open ends.
+  [
+    node('VECTOR', P, {
+      x: 0,
+      y: 0,
+      width: 40,
+      height: 30,
+      strokeCap: 'TRIANGLE_FILLED',
+      fillGeometry: [
+        {
+          commandsBlob: blob([
+            [1, 0, 0],
+            [2, 40, 0],
+            [2, 40, 30],
+            [2, 0, 30],
+            [0]
+          ]),
+          windingRule: 'NONZERO'
+        }
+      ],
+      vectorNetwork: {
+        vertices: [{ x: 0, y: 0 }],
+        segments: [{ start: 0, end: 9, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }],
+        regions: []
+      },
+      fills: [solid(1, 0, 0)],
+      strokes: [stroke('CENTER', 2)]
+    }),
+    render(['0:3'])
+  ],
+  // A geometry path with no visible stroke never reads the broken network, as in the original.
+  [
+    node('VECTOR', P, {
+      x: 0,
+      y: 0,
+      width: 40,
+      height: 30,
+      fillGeometry: [
+        {
+          commandsBlob: blob([
+            [1, 0, 0],
+            [2, 40, 0],
+            [2, 40, 30],
+            [2, 0, 30],
+            [0]
+          ]),
+          windingRule: 'NONZERO'
+        }
+      ],
+      vectorNetwork: {
+        vertices: [{ x: 0, y: 0 }],
+        segments: [{ start: 0, end: 9, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }],
+        regions: []
+      },
+      fills: [solid(1, 0, 0)],
+      strokes: [stroke('CENTER', 2, { visible: false })]
+    }),
+    render(['0:3'])
+  ],
+  // A hidden layer with a broken network is not drawn, so nothing reads it.
+  [
+    node('VECTOR', P, {
+      x: 0,
+      y: 0,
+      width: 40,
+      height: 30,
+      visible: false,
+      vectorNetwork: {
+        vertices: [{ x: 0, y: 0 }],
+        segments: [{ start: 0, end: 9, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }],
+        regions: []
+      },
+      fills: [solid(1, 0, 0)]
+    }),
+    render(['0:3'])
+  ],
+  // A vector mask's clip path reads its own network.
+  [
+    node('FRAME', P, { x: 0, y: 0, width: 60, height: 60 }),
+    node('VECTOR', '0:3', {
+      x: 0,
+      y: 0,
+      width: 40,
+      height: 30,
+      isMask: true,
+      maskType: 'VECTOR',
+      vectorNetwork: {
+        vertices: [{ x: 0, y: 0 }, { x: 20, y: 10 }],
+        segments: [{ start: 0, end: 7, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }],
+        regions: []
+      },
+      fills: [solid(1, 0, 0)]
+    }),
+    node('RECTANGLE', '0:3', { x: 0, y: 0, width: 20, height: 20, fills: [solid(0, 0, 1)] }),
+    render(['0:3'])
+  ],
+  // Style runs past the text clamp like `String.prototype.slice`.
+  [
+    node('TEXT', P, {
+      x: 0,
+      y: 0,
+      width: 160,
+      height: 24,
+      text: 'Mixed CASE run',
+      fontFamily: 'Inter',
+      fontSize: 14,
+      styleRuns: [{ start: 1000000, length: 5, style: { textCase: 'UPPER' } }],
+      fills: [solid(0, 0, 0)]
+    }),
+    node('TEXT', P, {
+      x: 0,
+      y: 30,
+      width: 160,
+      height: 24,
+      text: 'Negative run',
+      fontFamily: 'Inter',
+      fontSize: 14,
+      styleRuns: [{ start: -4, length: 6, style: { textCase: 'UPPER' } }],
+      fills: [solid(0, 0, 0)]
+    }),
+    node('TEXT', P, {
+      x: 0,
+      y: 60,
+      width: 160,
+      height: 24,
+      text: 'Fractional run',
+      fontFamily: 'Inter',
+      fontSize: 14,
+      styleRuns: [{ start: 1.5, length: 4.5, style: { fontWeight: 700 } }],
+      fills: [solid(0, 0, 0)]
+    }),
+    render(['0:3', '0:4', '0:5'])
+  ],
+  // Arrow caps trim the shaft by the stroke's weight; a negative or zero weight still trims it.
+  [
+    node('LINE', P, {
+      x: 0,
+      y: 10,
+      width: 100,
+      height: 0,
+      strokes: [stroke('CENTER', -7, { cap: 'ARROW_EQUILATERAL' })]
+    }),
+    node('LINE', P, {
+      x: 0,
+      y: 40,
+      width: 80,
+      height: 0,
+      strokes: [stroke('CENTER', 0, { cap: 'ARROW_LINES' })]
+    }),
+    node('VECTOR', P, {
+      x: 0,
+      y: 70,
+      width: 60,
+      height: 40,
+      vectorNetwork: {
+        vertices: [
+          { x: 0, y: 20 },
+          { x: 60, y: 20 }
+        ],
+        segments: [{ start: 0, end: 1, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }],
+        regions: []
+      },
+      fills: [],
+      strokes: [stroke('CENTER', -3, { cap: 'TRIANGLE_FILLED' })]
+    }),
+    render(['0:3', '0:4', '0:5'])
+  ],
+  // A broken render does not poison the next one.
+  [
+    node('VECTOR', P, {
+      x: 0,
+      y: 0,
+      width: 40,
+      height: 30,
+      vectorNetwork: {
+        vertices: [{ x: 0, y: 0 }],
+        segments: [{ start: 0, end: 9, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }],
+        regions: []
+      },
+      fills: [solid(1, 0, 0)]
+    }),
+    node('RECTANGLE', P, { x: 0, y: 0, width: 20, height: 20, fills: [solid(0, 0, 1)] }),
+    render(['0:3']),
+    render(['0:4'])
   ]
 ]
 

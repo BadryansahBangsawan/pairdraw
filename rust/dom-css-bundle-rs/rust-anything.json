@@ -1,0 +1,32 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/dom-css",
+  "unit": "bundle.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "dom-css-bundle-rs",
+  "exports": [
+    {
+      "name": "runBundleScript",
+      "file": "bundle.ts",
+      "line": 116,
+      "params": [
+        {
+          "name": "script",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Promise<string>",
+      "is_async": true,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold",
+  "messages": false
+}

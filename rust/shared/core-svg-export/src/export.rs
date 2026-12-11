@@ -13,7 +13,10 @@ use scene_graph::types::{
 };
 use serde_json::json;
 
-use crate::arrows::{arrow_head_elements, loose_segments, open_path_elements, vector_arrow_heads};
+use crate::arrows::{
+    arrow_head_elements, clear_network_error, loose_segments, network_has_vertices,
+    open_path_elements, take_network_error, vector_arrow_heads,
+};
 use crate::defs::{
     RenderColorSpace, SvgExportContext, format_solid_color, resolve_fill, solid_fill_opacity,
     svg_blend_mode, svg_stroke_cap, svg_stroke_join,
@@ -64,6 +67,11 @@ fn network_elements(
     network: &VectorNetwork,
     common: &[(String, AttrVal)],
 ) -> Vec<SvgNode> {
+    // Every segment is read to build the regions' and open segments' paths, so a segment that
+    // names no vertex is the TypeError the original throws at the first such read.
+    if !network_has_vertices(network) {
+        return Vec::new();
+    }
     let regions_d = sg_vector_network::region_svg_paths(vector_network_to_json(network), json!(2))
         .unwrap_or_default();
     let mut regions: Vec<SvgNode> = regions_d
@@ -1510,24 +1518,29 @@ fn world_matrix(graph: &Graph, node: &SceneNode) -> Mat3 {
         .fold(IDENTITY, |m, n| multiply(&m, &node_local_matrix(n)))
 }
 
-fn compute_content_bounds(graph: &Graph, node_ids: &[JsString]) -> Option<VisualBounds> {
+fn compute_content_bounds(
+    graph: &Graph,
+    node_ids: &[JsString],
+) -> Result<Option<VisualBounds>, String> {
+    // A network segment naming no vertex throws here, as the original's bounds walk does; the
+    // error is the JS TypeError and must reach the caller instead of reading as "no bounds".
     compute_descendant_visual_bounds(node_ids, &|id| graph.node(id), &mut |id| {
         graph.node(id).map_or((0.0, 0.0), |n| {
             let m = world_matrix(graph, n);
             scene_graph::matrix::map_point(&m, 0.0, 0.0)
         })
     })
-    .ok()
-    .flatten()
 }
 
-fn slice_region(graph: &Graph, node_ids: &[JsString]) -> Option<VisualBounds> {
+fn slice_region(graph: &Graph, node_ids: &[JsString]) -> Result<Option<VisualBounds>, String> {
     if node_ids.len() != 1 {
-        return None;
+        return Ok(None);
     }
-    let node = graph.node(&node_ids[0])?;
+    let Some(node) = graph.node(&node_ids[0]) else {
+        return Ok(None);
+    };
     if node.type_.value() != Some(&NodeType::Slice) {
-        return None;
+        return Ok(None);
     }
     compute_content_bounds(graph, std::slice::from_ref(&node_ids[0]))
 }
@@ -1570,6 +1583,19 @@ pub struct SvgElementOptions {
 }
 
 pub fn render_node_svg_element(
+    graph: &Graph,
+    node: &SceneNode,
+    options: &SvgElementOptions,
+) -> Result<Option<SvgNode>, String> {
+    clear_network_error();
+    let result = render_node_svg_element_inner(graph, node, options);
+    match take_network_error() {
+        Some(error) => Err(error),
+        None => Ok(result),
+    }
+}
+
+fn render_node_svg_element_inner(
     graph: &Graph,
     node: &SceneNode,
     options: &SvgElementOptions,
@@ -1629,6 +1655,20 @@ pub fn render_node_svg_element(
 }
 
 pub fn render_region_svg(
+    graph: &Graph,
+    page_id: &JsString,
+    bounds: &VisualBounds,
+    options: &SvgExportOptions,
+) -> Result<Option<String>, String> {
+    clear_network_error();
+    let result = render_region_svg_inner(graph, page_id, bounds, options);
+    match take_network_error() {
+        Some(error) => Err(error),
+        None => Ok(result),
+    }
+}
+
+fn render_region_svg_inner(
     graph: &Graph,
     page_id: &JsString,
     bounds: &VisualBounds,
@@ -1744,11 +1784,27 @@ pub fn render_nodes_to_svg(
     page_id: &JsString,
     node_ids: &[JsString],
     options: &SvgExportOptions,
-) -> Option<String> {
-    if let Some(bx) = slice_region(graph, node_ids) {
+) -> Result<Option<String>, String> {
+    clear_network_error();
+    let result = render_nodes_to_svg_inner(graph, page_id, node_ids, options);
+    match take_network_error() {
+        Some(error) => Err(error),
+        None => result,
+    }
+}
+
+fn render_nodes_to_svg_inner(
+    graph: &Graph,
+    page_id: &JsString,
+    node_ids: &[JsString],
+    options: &SvgExportOptions,
+) -> Result<Option<String>, String> {
+    if let Some(bx) = slice_region(graph, node_ids)? {
         return render_region_svg(graph, page_id, &bx, options);
     }
-    let bounds = compute_content_bounds(graph, node_ids)?;
+    let Some(bounds) = compute_content_bounds(graph, node_ids)? else {
+        return Ok(None);
+    };
     let width = round2(bounds.max_x - bounds.min_x);
     let height = round2(bounds.max_y - bounds.min_y);
     let doc_space = options
@@ -1777,7 +1833,7 @@ pub fn render_nodes_to_svg(
         }
     }
     if content_nodes.is_empty() {
-        return None;
+        return Ok(None);
     }
     let mut root_children: Vec<Option<SvgChild>> = Vec::new();
     if !ctx.defs.is_empty() {
@@ -1814,11 +1870,9 @@ pub fn render_nodes_to_svg(
         root_children,
     );
     let svg_str = render_svg_node(&root, 0);
-    if options.xml_declaration {
-        Some(format!(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n{svg_str}"
-        ))
+    Ok(Some(if options.xml_declaration {
+        format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n{svg_str}")
     } else {
-        Some(svg_str)
-    }
+        svg_str
+    }))
 }

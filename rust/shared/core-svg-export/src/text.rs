@@ -167,6 +167,9 @@ fn text_case_segments(node: &SceneNode) -> Vec<CaseSeg> {
 
 pub fn shown_text_slice(node: &SceneNode, start: usize, end: usize) -> String {
     let text_units = node.text.value().map_or(&[][..], |s| &s.0);
+    // `String.prototype.slice` clamps a range past the text; a style run may start past it.
+    let start = start.min(text_units.len());
+    let end = end.min(text_units.len());
     let mut shown = String::new();
     for seg in text_case_segments(node) {
         let from = start.max(seg.start);

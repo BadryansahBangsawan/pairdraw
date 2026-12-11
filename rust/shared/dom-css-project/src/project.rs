@@ -10,7 +10,8 @@ use crate::text;
 use crate::{DesignNode, Document, Element, SourcePlacement};
 
 /// Draws a vector-shaped layer as an `<svg>` element, as the HTML export's `vectorElement` does.
-pub type VectorElementRenderer<'a> = &'a dyn Fn(&Graph, &SceneNode) -> Option<Element>;
+pub type VectorElementRenderer<'a> =
+    &'a dyn Fn(&Graph, &SceneNode) -> Result<Option<Element>, String>;
 
 #[derive(Default)]
 pub struct ProjectOptions<'a> {
@@ -234,8 +235,13 @@ fn vector_design_node(
     node: &SceneNode,
     attrs: IndexMap<String, String>,
     style: Style,
-) -> Option<Element> {
-    let drawn = (options.vector_element?)(graph, node)?;
+) -> Result<Option<Element>, String> {
+    let Some(renderer) = options.vector_element else {
+        return Ok(None);
+    };
+    let Some(drawn) = renderer(graph, node)? else {
+        return Ok(None);
+    };
     let placement: Style = style
         .into_iter()
         .filter(|(property, _)| !vector_wrapper_paint(property))
@@ -248,7 +254,7 @@ fn vector_design_node(
     for (key, value) in placement {
         inline.insert(key, value);
     }
-    Some(Element {
+    Ok(Some(Element {
         tag_name: drawn.tag_name,
         attrs: merged_attrs,
         inline_style: Some(inline),
@@ -264,7 +270,7 @@ fn vector_design_node(
             .value()
             .map(|name| String::from_utf16_lossy(&name.0)),
         source: placement_of(node),
-    })
+    }))
 }
 
 fn project_children(
@@ -359,7 +365,7 @@ fn scene_node_to_design_node(
     }
     let vector_shape = matches!(
         node.type_.value(),
-        Some(NodeType::Vector | NodeType::Star | NodeType::Polygon)
+        Some(NodeType::Vector | NodeType::BooleanOperation | NodeType::Star | NodeType::Polygon)
     );
     if (vector_shape || scene_graph::scene::icons::read_icon(node).is_some())
         && let Some(element) = vector_design_node(
@@ -368,7 +374,7 @@ fn scene_node_to_design_node(
             node,
             attrs.clone(),
             style_from_scene_node(node, parent, &css)?,
-        )
+        )?
     {
         return Ok(Some(DesignNode::Element(Box::new(element))));
     }

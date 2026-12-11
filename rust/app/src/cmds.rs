@@ -1497,6 +1497,7 @@ fn export_svg(
     };
     let Some(data) =
         core_svg_export::render_nodes_to_svg(doc.graph(), &target_pid, &node_ids, &options)
+            .map_err(plain)?
     else {
         return Err(plain("Nothing to export."));
     };
@@ -1588,22 +1589,23 @@ fn uses_variable_modes(
         .is_some_and(|ids| ids.iter().any(|child| uses_variable_modes(graph, child)))
 }
 
-/// Whether a node in the exported subtree is a boolean operation, whose SVG path the renderer
-/// resolves and the port does not.
-fn uses_boolean_operations(
+/// Whether a node in the exported subtree is a boolean operation whose path the renderer must
+/// resolve: one with no stored fill geometry. A boolean with fill geometry draws from it.
+fn uses_authored_booleans(
     graph: &scene_graph::scene::Graph,
     id: &scene_graph::types::JsString,
 ) -> bool {
     let Some(node) = graph.node(id) else {
         return false;
     };
-    if node.type_.value() == Some(&scene_graph::types::NodeType::BooleanOperation) {
+    if node.type_.value() == Some(&scene_graph::types::NodeType::BooleanOperation)
+        && node.fill_geometry.value().is_none_or(Vec::is_empty)
+    {
         return true;
     }
-    node.child_ids.value().is_some_and(|ids| {
-        ids.iter()
-            .any(|child| uses_boolean_operations(graph, child))
-    })
+    node.child_ids
+        .value()
+        .is_some_and(|ids| ids.iter().any(|child| uses_authored_booleans(graph, child)))
 }
 
 /// The typed projection both HTML exports share.
@@ -1635,10 +1637,11 @@ fn project_for_export(
     }
     if node_ids
         .iter()
-        .any(|id| uses_boolean_operations(doc.graph(), id))
+        .any(|id| uses_authored_booleans(doc.graph(), id))
     {
         return Err(Error::Decline(
-            "export html: boolean operations (their resolved path is the renderer's)".to_owned(),
+            "export html: authored boolean operations (their resolved path is the renderer's)"
+                .to_owned(),
         ));
     }
     let _ = ctx;

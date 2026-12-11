@@ -51,7 +51,7 @@ fn ops(_: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<Result<S
             .collect();
         let options = svg_options(op)?;
         Ok(
-            match render_nodes_to_svg(g, &page_id, &node_ids, &options) {
+            match render_nodes_to_svg(g, &page_id, &node_ids, &options)? {
                 Some(svg) => V::Str(svg.encode_utf16().collect()).json(),
                 None => V::Null.json(),
             },

@@ -57,7 +57,7 @@ fn design_element(node: &core_svg_export::SvgNode) -> Element {
 
 /// A vector layer as the renderer's `<svg>`, sized to its box: strokes and shadows can reach
 /// past the box, which an inline SVG would clip, so its style keeps `overflow: visible`.
-pub fn vector_element(graph: &Graph, node: &SceneNode) -> Option<Element> {
+pub fn vector_element(graph: &Graph, node: &SceneNode) -> Result<Option<Element>, String> {
     let id = node
         .id
         .value()
@@ -69,7 +69,7 @@ pub fn vector_element(graph: &Graph, node: &SceneNode) -> Option<Element> {
     } else {
         RenderColorSpace::Srgb
     };
-    let drawn = core_svg_export::render_node_svg_element(
+    let Some(drawn) = core_svg_export::render_node_svg_element(
         graph,
         node,
         &core_svg_export::SvgElementOptions {
@@ -77,10 +77,13 @@ pub fn vector_element(graph: &Graph, node: &SceneNode) -> Option<Element> {
             color_space,
             document_color_space: None,
         },
-    )?;
+    )?
+    else {
+        return Ok(None);
+    };
     let mut element = design_element(&drawn);
     let mut style = indexmap::IndexMap::new();
     style.insert("overflow".to_owned(), "visible".to_owned());
     element.inline_style = Some(style);
-    Some(element)
+    Ok(Some(element))
 }

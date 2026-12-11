@@ -20,10 +20,12 @@ fig-session = { path = "../shared/fig-session" }
 indexmap = { version = "2", features = ["serde"] }
 js-json = { path = "../shared/js-json" }
 js-value = { path = "../shared/js-value" }
+pairdraw-design-jsx = { path = "../shared/design-jsx" }
 pairdraw-pen = { path = "../shared/pen" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
 serde = "1"
 sg-color = { path = "../shared/sg-color" }
+sg-script = { path = "../shared/sg-script" }
 regex = "1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 

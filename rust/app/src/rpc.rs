@@ -503,3 +503,146 @@ pub fn variables(
     out.line("");
     Ok(())
 }
+
+pub enum QueryFailure {
+    Decline(String),
+    Error(String),
+}
+
+std::thread_local! {
+    static QUERY_GRAPH: std::cell::RefCell<Option<Graph>> = const { std::cell::RefCell::new(None) };
+}
+
+fn query_extra_ops(
+    script: &mut sg_script::Script,
+    g: &mut Graph,
+    name: &str,
+    op: sg_script::Op<'_>,
+) -> Option<Result<String, String>> {
+    if name == "swapDocGraph" {
+        QUERY_GRAPH.with(|cell| {
+            let mut slot = cell.borrow_mut();
+            if let Some(held) = slot.take() {
+                *slot = Some(std::mem::replace(g, held));
+            }
+        });
+        return Some(Ok("null".to_owned()));
+    }
+    core_editor::driver::editor_ops(script, g, name, op, Some(core_editor::e10::ops))
+}
+
+pub fn query(
+    doc: &mut Doc,
+    page: &PageArg,
+    selector: &str,
+    limit: usize,
+    json_out: bool,
+    out: &mut Out,
+) -> Result<(), QueryFailure> {
+    if let Some(gap) = &doc.layout_gap {
+        return Err(QueryFailure::Decline(gap.clone()));
+    }
+    let pages: Vec<String> = picked(doc, page, true).into_iter().map(name).collect();
+    let mut collected: Vec<(String, String, String, f64, f64, f64, f64)> = Vec::new();
+    if !pages.is_empty() {
+        let mut ops = Vec::with_capacity(pages.len() + 4);
+        ops.push(json!({ "op": "swapDocGraph" }));
+        ops.push(json!({ "op": "editorCreate" }));
+        ops.push(json!({ "op": "toolsCreate" }));
+        for p_name in &pages {
+            ops.push(json!({
+                "op": "toolRun",
+                "name": "query_nodes",
+                "args": { "selector": selector, "page": p_name, "limit": limit }
+            }));
+        }
+        ops.push(json!({ "op": "swapDocGraph" }));
+        let script_text =
+            serde_json::to_string(&ops).map_err(|e| QueryFailure::Decline(e.to_string()))?;
+
+        let placeholder = core_editor::e9::fresh_pen_graph().map_err(QueryFailure::Decline)?;
+        let held = std::mem::replace(doc.graph_mut(), placeholder);
+        QUERY_GRAPH.with(|cell| {
+            *cell.borrow_mut() = Some(held);
+        });
+        let run_result = sg_script::run_graph_script_with(&script_text, query_extra_ops);
+        QUERY_GRAPH.with(|cell| {
+            if let Some(restored) = cell.borrow_mut().take() {
+                *doc.graph_mut() = restored;
+            }
+        });
+        let output = run_result.map_err(QueryFailure::Decline)?;
+        let parsed: Value =
+            serde_json::from_str(&output).map_err(|e| QueryFailure::Decline(e.to_string()))?;
+        let results = parsed["results"].as_array().map_or(&[][..], Vec::as_slice);
+        let graph = doc.graph();
+        let end = results.len().saturating_sub(1);
+        for res in results.get(3..end).unwrap_or(&[]) {
+            if let Some(err) = res["error"].as_str() {
+                return Err(QueryFailure::Decline(err.to_owned()));
+            }
+            let ok = &res["ok"];
+            if let Some(err) = ok["error"].as_str() {
+                return Err(QueryFailure::Error(err.to_owned()));
+            }
+            let Some(nodes) = ok["nodes"].as_array() else {
+                continue;
+            };
+            for item in nodes {
+                if collected.len() >= limit {
+                    break;
+                }
+                let Some(id_str) = item["id"].as_str() else {
+                    continue;
+                };
+                let id_js = JsString(id_str.encode_utf16().collect());
+                let Some(node) = graph.node(&id_js) else {
+                    continue;
+                };
+                collected.push((
+                    id_str.to_owned(),
+                    name(node),
+                    kind(node),
+                    js_round(num(&node.x)),
+                    js_round(num(&node.y)),
+                    js_round(num(&node.width)),
+                    js_round(num(&node.height)),
+                ));
+            }
+            if collected.len() >= limit {
+                break;
+            }
+        }
+    }
+
+    if json_out {
+        let list: Vec<Value> = collected
+            .iter()
+            .map(|(id, n, k, x, y, w, h)| {
+                json!({ "id": id, "name": n, "type": k, "x": x, "y": y, "width": w, "height": h })
+            })
+            .collect();
+        out.json(&Value::Array(list));
+        return Ok(());
+    }
+    if collected.is_empty() {
+        out.line("No nodes found.");
+        return Ok(());
+    }
+    let count = collected.len();
+    let items: Vec<(String, Vec<(String, String)>)> = collected
+        .iter()
+        .map(|(id, n, k, _, _, w, h)| {
+            (
+                entity(&format_type(k), &format!("{n}  {w}×{h}"), id),
+                Vec::new(),
+            )
+        })
+        .collect();
+    out.stdout_raw(&format!(
+        "\n  Found {count} node{}\n\n{}\n\n",
+        if count > 1 { "s" } else { "" },
+        crate::cmds::fmt_list(&items, false)
+    ));
+    Ok(())
+}

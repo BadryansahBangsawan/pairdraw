@@ -608,7 +608,14 @@ fn dispatch(ctx: Ctx, out: &mut Out) -> R {
             if let Some(error) = integer_option_error("limit", &limit, 1.0) {
                 return Err(plain(error));
             }
-            load_rpc_data(&ctx)
+            let selector = ctx.str("selector").unwrap_or_default();
+            let (mut doc, page) = rpc_document(&ctx, "query")?;
+            let limit = js_number(&limit) as usize;
+            match rpc::query(&mut doc, &page, &selector, limit, ctx.flag("json"), out) {
+                Ok(()) => Ok(Outcome::Exit(0)),
+                Err(rpc::QueryFailure::Error(msg)) => Err(plain(msg)),
+                Err(rpc::QueryFailure::Decline(why)) => decline(why),
+            }
         }
         ["analyze", "colors"] => {
             let threshold = ctx.str("threshold").unwrap_or_default();
@@ -630,7 +637,7 @@ fn dispatch(ctx: Ctx, out: &mut Out) -> R {
         ["analyze", "overlaps"] => analyze_overlaps(&ctx, out),
         ["lint"] => lint(&ctx, out),
         ["convert"] => convert(&ctx),
-        ["export"] => export(&ctx),
+        ["export"] => export(&ctx, out),
         ["documents", _] | ["undo"] | ["redo"] | ["selection"] | ["settings", _] => {
             app_command(&ctx)
         }
@@ -1143,7 +1150,7 @@ fn convert(ctx: &Ctx) -> R {
 /// `VIDEO_EXPORT_FORMATS` in its set order, which the invalid-format message lists.
 const VIDEO_FORMATS: &[&str] = &["MP4", "GIF", "WEBM"];
 
-fn export(ctx: &Ctx) -> R {
+fn export(ctx: &Ctx, out: &mut Out) -> R {
     let format_arg = ctx.str("format").unwrap_or_default();
     let format = format_arg.to_uppercase();
     if format != "STORYBOOK" && ctx.rest.len() > 1 {
@@ -1216,10 +1223,176 @@ fn export(ctx: &Ctx) -> R {
         return decline("storybook export");
     }
     // exportFromFile: the document is read, then the target checked.
-    let doc = open_document(&file)?;
+    let mut doc = open_document(&file)?;
     reject_node_with_page(ctx)?;
-    require_page(&doc, &requested_page(ctx)?)?;
+    let page = requested_page(ctx)?;
+    let page_id = require_page(&doc, &page)?;
+    if format == "JSX" && style == "pairdraw" {
+        return export_jsx(ctx, &file, &mut doc, page.as_ref(), page_id.as_ref(), out);
+    }
     decline(format!("export {}", format.to_lowercase()))
+}
+
+fn resolve_path(path: &std::path::Path) -> std::path::PathBuf {
+    use std::path::Component;
+    let abs = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir().unwrap_or_default().join(path)
+    };
+    let mut out = std::path::PathBuf::new();
+    for comp in abs.components() {
+        match comp {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+fn output_beside_input(output: &std::path::Path, input: &str) -> std::path::PathBuf {
+    let resolved_out = resolve_path(output);
+    let resolved_in = resolve_path(std::path::Path::new(input));
+    if resolved_out != resolved_in {
+        return resolved_out;
+    }
+    let ext = resolved_out
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("");
+    let stem = resolved_out
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("");
+    let name = if ext.is_empty() {
+        format!("{stem}-export")
+    } else {
+        format!("{stem}-export.{ext}")
+    };
+    resolved_out
+        .parent()
+        .unwrap_or(std::path::Path::new(""))
+        .join(name)
+}
+
+fn resolve_export_output(
+    input: &str,
+    output_arg: Option<String>,
+    extension: &str,
+    scale: Option<f64>,
+) -> std::path::PathBuf {
+    let path = match output_arg {
+        Some(out_path) => std::path::PathBuf::from(out_path),
+        None => {
+            let input_path = std::path::Path::new(input);
+            let stem = input_path
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("export");
+            let file_name = match scale {
+                Some(s) => format!("{stem}@{s}x.{extension}"),
+                None => format!("{stem}.{extension}"),
+            };
+            input_path
+                .parent()
+                .unwrap_or(std::path::Path::new(""))
+                .join(file_name)
+        }
+    };
+    output_beside_input(&path, input)
+}
+
+fn export_target_label(
+    doc: &Doc,
+    page: Option<&Page>,
+    page_id: Option<&scene_graph::types::JsString>,
+    node: Option<&str>,
+) -> String {
+    if let Some(id) = node {
+        return format!("node {id}");
+    }
+    if page.is_some()
+        && let Some(pid) = page_id
+        && let Some(p) = doc.graph().node(pid)
+    {
+        return format!("page \"{}\"", doc::name(p));
+    }
+    "first page".to_owned()
+}
+
+fn write_export_file(path: &std::path::Path, bytes: &[u8], out: &mut Out) -> Result<(), Error> {
+    if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fsx::mkdir_recursive(parent).map_err(|e| match e {
+            fsx::FsError::Known(m) => plain(m),
+            fsx::FsError::Unknown(m) => Error::Decline(m),
+        })?;
+    }
+    fsx::write(path, bytes).map_err(|e| match e {
+        fsx::FsError::Known(m) => plain(m),
+        fsx::FsError::Unknown(m) => Error::Decline(m),
+    })?;
+    out.line(&format!(
+        "✓ Exported {} ({:.1} KB)",
+        path.display(),
+        bytes.len() as f64 / 1024.0
+    ));
+    Ok(())
+}
+
+fn export_jsx(
+    ctx: &Ctx,
+    file: &str,
+    doc: &mut Doc,
+    page: Option<&Page>,
+    page_id: Option<&scene_graph::types::JsString>,
+    out: &mut Out,
+) -> R {
+    if let Some(gap) = &doc.layout_gap {
+        return decline(gap.clone());
+    }
+    if let Some(pid) = page_id {
+        doc.load_page(pid)
+            .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    }
+    let node_arg = ctx.some("node");
+    if let Some(ref node_id) = node_arg {
+        let js_id = scene_graph::types::JsString(node_id.encode_utf16().collect());
+        if doc.graph().node(&js_id).is_none() {
+            doc.load_all()
+                .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+        }
+    }
+    if doc.graph().nodes().any(|n| {
+        n.type_.value() == Some(&scene_graph::types::NodeType::BooleanOperation)
+            && n.fill_geometry.value().is_none_or(Vec::is_empty)
+    }) {
+        return decline("export jsx: boolean operation without fillGeometry");
+    }
+    let data = if let Some(ref node_id) = node_arg {
+        let js_id = scene_graph::types::JsString(node_id.encode_utf16().collect());
+        design_jsx::export::node::scene_node_to_jsx(doc.graph(), &js_id).map_err(Error::Decline)?
+    } else {
+        let target_pid = page_id
+            .cloned()
+            .or_else(|| doc.pages().first().and_then(|p| p.id.value().cloned()));
+        let child_ids = target_pid
+            .and_then(|pid| doc.graph().node(&pid))
+            .map(|p| doc::children(p).to_vec())
+            .unwrap_or_default();
+        design_jsx::export::node::selection_to_jsx(doc.graph(), &child_ids)
+            .map_err(Error::Decline)?
+    };
+    if data.is_empty() {
+        return Err(plain("Nothing to export"));
+    }
+    let output = resolve_export_output(file, ctx.some("output"), "jsx", None);
+    write_export_file(&output, data.as_bytes(), out)?;
+    let label = export_target_label(doc, page, page_id, node_arg.as_deref());
+    out.line(&format!("✓ Target: {label}"));
+    Ok(Outcome::Exit(0))
 }
 
 /// `rejectNodeWithPage`.

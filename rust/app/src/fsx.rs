@@ -74,3 +74,8 @@ pub fn realpath(path: &str) -> Option<String> {
         .ok()
         .map(|p: PathBuf| p.to_string_lossy().into_owned())
 }
+
+/// `writeFile(path, bytes)`.
+pub fn write(path: &Path, bytes: &[u8]) -> Result<(), FsError> {
+    std::fs::write(path, bytes).map_err(|error| known(&error, "open", &path.to_string_lossy()))
+}

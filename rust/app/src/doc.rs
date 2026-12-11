@@ -124,6 +124,15 @@ impl Doc {
         }
     }
 
+    pub fn graph_mut(&mut self) -> &mut Graph {
+        match (&mut self.session, &mut self.read) {
+            (Some(session), _) => &mut session.graph,
+            (None, Some(graph)) => graph,
+            // INFALLIBLE: every constructor sets one of the two.
+            (None, None) => unreachable!("a document without a graph"),
+        }
+    }
+
     /// Reader diagnostics of the `.fig` session.
     pub fn has_diagnostics(&self) -> bool {
         self.session

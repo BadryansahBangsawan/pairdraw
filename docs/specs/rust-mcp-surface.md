@@ -2,7 +2,7 @@
 
 Status: **approved by the owner** (2026-12-11, ADR-033). Row 2.4 builds on it (ADR-005). Evidence and the full tool tables: `rust/research/mcp-rust.md`.
 
-- **Goal:** the Rust app serves 37 v1 MCP tools that replace the 84 old tools in v1 scope (71
+- **Goal:** the Rust app serves 38 v1 MCP tools (15 unchanged, 20 action families, 3 compositions; first counted as 37, which missed `update_node`) that replace the 84 old tools in v1 scope (71
   audit set, 7 `browser_*`, 6 image AI), with 6 later families for the 78 later tools. The table is
   `research/mcp-rust.md`, "Draft consolidated surface".
 - **Proof:** every new tool is defined as old TS tool calls. A TS shim over `ALL_TOOLS` (Valibot

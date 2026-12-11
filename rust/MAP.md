@@ -105,7 +105,7 @@ estimates.
 | 2.1 Core engine | `packages/core` minus `canvas/` (editor, layout on taffy, text, vector, io, tools, figma-api, design memory, lint) | ~120 | ~85,000 | in progress: plain-value helpers of 46 units gated (`core-*` crates, plus overlaps, token stylesheet, font readiness); the editor itself is ported in slices E1-E11 (table below, ADR-032); E1, E2 (owner list accepted, ADR-033), E4-E8 done; E3, E9, E10, E11 in progress |
 | 2.2 CLI | `packages/cli` minus `agent`, `models`, `eval` | 20 | 7,320 | in progress 2026-12-11: Rust CLI in `rust/app` (every command, flag, help and error text); Rust-only replay 611/692, the rest decline to the TS original on engine gaps (JSX/HTML/SVG/Tailwind exporters, CanvasKit text measurement on `.pen`, HTML/code import, `.fig` write from the CLI, XPath, document diff; `rust/target/lanes/lane-GAP.md`); with fallback 692/692. Prepared by ADR-031 (39 cases out of scope, `.fig` cases compare a decoded dump) |
 | 2.3 MCP spec | consolidated surface, approved by the owner (ADR-005) | — | — | done 2026-12-11: `../docs/specs/rust-mcp-surface.md` approved (ADR-033) |
-| 2.4 MCP server | `packages/mcp` minus agents, as a Rust stdio bridge + in-app server | 17 | 5,415 | open |
+| 2.4 MCP server | `packages/mcp` minus agents, as a Rust stdio bridge + in-app server | 17 | 5,415 | in progress 2026-12-11: oracle recorded (`parity/mcp/`, `mcp-cases/manifest.json` with 38 tools, 935 transcripts, two runs identical); Rust server crates `mcp/{manifest,server,stdio}` built, review fixes and the editor `ToolHost` with transcript replay in progress |
 
 #### Row 2.1, Core engine slices (ADR-032; measurement and recipe in `research/core-engine.md`)
 

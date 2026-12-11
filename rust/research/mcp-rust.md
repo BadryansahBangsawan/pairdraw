@@ -35,7 +35,7 @@ labelled **guess**; "not verified" means I could not confirm it from source or d
   token. Every tool call is a message to the **editor state owner** (the Slint event-loop thread,
   through `slint::invoke_from_event_loop`, or a dedicated editor actor thread if the UI wave picks
   one) answered over a oneshot channel. Confidence: **medium**.
-- **Consolidated surface (DRAFT for the owner):** 37 v1 tools replacing the 84 old tools in v1
+- **Consolidated surface (DRAFT for the owner):** 38 v1 tools replacing the 84 old tools in v1
   scope (71 audit set + 7 `browser_*` + 6 image AI kept by ADR-006), plus 6 "later" families for
   the 78 later tools; #16's target was about 45. 35 are unchanged tools or action dispatches where
   every call ≡ exactly one old call. 3 (`update_node` with its new fields, `set_text`,
@@ -289,8 +289,9 @@ written as owner-approved cases.
 
 ### Count
 
-v1: 15 unchanged + 20 families + 2 new compositions (`set_text`, `set_appearance`; `update_node`
-is counted as unchanged) → **37 distinct v1 tools**, plus 6 later families → about 43, near #16's
+v1: 15 unchanged + 20 families + 3 compositions (`update_node`, `set_text`, `set_appearance`;
+the 15-row table does not list `update_node`) → **38 distinct v1 tools** (corrected 2026-12-11 by
+the MCP oracle, whose manifest holds 38), plus 6 later families → about 44, near #16's
 "about 45". All 38 used tools stay reachable: 13 keep their exact name and arguments
 (`export_image`, `set_reactions`, `render`, `set_image_fill`, `find_nodes`, `update_node`,
 `get_page_tree`, `list_documents`, `delete_node`, `batch_update`, `describe`, `read_skill`,

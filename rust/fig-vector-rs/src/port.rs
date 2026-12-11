@@ -5,6 +5,8 @@
 
 use serde_json::Value;
 
+use crate::js;
+
 /// Port of `toKiwiWindingRule` (`packages/fig/src/node-change/vector/geometry.ts:10`).
 pub fn to_kiwi_winding_rule(rule: Option<String>) -> Result<String, String> {
     fig_vector::to_kiwi_winding_rule(rule)
@@ -53,6 +55,32 @@ pub fn encode_vector_network_blob(
 /// Port of `textPathStartSegment` (`packages/fig/src/node-change/vector/network.ts:235`).
 pub fn text_path_start_segment(blob: Value) -> Result<f64, String> {
     fig_vector::text_path_start_segment(blob)
+}
+
+/// Port of `resolveStyleOverrideFills` (`packages/fig/src/node-change/vector/geometry.ts:85`).
+pub fn resolve_style_override_fills(style_override_table: Option<Value>) -> Result<Value, String> {
+    fig_vector::resolve_style_override_fills_with(
+        style_override_table.unwrap_or_else(js::undefined),
+        Value::Null,
+    )
+}
+
+/// Port of `resolveVectorStyleOverrideFills` (`packages/fig/src/node-change/vector/geometry.ts:97`).
+pub fn resolve_vector_style_override_fills(source: Value) -> Result<Value, String> {
+    fig_vector::resolve_vector_style_override_fills_with(source, Value::Null)
+}
+
+/// Port of `resolveGeometryPaths` (`packages/fig/src/node-change/vector/geometry.ts:104`).
+pub fn resolve_geometry_paths(
+    paths: Option<Value>,
+    blobs: Value,
+    fills_by_style_id: Option<Value>,
+) -> Result<Vec<Value>, String> {
+    fig_vector::resolve_geometry_paths(
+        paths.unwrap_or_else(js::undefined),
+        blobs,
+        fills_by_style_id.unwrap_or_else(js::undefined),
+    )
 }
 
 #[cfg(test)]

@@ -5,4 +5,5 @@
 pub mod instance_fields;
 pub mod matrix;
 pub mod scene;
+pub mod text_paragraphs;
 pub mod types;

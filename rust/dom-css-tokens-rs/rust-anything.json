@@ -7,6 +7,24 @@
   "crate_name": "dom-css-tokens-rs",
   "exports": [
     {
+      "name": "parseFeatureCondition",
+      "file": "packages/dom-css/src/tokens/conditions.ts",
+      "line": 44,
+      "params": [
+        {
+          "name": "css",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FeatureCondition | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
       "name": "featureConditionCSS",
       "file": "packages/dom-css/src/tokens/conditions.ts",
       "line": 63,
@@ -14,6 +32,66 @@
         {
           "name": "arg0",
           "ts_type": "FeatureCondition",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "modeConditionName",
+      "file": "packages/dom-css/src/tokens/custom-properties.ts",
+      "line": 117,
+      "params": [
+        {
+          "name": "condition",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "attribute",
+          "ts_type": "CustomPropertyScope['attribute']",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readCustomProperties",
+      "file": "packages/dom-css/src/tokens/custom-properties.ts",
+      "line": 301,
+      "params": [
+        {
+          "name": "css",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CustomPropertySheet",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "modeConditionKey",
+      "file": "packages/dom-css/src/tokens/custom-properties.ts",
+      "line": 321,
+      "params": [
+        {
+          "name": "condition",
+          "ts_type": "string",
           "optional": false,
           "rest": false
         }
@@ -219,30 +297,6 @@
   ],
   "classes": [],
   "js_only": [
-    {
-      "name": "parseFeatureCondition",
-      "file": "packages/dom-css/src/tokens/conditions.ts",
-      "line": 44,
-      "reason": "parses with css-tree 3.2.1 (tokenizer, parser, error recovery); no Rust crate parses the same way and a faithful port is about 3000 lines of css-tree"
-    },
-    {
-      "name": "modeConditionName",
-      "file": "packages/dom-css/src/tokens/custom-properties.ts",
-      "line": 117,
-      "reason": "parses with css-tree 3.2.1 (tokenizer, parser, error recovery); no Rust crate parses the same way and a faithful port is about 3000 lines of css-tree"
-    },
-    {
-      "name": "readCustomProperties",
-      "file": "packages/dom-css/src/tokens/custom-properties.ts",
-      "line": 301,
-      "reason": "parses with css-tree 3.2.1 (tokenizer, parser, error recovery); no Rust crate parses the same way and a faithful port is about 3000 lines of css-tree"
-    },
-    {
-      "name": "modeConditionKey",
-      "file": "packages/dom-css/src/tokens/custom-properties.ts",
-      "line": 321,
-      "reason": "parses with css-tree 3.2.1 (tokenizer, parser, error recovery); no Rust crate parses the same way and a faithful port is about 3000 lines of css-tree"
-    },
     {
       "name": "cssExpressionProblem",
       "file": "packages/dom-css/src/tokens/expression.ts",

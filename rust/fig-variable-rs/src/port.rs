@@ -8,7 +8,69 @@
 #![forbid(unsafe_code)]
 
 // The port lives in the shared `fig-import` crate, where `nodeChangeToProps` calls it too.
-pub use fig_import::variable::*;
+use serde_json::Value;
+
+use crate::js;
+
+pub fn references_variable(data_type: Option<String>) -> Result<bool, String> {
+    fig_import::variable::references_variable(data_type)
+}
+
+pub fn variable_consumption_entries(node: Value) -> Result<Vec<Value>, String> {
+    fig_import::variable::variable_consumption_entries(node)
+}
+
+pub fn merge_variable_consumption_maps(base: Value, patch: Value) -> Result<Value, String> {
+    fig_import::variable::merge_variable_consumption_maps(base, patch)
+}
+
+pub fn linear_variable_expression(
+    data: Option<Value>,
+    depth: Option<f64>,
+) -> Result<Option<Value>, String> {
+    fig_import::variable::linear_variable_expression(data, depth)
+}
+
+pub fn resolve_variable_consumption_entry(entry: Value) -> Result<Option<Value>, String> {
+    fig_import::variable::resolve_variable_consumption_entry(entry)
+}
+
+pub fn unsupported_expression_data(raw: Value) -> Result<Value, String> {
+    fig_import::variable::unsupported_expression_data(raw)
+}
+
+/// Port of `numericVariableAssignmentScales` (`packages/fig/src/node-change/variable/bindings.ts:353`).
+pub fn numeric_variable_assignment_scales(layout_scale: Option<f64>) -> Result<Value, String> {
+    let scale = layout_scale.unwrap_or(1.0);
+    Ok(Value::Object(
+        fig_import::scales::numeric_variable_assignment_scales(scale),
+    ))
+}
+
+/// Port of `numericVariableBindingScales` (`packages/fig/src/node-change/variable/bindings.ts:363`).
+pub fn numeric_variable_binding_scales(
+    bindings: Value,
+    layout_scale: f64,
+    declaration_scales: Value,
+) -> Result<Value, String> {
+    if bindings.is_null() || js::is_undefined(&bindings) {
+        return Err("TypeError: Cannot convert undefined or null to object".into());
+    }
+    let decl_ref = if js::is_undefined(&declaration_scales) {
+        None
+    } else {
+        Some(&declaration_scales)
+    };
+    let out = fig_import::scales::numeric_variable_binding_scales(
+        Some(&bindings),
+        layout_scale,
+        decl_ref,
+    );
+    if !out.is_empty() && declaration_scales.is_null() {
+        return Err("TypeError: Cannot read properties of null".into());
+    }
+    Ok(Value::Object(out))
+}
 
 #[cfg(test)]
 mod tests {

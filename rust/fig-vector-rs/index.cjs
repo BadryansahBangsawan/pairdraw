@@ -67,6 +67,9 @@ const specs = {
   buildStyleOverrideTable: [[1], 'json', false],
   encodeVectorNetworkBlob: [[1, 1, 1], 'json', false],
   textPathStartSegment: [[1], 'raw', false],
+  resolveStyleOverrideFills: [[1], 'json', false],
+  resolveVectorStyleOverrideFills: [[1], 'json', false],
+  resolveGeometryPaths: [[1, 1, 1], 'json', false],
 }
 const classes = {
 
@@ -1622,6 +1625,436 @@ module.exports.textPathStartSegment = function textPathStartSegment (a0) {
       busy = true
       try {
         if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `resolveStyleOverrideFills`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.resolveStyleOverrideFills
+const call = native.resolveStyleOverrideFillsWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.resolveStyleOverrideFills = function resolveStyleOverrideFills (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `resolveVectorStyleOverrideFills`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.resolveVectorStyleOverrideFills
+const call = native.resolveVectorStyleOverrideFillsWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.resolveVectorStyleOverrideFills = function resolveVectorStyleOverrideFills (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `resolveGeometryPaths`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.resolveGeometryPaths
+const call = native.resolveGeometryPathsWire
+const encode = (a0, a1, a2) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const a0 = new Array(n0)
+for (let i0 = 0; i0 < n0; i0++) {
+let v0
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rStr()
+o1["windingRule"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rDyn()
+o1["commandsBlob"] = v1
+break
+}
+case 2: {
+let v1
+{
+const g2 = rU8()
+if (g2 === 0) v1 = undefined
+else if (g2 === 2) v1 = null
+else {
+if (rU8() === 0) v1 = null
+else {
+const n3 = rU32()
+const a3 = new Array(n3)
+for (let i3 = 0; i3 < n3; i3++) {
+let v3
+{
+const o4 = {}
+const n4 = rU8()
+for (let j4 = 0; j4 < n4; j4++) {
+switch (rU8()) {
+case 0: {
+let v4
+v4 = rDyn()
+o4["type"] = v4
+break
+}
+case 1: {
+let v4
+v4 = rDyn()
+o4["color"] = v4
+break
+}
+case 2: {
+let v4
+v4 = rF64()
+o4["opacity"] = v4
+break
+}
+case 3: {
+let v4
+v4 = rU8() === 1
+o4["visible"] = v4
+break
+}
+case 4: {
+let v4
+v4 = rDyn()
+o4["blendMode"] = v4
+break
+}
+case 5: {
+let v4
+{
+const g5 = rU8()
+if (g5 === 0) v4 = undefined
+else if (g5 === 2) v4 = null
+else {
+if (rU8() === 0) v4 = null
+else {
+const n6 = rU32()
+const a6 = new Array(n6)
+for (let i6 = 0; i6 < n6; i6++) {
+let v6
+v6 = rDyn()
+a6[i6] = v6
+}
+v4 = a6
+}
+}
+}
+o4["gradientStops"] = v4
+break
+}
+case 6: {
+let v4
+v4 = rDyn()
+o4["gradientTransform"] = v4
+break
+}
+case 7: {
+let v4
+{
+const g5 = rU8()
+if (g5 === 0) v4 = undefined
+else if (g5 === 2) v4 = null
+else {
+v4 = rF64()
+}
+}
+o4["meshColumns"] = v4
+break
+}
+case 8: {
+let v4
+{
+const g5 = rU8()
+if (g5 === 0) v4 = undefined
+else if (g5 === 2) v4 = null
+else {
+v4 = rF64()
+}
+}
+o4["meshRows"] = v4
+break
+}
+case 9: {
+let v4
+{
+const g5 = rU8()
+if (g5 === 0) v4 = undefined
+else if (g5 === 2) v4 = null
+else {
+if (rU8() === 0) v4 = null
+else {
+const n6 = rU32()
+const a6 = new Array(n6)
+for (let i6 = 0; i6 < n6; i6++) {
+let v6
+v6 = rDyn()
+a6[i6] = v6
+}
+v4 = a6
+}
+}
+}
+o4["meshPoints"] = v4
+break
+}
+case 10: {
+let v4
+{
+const g5 = rU8()
+if (g5 === 0) v4 = undefined
+else if (g5 === 2) v4 = null
+else {
+v4 = rStr()
+}
+}
+o4["imageHash"] = v4
+break
+}
+case 11: {
+let v4
+v4 = rDyn()
+o4["imageScaleMode"] = v4
+break
+}
+case 12: {
+let v4
+v4 = rDyn()
+o4["imageTransform"] = v4
+break
+}
+case 13: {
+let v4
+{
+const g5 = rU8()
+if (g5 === 0) v4 = undefined
+else if (g5 === 2) v4 = null
+else {
+v4 = rF64()
+}
+}
+o4["imageRotation"] = v4
+break
+}
+case 14: {
+let v4
+v4 = rDyn()
+o4["filters"] = v4
+break
+}
+case 15: {
+let v4
+{
+const g5 = rU8()
+if (g5 === 0) v4 = undefined
+else if (g5 === 2) v4 = null
+else {
+v4 = rStr()
+}
+}
+o4["sourceNodeId"] = v4
+break
+}
+case 16: {
+let v4
+{
+const g5 = rU8()
+if (g5 === 0) v4 = undefined
+else if (g5 === 2) v4 = null
+else {
+v4 = rF64()
+}
+}
+o4["scale"] = v4
+break
+}
+case 17: {
+let v4
+{
+const g5 = rU8()
+if (g5 === 0) v4 = undefined
+else if (g5 === 2) v4 = null
+else {
+v4 = rF64()
+}
+}
+o4["spacing"] = v4
+break
+}
+case 18: {
+let v4
+v4 = rDyn()
+o4["patternSpacing"] = v4
+break
+}
+case 19: {
+let v4
+v4 = rDyn()
+o4["patternTileType"] = v4
+break
+}
+case 20: {
+let v4
+v4 = rDyn()
+o4["verticalAlignment"] = v4
+break
+}
+case 21: {
+let v4
+v4 = rDyn()
+o4["horizontalAlignment"] = v4
+break
+}
+case 22: {
+let v4
+v4 = rDyn()
+o4["noiseType"] = v4
+break
+}
+case 23: {
+let v4
+{
+const g5 = rU8()
+if (g5 === 0) v4 = undefined
+else if (g5 === 2) v4 = null
+else {
+v4 = rF64()
+}
+}
+o4["density"] = v4
+break
+}
+case 24: {
+let v4
+v4 = rDyn()
+o4["noiseSize"] = v4
+break
+}
+case 25: {
+let v4
+{
+const g5 = rU8()
+if (g5 === 0) v4 = undefined
+else if (g5 === 2) v4 = null
+else {
+v4 = rStr()
+}
+}
+o4["customEffectId"] = v4
+break
+}
+default: {
+const k4 = rStr()
+put(o4, k4, rDyn())
+}
+}
+}
+v3 = o4
+}
+a3[i3] = v3
+}
+v1 = a3
+}
+}
+}
+o1["fills"] = v1
+break
+}
+case 3: {
+let v1
+{
+const g2 = rU8()
+if (g2 === 0) v1 = undefined
+else if (g2 === 2) v1 = null
+else {
+v1 = rStr()
+}
+}
+o1["fillStyleId"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+v0 = o1
+}
+a0[i0] = v0
+}
+t = a0
+}
+return t
+}
+module.exports.resolveGeometryPaths = function resolveGeometryPaths (a0, a1, a2) {
+  try {
+    if (arguments.length <= 3 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

@@ -1,119 +1,28 @@
 //! The Rust port of the plain-value helpers of `packages/core/src/io/formats/design-tokens/css/`.
 //!
-//! Everything that takes a `SceneGraph` or a parsed token value stays in TypeScript.
-//! `formatCSSColor` runs on the shared `culori`, `sg-color` and `svgpath` (`toFixed`) crates.
+//! `namesFont` and `formatCSSColor` moved to `shared/core-design-tokens-css`, which the CSS
+//! design-token reader uses too; this crate keeps the bridged signatures.
 
 #![forbid(unsafe_code)]
 
-use culori::{Color, Mode};
-use js_value::{JsValue, ops};
+use serde_json::Value;
 
 /// Port of `namesFont` (`packages/core/src/io/formats/design-tokens/css/values.ts:173`).
 pub fn names_font(name: String) -> Result<bool, String> {
-    Ok(name == "font" || name.starts_with("font-") || name.ends_with("-font"))
-}
-
-/// `color.<key>` as a culori channel: a number, `None` for `undefined`, and other values as
-/// arithmetic converts them.
-fn channel(color: &JsValue, key: &str) -> Result<Option<f64>, String> {
-    match ops::get(color, key)? {
-        JsValue::Undefined => Ok(None),
-        other => ops::to_number(&other).map(Some),
-    }
-}
-
-/// `alpha < 1`, as JS compares any value with a number.
-fn below_one(alpha: &JsValue) -> Result<bool, String> {
-    Ok(match alpha {
-        // A bigint compares with a number by value, where `Number()` would throw.
-        JsValue::BigInt(digits) => digits == "0" || digits.starts_with('-'),
-        other => ops::to_number(other)? < 1.0,
-    })
-}
-
-/// `round(value, digits)`: `Number((value ?? 0).toFixed(digits))`, printed as `${}` prints it.
-fn round(value: Option<f64>, digits: usize) -> String {
-    let fixed = svgpath::to_fixed(value.unwrap_or(0.0), digits);
-    let units: Vec<u16> = fixed.encode_utf16().collect();
-    culori::number_to_string(ops::string_to_number(&units))
-}
-
-/// `alphaSuffix(alpha)`; `toFixed` exists only on numbers (and `null ?? 0`).
-fn alpha_suffix(alpha: &JsValue) -> Result<String, String> {
-    if !below_one(alpha)? {
-        return Ok(String::new());
-    }
-    match alpha {
-        JsValue::Number(n) => Ok(format!(" / {}", round(Some(*n), 3))),
-        JsValue::Null => Ok(format!(" / {}", round(None, 3))),
-        _ => Err("TypeError: (value ?? 0).toFixed is not a function".into()),
-    }
+    Ok(core_design_tokens_css::names_font(&name))
 }
 
 /// Port of `formatCSSColor` (`packages/core/src/io/formats/design-tokens/css/values.ts:233`).
 pub fn format_css_color(
-    color: serde_json::Value,
-    notation: serde_json::Value,
+    color: Value,
+    notation: Value,
     profile: Option<String>,
 ) -> Result<String, String> {
-    let value = js_value::from_marker_json(&color.to_string())?;
-    let alpha = ops::get(&value, "a")?;
-    let rgb = Color {
-        mode: if profile.as_deref() == Some("display-p3") {
-            Mode::P3
-        } else {
-            Mode::Rgb
-        },
-        c: [
-            channel(&value, "r")?,
-            channel(&value, "g")?,
-            channel(&value, "b")?,
-        ],
-        // Only `formatHex8` reads it, and only for a number or `null` (as 0).
-        alpha: match alpha {
-            JsValue::Number(n) => Some(n),
-            JsValue::Null => Some(0.0),
-            _ => None,
-        },
-    };
-    let a = alpha_suffix(&alpha)?;
-    let notation = notation.as_str().unwrap_or_default();
-    let r = |v: Option<f64>, digits: usize| round(v, digits);
-    let pct = |v: Option<f64>| round(v.map(|v| v * 100.0), 1);
-    Ok(match notation {
-        "rgb" => sg_color::color_to_css(color)?,
-        "hsl" | "hsl-channels" => {
-            let [h, s, l] = culori::to_hsl(&rgb).c;
-            let channels = format!("{} {}% {}%", r(h, 1), pct(s), pct(l));
-            if notation == "hsl" {
-                format!("hsl({channels}{a})")
-            } else {
-                format!("{channels}{a}")
-            }
-        }
-        "hwb" => {
-            let [h, w, b] = culori::to_hwb(&rgb).c;
-            format!("hwb({} {}% {}%{a})", r(h, 1), pct(w), pct(b))
-        }
-        "lab" => {
-            let [l, x, b] = culori::to_lab(&rgb).c;
-            format!("lab({} {} {}{a})", r(l, 2), r(x, 2), r(b, 2))
-        }
-        "lch" => {
-            let [l, c, h] = culori::to_lch(&rgb).c;
-            format!("lch({} {} {}{a})", r(l, 2), r(c, 2), r(h, 2))
-        }
-        "oklab" => {
-            let [l, x, b] = culori::to_oklab(&rgb).c;
-            format!("oklab({} {} {}{a})", r(l, 4), r(x, 4), r(b, 4))
-        }
-        "oklch" => {
-            let [l, c, h] = culori::to_oklch(&rgb).c;
-            format!("oklch({} {} {}{a})", r(l, 4), r(c, 4), r(h, 2))
-        }
-        _ if below_one(&alpha)? => culori::format_hex8(&rgb),
-        _ => culori::format_hex(&rgb),
-    })
+    core_design_tokens_css::format_css_color(
+        color,
+        notation.as_str().unwrap_or_default(),
+        profile.as_deref(),
+    )
 }
 
 #[cfg(test)]

@@ -66,7 +66,11 @@ export function source(id: string | null): Record<string, unknown> {
 /** Every part-2 read on `ids`. */
 export function probeTwo(ids: readonly string[]): unknown[] {
   const ops: unknown[] = [{ op: 'sharedStyleLayers' }]
-  for (const kind of KINDS) ops.push({ op: 'getSharedStyles', kind })
+  for (const kind of KINDS) {
+    ops.push({ op: 'sharedStyleRefKey', kind })
+    ops.push({ op: 'getSharedStyles', kind })
+  }
+  ops.push({ op: 'sharedStyleRefKey', kind: 'unknown' })
   ops.push({ op: 'attachedConnectors', ids: ids.slice(0, 3) })
   ops.push({ op: 'connectorsAffectedBy', ids: ids.slice(2, 5) })
   ops.push({ op: 'connectorsAffectedBy', ids: [] })

@@ -59,16 +59,6 @@ pub fn merge_variable_consumption_maps(base: String, patch: String) -> napi::Res
     })
 }
 
-/// `resolveVariableConsumptionEntry`.
-#[napi(js_name = "resolveVariableConsumptionEntry")]
-pub fn resolve_variable_consumption_entry(entry: String) -> napi::Result<String> {
-    run(move || {
-        let entry = crate::js::from_json(&entry)?;
-        let out = port::resolve_variable_consumption_entry(entry)?;
-        crate::js::to_json(&out)
-    })
-}
-
 /// `linearVariableExpression`.
 #[napi(js_name = "linearVariableExpression")]
 pub fn linear_variable_expression(data: String, depth: Option<f64>) -> napi::Result<String> {
@@ -79,12 +69,47 @@ pub fn linear_variable_expression(data: String, depth: Option<f64>) -> napi::Res
     })
 }
 
+/// `resolveVariableConsumptionEntry`.
+#[napi(js_name = "resolveVariableConsumptionEntry")]
+pub fn resolve_variable_consumption_entry(entry: String) -> napi::Result<String> {
+    run(move || {
+        let entry = crate::js::from_json(&entry)?;
+        let out = port::resolve_variable_consumption_entry(entry)?;
+        crate::js::to_json(&out)
+    })
+}
+
 /// `unsupportedExpressionData`.
 #[napi(js_name = "unsupportedExpressionData")]
 pub fn unsupported_expression_data(raw: String) -> napi::Result<String> {
     run(move || {
         let raw = crate::js::from_json(&raw)?;
         let out = port::unsupported_expression_data(raw)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `numericVariableAssignmentScales`.
+#[napi(js_name = "numericVariableAssignmentScales")]
+pub fn numeric_variable_assignment_scales(layout_scale: Option<f64>) -> napi::Result<String> {
+    run(move || {
+        let out = port::numeric_variable_assignment_scales(layout_scale)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `numericVariableBindingScales`.
+#[napi(js_name = "numericVariableBindingScales")]
+pub fn numeric_variable_binding_scales(
+    bindings: String,
+    layout_scale: f64,
+    declaration_scales: String,
+) -> napi::Result<String> {
+    run(move || {
+        let bindings = crate::js::from_json(&bindings)?;
+        let declaration_scales = crate::js::from_json(&declaration_scales)?;
+        let out =
+            port::numeric_variable_binding_scales(bindings, layout_scale, declaration_scales)?;
         crate::js::to_json(&out)
     })
 }
@@ -270,6 +295,29 @@ pub fn merge_variable_consumption_maps_wire() -> napi::Result<f64> {
     })
 }
 
+static S_LINEAR_VARIABLE_EXPRESSION_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
+    ("multiplier", wire::Schema::Num),
+    ("reference", wire::Schema::Dyn),
+]));
+
+/// `linearVariableExpression` over the binary wire.
+#[napi(js_name = "linearVariableExpressionWire")]
+pub fn linear_variable_expression_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let data: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let depth: Option<f64> = r.opt_js(|r| r.f64())?;
+        let out = &port::linear_variable_expression(data, depth)?;
+        match out {
+            Some(x0) => {
+                w.tag(1);
+                wire::write_value(w, x0, S_LINEAR_VARIABLE_EXPRESSION_OUT.inner())?;
+            }
+            None => w.tag(0),
+        }
+        Ok(())
+    })
+}
+
 static S_RESOLVE_VARIABLE_CONSUMPTION_ENTRY_0: wire::Schema = wire::Schema::Dyn;
 static S_RESOLVE_VARIABLE_CONSUMPTION_ENTRY_OUT: wire::Schema =
     wire::Schema::OptJs(&wire::Schema::Obj(&[
@@ -289,29 +337,6 @@ pub fn resolve_variable_consumption_entry_wire() -> napi::Result<f64> {
             Some(x0) => {
                 w.tag(1);
                 wire::write_value(w, x0, S_RESOLVE_VARIABLE_CONSUMPTION_ENTRY_OUT.inner())?;
-            }
-            None => w.tag(0),
-        }
-        Ok(())
-    })
-}
-
-static S_LINEAR_VARIABLE_EXPRESSION_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
-    ("multiplier", wire::Schema::Num),
-    ("reference", wire::Schema::Dyn),
-]));
-
-/// `linearVariableExpression` over the binary wire.
-#[napi(js_name = "linearVariableExpressionWire")]
-pub fn linear_variable_expression_wire() -> napi::Result<f64> {
-    wire_io(|r, w| {
-        let data: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
-        let depth: Option<f64> = r.opt_js(|r| r.f64())?;
-        let out = &port::linear_variable_expression(data, depth)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                wire::write_value(w, x0, S_LINEAR_VARIABLE_EXPRESSION_OUT.inner())?;
             }
             None => w.tag(0),
         }
@@ -451,6 +476,41 @@ pub fn unsupported_expression_data_wire() -> napi::Result<f64> {
         let raw: serde_json::Value = wire::read_value(r, &S_UNSUPPORTED_EXPRESSION_DATA_0)?;
         let out = &port::unsupported_expression_data(raw)?;
         wire::write_value(w, out, &S_UNSUPPORTED_EXPRESSION_DATA_OUT)?;
+        Ok(())
+    })
+}
+
+static S_NUMERIC_VARIABLE_ASSIGNMENT_SCALES_OUT: wire::Schema =
+    wire::Schema::Map16(&wire::Schema::Num);
+
+/// `numericVariableAssignmentScales` over the binary wire.
+#[napi(js_name = "numericVariableAssignmentScalesWire")]
+pub fn numeric_variable_assignment_scales_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let layout_scale: Option<f64> = r.opt_js(|r| r.f64())?;
+        let out = &port::numeric_variable_assignment_scales(layout_scale)?;
+        wire::write_value(w, out, &S_NUMERIC_VARIABLE_ASSIGNMENT_SCALES_OUT)?;
+        Ok(())
+    })
+}
+
+static S_NUMERIC_VARIABLE_BINDING_SCALES_0: wire::Schema = wire::Schema::Dyn;
+static S_NUMERIC_VARIABLE_BINDING_SCALES_2: wire::Schema = wire::Schema::Dyn;
+static S_NUMERIC_VARIABLE_BINDING_SCALES_OUT: wire::Schema =
+    wire::Schema::Map16(&wire::Schema::Num);
+
+/// `numericVariableBindingScales` over the binary wire.
+#[napi(js_name = "numericVariableBindingScalesWire")]
+pub fn numeric_variable_binding_scales_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let bindings: serde_json::Value =
+            wire::read_value(r, &S_NUMERIC_VARIABLE_BINDING_SCALES_0)?;
+        let layout_scale: f64 = r.f64()?;
+        let declaration_scales: serde_json::Value =
+            wire::read_value(r, &S_NUMERIC_VARIABLE_BINDING_SCALES_2)?;
+        let out =
+            &port::numeric_variable_binding_scales(bindings, layout_scale, declaration_scales)?;
+        wire::write_value(w, out, &S_NUMERIC_VARIABLE_BINDING_SCALES_OUT)?;
         Ok(())
     })
 }

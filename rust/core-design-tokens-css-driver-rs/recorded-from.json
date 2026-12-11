@@ -1,0 +1,15 @@
+{
+  "unit": "design-tokens-css.ts",
+  "files": 788,
+  "fingerprint": "318b1d8eef8cf482",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1709,
+  "cases_hash": "a121fb1cfd49c06d",
+  "generated": 1709,
+  "dropped": 0,
+  "inapplicable": 0
+}

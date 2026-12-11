@@ -1,0 +1,91 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/dom-css",
+  "unit": "tokens.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "dom-css-tokens-driver-rs",
+  "exports": [
+    {
+      "name": "parseFeatureCondition",
+      "file": "tokens.ts",
+      "line": 26,
+      "params": [
+        {
+          "name": "arg0",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FeatureCondition | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readCustomProperties",
+      "file": "tokens.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "arg0",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CustomPropertySheet",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "modeConditionName",
+      "file": "tokens.ts",
+      "line": 36,
+      "params": [
+        {
+          "name": "arg0",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "arg1",
+          "ts_type": "AttributeInput | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "modeConditionKey",
+      "file": "tokens.ts",
+      "line": 44,
+      "params": [
+        {
+          "name": "arg0",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "replace"
+}

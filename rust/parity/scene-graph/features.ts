@@ -117,6 +117,7 @@ import {
   getSharedStyles,
   rangeFontStyle,
   sharedStyleLayers,
+  sharedStyleRefKey,
   styleDetachmentChanges
 } from '../../../packages/scene-graph/src/shared-styles.ts'
 import {
@@ -585,6 +586,8 @@ const featureOps: ExtraOps = (name, op, run) => {
     case 'outlineSVGPath':
       return encode(outlineSVGPath(polygonOutline(node(op, run))))
     // shared-styles.ts
+    case 'sharedStyleRefKey':
+      return encode(sharedStyleRefKey(oneOf(op, 'kind', STYLE_KINDS)))
     case 'sharedStyleLayers':
       return encode([...sharedStyleLayers(g)].map(([source, layer]) => [source, layer.id]))
     case 'getSharedStyles':

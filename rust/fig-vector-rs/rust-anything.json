@@ -91,6 +91,72 @@
       "uses_instanceof": false
     },
     {
+      "name": "resolveStyleOverrideFills",
+      "file": "packages/fig/src/node-change/vector/geometry.ts",
+      "line": 85,
+      "params": [
+        {
+          "name": "styleOverrideTable",
+          "ts_type": "StyleOverride[] | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ReadonlyMap<number, Fill[]>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolveVectorStyleOverrideFills",
+      "file": "packages/fig/src/node-change/vector/geometry.ts",
+      "line": 97,
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "Pick<NodeChange, 'vectorData'>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ReadonlyMap<number, Fill[]>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolveGeometryPaths",
+      "file": "packages/fig/src/node-change/vector/geometry.ts",
+      "line": 104,
+      "params": [
+        {
+          "name": "paths",
+          "ts_type": "KiwiPath[] | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "blobs",
+          "ts_type": "Uint8Array[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fillsByStyleId",
+          "ts_type": "ReadonlyMap<number, Fill[]>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "GeometryPath[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
       "name": "decodeVectorNetworkBlob",
       "file": "packages/fig/src/node-change/vector/network.ts",
       "line": 20,
@@ -182,25 +248,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "resolveStyleOverrideFills",
-      "file": "packages/fig/src/node-change/vector/geometry.ts",
-      "line": 85,
-      "reason": "calls convertFills (packages/fig/src/node-change/paint.ts), a separate unit not ported yet"
-    },
-    {
-      "name": "resolveVectorStyleOverrideFills",
-      "file": "packages/fig/src/node-change/vector/geometry.ts",
-      "line": 97,
-      "reason": "calls convertFills (packages/fig/src/node-change/paint.ts), a separate unit not ported yet"
-    },
-    {
-      "name": "resolveGeometryPaths",
-      "file": "packages/fig/src/node-change/vector/geometry.ts",
-      "line": 104,
-      "reason": "calls copyFills (packages/scene-graph/src/copy.ts), whose fill normalisation is a separate unit not ported yet"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

@@ -1,0 +1,115 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/core",
+  "unit": "design-tokens-css.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-design-tokens-css-driver-rs",
+  "exports": [
+    {
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "name": "readTokens",
+      "file": "design-tokens-css.ts",
+      "line": 66,
+      "returns": "unknown",
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "ReadTokensInput",
+          "optional": false,
+          "rest": false
+        }
+      ]
+    },
+    {
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "name": "readCSSTokenValue",
+      "file": "design-tokens-css.ts",
+      "line": 87,
+      "returns": "unknown",
+      "params": [
+        {
+          "name": "css",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "ValueOptions | null",
+          "optional": false,
+          "rest": false
+        }
+      ]
+    },
+    {
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "name": "sameCSSTokenValue",
+      "file": "design-tokens-css.ts",
+      "line": 94,
+      "returns": "boolean",
+      "params": [
+        {
+          "name": "a",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ]
+    },
+    {
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "name": "rewriteCSSTokenValue",
+      "file": "design-tokens-css.ts",
+      "line": 99,
+      "returns": "string",
+      "params": [
+        {
+          "name": "previous",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "next",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "nextCSS",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ]
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "replace"
+}

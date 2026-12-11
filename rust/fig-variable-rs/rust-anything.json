@@ -125,6 +125,54 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "numericVariableAssignmentScales",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 353,
+      "params": [
+        {
+          "name": "layoutScale",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, number>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "numericVariableBindingScales",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 363,
+      "params": [
+        {
+          "name": "bindings",
+          "ts_type": "Record<string, string>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "layoutScale",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "declarationScales",
+          "ts_type": "Partial<Record<string, number>>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, number>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -169,18 +217,6 @@
       "name": "sourceVariableBindingScales",
       "file": "packages/fig/src/node-change/variable/bindings.ts",
       "line": 338,
-      "reason": "calls isNumericVariableBindingField from packages/scene-graph/src/variables/fields.ts, not ported"
-    },
-    {
-      "name": "numericVariableAssignmentScales",
-      "file": "packages/fig/src/node-change/variable/bindings.ts",
-      "line": 353,
-      "reason": "calls isNumericVariableBindingField from packages/scene-graph/src/variables/fields.ts, not ported"
-    },
-    {
-      "name": "numericVariableBindingScales",
-      "file": "packages/fig/src/node-change/variable/bindings.ts",
-      "line": 363,
       "reason": "calls isNumericVariableBindingField from packages/scene-graph/src/variables/fields.ts, not ported"
     },
     {

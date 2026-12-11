@@ -633,6 +633,11 @@ pub fn write_value(w: &mut Writer, v: &Value, schema: &Schema) -> Result<(), Str
                 write_value(w, v, inner)?;
             }
         }
+        // LOCAL PATCH (rust/HANDOFF.md): a marker such as `$undefined` is not an object
+        // here, so the call goes through the JSON bridge. Re-apply after `refresh`.
+        Schema::Obj(_) if is_marker_value(v) => {
+            return Err(mismatch("an object", v));
+        }
         Schema::Obj(fields) => {
             let o = v.as_object().ok_or_else(|| mismatch("an object", v))?;
             w.tag(u8::try_from(o.len()).map_err(|_| mismatch("an object of at most 255 keys", v))?);
@@ -670,6 +675,22 @@ pub fn write_value(w: &mut Writer, v: &Value, schema: &Schema) -> Result<(), Str
         Schema::Dyn => write_dyn(w, v),
     }
     Ok(())
+}
+
+fn is_marker_value(v: &Value) -> bool {
+    [
+        "$undefined",
+        "$num",
+        "$utf16",
+        "$bigint",
+        "$date",
+        "$bytes",
+        "$buffer",
+        "$map",
+        "$set",
+    ]
+    .iter()
+    .any(|m| marker(v, m).is_some())
 }
 
 fn carries_unwireable_marker(v: &Value) -> bool {

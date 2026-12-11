@@ -808,6 +808,10 @@ fn part_two(graph: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
             let commands = polygon::polygon_outline(n);
             enc_str(&polygon::outline_svg_path(&commands, &mut polygon::round_hundredths))
         }),
+        "sharedStyleRefKey" => (|| {
+            let kind = one_of(op, "kind", STYLE_KINDS)?;
+            Ok(shared_styles::shared_style_ref_key(kind).map_or_else(|| UNDEFINED.into(), enc_str))
+        })(),
         "sharedStyleLayers" => {
             let parts: Vec<String> = g
                 .shared_style_layers()

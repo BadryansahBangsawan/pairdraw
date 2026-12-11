@@ -38,6 +38,14 @@ const STYLE_KINDS: [(&str, &str, &[&str]); 5] = [
 /// `FACE_KEYS` (shared-styles.ts:67).
 const FACE_KEYS: [&str; 3] = ["fontFamily", "fontWeight", "italic"];
 
+/// `sharedStyleRefKey(kind)` (shared-styles.ts:85); `None` for an unknown kind.
+pub fn shared_style_ref_key(kind: &str) -> Option<&'static str> {
+    STYLE_KINDS
+        .iter()
+        .find(|(k, _, _)| *k == kind)
+        .map(|(_, ref_key, _)| *ref_key)
+}
+
 /// `sharedStyleTypeForKind(kind)` (shared-styles.ts:89); `None` for an unknown kind.
 pub fn shared_style_type_for_kind(kind: &str) -> Option<&'static str> {
     Some(match kind {

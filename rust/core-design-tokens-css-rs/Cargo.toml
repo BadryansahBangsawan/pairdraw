@@ -10,6 +10,7 @@ description = "Rust port of `packages/core/src/io/formats/design-tokens/css/`, g
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+core-design-tokens-css = { path = "../shared/core-design-tokens-css" }
 culori = { path = "../shared/culori" }
 js-value = { path = "../shared/js-value" }
 napi = "3"

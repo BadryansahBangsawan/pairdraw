@@ -30,3 +30,17 @@
 {"fn":"resolveVariableConsumptionEntry","args":[{"variableField":"OPACITY","variableData":{"dataType":"EXPRESSION","value":{"expressionValue":{"expressionFunction":"MULTIPLY","expressionArguments":[{"value":{"floatValue":100}}]}}}}]}
 {"fn":"resolveVariableConsumptionEntry","args":[{"variableField":"FONT_FAMILY","variableData":{"dataType":"ALIAS","value":{"alias":{"assetRef":{"key":"k"}}}}}]}
 {"fn":"resolveVariableConsumptionEntry","args":[{"variableField":"NOT_A_FIELD","variableData":{"dataType":"ALIAS","value":{"alias":{"guid":{"sessionID":1,"localID":2}}}}}]}
+{"fn": "numericVariableAssignmentScales", "args": []}
+{"fn": "numericVariableAssignmentScales", "args": [1]}
+{"fn": "numericVariableAssignmentScales", "args": [2]}
+{"fn": "numericVariableAssignmentScales", "args": [0.5]}
+{"fn": "numericVariableAssignmentScales", "args": [0]}
+{"fn": "numericVariableAssignmentScales", "args": [-2]}
+{"fn": "numericVariableBindingScales", "args": [{"width": "v1", "height": "v2", "opacity": "v3", "rotation": "v4", "unknown": "v5"}, 1]}
+{"fn": "numericVariableBindingScales", "args": [{"width": "v1", "height": "v2", "opacity": "v3", "rotation": "v4"}, 2]}
+{"fn": "numericVariableBindingScales", "args": [{"width": "v1", "opacity": "v2", "fontSize": "v3", "paddingTop": "v4"}, 0.5, {"width": 4, "opacity": 0.25}]}
+{"fn": "numericVariableBindingScales", "args": [{"width": "v1"}, 2, null]}
+{"fn": "numericVariableBindingScales", "args": [{}, 2, null]}
+{"fn": "numericVariableBindingScales", "args": [null, 1]}
+{"fn": "numericVariableBindingScales", "args": [{"cornerRadius": "v1", "itemSpacing": "v2", "strokeWeight": "v3"}, 3, {}]}
+{"fn": "numericVariableBindingScales", "args": [{"letterSpacing": "v1", "lineHeight": "v2", "paragraphSpacing": "v3"}, 1.5, {"lineHeight": 2}]}

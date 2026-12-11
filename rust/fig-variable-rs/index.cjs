@@ -63,9 +63,11 @@ module.exports = { ...native }
 const specs = {
   variableConsumptionEntries: [[1], 'json', false],
   mergeVariableConsumptionMaps: [[1, 1], 'json', false],
-  resolveVariableConsumptionEntry: [[1], 'json', false],
   linearVariableExpression: [[1, 0], 'json', false],
+  resolveVariableConsumptionEntry: [[1], 'json', false],
   unsupportedExpressionData: [[1], 'json', false],
+  numericVariableAssignmentScales: [[0], 'json', false],
+  numericVariableBindingScales: [[1, 0, 1], 'json', false],
 }
 const classes = {
 
@@ -558,74 +560,6 @@ module.exports.mergeVariableConsumptionMaps = function mergeVariableConsumptionM
 }
 }
 
-// `resolveVariableConsumptionEntry`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.resolveVariableConsumptionEntry
-const call = native.resolveVariableConsumptionEntryWire
-const encode = (a0) => {
-at = 0
-if (!wDyn(a0)) return false
-return true
-}
-const decode = () => {
-let t
-{
-const g0 = rU8()
-if (g0 === 0) t = undefined
-else if (g0 === 2) t = null
-else {
-{
-const o1 = {}
-const n1 = rU8()
-for (let j1 = 0; j1 < n1; j1++) {
-switch (rU8()) {
-case 0: {
-let v1
-v1 = rStr()
-o1["field"] = v1
-break
-}
-case 1: {
-let v1
-v1 = rStr()
-o1["variableId"] = v1
-break
-}
-case 2: {
-let v1
-v1 = rF64()
-o1["multiplier"] = v1
-break
-}
-default: {
-const k1 = rStr()
-put(o1, k1, rDyn())
-}
-}
-}
-t = o1
-}
-}
-}
-return t
-}
-module.exports.resolveVariableConsumptionEntry = function resolveVariableConsumptionEntry (a0) {
-  try {
-    if (arguments.length <= 1 && !busy) {
-      busy = true
-      try {
-        if (encode(a0) && wireCall(call)) return decode()
-      } finally {
-        busy = false
-      }
-    }
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
 // `linearVariableExpression`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.linearVariableExpression
@@ -687,6 +621,74 @@ module.exports.linearVariableExpression = function linearVariableExpression (a0,
       busy = true
       try {
         if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `resolveVariableConsumptionEntry`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.resolveVariableConsumptionEntry
+const call = native.resolveVariableConsumptionEntryWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rStr()
+o1["field"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rStr()
+o1["variableId"] = v1
+break
+}
+case 2: {
+let v1
+v1 = rF64()
+o1["multiplier"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+t = o1
+}
+}
+}
+return t
+}
+module.exports.resolveVariableConsumptionEntry = function resolveVariableConsumptionEntry (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
       } finally {
         busy = false
       }
@@ -1440,6 +1442,102 @@ module.exports.unsupportedExpressionData = function unsupportedExpressionData (a
       busy = true
       try {
         if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `numericVariableAssignmentScales`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.numericVariableAssignmentScales
+const call = native.numericVariableAssignmentScalesWire
+const encode = (a0) => {
+at = 0
+if (a0 === undefined) {
+wU8(0)
+} else if (a0 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (typeof a0 !== 'number') return false
+wF64(a0)
+}
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const o0 = {}
+for (let i0 = 0; i0 < n0; i0++) {
+const k0 = rStr()
+let v0
+v0 = rF64()
+put(o0, k0, v0)
+}
+t = o0
+}
+return t
+}
+module.exports.numericVariableAssignmentScales = function numericVariableAssignmentScales (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `numericVariableBindingScales`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.numericVariableBindingScales
+const call = native.numericVariableBindingScalesWire
+const encode = (a0, a1, a2) => {
+at = 0
+if (!wDyn(a0)) return false
+if (typeof a1 !== 'number') return false
+wF64(a1)
+if (!wDyn(a2)) return false
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const o0 = {}
+for (let i0 = 0; i0 < n0; i0++) {
+const k0 = rStr()
+let v0
+v0 = rF64()
+put(o0, k0, v0)
+}
+t = o0
+}
+return t
+}
+module.exports.numericVariableBindingScales = function numericVariableBindingScales (a0, a1, a2) {
+  try {
+    if (arguments.length <= 3 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

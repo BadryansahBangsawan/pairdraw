@@ -1,6 +1,6 @@
-//! The Rust port of `packages/dom-css/src/tokens/`, minus the four exports that parse with
-//! css-tree (`parseFeatureCondition`, `modeConditionName`, `readCustomProperties`,
-//! `modeConditionKey`), which stay in TypeScript.
+//! The Rust port of `packages/dom-css/src/tokens/`. The four css-tree exports
+//! (`parseFeatureCondition`, `modeConditionName`, `readCustomProperties`, `modeConditionKey`)
+//! delegate to `rust/shared/dom-css-tokens`.
 //!
 //! `value_nodes` is postcss-value-parser 4.2.0's `parse`, step for step on UTF-16 code units,
 //! quirks included: after the first function closes, the parser's parent is the root holder,
@@ -175,7 +175,6 @@ enum Kind {
 struct Node {
     kind: Kind,
     value: Vec<u16>,
-    start: i64,
     end: i64,
     unclosed: bool,
     nodes: Vec<usize>,
@@ -235,12 +234,11 @@ impl Parser {
             .copied()
     }
 
-    fn push(&mut self, into: usize, kind: Kind, value: Vec<u16>, start: i64, end: i64) -> usize {
+    fn push(&mut self, into: usize, kind: Kind, value: Vec<u16>, _start: i64, end: i64) -> usize {
         let id = self.arena.len();
         self.arena.push(Node {
             kind,
             value,
-            start,
             end,
             unclosed: false,
             nodes: Vec::new(),
@@ -290,7 +288,6 @@ fn value_nodes(input: &[u16]) -> Vec<Node> {
         arena: vec![Node {
             kind: Kind::Root,
             value: Vec::new(),
-            start: 0,
             end: 0,
             unclosed: false,
             nodes: Vec::new(),
@@ -466,20 +463,6 @@ fn value_nodes(input: &[u16]) -> Vec<Node> {
     p.arena
 }
 
-fn is_digit(code: Option<u16>) -> bool {
-    code.is_some_and(|c| (u16::from(b'0')..=u16::from(b'9')).contains(&c))
-}
-
-/// postcss-value-parser's `unit(word)` is truthy: the word starts like a CSS number.
-fn like_number(word: &[u16]) -> bool {
-    let at = |i: usize| word.get(i).copied();
-    match at(0) {
-        c if is(c, b'+') || is(c, b'-') => is_digit(at(1)) || (is(at(1), b'.') && is_digit(at(2))),
-        c if is(c, b'.') => is_digit(at(1)),
-        c => is_digit(c),
-    }
-}
-
 fn starts_with(units: &[u16], prefix: &str) -> bool {
     units.starts_with(&self::units(prefix))
 }
@@ -515,93 +498,47 @@ pub fn feature_condition_css(arg0: Value) -> Result<String, String> {
     ))
 }
 
-/// Port of `cssValueTokens` (`packages/dom-css/src/tokens/expression.ts:51`).
+/// Port of `cssValueTokens` (`packages/dom-css/src/tokens/expression.ts:51`), on the shared
+/// postcss-value-parser mirror.
 pub fn css_value_tokens(source: String) -> Result<Vec<Value>, String> {
-    let source = units(&source);
-    let arena = value_nodes(&source);
-    let mut tokens = Vec::new();
-    let mut push = |kind: &str, from: i64, to: i64| {
-        let text = js::utf16_string(&slice(&source, from, to));
-        tokens.push(json!({ "kind": kind, "text": text, "from": from, "to": to }));
-    };
-    let mut todo: Vec<(usize, usize)> = vec![(0, 0)];
-    // An explicit stack of (function, next child) so deep nesting cannot overflow.
-    while let Some((parent, child)) = todo.pop() {
-        let Some(&id) = arena[parent].nodes.get(child) else {
-            if parent != 0 && !arena[parent].unclosed {
-                let end = arena[parent].end;
-                push("paren", end - 1, end);
-            }
-            continue;
-        };
-        todo.push((parent, child + 1));
-        let node = &arena[id];
-        match node.kind {
-            Kind::Function => {
-                let reference = node.value == units("var")
-                    && !node.unclosed
-                    && node.nodes.len() == 1
-                    && node.nodes.first().is_some_and(|&a| {
-                        arena[a].kind == Kind::Word && starts_with(&arena[a].value, "--")
-                    });
-                if reference {
-                    push("reference", node.start, node.end);
-                    continue;
-                }
-                let open = node.start + node.value.len() as i64;
-                if !node.value.is_empty() {
-                    push("function", node.start, open);
-                }
-                push("paren", open, open + 1);
-                todo.push((id, 0));
-            }
-            Kind::Word => {
-                let kind = if starts_with(&node.value, "--") {
-                    "property"
-                } else if ["+", "-", "*", "/"]
-                    .iter()
-                    .any(|op| node.value == units(op))
-                {
-                    "operator"
-                } else if like_number(&node.value) {
-                    "number"
-                } else {
-                    "keyword"
-                };
-                push(kind, node.start, node.end);
-            }
-            Kind::Div => {
-                let kind = if node.value == units("/") {
-                    "operator"
-                } else {
-                    "separator"
-                };
-                push(kind, node.start, node.end);
-            }
-            Kind::Str => push("string", node.start, node.end),
-            _ => {}
-        }
-    }
-    Ok(tokens)
+    Ok(dom_css_tokens::value_tokens(&source)
+        .into_iter()
+        .map(|token| {
+            json!({
+                "kind": token.kind.as_str(),
+                "text": token.text,
+                "from": token.from,
+                "to": token.to
+            })
+        })
+        .collect())
 }
 
 /// Port of `cssTokenProperty` (`packages/dom-css/src/tokens/expression.ts:81`).
 pub fn css_token_property(token: Value) -> Result<Value, String> {
     let token = Some(&token);
     let kind = get(token, "kind")?;
-    if !strict_equal(kind, Some(&json!("reference")))
-        && !strict_equal(kind, Some(&json!("property")))
-    {
+    let kind = if strict_equal(kind, Some(&json!("reference"))) {
+        dom_css_tokens::ValueTokenKind::Reference
+    } else if strict_equal(kind, Some(&json!("property"))) {
+        dom_css_tokens::ValueTokenKind::Property
+    } else {
         return Ok(js::undefined());
-    }
+    };
     let text = get(token, "text")?;
     let text = if is_nullish(text) {
         Vec::new()
     } else {
         string_units(text, "charCodeAt")?
     };
-    Ok(match css_name(&text) {
-        Some(name) => js::utf16_string(&[units("--"), name].concat()),
+    let token = dom_css_tokens::ValueToken {
+        kind,
+        text: String::from_utf16_lossy(&text),
+        from: 0,
+        to: 0,
+    };
+    Ok(match dom_css_tokens::token_property(&token) {
+        Some(name) => Value::String(name),
         None => js::undefined(),
     })
 }
@@ -791,6 +728,43 @@ fn attribute(collection: Option<&Value>, mode: Option<&Value>) -> Result<(Value,
 pub fn default_mode_condition(collection: Value, mode: Value) -> Result<String, String> {
     let (name, value) = attribute(Some(&collection), Some(&mode))?;
     Ok(format!("[{}=\"{value}\"]", to_js_string(Some(&name))?))
+}
+
+/// Port of `parseFeatureCondition` (`packages/dom-css/src/tokens/conditions.ts:44`).
+pub fn parse_feature_condition(css: String) -> Result<Value, String> {
+    match dom_css_tokens::parse_feature_condition(&css) {
+        Some(feature) => serde_json::to_value(feature).map_err(|e| e.to_string()),
+        None => Ok(js::undefined()),
+    }
+}
+
+/// Port of `modeConditionName` (`packages/dom-css/src/tokens/custom-properties.ts:117`).
+pub fn mode_condition_name(condition: String, attribute: Option<Value>) -> Result<Value, String> {
+    let is_truthy = match view(attribute.as_ref()) {
+        V::Undef | V::Null => false,
+        V::Bool(b) => b,
+        V::Num(n) => n != 0.0 && !n.is_nan(),
+        V::BigInt(s) => s != "0",
+        V::Str(u) => !u.is_empty(),
+        _ => true,
+    };
+    if is_truthy {
+        return Ok(get(attribute.as_ref(), "value")?
+            .cloned()
+            .unwrap_or_else(js::undefined));
+    }
+    Ok(dom_css_tokens::mode_condition_name(&condition, None)
+        .map_or_else(js::undefined, Value::String))
+}
+
+/// Port of `readCustomProperties` (`packages/dom-css/src/tokens/custom-properties.ts:301`).
+pub fn read_custom_properties(css: String) -> Result<Value, String> {
+    serde_json::to_value(dom_css_tokens::read_custom_properties(&css)).map_err(|e| e.to_string())
+}
+
+/// Port of `modeConditionKey` (`packages/dom-css/src/tokens/custom-properties.ts:321`).
+pub fn mode_condition_key(condition: String) -> Result<String, String> {
+    Ok(dom_css_tokens::mode_condition_key(&condition))
 }
 
 /// Port of `parseWithBrowser` (`packages/dom-css/src/tokens/validate.ts:83`).

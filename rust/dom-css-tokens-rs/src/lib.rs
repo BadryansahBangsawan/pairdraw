@@ -127,6 +127,43 @@ pub fn default_mode_condition(collection: String, mode: String) -> napi::Result<
     })
 }
 
+/// `parseFeatureCondition`.
+#[napi(js_name = "parseFeatureCondition")]
+pub fn parse_feature_condition(css: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::parse_feature_condition(css)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `modeConditionName`.
+#[napi(js_name = "modeConditionName")]
+pub fn mode_condition_name(condition: String, attribute: String) -> napi::Result<String> {
+    run(move || {
+        let attribute = crate::js::from_json(&attribute)?;
+        let out = port::mode_condition_name(condition, attribute)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `readCustomProperties`.
+#[napi(js_name = "readCustomProperties")]
+pub fn read_custom_properties(css: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::read_custom_properties(css)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `modeConditionKey`.
+#[napi(js_name = "modeConditionKey")]
+pub fn mode_condition_key(condition: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::mode_condition_key(condition)?;
+        Ok(out)
+    })
+}
+
 /// `parseWithBrowser`.
 #[napi(js_name = "parseWithBrowser")]
 pub fn parse_with_browser(css_text: String) -> napi::Result<String> {
@@ -378,6 +415,86 @@ pub fn default_mode_condition_wire() -> napi::Result<f64> {
         let collection: serde_json::Value = wire::read_value(r, &S_DEFAULT_MODE_CONDITION_0)?;
         let mode: serde_json::Value = wire::read_value(r, &S_DEFAULT_MODE_CONDITION_1)?;
         let out = &port::default_mode_condition(collection, mode)?;
+        w.string16(out);
+        Ok(())
+    })
+}
+
+static S_PARSE_FEATURE_CONDITION_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
+    ("rule", wire::Schema::Str16),
+    ("feature", wire::Schema::Str16),
+    ("value", wire::Schema::Dyn),
+]));
+
+/// `parseFeatureCondition` over the binary wire.
+#[napi(js_name = "parseFeatureConditionWire")]
+pub fn parse_feature_condition_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let css: String = r.string16()?;
+        let out = &port::parse_feature_condition(css)?;
+        wire::write_value(w, out, &S_PARSE_FEATURE_CONDITION_OUT)?;
+        Ok(())
+    })
+}
+
+static S_MODE_CONDITION_NAME_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
+
+/// `modeConditionName` over the binary wire.
+#[napi(js_name = "modeConditionNameWire")]
+pub fn mode_condition_name_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let condition: String = r.string16()?;
+        let attribute: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let out = &port::mode_condition_name(condition, attribute)?;
+        wire::write_value(w, out, &S_MODE_CONDITION_NAME_OUT)?;
+        Ok(())
+    })
+}
+
+static S_READ_CUSTOM_PROPERTIES_OUT: wire::Schema = wire::Schema::Obj(&[
+    (
+        "scopes",
+        wire::Schema::List(&wire::Schema::Obj(&[
+            ("condition", wire::Schema::OptJs(&wire::Schema::Str16)),
+            (
+                "attribute",
+                wire::Schema::OptJs(&wire::Schema::Obj(&[
+                    ("name", wire::Schema::Str16),
+                    ("value", wire::Schema::Str16),
+                ])),
+            ),
+            (
+                "label",
+                wire::Schema::OptJs(&wire::Schema::Obj(&[
+                    ("collection", wire::Schema::Str16),
+                    ("mode", wire::Schema::Str16),
+                ])),
+            ),
+            ("declarations", wire::Schema::List(&wire::Schema::Dyn)),
+            ("insertAt", wire::Schema::Num),
+            ("indent", wire::Schema::Str16),
+        ])),
+    ),
+    ("skipped", wire::Schema::List(&wire::Schema::Str16)),
+]);
+
+/// `readCustomProperties` over the binary wire.
+#[napi(js_name = "readCustomPropertiesWire")]
+pub fn read_custom_properties_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let css: String = r.string16()?;
+        let out = &port::read_custom_properties(css)?;
+        wire::write_value(w, out, &S_READ_CUSTOM_PROPERTIES_OUT)?;
+        Ok(())
+    })
+}
+
+/// `modeConditionKey` over the binary wire.
+#[napi(js_name = "modeConditionKeyWire")]
+pub fn mode_condition_key_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let condition: String = r.string16()?;
+        let out = &port::mode_condition_key(condition)?;
         w.string16(out);
         Ok(())
     })

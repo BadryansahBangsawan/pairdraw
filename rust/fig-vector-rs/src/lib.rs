@@ -122,6 +122,42 @@ pub fn text_path_start_segment(blob: String) -> napi::Result<f64> {
     })
 }
 
+/// `resolveStyleOverrideFills`.
+#[napi(js_name = "resolveStyleOverrideFills")]
+pub fn resolve_style_override_fills(style_override_table: String) -> napi::Result<String> {
+    run(move || {
+        let style_override_table = crate::js::from_json(&style_override_table)?;
+        let out = port::resolve_style_override_fills(style_override_table)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `resolveVectorStyleOverrideFills`.
+#[napi(js_name = "resolveVectorStyleOverrideFills")]
+pub fn resolve_vector_style_override_fills(source: String) -> napi::Result<String> {
+    run(move || {
+        let source = crate::js::from_json(&source)?;
+        let out = port::resolve_vector_style_override_fills(source)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `resolveGeometryPaths`.
+#[napi(js_name = "resolveGeometryPaths")]
+pub fn resolve_geometry_paths(
+    paths: String,
+    blobs: String,
+    fills_by_style_id: String,
+) -> napi::Result<String> {
+    run(move || {
+        let paths = crate::js::from_json(&paths)?;
+        let blobs = crate::js::from_json(&blobs)?;
+        let fills_by_style_id = crate::js::from_json(&fills_by_style_id)?;
+        let out = port::resolve_geometry_paths(paths, blobs, fills_by_style_id)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -491,6 +527,95 @@ pub fn text_path_start_segment_wire() -> napi::Result<f64> {
         let blob: serde_json::Value = wire::read_value(r, &S_TEXT_PATH_START_SEGMENT_0)?;
         let out = &port::text_path_start_segment(blob)?;
         w.f64(*out);
+        Ok(())
+    })
+}
+
+static S_RESOLVE_STYLE_OVERRIDE_FILLS_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `resolveStyleOverrideFills` over the binary wire.
+#[napi(js_name = "resolveStyleOverrideFillsWire")]
+pub fn resolve_style_override_fills_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let style_override_table: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let out = &port::resolve_style_override_fills(style_override_table)?;
+        wire::write_value(w, out, &S_RESOLVE_STYLE_OVERRIDE_FILLS_OUT)?;
+        Ok(())
+    })
+}
+
+static S_RESOLVE_VECTOR_STYLE_OVERRIDE_FILLS_0: wire::Schema = wire::Schema::Dyn;
+static S_RESOLVE_VECTOR_STYLE_OVERRIDE_FILLS_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `resolveVectorStyleOverrideFills` over the binary wire.
+#[napi(js_name = "resolveVectorStyleOverrideFillsWire")]
+pub fn resolve_vector_style_override_fills_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let source: serde_json::Value =
+            wire::read_value(r, &S_RESOLVE_VECTOR_STYLE_OVERRIDE_FILLS_0)?;
+        let out = &port::resolve_vector_style_override_fills(source)?;
+        wire::write_value(w, out, &S_RESOLVE_VECTOR_STYLE_OVERRIDE_FILLS_OUT)?;
+        Ok(())
+    })
+}
+
+static S_RESOLVE_GEOMETRY_PATHS_1: wire::Schema = wire::Schema::Dyn;
+static S_RESOLVE_GEOMETRY_PATHS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
+    ("windingRule", wire::Schema::Str16),
+    ("commandsBlob", wire::Schema::Dyn),
+    (
+        "fills",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            ("type", wire::Schema::Dyn),
+            ("color", wire::Schema::Dyn),
+            ("opacity", wire::Schema::Num),
+            ("visible", wire::Schema::Bool),
+            ("blendMode", wire::Schema::Dyn),
+            (
+                "gradientStops",
+                wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Dyn)),
+            ),
+            ("gradientTransform", wire::Schema::Dyn),
+            ("meshColumns", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("meshRows", wire::Schema::OptJs(&wire::Schema::Num)),
+            (
+                "meshPoints",
+                wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Dyn)),
+            ),
+            ("imageHash", wire::Schema::OptJs(&wire::Schema::Str16)),
+            ("imageScaleMode", wire::Schema::Dyn),
+            ("imageTransform", wire::Schema::Dyn),
+            ("imageRotation", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("filters", wire::Schema::Dyn),
+            ("sourceNodeId", wire::Schema::OptJs(&wire::Schema::Str16)),
+            ("scale", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("spacing", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("patternSpacing", wire::Schema::Dyn),
+            ("patternTileType", wire::Schema::Dyn),
+            ("verticalAlignment", wire::Schema::Dyn),
+            ("horizontalAlignment", wire::Schema::Dyn),
+            ("noiseType", wire::Schema::Dyn),
+            ("density", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("noiseSize", wire::Schema::Dyn),
+            ("customEffectId", wire::Schema::OptJs(&wire::Schema::Str16)),
+        ]))),
+    ),
+    ("fillStyleId", wire::Schema::OptJs(&wire::Schema::Str16)),
+]));
+
+/// `resolveGeometryPaths` over the binary wire.
+#[napi(js_name = "resolveGeometryPathsWire")]
+pub fn resolve_geometry_paths_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let paths: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let blobs: serde_json::Value = wire::read_value(r, &S_RESOLVE_GEOMETRY_PATHS_1)?;
+        let fills_by_style_id: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let out = &port::resolve_geometry_paths(paths, blobs, fills_by_style_id)?;
+        w.tag(1);
+        w.count(out.len());
+        for x0 in out.iter() {
+            wire::write_value(w, x0, S_RESOLVE_GEOMETRY_PATHS_OUT.inner())?;
+        }
         Ok(())
     })
 }

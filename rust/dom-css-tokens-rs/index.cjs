@@ -68,6 +68,9 @@ const specs = {
   defaultModeAttributeName: [[1], 'raw', false],
   modeAttribute: [[1, 1], 'json', false],
   defaultModeCondition: [[1, 1], 'raw', false],
+  parseFeatureCondition: [[0], 'json', false],
+  modeConditionName: [[0, 1], 'json', false],
+  readCustomProperties: [[0], 'json', false],
   parseWithBrowser: [[0], 'json', false],
 }
 const classes = {
@@ -659,6 +662,354 @@ module.exports.defaultModeCondition = function defaultModeCondition (a0, a1) {
       busy = true
       try {
         if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `parseFeatureCondition`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.parseFeatureCondition
+const call = native.parseFeatureConditionWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rStr()
+o1["rule"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rStr()
+o1["feature"] = v1
+break
+}
+case 2: {
+let v1
+v1 = rDyn()
+o1["value"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+t = o1
+}
+}
+}
+return t
+}
+module.exports.parseFeatureCondition = function parseFeatureCondition (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of parseFeatureCondition has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `modeConditionName`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.modeConditionName
+const call = native.modeConditionNameWire
+const encode = (a0, a1) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+if (!wDyn(a1)) return false
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+t = rStr()
+}
+}
+return t
+}
+module.exports.modeConditionName = function modeConditionName (a0, a1) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of modeConditionName has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `readCustomProperties`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.readCustomProperties
+const call = native.readCustomPropertiesWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+{
+const o0 = {}
+const n0 = rU8()
+for (let j0 = 0; j0 < n0; j0++) {
+switch (rU8()) {
+case 0: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+{
+const o2 = {}
+const n2 = rU8()
+for (let j2 = 0; j2 < n2; j2++) {
+switch (rU8()) {
+case 0: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rStr()
+}
+}
+o2["condition"] = v2
+break
+}
+case 1: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+{
+const o4 = {}
+const n4 = rU8()
+for (let j4 = 0; j4 < n4; j4++) {
+switch (rU8()) {
+case 0: {
+let v4
+v4 = rStr()
+o4["name"] = v4
+break
+}
+case 1: {
+let v4
+v4 = rStr()
+o4["value"] = v4
+break
+}
+default: {
+const k4 = rStr()
+put(o4, k4, rDyn())
+}
+}
+}
+v2 = o4
+}
+}
+}
+o2["attribute"] = v2
+break
+}
+case 2: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+{
+const o4 = {}
+const n4 = rU8()
+for (let j4 = 0; j4 < n4; j4++) {
+switch (rU8()) {
+case 0: {
+let v4
+v4 = rStr()
+o4["collection"] = v4
+break
+}
+case 1: {
+let v4
+v4 = rStr()
+o4["mode"] = v4
+break
+}
+default: {
+const k4 = rStr()
+put(o4, k4, rDyn())
+}
+}
+}
+v2 = o4
+}
+}
+}
+o2["label"] = v2
+break
+}
+case 3: {
+let v2
+if (rU8() === 0) v2 = null
+else {
+const n3 = rU32()
+const a3 = new Array(n3)
+for (let i3 = 0; i3 < n3; i3++) {
+let v3
+v3 = rDyn()
+a3[i3] = v3
+}
+v2 = a3
+}
+o2["declarations"] = v2
+break
+}
+case 4: {
+let v2
+v2 = rF64()
+o2["insertAt"] = v2
+break
+}
+case 5: {
+let v2
+v2 = rStr()
+o2["indent"] = v2
+break
+}
+default: {
+const k2 = rStr()
+put(o2, k2, rDyn())
+}
+}
+}
+v1 = o2
+}
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["scopes"] = v0
+break
+}
+case 1: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+v1 = rStr()
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["skipped"] = v0
+break
+}
+default: {
+const k0 = rStr()
+put(o0, k0, rDyn())
+}
+}
+}
+t = o0
+}
+return t
+}
+module.exports.readCustomProperties = function readCustomProperties (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of readCustomProperties has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `modeConditionKey`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.modeConditionKey
+const call = native.modeConditionKeyWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+t = rStr()
+return t
+}
+module.exports.modeConditionKey = function modeConditionKey (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of modeConditionKey has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

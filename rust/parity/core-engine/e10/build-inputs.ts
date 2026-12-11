@@ -1492,6 +1492,476 @@ for (let w = 0; w < 30; w++) {
   scripts.push([...START, ...ops, ...calls, ...END])
 }
 
+// 11. Lane E10c, group 1: vectors, paths, connectors, slots, instance swaps and styles.
+const VNET = JSON.stringify({ vertices: [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 20, y: 30 }], segments: [{ start: 0, end: 1 }, { start: 1, end: 2, tangentStart: { x: 5, y: 5 }, tangentEnd: { x: -5, y: 0 } }, { start: 2, end: 0 }], regions: [{ windingRule: 'NONZERO', loops: [[0, 1, 2]] }] })
+const VNET_OPEN = JSON.stringify({ vertices: [{ x: 10, y: 10 }, { x: 50, y: 30 }], segments: [{ start: 0, end: 1 }] })
+const VNET_BADS = [
+  'not json', '', '   ', '[]', 'null', '5', '{}', '{"vertices":[]}', '{"vertices":[],"segments":[]}',
+  '{"vertices":[{"x":0,"y":0}],"segments":[{"start":0,"end":3}]}',
+  '{"vertices":[{"x":0,"y":0},{"x":1,"y":1}],"segments":[{"start":0,"end":0}]}',
+  '{"vertices":[{"x":0,"y":0},{"x":1,"y":1}],"segments":[{"start":0.5,"end":1}]}',
+  '{"vertices":[{"x":"a","y":0}],"segments":[]}',
+  '{"vertices":[{"x":0,"y":0},{"x":1,"y":1}],"segments":[{"start":0,"end":1,"tangentStart":{"x":1}}]}',
+  '{"vertices":[{"x":0,"y":0},{"x":1,"y":1}],"segments":[{"start":0,"end":1}],"regions":[{"windingRule":"X","loops":[[0]]}]}',
+  '{"vertices":[{"x":0,"y":0},{"x":1,"y":1}],"segments":[{"start":0,"end":1}],"regions":[{"windingRule":"NONZERO","loops":[[0,1]]}]}',
+  '{"vertices":[{"x":0,"y":0},{"x":1,"y":1},{"x":2,"y":0}],"segments":[{"start":0,"end":1},{"start":1,"end":2}],"regions":[{"windingRule":"EVENODD","loops":[[0,1]]}]}',
+  '{"vertices":[{"x":0,"y":0,"handleMirroring":"BAD"}],"segments":[]}',
+  '{"vertices":[{"x":0,"y":0,"strokeCap":5}],"segments":[]}',
+  '{"vertices":"x","segments":[]}',
+  '{"vertices":[{"x":1e999,"y":0}],"segments":[]}'
+]
+const VNET_OKS = [
+  VNET, VNET_OPEN,
+  '{"vertices":[{"x":0,"y":0,"cornerRadius":4,"strokeCap":"ROUND","strokeJoin":"MITER","handleMirroring":"ANGLE"},{"x":10,"y":0},{"x":10,"y":10}],"segments":[{"start":0,"end":1},{"start":1,"end":2},{"start":2,"end":0}],"regions":[{"windingRule":"EVENODD","loops":[[0,1,2]]}],"extra":1}',
+  '{"vertices":[],"segments":[],"regions":[]}',
+  '{"vertices":[{"x":5,"y":5}],"segments":[]}',
+  '  {"vertices":[{"x":-5,"y":-5},{"x":5,"y":5}],"segments":[{"start":0,"end":1}]}  '
+]
+const SVG_PATHS = [
+  'M0 0 L100 0 L50 80 Z', 'm10 10 l20 0 l0 20 z', '  M 5 5 H 25 V 45 Z  ', 'M0 0 C 20 -20 40 20 60 0', 'M0 0 Q 30 40 60 0 T 120 0', 'M10 10 A 20 20 0 1 1 50 10',
+  'M0 0 L10 10 M20 20 L40 10 Z', 'M5 5', 'M5 5 L5 5', 'M0 0 H 10', 'M0 0 V 10', 'M', 'M0 0 L', 'M0 0 X 5', 'M09 1', 'M0 0 L10 10 L10 0 Z M3 3 L6 3 L6 6 Z', 'M-10 -20 L30 40',
+  'M0 0 S 10 10 20 0', 'M1e2 1e2 L2e2 3e2',, 'M0 0 L 10 10 L 20 0 L 0 0'
+]
+const createVectorCases: Op[] = [
+  {}, { name: 'V' }, { name: '' }, { name: 'Vec', x: '4', y: ' 5 ' },
+  ...SVG_PATHS.map((path) => ({ path })),
+  ...VNET_OKS.map((path) => ({ path })),
+  ...VNET_BADS.map((path) => ({ path })),
+  { path: SVG_PATHS[0], fill: '#ff0000' }, { path: SVG_PATHS[0], fill: 'red', stroke: '#00f' }, { path: SVG_PATHS[0], stroke: '#00f', stroke_weight: 3 },
+  { path: SVG_PATHS[0], stroke: 'oklch(0.7 0.1 200)', stroke_weight: '2.5' }, { path: SVG_PATHS[0], fill: 'nope' }, { path: SVG_PATHS[0], stroke: 'nope', fill: '#fff' }, { fill: 'color(display-p3 1 0 0)' },
+  { path: 'bad', fill: 'nope' }, { fill: '' }, { path: SVG_PATHS[1], fill: '#00ff0080', stroke: '#112233', stroke_weight: 0 }
+]
+for (const args of createVectorCases) add(tool('create_vector', { x: 1, y: 2, ...args }), tool('get_node', { id: '0:3' }))
+add(tool('create_vector'), tool('create_vector', {}), tool('create_vector', { x: 1 }), tool('create_vector', { x: 1, y: 'a' }), tool('create_vector', { x: 1, y: 2, extra: 1 }), tool('create_vector', { x: 1, y: 2, path: 5 }), tool('create_vector', { x: 1, y: 2, fill: 5 }), tool('create_vector', { x: 1, y: 2, stroke_weight: 'x' }), tool('create_vector', { x: 1, y: 2, parent_id: 5 }))
+add({ op: 'setDocumentColorSpace', colorSpace: 'display-p3', mode: 'assign' }, tool('create_vector', { x: 1, y: 2, path: SVG_PATHS[0], fill: 'color(display-p3 1 0 0)', stroke: '#abc' }), tool('get_node', { id: '0:3' }))
+// parents: a frame, a group, a missing id, an auto layout frame, a component, an instance.
+add(
+  node('FRAME', P, { name: 'F', width: 100, height: 100 }), // 0:3
+  node('FRAME', P, { name: 'Stack', width: 100, height: 100, layoutMode: 'VERTICAL', itemSpacing: 4 }), // 0:4
+  node('COMPONENT', P, { name: 'Comp', width: 50, height: 50 }), // 0:5
+  node('FRAME', '0:5', { name: 'Inside', width: 20, height: 20 }), // 0:6
+  tool('create_instance', { component_id: '0:5' }), // 0:7
+  tool('create_vector', { x: 3, y: 4, path: SVG_PATHS[0], parent_id: '0:3' }),
+  tool('create_vector', { x: 3, y: 4, path: VNET, parent_id: '0:4', fill: '#f00' }),
+  tool('create_vector', { x: 3, y: 4, parent_id: '0:5' }),
+  tool('create_vector', { x: 3, y: 4, parent_id: '0:6' }),
+  tool('create_vector', { x: 3, y: 4, parent_id: '0:7' }),
+  tool('create_vector', { x: 3, y: 4, parent_id: '0:7', path: SVG_PATHS[1], stroke: '#000' }),
+  tool('create_vector', { x: 3, y: 4, parent_id: '9:9' }),
+  tool('create_vector', { x: 3, y: 4, parent_id: '' }),
+  tool('create_vector', { x: 3, y: 4, parent_id: '0:2' }),
+  tool('get_page_tree', {})
+)
+// path tools on made vectors and on plain layers.
+const PATH_WORLD: Op[] = [
+  node('FRAME', P, { name: 'Plain', width: 40, height: 40 }), // 0:3
+  tool('create_vector', { x: 10, y: 20, path: 'M0 0 L100 0 L50 80 Z' }), // 0:4
+  tool('create_vector', { x: 0, y: 0, path: VNET }), // 0:5
+  tool('create_vector', { x: 5, y: 5, path: VNET_OPEN, fill: '#0f0', stroke: '#000' }), // 0:6
+  tool('create_vector', { x: 5, y: 5 }), // 0:7
+  node('VECTOR', P, { name: 'Raw', x: 1, y: 2, width: 30, height: 20, vectorNetwork: JSON.parse(VNET_OPEN), fillGeometry: [{ windingRule: 'NONZERO', commandsBlob: { $bytes: [1, 0, 0, 0, 0, 0, 0, 0, 0] } }] }), // 0:8
+  node('VECTOR', P, { name: 'Region', x: 1, y: 2, width: 40, height: 30, vectorNetwork: JSON.parse(VNET), fillGeometry: [{ windingRule: 'EVENODD', commandsBlob: { $bytes: [1, 0, 0, 0, 0, 0, 0, 0, 0] } }], cornerRadius: 3 }), // 0:9
+  node('VECTOR', P, { name: 'TwoRegions', x: 1, y: 2, width: 40, height: 30, vectorNetwork: JSON.parse(VNET), fillGeometry: [{ windingRule: 'EVENODD', commandsBlob: { $bytes: [] } }, { windingRule: 'NONZERO', commandsBlob: { $bytes: [] } }] }) // 0:10
+]
+const PATH_IDS = ['0:3', '0:4', '0:5', '0:6', '0:7', '0:8', '0:9', '0:10', '9:9', '0:1', '0:2']
+for (const id of PATH_IDS) add(...PATH_WORLD, tool('path_get', { id }), tool('path_scale', { id, factor: 2 }), tool('path_get', { id }), tool('path_flip', { id, axis: 'horizontal' }), tool('path_flip', { id, axis: 'vertical' }), tool('path_move', { id, dx: 5, dy: -3 }), tool('path_get', { id }), tool('get_node', { id }))
+add(
+  ...PATH_WORLD,
+  ...[0, 1, 0.5, -1, '3', ' 2 ', 1e-3, 1e155].flatMap((factor): Op[] => [tool('path_scale', { id: '0:4', factor }), tool('path_get', { id: '0:4' })]),
+  ...VNET_OKS.flatMap((path): Op[] => [tool('path_set', { id: '0:6', path }), tool('path_get', { id: '0:6' }), tool('get_node', { id: '0:6' })]),
+  ...VNET_BADS.map((path): Op => tool('path_set', { id: '0:5', path })),
+  tool('path_set', { id: '9:9', path: VNET }), tool('path_set', { id: '0:3', path: VNET }), tool('path_set', { id: '0:8', path: VNET }), tool('path_set', { id: '0:9', path: VNET_OPEN }), tool('path_set', { id: '0:10', path: VNET }), tool('path_set', { id: '0:10', path: VNET_OPEN }),
+  tool('path_get', { id: '0:8' }), tool('path_get', { id: '0:9' }), tool('path_get', { id: '0:10' }), tool('get_node', { id: '0:10' }),
+  tool('path_move', { id: '0:8', dx: 1e308, dy: 1e308 }), tool('path_move', { id: '0:8', dx: 1e308, dy: 1e308 }), tool('path_get', { id: '0:8' }),
+  tool('path_get'), tool('path_get', {}), tool('path_get', { id: 5 }), tool('path_get', { id: '0:4', extra: 1 }),
+  tool('path_set', { id: '0:4' }), tool('path_set', { id: '0:4', path: 5 }), tool('path_scale', { id: '0:4' }), tool('path_scale', { id: '0:4', factor: 'x' }), tool('path_flip', { id: '0:4', axis: 'diagonal' }), tool('path_flip', { id: '0:4' }), tool('path_move', { id: '0:4', dx: 1 }), tool('path_move', { id: '0:4', dy: 'a', dx: 2 }),
+  { op: 'updateNode', id: '0:4', changes: { locked: true } }, tool('path_move', { id: '0:4', dx: 1, dy: 1 }), tool('path_get', { id: '0:4' })
+)
+// connectors.
+const CONN_WORLD: Op[] = [
+  node('FRAME', P, { name: 'A', x: 0, y: 0, width: 100, height: 60 }), // 0:3
+  node('FRAME', P, { name: 'B', x: 300, y: 100, width: 80, height: 80 }), // 0:4
+  node('RECTANGLE', '0:3', { name: 'InA', x: 10, y: 10, width: 20, height: 20 }), // 0:5
+  node('SECTION', P, { name: 'Sec', x: 600, y: 0, width: 200, height: 200 }), // 0:6
+  node('FRAME', '0:6', { name: 'InSec', x: 10, y: 10, width: 50, height: 50 }) // 0:7
+]
+const connectorCases: Op[] = [
+  {}, { start: { id: '0:3' }, end: { id: '0:4' } }, { start: { id: '0:3', magnet: 'RIGHT' }, end: { id: '0:4', magnet: 'LEFT' } },
+  { start: { id: '0:3' }, end: { id: '0:4' }, line_type: 'STRAIGHT' }, { start: { id: '0:3', magnet: 'TOP' }, end: { id: '0:4' }, line_type: 'STRAIGHT' },
+  { start: { id: '0:3' }, end: { id: '0:4' }, line_type: 'CURVED' }, { start: { id: '0:3' }, end: { id: '0:4' }, line_type: 'ELBOWED', start_cap: 'TRIANGLE_FILLED', end_cap: 'NONE' },
+  { start: { x: 10, y: 20 }, end: { x: 200, y: '50' } }, { start: { x: 10 }, end: { y: 5 } }, { start: { id: '0:3' }, end: { x: 400, y: 400 }, end_cap: 'DIAMOND_FILLED', start_cap: 'CIRCLE_FILLED' },
+  { start: { id: '0:5' }, end: { id: '0:7' } }, { start: { id: '0:3' }, end: { id: '0:3' } }, { start: { id: '9:9' }, end: { id: '0:4' } }, { start: { id: '0:3' }, end: { id: '0:2' } },
+  { start: { id: '0:3', magnet: 'CENTER' }, end: { id: '0:4', magnet: 'AUTO' }, name: 'Link' }, { start: { id: '0:3' }, end: { id: '0:4' }, name: '' },
+  { start: { id: '0:6', magnet: 'BOTTOM' }, end: { id: '0:7' }, start_cap: 'ARROW_EQUILATERAL', end_cap: 'ARROW_LINES' },
+  { start: { id: '0:3', magnet: 'NOPE' } }, { start: { id: '0:3', x: 1 }, end: { id: 5 } }, { start: 5 }, { start: null }, { start: [] }, { line_type: 'DIAGONAL' }, { start_cap: 'ERD_ONE' }, { end_cap: 'X' }, { name: 5 }, { extra: 1 },
+  { label: '' }
+]
+for (const args of connectorCases) add(...CONN_WORLD, tool('create_connector', args), tool('get_node', { id: '0:8' }), tool('node_move', { id: '0:3', x: 50, y: 50 }), tool('get_node', { id: '0:8' }))
+add(...CONN_WORLD, tool('create_connector', { start: { id: '0:3' }, end: { id: '0:4' } }), tool('create_connector', { start: { id: '0:3' }, end: { id: '0:4' }, line_type: 'STRAIGHT' }), tool('delete_node', { id: '0:3' }), tool('get_page_tree', {}))
+// A connector with a label sets its text, which needs a loaded font (the font host is milestone 3): not recorded.
+// slots and instance swaps.
+const SLOT_WORLD: Op[] = [
+  node('COMPONENT', P, { name: 'Card', width: 200, height: 100 }), // 0:3
+  node('FRAME', '0:3', { name: 'Body', width: 100, height: 50 }), // 0:4
+  node('FRAME', '0:4', { name: 'Deep', width: 20, height: 20 }), // 0:5
+  node('FRAME', P, { name: 'Loose', width: 50, height: 50 }), // 0:6
+  node('COMPONENT', P, { name: 'Row', width: 100, height: 20 }), // 0:7
+  node('COMPONENT', P, { name: 'Row2', width: 100, height: 20 }), // 0:8
+  node('RECTANGLE', '0:3', { name: 'Rect', width: 10, height: 10 }), // 0:9
+  node('FRAME', '0:3', { name: ' ', width: 10, height: 10 }), // 0:10
+  node('FRAME', '0:3', { name: 'Body', width: 10, height: 10 }) // 0:11
+]
+const slotCases: Op[] = [
+  { id: '0:4' }, { id: '0:5' }, { id: '0:6' }, { id: '0:9' }, { id: '0:3' }, { id: '9:9' }, { id: '0:10' }, { id: '0:11' },
+  { id: '0:4', preferred_ids: ['0:7', '0:8'] }, { id: '0:4', preferred_ids: [] }, { id: '0:4', preferred_ids: ['0:6'] }, { id: '0:4', preferred_ids: ['9:9'] },
+  { id: '0:4', preferred_only: true }, { id: '0:4', preferred_only: false, min_children: 1, max_children: 3 }, { id: '0:4', min_children: 3, max_children: 1 },
+  { id: '0:4', min_children: '2' }, { id: '0:4', max_children: null }, { id: '0:4', min_children: null }, { id: '0:4', min_children: 0, max_children: 1 },
+  { id: '0:4', min_children: -1 }, { id: '0:4', max_children: 0 }, { id: '0:4', min_children: 1.5 }, { id: '0:4', preferred_ids: ['0:7'], preferred_only: true, min_children: 2, max_children: 2 },
+  { id: '0:6', preferred_ids: ['0:7'] }, { id: '0:6', min_children: 5, max_children: 2 }, {}, { id: 5 }, { id: '0:4', extra: 1 }, { id: '0:4', preferred_ids: 'x' }, { id: '0:4', preferred_only: 'yes' }
+]
+for (const args of slotCases) add(...SLOT_WORLD, tool('create_slot', args), tool('get_node', { id: '0:3' }), tool('get_node', { id: '0:4' }))
+add(...SLOT_WORLD, tool('create_slot', { id: '0:4' }), tool('create_slot', { id: '0:4', preferred_ids: ['0:7'] }), tool('create_slot', { id: '0:4', max_children: 4 }), tool('create_slot', { id: '0:4', min_children: 5 }), tool('create_slot', { id: '0:4', max_children: null, min_children: 5 }), tool('create_slot', { id: '0:10' }), tool('create_slot', { id: '0:11' }), tool('get_node', { id: '0:3' }), tool('create_instance', { component_id: '0:3' }), tool('get_page_tree', {}))
+// expose_instance_swap: a component holding instances of other components.
+const SWAP_WORLD: Op[] = [
+  node('COMPONENT', P, { name: 'Icon A', width: 20, height: 20 }), // 0:3
+  node('COMPONENT', P, { name: 'Icon B', width: 20, height: 20 }), // 0:4
+  node('COMPONENT', P, { name: 'Button', width: 100, height: 40 }), // 0:5
+  node('FRAME', P, { name: 'Loose', width: 100, height: 40 }), // 0:6
+  tool('create_instance', { component_id: '0:3' }), // 0:7 (on the page)
+  tool('reparent_node', { id: '0:7', parent_id: '0:5' }),
+  tool('create_instance', { component_id: '0:3' }), // 0:8
+  tool('reparent_node', { id: '0:8', parent_id: '0:5' }),
+  tool('create_instance', { component_id: '0:4' }), // 0:9
+  tool('reparent_node', { id: '0:9', parent_id: '0:6' }),
+  tool('create_instance', { component_id: '0:4' }) // 0:10 (on the page)
+]
+const swapCases: Op[] = [
+  { instance_ids: ['0:7'], candidate_ids: ['0:3', '0:4'] }, { instance_ids: ['0:7', '0:8'], candidate_ids: ['0:3'], property_name: 'Icon' }, { instance_ids: ['0:7'], candidate_ids: ['0:3'], property_name: '  Spaced  ' },
+  { instance_ids: ['0:7'], candidate_ids: ['0:3'], property_name: '' }, { instance_ids: ['0:7'], candidate_ids: ['0:3'], property_name: '   ' }, { instance_ids: ['0:7', '0:7'], candidate_ids: ['0:3'] }, { instance_ids: ['0:7'], candidate_ids: ['0:3', '0:3'] },
+  { instance_ids: ['0:6'], candidate_ids: ['0:3'] }, { instance_ids: ['0:3'], candidate_ids: ['0:3'] }, { instance_ids: ['0:7'], candidate_ids: ['0:6'] }, { instance_ids: ['0:7'], candidate_ids: ['0:5', '0:3'] },
+  { instance_ids: ['0:9'], candidate_ids: ['0:3'] }, { instance_ids: ['0:10'], candidate_ids: ['0:3'] }, { instance_ids: ['0:7', '0:9'], candidate_ids: ['0:3'] }, { instance_ids: ['0:7', '0:10'], candidate_ids: ['0:3'] },
+  { instance_ids: ['9:9'], candidate_ids: ['0:3'] }, { instance_ids: ['0:7'], candidate_ids: ['9:9'] }, { instance_ids: ['0:7', '9:9'], candidate_ids: ['0:3'] }, { instance_ids: [], candidate_ids: ['0:3'] }, { instance_ids: ['0:7'], candidate_ids: [] },
+  { instance_ids: ['0:7'] }, { candidate_ids: ['0:3'] }, { instance_ids: '0:7', candidate_ids: ['0:3'] }, { instance_ids: ['0:7'], candidate_ids: ['0:3'], property_name: 5 }, { instance_ids: ['0:7'], candidate_ids: ['0:3'], extra: 1 }
+]
+for (const args of swapCases) add(...SWAP_WORLD, tool('expose_instance_swap', args), tool('get_node', { id: '0:5' }), tool('get_node', { id: '0:7' }))
+add(...SWAP_WORLD, tool('expose_instance_swap', { instance_ids: ['0:7'], candidate_ids: ['0:3'] }), tool('expose_instance_swap', { instance_ids: ['0:8'], candidate_ids: ['0:3', '0:4'] }), tool('expose_instance_swap', { instance_ids: ['0:7'], candidate_ids: ['0:4'] }), tool('expose_instance_swap', { instance_ids: ['0:8'], candidate_ids: ['0:4'] }), tool('get_node', { id: '0:5' }))
+// styles.
+for (const args of [undefined, {}, { id: 'swiss-grid' }, { id: 'terminal' }, { id: 'warm-organic' }, { id: 'nope' }, { id: '' }, { id: 5 }, { query: 'calm health app' }, { query: 'dark crypto dashboard' }, { query: 'xyz' }, { query: '' }, { query: '  ' }, { query: 'a b' }, { query: 'Neon-night TERMINAL' }, { query: 'ÄÖ ünï' }, { query: 'poster' },
+  { appearance: 'dark' }, { appearance: 'light' }, { appearance: 'both' }, { appearance: 'dark', query: 'minimal' }, { appearance: 'light', query: 'luxury noir' }, { id: 'terminal', query: 'x' }, { extra: 1 }, { query: 5 }, { query: 'editorial serif magazine' }, { query: 'fintech banking payments' }, { query: 'kids playful' }, { query: 'museum architecture' }])
+  add(tool('get_style', args))
+for (const id of ['editorial-serif', 'scholarly', 'poster-bold', 'luxury-noir', 'architectural-mono', 'soft-minimal', 'enterprise-trust', 'analytics-console', 'bento-showcase', 'nordic-light', 'wellness-calm', 'fintech-night', 'neo-brutalist', 'playful-pop', 'frosted-aurora', 'neon-night', 'risograph-print', 'sketchbook']) add(tool('get_style', { id }))
+add({ op: 'toolTable', names: ['create_vector', 'create_connector', 'create_slot', 'expose_instance_swap', 'path_get', 'path_set', 'path_scale', 'path_flip', 'path_move', 'get_style'] })
+for (const name of ['create_vector', 'create_connector', 'create_slot', 'expose_instance_swap', 'path_set', 'path_scale', 'path_move', 'get_style']) add({ op: 'toolSchema', name })
+
+// 12. Lane E10c, group 2: the variables tools and token bindings.
+// Ids: collection 0:3 (mode 0:4), brand 0:5, space 0:6, label 0:7, flag 0:8, frame 0:9, rect 0:10.
+const VAR_WORLD: Op[] = [
+  tool('create_collection', { name: 'Colors' }),
+  tool('create_variable', { name: 'brand', type: 'COLOR', collection_id: '0:3', value: '#4F46E5' }),
+  tool('create_variable', { name: 'space/md', type: 'FLOAT', collection_id: '0:3', value: '16' }),
+  tool('create_variable', { name: 'label', type: 'STRING', collection_id: '0:3', value: 'Hello' }),
+  tool('create_variable', { name: 'flag', type: 'BOOLEAN', collection_id: '0:3', value: 'true' }),
+  node('FRAME', P, { name: 'Box', width: 100, height: 60, fills: [solid(1, 1, 1)], strokes: [{ type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true, weight: 1, align: 'INSIDE' }], layoutMode: 'HORIZONTAL', itemSpacing: 4, effects: [{ type: 'DROP_SHADOW', color: { r: 0, g: 0, b: 0, a: 0.25 }, offset: { x: 0, y: 4 }, radius: 8, spread: 1, visible: true }] }),
+  node('RECTANGLE', '0:9', { name: 'Rect', width: 20, height: 20, cornerRadius: 4, fills: [solid(0.5, 0.5, 0.5)] })
+]
+const VAR_TYPES = ['COLOR', 'FLOAT', 'STRING', 'BOOLEAN']
+add(...VAR_WORLD, tool('list_variables'), tool('list_variables', {}), ...VAR_TYPES.map((type) => tool('list_variables', { type })), tool('list_variables', { type: 'EASING' }), tool('list_variables', { type: 5 }), tool('list_variables', { extra: 1 }))
+add(...VAR_WORLD, ...['0:5', '0:6', '0:7', '0:8', '0:3', '9:9', '', 'x'].map((id) => tool('get_variable', { id })), tool('get_variable'), tool('get_variable', { id: 5 }), tool('get_variable', { id: '0:5', extra: 1 }))
+add(...VAR_WORLD, ...['brand', 'BRAND', 'Space', 'a', '/', '', 'zzz', 'İ', 'ß'].map((query) => tool('find_variables', { query })), ...VAR_TYPES.map((type) => tool('find_variables', { query: 'a', type })), tool('find_variables'), tool('find_variables', { query: 5 }), tool('find_variables', { query: 'a', type: 'X' }))
+add(...VAR_WORLD, tool('list_collections'), tool('list_collections', { x: 1 }), tool('get_collection', { id: '0:3' }), tool('get_collection', { id: '0:4' }), tool('get_collection', { id: '9:9' }), tool('get_collection'), tool('get_collection', { id: 5 }),
+  tool('create_collection', { name: 'Second' }), tool('create_collection', { name: '' }), tool('create_collection', { name: 'Second' }), tool('create_collection'), tool('create_collection', { name: 5 }), tool('list_collections'),
+  tool('get_collection', { id: '0:15' }), tool('delete_collection', { id: '0:15' }), tool('delete_collection', { id: '0:15' }), tool('delete_collection', { id: '9:9' }), tool('delete_collection'), tool('list_collections'), tool('get_collection', { id: '0:15' }),
+  tool('delete_collection', { id: '0:3' }), tool('list_variables'), tool('get_variable', { id: '0:5' }), tool('get_node', { id: '0:9' }), tool('list_collections'))
+const COLOR_TEXTS = ['#fff', '#FF0000', 'red', 'rgb(10, 20, 30)', 'rgba(10, 20, 30, 0.5)', 'oklch(0.7 0.1 200)', 'color(display-p3 1 0 0)', 'hsl(120 50% 50%)', 'nope', '', ' ', '#12', 'transparent', '#abcd']
+const FLOAT_TEXTS = ['1.5', '0', '-3', 'abc', '', ' 12 ', '0x10', '1e3', 'Infinity', '-Infinity', 'NaN', '1e400', '0b11', '.5', '5.', '1_0', '12px']
+const BOOL_TEXTS = ['true', 'false', 'TRUE', 'x', '', '1']
+const STRING_TEXTS = ['', 'x', 'a b', 'é', '{"a":1}']
+const createVariableCases: Op[] = [
+  ...COLOR_TEXTS.map((value) => ({ name: 'c', type: 'COLOR', collection_id: '0:3', value })),
+  ...FLOAT_TEXTS.map((value) => ({ name: 'f', type: 'FLOAT', collection_id: '0:3', value })),
+  ...BOOL_TEXTS.map((value) => ({ name: 'b', type: 'BOOLEAN', collection_id: '0:3', value })),
+  ...STRING_TEXTS.map((value) => ({ name: 's', type: 'STRING', collection_id: '0:3', value })),
+  ...VAR_TYPES.map((type) => ({ name: 'novalue', type, collection_id: '0:3' })),
+  { name: '', type: 'COLOR', collection_id: '0:3' }, { name: 'a.b', type: 'COLOR', collection_id: '0:3' }, { name: 'a{b', type: 'COLOR', collection_id: '0:3' }, { name: 'a}b', type: 'COLOR', collection_id: '0:3' },
+  { name: 'brand', type: 'COLOR', collection_id: '0:3' }, { name: 'brand', type: 'FLOAT', collection_id: '0:3' }, { name: 'x', type: 'COLOR', collection_id: '9:9' }, { name: 'x', type: 'COLOR', collection_id: '0:5' }, { name: 'x', type: 'COLOR', collection_id: '' },
+  { name: '', type: 'COLOR', collection_id: '9:9' }, { name: 'x', type: 'COLOR', collection_id: '9:9', value: 'nope' }, { name: 'x', type: 'FLOAT', collection_id: '9:9', value: 'abc' },
+  { name: 'x', type: 'EASING', collection_id: '0:3' }, { name: 'x', type: 'COLOR' }, { name: 'x', collection_id: '0:3' }, { type: 'COLOR', collection_id: '0:3' }, { name: 'x', type: 'COLOR', collection_id: '0:3', extra: 1 }, { name: 5, type: 'COLOR', collection_id: '0:3' }, { name: 'x', type: 'COLOR', collection_id: '0:3', value: 5 }
+]
+for (const args of createVariableCases) add(...VAR_WORLD, tool('create_variable', args), tool('get_variable', { id: '0:11' }), tool('list_variables'))
+add(...VAR_WORLD, tool('create_variable', { name: 'brand', type: 'COLOR', collection_id: '0:3' }), tool('create_variable', { name: 'brand2', type: 'COLOR', collection_id: '0:3', value: '#000' }), tool('create_variable', { name: 'brand2', type: 'COLOR', collection_id: '0:3', value: '#000' }), tool('list_variables'))
+add({ op: 'setDocumentColorSpace', colorSpace: 'display-p3', mode: 'assign' }, ...VAR_WORLD.slice(0, 2), tool('create_variable', { name: 'p3', type: 'COLOR', collection_id: '0:3', value: 'color(display-p3 1 0 0)' }), tool('set_variable', { id: '0:5', mode: '0:4', value: '#ff8800' }), tool('get_variable', { id: '0:5' }), tool('get_variable', { id: '0:6' }))
+const setVariableCases: Op[] = [
+  ...COLOR_TEXTS.map((value) => ({ id: '0:5', mode: '0:4', value })),
+  ...FLOAT_TEXTS.map((value) => ({ id: '0:6', mode: '0:4', value })),
+  ...BOOL_TEXTS.map((value) => ({ id: '0:8', mode: '0:4', value })),
+  ...STRING_TEXTS.map((value) => ({ id: '0:7', mode: '0:4', value })),
+  { id: '0:5', mode: '9:9', value: '#fff' }, { id: '0:5', mode: '', value: '#fff' }, { id: '9:9', mode: '0:4', value: '#fff' }, { id: '0:3', mode: '0:4', value: '#fff' }, { id: '0:5', mode: '9:9', value: 'nope' }, { id: '0:6', mode: '9:9', value: 'abc' },
+  { id: '0:5', mode: '0:4' }, { id: '0:5', value: '#fff' }, { mode: '0:4', value: '#fff' }, { id: '0:5', mode: '0:4', value: 5 }, { id: '0:5', mode: '0:4', value: '#fff', extra: 1 }
+]
+for (const args of setVariableCases) add(...VAR_WORLD, tool('set_variable', args), tool('get_variable', { id: String(args.id ?? '0:5') }))
+add(...VAR_WORLD, tool('bind_variable', { node_id: '0:9', field: 'opacity', variable_id: '0:6' }), tool('set_variable', { id: '0:6', mode: '0:4', value: '0.5' }), tool('get_node', { id: '0:9' }), tool('bind_variable', { node_id: '0:9', field: 'fills/0/color', variable_id: '0:5' }), tool('set_variable', { id: '0:5', mode: '0:4', value: '#ff0000' }), tool('get_node', { id: '0:9' }), tool('get_css', { id: '0:9' }))
+add(...VAR_WORLD, tool('bind_variable', { node_id: '0:9', field: 'itemSpacing', variable_id: '0:6' }), tool('set_variable', { id: '0:6', mode: '0:4', value: '40' }), tool('get_node', { id: '0:9' }), tool('delete_variable', { id: '0:6' }), tool('get_node', { id: '0:9' }), tool('list_variables'), tool('get_variable', { id: '0:6' }), tool('delete_variable', { id: '0:6' }), tool('delete_variable', { id: '9:9' }), tool('delete_variable'), tool('delete_variable', { id: 5 }), tool('delete_variable', { id: '0:3' }))
+// bind_variable and unbind_variable.
+const bindCases: Array<[string, string, string]> = [
+  ['0:9', 'opacity', '0:6'], ['0:9', 'width', '0:6'], ['0:9', 'height', '0:6'], ['0:9', 'itemSpacing', '0:6'], ['0:9', 'paddingLeft', '0:6'], ['0:9', 'cornerRadius', '0:6'], ['0:9', 'topLeftRadius', '0:6'], ['0:9', 'strokeWeight', '0:6'], ['0:9', 'rotation', '0:6'], ['0:9', 'x', '0:6'], ['0:9', 'y', '0:6'],
+  ['0:9', 'minWidth', '0:6'], ['0:9', 'borderTopWeight', '0:6'], ['0:9', 'counterAxisSpacing', '0:6'], ['0:9', 'visible', '0:8'], ['0:9', 'visible', '0:7'], ['0:9', 'visible', '0:6'], ['0:9', 'text', '0:7'], ['0:9', 'text', '0:6'], ['0:9', 'fontFamily', '0:7'], ['0:9', 'fontSize', '0:6'],
+  ['0:9', 'fills/0/color', '0:5'], ['0:9', 'fills/1/color', '0:5'], ['0:9', 'fills/0/color', '0:6'], ['0:9', 'strokes/0/color', '0:5'], ['0:9', 'strokes/3/color', '0:5'], ['0:9', 'effects/0/radius', '0:6'], ['0:9', 'effects/0/spread', '0:6'], ['0:9', 'effects/0/x', '0:6'], ['0:9', 'effects/0/y', '0:6'], ['0:9', 'effects/0/color', '0:5'], ['0:9', 'effects/5/color', '0:5'], ['0:9', 'effects/0/color', '0:6'],
+  ['0:9', 'layoutGrids/0/numSections', '0:6'], ['0:9', 'layoutGrids/0/offset', '0:6'], ['0:9', 'layoutGrids/0/sectionSize', '0:6'], ['0:9', 'layoutGrids/0/gutterSize', '0:6'], ['0:9', 'nope', '0:6'], ['0:9', '', '0:6'], ['0:9', 'fills', '0:5'], ['0:9', 'opacity', '0:5'], ['0:9', 'opacity', '0:7'], ['0:9', 'opacity', '0:8'],
+  ['0:10', 'opacity', '0:6'], ['0:10', 'cornerRadius', '0:6'], ['0:10', 'itemSpacing', '0:6'], ['0:10', 'fills/0/color', '0:5'], ['0:10', 'topRightRadius', '0:6'], ['0:10', 'width', '0:6'],
+  ['9:9', 'opacity', '0:6'], ['0:9', 'opacity', '9:9'], ['0:9', 'opacity', '0:3'], ['0:2', 'opacity', '0:6'], ['0:1', 'opacity', '0:6'], ['', 'opacity', '0:6']
+]
+for (const [node_id, field, variable_id] of bindCases)
+  add(...VAR_WORLD, tool('bind_variable', { node_id, field, variable_id }), tool('get_node', { id: '0:9' }), tool('get_node', { id: '0:10' }), tool('unbind_variable', { node_id, field }), tool('unbind_variable', { node_id, field }), tool('get_node', { id: '0:9' }))
+add(...VAR_WORLD, tool('bind_variable'), tool('bind_variable', {}), tool('bind_variable', { node_id: '0:9' }), tool('bind_variable', { node_id: '0:9', field: 'opacity' }), tool('bind_variable', { node_id: '0:9', field: 'opacity', variable_id: '0:6', extra: 1 }), tool('bind_variable', { node_id: 5, field: 'opacity', variable_id: '0:6' }),
+  tool('unbind_variable'), tool('unbind_variable', { node_id: '0:9' }), tool('unbind_variable', { node_id: '0:9', field: 'opacity', extra: 1 }), tool('unbind_variable', { node_id: '0:9', field: 5 }),
+  tool('unbind_variable', { node_id: '9:9', field: 'opacity' }), tool('bind_variable', { node_id: '0:9', field: '__proto__', variable_id: '0:6' }), tool('bind_variable', { node_id: '0:9', field: 'toString', variable_id: '0:6' }))
+// A bound frame inside a main component and its instance, a locked layer, and bound auto layout gaps.
+add(...VAR_WORLD, node('COMPONENT', P, { name: 'Comp', width: 50, height: 50, layoutMode: 'HORIZONTAL' }), tool('create_instance', { component_id: '0:11' }), tool('bind_variable', { node_id: '0:11', field: 'itemSpacing', variable_id: '0:6' }), tool('get_node', { id: '0:12' }), tool('bind_variable', { node_id: '0:12', field: 'itemSpacing', variable_id: '0:6' }), tool('unbind_variable', { node_id: '0:12', field: 'itemSpacing' }), tool('set_variable', { id: '0:6', mode: '0:4', value: '3' }), tool('get_node', { id: '0:12' }))
+add(...VAR_WORLD, { op: 'updateNode', id: '0:9', changes: { locked: true } }, tool('bind_variable', { node_id: '0:9', field: 'opacity', variable_id: '0:6' }), tool('unbind_variable', { node_id: '0:9', field: 'opacity' }))
+
+// 13. Lane E10c, group 2: set_fill, set_stroke and set_image_fill.
+// Ids: Colors 0:3 (mode 0:4), color/brand 0:5, size 0:6, Second 0:7 (mode 0:8), aliasy 0:9, frame 0:10, line 0:11, rect 0:12.
+const FILL_WORLD: Op[] = [
+  tool('create_collection', { name: 'Colors' }),
+  tool('create_variable', { name: 'color/brand', type: 'COLOR', collection_id: '0:3', value: '#4F46E5' }),
+  tool('create_variable', { name: 'size', type: 'FLOAT', collection_id: '0:3', value: '4' }),
+  tool('create_collection', { name: 'Second' }),
+  tool('create_variable', { name: 'aliasy', type: 'COLOR', collection_id: '0:3', value: '#123456' }),
+  node('FRAME', P, { name: 'Box', width: 100, height: 60, fills: [solid(1, 1, 1)] }),
+  node('LINE', P, { name: 'Rule', width: 80 }),
+  node('RECTANGLE', P, { name: 'Dot', width: 0, height: 0 })
+]
+const TWIN_WORLD: Op[] = [...FILL_WORLD, tool('create_variable', { name: 'color/brand', type: 'COLOR', collection_id: '0:7', value: '#00FF00' })]
+const ALIAS_WORLD: Op[] = [...FILL_WORLD, { op: 'editorUpdateVariableValue', id: '0:9', modeId: '0:4', value: { aliasId: '0:5' } }]
+const fillCases: Op[] = [
+  { color: '#fff' }, { color: 'red' }, { color: 'rgba(1, 2, 3, 0.5)' }, { color: 'color(display-p3 1 0 0 / 0.5)' }, { color: 'nope' }, { color: '' }, { color: 'oklch(0.7 0.1 200)' },
+  {}, { gradient: 'top-bottom' }, { gradient: 'left-right', color: '#f00' }, { gradient: 'top-bottom', color: '#f00', color_end: '#00f' }, { gradient: 'bottom-top', color: '#f00', color_end: '#00f' },
+  { gradient: 'left-right', color: '#f00', color_end: '#00f' }, { gradient: 'right-left', color: '#f00', color_end: '#00f' }, { gradient: 'left-right', color: '#f00', color_end: 'nope' }, { gradient: 'left-right', color: 'nope', color_end: '#00f' },
+  { gradient: 'left-right', color: '#f00', color_end: '' }, { color: '#f00', color_end: '#00f' },
+  { color: 'var(--color/brand)' }, { color: 'var( --color/brand )' }, { color: 'var(--color/brand, #fff)' }, { color: 'var(--color/brand, rgb(1, 2, 3))' }, { color: 'var(--size)' }, { color: 'var(--nope)' }, { color: 'var(--aliasy)' },
+  { color: 'var(--)' }, { color: 'var()' }, { color: 'var(--a,b' }, { color: 'var(--color/brand)\n' }, { color: 'VAR(--color/brand)' }, { color: 'var(--color/brand,\n)' }, { color: 'var(--color/(brand))' },
+  { gradient: 'left-right', color: 'var(--color/brand)', color_end: '#00f' }, { gradient: 'left-right', color: '#f00', color_end: 'var(--color/brand)' }, { gradient: 'left-right', color: 'var(--a)', color_end: 'var(--b)' }, { gradient: 'top-bottom', color: 'var(--color/brand)' },
+  { gradient: 'linear-gradient(180deg, #FF0000 0%, #0000FF 100%)' }, { gradient: 'linear-gradient(90deg, #f00, #00f)' }, { gradient: 'linear-gradient(45deg, #f00 10%, #0f0, #00f 90%)' }, { gradient: 'linear-gradient(0deg, red, blue)' },
+  { gradient: 'linear-gradient(-30deg, #f00, #0f0, #00f)' }, { gradient: 'linear-gradient(12.5deg, rgba(255, 0, 0, 0.5) 0%, rgb(0, 0, 255) 50.5%)' }, { gradient: 'linear-gradient(270deg, #f00 20%, #00f)' }, { gradient: 'linear-gradient(135deg, #a, #b)' },
+  { gradient: 'LINEAR-GRADIENT(180deg, #f00, #00f)' }, { gradient: '  linear-gradient(180deg, #f00, #00f)  ' }, { gradient: 'linear-gradient(180DEG, #f00, #00f)' }, { gradient: 'linear-gradient(#f00, #00f)' }, { gradient: 'linear-gradient(180deg, #f00)' }, { gradient: 'linear-gradient(180deg)' }, { gradient: 'linear-gradient(180deg,)' },
+  { gradient: 'linear-gradient(180deg, var(--color/brand), #00f)' }, { gradient: 'linear-gradient(180deg, VAR(--x) 10%, #00f)' }, { gradient: 'linear-gradient(180deg, #f00 0%, nope 100%)' }, { gradient: 'linear-gradient(180deg, #f00 5, #00f)' },
+  { gradient: 'diamond-gradient(#f00, #00f)' }, { gradient: 'diamond-gradient(#f00 0%, #0f0 40%, #00f 100%)' }, { gradient: 'diamond-gradient(#f00)' }, { gradient: 'diamond-gradient(180deg, #f00, #00f)' },
+  { gradient: 'radial-gradient(#f00, #00f)' }, { gradient: 'conic-gradient(#f00, #00f)' }, { gradient: 'nonsense' }, { gradient: '' },
+  { gradient: 'linear-gradient(180deg, #f00, #00f)', color: '#fff' }, { gradient: 'linear-gradient(180deg, #f00, #00f)', color_end: '#fff' }, { gradient: 'bogus', color: '#fff' },
+  { gradient: 'linear-gradient(90deg, rgb(255, 0, 0), color(display-p3 0 1 0) 50%, #00f)' }, { gradient: 'linear-gradient(180deg, "a,b" 0%, #00f)' }, { gradient: "linear-gradient(180deg, 'x' , #00f)" }, { gradient: 'linear-gradient(180deg, #f00 25%, #0f0, #00f, #fff 100%)' },
+  { color: 5 }, { color: '#fff', extra: 1 }, { gradient: 5, color: '#fff' }, { gradient: 'diagonal', color: '#fff' }, { color_end: 5 }
+]
+for (const args of fillCases) add(...FILL_WORLD, tool('set_fill', { id: '0:10', ...args }), tool('get_node', { id: '0:10' }), tool('get_css', { id: '0:10' }))
+for (const args of [{ color: 'var(--color/brand)' }, { color: 'var(--color/brand, #fff)' }, { gradient: 'left-right', color: 'var(--color/brand)', color_end: '#fff' }, { color: 'var(--size)' }]) add(...TWIN_WORLD, tool('set_fill', { id: '0:10', ...args }), tool('get_node', { id: '0:10' }))
+for (const args of [{ color: 'var(--aliasy)' }, { color: 'var(--color/brand)' }]) add(...ALIAS_WORLD, tool('set_fill', { id: '0:10', ...args }), tool('get_node', { id: '0:10' }), tool('get_variable', { id: '0:9' }))
+for (const id of ['0:11', '0:12', '0:3', '0:2', '0:1', '9:9', '']) add(...FILL_WORLD, tool('set_fill', { id, gradient: 'linear-gradient(180deg, #f00, #00f)' }), tool('set_fill', { id, color: '#f00' }), tool('set_fill', { id, color: 'var(--color/brand)' }), tool('set_fill', { id, gradient: 'top-bottom', color: '#f00', color_end: '#00f' }), tool('get_node', { id }))
+add(...FILL_WORLD, tool('set_fill'), tool('set_fill', {}), tool('set_fill', { id: 5, color: '#fff' }), tool('set_fill', { id: '0:10', color: 'var(--color/brand)' }), tool('set_variable', { id: '0:5', mode: '0:4', value: '#ff0000' }), tool('get_node', { id: '0:10' }), tool('set_fill', { id: '0:10', color: '#00ff00' }), tool('get_node', { id: '0:10' }), tool('set_fill', { id: '0:10', color: 'var(--color/brand)' }), tool('delete_variable', { id: '0:5' }), tool('set_fill', { id: '0:10', color: 'var(--color/brand)' }), tool('get_node', { id: '0:10' }))
+add({ op: 'setDocumentColorSpace', colorSpace: 'display-p3', mode: 'assign' }, ...FILL_WORLD, tool('set_fill', { id: '0:10', color: 'color(display-p3 1 0 0)' }), tool('set_fill', { id: '0:10', color: 'var(--color/brand)' }), tool('set_fill', { id: '0:10', gradient: 'linear-gradient(180deg, #f00, #00f)' }), tool('get_node', { id: '0:10' }), tool('set_stroke', { id: '0:10', color: 'color(display-p3 0 1 0)' }), tool('get_node', { id: '0:10' }))
+// set_stroke.
+const strokeCases: Op[] = [
+  { color: '#000' }, { color: 'red', weight: 3 }, { color: 'rgba(0, 0, 0, 0.5)', weight: 0.1 }, { color: '#000', weight: 0.05 }, { color: '#000', weight: 0 }, { color: '#000', weight: '2.5' }, { color: '#000', weight: 'x' }, { color: '#000', weight: -1 },
+  { color: '#000', align: 'CENTER' }, { color: '#000', align: 'OUTSIDE' }, { color: '#000', align: 'INSIDE', weight: 2 }, { color: '#000', align: 'MIDDLE' }, { color: 'nope' }, { color: '' }, { color: 'color(display-p3 1 0 0 / 0.5)' }, { color: 'oklch(0.7 0.1 200)' }, { color: 'var(--color/brand)' },
+  {}, { color: 5 }, { color: '#000', extra: 1 }, { color: '#000', weight: null }, { color: '#000', align: null }
+]
+for (const args of strokeCases) add(...FILL_WORLD, tool('set_stroke', { id: '0:10', ...args }), tool('get_node', { id: '0:10' }))
+for (const id of ['0:11', '0:12', '0:3', '0:2', '9:9', '']) add(...FILL_WORLD, tool('set_stroke', { id, color: '#000' }), tool('set_stroke', { id, color: 'nope' }), tool('get_node', { id }))
+add(...FILL_WORLD, tool('set_stroke'), tool('set_stroke', { id: 5, color: '#000' }), tool('set_stroke', { id: '0:10', color: '#f00' }), tool('set_stroke', { id: '0:10', color: '#00f', weight: 4, align: 'OUTSIDE' }), tool('get_node', { id: '0:10' }), { op: 'updateNode', id: '0:10', changes: { locked: true } }, tool('set_stroke', { id: '0:10', color: '#0f0' }), tool('set_fill', { id: '0:10', color: '#0f0' }))
+// set_image_fill.
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+const imageCases: Op[] = [
+  { image_data: PNG }, { image_data: PNG, scale_mode: 'FILL' }, { image_data: PNG, scale_mode: 'FIT' }, { image_data: PNG, scale_mode: 'CROP' }, { image_data: PNG, scale_mode: 'TILE' }, { image_data: PNG, scale_mode: 'STRETCH' }, { image_data: PNG, scale_mode: 'ZOOM' },
+  { image_data: PNG.replace(/=+$/, '') }, { image_data: PNG.replace(/\+/g, '-').replace(/\//g, '_') }, { image_data: ` ${PNG.slice(0, 20)}\n${PNG.slice(20)} ` }, { image_data: 'QUJDRA' }, { image_data: 'QUJDRA==' }, { image_data: 'QUJDR' }, { image_data: 'Q' }, { image_data: 'QUJD=' }, { image_data: 'QUJD===' },
+  { image_data: '' }, { image_data: '   ' }, { image_data: '!!!!' }, { image_data: 'QU JD' }, { image_data: 'QUJD+_' }, { image_data: 'é' }, { image_data: 'QUJD RA==' }, { image_data: 'AAAA' }, { image_data: 'AA==' }, { image_data: 'A' },
+  {}, { image_data: PNG, url: 'data:image/png;base64,' + PNG }, { url: '' }, { image_data: 5 }, { image_data: PNG, extra: 1 }, { image_data: PNG, scale_mode: 5 }
+]
+for (const args of imageCases) add(...FILL_WORLD, tool('set_image_fill', { id: '0:10', ...args }), tool('get_node', { id: '0:10' }))
+for (const id of ['0:11', '0:12', '0:3', '0:2', '9:9', '']) add(...FILL_WORLD, tool('set_image_fill', { id, image_data: PNG }), tool('set_image_fill', { id }), tool('get_node', { id }))
+add(...FILL_WORLD, tool('set_image_fill'), tool('set_image_fill', { id: 5, image_data: PNG }), tool('set_image_fill', { id: '0:10', image_data: PNG }), tool('set_image_fill', { id: '0:12', image_data: PNG, scale_mode: 'TILE' }), tool('set_image_fill', { id: '0:10', image_data: PNG }), tool('get_page_tree', {}), { op: 'toolTable', names: ['set_fill', 'set_stroke', 'set_image_fill', 'list_variables', 'get_variable', 'find_variables', 'list_collections', 'get_collection', 'create_collection', 'delete_collection', 'create_variable', 'set_variable', 'delete_variable', 'bind_variable', 'unbind_variable'] })
+for (const name of ['set_fill', 'set_stroke', 'set_image_fill', 'list_variables', 'find_variables', 'create_variable', 'set_variable', 'bind_variable', 'unbind_variable', 'get_collection']) add({ op: 'toolSchema', name })
+
+// 14. Lane E10c, group 3: get_jsx and diff_jsx over the design export (`design-jsx/src/export`).
+// The readers are covered by the design-jsx parity; these scripts reach the assembly: the roots, the
+// element tags, hidden and sliced layers, text children, declarations, refs, Reka elements, the
+// truncation and the patch.
+const JSX_COLLECTION: Op[] = [
+  tool('create_collection', { name: 'Theme' }), // 0:3, mode 0:4
+  tool('create_variable', { name: 'brand', type: 'COLOR', collection_id: '0:3', value: '#4F46E5' }), // 0:5
+  tool('create_variable', { name: 'space', type: 'FLOAT', collection_id: '0:3', value: '16' }), // 0:6
+  tool('create_variable', { name: 'on', type: 'BOOLEAN', collection_id: '0:3', value: 'true' }), // 0:7
+  { op: 'createMode', collectionId: '0:3', name: 'Dark' }, // 0:8
+  { op: 'updateVariable', id: '0:5', mutator: 'setValue', modeId: '0:8', value: { r: 0.1, g: 0.1, b: 0.1, a: 1 } },
+  { op: 'updateVariable', id: '0:6', mutator: 'setValue', modeId: '0:8', value: 32 },
+  { op: 'createVariable', name: 'accent', type: 'COLOR', collectionId: '0:3', value: { aliasId: '0:5' } } // 0:9
+]
+const JSX_VARS_WORLD: Op[] = [
+  ...JSX_COLLECTION,
+  node('FRAME', P, { name: 'Bound', width: 100, height: 60, fills: [solid(1, 1, 1)], layoutMode: 'HORIZONTAL', itemSpacing: 4, boundVariables: { 'fills/0/color': '0:5', itemSpacing: '0:6' } }), // 0:10
+  node('RECTANGLE', '0:10', { name: 'Dot', width: 10, height: 10, fills: [solid(0, 0, 0)], strokes: [{ ...solid(0, 0, 0), weight: 1, align: 'INSIDE' }], boundVariables: { 'fills/0/color': '0:9', 'strokes/0/color': '0:5' } }), // 0:11
+  node('FRAME', P, { name: 'Dark frame', width: 40, height: 40, variableModes: { '0:3': '0:8' } }) // 0:12
+]
+const JSX_TEXT_WORLD: Op[] = [
+  node('FRAME', P, { name: 'Texts', width: 300, height: 200 }), // 0:3
+  node('TEXT', '0:3', { name: 'Plain', text: 'Hello world', width: 80, height: 14 }), // 0:4
+  node('TEXT', '0:3', { name: 'Lines', text: 'one\ntwo\n\nfour', width: 80, height: 14 }), // 0:5
+  node('TEXT', '0:3', { name: 'Runs', text: 'Hello world', width: 80, height: 14, styleRuns: [{ start: 0, length: 5, style: { fontWeight: 700 } }, { start: 6, length: 5, style: { italic: true, fills: [solid(1, 0, 0)] } }] }), // 0:6
+  node('TEXT', '0:3', { name: 'Para', text: 'a\nb', width: 80, height: 14, textParagraphs: [{ listType: 'ORDERED', indentation: 1, paragraphSpacing: 12 }, { listType: 'NONE', indentation: 0 }] }), // 0:7
+  node('TEXT', '0:3', { name: 'Odd {x} <b> & "q"', text: 'say "hi" {x} <b> & \\ ok', width: 80, height: 14 }), // 0:8
+  node('TEXT', '0:3', { name: 'Empty', text: '', width: 10, height: 14 }), // 0:9
+  node('TEXT', '0:3', { name: 'Edge', text: '  padded  ', autoRename: false, width: 10, height: 14 }) // 0:10
+]
+const JSX_STRUCT_WORLD: Op[] = [
+  node('FRAME', P, { name: 'Root', width: 400, height: 300, layoutMode: 'VERTICAL', itemSpacing: 8, fills: [solid(0.9, 0.9, 0.9)] }), // 0:3
+  node('RECTANGLE', '0:3', { name: 'Rect', width: 40, height: 20 }), // 0:4
+  node('ELLIPSE', '0:3', { name: 'Dot', width: 10, height: 10, visible: false }), // 0:5
+  node('LINE', '0:3', { name: 'Rule', width: 80 }), // 0:6
+  node('STAR', '0:3', { name: 'Star', width: 30, height: 30 }), // 0:7
+  node('POLYGON', '0:3', { name: 'Poly', width: 30, height: 30 }), // 0:8
+  node('GROUP', '0:3', { name: 'Grp', width: 50, height: 50 }), // 0:9
+  node('RECTANGLE', '0:9', { name: 'In group', width: 20, height: 20, opacity: 0.5, rotation: 30 }), // 0:10
+  node('SECTION', P, { name: 'Sec', x: 500, width: 200, height: 200 }), // 0:11
+  node('FRAME', '0:11', { name: 'Inner', width: 80, height: 40 }), // 0:12
+  tool('create_slice', { x: 0, y: 0, width: 10, height: 10, parent_id: '0:3' }), // 0:13
+  tool('create_slice', { x: 0, y: 0, width: 10, height: 10 }), // 0:14 (on the page)
+  node('FRAME', P, { name: 'Empty', width: 10, height: 10 }) // 0:15
+]
+const JSX_COMP_WORLD: Op[] = [
+  node('COMPONENT', P, { name: 'Card', width: 200, height: 100 }), // 0:3
+  node('RECTANGLE', '0:3', { name: 'Body', width: 100, height: 50 }), // 0:4
+  node('COMPONENT', P, { name: 'Button', width: 100, height: 40 }), // 0:5
+  node('COMPONENT', P, { name: 'Button hover', width: 100, height: 40 }), // 0:6
+  tool('create_instance', { component_id: '0:3' }), // 0:7
+  tool('create_instance', { component_id: '0:3' }), // 0:8
+  tool('combine_as_variants', { ids: ['0:5', '0:6'] }), // 0:9 set
+  node('RECTANGLE', P, { name: 'A', width: 20, height: 20 }), // 0:10
+  node('ELLIPSE', P, { name: 'B', x: 10, width: 20, height: 20 }), // 0:11
+  tool('boolean_union', { ids: ['0:10', '0:11'] }) // 0:12
+]
+const jsxIds = (ids: string[]): Op[] => ids.map((id) => tool('get_jsx', { id }))
+const JSX_BAD: Op[] = [
+  tool('get_jsx', { id: '9:9' }), tool('get_jsx', { id: '' }), tool('get_jsx'), tool('get_jsx', {}), tool('get_jsx', { id: 5 }), tool('get_jsx', { id: '0:2', extra: 1 }), tool('get_jsx', { id: '0:2', path: 'x' }), tool('get_jsx', { id: '0:2', path: 5 }), tool('get_jsx', 5),
+  tool('diff_jsx'), tool('diff_jsx', {}), tool('diff_jsx', { from: '0:2' }), tool('diff_jsx', { to: '0:2' }), tool('diff_jsx', { from: 5, to: '0:2' }), tool('diff_jsx', { from: '9:9', to: '0:2' }), tool('diff_jsx', { from: '0:2', to: '9:9' }), tool('diff_jsx', { from: '9:9', to: '9:8' }), tool('diff_jsx', { from: '0:2', to: '0:2', extra: 1 })
+]
+add(...JSX_BAD)
+// Image and video paints print from their fields, in the order the paint holds them: out (slice E10).
+const JSX_CSS_WORLD = CSS_WORLD.slice(0, -3)
+add(...JSX_CSS_WORLD, ...jsxIds(['0:1', '0:2', ...CSS_IDS.slice(2).filter((id) => !['0:28', '0:29', '0:30'].includes(id))]))
+add({ op: 'setDocumentColorSpace', colorSpace: 'display-p3', mode: 'assign' }, ...JSX_CSS_WORLD, ...jsxIds(['0:2', '0:6', '0:7', '0:8', '0:16', '0:20', '0:25']))
+add(...JSX_VARS_WORLD, ...jsxIds(['0:2', '0:10', '0:11', '0:12']), tool('diff_jsx', { from: '0:10', to: '0:12' }))
+add({ op: 'setDocumentColorSpace', colorSpace: 'display-p3', mode: 'assign' }, ...JSX_VARS_WORLD, ...jsxIds(['0:2', '0:10']))
+add(...JSX_VARS_WORLD, tool('delete_variable', { id: '0:6' }), ...jsxIds(['0:10']), tool('delete_collection', { id: '0:3' }), ...jsxIds(['0:10', '0:12']))
+add(...JSX_TEXT_WORLD, ...jsxIds(['0:3', '0:4', '0:5', '0:6', '0:7', '0:8', '0:9', '0:10']), tool('diff_jsx', { from: '0:4', to: '0:6' }), tool('diff_jsx', { from: '0:5', to: '0:5' }))
+add(...JSX_STRUCT_WORLD, ...jsxIds(['0:2', '0:3', '0:4', '0:5', '0:6', '0:7', '0:8', '0:9', '0:10', '0:11', '0:12', '0:13', '0:14', '0:15']), tool('diff_jsx', { from: '0:4', to: '0:5' }), tool('diff_jsx', { from: '0:15', to: '0:3' }), tool('diff_jsx', { from: '0:13', to: '0:15' }), tool('diff_jsx', { from: '0:13', to: '0:14' }))
+add(...JSX_COMP_WORLD, ...jsxIds(['0:2', '0:3', '0:5', '0:7', '0:8', '0:9', '0:12']), tool('diff_jsx', { from: '0:7', to: '0:8' }), tool('diff_jsx', { from: '0:3', to: '0:7' }), tool('detach_instance', { ids: ['0:7'] }), ...jsxIds(['0:7']))
+// Connectors joined by ref, and a shape with text.
+const JSX_CONN_WORLD: Op[] = [
+  node('FRAME', P, { name: 'Card', width: 100, height: 60 }), // 0:3
+  node('FRAME', P, { name: 'Card', x: 300, width: 100, height: 60 }), // 0:4
+  node('FRAME', P, { name: 'Other', x: 600, width: 100, height: 60 }), // 0:5
+  tool('create_connector', { start: { id: '0:3' }, end: { id: '0:4' } }), // 0:6
+  tool('create_connector', { start: { id: '0:4', magnet: 'TOP' }, end: { id: '0:5', magnet: 'LEFT' }, line_type: 'ELBOWED', end_cap: 'ARROW_LINES' }), // 0:9
+  tool('create_connector', { start: { x: 0, y: 500 }, end: { x: 100, y: 600 } }), // free ends
+  tool('create_connector', { start: { id: '0:3' }, end: { x: 100, y: 600 }, line_type: 'ELBOWED' })
+]
+add(...JSX_CONN_WORLD, ...jsxIds(['0:2', '0:3', '0:4', '0:6', '0:9']), tool('diff_jsx', { from: '0:3', to: '0:4' }))
+add({ op: 'toolsCreate' }, { op: 'figmaCall', method: 'createShapeWithText', args: [] }, { op: 'figmaCall', method: 'createShapeWithText', args: [] }, ...jsxIds(['0:2', '0:3', '0:5']), tool('diff_jsx', { from: '0:3', to: '0:5' }))
+// A page too large to return whole.
+const JSX_BIG: Op[] = [node('FRAME', P, { name: 'Big', width: 800, height: 4000 }), ...Array.from({ length: 140 }, (_, i) => node('RECTANGLE', '0:3', { name: `Row ${i}`, x: i, y: i * 20, width: 100 + i, height: 18, fills: [solid(i / 140, 0.3, 0.6)], cornerRadius: i % 9 }))]
+add(...JSX_BIG, tool('get_jsx', { id: '0:3' }), tool('get_jsx', { id: '0:4' }), tool('diff_jsx', { from: '0:3', to: '0:4' }), tool('diff_jsx', { from: '0:4', to: '0:5' }))
+// Reka elements: a main component with a stored behaviour, its slot parts, text values and items.
+const storeData = (key: string, value: unknown): Op => ({ pluginId: 'pairdraw', key, value: typeof value === 'string' ? value : JSON.stringify(value) })
+const variantDef = (id: string, name: string, options: string[], defaultValue = options[0]): Op => ({ id, name, type: 'VARIANT', defaultValue, variantOptions: options })
+const REKA_DEFS: Op[] = [
+  variantDef('checked', 'Checked', ['On', 'Off'], 'Off'),
+  variantDef('state', 'State', ['Rest', 'Hover', 'Disabled'], 'Rest'),
+  { id: 'label#1:0', name: 'Label', type: 'TEXT', defaultValue: 'Go' },
+  { id: 'flag#1:1', name: 'Flag', type: 'BOOLEAN', defaultValue: 'false' }
+]
+const slotRef = (id: string): Op => ({ componentPropertyReferences: [{ field: 'SLOT_CONTENT', propertyId: id }] })
+const textRef: Op = { componentPropertyReferences: [{ field: 'TEXT', propertyId: 'label#1:0' }] }
+const rekaBehaviour = (kind: string, extra: Op = {}): Op => ({ kind, booleans: {}, numbers: {}, parts: {}, texts: {}, ...extra })
+const REKA_CASES: Array<[string, Op]> = [
+  ['toggle', rekaBehaviour('toggle', { booleans: { value: { propertyId: 'checked', on: 'On', off: 'Off' } } })],
+  ['checkbox', rekaBehaviour('checkbox', { booleans: { value: { propertyId: 'flag#1:1' }, disabled: { propertyId: 'state', on: 'Disabled', off: 'Rest' } }, parts: { indicator: 'slot#indicator' } })],
+  ['switch', rekaBehaviour('switch', { booleans: { value: { propertyId: 'checked', on: 'On', off: 'Off' }, open: { propertyId: 'nope' } }, parts: { thumb: 'slot#thumb' }, states: { propertyId: 'state', rest: 'Rest', disabled: 'Disabled' } })],
+  ['button', rekaBehaviour('button', { states: { propertyId: 'missing', rest: 'x' } })],
+  ['slider', rekaBehaviour('slider', { numbers: { value: { min: 0, max: 100, step: 5, default: 25 } }, parts: { track: 'slot#track', range: 'slot#range', thumb: 'slot#thumb' } })],
+  ['slider min only', rekaBehaviour('slider', { numbers: { value: { min: 1 } }, parts: { track: 'slot#track' } })],
+  ['progress', rekaBehaviour('progress', { numbers: { value: { min: 0, max: 1, step: 0.1, default: 0 } }, parts: { track: 'slot#track', indicator: 'slot#indicator' } })],
+  ['tabs', rekaBehaviour('tabs', { parts: { list: 'slot#list', panels: 'slot#panels' } })],
+  ['collapsible', rekaBehaviour('collapsible', { booleans: { open: { propertyId: 'flag#1:1' } }, parts: { trigger: 'slot#trigger', content: 'slot#content' } })],
+  ['accordion', rekaBehaviour('accordion', { parts: { items: 'slot#items', trigger: 'slot#trigger', content: 'slot#content' } })],
+  ['radioGroup', rekaBehaviour('radioGroup', { parts: { items: 'slot#items', indicator: 'slot#indicator' } })],
+  ['toggleGroup', rekaBehaviour('toggleGroup', { parts: { items: 'slot#items' } })],
+  ['radio', rekaBehaviour('radio', { booleans: { value: { propertyId: 'flag#1:1' } } })],
+  ['numberField', rekaBehaviour('numberField', { texts: { text: { propertyId: 'label#1:0' } }, numbers: { value: { min: 0, max: 9, step: 1 } }, parts: { increment: 'slot#increment', decrement: 'slot#decrement' } })],
+  ['textField', rekaBehaviour('textField', { texts: { value: { propertyId: 'label#1:0' } } })],
+  ['textarea', rekaBehaviour('textarea', { texts: { value: { propertyId: 'label#1:0' } }, booleans: { filled: { propertyId: 'flag#1:1' }, value: { propertyId: 'flag#1:1' } } })]
+]
+for (const [label, behaviour] of REKA_CASES) {
+  const parts = Object.values((behaviour.parts as Record<string, string>) ?? {})
+  add(
+    node('COMPONENT', P, { name: 'Item', width: 10, height: 10 }), // 0:3
+    node('COMPONENT', P, { name: `K ${label}`, width: 50, height: 30, componentPropertyDefinitions: REKA_DEFS, pluginData: [storeData('behaviour', behaviour)] }), // 0:4
+    node('TEXT', '0:4', { name: 'Value', text: 'v', width: 10, height: 10, ...textRef }), // 0:5
+    node('TEXT', '0:4', { name: 'Other', text: 'o', width: 10, height: 10 }), // 0:6
+    ...parts.map((id) => node('FRAME', '0:4', { name: id.replace('slot#', 'S '), width: 10, height: 10, ...slotRef(id) })),
+    ...parts.flatMap((_, i) => [tool('create_instance', { component_id: '0:3' }), tool('reparent_node', { id: `0:${7 + parts.length + i * 2}`, parent_id: `0:${7 + i}` })]),
+    ...jsxIds(['0:4', '0:2']),
+    tool('create_instance', { component_id: '0:4' }),
+    ...jsxIds([`0:${7 + parts.length * 3}`, '0:2'])
+  )
+}
+add({ op: 'toolTable', names: ['get_jsx', 'diff_jsx'] })
+for (const name of ['get_jsx', 'diff_jsx']) add({ op: 'toolSchema', name })
+
+// 15. Lane E10c, group 4: query_nodes over the XPath subset (`core-editor/src/e10/xpath.rs`).
+// Ids: Page 1 is 0:2; Card 0:3 (children Title 0:4, Body 0:5, Hidden 0:6, Group 0:7 with Deep 0:8),
+// Wide 0:9, Locked 0:10, Quote 0:11; page Second 0:12 with Other 0:13.
+const XP_WORLD: Op[] = [
+  node('FRAME', P, { name: 'Card', x: 5.5, y: 6, width: 200, height: 100, cornerRadius: 8, layoutMode: 'VERTICAL', itemSpacing: 12, paddingTop: 4, paddingLeft: 2, strokeWeight: 1, rotation: 15, blendMode: 'MULTIPLY' }), // 0:3
+  node('TEXT', '0:3', { name: 'Title', text: 'Hello world', fontSize: 20, fontWeight: 700, lineHeight: { value: 150, unit: 'PERCENT' }, letterSpacing: { value: 5, unit: 'PERCENT' }, width: 80, height: 20 }), // 0:4
+  node('TEXT', '0:3', { name: 'Body', text: 'it\'s "quoted"', fontSize: 12, lineHeight: { value: 18, unit: 'PIXELS' }, letterSpacing: { value: 1, unit: 'PIXELS' }, width: 50, height: 12 }), // 0:5
+  node('RECTANGLE', '0:3', { name: 'Hidden', visible: false, opacity: 0.5, width: 10, height: 10 }), // 0:6
+  node('GROUP', '0:3', { name: 'Group', width: 30, height: 30 }), // 0:7
+  node('ELLIPSE', '0:7', { name: 'Deep', width: 30, height: 30 }), // 0:8
+  node('FRAME', P, { name: 'Wide', x: 300, width: 400, height: 50 }), // 0:9
+  node('RECTANGLE', P, { name: 'Locked', locked: true, width: 7, height: 9, cornerRadius: 0 }), // 0:10
+  node('TEXT', P, { name: 'Quote\'s', text: '', width: 7, height: 9 }), // 0:11
+  node('CANVAS', ROOT, { name: 'Second' }), // 0:12
+  node('FRAME', '0:12', { name: 'Other', width: 60, height: 60 }) // 0:13
+]
+const XP_QUERIES = [
+  '//FRAME', '//TEXT', '//*', '/*', '/', '//FRAME[@width < 300]', '//FRAME[@width >= 200]', '//FRAME[@width = 200]', '//FRAME[@width != 200]', '//*[@cornerRadius > 0]',
+  "//TEXT[contains(@text, 'Hello')]", "//TEXT[starts-with(@name, 'Ti')]", "//TEXT[ends-with(@name, 'dy')]", "//COMPONENT[starts-with(@name, 'Button')]",
+  '//Card', '//FRAME/TEXT', '//FRAME//ELLIPSE', '//GROUP/ELLIPSE', '//FRAME/GROUP/ELLIPSE', '/FRAME', '/FRAME/TEXT', 'FRAME', 'FRAME/TEXT', './FRAME', '.', '..', '//TEXT/..', '//ELLIPSE/../..', '//TEXT/parent::*',
+  "//*[@id='0:3']//TEXT[not(ancestor-or-self::*[@visible='false'])]", "//*[@id='0:3']//*", "//*[@id='0:8']/ancestor::*", "//*[@id='0:8']/ancestor-or-self::FRAME", "//*[@id='0:8']/ancestor::*[1]",
+  '//TEXT[1]', '//TEXT[2]', '//TEXT[3]', '//TEXT[last()]', '//TEXT[position() = 1]', '//*[position() > 3]', '//FRAME[2]', '(//TEXT)[2]', '(//TEXT)[last()]', '//TEXT[0]', '//TEXT[1.5]',
+  '//*[@visible = false()]', "//*[@visible = 'false']", '//*[@visible = true()]', '//*[@locked = true()]', '//*[@locked]', '//*[not(@locked)]', '//*[@opacity < 1]', '//*[@opacity = 0.5]',
+  '//*[@fontSize > 15]', '//*[@fontSize]', '//TEXT[@lineHeight = 30]', '//TEXT[@lineHeight = 18]', '//TEXT[@letterSpacing = 1]', '//TEXT[@letterSpacing = 1.0]', '//TEXT[@lineHeight > @fontSize]', '//TEXT[@lineHeight]',
+  '//*[@layoutMode = "VERTICAL"]', '//*[@layoutMode]', '//*[@itemSpacing = 12]', '//*[@paddingTop = 4]', '//*[@paddingLeft = 2]', '//*[@strokeWeight]', '//*[@rotation > 10]', '//*[@blendMode = "MULTIPLY"]', '//*[@x = 5.5]', '//*[@y = 6]', '//*[@fontWeight = 700]', '//*[@fontFamily]', '//*[@textDirection]', '//*[@layoutDirection]',
+  '//*[@name = "Title" or @name = "Body"]', '//*[@name = "Title" and @fontSize = 20]', '//*[@name = "Title" and @fontSize = 21]', '//*[@name = "A" or @name = "B" or @id = "0:9"]', '//*[not(@name = "Title")]', '//*[@name eq "Title"]', '//*[@width ne 10]', '//*[@width lt 10]', '//*[@width le 10]', '//*[@width gt 100]', '//*[@width ge 400]',
+  '//TEXT[@text = ""]', '//TEXT[@text]', '//*[string-length(@name) > 5]', '//*[string-length() > 6]', '//*[normalize-space(@name) = "Card"]', '//*[lower-case(@name) = "card"]', '//*[upper-case(@name) = "CARD"]', '//*[concat(@name, "!") = "Card!"]', '//*[concat(@name, "-", @id) = "Card-0:3"]', '//*[substring(@name, 2) = "ard"]', '//*[substring(@name, 2, 2) = "ar"]', '//*[substring(@name, 0, 2) = "C"]', '//*[substring(@name, 1.5, 1.5) = "a"]',
+  '//*[name() = "TEXT"]', '//*[local-name() = "GROUP"]', '//*[name(.) = "FRAME"]', '//*[count(*) > 1]', '//*[count(TEXT) = 2]', '//*[count(@*) > 20]', '//*[exists(TEXT)]', '//*[empty(*)]', '//*[boolean(@name)]', '//*[string(@width) = "200"]', '//*[number(@width) = 200]', '//*[number(@name) = 1]', '//*[true()]', '//*[false()]', '//*[string(.) = "x"]',
+  '//FRAME | //TEXT', '//TEXT | //FRAME', '//FRAME | //FRAME', '//ELLIPSE | //GROUP | //RECTANGLE', '//*[@width + 1 = 201]', '//*[@width - 1 = 199]', '//*[@width * 2 = 400]', '//*[@width div 2 = 100]', '//*[@width mod 3 = 2]', '//*[-@width = -200]', '//*[@width + @height = 300]', '//*[@width > 10 + 20]', '//*[@width > (5, 300)]', '//*[@name = ("Card", "Wide")]', '//*[@id = ("0:3", "0:9")]',
+  '//*[@width > "x"]', '//*[@name > 5]', '//*[@name = 5]', '//*[@visible = "x"]', '//*[@width = true()]',
+  '//*[following-sibling::*]', '//*[preceding-sibling::*]', '//TEXT/following-sibling::RECTANGLE', '//GROUP/preceding-sibling::*[1]', '//GROUP/preceding-sibling::*[2]', '//TEXT/following-sibling::*[1]', '//*[@id="0:4"]/following-sibling::*', '//*[@id="0:3"]/child::TEXT', '//*[@id="0:3"]/descendant::*', '//*[@id="0:3"]/descendant-or-self::*', '//*[@id="0:3"]/self::FRAME', '//self::FRAME', '//*[self::TEXT or self::GROUP]',
+  '//*[@id="0:3"]/@name', '//@name', '//*/@*', '//TEXT/@text', '@name', '//*[@id="0:3"]/attribute::name', '//FRAME[@*]', '//*[@*="Title"]',
+  "//*[@name = 'Quote''s']", '//*[@name = "Quote\'s"]', "//*[@name = concat('Quote', \"'\", 's')]", '//*/text()', '//text()', '//node()', '//TEXT/node()', '//*[node()]', '//*[text()]', '//*[*]',
+  '//COMPONENT', '//NOTHING', '//frame', '//Frame',
+  // The sources of the errors fontoxpath words itself: the empty selector, a variable, a prefix.
+  '', '$x', '//FRAME[$y]', '//a:b', '//*[@width = true()]', '//*[@width = "true"]', '//*[@visible = true()]', '//*[fn:contains(@name, "a")]'
+]
+add(...XP_WORLD, ...XP_QUERIES.map((selector) => tool('query_nodes', { selector })))
+add(...XP_WORLD, ...XP_QUERIES.slice(0, 40).map((selector) => tool('query_nodes', { selector, page: 'Second' })))
+add(...XP_WORLD, tool('switch_page', { page: 'Second' }), ...XP_QUERIES.slice(0, 20).map((selector) => tool('query_nodes', { selector })), tool('query_nodes', { selector: '//*', page: 'Page 1' }))
+add(
+  ...XP_WORLD,
+  tool('query_nodes', { selector: '//*', page: 'Nope' }), tool('query_nodes', { selector: '//*', page: '' }), tool('query_nodes', { selector: '//*', page: 5 }), tool('query_nodes', { selector: '//*', limit: 0 }), tool('query_nodes', { selector: '//*', limit: 1 }), tool('query_nodes', { selector: '//*', limit: 3 }), tool('query_nodes', { selector: '//*', limit: -1 }), tool('query_nodes', { selector: '//*', limit: 2.5 }), tool('query_nodes', { selector: '//*', limit: '2' }), tool('query_nodes', { selector: '//*', limit: 'x' }), tool('query_nodes', { selector: '//*', limit: 1000 }), tool('query_nodes', { selector: '//*', limit: 1e9 }),
+  tool('query_nodes'), tool('query_nodes', {}), tool('query_nodes', { selector: 5 }), tool('query_nodes', { selector: null }), tool('query_nodes', { selector: '//*', extra: 1 }), tool('query_nodes', 5), tool('query_nodes', []),
+  tool('delete_node', { id: '0:9' }), tool('query_nodes', { selector: '//FRAME' })
+)
+add({ op: 'toolTable', names: ['query_nodes'] }, { op: 'toolSchema', name: 'query_nodes' })
+
 const lines = scripts.map((script) =>
   JSON.stringify({ fn: 'runEditorE10Script', args: [JSON.stringify(script)] })
 )

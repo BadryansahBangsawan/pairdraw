@@ -43,6 +43,8 @@ pub enum Item2 {
 pub enum Act {
     Desc(String),
     MinLen(f64),
+    /// `v.nonEmpty()`.
+    NonEmpty,
     MaxLen(f64),
     MinVal(f64),
     MaxVal(f64),
@@ -160,6 +162,7 @@ fn action(a: &Act) -> Action {
     match a {
         Act::Desc(text) => valibot::description(text),
         Act::MinLen(n) => valibot::min_length(*n),
+        Act::NonEmpty => valibot::non_empty(),
         Act::MaxLen(n) => valibot::max_length(*n),
         Act::MinVal(n) => valibot::min_value(*n),
         Act::MaxVal(n) => valibot::max_value(*n),
@@ -314,6 +317,7 @@ fn describe_item(item: &Item2) -> V {
             obj(vec![("type", s("description")), ("description", s(text))])
         }
         Item2::Act(Act::MinLen(n)) => action("validation", "min_length", Some(V::Num(*n))),
+        Item2::Act(Act::NonEmpty) => action("validation", "non_empty", None),
         Item2::Act(Act::MaxLen(n)) => action("validation", "max_length", Some(V::Num(*n))),
         Item2::Act(Act::MinVal(n)) => action("validation", "min_value", Some(V::Num(*n))),
         Item2::Act(Act::MaxVal(n)) => action("validation", "max_value", Some(V::Num(*n))),
@@ -416,6 +420,52 @@ fn branch_issues(schema: &S, issue: &Issue) -> Vec<(Vec<Key>, Issue)> {
     }
 }
 
+/// `JSON.stringify(schema)` for the branches a union of picklists and strings holds.
+fn stringify_schema(schema: &S) -> Option<String> {
+    let quote = |text: &str| {
+        let mut out = Vec::new();
+        js_json::quote(&units(text), &mut out);
+        String::from_utf16_lossy(&out)
+    };
+    let standard = "\"~standard\":{\"version\":1,\"vendor\":\"valibot\"}";
+    match schema {
+        S::Str => Some(format!(
+            "{{\"kind\":\"schema\",\"type\":\"string\",\"expects\":\"string\",\"async\":false,{standard}}}"
+        )),
+        S::Pick(options) => {
+            let listed: Vec<String> = options.iter().map(|o| quote(o)).collect();
+            let expects = quote(&format!(
+                "({})",
+                options
+                    .iter()
+                    .map(|o| quote(o))
+                    .collect::<Vec<_>>()
+                    .join(" | ")
+            ));
+            Some(format!(
+                "{{\"kind\":\"schema\",\"type\":\"picklist\",\"expects\":{expects},\"async\":false,\"options\":[{}],{standard}}}",
+                listed.join(",")
+            ))
+        }
+        S::Pipe(first, items) => {
+            let head = stringify_schema(first)?;
+            let mut piped = vec![head.clone()];
+            for item in items {
+                match item {
+                    Item2::Act(Act::Desc(text)) => piped.push(format!(
+                        "{{\"kind\":\"metadata\",\"type\":\"description\",\"description\":{}}}",
+                        quote(text)
+                    )),
+                    _ => return None,
+                }
+            }
+            let body = head.strip_suffix('}')?;
+            Some(format!("{body},\"pipe\":[{}]}}", piped.join(",")))
+        }
+        _ => None,
+    }
+}
+
 fn format_issue(schema: &S, keys: &[Key], issue: &Issue) -> String {
     if let Some(key) = keys.last() {
         let name = key_text(key);
@@ -438,6 +488,24 @@ fn format_issue(schema: &S, keys: &[Key], issue: &Issue) -> String {
             if issue.received == "undefined" {
                 return format!("Missing required argument \"{name}\"");
             }
+        }
+        if issue.type_ == "picklist"
+            && let Some(resolved) = schema_at_path(schema, keys)
+            && resolved.values().is_none()
+            && let Some(branches) = resolved.branches()
+            && let Some(accepted) = branches
+                .iter()
+                .map(stringify_schema)
+                .collect::<Option<Vec<_>>>()
+            && !accepted.is_empty()
+        {
+            // The argument is a union: its options are the branch schemas, which `JSON.stringify`
+            // writes out in full.
+            return format!(
+                "Invalid value {} for argument \"{name}\". Accepted: {}",
+                issue.received,
+                accepted.join(", ")
+            );
         }
         if issue.type_ == "picklist"
             && let Some(options) = schema_at_path(schema, keys).and_then(S::values)

@@ -414,6 +414,7 @@ impl Editor {
             }
             "resolvedVariableModes" => self.resolved_variable_modes(g, id),
             "overrides" => self.instance_overrides(g, id),
+            _ if super::connector::handles(prop) => self.connector_get(g, id, prop),
             _ => self.visual_get(g, id, prop),
         }
     }
@@ -511,6 +512,7 @@ impl Editor {
                 }
                 Ok(())
             }
+            _ if super::connector::handles(prop) => self.connector_set(g, id, prop, value),
             _ => self.visual_set(g, id, prop, value),
         }
     }

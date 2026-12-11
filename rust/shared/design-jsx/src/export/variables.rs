@@ -1,6 +1,5 @@
 //! `export/variables.ts`, `variables/graph.ts`: how an export writes the variables its layers
-//! bind and the modes they pin. `declarations()` prints source (esrap) and stays in TypeScript;
-//! `variable` and `mode` are here.
+//! bind and the modes they pin: `variable`, `mode` and `declarations()`.
 
 use indexmap::{IndexMap, IndexSet};
 use js_value::JsValue;
@@ -568,6 +567,7 @@ fn declared_variables(graph: &Graph, bound: &IndexSet<JsString>) -> Declared {
 /// One collection `defineVars` declares: its handle, and handles for the modes after the first.
 struct Defined {
     name: Vec<u16>,
+    variables: Vec<JsString>,
     modes: IndexMap<JsString, Vec<u16>>,
 }
 
@@ -608,6 +608,10 @@ fn definitions(graph: &Graph, root_ids: &[JsString]) -> Result<Definitions, Stri
             collection_id.clone(),
             Defined {
                 name,
+                variables: by_collection
+                    .get(collection_id)
+                    .cloned()
+                    .unwrap_or_default(),
                 modes: IndexMap::new(),
             },
         );
@@ -664,6 +668,29 @@ impl VariableExport {
         references_variable(graph, id)
     }
 
+    /// `variables.variable(id)` of a definition export.
+    fn variable_of(defs: &Definitions, graph: &Graph, id: &JsString) -> JsValue {
+        let found = graph.vars().variables().get(id);
+        if let Some(found) = found
+            && defs.included.contains(id)
+            && let Some(entry) = defs.defined.get(&found.collection_id)
+        {
+            return reference(&entry.name, Some(&found.name));
+        }
+        references_variable(graph, id)
+    }
+
+    /// `declarations()`: empty for references.
+    ///
+    /// # Errors
+    /// A color helper's error, or a value JSX cannot write.
+    pub fn declarations(&self, graph: &Graph, profile: &str) -> Result<String, String> {
+        match self {
+            VariableExport::References => Ok(String::new()),
+            VariableExport::Definitions(defs) => defs.declarations(graph, profile),
+        }
+    }
+
     /// `variables.mode(collectionId, modeId)`.
     #[must_use]
     pub fn mode(&self, graph: &Graph, collection_id: &JsString, mode_id: &JsString) -> JsValue {
@@ -676,5 +703,137 @@ impl VariableExport {
             return reference(name, None);
         }
         references_mode(graph, collection_id, mode_id)
+    }
+}
+
+impl Definitions {
+    /// `value(raw)` of `declarations`: a number or boolean as it is, an alias as its reference, a
+    /// color as text; anything else is left out.
+    fn written(
+        &self,
+        graph: &Graph,
+        raw: Option<&VarValue>,
+        profile: &str,
+    ) -> Result<Option<JsValue>, String> {
+        Ok(match raw {
+            Some(VarValue::Num(x)) => Some(JsValue::Number(*x)),
+            Some(VarValue::Bool(b)) => Some(JsValue::Bool(*b)),
+            Some(VarValue::Alias(id)) => Some(VariableExport::variable_of(self, graph, id)),
+            Some(VarValue::Color(c)) => {
+                let color = object([
+                    ("r", JsValue::Number(c.r)),
+                    ("g", JsValue::Number(c.g)),
+                    ("b", JsValue::Number(c.b)),
+                    ("a", JsValue::Number(c.a)),
+                ]);
+                Some(JsValue::String(
+                    super::helpers::format_color(&color, c.a, profile)?
+                        .encode_utf16()
+                        .collect(),
+                ))
+            }
+            _ => None,
+        })
+    }
+
+    /// `values(variables, modeId, base)`: name to written value, left out when it is undefined or
+    /// equals the base mode's.
+    fn values(
+        &self,
+        graph: &Graph,
+        variables: &[JsString],
+        mode_id: &JsString,
+        base: Option<&JsString>,
+        profile: &str,
+    ) -> Result<JsValue, String> {
+        let mut out = js_value::JsObject::new();
+        for id in variables {
+            let Some(item) = graph.vars().variables().get(id) else {
+                continue;
+            };
+            let written = self.written(graph, value_in(item, mode_id), profile)?;
+            let first = match base {
+                Some(base) => self.written(graph, value_in(item, base), profile)?,
+                None => None,
+            };
+            let Some(written) = written else { continue };
+            if base.is_some()
+                && super::bindings::is_equal(&written, &first.unwrap_or(JsValue::Undefined))
+            {
+                continue;
+            }
+            out.insert(item.name.0.as_slice(), written);
+        }
+        Ok(JsValue::Object(out))
+    }
+
+    /// `declarations()`: the `defineVars` and `defineMode` statements, each printed as JSX values
+    /// are, joined by newlines.
+    ///
+    /// # Errors
+    /// A color helper's error, or a value JSX cannot write.
+    pub fn declarations(&self, graph: &Graph, profile: &str) -> Result<String, String> {
+        let mut statements: Vec<String> = Vec::new();
+        let mut declare = |name: &[u16], value: &JsValue| -> Result<(), String> {
+            let syntax = super::value::value_syntax(value)?;
+            statements.push(format!(
+                "const {} = {}",
+                String::from_utf16_lossy(name),
+                emit::print::print_jsx(&syntax)?
+            ));
+            Ok(())
+        };
+        for (collection_id, entry) in &self.defined {
+            let Some(collection) = graph.vars().collections().get(collection_id) else {
+                continue;
+            };
+            let modes = modes_default_first(collection);
+            let Some(first) = modes.first() else { continue };
+            let options = if first.name.0 == "Mode 1".encode_utf16().collect::<Vec<u16>>() {
+                JsValue::Undefined
+            } else {
+                object([("mode", JsValue::String(first.name.0.clone()))])
+            };
+            let call = helper_call(
+                "defineVars",
+                vec![
+                    JsValue::String(collection.name.0.clone()),
+                    self.values(graph, &entry.variables, &first.mode_id, None, profile)?,
+                    options,
+                ],
+            );
+            declare(&entry.name, &call)?;
+        }
+        for (collection_id, entry) in &self.defined {
+            let Some(collection) = graph.vars().collections().get(collection_id) else {
+                continue;
+            };
+            let modes = modes_default_first(collection);
+            let Some(first) = modes.first() else { continue };
+            for (mode_id, name) in &entry.modes {
+                let mode_name = collection
+                    .modes
+                    .iter()
+                    .find(|item| item.mode_id == *mode_id)
+                    .map(|item| item.name.0.clone())
+                    .unwrap_or_default();
+                let call = helper_call(
+                    "defineMode",
+                    vec![
+                        reference(&entry.name, None),
+                        JsValue::String(mode_name),
+                        self.values(
+                            graph,
+                            &entry.variables,
+                            mode_id,
+                            Some(&first.mode_id),
+                            profile,
+                        )?,
+                    ],
+                );
+                declare(name, &call)?;
+            }
+        }
+        Ok(statements.join("\n"))
     }
 }

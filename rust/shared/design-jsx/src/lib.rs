@@ -8,6 +8,7 @@ pub mod component_properties;
 pub mod components;
 pub mod connectors;
 pub mod design_vars;
+pub mod elements;
 pub mod enums;
 pub mod export;
 pub mod figjam_text;

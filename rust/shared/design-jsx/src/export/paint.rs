@@ -110,6 +110,22 @@ fn opacity_unless_one(fill: &JsValue) -> Result<JsValue, String> {
     })
 }
 
+/// Whether `fillValue` prints the paint from its own fields (image, pattern and other paints with
+/// no helper), where the keys come out in the order the paint holds them.
+///
+/// # Errors
+/// A read of a missing member.
+pub fn prints_raw_paint(fill: &JsValue, node: &SceneNode) -> Result<bool, String> {
+    if shader_of_paint(node, fill)?.is_some() {
+        return Ok(false);
+    }
+    let kind = as_text(&get(fill, "type")?).unwrap_or_default();
+    if kind == "SOLID" {
+        return Ok(false);
+    }
+    Ok(!(gradient_helper(&kind).is_some() && ops::truthy(&get(fill, "gradientStops")?)))
+}
+
 /// `fillValue(fill, node, profile)`.
 fn fill_value(fill: &JsValue, node: &SceneNode, profile: &str) -> Result<JsValue, String> {
     let visible = if ops::truthy(&get(fill, "visible")?) {

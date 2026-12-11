@@ -199,10 +199,16 @@ impl Scope {
         }))
     }
 
-    fn ref_of(&self, id: &JsString) -> Result<Option<&JsValue>, String> {
+    pub(crate) fn ref_of(&self, id: &JsString) -> Result<Option<&JsValue>, String> {
         let wanted = JsValue::String(id.0.clone());
         let refs = self.refs.as_ref().map_err(Clone::clone)?;
         Ok(refs.iter().find(|(key, _)| *key == wanted).map(|(_, v)| v))
+    }
+
+    /// The `ref()` names, in the map's order.
+    pub(crate) fn ref_names(&self) -> Result<Vec<&JsValue>, String> {
+        let refs = self.refs.as_ref().map_err(Clone::clone)?;
+        Ok(refs.iter().map(|(_, name)| name).collect())
     }
 
     fn has_root(&self, id: &JsString) -> Result<bool, String> {

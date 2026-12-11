@@ -34,6 +34,8 @@ pub struct Tool {
     pub exposure: Vec<(&'static str, bool)>,
     pub availability: &'static str,
     pub content: Option<&'static str>,
+    /// `capabilities` when the definition lists its own.
+    pub declared_capabilities: Option<Vec<&'static str>>,
     pub input: S,
     pub run: Run,
 }
@@ -49,6 +51,9 @@ impl Tool {
     }
 
     pub fn capabilities(&self) -> Vec<&'static str> {
+        if let Some(declared) = &self.declared_capabilities {
+            return declared.clone();
+        }
         vec![if matches!(self.execution.1, "properties" | "document") {
             "document:write"
         } else {
@@ -88,7 +93,7 @@ impl Tool {
     }
 }
 
-fn tool(
+pub(super) fn tool(
     name: &'static str,
     description: &str,
     execution: (&'static str, &'static str),
@@ -103,18 +108,19 @@ fn tool(
         exposure: exposure.to_vec(),
         availability: "default",
         content: None,
+        declared_capabilities: None,
         input,
         run,
     }
 }
 
 /// `nodeIdInputSchema`.
-fn node_id() -> S {
+pub(super) fn node_id() -> S {
     described(S::Str, "Node ID")
 }
 
 /// `nodeInputSchema`.
-fn node_input() -> S {
+pub(super) fn node_input() -> S {
     S::Strict(vec![("id", node_id())])
 }
 
@@ -148,7 +154,7 @@ pub fn tools() -> Vec<Tool> {
         "INSTANCE",
         "VECTOR",
     ];
-    vec![
+    let mut all = vec![
         tool(
             "get_selection",
             "Get the selected nodes: the place to start when the user points at layers. Returns each selected node with its direct children by default; children past the depth are counted as childCount. Use get_node or describe for deeper branches.",
@@ -1238,5 +1244,7 @@ pub fn tools() -> Vec<Tool> {
             S::Strict(vec![("operations", modify::batch_operations_input())]),
             modify::batch_update,
         ),
-    ]
+    ];
+    all.extend(super::table_c::tools());
+    all
 }

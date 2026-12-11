@@ -8,6 +8,8 @@
 
 mod api;
 mod components;
+mod connector;
+pub(crate) mod figma_variables;
 mod layout;
 mod methods;
 mod node;
@@ -564,6 +566,9 @@ impl Editor {
             return Ok(V::Arr(std::mem::take(&mut api.log)));
         }
         let node = optional_text(op, "node")?;
+        // The tool layer (slice E10) reaches members the E8 driver does not list: `any` lifts
+        // the driver's member lists for its calls.
+        let any = field(op, "any").is_some();
         // `targetOf` makes the proxy before the member is read.
         if let Some(id) = &node {
             self.wrap_node(g, id)?;
@@ -572,7 +577,9 @@ impl Editor {
             "figmaGet" | "figmaSet" => {
                 let prop = text(op, "prop")?;
                 let prop_name = String::from_utf16_lossy(&prop.0);
-                let known = if node.is_some() {
+                let known = if any {
+                    true
+                } else if node.is_some() {
                     NODE_PROPS.contains(&prop_name.as_str())
                 } else {
                     API_PROPS.contains(&prop_name.as_str())
@@ -608,7 +615,9 @@ impl Editor {
             _ => {
                 let method = text(op, "method")?;
                 let method_name = String::from_utf16_lossy(&method.0);
-                let known = if node.is_some() {
+                let known = if any {
+                    true
+                } else if node.is_some() {
                     NODE_METHODS.contains(&method_name.as_str())
                 } else {
                     API_METHODS.contains(&method_name.as_str())

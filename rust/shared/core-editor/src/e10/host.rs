@@ -52,10 +52,11 @@ impl Host<'_> {
     }
 
     fn run(&mut self, name: &str, fields: Vec<(&str, Json)>) -> R<V> {
-        let op: Vec<(Vec<u16>, Json)> = fields
+        let mut op: Vec<(Vec<u16>, Json)> = fields
             .into_iter()
             .map(|(k, v)| (value::units(k), v))
             .collect();
+        op.push((value::units("any"), Json::Bool(true)));
         let Some(result) = e8::ops(self.script, self.g, name, &op) else {
             return Err(format!("InvalidOp: no operation {name}"));
         };

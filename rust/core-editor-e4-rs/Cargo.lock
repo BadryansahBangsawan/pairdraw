@@ -72,7 +72,10 @@ dependencies = [
 name = "core-editor"
 version = "0.1.0"
 dependencies = [
+ "core-svg-element",
+ "core-svg-paint",
  "core-text",
+ "core-tool-color",
  "core-tool-css",
  "core-vector",
  "design-tokens",
@@ -85,7 +88,9 @@ dependencies = [
  "indexmap",
  "js-json",
  "js-value",
+ "jsdiff",
  "kiwi",
+ "pairdraw-design-jsx",
  "pairdraw-fig-graph",
  "pairdraw-pen",
  "pairdraw-scene-graph",
@@ -98,14 +103,17 @@ dependencies = [
  "sg-images",
  "sg-instance-ops",
  "sg-order-keys",
+ "sg-parse-path",
  "sg-script",
  "sg-shaders",
  "sg-variable-ops",
  "sg-vector-network",
  "sha2",
+ "svgpath",
  "taffy",
  "unicode-normalization",
  "valibot",
+ "xmldom",
 ]
 
 [[package]]
@@ -122,12 +130,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-svg-element"
+version = "0.1.0"
+dependencies = [
+ "core-svg-paint",
+ "js-json",
+ "js-value",
+ "regex",
+ "serde_json",
+ "xmldom",
+]
+
+[[package]]
+name = "core-svg-paint"
+version = "0.1.0"
+dependencies = [
+ "js-value",
+]
+
+[[package]]
 name = "core-text"
 version = "0.1.0"
 dependencies = [
  "js-json",
  "js-value",
  "url",
+]
+
+[[package]]
+name = "core-tool-color"
+version = "0.1.0"
+dependencies = [
+ "js-value",
+ "serde_json",
+ "sg-color",
 ]
 
 [[package]]
@@ -261,6 +297,13 @@ name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
+
+[[package]]
+name = "es-toolkit"
+version = "1.52.0"
+dependencies = [
+ "icu_properties",
+]
 
 [[package]]
 name = "ferrigura-jsmath"
@@ -712,6 +755,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "jsdiff"
+version = "8.0.4"
+
+[[package]]
 name = "kiwi"
 version = "0.1.0"
 dependencies = [
@@ -817,6 +864,25 @@ name = "nohash-hasher"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2bf50223579dc7cdcfb3bfcacf7069ff68243f8c363f62ffa99cf000a6b9c451"
+
+[[package]]
+name = "pairdraw-design-jsx"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "es-toolkit",
+ "icu_collator",
+ "icu_properties",
+ "indexmap",
+ "js-json",
+ "js-object",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde_json",
+ "sg-color",
+ "sg-vector-network",
+ "valibot",
+]
 
 [[package]]
 name = "pairdraw-fig-graph"
@@ -1334,6 +1400,13 @@ name = "writeable"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
+
+[[package]]
+name = "xmldom"
+version = "0.9.12"
+dependencies = [
+ "regex",
+]
 
 [[package]]
 name = "yoke"

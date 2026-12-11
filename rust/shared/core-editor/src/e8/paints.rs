@@ -308,6 +308,43 @@ enum Checked {
         stops: Vec<V>,
         transform: V,
     },
+    /// An image paint of the shapes the tools write: a hash, a scale mode and a transform.
+    Image {
+        hash: V,
+        scale_mode: V,
+        transform: V,
+    },
+}
+
+const SCALE_MODES: [&str; 4] = ["FILL", "FIT", "CROP", "TILE"];
+
+/// An `IMAGE` paint made of `type`, `imageHash`, `scaleMode` and `imageTransform` only; any other
+/// shape (filters, rotation, a bad hash or mode) is not ported.
+fn check_image(fields: &[(Vec<u16>, V)]) -> R<Checked> {
+    let plain = fields.iter().all(|(k, _)| {
+        ["type", "imageHash", "scaleMode", "imageTransform"]
+            .iter()
+            .any(|known| units(known) == *k)
+    });
+    let hash = Issues::entry(fields, "imageHash")
+        .cloned()
+        .unwrap_or(V::Undef);
+    let mode = Issues::entry(fields, "scaleMode")
+        .cloned()
+        .unwrap_or(V::Undef);
+    let transform = Issues::entry(fields, "imageTransform")
+        .cloned()
+        .unwrap_or(V::Undef);
+    if !plain || !matches!(hash, V::Str(_)) || !SCALE_MODES.iter().any(|m| mode.same(&s(m))) {
+        return Err(unported(
+            "image paints beyond a hash, scale mode and transform",
+        ));
+    }
+    Ok(Checked::Image {
+        hash,
+        scale_mode: mode,
+        transform,
+    })
 }
 
 /// `paintSchema` for solid and gradient paints: the checked paint, or `None` after recording
@@ -323,6 +360,9 @@ fn check_paint(g: &Graph, paint: &V, index: usize, issues: &mut Issues) -> R<Opt
     };
     let before = issues.0.len();
     let solid = paint.get("type").same(&s("SOLID"));
+    if paint.get("type").same(&s("IMAGE")) {
+        return check_image(fields).map(Some);
+    }
     if !solid && !GRADIENT_TYPES.iter().any(|t| paint.get("type").same(&s(t))) {
         return Err(unported("image and video paints"));
     }
@@ -442,6 +482,45 @@ fn parse_paints(g: &Graph, value: &V, method: &str, property: &str) -> R<Vec<V>>
     for (index, paint) in checked.into_iter().enumerate() {
         match paint {
             Checked::Solid(fill) => fills.push(fill),
+            Checked::Image {
+                hash,
+                scale_mode,
+                transform,
+            } => {
+                let mut fields = vec![
+                    ("type", s("IMAGE")),
+                    ("visible", V::Bool(true)),
+                    ("opacity", V::Num(1.0)),
+                    ("color", color_object([0.0, 0.0, 0.0, 1.0])),
+                    ("imageScaleMode", scale_mode),
+                    ("imageHash", hash),
+                ];
+                if !matches!(transform, V::Undef) {
+                    if let Some(problem) = transform_problem(&transform)? {
+                        let at = format!("[{index}].imageTransform");
+                        return Err(invalid(format!(
+                            "Expected {at} to be one of the following, but none matched:\n  {problem} at {at}"
+                        )));
+                    }
+                    let row = |i: usize| match transform.get(&i.to_string()) {
+                        V::Arr(items) => items,
+                        _ => Vec::new(),
+                    };
+                    let (r0, r1) = (row(0), row(1));
+                    fields.push((
+                        "imageTransform",
+                        obj(vec![
+                            ("m00", r0[0].clone()),
+                            ("m01", r0[1].clone()),
+                            ("m02", r0[2].clone()),
+                            ("m10", r1[0].clone()),
+                            ("m11", r1[1].clone()),
+                            ("m12", r1[2].clone()),
+                        ]),
+                    ));
+                }
+                fills.push(obj(fields));
+            }
             Checked::Gradient {
                 mut base,
                 stops,
@@ -478,11 +557,19 @@ fn parse_paints(g: &Graph, value: &V, method: &str, property: &str) -> R<Vec<V>>
     Ok(fills)
 }
 
-/// The node's paint bindings for `key` (`paintBindings`), which `setPaintBindings` would edit.
-fn has_paint_bindings(node: &scene_graph::types::SceneNode, key: &str) -> bool {
-    let prefix: Vec<u16> = units(&format!("{key}/"));
-    matches!(value::node_field(node, "boundVariables"), V::Obj(fields)
-        if fields.iter().any(|(k, _)| k.starts_with(&prefix)))
+/// The fields of the node's bound `key` paints (`paintBindings`), in the order it holds them.
+fn paint_binding_fields(node: &scene_graph::types::SceneNode, key: &str) -> Vec<String> {
+    match value::node_field(node, "boundVariables") {
+        V::Obj(fields) => fields
+            .iter()
+            .map(|(k, _)| String::from_utf16_lossy(k))
+            .filter(|field| {
+                scene_graph::scene::variables::paint_binding_target(field)
+                    .is_some_and(|(list, _)| list.as_str() == key)
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
 }
 
 impl Editor {
@@ -506,10 +593,8 @@ impl Editor {
                 }
                 changes.push((units("styleRuns"), V::Arr(Vec::new())));
             }
-            if has_paint_bindings(&node, "fills") {
-                return Err(unported("paint bindings the fills replace"));
-            }
-            return Self::edit_node(g, id, changes);
+            Self::edit_node(g, id, changes)?;
+            return self.drop_paint_bindings(g, id, "fills");
         }
         let owner = self.stroke_owner(g, id)?;
         let owner_id = crate::node_id(&owner);
@@ -533,9 +618,6 @@ impl Editor {
                 V::Obj(fields)
             })
             .collect();
-        if has_paint_bindings(&owner, "strokes") {
-            return Err(unported("paint bindings the strokes replace"));
-        }
         Self::edit_node(
             g,
             &owner_id,
@@ -544,7 +626,25 @@ impl Editor {
                 (units("strokeWeight"), weight),
                 (units("strokeAlign"), align),
             ],
-        )
+        )?;
+        self.drop_paint_bindings(g, &owner_id, "strokes")
+    }
+
+    /// `setPaintBindings` for paints that bind nothing: the colour bindings of the old paints go,
+    /// and the layer lays out again.
+    fn drop_paint_bindings(&mut self, g: &mut Graph, id: &JsString, key: &str) -> R<()> {
+        let Some(node) = g.node(id).cloned() else {
+            return Ok(());
+        };
+        let current = paint_binding_fields(&node, key);
+        if current.is_empty() {
+            return Ok(());
+        }
+        for field in current {
+            g.unbind_variable(id, &field)?;
+        }
+        self.reconcile_variable_layouts(g, &crate::e7::Scope::Subtrees(vec![id.clone()]))?;
+        Ok(())
     }
 }
 

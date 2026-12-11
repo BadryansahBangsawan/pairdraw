@@ -93,3 +93,81 @@ pub fn create_slice(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     append(host, parent.as_ref(), &node)?;
     node_summary(host, &node)
 }
+
+/// One end of `create_connector` as the plugin API takes it (`endpoint` in `create/connector.ts`).
+fn connector_end(input: &JsValue, key: &str, straight: bool) -> V {
+    let end = args::raw(input, key).cloned().unwrap_or(JsValue::Undefined);
+    let field = |name: &str| -> Option<&JsValue> {
+        match &end {
+            JsValue::Object(object) => object
+                .get(name)
+                .filter(|value| !matches!(value, JsValue::Undefined)),
+            _ => None,
+        }
+    };
+    let text = |name: &str| match field(name) {
+        Some(JsValue::String(units)) => Some(units.clone()),
+        _ => None,
+    };
+    let number = |name: &str| match field(name) {
+        Some(JsValue::Number(n)) => *n,
+        _ => 0.0,
+    };
+    match text("id").filter(|id| !id.is_empty()) {
+        Some(id) => {
+            let magnet = text("magnet").unwrap_or_else(|| {
+                crate::e8::value::units(if straight { "CENTER" } else { "AUTO" })
+            });
+            obj(vec![
+                ("endpointNodeId", V::Str(id)),
+                ("magnet", V::Str(magnet)),
+            ])
+        }
+        None => obj(vec![(
+            "position",
+            obj(vec![("x", V::Num(number("x"))), ("y", V::Num(number("y")))]),
+        )]),
+    }
+}
+
+pub fn create_connector(host: &mut Host<'_>, input: &JsValue) -> R<V> {
+    let connector = created(host, "createConnector")?;
+    let line_type = args::text(input, "line_type").filter(|t| !t.is_empty());
+    let straight = line_type
+        .as_ref()
+        .is_some_and(|t| *t == crate::e8::value::units("STRAIGHT"));
+    if let Some(line_type) = line_type {
+        host.set(&connector, "connectorLineType", &V::Str(line_type))?;
+    }
+    host.set(
+        &connector,
+        "connectorStart",
+        &connector_end(input, "start", straight),
+    )?;
+    host.set(
+        &connector,
+        "connectorEnd",
+        &connector_end(input, "end", straight),
+    )?;
+    if let Some(cap) = args::text(input, "start_cap").filter(|t| !t.is_empty()) {
+        host.set(&connector, "connectorStartStrokeCap", &V::Str(cap))?;
+    }
+    if let Some(cap) = args::text(input, "end_cap").filter(|t| !t.is_empty()) {
+        host.set(&connector, "connectorEndStrokeCap", &V::Str(cap))?;
+    }
+    if let Some(label) = args::text(input, "label").filter(|t| !t.is_empty()) {
+        match host.get(&connector, "text")? {
+            V::Node(text) => host.set(&text, "characters", &V::Str(label))?,
+            other => {
+                return Err(format!(
+                    "TypeError: Cannot set properties of {} (setting 'characters')",
+                    other.js_string()
+                ));
+            }
+        }
+    }
+    if let Some(name) = args::text(input, "name").filter(|t| !t.is_empty()) {
+        host.set(&connector, "name", &V::Str(name))?;
+    }
+    node_summary(host, &connector)
+}

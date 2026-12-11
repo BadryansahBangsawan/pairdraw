@@ -994,6 +994,69 @@ fn to_figma_paint(paint: &V, variable: Option<V>) -> R<V> {
             ));
             Ok(obj(fields))
         }
+        "IMAGE" => {
+            // `figmaMediaPaint(paint, 'IMAGE', base)`.
+            let mode = match paint.get("imageScaleMode") {
+                V::Undef | V::Null => s("FILL"),
+                other => other,
+            };
+            let crop = mode.same(&s("CROP"));
+            let nullish = |v: V, otherwise: V| match v {
+                V::Undef | V::Null => otherwise,
+                other => other,
+            };
+            let scaling = if mode.same(&s("TILE")) {
+                nullish(paint.get("scale"), V::Num(1.0))
+            } else {
+                V::Num(1.0)
+            };
+            let mut fields = base(kind);
+            fields.push(("scaleMode", mode));
+            fields.push(("scalingFactor", scaling));
+            if !crop {
+                fields.push(("rotation", nullish(paint.get("imageRotation"), V::Num(0.0))));
+            }
+            let filters = paint.get("filters");
+            let slider = |key: &str| {
+                nullish(
+                    match &filters {
+                        V::Undef | V::Null => V::Undef,
+                        other => other.get(key),
+                    },
+                    V::Num(0.0),
+                )
+            };
+            fields.push((
+                "filters",
+                obj(vec![
+                    ("exposure", slider("exposure")),
+                    ("contrast", slider("contrast")),
+                    ("saturation", slider("saturation")),
+                    ("temperature", slider("temperature")),
+                    ("tint", slider("tint")),
+                    ("highlights", slider("highlights")),
+                    ("shadows", slider("shadows")),
+                ]),
+            ));
+            let t = match (crop, paint.get("imageTransform")) {
+                (true, other) if !matches!(other, V::Undef) => other,
+                _ => obj(vec![
+                    ("m00", V::Num(1.0)),
+                    ("m01", V::Num(0.0)),
+                    ("m02", V::Num(0.0)),
+                    ("m10", V::Num(0.0)),
+                    ("m11", V::Num(1.0)),
+                    ("m12", V::Num(0.0)),
+                ]),
+            };
+            let row = |keys: [&str; 3]| V::Arr(keys.iter().map(|k| t.get(k)).collect());
+            fields.push((
+                "imageTransform",
+                V::Arr(vec![row(["m00", "m01", "m02"]), row(["m10", "m11", "m12"])]),
+            ));
+            fields.push(("imageHash", nullish(paint.get("imageHash"), V::Null)));
+            Ok(obj(fields))
+        }
         _ => Err(unported(&format!("reading a {name} paint"))),
     }
 }

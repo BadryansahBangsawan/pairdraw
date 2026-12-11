@@ -18,9 +18,6 @@ use crate::enums::{
 use crate::text_direction::detect_text_direction;
 use crate::values::{eq, get, items, js_round, n, ne, node_value, prop, s};
 
-/// The profile of the driver's graph: `graph.documentColorSpace` is never changed there.
-const PROFILE: &str = "srgb";
-
 /// A field of a node value, `undefined` when it has none.
 fn field(node: &JsValue, key: &str) -> JsValue {
     get(node, key).unwrap_or(JsValue::Undefined)
@@ -216,9 +213,10 @@ fn collect_appearance_props(
     node: &SceneNode,
     value: &JsValue,
     props: &mut Vec<JsValue>,
+    profile: &str,
 ) -> Result<(), String> {
-    collect_fill_props(node, props, PROFILE)?;
-    collect_stroke_props(node, props, PROFILE)?;
+    collect_fill_props(node, props, profile)?;
+    collect_stroke_props(node, props, profile)?;
     collect_corner_radii_props(node, props);
     if num(value, "cornerSmoothing") > 0.0 {
         props.push(prop("cornerSmoothing", field(value, "cornerSmoothing")));
@@ -242,7 +240,7 @@ fn collect_appearance_props(
     if truthy(value, "clipsContent") {
         props.push(prop("overflow", s("hidden")));
     }
-    collect_effect_props(node, props, PROFILE)
+    collect_effect_props(node, props, profile)
 }
 
 /// `collectPositionProps(node, ctx, props)`.
@@ -441,6 +439,7 @@ fn collect_text_node_props(
     node: &SceneNode,
     value: &JsValue,
     props: &mut Vec<JsValue>,
+    profile: &str,
 ) -> Result<(), String> {
     let defaults = text_defaults()?;
     if ne(&field(value, "fontSize"), &n(14.0)) {
@@ -490,7 +489,7 @@ fn collect_text_node_props(
         ));
     }
     let decoration = own_text_fields(value, &defaults, &DECORATION_FIELDS);
-    collect_decoration_props(&decoration, node, props, PROFILE)?;
+    collect_decoration_props(&decoration, node, props, profile)?;
     let settings = own_text_fields(value, &defaults, &FONT_SETTING_FIELDS);
     collect_font_setting_props(&settings, props)?;
     if !truthy(value, "opticalSizeFromFontSize") {
@@ -622,6 +621,7 @@ pub fn collect_props(
 ) -> Result<Vec<JsValue>, String> {
     let value = node_value(node)?;
     let context = get_node_context(graph, node);
+    let profile = String::from_utf16_lossy(&graph.document_color_space.0);
     let mut props = Vec::new();
     if truthy(&value, "name") && ne(&field(&value, "name"), &field(&value, "type")) {
         props.push(prop("name", field(&value, "name")));
@@ -637,9 +637,9 @@ pub fn collect_props(
     if flag(&context, "isAutoLayout") {
         collect_auto_layout_padding_props(node, &mut props);
     }
-    collect_appearance_props(node, &value, &mut props)?;
+    collect_appearance_props(node, &value, &mut props, &profile)?;
     if is(&value, "type", "TEXT") {
-        collect_text_node_props(node, &value, &mut props)?;
+        collect_text_node_props(node, &value, &mut props, &profile)?;
         collect_text_auto_resize_prop(&value, &context, &mut props);
     }
     collect_shape_node_props(&value, &mut props)?;

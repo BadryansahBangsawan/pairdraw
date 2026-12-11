@@ -755,59 +755,55 @@ fn apply_text_run_references(
     Ok(())
 }
 
+/// `bakeGlyphScale(blob, scaleX, scaleY, rotation)` (`node-change/path/commands.ts`): resize scale
+/// baked into the outline as `R(theta)·S·R(-theta)`, through `transformGeometryBlob`
+/// (`scene-graph/src/copy.ts`). Unit scale leaves the blob as it is, whatever the rotation.
 fn bake_glyph_scale(blob: &[u8], scale_x: f64, scale_y: f64, rotation: f64) -> Vec<u8> {
-    if scale_x == 1.0 && scale_y == 1.0 && rotation == 0.0 {
+    if scale_x == 1.0 && scale_y == 1.0 {
         return blob.to_vec();
     }
-    let mut out = blob.to_vec();
     let cos = rotation.cos();
     let sin = rotation.sin();
+    let m00 = scale_x * cos * cos + scale_y * sin * sin;
+    let m01 = (scale_y - scale_x) * sin * cos;
+    let m11 = scale_x * sin * sin + scale_y * cos * cos;
+    let mut out = blob.to_vec();
     let mut offset = 0usize;
     while offset < out.len() {
         let cmd = out[offset];
         offset += 1;
-        let points = match cmd {
+        let coords = match cmd {
             0 => 0,
             1 | 2 => 1,
             3 => 2,
             4 => 3,
             _ => break,
         };
-        if offset + points * 8 > out.len() {
-            break;
-        }
-        for _ in 0..points {
-            let x = f32::from_le_bytes([
+        for _ in 0..coords {
+            if offset + 8 > out.len() {
+                break;
+            }
+            let x = f64::from(f32::from_le_bytes([
                 out[offset],
                 out[offset + 1],
                 out[offset + 2],
                 out[offset + 3],
-            ]) as f64;
-            let y = f32::from_le_bytes([
+            ]));
+            let y = f64::from(f32::from_le_bytes([
                 out[offset + 4],
                 out[offset + 5],
                 out[offset + 6],
                 out[offset + 7],
-            ]) as f64;
-            let sx = x * scale_x;
-            let sy = y * scale_y;
-            let rx = if rotation == 0.0 {
-                sx
-            } else {
-                sx * cos - sy * sin
-            };
-            let ry = if rotation == 0.0 {
-                sy
-            } else {
-                sx * sin + sy * cos
-            };
+            ]));
             #[expect(
                 clippy::cast_possible_truncation,
                 reason = "Kiwi glyph commands are f32"
             )]
             {
-                out[offset..offset + 4].copy_from_slice(&(rx as f32).to_le_bytes());
-                out[offset + 4..offset + 8].copy_from_slice(&(ry as f32).to_le_bytes());
+                out[offset..offset + 4]
+                    .copy_from_slice(&((m00 * x + m01 * y + 0.0) as f32).to_le_bytes());
+                out[offset + 4..offset + 8]
+                    .copy_from_slice(&((m01 * x + m11 * y + 0.0) as f32).to_le_bytes());
             }
             offset += 8;
         }

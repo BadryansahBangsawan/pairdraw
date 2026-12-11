@@ -110,7 +110,7 @@ fn entry(name: &str) -> GraphResult<&'static (&'static str, u32, u32, bool, f64,
 }
 
 /// `figJamColor(name)` (palette.ts:175).
-fn fig_jam_color(name: &str) -> GraphResult<Color> {
+pub fn fig_jam_color(name: &str) -> GraphResult<Color> {
     entry(name).map(|e| hex(e.1))
 }
 
@@ -121,7 +121,7 @@ fn same_color(a: Option<&Color>, b: &Color) -> bool {
 }
 
 /// `figJamColorName(color)` (palette.ts:186).
-fn fig_jam_color_name(color: Option<&Color>) -> Option<&'static str> {
+pub fn fig_jam_color_name(color: Option<&Color>) -> Option<&'static str> {
     PALETTE
         .iter()
         .find(|e| same_color(color, &hex(e.1)))
@@ -129,7 +129,7 @@ fn fig_jam_color_name(color: Option<&Color>) -> Option<&'static str> {
 }
 
 /// `figJamFillMode(fill)` (palette.ts:191).
-fn fig_jam_fill_mode(fill: Option<&Fill>) -> &'static str {
+pub fn fig_jam_fill_mode(fill: Option<&Fill>) -> &'static str {
     match fill {
         Some(f) if f.visible && f.opacity != 0.0 => {
             if f.opacity < 1.0 {

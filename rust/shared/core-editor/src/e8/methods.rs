@@ -472,6 +472,73 @@ impl Editor {
         )
     }
 
+    /// `figma.union|subtract|intersect|exclude(nodes, parent, index)` (index.ts
+    /// `_booleanOperation`) with `createBooleanOperation` (boolean.ts), painted as a script paints.
+    pub(super) fn figma_boolean_operation(
+        &mut self,
+        g: &mut Graph,
+        operation: &str,
+        args: &[V],
+    ) -> R<V> {
+        let (Some(V::Arr(nodes)), Some(V::Node(parent))) = (args.first(), args.get(1)) else {
+            return Err(unported(
+                "a boolean operation on values that are not layers",
+            ));
+        };
+        let index = match args.get(2) {
+            None | Some(V::Undef) => None,
+            Some(V::Num(n)) => Some(*n),
+            Some(_) => {
+                return Err(unported(
+                    "a boolean operation at an index that is not a number",
+                ));
+            }
+        };
+        if nodes.len() < 2 {
+            return Err(error("Need at least 2 nodes for boolean operation"));
+        }
+        self.flush_pending_layout(g)?;
+        let mut members = Vec::new();
+        for node in nodes {
+            let V::Node(id) = node else {
+                return Err(unported(
+                    "a boolean operation on values that are not layers",
+                ));
+            };
+            let raw = g
+                .node(id)
+                .cloned()
+                .ok_or_else(|| error(format!("Node {} not found", super::node::id_text(id))))?;
+            members.push(raw);
+        }
+        let ids: Vec<JsString> = members.iter().map(crate::node_id).collect();
+        g.assert_group_placement(parent, &ids, &operation.to_lowercase())?;
+        let fills = js_json::parse(
+            &crate::e5::shapes::shape_fill()
+                .encode_utf16()
+                .collect::<Vec<_>>(),
+        )
+        .map_or(V::Arr(Vec::new()), |json| value::decode(&json, false));
+        let label = match operation {
+            "UNION" => "Union",
+            "SUBTRACT" => "Subtract",
+            "INTERSECT" => "Intersect",
+            _ => "Exclude",
+        };
+        let props = vec![
+            ("name", s(label)),
+            ("booleanOperation", s(operation)),
+            ("fills", V::Arr(vec![fills])),
+            ("strokes", V::Arr(Vec::new())),
+        ];
+        let container =
+            self.fresh_wrap_nodes(g, "BOOLEAN_OPERATION", &members, parent, index, props)?;
+        // Figma sizes a boolean to its result, and the groups around it follow.
+        let mut fits = 0.0;
+        g.fit_enclosing_groups(std::slice::from_ref(&container), &mut fits)?;
+        self.wrap_node(g, &container)
+    }
+
     /// `figma.ungroup(node)` (index.ts) with `ungroupNode` (ungroup.ts).
     pub(super) fn figma_ungroup(&mut self, g: &mut Graph, args: &[V]) -> R<V> {
         let arg = args.first().unwrap_or(&V::Undef);

@@ -19,7 +19,7 @@ use fig_graph::materialize::{Occ, Options as MaterializeOptions, materialize_ins
 use fig_graph::metadata::apply_document_metadata;
 use fig_graph::occurrence::{ComponentOccurrence, Occurrence};
 use fig_graph::paint_bindings::apply_document_paint_bindings;
-use fig_graph::replaced_layers::sync_instances_of_replacing_components;
+use fig_graph::replaced_layers::{REPLACED_LAYERS, sync_instances_of_replacing_components};
 use fig_graph::resolved_bindings::{apply_document_layout_bindings, apply_document_value_bindings};
 use fig_graph::source_children::{
     link_instance_source_children, map_instance_source_children, map_materialized_component_nodes,
@@ -33,6 +33,7 @@ use fig_import::prototype::overlay_position_from_figma;
 use indexmap::{IndexMap, IndexSet};
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
+use scene_graph::scene::plugin_data::{read_plugin_data, with_plugin_data};
 use scene_graph::scene::transfer::remap_style_run_references;
 use scene_graph::types::{
     ComponentPropertyType, Field, JsString, NodeField, NodePatch, NodeType, Slot,
@@ -255,9 +256,87 @@ pub(crate) fn materialize_reader(session: &mut Session, page_ids: &[String]) -> 
         return Err("Error: session has no state".to_owned());
     };
     let generator = imported_generator(&state.mint);
-    graph.apply_imported_state_during(Some(generator), |g| {
+    let transaction = Transaction::begin(graph, state, &scoped.closure);
+    let result = graph.apply_imported_state_during(Some(generator), |g| {
         materialize_into(g, state, blobs, &trees, scoped.pages.len(), &plan)
-    })
+    });
+    if result.is_err() {
+        transaction.roll_back(graph, state);
+    }
+    result
+}
+
+/// `loadPageTransaction` (`document/load-transaction.ts`): what a page load may change, kept
+/// to undo a load that fails. The layers the load adds are removed and those it may rewrite (the
+/// root, the pages and the closure's layers) get their saved fields back, with the assembly
+/// state. The instance index is not rebuilt: `Graph` offers no way to rewrite it, so an instance
+/// whose component the failed load changed keeps the entry the load gave it.
+struct Transaction {
+    existing: HashSet<JsString>,
+    snapshots: Vec<(JsString, scene_graph::types::SceneNode)>,
+    sources: IndexMap<JsString, JsString>,
+    components: IndexMap<JsString, ComponentOccurrence>,
+    component_ids: IndexMap<String, JsString>,
+    saved_size_nodes: IndexSet<JsString>,
+    next_imported_id: usize,
+}
+
+impl Transaction {
+    fn begin(graph: &Graph, state: &State, closure: &fig_document::closure::Closure) -> Self {
+        let mut candidates: IndexSet<JsString> = IndexSet::new();
+        candidates.insert(graph.root_id().clone());
+        candidates.extend(graph.get_pages(true));
+        for source in closure
+            .content_ids
+            .items
+            .iter()
+            .chain(&closure.ancestor_ids.items)
+        {
+            if let Some(id) = state.sources.get(&js(source)) {
+                candidates.insert(id.clone());
+            }
+        }
+        let snapshots = candidates
+            .into_iter()
+            .filter_map(|id| graph.node(&id).cloned().map(|node| (id, node)))
+            .collect();
+        Self {
+            existing: graph
+                .nodes()
+                .filter_map(|node| node.id.value().cloned())
+                .collect(),
+            snapshots,
+            sources: state.sources.clone(),
+            components: state.components.clone(),
+            component_ids: state.component_ids.clone(),
+            saved_size_nodes: state.saved_size_nodes.clone(),
+            next_imported_id: state.mint.borrow().next,
+        }
+    }
+
+    fn roll_back(self, graph: &mut Graph, state: &mut State) {
+        let added: Vec<JsString> = graph
+            .nodes()
+            .filter_map(|node| node.id.value().cloned())
+            .filter(|id| !self.existing.contains(id))
+            .collect();
+        for id in added {
+            if graph.node(&id).is_some() {
+                let _ = graph.delete_node(&id);
+            }
+        }
+        for (id, snapshot) in self.snapshots {
+            if let Some(node) = graph.node_mut(&id) {
+                *node = snapshot;
+            }
+        }
+        state.sources = self.sources;
+        state.components = self.components;
+        state.component_ids = self.component_ids;
+        state.saved_size_nodes = self.saved_size_nodes;
+        state.mint.borrow_mut().next = self.next_imported_id;
+        graph.clear_abs_pos_cache();
+    }
 }
 
 /// `recordId(occurrence)` for every occurrence of a tree: the record's GUID unless a layer has it.
@@ -726,7 +805,7 @@ fn materialize_into(
         pass.populate(page, light)?;
     }
     let page_nodes = pass.collect_added();
-    apply_stored_replaced_layers(pass.graph, &page_nodes)?;
+    apply_stored_replaced_layers(pass.graph, pass.blobs, &pass.state.sources, &page_nodes)?;
     if sync_instances_of_replacing_components(pass.graph, &page_nodes)? {
         restore_derived_sizes(pass.graph, &pass.derived_sizes)?;
     }
@@ -798,20 +877,276 @@ fn collect_existing(
     }
 }
 
-/// `applyStoredReplacedLayers`: only the check that no instance carries stored layers.
-fn apply_stored_replaced_layers(graph: &Graph, ids: &[JsString]) -> R<()> {
+/// `isValid(value)` of js-base64: only standard characters, or only URL-safe ones, around the padding.
+fn base64_is_valid(text: &[u16]) -> bool {
+    let mut end = text.len();
+    let mut padding = 0;
+    while end > 0 && padding < 2 && text[end - 1] == u16::from(b'=') {
+        end -= 1;
+        padding += 1;
+    }
+    let body: Vec<u16> = text[..end]
+        .iter()
+        .copied()
+        .filter(|unit| !matches!(unit, 9..=13 | 32 | 0xa0 | 0xfeff | 0x2028 | 0x2029))
+        .collect();
+    let alnum = |unit: u16| u8::try_from(unit).is_ok_and(|c| c.is_ascii_alphanumeric());
+    let std = body
+        .iter()
+        .all(|&unit| alnum(unit) || unit == u16::from(b'+') || unit == u16::from(b'/'));
+    let url = body
+        .iter()
+        .all(|&unit| alnum(unit) || unit == u16::from(b'-') || unit == u16::from(b'_'));
+    std || url
+}
+
+/// `toUint8Array(text)` of js-base64 for valid input.
+fn base64_decode(text: &[u16]) -> Option<Vec<u8>> {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let values: Vec<u32> = text
+        .iter()
+        .filter_map(|&unit| {
+            let c = match u8::try_from(unit).ok()? {
+                b'-' => b'+',
+                b'_' => b'/',
+                other => other,
+            };
+            ALPHABET
+                .iter()
+                .position(|&a| a == c)
+                .and_then(|p| u32::try_from(p).ok())
+        })
+        .collect();
+    if values.len() % 4 == 1 {
+        return None;
+    }
+    let mut out = Vec::with_capacity(values.len() * 3 / 4);
+    for group in values.chunks(4) {
+        let n = group
+            .iter()
+            .enumerate()
+            .fold(0u32, |acc, (i, v)| acc | v << (18 - 6 * i));
+        let bytes = n.to_be_bytes();
+        out.extend_from_slice(&bytes[1..=group.len().saturating_sub(1)]);
+    }
+    Some(out)
+}
+
+/// `storedRecords(value)`: the records a stored replacement was written as, or none.
+fn stored_records(value: &JsString) -> Option<Vec<Value>> {
+    if !base64_is_valid(&value.0) {
+        return None;
+    }
+    let bytes = base64_decode(&value.0)?;
+    let schema = fig_kiwi::write::default_schema().ok()?;
+    let compiled = kiwi::Compiled::new(&schema, None).ok()?;
+    let message = compiled
+        .definition(&"Message".encode_utf16().collect::<Vec<u16>>())
+        .ok()?;
+    let kiwi::Decoded::Object { entries, .. } = compiled.decode(message, &bytes).ok()? else {
+        return None;
+    };
+    let name: Vec<u16> = "nodeChanges".encode_utf16().collect();
+    let (_, records) = entries.into_iter().find(|(key, _)| *key == name)?;
+    let kiwi::Decoded::Array(items) = records else {
+        return None;
+    };
+    if items.is_empty() {
+        return None;
+    }
+    let mut out = Vec::new();
+    for item in items {
+        let text = js_value::to_marker_json(&item.to_js());
+        out.push(serde_json::from_str::<Value>(&text).ok()?);
+    }
+    Some(out)
+}
+
+/// The layer of `instance` an override with this GUID path would address.
+fn addressed_layer(
+    graph: &Graph,
+    sources: &IndexMap<JsString, JsString>,
+    instance: &scene_graph::types::SceneNode,
+    path: &[String],
+) -> Option<JsString> {
+    let record_of: HashMap<&JsString, &JsString> = sources.iter().map(|(k, v)| (v, k)).collect();
+    let resolve = |id: &JsString| {
+        let text = record_of
+            .get(id)
+            .map_or_else(|| id.to_string(), |r| r.to_string());
+        Some(fig_graph::guid::string_to_guid(&text))
+    };
+    let wanted = path.join("/");
+    fn visit(
+        graph: &Graph,
+        instance: &scene_graph::types::SceneNode,
+        node: &JsString,
+        wanted: &str,
+        resolve: &dyn Fn(&JsString) -> Option<fig_graph::guid::Guid>,
+    ) -> Option<JsString> {
+        for child_id in graph.get_children(node) {
+            if graph.is_in_shown_replaced_layer(&child_id) {
+                continue;
+            }
+            let child = graph.node(&child_id)?;
+            if let Some(address) =
+                fig_graph::geometry::instance_export_address(graph, instance, child, resolve)
+            {
+                let text: Vec<String> = address
+                    .iter()
+                    .map(fig_graph::guid::guid_to_string)
+                    .collect();
+                if text.join("/") == wanted {
+                    return Some(child_id);
+                }
+            }
+            if let Some(found) = visit(graph, instance, &child_id, wanted, resolve) {
+                return Some(found);
+            }
+        }
+        None
+    }
+    visit(graph, instance, instance.id.value()?, &wanted, &resolve)
+}
+
+/// `buildRecords(context, records, parentId)`: a replacement's layers from its records under
+/// `parent`, parents first.
+fn build_records(
+    graph: &mut Graph,
+    blobs: &Value,
+    sources: &IndexMap<JsString, JsString>,
+    records: &[Value],
+    parent: &JsString,
+) -> R<Option<JsString>> {
+    let mut layers: HashMap<String, JsString> = HashMap::new();
+    let mut root: Option<JsString> = None;
+    for record in records {
+        let Some(guid) = get(record, "guid").filter(|g| !g.is_null()) else {
+            continue;
+        };
+        let parent_id = if root.is_some() {
+            get(record, "parentIndex")
+                .and_then(|p| get(p, "guid"))
+                .and_then(|g| layers.get(&guid_string(g)))
+                .cloned()
+        } else {
+            Some(parent.clone())
+        };
+        let Some(parent_id) = parent_id else { continue };
+        let mut props =
+            node_change_to_props(record, blobs, "source", None).map_err(fig_import::rec::thrown)?;
+        let node_type = props
+            .shift_remove("nodeType")
+            .and_then(|v| v.as_str().map(str::to_owned))
+            .unwrap_or_default();
+        if matches!(node_type.as_str(), "DOCUMENT" | "VARIABLE" | "CANVAS") {
+            continue;
+        }
+        let component = if node_type == "INSTANCE" {
+            get(record, "symbolData")
+                .and_then(|s| get(s, "symbolID"))
+                .and_then(|id| sources.get(&js(&guid_string(id))))
+                .filter(|id| {
+                    graph
+                        .node(id)
+                        .is_some_and(|n| matches!(n.type_.value(), Some(NodeType::Component)))
+                })
+                .cloned()
+        } else {
+            None
+        };
+        let node = if node_type != "INSTANCE" {
+            let patch = patch_of(&props)?;
+            graph.create_node(&node_type, &parent_id, &patch)?
+        } else {
+            let made = match &component {
+                Some(component) => {
+                    let patch = patch_of(&props)?;
+                    graph.create_instance(component, &parent_id, &patch)?
+                }
+                None => None,
+            };
+            match made {
+                Some(id) => id,
+                None => {
+                    props.insert("componentId".into(), Value::Null);
+                    let patch = patch_of(&props)?;
+                    graph.create_node("FRAME", &parent_id, &patch)?
+                }
+            }
+        };
+        layers.insert(guid_string(guid), node.clone());
+        root.get_or_insert(node);
+    }
+    Ok(root)
+}
+
+/// `applyStoredReplacedLayers`: puts back the layers instances showed in place of their
+/// components' layers, which the instances' records carry as plugin data, and drops that
+/// plugin data. An entry whose layer or records are gone is skipped.
+fn apply_stored_replaced_layers(
+    graph: &mut Graph,
+    blobs: &Value,
+    sources: &IndexMap<JsString, JsString>,
+    ids: &[JsString],
+) -> R<()> {
     for id in ids {
         let Some(node) = graph.node(id) else { continue };
         if !matches!(node.type_.value(), Some(NodeType::Instance)) {
             continue;
         }
-        let stored = node.plugin_data.value().is_some_and(|entries| {
-            entries
+        let entries = node.plugin_data.value().map(Vec::as_slice);
+        let Some(stored) = read_plugin_data(entries, &REPLACED_LAYERS) else {
+            continue;
+        };
+        let cleared = with_plugin_data(entries, &REPLACED_LAYERS, None)?;
+        graph.update_node(
+            id,
+            NodePatch(vec![NodeField::Plugindata(Slot::Value(cleared))]),
+        )?;
+        if graph.owning_instance(id).is_some() {
+            continue;
+        }
+        let JsValue::Array(items) = stored else {
+            continue;
+        };
+        for item in items {
+            let JsValue::Object(entry) = item else {
+                continue;
+            };
+            let (Some(JsValue::Array(path)), Some(JsValue::String(records))) =
+                (entry.get("path"), entry.get("records"))
+            else {
+                continue;
+            };
+            let path: Vec<String> = path
                 .iter()
-                .any(|e| e.plugin_id == js("pairdraw") && e.key == js("replacedLayers"))
-        });
-        if stored {
-            return Err("Unported: stored replaced layers (applyStoredReplacedLayers)".to_owned());
+                .filter_map(|part| match part {
+                    JsValue::String(text) => Some(String::from_utf16_lossy(text)),
+                    _ => None,
+                })
+                .collect();
+            let Some(instance) = graph.node(id).cloned() else {
+                continue;
+            };
+            let target = addressed_layer(graph, sources, &instance, &path);
+            let decoded = stored_records(&JsString(records.clone()));
+            let (Some(target), Some(decoded)) = (target, decoded) else {
+                continue;
+            };
+            let Some(target_parent) = graph
+                .node(&target)
+                .and_then(|n| n.parent_id.value().cloned().flatten())
+                .filter(|p| !p.0.is_empty())
+            else {
+                continue;
+            };
+            let Some(root) = build_records(graph, blobs, sources, &decoded, &target_parent)? else {
+                continue;
+            };
+            if !graph.replace_instance_layer(&target, &root)? {
+                graph.delete_node(&root)?;
+            }
         }
     }
     Ok(())

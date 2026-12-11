@@ -9,7 +9,7 @@ mod bindings;
 mod design;
 mod fixes;
 mod icons;
-mod lint;
+pub(crate) mod lint;
 mod memory;
 mod styles;
 mod variables;

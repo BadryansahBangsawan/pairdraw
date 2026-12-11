@@ -14,7 +14,9 @@ fig-document = { path = "../fig-document" }
 fig-import = { path = "../fig-import" }
 fig-paint = { path = "../fig-paint" }
 indexmap = "2"
+fig-kiwi = { path = "../fig-kiwi" }
 js-value = { path = "../js-value" }
+kiwi = { path = "../kiwi" }
 pairdraw-fig-graph = { path = "../fig-graph" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }

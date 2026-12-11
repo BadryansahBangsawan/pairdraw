@@ -7,6 +7,7 @@ use std::cell::RefCell;
 use fig_kiwi::canvas::parse_fig_buffer;
 use fig_session::{Archive, Populate, Session};
 use js_value::{JsObject, JsValue};
+use scene_graph::scene::Graph;
 use serde_json::Value;
 use sg_script::read::{invalid, optional_text};
 use sg_script::{Op, Script};
@@ -378,6 +379,18 @@ pub fn populate_page(script: &mut Script, op: Op<'_>) -> R<String> {
     })();
     OPENED.with(|opened| opened.borrow_mut().push(session));
     result
+}
+
+/// Runs `f` on the graph of the document opened as `name`.
+pub fn with_opened<T>(name: &str, f: impl FnOnce(&Graph) -> R<T>) -> R<T> {
+    OPENED.with(|opened| {
+        let opened = opened.borrow();
+        let (_, session) = opened
+            .iter()
+            .find(|(n, _)| n == name)
+            .ok_or_else(|| invalid(format!("no opened document \"{name}\"")))?;
+        f(&session.graph)
+    })
 }
 
 /// `ioReadDocument` for a `.fig`: the registry's reader opens the first page.

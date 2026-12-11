@@ -73,10 +73,12 @@ name = "core-editor"
 version = "0.1.0"
 dependencies = [
  "core-text",
+ "core-tool-css",
  "core-vector",
  "design-tokens",
  "emit",
  "ferrigura-jsmath",
+ "fflate",
  "fig-document",
  "fig-kiwi",
  "fig-session",
@@ -95,6 +97,7 @@ dependencies = [
  "sg-gradient",
  "sg-images",
  "sg-instance-ops",
+ "sg-order-keys",
  "sg-script",
  "sg-shaders",
  "sg-variable-ops",
@@ -125,6 +128,13 @@ dependencies = [
  "js-json",
  "js-value",
  "url",
+]
+
+[[package]]
+name = "core-tool-css"
+version = "0.1.0"
+dependencies = [
+ "js-value",
 ]
 
 [[package]]
@@ -328,9 +338,11 @@ version = "0.1.0"
 dependencies = [
  "fig-document",
  "fig-import",
+ "fig-kiwi",
  "fig-paint",
  "indexmap",
  "js-value",
+ "kiwi",
  "pairdraw-fig-graph",
  "pairdraw-scene-graph",
  "serde_json",
@@ -814,10 +826,12 @@ dependencies = [
  "emit",
  "fig-image-walk",
  "fig-import",
+ "fig-kiwi",
  "fig-paint",
  "indexmap",
  "js-json",
  "js-value",
+ "kiwi",
  "pairdraw-scene-graph",
  "serde_json",
  "sg-font-style",

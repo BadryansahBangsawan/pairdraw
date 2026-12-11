@@ -38,6 +38,7 @@ pub mod preview_capture;
 pub mod resize;
 pub mod rules;
 pub mod scaling;
+pub mod shape_with_text;
 pub mod shared_styles;
 pub mod slots;
 pub mod snap;

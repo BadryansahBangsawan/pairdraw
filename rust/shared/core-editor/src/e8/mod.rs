@@ -333,7 +333,7 @@ pub struct Api {
     pub staged: Option<methods::Staged>,
     /// Layers an edit moved (`x`/`y` outside layout), which the editor's connector routing carries
     /// the free ends of when they are connectors (`carryFreeEnds`, routing.ts).
-    pub moved: Vec<JsString>,
+    pub moved: Vec<(JsString, scene_graph::types::NodePatch)>,
 }
 
 /// The slice's editor state: the script's API, once made.
@@ -471,7 +471,7 @@ fn run(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String> 
     let recorded = script.take_recorded(recorder);
     let mut result = with_editor(script, |e| {
         e.note_figma_edits(&recorded, Phase::Edit);
-        e.refuse_moved_connector(g)?;
+        e.carry_moved_connectors(g)?;
         e.figma_op(g, name, op)
     })?;
     // TS records each edit as it lands; a staged call hands back here between edits so the
@@ -486,50 +486,9 @@ fn run(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String> 
     let recorded = script.take_recorded(recorder);
     with_editor(script, |e| {
         e.note_figma_edits(&recorded, Phase::Edit);
-        e.refuse_moved_connector(g)
+        e.carry_moved_connectors(g)
     })?;
     Ok(value::encode(&result))
-}
-
-/// Whether TS's `carryFreeEnds` would move a free end of connector `id`: a free end not at its
-/// line's end (E5's `route_ends`, copied as E5's is private).
-fn carries_free_ends(g: &Graph, id: &JsString) -> bool {
-    use scene_graph::types::Field;
-    let Some(connector) = g.node(id) else {
-        return false;
-    };
-    if crate::kind(connector) != "CONNECTOR" {
-        return false;
-    }
-    let Some(parts) = g.connector_sublayers(connector) else {
-        return false;
-    };
-    let Some(line) = g.node(&parts.line) else {
-        return false;
-    };
-    let Field::Value(Some(network)) = &line.vector_network else {
-        return false;
-    };
-    let (Some(first), Some(last)) = (network.vertices.first(), network.vertices.last()) else {
-        return false;
-    };
-    let num = |f: &Field<f64>| f.value().copied().unwrap_or(0.0);
-    let at = |x: f64, y: f64| {
-        (
-            num(&connector.x) + num(&line.x) + x,
-            num(&connector.y) + num(&line.y) + y,
-        )
-    };
-    let free_moves = |end: &Field<Option<scene_graph::types::ConnectorEndpoint>>,
-                      to: (f64, f64)| match end
-        .value()
-        .and_then(Option::as_ref)
-    {
-        Some(e) if e.node_id.is_none() => (e.position.x, e.position.y) != to,
-        _ => false,
-    };
-    free_moves(&connector.connector_start, at(first.x, first.y))
-        || free_moves(&connector.connector_end, at(last.x, last.y))
 }
 
 impl Editor {
@@ -567,7 +526,7 @@ impl Editor {
                 .iter()
                 .any(|k| !matches!(changes.get(k), V::Undef));
                 if moved && !rerouted {
-                    api.moved.push(id.clone());
+                    api.moved.push((id.clone(), patch.clone()));
                 }
             }
             if !event.flags.layout {
@@ -581,15 +540,13 @@ impl Editor {
         }
     }
 
-    /// TS's editor carries a moved connector's free ends inside the edit (`carryFreeEnds`,
-    /// routing.ts); that listener is E5's (`carry_moved_connector`), which this driver does not
-    /// run inside a graph update, so an edit that moved a connector is refused.
-    fn refuse_moved_connector(&mut self, g: &Graph) -> R<()> {
+    /// TS's editor carries a moved connector's free ends with its line (`carryFreeEnds`,
+    /// routing.ts:131) as the edit lands; here they are carried (E5's `carry_moved_connector`)
+    /// once the edits that moved it are noted.
+    fn carry_moved_connectors(&mut self, g: &mut Graph) -> R<()> {
         let moved = std::mem::take(&mut self.api()?.moved);
-        if moved.iter().any(|id| carries_free_ends(g, id)) {
-            return Err(unported(
-                "a moved connector's free ends (E5 connector routing)",
-            ));
+        for (id, changes) in moved {
+            self.carry_moved_connector(g, &id, &changes)?;
         }
         Ok(())
     }

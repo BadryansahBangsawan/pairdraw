@@ -17,7 +17,7 @@ const MAX_DEPTH: usize = 64;
 
 /// One strict reader's mode context: `modeFor`, its memo of completed values, and a draft value
 /// standing in for one variable (`overrides`).
-pub(crate) struct Strict<'a> {
+pub struct Strict<'a> {
     pub mode_for: &'a dyn Fn(&Graph, &JsString) -> JsString,
     pub memo: HashMap<JsString, Literal>,
     pub overrides: Option<(&'a JsString, &'a VarValue)>,
@@ -249,7 +249,7 @@ impl Graph {
 
     /// `resolveVariableInModes(graph, variableId, modeFor, visiting, memo, overrides)`
     /// (resolution.ts:121): the strict resolution, with `VariableResolutionError` messages.
-    pub(crate) fn resolve_strict(
+    pub fn resolve_strict(
         &self,
         variable_id: &JsString,
         ctx: &mut Strict<'_>,

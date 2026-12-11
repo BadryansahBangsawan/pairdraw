@@ -271,10 +271,10 @@ impl Editor {
         self.flush_pending_layout(g)?;
         let refs: Vec<&scene_graph::types::SceneNode> = nodes.iter().collect();
         let bounds = g.axis_aligned_bounds_in_parent(&refs, parent);
-        let name = if ty == "COMPONENT" {
-            "Component"
-        } else {
-            "Component Set"
+        let name = match ty {
+            "COMPONENT" => "Component",
+            "BOOLEAN_OPERATION" => "Boolean",
+            _ => "Component Set",
         };
         let mut fields = vec![
             ("name", super::value::s(name)),

@@ -3,10 +3,9 @@
 //! (`clipboard.ts`) with its same-document dependency import (`dependencies.ts`), paste target
 //! (`paste/target.ts`), placement (`placement.ts`) and undo (`clipboard/history.ts`).
 //!
-//! Not ported, an `Unported` error: copying layers with bound paints (the colours they were last
-//! given live in the graph's applied-paint table, which has no copy API). The font load a paste
-//! starts runs after its undo step, past the end of a script. A dependency choice and pastes from
-//! another document are not reachable: a snapshot here is always of the same document.
+//! Not ported: the font load a paste starts runs after its undo step, past the end of a script. A
+//! dependency choice and pastes from another document are not reachable: a snapshot here is always
+//! of the same document.
 
 use std::rc::Rc;
 
@@ -18,11 +17,12 @@ use scene_graph::scene::fields::{PatchExt, to_patch};
 use scene_graph::scene::icons::accepts_content;
 use scene_graph::scene::slots::SlotScope;
 use scene_graph::scene::undo::Program;
+use scene_graph::scene::variables::AppliedBoundPaints;
 use scene_graph::types::{InstanceOverrideState, JsString, NodeField, NodePatch, SceneNode, Slot};
 
 use super::Act as E3Act;
 use super::delete::{DeletedEntry, restore_deleted_entries, snapshot_subtree};
-use crate::{Act, Editor, R, child_ids, kind, node_id, parent_or, truthy_parent, unported};
+use crate::{Act, Editor, R, child_ids, kind, node_id, parent_or, truthy_parent};
 
 /// A copied layer's frame and that frame's canvas box (`ClipboardSource`).
 type Source = (JsString, Bounds);
@@ -43,6 +43,8 @@ pub struct ClipboardSnapshot {
     transforms: Vec<Mat3>,
     /// `placement.sources`: the copied layer's frame and its canvas box.
     sources: Vec<Option<Source>>,
+    /// `appliedBoundPaints`: the colours the copied layers' bindings last applied.
+    applied_bound_paints: AppliedBoundPaints,
 }
 
 /// The undo step of layers a paste created (`pushCreatedNodesUndo`, clipboard.ts:186) or of the
@@ -87,15 +89,6 @@ fn reorder_created(g: &mut Graph, created: &[JsString], deleted: &[DeletedEntry]
     Ok(())
 }
 
-/// Whether the paste of this layer needs what this port does not: the colours its bound paints
-/// were last given (`captureAppliedBoundPaints`, `keepPastedBoundPaints`), kept by the graph.
-/// Everything else a same-document snapshot carries for another document (styles, variables,
-/// the values bindings show, image bytes already in the graph) changes nothing on its paste.
-fn unported_capture(node: &SceneNode) -> Option<&'static str> {
-    scene_graph::scene::variables::has_bound_paints(node)
-        .then_some("copying layers with bound paints")
-}
-
 /// `patternSourceReport(nodeIds)` (clipboard.ts:483): the pattern sources among the layers and
 /// how many of them the document lacks.
 fn pattern_source_report(g: &Graph, ids: &[JsString]) -> (usize, usize) {
@@ -128,9 +121,6 @@ fn pattern_source_report(g: &Graph, ids: &[JsString]) -> (usize, usize) {
 /// `captureClipboardSnapshot(graph, selectedNodes)` (snapshot.ts:52).
 pub fn capture_snapshot(g: &Graph, selected: &[SceneNode]) -> R<ClipboardSnapshot> {
     fn capture(g: &Graph, node: &SceneNode) -> R<Tree> {
-        if let Some(what) = unported_capture(node) {
-            return Err(unported(what));
-        }
         let children = g
             .get_children(&node_id(node))
             .iter()
@@ -225,11 +215,22 @@ pub fn capture_snapshot(g: &Graph, selected: &[SceneNode]) -> R<ClipboardSnapsho
             _ => None,
         })
         .collect();
+    fn ids_of(tree: &Tree, out: &mut Vec<JsString>) {
+        out.push(node_id(&tree.node));
+        for child in &tree.children {
+            ids_of(child, out);
+        }
+    }
+    let mut captured: Vec<JsString> = Vec::new();
+    for tree in nodes.iter().chain(deps.values()) {
+        ids_of(tree, &mut captured);
+    }
     Ok(ClipboardSnapshot {
         component_dependencies: deps.into_values().collect(),
         nodes,
         transforms,
         sources,
+        applied_bound_paints: g.capture_applied_bound_paints(&captured),
     })
 }
 
@@ -589,6 +590,9 @@ impl Editor {
                 ]),
             )?;
         }
+        let copies: Vec<(JsString, JsString)> =
+            copied.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+        g.keep_pasted_bound_paints(&copies, &snapshot.applied_bound_paints)?;
         if !dependency_roots.is_empty() {
             let step = Rc::new(CreatedStep {
                 snapshots: collect_subtrees(g, &dependency_roots),

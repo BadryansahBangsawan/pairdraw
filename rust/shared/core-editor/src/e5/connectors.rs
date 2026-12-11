@@ -867,17 +867,9 @@ fn ends_patch(ends: &EndPair) -> NodePatch {
 /// `connectorRouteEnds(graph, connector)` (sublayers.ts:166): where the line draws its ends, in
 /// the connector's parent's axes.
 fn route_ends(g: &Graph, connector: &SceneNode) -> Option<(Vector, Vector)> {
-    let parts = g.connector_sublayers(connector)?;
-    let line = g.node(&parts.line)?;
-    let Field::Value(Some(network)) = &line.vector_network else {
-        return None;
-    };
-    let (first, last) = (network.vertices.first()?, network.vertices.last()?);
-    let at = |x: f64, y: f64| Vector {
-        x: num(&connector.x) + num(&line.x) + x,
-        y: num(&connector.y) + num(&line.y) + y,
-    };
-    Some((at(first.x, first.y), at(last.x, last.y)))
+    let (start, end) = g.connector_route_ends(connector)?;
+    let at = |p: scene_graph::scene::connectors::Pt| Vector { x: p.x, y: p.y };
+    Some((at(start), at(end)))
 }
 
 impl Editor {
@@ -939,7 +931,8 @@ impl Editor {
         if !self.e5.unrecorded.iter().any(|(i, _)| i == id) {
             self.e5.unrecorded.push((id.clone(), before));
         }
-        g.update_node(id, ends_patch(&after))?;
+        // `graph.withLayoutMutations(() => graph.updateNode(connector.id, carried))` (committed).
+        g.with_layout_mutations(|g| g.update_node(id, ends_patch(&after)))?;
         Ok(())
     }
 

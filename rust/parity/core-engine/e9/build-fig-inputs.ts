@@ -1,5 +1,5 @@
 /**
- * The `.fig` file scripts of `e9/inputs.jsonl` (slice E9b), appended by `build-inputs.ts`: the
+ * The `.fig` file scripts of `core-editor-e9-rs/inputs.jsonl` (slice E9b), appended by `build-inputs.ts`: the
  * repo's five real `.fig` fixtures read and damaged in many ways, their raw canvases, and
  * hand-built archives and canvases that reach every branch and every thrown error of
  * `packages/fig/src/{zip,archive}.ts`, `packages/kiwi/src/fig/{container,parse}.ts` and

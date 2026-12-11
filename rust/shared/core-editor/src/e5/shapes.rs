@@ -64,7 +64,7 @@ fn solid(r: f64, g: f64, b: f64, a: f64, opacity: f64) -> String {
 
 const FRAME_FILL: fn() -> String = || solid(1.0, 1.0, 1.0, 1.0, 1.0);
 
-fn shape_fill() -> String {
+pub(crate) fn shape_fill() -> String {
     solid(217.0 / 255.0, 217.0 / 255.0, 217.0 / 255.0, 1.0, 1.0)
 }
 

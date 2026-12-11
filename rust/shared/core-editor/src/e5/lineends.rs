@@ -4,10 +4,11 @@ use ferrigura_jsmath::node::{atan2, cos, hypot, sin};
 use scene_graph::matrix::{Mat3, map_point};
 use scene_graph::scene::Graph;
 use scene_graph::scene::coordinate::local_transform_from_world;
+use scene_graph::scene::resize::scale_vector_network;
 use scene_graph::types::{JsString, NodeField, NodePatch, SceneNode, Slot};
 
 use crate::layout::num;
-use crate::{Editor, R, kind, patch, truthy_parent, unported};
+use crate::{Editor, R, kind, patch, truthy_parent};
 
 type Point = (f64, f64);
 
@@ -117,11 +118,6 @@ impl Editor {
         } else {
             (0.0, length)
         };
-        if line.vector_network.value().is_some_and(|n| n.is_some()) {
-            return Err(unported(
-                "dragging an end of a line with a vector network (needs scale_vector_network public)",
-            ));
-        }
         let mut sized = line.clone();
         sized.width = scene_graph::types::Field::Value(width);
         sized.height = scene_graph::types::Field::Value(height);
@@ -129,7 +125,7 @@ impl Editor {
         let Some(t) = local_transform_from_world(&sized, &world, &parent_world) else {
             return Ok(None);
         };
-        Ok(Some(patch(vec![
+        let mut fields = vec![
             NodeField::Rotation(Slot::Value(t.rotation)),
             NodeField::Flipx(Slot::Value(t.flip_x)),
             NodeField::Flipy(Slot::Value(t.flip_y)),
@@ -137,7 +133,14 @@ impl Editor {
             NodeField::Y(Slot::Value(t.y)),
             NodeField::Width(Slot::Value(width)),
             NodeField::Height(Slot::Value(height)),
-        ])))
+        ];
+        let network = line.vector_network.value().and_then(Option::as_ref);
+        if let Some(scaled) =
+            scale_vector_network(network, num(&line.width), num(&line.height), width, height)
+        {
+            fields.push(NodeField::Vectornetwork(Slot::Value(Some(scaled))));
+        }
+        Ok(Some(patch(fields)))
     }
 
     /// `lineEndBegin(nodeId, end, x, y)` (line-ends.ts:30).

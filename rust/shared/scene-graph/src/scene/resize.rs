@@ -188,7 +188,7 @@ fn follows_path(node: &SceneNode) -> bool {
 }
 
 /// `scaleVectorNetworkForResize(network, ow, oh, w, h)` (resize.ts:240).
-fn scale_vector_network(
+pub fn scale_vector_network(
     network: Option<&VectorNetwork>,
     original_width: f64,
     original_height: f64,

@@ -18,8 +18,8 @@ use scene_graph::scene::fields::{FIELD_NAMES, PatchExt, get, to_patch, undefined
 use scene_graph::scene::undo::Program;
 use scene_graph::types::{Field, JsString, NodeField, NodePatch, SceneNode};
 
-use super::key_order::NODE_KEY_ORDER;
 use crate::{Act, Editor, R, child_ids, kind, node_id, truthy_parent, unported};
+use scene_graph::scene::variations::NODE_KEY_ORDER;
 
 /// `snapshotSubtree(graph, rootId)`: copies of a layer and its layers by id, in walk order.
 #[derive(Clone, Debug, Default)]

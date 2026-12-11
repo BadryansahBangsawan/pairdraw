@@ -24,9 +24,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-tool-css"
+version = "0.1.0"
+dependencies = [
+ "js-value",
+]
+
+[[package]]
 name = "core-tools-css-rs"
 version = "0.1.0"
 dependencies = [
+ "core-tool-css",
  "js-value",
  "napi",
  "napi-build",

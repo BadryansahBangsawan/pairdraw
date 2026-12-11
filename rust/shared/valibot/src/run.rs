@@ -757,13 +757,16 @@ impl Action {
             }
             ActionKind::Transform(operation) => dataset.value = operation(value),
             ActionKind::ParseJson => {
-                let parsed = ops::to_js_string(&value)
-                    .ok()
-                    .and_then(|text| js_json::parse(&text));
+                let text = ops::to_js_string(&value).ok();
+                let parsed = text.as_deref().and_then(js_json::parse);
                 match parsed {
                     Some(json) => dataset.value = from_json(&json),
                     None => {
-                        issue(&mut dataset, "JSON", None, Some("\"SyntaxError\"".into()));
+                        let message = text
+                            .as_deref()
+                            .and_then(js_json::parse_error)
+                            .unwrap_or_else(|| "SyntaxError".to_owned());
+                        issue(&mut dataset, "JSON", None, Some(format!("\"{message}\"")));
                         dataset.typed = false;
                     }
                 }

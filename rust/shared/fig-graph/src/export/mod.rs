@@ -6,6 +6,7 @@ pub mod layout;
 pub mod node;
 pub mod overrides;
 pub mod prototype;
+pub mod replaced;
 pub mod text;
 
 use js_value::JsObject;

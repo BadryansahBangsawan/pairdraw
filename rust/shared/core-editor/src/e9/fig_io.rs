@@ -256,8 +256,14 @@ fn header_fields() -> Headers {
 }
 
 fn parse_buffer(op: Op<'_>) -> R<String> {
-    let bytes = file_of(op)?;
     let headers = matches!(field(op, "headers"), Some(Json::Bool(true)));
+    parse_buffer_result(&file_of(op)?, headers, false)
+}
+
+/// `parseBufferResult(bytes, headers, inflatedSchema)` of `fig-io.ts`: `parseFigBuffer` as
+/// digests; with `inflated_schema` the schema is digested inflated and `meta.json` loses its
+/// `exported_at`, so a written archive compares by what it decodes to.
+pub(super) fn parse_buffer_result(bytes: &[u8], headers: bool, inflated_schema: bool) -> R<String> {
     let kept = header_fields();
     let Parsed {
         canvas,
@@ -266,7 +272,7 @@ fn parse_buffer(op: Op<'_>) -> R<String> {
         fonts_json,
         thumbnail_png,
         meta_json,
-    } = parse_fig_buffer(&bytes, headers.then_some(&kept)).map_err(script_error)?;
+    } = parse_fig_buffer(bytes, headers.then_some(&kept)).map_err(script_error)?;
     let nodes: Vec<JsValue> = canvas
         .node_changes
         .iter()
@@ -318,11 +324,38 @@ fn parse_buffer(op: Op<'_>) -> R<String> {
         "figKiwiVersion",
         JsValue::Number(f64::from(canvas.fig_kiwi_version)),
     );
-    result.insert("figSchemaDeflated", describe(&canvas.fig_schema_deflated));
+    if inflated_schema {
+        let inflated = fig_kiwi::container::inflate_chunk(
+            &canvas.fig_schema_deflated,
+            &fig_kiwi::container::FIG_DATA_LIMITS,
+        )
+        .map_err(script_error)?;
+        result.insert("figSchemaDeflated", describe(&inflated));
+    } else {
+        result.insert("figSchemaDeflated", describe(&canvas.fig_schema_deflated));
+    }
     result.insert("kind", JsValue::string(canvas.kind.name()));
     result.insert("thumbnailPNG", describe_or_null(thumbnail_png.as_ref()));
+    let meta_json = if inflated_schema {
+        meta_json.map(|text| without_exported_at(&text))
+    } else {
+        meta_json
+    };
     result.insert("metaJSON", optional_string(meta_json.as_ref()));
     Ok(pen::encode(&JsValue::Object(result)))
+}
+
+/// `text.replace(/,"exported_at":"[^"]*"/, '')`.
+fn without_exported_at(text: &str) -> String {
+    const START: &str = ",\"exported_at\":\"";
+    let Some(at) = text.find(START) else {
+        return text.to_owned();
+    };
+    let after = at + START.len();
+    match text[after..].find('"') {
+        Some(end) => format!("{}{}", &text[..at], &text[after + end + 1..]),
+        None => text.to_owned(),
+    }
 }
 
 /// The `.fig` file operations; `None` for any other op name.

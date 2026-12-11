@@ -1686,6 +1686,71 @@ hand(
   { op: 'editorApplySampledColor', color: SAMPLE }
 )
 
+// --- Graph helpers made public (lane SG) -------------------------------------------------------
+// A line with a vector network: dragging an end scales the network with the line's new length
+// (geometry/line-ends.ts:108, scaleVectorNetworkForResize), both axes, a flat side kept, and the
+// ends meeting (no change). Rescaling text whose style runs bind variables scales the runs'
+// binding scales too (scaleVariableBindingUnits, variables/units.ts:83).
+const NETWORK = (w: number, h: number): Op => ({
+  vertices: [{ x: 0, y: 0 }, { x: w / 2, y: h / 2, cornerRadius: 2 }, { x: w, y: h }],
+  segments: [
+    { start: 0, end: 1, tangentStart: { x: 5, y: 1 }, tangentEnd: { x: -3, y: 2 } },
+    { start: 1, end: 2, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 1.5, y: -4 } }
+  ],
+  regions: []
+})
+for (const end of ['start', 'end']) {
+  for (const [w, h] of [[100, 0], [0, 80]]) {
+    hand(
+      LINE(P, 20, 30, w, h, { vectorNetwork: NETWORK(w, h) }),
+      { op: 'editorLineEndBegin', nodeId: '0:3', end, x: 20, y: 30 },
+      { op: 'editorLineEndDrag', x: 70, y: 95 },
+      get('0:3'),
+      { op: 'editorLineEndDrag', x: 120, y: 30, shift: true },
+      get('0:3'),
+      { op: 'editorLineEndCommit' },
+      get('0:3'),
+      UNDO,
+      get('0:3'),
+      REDO,
+      get('0:3')
+    )
+  }
+}
+hand(
+  LINE(P, 0, 0, 100, 0, { vectorNetwork: NETWORK(100, 0) }),
+  LINE(P, 0, 50, 0, 0, { vectorNetwork: NETWORK(0, 0) }),
+  { op: 'editorLineEndBegin', nodeId: '0:3', end: 'end', x: 0, y: 0 },
+  { op: 'editorLineEndDrag', x: 0, y: 0 },
+  { op: 'editorLineEndDrag', x: 100, y: 0 },
+  { op: 'editorLineEndDrag', x: -50, y: 0, alt: true },
+  { op: 'editorLineEndCommit' },
+  get('0:3'),
+  { op: 'editorLineEndBegin', nodeId: '0:4', end: 'start', x: 0, y: 0 },
+  { op: 'editorLineEndDrag', x: 30, y: 90 },
+  { op: 'editorLineEndCommit' },
+  get('0:4')
+)
+for (const factor of [2, 0.5, 3]) {
+  hand(
+    text(P, 0, 0, 'hello', {
+      fontSize: 20,
+      boundVariables: { fontSize: 'v1' },
+      variableBindingScales: { fontSize: 1.5 },
+      styleRuns: [
+        { start: 0, length: 2, style: { fontSize: 20, boundVariables: { fontSize: 'v1', letterSpacing: 'v2' } } },
+        { start: 2, length: 3, style: { fontWeight: 700, boundVariables: { fontWeight: 'v3' }, variableBindingScales: { fontWeight: 2 } } }
+      ]
+    }),
+    { op: 'editorScaleNodes', ids: ['0:3'], factor },
+    get('0:3'),
+    UNDO,
+    get('0:3'),
+    REDO,
+    get('0:3')
+  )
+}
+
 // --- Shapes: createShape (shapes.ts:34) ----------------------------------------------------------
 for (const type of ['FRAME', 'SECTION', 'RECTANGLE', 'ELLIPSE', 'STAR', 'POLYGON', 'LINE', 'VECTOR', 'TEXT', 'COMPONENT', 'SCRIPT', 'GROUP', 'BOOLEAN_OPERATION']) {
   hand(

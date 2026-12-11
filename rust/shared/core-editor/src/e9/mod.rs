@@ -6,6 +6,7 @@ mod fig;
 mod fig_document;
 mod fig_io;
 mod fig_open;
+mod fig_write;
 mod layout;
 mod pen_io;
 mod registry;
@@ -445,12 +446,43 @@ fn io_write(g: &Graph, op: Op<'_>, export: bool) -> R<String> {
             "the driver exports no format, not {format}"
         )));
     }
+    if format == "fig" {
+        return fig_write_result(g, op);
+    }
     if format != "pen" {
         return Err(invalid(format!(
-            "the driver writes .pen only, not {format}"
+            "the driver writes .pen and .fig only, not {format}"
         )));
     }
     Ok(enc(&pen_io::write_document(g)?))
+}
+
+/// `ioWriteDocument` of a `.fig` (`fig-write.ts`): the archive's media type, extension and what it
+/// decodes to, or the error text of a write that throws.
+fn fig_write_result(g: &Graph, op: Op<'_>) -> R<String> {
+    let options = fig_write::Options {
+        document_name: optional_text(op, "documentName")?,
+        thumbnail_page_id: optional_text(op, "thumbnailPageId")?,
+    };
+    let write = |graph: &Graph| fig_write::export_fig_file(graph, &options);
+    let written = match optional_text(op, "opened")? {
+        Some(name) => {
+            fig_open::with_opened(&String::from_utf16_lossy(&name.0), |graph| Ok(write(graph)))
+        }
+        None => Ok(write(g)),
+    }?;
+    let result = written.and_then(|(bytes, extension)| {
+        let archive = fig_io::parse_buffer_result(&bytes, false, true)?;
+        Ok(format!(
+            "{{\"mimeType\":\"application/octet-stream\",\"extension\":\"{extension}\",\"archive\":{archive}}}"
+        ))
+    });
+    Ok(result.unwrap_or_else(|error| {
+        format!(
+            "{{\"error\":{}}}",
+            enc(&JsValue::string(&fig_io::script_error(error)))
+        )
+    }))
 }
 
 /// The slice's operations, chained after E1's (`core_editor::driver::editor_ops`).

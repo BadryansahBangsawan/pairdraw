@@ -209,10 +209,43 @@ async function toolRun(run: GrabbedRun, op: unknown): Promise<string> {
 }
 
 /**
+ * `crypto.getRandomValues` as a counter, as the E8 driver stubs it: the n-th call fills its bytes
+ * with n, big endian, so the component property ids a tool mints (`combine_as_variants`) are
+ * `prop:0000000000000001`, ... on both sides.
+ */
+async function withCountedRandomValues<T>(run: () => Promise<T>): Promise<T> {
+  const original = Object.getOwnPropertyDescriptor(globalThis.crypto, 'getRandomValues')
+  let count = 0
+  const counted = <A extends ArrayBufferView>(array: A): A => {
+    count += 1
+    const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength)
+    bytes.fill(0)
+    for (let i = 0, rest = count; i < bytes.length && rest > 0; i++, rest = Math.floor(rest / 256))
+      bytes[bytes.length - 1 - i] = rest % 256
+    return array
+  }
+  Object.defineProperty(globalThis.crypto, 'getRandomValues', {
+    value: counted,
+    configurable: true,
+    writable: true
+  })
+  try {
+    return await run()
+  } finally {
+    if (original) Object.defineProperty(globalThis.crypto, 'getRandomValues', original)
+    else Reflect.deleteProperty(globalThis.crypto, 'getRandomValues')
+  }
+}
+
+/**
  * Runs `script` with the E1 editor operations and the tool layer on a fresh graph. The ops run as
  * `runGraphScriptWith` runs them, except that `toolRun` is awaited.
  */
-export async function runEditorE10Script(script: string): Promise<string> {
+export function runEditorE10Script(script: string): Promise<string> {
+  return withCountedRandomValues(() => runScript(script))
+}
+
+async function runScript(script: string): Promise<string> {
   const parsed = v.safeParse(scriptSchema, script)
   if (!parsed.success) return '{"error":"script is not a JSON list"}'
   let grabbed: GrabbedRun | null = null

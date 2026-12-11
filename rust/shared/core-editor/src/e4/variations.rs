@@ -231,7 +231,7 @@ fn set_value(original: &JsString, fingerprint: &str) -> JsValue {
 }
 
 /// `createVariations(graph, nodeId, request)` (create.ts:178): the section, original and versions.
-fn create_variations(
+pub(crate) fn create_variations(
     g: &mut Graph,
     id: &JsString,
     count: f64,

@@ -584,7 +584,7 @@ fn runs_with_binding_scales(
 
 /// `scaleVariableBindingUnits(node, factor, styleRuns)` (variables/units.ts:83): the binding
 /// scales, then the runs when they change.
-fn scale_variable_binding_units(
+pub fn scale_variable_binding_units(
     node: &SceneNode,
     factor: f64,
     runs: &[StyleRun],

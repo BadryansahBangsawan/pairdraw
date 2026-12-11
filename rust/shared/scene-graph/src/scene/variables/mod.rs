@@ -27,8 +27,8 @@ pub(crate) use self::commands::{
 };
 pub use self::commands::{is_uniform_binding, modes_default_first, modes_in_listed_order};
 pub use self::model::{Collection, Literal, Mode, VarType, VarValue, Variable};
-pub use self::paints::{PaintList, has_bound_paints, paint_binding_target};
-pub use self::resolve::Fallback;
+pub use self::paints::{AppliedBoundPaints, PaintList, has_bound_paints, paint_binding_target};
+pub use self::resolve::{Fallback, Strict};
 use crate::types::{Color, JsString};
 
 /// `AppliedColor` (paints.ts:21): what a binding last gave its paint.

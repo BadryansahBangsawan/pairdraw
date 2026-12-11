@@ -45,6 +45,12 @@ fn text(value: &str) -> Json {
 }
 
 impl Host<'_> {
+    /// A read of `figma.graph` (`freshReadGraph`): pending layout and instance sync land first.
+    pub fn fresh(&mut self) -> R<()> {
+        let g = &mut *self.g;
+        crate::driver::with_editor(self.script, |e| e.flush_pending_layout(g))
+    }
+
     fn run(&mut self, name: &str, fields: Vec<(&str, Json)>) -> R<V> {
         let op: Vec<(Vec<u16>, Json)> = fields
             .into_iter()

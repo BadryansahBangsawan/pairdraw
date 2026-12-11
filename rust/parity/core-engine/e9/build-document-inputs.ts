@@ -1,5 +1,5 @@
 /**
- * The `.fig` document reader scripts of `e9/inputs.jsonl` (slice E9b step 3a), appended by
+ * The `.fig` document reader scripts of `core-editor-e9-rs/inputs.jsonl` (slice E9b step 3a), appended by
  * `build-inputs.ts`: `figDocumentRead` over the five real fixtures, over hand-built documents that
  * reach each branch and thrown error of `packages/fig/src/document/{read,dependency-closure,
  * components,property-inheritance,property-records,resource-reference,bindings/references}.ts`

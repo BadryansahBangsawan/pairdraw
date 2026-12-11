@@ -2,10 +2,16 @@
 //! cache of the variable, refreshed when the color its variable gives the layer, or the layer's
 //! modes, change. What each binding last applied lives in `Tables::applied`.
 
+use std::collections::HashMap;
+
 use super::Applied;
 use crate::scene::fields::PatchExt;
 use crate::scene::{Graph, GraphResult};
 use crate::types::{Color, JsString, NodeField, NodePatch, SceneNode, Slot};
+
+/// `AppliedBoundPaints` (paints.ts:121): what copied layers' bindings last applied, by layer id,
+/// as a copy captured them.
+pub type AppliedBoundPaints = HashMap<JsString, Vec<(JsString, Applied)>>;
 
 /// `PaintBindingList`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -308,6 +314,53 @@ impl Graph {
         if let Some(entries) = self.vars.applied.get(source).cloned() {
             self.vars.applied.insert(copy.clone(), entries);
         }
+    }
+
+    /// `captureAppliedBoundPaints(graph, nodeIds)` (paints.ts:127): the colours the bindings of
+    /// the layers `ids` names last applied, by layer id, for a copy to carry.
+    pub fn capture_applied_bound_paints(&self, ids: &[JsString]) -> AppliedBoundPaints {
+        let mut captured = AppliedBoundPaints::new();
+        for id in ids {
+            if !self.nodes.contains_key(id) {
+                continue;
+            }
+            if let Some(entries) = self.vars.applied.get(id) {
+                captured.insert(id.clone(), entries.clone());
+            }
+        }
+        captured
+    }
+
+    /// `keepPastedBoundPaints(graph, copies, applied)` (paints.ts:147): each pasted layer with
+    /// bound paints takes the colours its source's bindings had last applied when it was copied,
+    /// then refreshes; one whose source captured none counts its own paints as applied. `copies`
+    /// maps each copied layer's id to its copy's, in the paste's order.
+    pub fn keep_pasted_bound_paints(
+        &mut self,
+        copies: &[(JsString, JsString)],
+        applied: &AppliedBoundPaints,
+    ) -> GraphResult<()> {
+        for (source_id, copy_id) in copies {
+            let Some(copy) = self.nodes.get(copy_id) else {
+                continue;
+            };
+            if !has_bound_paints(copy) {
+                continue;
+            }
+            let Some(entries) = applied.get(source_id) else {
+                let written = NodePatch(vec![
+                    NodeField::Fills(Slot::Value(copy.fills.value().cloned().unwrap_or_default())),
+                    NodeField::Strokes(Slot::Value(
+                        copy.strokes.value().cloned().unwrap_or_default(),
+                    )),
+                ]);
+                self.record_written_bound_paints(copy_id, &written);
+                continue;
+            };
+            self.vars.applied.insert(copy_id.clone(), entries.clone());
+            self.refresh(copy_id, &|_| false)?;
+        }
+        Ok(())
     }
 
     /// `copiesComponentPaints(graph, node, list)` (paints.ts:196).

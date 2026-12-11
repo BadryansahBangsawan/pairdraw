@@ -7,12 +7,22 @@
 //! fails with `InvalidOp: unknown tool "<name>"`; `UNPORTED` lists them.
 
 mod args;
+mod boolean;
+mod calc;
+mod components;
+mod create;
+mod css;
+mod describe;
 mod host;
 mod json;
+mod modify;
 mod read;
+mod rescale;
 mod shape;
 mod structure;
 mod table;
+mod update;
+mod variations;
 
 use js_json::Json;
 use js_value::{JsObject, JsValue};

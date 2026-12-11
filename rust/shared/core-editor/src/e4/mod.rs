@@ -7,7 +7,6 @@ mod behaviour_complete;
 mod behaviours;
 mod components;
 mod figma;
-mod key_order;
 mod overrides;
 mod play;
 mod properties;
@@ -19,7 +18,7 @@ mod statuses;
 mod swap;
 mod sync;
 mod variants;
-mod variations;
+pub(crate) mod variations;
 
 use std::rc::Rc;
 

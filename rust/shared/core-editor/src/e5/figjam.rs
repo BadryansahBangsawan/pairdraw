@@ -6,8 +6,8 @@ use std::rc::Rc;
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
 use scene_graph::scene::figjam::{
-    fig_jam_line_color_fields, fig_jam_line_style_fields, fig_jam_shape_paint,
-    fig_jam_text_size_fields, fig_jam_typeface,
+    fig_jam_color, fig_jam_color_name, fig_jam_fill_mode, fig_jam_line_color_fields,
+    fig_jam_line_style_fields, fig_jam_shape_paint, fig_jam_text_size_fields, fig_jam_typeface,
 };
 use scene_graph::scene::sticky::{
     Rgba, STICKY_SIZE, StickyContent, default_sticky_color, sticky_scale, sticky_width,
@@ -35,66 +35,10 @@ pub struct CreatedStep {
     previous: Vec<JsString>,
 }
 
-/// FigJam's palette fills, by name (`PALETTE` in palette.ts), for `figJamColorName`.
-const PALETTE_FILLS: [(&str, u32); 21] = [
-    ("black", 0x1e1e1e),
-    ("darkGray", 0x757575),
-    ("red", 0xf24822),
-    ("orange", 0xff9e42),
-    ("yellow", 0xffc943),
-    ("green", 0x66d575),
-    ("teal", 0x5ad8cc),
-    ("blue", 0x3dadff),
-    ("violet", 0x874fff),
-    ("pink", 0xf849c1),
-    ("white", 0xffffff),
-    ("gray", 0xb3b3b3),
-    ("lightGray", 0xd9d9d9),
-    ("lightRed", 0xffc7c2),
-    ("lightOrange", 0xffe0c2),
-    ("lightYellow", 0xffecbd),
-    ("lightGreen", 0xcdf4d3),
-    ("lightTeal", 0xc6faf6),
-    ("lightBlue", 0xc2e5ff),
-    ("lightViolet", 0xdcccff),
-    ("lightPink", 0xffc2ec),
-];
-
 /// `figJamColor(name)` as `[r, g, b, a]`.
 pub(super) fn fig_color(name: &str) -> R<[f64; 4]> {
-    let (_, hex) = PALETTE_FILLS
-        .iter()
-        .find(|(n, _)| *n == name)
-        .ok_or_else(|| format!("InvalidOp: unknown FigJam color \"{name}\""))?;
-    let channel = |shift: u32| f64::from((hex >> shift) & 0xff) / 255.0;
-    Ok([channel(16), channel(8), channel(0), 1.0])
-}
-
-/// `figJamColorName(color)` (palette.ts:186).
-fn color_name(color: Option<&Color>) -> Option<&'static str> {
-    let color = color?;
-    let close = |x: f64, y: f64| (x - y).abs() < 1.0 / 512.0;
-    PALETTE_FILLS
-        .iter()
-        .find(|(_, hex)| {
-            let channel = |shift: u32| f64::from((hex >> shift) & 0xff) / 255.0;
-            close(color.r, channel(16)) && close(color.g, channel(8)) && close(color.b, channel(0))
-        })
-        .map(|(name, _)| *name)
-}
-
-/// `FigJamFillMode` of a fill (palette.ts:191).
-fn fill_mode(fill: Option<&Fill>) -> &'static str {
-    match fill {
-        Some(f) if f.visible && f.opacity != 0.0 => {
-            if f.opacity < 1.0 {
-                "transparent"
-            } else {
-                "fill"
-            }
-        }
-        _ => "none",
-    }
+    let c = fig_jam_color(name)?;
+    Ok([c.r, c.g, c.b, c.a])
 }
 
 fn js_round(x: f64) -> f64 {
@@ -433,7 +377,7 @@ impl Editor {
                 return Ok(());
             };
             let fills = shape.fills.value().cloned().unwrap_or_default();
-            let mode = fill_mode(fills.first());
+            let mode = fig_jam_fill_mode(fills.first());
             e.paint_shape(g, id, name, if mode == "none" { "fill" } else { mode })
         })
     }
@@ -452,7 +396,7 @@ impl Editor {
             };
             let fills = shape.fills.value().cloned().unwrap_or_default();
             let fill = fills.first();
-            if let Some(name) = color_name(fill.map(|f| &f.color)) {
+            if let Some(name) = fig_jam_color_name(fill.map(|f| &f.color)) {
                 return e.paint_shape(g, id, name, mode);
             }
             if let Some(fill) = fill {

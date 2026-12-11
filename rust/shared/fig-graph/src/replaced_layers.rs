@@ -2,7 +2,9 @@
 
 use std::collections::HashMap;
 
+use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
+use scene_graph::scene::plugin_data::{PluginDataField, PluginDataRole};
 use scene_graph::types::{JsString, NodeType};
 
 #[derive(Clone, Copy)]
@@ -84,4 +86,60 @@ pub fn sync_instances_of_replacing_components(
         graph.sync_instance(&inst_id)?;
     }
     Ok(any)
+}
+
+/// `PAIRDRAW_PLUGIN_DATA.replacedLayers` (`scene-graph/src/plugin-data/fields.ts`): a list of
+/// `{ path, records }`, the path a non-empty list of `session:local` GUIDs and `records` a
+/// non-empty string (a Base64 Kiwi `NODE_CHANGES` message).
+pub static REPLACED_LAYERS: PluginDataField = PluginDataField::json(
+    "replacedLayers",
+    PluginDataRole::Format,
+    stored_replaced_layers,
+);
+
+fn is_guid_text(text: &[u16]) -> bool {
+    let Some(colon) = text.iter().position(|unit| *unit == u16::from(b':')) else {
+        return false;
+    };
+    let digits = |part: &[u16]| {
+        !part.is_empty()
+            && part
+                .iter()
+                .all(|unit| (u16::from(b'0')..=u16::from(b'9')).contains(unit))
+    };
+    digits(&text[..colon]) && digits(&text[colon + 1..])
+}
+
+/// The `replacedLayersSchema` valibot array, as a decoder.
+fn stored_replaced_layers(value: &JsValue) -> Option<JsValue> {
+    let JsValue::Array(items) = value else {
+        return None;
+    };
+    let mut out = Vec::new();
+    for item in items {
+        let JsValue::Object(entry) = item else {
+            return None;
+        };
+        let JsValue::Array(path) = entry.get("path")? else {
+            return None;
+        };
+        if path.is_empty()
+            || !path
+                .iter()
+                .all(|part| matches!(part, JsValue::String(text) if is_guid_text(text)))
+        {
+            return None;
+        }
+        let JsValue::String(records) = entry.get("records")? else {
+            return None;
+        };
+        if records.is_empty() {
+            return None;
+        }
+        let mut kept = JsObject::new();
+        kept.insert("path", JsValue::Array(path.clone()));
+        kept.insert("records", JsValue::String(records.clone()));
+        out.push(JsValue::Object(kept));
+    }
+    Some(JsValue::Array(out))
 }

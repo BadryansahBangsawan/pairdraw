@@ -17,6 +17,10 @@ pub enum S {
     Arr(Box<S>),
     /// `v.optional(wrapped)`.
     Opt(Box<S>),
+    /// `v.optional(wrapped, default)`.
+    OptDefault(Box<S>, JsValue),
+    /// `v.nullable(wrapped)`.
+    Nullable(Box<S>),
     Str,
     Num,
     Bool,
@@ -39,6 +43,7 @@ pub enum Item2 {
 pub enum Act {
     Desc(String),
     MinLen(f64),
+    MaxLen(f64),
     MinVal(f64),
     MaxVal(f64),
     Integer,
@@ -67,6 +72,38 @@ pub fn described(first: S, text: &str) -> S {
 
 pub fn opt(inner: S) -> S {
     S::Opt(Box::new(inner))
+}
+
+/// `v.optional(inner, default)`.
+pub fn opt_default(inner: S, default: f64) -> S {
+    S::OptDefault(Box::new(inner), JsValue::Number(default))
+}
+
+/// `v.optional(inner, 'text')`.
+pub fn opt_default_text(inner: S, default: &str) -> S {
+    S::OptDefault(
+        Box::new(inner),
+        JsValue::String(default.encode_utf16().collect()),
+    )
+}
+
+pub fn nullable(inner: S) -> S {
+    S::Nullable(Box::new(inner))
+}
+
+/// `lengthShorthandInput(text)`: a length, or CSS shorthand for it.
+pub fn length_shorthand(text: &str) -> S {
+    S::Union(vec![
+        pipe(
+            S::Num,
+            vec![
+                act(Act::MinVal(0.0)),
+                act(Act::MaxVal(f64::MAX)),
+                desc(text),
+            ],
+        ),
+        pipe(S::Str, vec![desc(text)]),
+    ])
 }
 
 pub fn arr(item: S) -> S {
@@ -123,6 +160,7 @@ fn action(a: &Act) -> Action {
     match a {
         Act::Desc(text) => valibot::description(text),
         Act::MinLen(n) => valibot::min_length(*n),
+        Act::MaxLen(n) => valibot::max_length(*n),
         Act::MinVal(n) => valibot::min_value(*n),
         Act::MaxVal(n) => valibot::max_value(*n),
         Act::Integer => valibot::integer(),
@@ -152,6 +190,10 @@ impl S {
             }
             S::Arr(item) => valibot::array(item.schema()),
             S::Opt(wrapped) => valibot::optional(wrapped.schema()),
+            S::OptDefault(wrapped, default) => {
+                valibot::optional_with(wrapped.schema(), default.clone())
+            }
+            S::Nullable(wrapped) => valibot::nullable(wrapped.schema()),
             S::Str => valibot::string(),
             S::Num => valibot::number(),
             S::Bool => valibot::boolean(),
@@ -191,7 +233,7 @@ impl S {
 
     fn wrapped(&self) -> Option<&S> {
         match self.head() {
-            S::Opt(wrapped) => Some(wrapped),
+            S::Opt(wrapped) | S::OptDefault(wrapped, _) | S::Nullable(wrapped) => Some(wrapped),
             _ => None,
         }
     }
@@ -272,6 +314,7 @@ fn describe_item(item: &Item2) -> V {
             obj(vec![("type", s("description")), ("description", s(text))])
         }
         Item2::Act(Act::MinLen(n)) => action("validation", "min_length", Some(V::Num(*n))),
+        Item2::Act(Act::MaxLen(n)) => action("validation", "max_length", Some(V::Num(*n))),
         Item2::Act(Act::MinVal(n)) => action("validation", "min_value", Some(V::Num(*n))),
         Item2::Act(Act::MaxVal(n)) => action("validation", "max_value", Some(V::Num(*n))),
         Item2::Act(Act::Integer) => action("validation", "integer", None),

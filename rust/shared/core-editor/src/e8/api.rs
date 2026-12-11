@@ -244,6 +244,22 @@ impl Editor {
                 )?;
                 self.wrap_node(g, &id)
             }
+            "createShapeWithText" => {
+                // `newShapeWithText(api)` (shape-with-text.ts:33): the shape tool's new layer
+                // defaults as an ellipse, on the current page.
+                let defaults = crate::e5::shape_text::new_shape_fields().replace(
+                    r#""shapeWithTextType":"SQUARE""#,
+                    r#""shapeWithTextType":"ELLIPSE""#,
+                );
+                let props = scene_graph::types::decode_node_patch(&defaults)?;
+                let page = self.api()?.current_page.clone();
+                let id = g.create_shape_with_text(
+                    &page,
+                    &props,
+                    &scene_graph::types::NodePatch::default(),
+                )?;
+                self.wrap_node(g, &id)
+            }
             "createText" => {
                 // `_createNode('TEXT')`, then the plugin text's defaults: empty at 12px, sizing
                 // itself to its content (index.ts:652); `graph.getNode` there is a fresh read.
@@ -321,6 +337,10 @@ impl Editor {
             }
             "createComponentFromNode" => self.figma_component_from_node(g, args),
             "combineAsVariants" => self.figma_combine_as_variants(g, args),
+            "union" => self.figma_boolean_operation(g, "UNION", args),
+            "subtract" => self.figma_boolean_operation(g, "SUBTRACT", args),
+            "intersect" => self.figma_boolean_operation(g, "INTERSECT", args),
+            "exclude" => self.figma_boolean_operation(g, "EXCLUDE", args),
             "group" => self.figma_group(g, args),
             "ungroup" => self.figma_ungroup(g, args),
             _ => Err(unported(method)),

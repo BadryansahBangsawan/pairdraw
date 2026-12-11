@@ -609,6 +609,9 @@ fn parse_json_error_kind() {
         .map(|i| json!([i.kind, i.type_, i.expected]))
         .collect();
     assert_eq!(Value::Array(got), expected()["parse_json_error"]);
-    // V8's SyntaxError text is not mirrored.
-    assert_eq!(issues[0].received, "\"SyntaxError\"");
+    // The text is V8's own (`js_json::parse_error`).
+    assert_eq!(
+        issues[0].received,
+        "\"Expected property name or '}' in JSON at position 1 (line 1 column 2)\""
+    );
 }

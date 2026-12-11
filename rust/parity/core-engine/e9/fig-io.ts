@@ -17,6 +17,8 @@
  */
 import { createHash } from 'node:crypto'
 
+import { inflateSync } from 'fflate'
+
 import { toUint8Array } from 'js-base64'
 
 import { deduplicateNodeChangePluginData } from '../../../../packages/kiwi/src/fig/parse.ts'
@@ -164,6 +166,44 @@ function arrayBuffer(bytes: Uint8Array): ArrayBuffer {
 const shortHash = (value: unknown) =>
   createHash('sha256').update(encode(value)).digest('hex').slice(0, 12)
 
+/**
+ * `figParseBuffer`: `parseFigBuffer` as digests. `inflatedSchema` replaces the deflated schema's
+ * digest by the digest of its inflated bytes, and drops `meta.json`'s wall-clock `exported_at`,
+ * so a written archive compares by what it decodes to (ADR-031), not by compressor bytes.
+ */
+export function parseBufferResult(bytes: Uint8Array, headers: boolean, inflatedSchema = false): string {
+  const parsed = parseFigBuffer(
+    arrayBuffer(bytes),
+    undefined,
+    headers ? { NodeChange: RECORD_HEADER_FIELDS } : undefined
+  )
+  const result: Record<string, unknown> = {
+    nodeCount: parsed.nodeChanges.length,
+    nodeDigest: createHash('sha256').update(encode(parsed.nodeChanges)).digest('hex'),
+    nodeHashes: parsed.nodeChanges.map(shortHash)
+  }
+  if (headers) {
+    result.wholeHashes = parsed.nodeChanges.map((header) => {
+      const whole = typeof header === 'object' && header !== null ? decodeWhole(header) : undefined
+      if (!whole) return null
+      deduplicateNodeChangePluginData([whole as never])
+      return shortHash(whole)
+    })
+  }
+  return encode({
+    ...result,
+    blobs: parsed.blobs.map(describe),
+    images: entries(parsed.images),
+    fonts: entries(parsed.fonts),
+    fontsJSON: parsed.fontsJSON,
+    figKiwiVersion: parsed.figKiwiVersion,
+    figSchemaDeflated: describe(inflatedSchema ? inflateSync(parsed.figSchemaDeflated) : parsed.figSchemaDeflated),
+    kind: parsed.kind,
+    thumbnailPNG: describeOrNull(parsed.thumbnailPNG),
+    metaJSON: inflatedSchema ? parsed.metaJSON?.replace(/,"exported_at":"[^"]*"/, '') ?? null : parsed.metaJSON
+  })
+}
+
 export function figOps(name: string, op: Op): string | undefined {
   switch (name) {
     case 'figFile': {
@@ -188,40 +228,8 @@ export function figOps(name: string, op: Op): string | undefined {
         metaJSON: parts.metaJSON
       })
     }
-    case 'figParseBuffer': {
-      const headers = op.headers === true
-      const parsed = parseFigBuffer(
-        arrayBuffer(fileOf(op)),
-        undefined,
-        headers ? { NodeChange: RECORD_HEADER_FIELDS } : undefined
-      )
-      const result: Record<string, unknown> = {
-        nodeCount: parsed.nodeChanges.length,
-        nodeDigest: createHash('sha256').update(encode(parsed.nodeChanges)).digest('hex'),
-        nodeHashes: parsed.nodeChanges.map(shortHash)
-      }
-      if (headers) {
-        result.wholeHashes = parsed.nodeChanges.map((header) => {
-          const whole =
-            typeof header === 'object' && header !== null ? decodeWhole(header) : undefined
-          if (!whole) return null
-          deduplicateNodeChangePluginData([whole as never])
-          return shortHash(whole)
-        })
-      }
-      return encode({
-        ...result,
-        blobs: parsed.blobs.map(describe),
-        images: entries(parsed.images),
-        fonts: entries(parsed.fonts),
-        fontsJSON: parsed.fontsJSON,
-        figKiwiVersion: parsed.figKiwiVersion,
-        figSchemaDeflated: describe(parsed.figSchemaDeflated),
-        kind: parsed.kind,
-        thumbnailPNG: describeOrNull(parsed.thumbnailPNG),
-        metaJSON: parsed.metaJSON
-      })
-    }
+    case 'figParseBuffer':
+      return parseBufferResult(fileOf(op), op.headers === true)
     case 'figRecordPages': {
       const ids = op.ids
       if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string'))

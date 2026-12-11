@@ -14,9 +14,11 @@ emit = { path = "../emit" }
 fig-import = { path = "../fig-import" }
 fig-paint = { path = "../fig-paint" }
 fig-image-walk = { path = "../fig-image-walk" }
+fig-kiwi = { path = "../fig-kiwi" }
 indexmap = "2"
 js-json = { path = "../js-json" }
 js-value = { path = "../js-value" }
+kiwi = { path = "../kiwi" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 sg-font-style = { path = "../sg-font-style" }
 sg-images = { path = "../sg-images" }

@@ -1,5 +1,5 @@
 /**
- * Writes `e9/inputs.jsonl` for the E9a driver (`../e9.ts`): one
+ * Writes `rust/core-editor-e9-rs/inputs.jsonl` (70 MB, so `recordings.sh pack` gzips it) for the E9a driver (`../e9.ts`): one
  * `{"fn":"runEditorE9Script","args":[script]}` per line, in this order:
  *
  * 1. hand-written scripts, one or more per operation, reaching every branch of the registry, the
@@ -17,6 +17,7 @@ import { join } from 'node:path'
 
 import { documentLines, openLines } from './build-document-inputs.ts'
 import { figLines } from './build-fig-inputs.ts'
+import { writeLines } from './build-write-inputs.ts'
 import { readDesignTokens } from '../../../../packages/core/src/io/formats/design-tokens/read.ts'
 
 const SEED = 20261215
@@ -743,6 +744,7 @@ for (let i = 0; i < 150; i++) {
 lines.push(...figLines)
 lines.push(...documentLines)
 lines.push(...openLines)
+lines.push(...writeLines)
 
-writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), lines.map((script) => JSON.stringify({ fn: 'runEditorE9Script', args: [script] })).join('\n') + '\n')
+writeFileSync(join(import.meta.dirname, '../../../core-editor-e9-rs/inputs.jsonl'), lines.map((script) => JSON.stringify({ fn: 'runEditorE9Script', args: [script] })).join('\n') + '\n')
 console.log(`wrote ${lines.length} inputs`)

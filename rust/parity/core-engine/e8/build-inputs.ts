@@ -1653,6 +1653,61 @@ add(
   get('removed', '0:5')
 )
 
+// 8n1. A connector with free ends moved by `x`/`y` outside layout: the editor's routing carries
+// its free ends with the line inside the edit (routing.ts:106 `carryFreeEnds`); a joined end stays
+// (lane SG).
+const FREE = (x: number, y: number) => ({ magnet: 'NONE', position: { x, y } })
+add(
+  call('createConnector'),
+  set('x', 30, '0:3'),
+  ...['x', 'y', 'width', 'height', 'connectorStart', 'connectorEnd'].map((prop) => get(prop, '0:3')),
+  set('y', -12.5, '0:3'),
+  ...['x', 'y', 'connectorStart', 'connectorEnd'].map((prop) => get(prop, '0:3')),
+  call('resize', [80, 10], '0:3'),
+  get('connectorEnd', '0:3'),
+  set('x', 30, '0:3'),
+  get('connectorStart', '0:3')
+)
+add(
+  node('RECTANGLE', P, { x: 0, y: 0, width: 40, height: 40 }),
+  node('CONNECTOR', P, { connectorStart: { nodeId: '0:3', magnet: 'AUTO', position: { x: 0, y: 0 } }, connectorEnd: FREE(300, 100) }),
+  node('CONNECTOR', P, { connectorStart: FREE(10, 300), connectorEnd: FREE(200, 300) }),
+  set('x', 50, '0:4'),
+  ...['x', 'connectorStart', 'connectorEnd'].map((prop) => get(prop, '0:4')),
+  set('x', 5, '0:5'),
+  set('y', 7, '0:5'),
+  ...['x', 'y', 'connectorStart', 'connectorEnd'].map((prop) => get(prop, '0:5')),
+  call('clone', [], '0:5'),
+  set('x', -40, '0:6'),
+  get('connectorEnd', '0:6')
+)
+
+// 8n2. `figma.createShapeWithText` (shape-with-text.ts:33, scene-graph `createShapeWithText`): an
+// ellipse 176 px square with its empty label, on the current page (lane SG).
+const SHAPE_READS = ['type', 'name', 'x', 'y', 'width', 'height', 'fills', 'strokes', 'strokeWeight', 'cornerRadius', 'children', 'parent', 'layoutMode', 'paddingTop', 'paddingLeft', 'paddingRight', 'paddingBottom', 'clipsContent', 'absoluteBoundingBox']
+add(
+  call('createShapeWithText'),
+  ...SHAPE_READS.map((prop) => get(prop, '0:3')),
+  ...['type', 'name', 'x', 'y', 'width', 'height', 'characters', 'fills', 'parent'].map((prop) => get(prop, '0:4')),
+  call('createShapeWithText'),
+  get('x', '0:5'),
+  set('width', 300, '0:3'),
+  set('x', 40, '0:5'),
+  ...['width', 'height', 'paddingLeft'].map((prop) => get(prop, '0:3')),
+  call('remove', [], '0:5'),
+  get('removed', '0:6')
+)
+add(
+  node('CANVAS', ROOT, { name: 'Two' }),
+  set('currentPage', ref('0:3')),
+  call('createShapeWithText'),
+  get('parent', '0:4'),
+  call('clone', [], '0:4'),
+  get('children', '0:6'),
+  call('resize', [50, 20], '0:4'),
+  ...['width', 'height', 'paddingTop'].map((prop) => get(prop, '0:4'))
+)
+
 // 8o. `figma.combineAsVariants`: the set wraps its variants exactly and takes their names as
 // variant properties (slash paths, `Property=Value` pairs, or plain names).
 add(

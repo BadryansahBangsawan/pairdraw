@@ -1746,6 +1746,7 @@ pub fn scene_node_to_kiwi_with_context(
     apply_node_visual_props(ctx, &mut node, &mut nc)?;
     apply_component_metadata(ctx, &node, &mut nc, local_id_counter)?;
     apply_instance_payload(ctx, &node, &mut nc, local_id_counter)?;
+    crate::export::replaced::apply_replaced_layers_plugin_data(ctx, &mut node, local_id_counter)?;
 
     if matches!(
         node.type_.value().copied(),

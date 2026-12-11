@@ -13,4 +13,5 @@ pub mod canvas;
 pub mod container;
 pub mod pages;
 pub mod text;
+pub mod write;
 pub mod zip;

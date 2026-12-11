@@ -162,7 +162,7 @@ impl Graph {
     }
 
     /// `connectorRouteEnds(graph, connector)` (sublayers.ts:166).
-    fn connector_route_ends(&self, connector: &SceneNode) -> Option<(Pt, Pt)> {
+    pub fn connector_route_ends(&self, connector: &SceneNode) -> Option<(Pt, Pt)> {
         let parts = self.connector_sublayers(connector)?;
         let line = self.nodes.get(&parts.line)?;
         let vertices = match &line.vector_network {

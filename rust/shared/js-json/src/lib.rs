@@ -18,6 +18,9 @@
 
 use std::mem;
 
+mod error;
+pub use error::{parse_error, parse_error_units};
+
 /// A value `JSON.parse` returns or `JSON.stringify` prints.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Json {

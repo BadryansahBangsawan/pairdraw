@@ -99,6 +99,7 @@ import type {
 import { runEditorScriptWith, type SliceOps } from './editor/ops.ts'
 import { figOps, resetFigFiles } from './e9/fig-io.ts'
 import { openFigDocument, populateFigPage, resetOpened } from './e9/fig-open.ts'
+import { deferFigWrite, pendingWrites, settleFigWrites } from './e9/fig-write.ts'
 
 /** The adapters `ids` names, in its order, or every built-in one. */
 function registryOf(op: Op): IORegistry {
@@ -688,7 +689,9 @@ const e9Ops: SliceOps = (name, op, run) => {
       const adapter = registry.getFormat(text(op, 'format'))
       if (!adapter?.writeDocument)
         throw new Error(`Format does not support writeDocument: ${text(op, 'format')}`)
-      if (adapter.id !== 'pen') throw new InvalidOpError(`the driver writes .pen only, not ${adapter.id}`)
+      if (adapter.id === 'fig') return deferFigWrite(adapter, op, run.graph)
+      if (adapter.id !== 'pen')
+        throw new InvalidOpError(`the driver writes .pen and .fig only, not ${adapter.id}`)
       return encode(writePenDocumentOf(run.graph))
     }
     case 'ioExportContent': {
@@ -773,12 +776,14 @@ const e9Ops: SliceOps = (name, op, run) => {
 /** The id session the reader's own `generateId()` calls mint in (`pen/graph.ts`). */
 const PEN_ID_SESSION = 2
 
-export function runEditorE9Script(script: string): string {
+export async function runEditorE9Script(script: string): Promise<string> {
   // The reader mints variable, mode and slot ids with the process-wide minter (`ids.ts`); under
   // `rust/parity/ids/load.mjs` it can start again, as `runPenScript` does (`pen/graph.ts`).
   const reset: unknown = Reflect.get(globalThis, Symbol.for('pairdraw.ids.reset'))
   if (typeof reset === 'function') reset(PEN_ID_SESSION)
   resetFigFiles()
   resetOpened()
-  return runEditorScriptWith(script, e9Ops)
+  pendingWrites.length = 0
+  const out = runEditorScriptWith(script, e9Ops)
+  return settleFigWrites(out)
 }

@@ -10,8 +10,6 @@ description = "The Core engine's editor on the Rust graph (MAP row 2.1, slice E1
 crate-type = ["rlib"]
 
 [dependencies]
-emit = { path = "../emit" }
-valibot = { path = "../valibot" }
 core-text = { path = "../core-text" }
 core-vector = { path = "../core-vector" }
 pairdraw-fig-graph = { path = "../fig-graph" }
@@ -21,11 +19,15 @@ taffy = { version = "=0.16.1", default-features = false, features = ["std", "fle
 js-value = { path = "../js-value" }
 pairdraw-pen = { path = "../pen" }
 design-tokens = { path = "../design-tokens" }
+emit = { path = "../emit" }
+fflate = { path = "../fflate" }
+sg-order-keys = { path = "../sg-order-keys" }
 fig-document = { path = "../fig-document" }
 fig-kiwi = { path = "../fig-kiwi" }
 fig-session = { path = "../fig-session" }
 kiwi = { path = "../kiwi" }
 sha2 = "0.10"
+valibot = { path = "../valibot" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 sg-instance-ops = { path = "../sg-instance-ops" }
 sg-script = { path = "../sg-script" }
@@ -33,6 +35,7 @@ sg-font-style = { path = "../sg-font-style" }
 sg-shaders = { path = "../sg-shaders" }
 sg-variable-ops = { path = "../sg-variable-ops" }
 sg-color = { path = "../sg-color" }
+core-tool-css = { path = "../core-tool-css" }
 sg-gradient = { path = "../sg-gradient" }
 sg-images = { path = "../sg-images" }
 sg-vector-network = { path = "../sg-vector-network" }

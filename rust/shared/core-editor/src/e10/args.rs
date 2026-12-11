@@ -47,3 +47,8 @@ pub fn texts(args: &JsValue, key: &str) -> Option<Vec<Vec<u16>>> {
         _ => None,
     }
 }
+
+/// The member as the arguments hold it, `null` included; `None` when left out.
+pub fn raw<'a>(args: &'a JsValue, key: &str) -> Option<&'a JsValue> {
+    member(args, key)
+}

@@ -8,14 +8,15 @@ use scene_graph::scene::coordinate::{Bounds, js_max, local_transform_from_world}
 use scene_graph::scene::geometry::compute_bounds;
 use scene_graph::scene::scaling::{
     MIN_RESCALE, assert_rescale_factor, is_rescalable, scale_node_changes,
+    scale_variable_binding_units,
 };
-use scene_graph::types::{Field, JsString, NodeField, NodePatch, Record, SceneNode, Slot};
+use scene_graph::types::{Field, JsString, NodeField, NodePatch, SceneNode, Slot};
 use sg_script::Op;
 use sg_script::encode::{enc_ids, enc_num};
 use sg_script::read::{field, invalid};
 
 use crate::layout::num;
-use crate::{Editor, R, kind, node_id, unported};
+use crate::{Editor, R, node_id};
 
 /// A scale anchor: one of the grid's nine points or a canvas point.
 #[derive(Clone, Debug)]
@@ -93,100 +94,6 @@ fn merge(into: &mut Vec<NodeField>, fields: Vec<NodeField>) {
     }
 }
 
-/// The numeric fields a rescale scales (`SCALED_FIELDS` of scaling.rs).
-const SCALED_FIELDS: [&str; 31] = [
-    "width",
-    "height",
-    "minWidth",
-    "maxWidth",
-    "minHeight",
-    "maxHeight",
-    "x",
-    "y",
-    "cornerRadius",
-    "topLeftRadius",
-    "topRightRadius",
-    "bottomLeftRadius",
-    "bottomRightRadius",
-    "strokeWeight",
-    "borderTopWeight",
-    "borderBottomWeight",
-    "borderLeftWeight",
-    "borderRightWeight",
-    "fontSize",
-    "letterSpacing",
-    "lineHeight",
-    "paddingLeft",
-    "paddingRight",
-    "paddingTop",
-    "paddingBottom",
-    "itemSpacing",
-    "counterAxisSpacing",
-    "gridRowGap",
-    "gridColumnGap",
-    "paragraphSpacing",
-    "paragraphIndent",
-];
-
-fn record_number(record: &Record<Slot<f64>>, key: &str) -> Option<f64> {
-    record
-        .0
-        .iter()
-        .find(|(k, _)| k == key)
-        .and_then(|(_, v)| match v {
-            Slot::Value(n) => Some(*n),
-            Slot::Undefined => None,
-        })
-}
-
-fn record_set(record: &mut Record<Slot<f64>>, key: &str, value: f64) {
-    match record.0.iter_mut().find(|(k, _)| k == key) {
-        Some(entry) => entry.1 = Slot::Value(value),
-        None => record.0.push((JsString::from(key), Slot::Value(value))),
-    }
-}
-
-/// `scaleVariableBindingUnits(node, factor, runs)` (variables/units.ts:83), the layer part;
-/// runs that bind variables are not ported.
-fn binding_units(
-    node: &SceneNode,
-    factor: f64,
-    runs: &[scene_graph::types::StyleRun],
-) -> R<Vec<NodeField>> {
-    if runs
-        .iter()
-        .any(|run| matches!(run.style.bound_variables, Field::Value(_)))
-    {
-        return Err(unported("rescaling style runs bound to variables"));
-    }
-    let mut binding = node
-        .variable_binding_scales
-        .value()
-        .cloned()
-        .unwrap_or_default();
-    let mut assignment = node
-        .variable_assignment_scales
-        .value()
-        .cloned()
-        .unwrap_or_default();
-    let bound = node.bound_variables.value();
-    let instance = kind(node) == "INSTANCE";
-    for name in SCALED_FIELDS {
-        if bound.is_some_and(|b| b.0.iter().any(|(k, _)| k == name)) {
-            let current = record_number(&binding, name).unwrap_or(1.0);
-            record_set(&mut binding, name, current * factor);
-        }
-        if instance {
-            let current = record_number(&assignment, name).unwrap_or(1.0);
-            record_set(&mut assignment, name, current * factor);
-        }
-    }
-    Ok(vec![
-        NodeField::Variablebindingscales(Slot::Value(binding)),
-        NodeField::Variableassignmentscales(Slot::Value(assignment)),
-    ])
-}
-
 /// `rescaleNodeTreeChanges(graph, nodes, rootId, scale)` over captured copies (tree.ts:52).
 fn tree_changes(
     g: &Graph,
@@ -205,7 +112,10 @@ fn tree_changes(
                 _ => None,
             })
             .unwrap_or_default();
-        merge(&mut fields, binding_units(node, factor, &runs)?);
+        merge(
+            &mut fields,
+            scale_variable_binding_units(node, factor, &runs)?,
+        );
         let own = num(&node.component_scale);
         let component_scale = if g.find_instance_ancestor(&id).is_some() {
             own * factor
@@ -440,6 +350,24 @@ impl Editor {
     /// `session.cancel()`.
     pub fn scale_cancel(&mut self, g: &mut Graph) -> R<()> {
         self.cancel_preview(g)
+    }
+
+    /// `rescaleNodes(graph, ids, factor, anchor)` (rescale.ts:138): the layers scaled straight on
+    /// the graph, with no preview, and their ids.
+    pub fn rescale_graph(
+        g: &mut Graph,
+        ids: &[JsString],
+        factor: f64,
+        anchor: &Anchor,
+    ) -> R<Vec<JsString>> {
+        assert_rescale_factor(factor)?;
+        let Some(snapshot) = Self::capture_rescale(g, ids) else {
+            return Ok(Vec::new());
+        };
+        for (id, change) in Self::rescale_changes(g, &snapshot, factor, anchor)? {
+            g.update_node(&id, change)?;
+        }
+        Ok(snapshot.roots.iter().map(|r| r.id.clone()).collect())
     }
 
     /// `scaleNodes(ids, factor, anchor)`: the ids of the layers it scaled.

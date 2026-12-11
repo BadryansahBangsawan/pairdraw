@@ -2196,7 +2196,7 @@ fn measure((text, backdrop): &(Px, Px), behind: &Px) -> R<(Px, Px, f64)> {
 }
 
 /// `Number.prototype.toFixed(2)` for a finite ratio: the exact decimal expansion, rounded half up.
-fn to_fixed2(x: f64) -> String {
+pub(crate) fn to_fixed2(x: f64) -> String {
     if !x.is_finite() {
         return js_json::number_to_string(x);
     }

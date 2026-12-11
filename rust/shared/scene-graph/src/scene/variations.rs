@@ -30,7 +30,7 @@ pub fn variation_set_schema(value: &JsValue) -> Option<JsValue> {
 }
 
 /// The keys of a node as `createDefaultNode` lays them out, the order `Object.keys(node)` gives.
-pub(crate) const NODE_KEY_ORDER: [&str; 176] = [
+pub const NODE_KEY_ORDER: [&str; 176] = [
     "id",
     "type",
     "name",

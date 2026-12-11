@@ -1,0 +1,33 @@
+{
+  "schema": "rust-anything/front-door@1",
+  "name": "pairdraw",
+  "commands": [
+    "analyze",
+    "check",
+    "convert",
+    "design-memory",
+    "diff",
+    "documents",
+    "export",
+    "find",
+    "fonts",
+    "formats",
+    "import",
+    "info",
+    "libraries",
+    "lint",
+    "node",
+    "pages",
+    "query",
+    "redo",
+    "selection",
+    "settings",
+    "shell",
+    "tokens",
+    "tool",
+    "tree",
+    "undo",
+    "variables"
+  ],
+  "units": []
+}

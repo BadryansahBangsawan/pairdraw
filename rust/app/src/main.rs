@@ -1,0 +1,128 @@
+//! The Rust `pairdraw` CLI. It parses and checks arguments as the TS CLI does (citty plus the
+//! CLI's own wrappers) and runs the commands whose engine is in Rust; a command that needs an
+//! engine piece not wired yet falls back to the original, unless `PAIRDRAW_RUST_ONLY` is set,
+//! which makes it fail with exit code 70 instead (to measure what Rust answers alone).
+
+mod analyze;
+mod citty;
+mod cmds;
+mod doc;
+mod fsx;
+mod jsjson;
+mod original;
+mod rpc;
+mod spec;
+
+use std::ffi::OsString;
+use std::io::Write;
+use std::process::ExitCode;
+
+use citty::Error;
+
+/// What the CLI printed, written out only once the command finished in Rust.
+#[derive(Default)]
+pub struct Out {
+    stdout: String,
+    stderr: String,
+}
+
+impl Out {
+    /// `console.log(text)`.
+    pub fn line(&mut self, text: &str) {
+        self.stdout.push_str(text);
+        self.stdout.push('\n');
+    }
+
+    /// `writeStdout(text)`.
+    pub fn stdout_raw(&mut self, text: &str) {
+        self.stdout.push_str(text);
+    }
+
+    /// `printJSON`: two-space JSON and a newline.
+    pub fn json(&mut self, value: &serde_json::Value) {
+        self.line(&jsjson::pretty(value));
+    }
+
+    /// `console.error(fail(message))`.
+    /// `console.error(text)`.
+    pub fn err_line(&mut self, text: &str) {
+        self.stderr.push_str(text);
+        self.stderr.push('\n');
+    }
+
+    pub fn fail(&mut self, message: &str) {
+        self.stderr.push_str(&format!("✗ {message}\n"));
+    }
+}
+
+pub enum Outcome {
+    Exit(u8),
+    /// `printError(message)` and this exit code.
+    Fail(String, u8),
+    /// Not answered in Rust yet; the reason names the missing piece.
+    Decline(String),
+}
+
+const VERSION: &str = "0.22.5";
+
+fn cli(argv: &[String], out: &mut Out) -> Outcome {
+    let raw = citty::with_stdin_values(argv);
+    let root = spec::root();
+    let help = raw.iter().any(|a| a == "--help" || a == "-h");
+    if help || (raw.len() == 1 && raw[0] == "--version") {
+        if help {
+            let (cmd, parent) = citty::usage_target(root, &raw);
+            let usage = citty::render_usage(cmd, parent);
+            out.stdout
+                .push_str(&citty::consola_log(&format!("{usage}\n")));
+        } else {
+            out.stdout.push_str(&citty::consola_log(VERSION));
+        }
+        return Outcome::Exit(0);
+    }
+    match citty::run_command(root, &raw, &mut |ctx| cmds::run(ctx, out)) {
+        Ok(Outcome::Fail(message, code)) => {
+            out.fail(&message);
+            Outcome::Exit(code)
+        }
+        Ok(outcome) => outcome,
+        Err(Error::Decline(reason)) => Outcome::Decline(reason),
+        Err(error) => {
+            if let Error::Cli(_, "E_NO_COMMAND") = error {
+                let (cmd, parent) = citty::usage_target(root, &raw);
+                let usage = citty::render_usage(cmd, parent);
+                out.line(&usage);
+            }
+            out.fail(error.message());
+            Outcome::Exit(1)
+        }
+    }
+}
+
+fn main() -> ExitCode {
+    original::report_fallbacks();
+    let argv: Vec<OsString> = std::env::args_os().skip(1).collect();
+    if std::env::var_os("RUST_ANYTHING_MODE").is_some_and(|mode| mode == "old") {
+        return original::run(&argv);
+    }
+    let args: Option<Vec<String>> = argv.iter().map(|a| a.to_str().map(String::from)).collect();
+    let mut out = Out::default();
+    let outcome = match &args {
+        Some(args) => cli(args, &mut out),
+        None => Outcome::Decline("argument is not UTF-8".into()),
+    };
+    match outcome {
+        Outcome::Exit(code) | Outcome::Fail(_, code) => {
+            let _ = std::io::stdout().write_all(out.stdout.as_bytes());
+            let _ = std::io::stderr().write_all(out.stderr.as_bytes());
+            ExitCode::from(code)
+        }
+        Outcome::Decline(reason) => {
+            if std::env::var_os("PAIRDRAW_RUST_ONLY").is_some() {
+                eprintln!("✗ Not ported to Rust yet: {reason}");
+                return ExitCode::from(70);
+            }
+            original::run(&argv)
+        }
+    }
+}

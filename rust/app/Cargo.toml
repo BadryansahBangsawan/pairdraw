@@ -1,0 +1,33 @@
+[package]
+name = "pairdraw"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "The Rust `pairdraw` CLI (MAP row 2.2): the TS CLI's commands, flags, help and errors; what is not ported yet falls back to the TS original"
+
+[[bin]]
+name = "pairdraw"
+path = "src/main.rs"
+
+[dependencies]
+core-editor = { path = "../shared/core-editor" }
+fig-kiwi = { path = "../shared/fig-kiwi" }
+fig-session = { path = "../shared/fig-session" }
+indexmap = { version = "2", features = ["serde"] }
+js-value = { path = "../shared/js-value" }
+pairdraw-pen = { path = "../shared/pen" }
+pairdraw-scene-graph = { path = "../shared/scene-graph" }
+serde = "1"
+sg-color = { path = "../shared/sg-color" }
+sg-script = { path = "../shared/sg-script" }
+regex = "1"
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[workspace]

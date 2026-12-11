@@ -147,7 +147,7 @@ fn formatting_defaults(tag: &str) -> &'static [(&'static str, &'static str)] {
 
 /// `/^-?[\d.]+(px)?$/`, then `parseCSSNumber`.
 fn pixels(value: Option<String>) -> Option<f64> {
-    let trimmed = value?.trim().to_owned();
+    let trimmed = js_trim(&value?).to_owned();
     if trimmed.is_empty() {
         return None;
     }
@@ -168,7 +168,11 @@ fn decoration_line(value: Option<&str>) -> TextDecoration {
 }
 
 fn decoration_style(value: Option<String>) -> TextDecorationStyle {
-    match value.as_deref().map(|v| v.trim().to_lowercase()).as_deref() {
+    match value
+        .as_deref()
+        .map(|v| js_trim(v).to_lowercase())
+        .as_deref()
+    {
         Some("dotted") => TextDecorationStyle::Dotted,
         Some("wavy") => TextDecorationStyle::Wavy,
         _ => TextDecorationStyle::Solid,
@@ -280,7 +284,7 @@ fn character_declarations(element: &DesignElement, around: &StyleMap) -> StyleMa
 }
 
 fn is_whitespace(node: &DesignNode) -> bool {
-    matches!(node, DesignNode::Text(text) if text.trim().is_empty())
+    matches!(node, DesignNode::Text(text) if js_trim(text).is_empty())
 }
 
 fn is_element(node: &DesignNode) -> Option<&DesignElement> {
@@ -430,7 +434,7 @@ pub fn element_link(element: &DesignElement) -> Option<HyperlinkTarget> {
     if element.tag_name != "a" || !element.attrs.contains_key("href") {
         return None;
     }
-    let href = element.attrs.get("href")?.trim().to_owned();
+    let href = js_trim(element.attrs.get("href")?).to_owned();
     if href.is_empty() {
         return None;
     }

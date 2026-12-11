@@ -816,5 +816,148 @@ add({
 })
 lines.push(...patchLines)
 
+
+// applyTokenImport: plan the same bundles, then apply the plan to the graph (styles: false).
+const applyNew = handBundle.collections.map((c: { name: string; modes: unknown[] }) => ({
+  target: { kind: 'new', name: c.name },
+  modes: c.modes.map((_: unknown, index: number) => ({ kind: 'new', name: `m${index}` }))
+}))
+const applyMixed = handBundle.collections.map((c: { name: string; modes: unknown[] }, index: number) =>
+  index === 1
+    ? { target: { kind: 'existing', collectionId: 'b1' }, modes: [{ kind: 'new', name: 'extra' }] }
+    : { target: { kind: 'new', name: c.name }, modes: c.modes.map((_: unknown, i: number) => ({ kind: 'new', name: `m${i}` })) }
+)
+for (const setup of [[], docSetup, matchingSetup]) {
+  for (const addMissing of [true, false]) {
+    for (const choices of [applyNew, applyMixed]) {
+      add(...setup, {
+        op: 'ioApplyTokenImport',
+        bundle: handBundle,
+        options: { collections: choices, addMissing, styles: false }
+      })
+    }
+  }
+}
+add(...matchingSetup, { op: 'ioApplyTokenImport', bundle: handBundle, options: {} })
+add({ op: 'ioApplyTokenImport', bundle: {}, options: {} })
+
+// designSystemStylesheets and readDesignSystemStylesheet (project.ts)
+const folderOf = (files: { path: string; text: string }[], extra: Record<string, unknown> = {}) => ({
+  files,
+  issues: [],
+  ...extra
+})
+const shadcn = `:root { --background: #fff; --foreground: #111 }
+.dark { --background: #000; --foreground: #fff }`
+for (const folder of [
+  folderOf([]),
+  folderOf([{ path: 'app.css', text: shadcn }], { issues: [{ kind: 'unreadable', path: 'x' }] }),
+  folderOf([
+    { path: 'components.json', text: JSON.stringify({ tailwind: { css: 'styles/app.css' } }) },
+    { path: 'styles/app.css', text: shadcn },
+    { path: 'styles/other.css', text: ':root { --a: 1px }' },
+    { path: 'tailwind.config.ts', text: 'export default {}' }
+  ]),
+  folderOf([
+    { path: 'components.json', text: JSON.stringify({ tailwind: { css: '../outside.css' } }) },
+    { path: '../outside.css', text: shadcn }
+  ]),
+  folderOf([{ path: 'components.json', text: '{ nope' }]),
+  folderOf([{ path: 'components.json', text: JSON.stringify({ tailwind: { css: 'missing.css' } }) }]),
+  folderOf([{ path: 'components.json', text: JSON.stringify({ tailwind: { config: 'tailwind.config.js' } }) }, { path: 'app.css', text: shadcn }]),
+  folderOf([{ path: '/abs/app.css', text: shadcn }]),
+  folderOf([{ path: 'tokens/tokens.json', text: '{}' }], { componentsPath: 'src/components' })
+])
+  add({ op: 'ioDesignSystemStylesheets', folder })
+add({ op: 'ioDesignSystemStylesheets', folder: null })
+for (const file of [
+  { path: 'app.css', text: shadcn },
+  { path: 'app.css', text: ':root { --background: #fff }' },
+  { path: 'app.css', text: ':root { --a: var(--missing) }' },
+  { path: 'app.css', text: '.dark { --a: 1px }' },
+  { path: 'app.css', text: shadcn + '\n@media (prefers-color-scheme: dark) { :root { --x: #111 } }' }
+]) {
+  add({ op: 'ioReadDesignSystemStylesheet', file, issues: [] })
+  add({ op: 'ioReadDesignSystemStylesheet', file, issues: [{ kind: 'unreadable', path: 'x' }, { kind: 'unreadable', path: 'x' }] })
+}
+add({ op: 'ioReadDesignSystemStylesheet', file: null })
+
+// importTokensIntoGraph: the apply cases through the reconciling wrapper, plus bound layers
+for (const setup of [[], docSetup, matchingSetup]) {
+  for (const addMissing of [true, false]) {
+    for (const choices of [applyNew, applyMixed]) {
+      add(...setup, {
+        op: 'ioImportTokensIntoGraph',
+        bundle: handBundle,
+        options: { collections: choices, addMissing, styles: false }
+      })
+    }
+  }
+}
+add({ op: 'ioImportTokensIntoGraph', bundle: {}, options: {} })
+const layoutSetup = [
+  {
+    op: 'addCollection',
+    collection: { id: 'c-lay', name: 'Layout', modes: [{ modeId: 'm-pad', name: 'Default' }], defaultModeId: 'm-pad', variableIds: ['v-pad'] }
+  },
+  {
+    op: 'addVariable',
+    variable: {
+      id: 'v-pad',
+      name: 'Space/pad',
+      collectionId: 'c-lay',
+      type: 'FLOAT',
+      valuesByMode: { 'm-pad': 8 },
+      description: '',
+      hiddenFromPublishing: false,
+      unit: 'px',
+      codeSyntax: { WEB: 'var(--space-pad)' }
+    }
+  },
+  { op: 'createNode', type: 'FRAME', parent: '0:1', overrides: { layoutMode: 'VERTICAL', width: 100, height: 100, paddingLeft: 8 } },
+  { op: 'createNode', type: 'RECTANGLE', parent: '0:3', overrides: { width: 10, height: 10 } },
+  { op: 'bindVariable', nodeId: '0:3', field: 'paddingLeft', variableId: 'v-pad' }
+]
+const layoutBundle = {
+  collections: [
+    {
+      name: 'Layout',
+      modes: [
+        {
+          name: 'Default',
+          isDefault: true,
+          tokens: [{ path: ['Space', 'pad'], name: 'Space/pad', type: 'dimension', value: { value: 24, unit: 'px' }, extensions: {} }]
+        }
+      ]
+    }
+  ],
+  composites: []
+}
+for (const padding of [8, 24, 40]) {
+  const bundle = structuredClone(layoutBundle)
+  const token = (bundle.collections[0]!.modes[0]!.tokens[0] as { value: { value: number } })
+  token.value.value = padding
+  add(...layoutSetup, {
+    op: 'ioImportTokensIntoGraph',
+    bundle,
+    options: { collections: [{ target: { kind: 'existing', collectionId: 'c-lay' }, modes: [{ kind: 'existing', modeId: 'm-pad' }] }], addMissing: true, styles: false }
+  })
+}
+
+// importDesignSystemFiles: a folder read, planned and applied with the editor reconcile
+const layoutFolder = (css: string) => ({
+  files: [{ path: 'app.css', text: css }],
+  issues: []
+})
+for (const css of [
+  ':root { --space-pad: 24px }',
+  ':root { --background: #fff }\n.dark { --background: #000 }',
+  ':root { --space-pad: 1.5rem; --background: #123456 }',
+  '@theme { --color-brand: #ff0000; --space-pad: 32px }'
+]) {
+  add(...layoutSetup, { op: 'ioImportDesignSystemFiles', folder: layoutFolder(css) })
+}
+add({ op: 'ioImportDesignSystemFiles', folder: { files: [], issues: [], componentsPath: 'src/components' } })
+add({ op: 'ioImportDesignSystemFiles', folder: null })
 writeFileSync(join(import.meta.dirname, '../../../core-editor-e9-rs/inputs.jsonl'), lines.map((script) => JSON.stringify({ fn: 'runEditorE9Script', args: [script] })).join('\n') + '\n')
 console.log(`wrote ${lines.length} inputs`)

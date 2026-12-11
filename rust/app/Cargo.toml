@@ -16,6 +16,8 @@ core-font-readiness = { path = "../shared/core-font-readiness" }
 core-token-stylesheet = { path = "../shared/core-token-stylesheet" }
 core-overlaps-graph = { path = "../shared/core-overlaps-graph" }
 core-svg-export = { path = "../shared/core-svg-export" }
+design-tokens = { path = "../shared/design-tokens" }
+dom-css-import = { path = "../shared/dom-css-import" }
 dom-css-project = { path = "../shared/dom-css-project" }
 dom-css-bundle = { path = "../shared/dom-css-bundle" }
 dom-css-html = { path = "../shared/dom-css-html" }

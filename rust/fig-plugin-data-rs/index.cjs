@@ -67,6 +67,9 @@ const specs = {
   extractPluginRelaunchData: [[1], 'json', false],
   mergePluginData: [[1], 'json', false],
   serializePluginRelaunchData: [[1], 'json', false],
+  extractTextPathBox: [[1], 'json', false],
+  extractMeshFills: [[1], 'json', false],
+  extractBoundVariables: [[1], 'json', false],
 }
 const classes = {
 
@@ -94,7 +97,7 @@ for (const [name, [ctor, methods]] of Object.entries(classes)) {
   module.exports[name] = Wrapped
 }
 const effects = {
-
+  applyTextPathBoxPluginData: [[1, 0], [0], false],
 }
 const kindOf = v => Array.isArray(v) ? 'array' : v instanceof Map ? 'map' : v instanceof Set ? 'set'
   : v instanceof Date ? 'date' : ArrayBuffer.isView(v) ? 'typed'
@@ -635,8 +638,301 @@ module.exports.serializePluginRelaunchData = function serializePluginRelaunchDat
   }
 }
 }
-const guards = {
 
+// `extractTextPathBox`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.extractTextPathBox
+const call = native.extractTextPathBoxWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rF64()
+o1["x"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rF64()
+o1["y"] = v1
+break
+}
+case 2: {
+let v1
+v1 = rF64()
+o1["width"] = v1
+break
+}
+case 3: {
+let v1
+v1 = rF64()
+o1["height"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+t = o1
+}
+}
+}
+return t
+}
+module.exports.extractTextPathBox = function extractTextPathBox (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `extractMeshFills`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.extractMeshFills
+const call = native.extractMeshFillsWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const a0 = new Array(n0)
+for (let i0 = 0; i0 < n0; i0++) {
+let v0
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rStr()
+o1["kind"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rF64()
+o1["index"] = v1
+break
+}
+case 2: {
+let v1
+v1 = rF64()
+o1["columns"] = v1
+break
+}
+case 3: {
+let v1
+v1 = rF64()
+o1["rows"] = v1
+break
+}
+case 4: {
+let v1
+if (rU8() === 0) v1 = null
+else {
+const n2 = rU32()
+const a2 = new Array(n2)
+for (let i2 = 0; i2 < n2; i2++) {
+let v2
+{
+const o3 = {}
+const n3 = rU8()
+for (let j3 = 0; j3 < n3; j3++) {
+switch (rU8()) {
+case 0: {
+let v3
+{
+const o4 = {}
+const n4 = rU8()
+for (let j4 = 0; j4 < n4; j4++) {
+switch (rU8()) {
+case 0: {
+let v4
+v4 = rDyn()
+o4["x"] = v4
+break
+}
+case 1: {
+let v4
+v4 = rDyn()
+o4["y"] = v4
+break
+}
+default: {
+const k4 = rStr()
+put(o4, k4, rDyn())
+}
+}
+}
+v3 = o4
+}
+o3["position"] = v3
+break
+}
+case 1: {
+let v3
+{
+const o4 = {}
+const n4 = rU8()
+for (let j4 = 0; j4 < n4; j4++) {
+switch (rU8()) {
+case 0: {
+let v4
+v4 = rDyn()
+o4["r"] = v4
+break
+}
+case 1: {
+let v4
+v4 = rDyn()
+o4["g"] = v4
+break
+}
+case 2: {
+let v4
+v4 = rDyn()
+o4["b"] = v4
+break
+}
+case 3: {
+let v4
+v4 = rDyn()
+o4["a"] = v4
+break
+}
+default: {
+const k4 = rStr()
+put(o4, k4, rDyn())
+}
+}
+}
+v3 = o4
+}
+o3["color"] = v3
+break
+}
+default: {
+const k3 = rStr()
+put(o3, k3, rDyn())
+}
+}
+}
+v2 = o3
+}
+a2[i2] = v2
+}
+v1 = a2
+}
+o1["points"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+v0 = o1
+}
+a0[i0] = v0
+}
+t = a0
+}
+return t
+}
+module.exports.extractMeshFills = function extractMeshFills (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `extractBoundVariables`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.extractBoundVariables
+const call = native.extractBoundVariablesWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const o0 = {}
+for (let i0 = 0; i0 < n0; i0++) {
+const k0 = rStr()
+let v0
+v0 = rStr()
+put(o0, k0, v0)
+}
+t = o0
+}
+return t
+}
+module.exports.extractBoundVariables = function extractBoundVariables (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+const guards = {
+  applyTextPathBoxPluginData: [false, []],
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
 const jsError = e => {

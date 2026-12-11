@@ -12,7 +12,9 @@
 
 mod clipboard;
 mod delete;
+mod fig_paste;
 mod pages;
+mod pairdraw;
 mod snapshot;
 mod viewport;
 
@@ -158,6 +160,7 @@ const OPS: &[&str] = &[
     "captureClipboardSnapshot",
     "pasteSnapshot",
     "pasteStyledHTML",
+    "pasteFromHTML",
     "pastePlainText",
     "e3State",
 ];
@@ -514,6 +517,66 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
                     })
                     .collect();
                 Ok(ids_json(&roots))
+            })
+        }
+        "pasteFromHTML" => {
+            let html = text(op, "html")?;
+            let x = optional_num(op, "x")?;
+            let y = optional_num(op, "y")?;
+            let options = clipboard::PasteOptions {
+                replace_selection: optional_bool(op, "replaceSelection")?.unwrap_or(false),
+                replace_in_instance: optional_bool(op, "replaceInInstance")?.unwrap_or(false),
+            };
+            let then = optional_text(op, "then")?.map(|text| text.spelled());
+            if let Some(then) = &then
+                && then != "undo"
+                && then != "redo"
+            {
+                return Err(invalid("\"then\" must be \"undo\" or \"redo\""));
+            }
+            with_editor(script, |e| {
+                let before: std::collections::HashSet<JsString> = g
+                    .nodes()
+                    .map(|node| node.id.value().cloned().unwrap_or_default())
+                    .collect();
+                // The TS op answers the pasted roots, or the error its promise rejected with.
+                if let Err(error) = e.paste_from_html(g, &html.0, x.zip(y), options) {
+                    return Ok(format!(
+                        r#"{{"error":{}}}"#,
+                        sg_script::encode::enc_str(&error)
+                    ));
+                }
+                if let Some(then) = &then {
+                    e.undo_or_redo(g, then == "redo")?;
+                }
+                let added: Vec<JsString> = g
+                    .nodes()
+                    .map(|node| node.id.value().cloned().unwrap_or_default())
+                    .filter(|id| !before.contains(id))
+                    .collect();
+                let fresh: std::collections::HashSet<JsString> = added.iter().cloned().collect();
+                let roots: Vec<JsString> = added
+                    .into_iter()
+                    .filter(|id| {
+                        let parent = g
+                            .node(id)
+                            .and_then(|node| node.parent_id.value().cloned().flatten());
+                        parent.is_none_or(|parent| !fresh.contains(&parent))
+                    })
+                    .collect();
+                let selected: Vec<JsString> =
+                    e.selected_nodes(g).iter().map(crate::node_id).collect();
+                let children: Vec<JsString> = g
+                    .node(&e.state.current_page_id)
+                    .map(crate::child_ids)
+                    .map(<[JsString]>::to_vec)
+                    .unwrap_or_default();
+                Ok(format!(
+                    r#"{{"roots":{},"after":{{"selected":{},"children":{}}}}}"#,
+                    ids_json(&roots),
+                    ids_json(&selected),
+                    ids_json(&children)
+                ))
             })
         }
         "pastePlainText" => {

@@ -85,42 +85,18 @@
       "uses_instanceof": false
     },
     {
-      "name": "linearVariableExpression",
-      "file": "packages/fig/src/node-change/variable/expression.ts",
-      "line": 14,
+      "name": "sourceVariableBindingScales",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 338,
       "params": [
         {
-          "name": "data",
-          "ts_type": "VariableDataEntry | undefined",
-          "optional": false,
-          "rest": false
-        },
-        {
-          "name": "depth",
-          "ts_type": "number",
-          "optional": true,
-          "rest": false
-        }
-      ],
-      "returns": "LinearValue | undefined",
-      "is_async": false,
-      "is_generator": false,
-      "type_params": [],
-      "uses_instanceof": false
-    },
-    {
-      "name": "unsupportedExpressionData",
-      "file": "packages/fig/src/node-change/variable/unsupported.ts",
-      "line": 93,
-      "params": [
-        {
-          "name": "raw",
-          "ts_type": "unknown",
+          "name": "source",
+          "ts_type": "VariableConsumptionSource",
           "optional": false,
           "rest": false
         }
       ],
-      "returns": "VariableDataEntry",
+      "returns": "Record<string, number>",
       "is_async": false,
       "is_generator": false,
       "type_params": [],
@@ -173,6 +149,138 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "linearVariableExpression",
+      "file": "packages/fig/src/node-change/variable/expression.ts",
+      "line": 14,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "VariableDataEntry | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "depth",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "LinearValue | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pluginDataNodeChange",
+      "file": "packages/fig/src/node-change/variable/metadata.ts",
+      "line": 100,
+      "params": [
+        {
+          "name": "pluginData",
+          "ts_type": "PluginDataEntry[] | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "NodeChange['pluginData']",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withoutTokenPluginData",
+      "file": "packages/fig/src/node-change/variable/token.ts",
+      "line": 24,
+      "params": [
+        {
+          "name": "pluginData",
+          "ts_type": "PluginDataEntry[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PluginDataEntry[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readModeConditions",
+      "file": "packages/fig/src/node-change/variable/token.ts",
+      "line": 55,
+      "params": [
+        {
+          "name": "nc",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readModeAttribute",
+      "file": "packages/fig/src/node-change/variable/token.ts",
+      "line": 59,
+      "params": [
+        {
+          "name": "nc",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "modeAttributePluginData",
+      "file": "packages/fig/src/node-change/variable/token.ts",
+      "line": 63,
+      "params": [
+        {
+          "name": "collection",
+          "ts_type": "VariableCollection",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PluginDataEntry | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "unsupportedExpressionData",
+      "file": "packages/fig/src/node-change/variable/unsupported.ts",
+      "line": 93,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VariableDataEntry",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -212,12 +320,6 @@
       "file": "packages/fig/src/node-change/variable/bindings.ts",
       "line": 289,
       "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "sourceVariableBindingScales",
-      "file": "packages/fig/src/node-change/variable/bindings.ts",
-      "line": 338,
-      "reason": "calls isNumericVariableBindingField from packages/scene-graph/src/variables/fields.ts, not ported"
     },
     {
       "name": "resolvedNumericBindingUpdate",
@@ -262,40 +364,10 @@
       "reason": "takes or returns a function"
     },
     {
-      "name": "pluginDataNodeChange",
-      "file": "packages/fig/src/node-change/variable/metadata.ts",
-      "line": 100,
-      "reason": "calls mergePluginData from packages/fig/src/node-change/plugin-data.ts, not ported yet"
-    },
-    {
-      "name": "withoutTokenPluginData",
-      "file": "packages/fig/src/node-change/variable/token.ts",
-      "line": 24,
-      "reason": "calls withoutPluginData from packages/scene-graph/src/plugin-data, not ported"
-    },
-    {
       "name": "readVariableToken",
       "file": "packages/fig/src/node-change/variable/token.ts",
       "line": 42,
       "reason": "uses `VariableFormula`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
-    },
-    {
-      "name": "readModeConditions",
-      "file": "packages/fig/src/node-change/variable/token.ts",
-      "line": 55,
-      "reason": "calls readNodeChangePluginData from packages/fig/src/node-change/plugin-data.ts, not ported yet"
-    },
-    {
-      "name": "readModeAttribute",
-      "file": "packages/fig/src/node-change/variable/token.ts",
-      "line": 59,
-      "reason": "calls readNodeChangePluginData from packages/fig/src/node-change/plugin-data.ts, not ported yet"
-    },
-    {
-      "name": "modeAttributePluginData",
-      "file": "packages/fig/src/node-change/variable/token.ts",
-      "line": 63,
-      "reason": "calls pluginDataEntry from packages/scene-graph/src/plugin-data, not ported"
     },
     {
       "name": "tokenPluginData",

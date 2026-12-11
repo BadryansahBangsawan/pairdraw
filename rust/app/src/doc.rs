@@ -4,6 +4,7 @@
 //! (`core_editor::e9::read_pen_document`) on a graph whose ids come from the reader's own
 //! counter, as the TS read draws them. The other readers are not wired yet.
 
+use crate::fsx;
 use fig_kiwi::canvas::parse_fig_buffer;
 
 use fig_session::{Archive, Populate, Session};
@@ -56,6 +57,11 @@ fn archive_of(bytes: &[u8]) -> Result<Archive, String> {
         fig_schema_deflated: parsed.canvas.fig_schema_deflated,
         kind: parsed.canvas.kind.name().to_owned(),
     })
+}
+
+/// Whether `path` is `folder` or below it.
+fn within(folder: &str, path: &str) -> bool {
+    path == folder || path.starts_with(&format!("{folder}/"))
 }
 
 impl Doc {
@@ -147,10 +153,45 @@ impl Doc {
     /// `shown` is the path as the user gave it, for the read warnings.
     pub fn open_pen(name: &str, text: &str, shown: &str) -> Result<Result<Doc, String>, String> {
         let mut graph = core_editor::e9::fresh_pen_graph()?;
-        // The CLI's host hands the reader no file: each image and import it names reads as
-        // missing, and the check below declines a read whose named file does exist.
-        let mut read_asset = |_: &str| None;
-        let mut open_import = |_: &str| None;
+        // The host reads the images and libraries the document names, confined the way the TS
+        // host confines them: its own folder, or the working directory when the document is in
+        // it, reached through no link that leaves it.
+        let folder = fsx::realpath(
+            &std::path::Path::new(name)
+                .parent()
+                .map(|parent| parent.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+        )
+        .unwrap_or_default();
+        let cwd = fsx::realpath(".").unwrap_or_default();
+        let root = if within(&cwd, &folder) {
+            cwd
+        } else {
+            folder.clone()
+        };
+        let resolve = |path: &str| -> Option<String> {
+            let joined = if std::path::Path::new(path).is_absolute() {
+                path.to_owned()
+            } else {
+                format!("{folder}/{path}")
+            };
+            fsx::realpath(&joined)
+        };
+        let mut read_asset = |path: &str| -> Option<Vec<u8>> {
+            let target = resolve(path)?;
+            if !within(&folder, &target) {
+                return None;
+            }
+            fsx::read(&target).ok()
+        };
+        let mut open_import = |path: &str| -> Option<(String, Vec<u8>)> {
+            let target = resolve(path)?;
+            if !within(&root, &target) || !target.to_lowercase().ends_with(".pen") {
+                return None;
+            }
+            let bytes = fsx::read(&target).ok()?;
+            Some((target, bytes))
+        };
         let read = match core_editor::e9::read_pen_document(
             &mut graph,
             Some(name.to_owned()),
@@ -166,10 +207,6 @@ impl Doc {
             }
         };
         let read: serde_json::Value = serde_json::from_str(&read).map_err(|e| e.to_string())?;
-        let folder = std::path::Path::new(name)
-            .parent()
-            .map(std::path::Path::to_path_buf)
-            .unwrap_or_default();
         let mut warnings = Vec::new();
         for warning in read.as_array().map_or(&[][..], Vec::as_slice) {
             let list = |key: &str| -> Vec<String> {
@@ -189,12 +226,6 @@ impl Doc {
                 "missing-image" => list("urls"),
                 _ => Vec::new(),
             };
-            if named
-                .iter()
-                .any(|path| path.contains('%') || folder.join(path).exists())
-            {
-                return Ok(Err(format!("pen read: {kind} names a file that exists")));
-            }
             // `printReadWarnings`.
             warnings.push(match kind {
                 "unknown-variable" => format!(
@@ -266,6 +297,22 @@ impl Doc {
             self.layout(None)?;
         }
         Ok(())
+    }
+
+    /// `computeAllLayouts(graph)` on the whole document.
+    pub fn relayout(&mut self) -> Result<(), String> {
+        self.layout(None)
+    }
+
+    /// A document on a graph the caller built, such as the HTML reader's layers.
+    pub fn from_graph(graph: Graph) -> Doc {
+        Doc {
+            session: None,
+            read: Some(graph),
+            layout: core_editor::layout::State::default(),
+            layout_gap: None,
+            read_warnings: Vec::new(),
+        }
     }
 
     /// `graph.getPages()`.

@@ -15,11 +15,20 @@
  * Usage: node --import=<tsx loader> --import=<?raw loader> --conditions=bun \
  *   rust/parity/core-engine/e3/build-inputs.ts
  */
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { htmlToDesignDocument } from '../../../../packages/dom-css/src/import/html.ts'
 import { createHeadlessCSSRuntime } from '../../../../packages/dom-css/src/runtime/headless/runtime.ts'
+import { deflateSync } from 'fflate'
+import { fromUint8Array } from 'js-base64'
+
+import { buildPairdrawClipboardHTML } from '../../../../packages/core/src/clipboard/pairdraw.ts'
+import { parseFigBuffer } from '../../../../packages/fig/src/archive.ts'
+import { encodeFigmaClipboard } from '../../../../packages/fig/src/clipboard/encode.ts'
+import { SceneGraph } from '../../../../packages/scene-graph/src/graph.ts'
+import { setIdSession } from '../../../../packages/scene-graph/src/ids.ts'
+import type { NodeChange } from '../../../../packages/kiwi/src/fig/codec.ts'
 
 const SEED = 20261215
 const GENERATED = 200
@@ -1128,9 +1137,422 @@ const plainPastes: Op[][] = PLAIN.map((content, index) => [
   UNDO,
   ...END
 ])
+// The held-out script lane E3b's gate failed on (seed 134493707): a styled paste placed at a
+// cursor, then a readout and two unknown ops that stop the script. The text layer's size must be
+// the one the paste had when the script stopped.
+styledPastes.push([
+  ...START,
+  {
+    op: 'pasteStyledHTML',
+    styled: {
+      type: 'document',
+      children: [
+        {
+          type: 'element',
+          tagName: 'div',
+          attrs: { style: 'width: 200px; height: 100px; background: #f00' },
+          children: [{ type: 'text', text: 'box' }],
+          inlineStyle: { width: '200px', height: '100px', background: '#f00' },
+          computedStyle: {
+            width: '200px',
+            height: '100px',
+            background: '#f00',
+            'background-color': '#f00'
+          }
+        }
+      ]
+    },
+    x: 40,
+    y: 60
+  },
+  { op: 'editorGetChildren', id: P },
+  { op: 'editorState' },
+  { op: '日本語' },
+  { op: 'héllo wörld' },
+  { op: 'editorEventLog' },
+  { op: 'e3Events' },
+  { op: 'e3State' },
+  { op: 'editorView' }
+])
 plainPastes.push([...START, { op: 'pastePlainText', text: 5 }])
 
-const lines = [...HAND, ...CLIPBOARD, ...styledPastes, ...plainPastes, ...generated(SEED)].map((ops) =>
+// ── pastes of Figma's clipboard payload (`pasteFromHTML`'s Figma half) ──
+// Real payloads: the repo's `.fig` fixtures read with the TS archive parser, then encoded with
+// the same `encodeFigmaClipboard` the copy path writes. The paste op runs last (its parse awaits
+// the decompressor), so its result carries the readout after the paste.
+const FIG_FIXTURES = ['circle-text', 'design-system', 'gold-preview', 'slots', 'variable-override-precedence']
+
+interface FixtureChanges {
+  nodeChanges: NodeChange[]
+  blobs: Uint8Array[]
+}
+
+function fixtureChanges(name: string): FixtureChanges {
+  const data = Uint8Array.from(readFileSync(join(import.meta.dirname, '../../fixtures', `${name}.fig`)))
+  const parsed = parseFigBuffer(data.buffer)
+  return { nodeChanges: parsed.nodeChanges, blobs: parsed.blobs }
+}
+
+function clipboardHTML(
+  changes: NodeChange[],
+  blobs: Uint8Array[],
+  assetType: 'UNKNOWN' | 'STYLE_PROPERTIES' = 'UNKNOWN'
+): string {
+  return encodeFigmaClipboard(changes, blobs, 7, assetType)
+}
+
+/** The payload as Figma writes it, with any base64 payloads: unchecked by the encoder. */
+function rawFigmaHTML(meta: string, buffer: string): string {
+  return `<meta charset='utf-8'><span data-metadata="<!--(figmeta)${meta}(/figmeta)-->"></span><span data-buffer="<!--(figma)${buffer}(/figma)-->"></span>`
+}
+
+const paste = (html: string, extra: Op = {}): Op[] => [...START, { op: 'pasteFromHTML', html, ...extra }]
+
+const figPastes: Op[][] = []
+for (const name of FIG_FIXTURES) {
+  const { nodeChanges, blobs } = fixtureChanges(name)
+  figPastes.push(paste(clipboardHTML(nodeChanges, blobs)))
+  figPastes.push(paste(clipboardHTML(nodeChanges, blobs), { then: 'undo' }))
+  figPastes.push(paste(clipboardHTML(nodeChanges, blobs), { then: 'redo' }))
+  figPastes.push(paste(clipboardHTML(nodeChanges, blobs), { x: 120, y: 80 }))
+  figPastes.push(
+    [...START, frame(0, 0, 600, 400), select('0:3'), { op: 'pasteFromHTML', html: clipboardHTML(nodeChanges, blobs) }]
+  )
+  figPastes.push(paste(clipboardHTML(nodeChanges, blobs, 'STYLE_PROPERTIES')))
+}
+// The layers alone, without their document and page records: every parent is missing, so the
+// fragment gets its own Clipboard page.
+{
+  const { nodeChanges, blobs } = fixtureChanges('design-system')
+  const layers = nodeChanges.filter((change) => change.type !== 'DOCUMENT' && change.type !== 'CANVAS')
+  figPastes.push(paste(clipboardHTML(layers, blobs)))
+  const empty = encodeFigmaClipboard([], [], 7)
+  figPastes.push(paste(empty))
+}
+// The parse's branches and errors, and the normalizer's.
+const b64 = (text: string) => Buffer.from(text).toString('base64')
+const DOC = { type: 'DOCUMENT', guid: { sessionID: 1, localID: 0 } }
+const PAGE = {
+  type: 'CANVAS',
+  guid: { sessionID: 1, localID: 1 },
+  name: 'Page 1',
+  parentIndex: { guid: { sessionID: 1, localID: 0 }, position: '!' }
+}
+const position = { position: '!' } as const
+const frameChange = (localID: number, parent: number, extra: Op = {}): NodeChange =>
+  ({
+    type: 'FRAME',
+    guid: { sessionID: 1, localID },
+    parentIndex: { guid: { sessionID: 1, localID: parent }, ...position },
+    size: { x: 100, y: 80 },
+    transform: { m00: 1, m01: 0, m02: 10, m10: 0, m11: 1, m12: 20 },
+    name: `Frame ${localID}`,
+    ...extra
+  }) as NodeChange
+
+figPastes.push([...START, { op: 'pasteFromHTML', html: '<div>not a clipboard payload</div>' }])
+figPastes.push([...START, { op: 'pasteFromHTML', html: '<span>(figmeta)abc(/figmeta)</span>' }])
+figPastes.push([...START, { op: 'pasteFromHTML', html: rawFigmaHTML('!!', '!!') }])
+figPastes.push([...START, { op: 'pasteFromHTML', html: rawFigmaHTML(b64('not json'), b64('x')) }])
+figPastes.push([
+  ...START,
+  { op: 'pasteFromHTML', html: rawFigmaHTML(b64('{"fileKey":1,"pasteID":0,"dataType":"scene"}'), b64('x')) }
+])
+figPastes.push([
+  ...START,
+  {
+    op: 'pasteFromHTML',
+    html: rawFigmaHTML(b64('{"fileKey":"k","pasteID":0,"dataType":"scene"}'), b64('not a fig-kiwi container'))
+  }
+])
+figPastes.push([
+  ...START,
+  {
+    op: 'pasteFromHTML',
+    html: rawFigmaHTML(b64('{"fileKey":"k","pasteID":0,"dataType":"scene"}'), b64('fig-kiwi'))
+  }
+])
+figPastes.push([...START, { op: 'pasteFromHTML', html: rawFigmaHTML(b64('{}'), b64('fig-kiwi')) }])
+figPastes.push([
+  ...START,
+  { op: 'pasteFromHTML', html: clipboardHTML([DOC, PAGE, frameChange(2, 1)], []) }
+])
+figPastes.push([
+  ...START,
+  {
+    op: 'pasteFromHTML',
+    html: clipboardHTML([DOC, PAGE, frameChange(2, 1)], [], 'STYLE_PROPERTIES')
+  }
+])
+figPastes.push([
+  ...START,
+  {
+    op: 'pasteFromHTML',
+    html: clipboardHTML([DOC, PAGE, frameChange(2, 1), frameChange(2, 1)], [])
+  }
+])
+figPastes.push([
+  ...START,
+  {
+    op: 'pasteFromHTML',
+    html: clipboardHTML([DOC, PAGE, { type: 'FRAME', parentIndex: { guid: { sessionID: 1, localID: 1 }, position: '!' } } as NodeChange], [])
+  }
+])
+figPastes.push([...START, { op: 'pasteFromHTML', html: clipboardHTML([DOC, DOC, PAGE], []) }])
+figPastes.push([
+  ...START,
+  {
+    op: 'pasteFromHTML',
+    html: clipboardHTML(
+      [
+        DOC,
+        PAGE,
+        frameChange(2, 1, {
+          type: 'INSTANCE',
+          symbolData: { symbolID: { sessionID: 9, localID: 9 } }
+        })
+      ],
+      []
+    )
+  }
+])
+figPastes.push([
+  ...START,
+  {
+    op: 'pasteFromHTML',
+    html: clipboardHTML(
+      [
+        DOC,
+        PAGE,
+        { ...frameChange(3, 2), guid: { sessionID: 1, localID: 3 } },
+        frameChange(2, 1, {
+          type: 'INSTANCE',
+          symbolData: { symbolID: { sessionID: 9, localID: 9 } }
+        })
+      ],
+      []
+    )
+  }
+])
+// A slot owner is what the paste would claim; the editor here has none, so this only proves the
+// layers land where the target points.
+figPastes.push([
+  ...START,
+  frame(0, 0, 300, 200),
+  frame(10, 10, 100, 100),
+  select('0:4'),
+  { op: 'pasteFromHTML', html: clipboardHTML([DOC, PAGE, frameChange(2, 1)], []) }
+])
+// ── pastes of Pairdraw's own clipboard payload (`pasteFromHTML`'s Pairdraw half) ──
+// Real payloads: a graph built here with the app's own writer (`buildPairdrawClipboardHTML`),
+// copied from a frame, a text layer and a vector. Hand payloads reach the parse and restore
+// branches (legacy strokes and overrides, malformed fields, geometry blobs, text pictures,
+// images) and every refusal.
+setIdSession(2)
+const deck = new SceneGraph()
+const deckPage = deck.getPages()[0].id
+const deckFrame = deck.createNode('FRAME', deckPage, {
+  x: 10,
+  y: 20,
+  width: 300,
+  height: 200,
+  name: 'Deck',
+  fills: [{ type: 'SOLID', color: { r: 1, g: 1, b: 1, a: 1 }, opacity: 1, visible: true }],
+  strokes: [{ type: 'SOLID', align: 'CENTER', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true, weight: 1 }]
+})
+const deckText = deck.createNode('TEXT', deckFrame.id, {
+  x: 12,
+  y: 16,
+  width: 120,
+  height: 40,
+  name: 'Title',
+  text: 'Hello'
+})
+const deckVector = deck.createNode('VECTOR', deckFrame.id, {
+  x: 30,
+  y: 80,
+  width: 40,
+  height: 40,
+  name: 'Arrow',
+  fillGeometry: [
+    {
+      windingRule: 'NONZERO',
+      commandsBlob: Uint8Array.from([1, 0, 0, 0, 0, 2, 0, 192, 23, 68])
+    }
+  ]
+})
+deck.images.set('pairdraw-image', Uint8Array.from([137, 80, 78, 71]))
+const deckImage = deck.createNode('RECTANGLE', deckPage, {
+  x: 400,
+  y: 20,
+  width: 60,
+  height: 40,
+  name: 'Photo',
+  fills: [
+    { type: 'IMAGE', color: { r: 0, g: 0, b: 0, a: 0 }, opacity: 1, visible: true, imageHash: 'pairdraw-image' }
+  ]
+})
+const deckPicture = (): Uint8Array | null => Uint8Array.from([9, 8, 7])
+const pairdrawPaste = (html: string, extra: Op = {}): Op[] => [
+  ...START,
+  { op: 'pasteFromHTML', html, ...extra }
+]
+const PAIR = [
+  buildPairdrawClipboardHTML([deckFrame], deck, deckPicture),
+  buildPairdrawClipboardHTML([deckText], deck),
+  buildPairdrawClipboardHTML([deckImage], deck),
+  buildPairdrawClipboardHTML([deckFrame, deckImage], deck)
+]
+const pairdrawPastes: Op[][] = []
+for (const html of PAIR) {
+  pairdrawPastes.push(pairdrawPaste(html))
+  pairdrawPastes.push(pairdrawPaste(html, { then: 'undo' }))
+  pairdrawPastes.push(pairdrawPaste(html, { then: 'redo' }))
+}
+pairdrawPastes.push(pairdrawPaste(PAIR[0], { x: 120, y: 80 }))
+pairdrawPastes.push([
+  ...START,
+  frame(0, 0, 600, 400),
+  select('0:3'),
+  { op: 'pasteFromHTML', html: PAIR[0] }
+])
+pairdrawPastes.push([
+  ...START,
+  frame(0, 0, 300, 200),
+  frame(10, 10, 100, 100),
+  select('0:4'),
+  { op: 'pasteFromHTML', html: PAIR[0], replaceSelection: true }
+])
+pairdrawPastes.push([
+  ...START,
+  frame(0, 0, 300, 200),
+  select('0:3'),
+  { op: 'pasteFromHTML', html: PAIR[3], replaceSelection: true, then: 'undo' }
+])
+// The hand payloads: deflated like the writer, or raw, or neither.
+const deflated = (data: unknown): string =>
+  `<!--(pairdraw)${fromUint8Array(deflateSync(new TextEncoder().encode(JSON.stringify(data))))}(/pairdraw)-->`
+const rawPairdraw = (text: string): string =>
+  `<!--(pairdraw)${fromUint8Array(new TextEncoder().encode(text))}(/pairdraw)-->`
+const handNode = (extra: Op = {}): Op => ({
+  id: '9:1',
+  type: 'FRAME',
+  x: 5,
+  y: 6,
+  width: 50,
+  height: 40,
+  name: 'Hand',
+  childIds: [],
+  parentId: null,
+  ...extra
+})
+const handPayload = (nodes: Op[], images: Op = {}): Op => ({ format: 'pairdraw/v1', nodes, images })
+pairdrawPastes.push(pairdrawPaste(deflated(handPayload([handNode()]))))
+pairdrawPastes.push(pairdrawPaste(rawPairdraw(JSON.stringify(handPayload([handNode({ x: undefined, y: undefined })])))))
+pairdrawPastes.push(pairdrawPaste(deflated(handPayload([handNode({ children: [handNode({ id: '9:2', type: 'TEXT', text: 'Hi' })] })]))))
+pairdrawPastes.push(
+  pairdrawPaste(
+    deflated(
+      handPayload([
+        handNode({
+          strokes: [{ align: 'CENTER', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true, weight: 1 }],
+          fills: [{ type: 'NOPE' }],
+          effects: 7,
+          source: { format: 'nope' },
+          name: 'Malformed fields'
+        })
+      ])
+    )
+  )
+)
+pairdrawPastes.push(
+  pairdrawPaste(
+    deflated(
+      handPayload([
+        handNode({
+          type: 'VECTOR',
+          fillGeometry: [{ windingRule: 'NONZERO', commandsBlob: { 0: 3, 1: 200, 2: 7 } }],
+          strokeGeometry: []
+        })
+      ])
+    )
+  )
+)
+pairdrawPastes.push(
+  pairdrawPaste(
+    deflated(handPayload([handNode({ type: 'TEXT', text: 'Pic', textPicture: 'AQID' })]))
+  )
+)
+pairdrawPastes.push(
+  pairdrawPaste(
+    deflated(
+      handPayload(
+        [handNode({ fills: [{ type: 'IMAGE', color: { r: 0, g: 0, b: 0, a: 0 }, opacity: 1, visible: true, imageHash: 'i1' }] })],
+        { i1: 'iVBORw0KGgo=' }
+      )
+    )
+  )
+)
+pairdrawPastes.push(
+  pairdrawPaste(
+    deflated(
+      handPayload([
+        handNode({
+          type: 'INSTANCE',
+          componentId: null,
+          instanceOverrides: {
+            self: [['name', { defined: true, value: 'Own name' }]],
+            descendants: [['9:2', [['text', { defined: true, value: 'Child' }]]]]
+          },
+          overrides: { '9:2:name': 'Legacy wins only without state' },
+          children: [handNode({ id: '9:2', type: 'TEXT', text: 'Child' })]
+        })
+      ])
+    )
+  )
+)
+pairdrawPastes.push(
+  pairdrawPaste(
+    deflated(
+      handPayload([
+        handNode({ type: 'INSTANCE', overrides: { name: 'Own', '9:2:name': 'Child', bare: true } })
+      ])
+    )
+  )
+)
+pairdrawPastes.push(pairdrawPaste('<!--(pairdraw)!!!(/pairdraw)-->'))
+pairdrawPastes.push(pairdrawPaste(rawPairdraw('not json')))
+pairdrawPastes.push(pairdrawPaste(deflated({ format: 'pairdraw/v2', nodes: [] })))
+pairdrawPastes.push(pairdrawPaste(deflated({ format: 'pairdraw/v1', nodes: 'x' })))
+pairdrawPastes.push(pairdrawPaste(deflated(handPayload([handNode({ type: 'NOPE' })]))))
+pairdrawPastes.push(pairdrawPaste(deflated(handPayload([handNode({ children: [{ id: '9:2' }] })]))))
+pairdrawPastes.push(pairdrawPaste(deflated(handPayload([handNode({ x: 'ten' })]))))
+pairdrawPastes.push(pairdrawPaste(deflated(handPayload([handNode()], { i1: 5 }))))
+pairdrawPastes.push(pairdrawPaste(deflated(handPayload([handNode({ type: 'TEXT', textPicture: '!!' })]))))
+
+// A Figma paste that replaces the selection: one undo step whose redo/undo is the transfer
+// operation (`replaceTargetsWithCreated` with the paste's `operation`).
+const replacement = () =>
+  clipboardHTML([DOC, PAGE, frameChange(2, 1, { x: 30, y: 40 })], [])
+for (const extra of [{}, { then: 'undo' }, { then: 'redo' }] as Op[]) {
+  figPastes.push([
+    ...START,
+    frame(0, 0, 300, 200),
+    frame(10, 10, 100, 100),
+    select('0:4'),
+    { op: 'pasteFromHTML', html: replacement(), replaceSelection: true, ...extra }
+  ])
+}
+figPastes.push([
+  ...START,
+  frame(0, 0, 300, 200),
+  select('0:3'),
+  { op: 'pasteFromHTML', html: replacement(), replaceSelection: true, replaceInInstance: true }
+])
+figPastes.push([...START, { op: 'pasteFromHTML', html: 5 }])
+figPastes.push([...START, { op: 'pasteFromHTML', html: clipboardHTML([DOC, PAGE], []), then: 'later' }])
+
+const lines = [...HAND, ...CLIPBOARD, ...styledPastes, ...plainPastes, ...figPastes, ...pairdrawPastes, ...generated(SEED)].map((ops) =>
   JSON.stringify({ fn: 'runEditorE3Script', args: [JSON.stringify(ops)] })
 )
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

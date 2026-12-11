@@ -40,6 +40,8 @@ pub struct Options {
     pub assets: AssetMode,
     /// A relative folder for external files, as `assetBasePath` defaulting to `assets`.
     pub asset_base_path: String,
+    /// `tokenCSS(document, 'css')`: the stylesheet for the tokens the projection references.
+    pub token_css: String,
 }
 
 impl Default for Options {
@@ -49,6 +51,7 @@ impl Default for Options {
             style: CssStyle::Inline,
             assets: AssetMode::Inline,
             asset_base_path: "assets".to_owned(),
+            token_css: String::new(),
         }
     }
 }
@@ -290,6 +293,8 @@ fn standalone_document(document: &Document, size: &SourcePlacement) -> Document 
             .iter()
             .map(|node| standalone_node(node, size, None))
             .collect(),
+        theme_variables: document.theme_variables.clone(),
+        stylesheet_variables: document.stylesheet_variables.clone(),
     }
 }
 
@@ -316,7 +321,8 @@ pub fn export_html_bundle(document: &Document, options: &Options) -> Result<Bund
         return Err("Unported: standalone Tailwind stylesheet".to_owned());
     }
     let size = standalone_size(document);
-    let doc = standalone_document(document, &size);
+    let mut doc = standalone_document(document, &size);
+    let theme_variables = std::mem::take(&mut doc.theme_variables);
     let stage_css = format!(
         ".pairdraw-stage{{position:relative;width:{}px;height:{}px;overflow:hidden;background:transparent}}",
         js_json::number_to_string(size.width),
@@ -330,6 +336,8 @@ pub fn export_html_bundle(document: &Document, options: &Options) -> Result<Bund
             .into_iter()
             .map(|node| extract_inline_styles(node, &mut rules, &mut next_index))
             .collect(),
+        theme_variables,
+        stylesheet_variables: doc.stylesheet_variables.clone(),
     };
     let body = serialize_html(
         &to_html_document(&styled),
@@ -339,7 +347,11 @@ pub fn export_html_bundle(document: &Document, options: &Options) -> Result<Bund
             indent: false,
         },
     );
-    let css = format!("{RESET_CSS}{stage_css}{}", rules.join(""));
+    let css = format!(
+        "{RESET_CSS}{stage_css}{}{}",
+        options.token_css,
+        rules.join("")
+    );
     if options.assets == AssetMode::External {
         let css_path = format!("{}/pairdraw.css", options.asset_base_path);
         let html = page_html(&stylesheet_link(&css_path), &body);

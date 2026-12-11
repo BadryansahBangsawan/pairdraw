@@ -8,7 +8,50 @@
 #![forbid(unsafe_code)]
 
 // The port lives in the shared `fig-import` crate beside `nodeChangeToProps`.
-pub use fig_import::plugin_data_io::*;
+use serde_json::Value;
+
+pub fn remap_effect_bindings(bindings: Value, effects: Value) -> Result<Value, String> {
+    fig_import::plugin_data_io::remap_effect_bindings(bindings, effects)
+}
+
+pub fn remap_effect_bindings_to_raw(bindings: Value, effects: Value) -> Result<Value, String> {
+    fig_import::plugin_data_io::remap_effect_bindings_to_raw(bindings, effects)
+}
+
+pub fn extract_plugin_data(nc: Value) -> Result<Vec<Value>, String> {
+    fig_import::plugin_data_io::extract_plugin_data(nc)
+}
+
+pub fn extract_plugin_relaunch_data(nc: Value) -> Result<Vec<Value>, String> {
+    fig_import::plugin_data_io::extract_plugin_relaunch_data(nc)
+}
+
+pub fn merge_plugin_data(plugin_data: Value) -> Result<Vec<Value>, String> {
+    fig_import::plugin_data_io::merge_plugin_data(plugin_data)
+}
+
+pub fn serialize_plugin_relaunch_data(entries: Value) -> Result<Vec<Value>, String> {
+    fig_import::plugin_data_io::serialize_plugin_relaunch_data(entries)
+}
+
+pub fn apply_text_path_box_plugin_data(
+    node: &mut Value,
+    saved_in_figma_box: bool,
+) -> Result<(), String> {
+    fig_import::plugin_data_keep::apply_text_path_box_plugin_data(node, saved_in_figma_box)
+}
+
+pub fn extract_text_path_box(nc: Value) -> Result<Value, String> {
+    fig_import::plugin_data_keep::extract_text_path_box(nc)
+}
+
+pub fn extract_mesh_fills(nc: Value) -> Result<Vec<Value>, String> {
+    fig_import::plugin_data_keep::extract_mesh_fills(nc)
+}
+
+pub fn extract_bound_variables(nc: Value) -> Result<Value, String> {
+    fig_import::plugin_data_keep::extract_bound_variables(nc)
+}
 
 #[cfg(test)]
 mod tests {

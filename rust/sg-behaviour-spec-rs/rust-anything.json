@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/scene-graph",
+  "unit": "behaviours-spec.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-behaviour-spec-rs",
+  "exports": [
+    {
+      "name": "runBehaviourScript",
+      "file": "behaviours-spec.ts",
+      "line": 157,
+      "params": [
+        {
+          "name": "script",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

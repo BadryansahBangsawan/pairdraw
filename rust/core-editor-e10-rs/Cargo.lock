@@ -75,6 +75,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-design-tokens-css"
+version = "0.1.0"
+dependencies = [
+ "core-token-stylesheet",
+ "culori",
+ "design-tokens",
+ "dom-css-tokens",
+ "indexmap",
+ "js-value",
+ "pairdraw-scene-graph",
+ "regex",
+ "serde_json",
+ "sg-color",
+ "svgpath",
+ "twirlwind",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "core-drawio-style"
 version = "0.1.0"
 dependencies = [
@@ -88,6 +107,7 @@ dependencies = [
 name = "core-editor"
 version = "0.1.0"
 dependencies = [
+ "core-design-tokens-css",
  "core-drawio-style",
  "core-font-readiness",
  "core-html-import",
@@ -101,6 +121,7 @@ dependencies = [
  "core-vector",
  "design-tokens",
  "dom-css-import",
+ "dom-css-tokens",
  "drawio-read",
  "drawio-write",
  "emit",
@@ -321,6 +342,7 @@ dependencies = [
  "js-json",
  "js-object",
  "js-value",
+ "pairdraw-scene-graph",
  "serde",
  "serde_json",
  "sg-color",
@@ -383,6 +405,17 @@ dependencies = [
  "js-json",
  "js-value",
  "sg-color",
+ "sg-css",
+]
+
+[[package]]
+name = "dom-css-tokens"
+version = "0.1.0"
+dependencies = [
+ "core-token-stylesheet",
+ "js-json",
+ "js-value",
+ "serde",
  "sg-css",
 ]
 
@@ -1660,6 +1693,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3"
 dependencies = [
  "pin-project-lite",
+]
+
+[[package]]
+name = "twirlwind"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "js-json",
+ "sg-css",
 ]
 
 [[package]]

@@ -82,11 +82,11 @@ fn document_value(document: &Document) -> Json {
 
 /// `sceneNodesToDesignDocument`: stores the document and returns the reduced one.
 fn project_op(graph: &mut Graph, op: Op<'_>) -> Result<String, String> {
-    match field(op, "tokens") {
+    let tokens = match field(op, "tokens") {
         None => return Err(invalid("Unported: tokens")),
-        Some(Json::Bool(false)) => {}
-        Some(_) => return Err(invalid("\"tokens\" must be false")),
-    }
+        Some(Json::Bool(tokens)) => *tokens,
+        Some(_) => return Err(invalid("\"tokens\" must be a boolean")),
+    };
     let vector_element: Option<VectorElementRenderer<'_>> =
         match optional_bool(op, "vectorElement")? {
             Some(true) => Some(&dom_css_project::vector::vector_element),
@@ -96,6 +96,7 @@ fn project_op(graph: &mut Graph, op: Op<'_>) -> Result<String, String> {
         include_source_ids: optional_bool(op, "includeSourceIds")?.unwrap_or(true),
         include_layer_names: optional_bool(op, "includeLayerNames")?.unwrap_or(false),
         vector_element,
+        tokens,
     };
     let node_ids = text_list(op, "nodeIds")?
         .into_iter()
@@ -144,6 +145,7 @@ fn bundle_options(op: Op<'_>) -> Result<Options, String> {
             AssetMode::Inline
         },
         asset_base_path: option_text(op, "assetBasePath")?.unwrap_or_else(|| "assets".to_owned()),
+        token_css: String::new(),
     })
 }
 

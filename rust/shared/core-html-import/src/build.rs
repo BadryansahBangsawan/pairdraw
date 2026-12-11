@@ -9,6 +9,7 @@ use dom_css_graph::flow::{
 };
 use dom_css_graph::stacking::{Painted, apply_stacking};
 use dom_css_graph::text::{Rich, apply_paragraphs};
+use dom_css_import::js::trim as js_trim;
 use dom_css_import::{DesignDocument, DesignElement, DesignNode, StyleMap};
 use scene_graph::scene::rules::normalize_effects;
 use scene_graph::scene::{Graph, IdGen};
@@ -686,7 +687,7 @@ fn apply_text_style(g: &mut Graph, id: &JsString, style: &StyleMap) -> Result<()
 fn text_layer_name(text: &str) -> String {
     let lines: Vec<&str> = text
         .split(['\r', '\n'])
-        .map(str::trim)
+        .map(js_trim)
         .filter(|line| !line.is_empty())
         .collect();
     if lines.is_empty() {
@@ -855,7 +856,7 @@ fn has_box_style(style: &StyleMap) -> bool {
 
 fn has_content(element: &DesignElement) -> bool {
     element.children.iter().any(|child| match child {
-        DesignNode::Text(text) => !text.trim().is_empty(),
+        DesignNode::Text(text) => !js_trim(text).is_empty(),
         DesignNode::Element(_) => true,
     })
 }
@@ -1211,7 +1212,7 @@ fn create_design_node(
 ) -> Result<Option<JsString>, String> {
     match node {
         DesignNode::Text(text) => {
-            if text.trim().is_empty() {
+            if js_trim(text).is_empty() {
                 return Ok(None);
             }
             let display = if parent_flow == ParentFlow::Of(Flow::Inline) {
@@ -1307,4 +1308,19 @@ pub fn design_document_to_scene_graph(
     }
     fit_page_to_children(&mut g, &page)?;
     Ok(g)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::text_layer_name;
+
+    #[test]
+    fn text_layer_name_trims_bom_and_keeps_nel() {
+        assert_eq!(text_layer_name("\u{feff}bom"), "bom");
+        assert_eq!(text_layer_name("\u{feff}"), "Text");
+        assert_eq!(
+            text_layer_name("\u{0085}nel\u{0085}"),
+            "\u{0085}nel\u{0085}"
+        );
+    }
 }

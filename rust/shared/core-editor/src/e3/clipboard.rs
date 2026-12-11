@@ -25,13 +25,43 @@ use super::delete::{DeletedEntry, restore_deleted_entries, snapshot_subtree};
 use crate::{Act, Editor, R, child_ids, kind, node_id, parent_or, truthy_parent};
 
 /// A copied layer's frame and that frame's canvas box (`ClipboardSource`).
-type Source = (JsString, Bounds);
+pub(super) type Source = (JsString, Bounds);
+
+impl CreatedStep {
+    /// The step of a paste whose undo/redo is its transfer plan (`pushCreatedNodesUndo` with a
+    /// `PasteHistoryOperation`).
+    pub(super) fn pasted(
+        roots: &[JsString],
+        page: &JsString,
+        previous: &[JsString],
+        transfer: Rc<TransferStep>,
+    ) -> CreatedStep {
+        CreatedStep {
+            roots: roots.to_vec(),
+            snapshots: Vec::new(),
+            paste: Some((page.clone(), previous.to_vec())),
+            transfer: Some(transfer),
+        }
+    }
+}
 
 /// `ClipboardNodeTree`: a copied layer with its copied layers.
 #[derive(Clone, Debug)]
 pub struct Tree {
     node: SceneNode,
     children: Vec<Tree>,
+}
+
+impl Tree {
+    /// A tree from a node and its restored children (the clipboard payload's shape).
+    pub(super) fn new(node: SceneNode, children: Vec<Tree>) -> Tree {
+        Tree { node, children }
+    }
+
+    /// The copied layer.
+    pub(super) fn node(&self) -> &SceneNode {
+        &self.node
+    }
 }
 
 /// `ClipboardSnapshot` of layers that bring no styles, variables, images or fonts.
@@ -69,7 +99,7 @@ pub struct TransferStep {
 }
 
 impl TransferStep {
-    fn capture(&self, g: &Graph) -> R<()> {
+    pub(super) fn capture(&self, g: &Graph) -> R<()> {
         let state = scene_graph::scene::transfer::capture_transferred_state(g, &self.plan)?;
         *self.captured.borrow_mut() = Some(state);
         Ok(())
@@ -79,6 +109,14 @@ impl TransferStep {
         match self.captured.borrow().as_ref() {
             Some(plan) => plan.clone(),
             None => self.plan.clone(),
+        }
+    }
+
+    /// A step around a transfer plan the paste already prepared.
+    pub(super) fn new(plan: scene_graph::scene::transfer::GraphTransferPlan) -> TransferStep {
+        TransferStep {
+            plan,
+            captured: std::cell::RefCell::new(None),
         }
     }
 
@@ -106,6 +144,9 @@ pub struct ReplaceStep {
     deleted: Vec<DeletedEntry>,
     page: JsString,
     prev_selection: Vec<JsString>,
+    /// A paste's transfer plan: redo applies its captured state and undo removes it, as
+    /// `pushPasteReplaceUndo` uses a `PasteHistoryOperation`.
+    transfer: Option<Rc<TransferStep>>,
 }
 
 /// `reorderCreatedAtReplacementIndex(ctx, created, deleted)` (replace.ts:35).
@@ -124,7 +165,7 @@ fn reorder_created(g: &mut Graph, created: &[JsString], deleted: &[DeletedEntry]
 
 /// `patternSourceReport(nodeIds)` (clipboard.ts:483): the pattern sources among the layers and
 /// how many of them the document lacks.
-fn pattern_source_report(g: &Graph, ids: &[JsString]) -> (usize, usize) {
+pub(super) fn pattern_source_report(g: &Graph, ids: &[JsString]) -> (usize, usize) {
     let mut sources: IndexSet<JsString> = IndexSet::new();
     let mut missing: IndexSet<JsString> = IndexSet::new();
     for node in collect_subtrees(g, ids) {
@@ -414,7 +455,7 @@ fn pasted_component_ids(g: &Graph, trees: &[&Tree]) -> Vec<JsString> {
 }
 
 /// `acceptingParent(ctx, parentId)` (slots/index.ts:43).
-fn accepting_parent(g: &Graph, parent: &JsString) -> JsString {
+pub(super) fn accepting_parent(g: &Graph, parent: &JsString) -> JsString {
     let mut id = parent.clone();
     loop {
         if let Some(node) = g.node(&id)
@@ -436,7 +477,7 @@ fn accepting_parent(g: &Graph, parent: &JsString) -> JsString {
 
 impl Editor {
     /// `resolvePasteTarget(ctx)` (paste/target.ts:11).
-    fn resolve_paste_target(&self, g: &Graph) -> JsString {
+    pub(super) fn resolve_paste_target(&self, g: &Graph) -> JsString {
         let page = &self.state.current_page_id;
         let candidate = if let Some(entered) = &self.state.entered_container_id {
             entered.clone()
@@ -467,6 +508,36 @@ impl Editor {
             return None;
         }
         (accepting_parent(g, id) == *id).then(|| id.clone())
+    }
+
+    /// `pastePairdrawNodes` (clipboard.ts:353) for a clipboard payload: the nodes and images it
+    /// carries, placed with the transforms `clipboardPlacement` read on this graph, and no
+    /// dependencies or applied bound paints.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the paste's parts, as pastePairdrawNodes takes them"
+    )]
+    pub(super) fn paste_raw_clipboard(
+        &mut self,
+        g: &mut Graph,
+        nodes: &[Tree],
+        images: &[(JsString, Vec<u8>)],
+        transforms: &[Mat3],
+        sources: &[Option<Source>],
+        cursor: Option<(f64, f64)>,
+        options: PasteOptions,
+    ) -> R<Vec<JsString>> {
+        for (hash, bytes) in images {
+            g.images.insert(hash.clone(), bytes.clone());
+        }
+        let snapshot = ClipboardSnapshot {
+            component_dependencies: Vec::new(),
+            nodes: nodes.to_vec(),
+            transforms: transforms.to_vec(),
+            sources: sources.to_vec(),
+            applied_bound_paints: AppliedBoundPaints::default(),
+        };
+        self.paste_pairdraw_nodes(g, &snapshot, &[], cursor, options)
     }
 
     /// `pasteSnapshot(snapshot, cursorPos)` (clipboard.ts:210) without options, up to the font
@@ -664,7 +735,7 @@ impl Editor {
     }
 
     /// `selectedReplacementTargets(ctx)` (replace.ts:24).
-    fn selected_replacement_targets(&self, g: &Graph) -> Vec<JsString> {
+    pub(super) fn selected_replacement_targets(&self, g: &Graph) -> Vec<JsString> {
         let selected: Vec<JsString> = self
             .state
             .selected_ids
@@ -688,12 +759,24 @@ impl Editor {
     }
 
     /// `replaceTargetsWithCreated(ctx, created, targets, prevSelection)` (replace.ts:96).
-    fn replace_targets_with_created(
+    pub(super) fn replace_targets_with_created(
         &mut self,
         g: &mut Graph,
         created: &[JsString],
         targets: &[JsString],
         prev_selection: Vec<JsString>,
+    ) -> R<()> {
+        self.replace_targets_with_created_with(g, created, targets, prev_selection, None)
+    }
+
+    /// `replaceTargetsWithCreated` with a paste's transfer operation (`replace.ts:96`).
+    pub(super) fn replace_targets_with_created_with(
+        &mut self,
+        g: &mut Graph,
+        created: &[JsString],
+        targets: &[JsString],
+        prev_selection: Vec<JsString>,
+        transfer: Option<Rc<TransferStep>>,
     ) -> R<()> {
         if created.is_empty() || targets.is_empty() {
             return Ok(());
@@ -726,12 +809,16 @@ impl Editor {
         }
         crate::layout::compute_all_layouts(&mut self.layout, g, Some(&page))?;
         self.set_selected_ids(created.to_vec());
+        if let Some(transfer) = &transfer {
+            transfer.capture(g)?;
+        }
         let step = Rc::new(ReplaceStep {
             snapshots: collect_subtrees(g, created),
             created: created.to_vec(),
             deleted,
             page,
             prev_selection,
+            transfer,
         });
         self.push(
             g,
@@ -750,14 +837,20 @@ impl Editor {
     ) -> R<()> {
         if redo {
             g.with_buffered_events(|g| {
-                recreate_snapshots(g, &step.snapshots, &step.page)?;
+                match &step.transfer {
+                    Some(transfer) => transfer.redo(g)?,
+                    None => recreate_snapshots(g, &step.snapshots, &step.page)?,
+                }
                 for entry in &step.deleted {
                     g.delete_node(&entry.id)?;
                 }
                 reorder_created(g, &step.created, &step.deleted)
             })?;
         } else {
-            delete_ids(g, &step.created)?;
+            match &step.transfer {
+                Some(transfer) => transfer.undo(g)?,
+                None => delete_ids(g, &step.created)?,
+            }
             restore_deleted_entries(g, &step.deleted)?;
         }
         crate::layout::compute_all_layouts(&mut self.layout, g, Some(&step.page))?;
@@ -769,7 +862,7 @@ impl Editor {
         Ok(())
     }
 
-    fn push_created(&mut self, g: &mut Graph, label: &str, step: Rc<CreatedStep>) {
+    pub(super) fn push_created(&mut self, g: &mut Graph, label: &str, step: Rc<CreatedStep>) {
         self.push(
             g,
             &JsString::from(label),
@@ -829,7 +922,7 @@ impl Editor {
     }
 
     /// `keepCanvasTransforms(nodeIds, transforms)` (placement.ts:199).
-    fn keep_canvas_transforms(
+    pub(super) fn keep_canvas_transforms(
         &self,
         g: &mut Graph,
         ids: &[JsString],
@@ -1031,7 +1124,7 @@ impl Editor {
     }
 
     /// `placeForeignPaste(nodeIds, parentId, cursor)` (`placement.ts:168`).
-    fn place_foreign_paste(
+    pub(super) fn place_foreign_paste(
         &self,
         g: &mut Graph,
         ids: &[JsString],
@@ -1229,7 +1322,7 @@ fn design_node(value: &js_json::Json, path: &str) -> R<dom_css_import::DesignNod
                 .collect::<Result<Vec<_>, _>>()?;
             Ok(dom_css_import::DesignNode::Element(Box::new(
                 dom_css_import::DesignElement {
-                    tag_name: String::from_utf16_lossy(tag).to_lowercase(),
+                    tag_name: String::from_utf16_lossy(tag),
                     attrs,
                     children,
                     inline_style: optional_style(

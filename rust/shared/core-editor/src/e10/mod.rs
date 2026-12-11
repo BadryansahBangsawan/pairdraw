@@ -29,12 +29,15 @@ mod structure;
 mod style;
 pub mod table;
 mod table_c;
+mod token_sync;
 mod update;
 mod variables;
 mod variations;
 mod vector;
 mod viewport;
 mod xpath;
+
+pub use fill::set_image_fill;
 
 use js_json::Json;
 use js_value::{JsObject, JsValue};
@@ -46,7 +49,7 @@ use sg_script::{Op, Script};
 use crate::R;
 use crate::driver::with_editor;
 use crate::e8::value::{V, encode};
-use host::Host;
+pub use host::Host;
 use table::{Tool, tools};
 
 /// Slice E10's state: the reaction ids `set_reactions` mints, as `generateId()` numbers them
@@ -54,6 +57,14 @@ use table::{Tool, tools};
 #[derive(Debug, Default)]
 pub struct State {
     pub reaction_ids: u64,
+    /// The `crypto.getRandomValues` calls this script made, as the driver numbers them.
+    pub random_ids: u64,
+}
+
+/// The instant `new Date()` reads for the next scripts, so a parity run with the driver's fixed
+/// clock records the same sync times.
+pub fn set_now(millis: Option<i64>) {
+    crate::e9::fig_write::set_pinned_now(millis);
 }
 
 /// The E10 driver operations (`rust/parity/core-engine/e10.ts`).

@@ -7,6 +7,7 @@ use scene_graph::types::{JsString, MaskType, NodeType, SceneNode};
 
 use crate::layout::{Style, style_from_scene_node};
 use crate::text;
+use crate::tokens::{CssModes, DesignTokens};
 use crate::{DesignNode, Document, Element, SourcePlacement};
 
 /// Draws a vector-shaped layer as an `<svg>` element, as the HTML export's `vectorElement` does.
@@ -19,6 +20,9 @@ pub struct ProjectOptions<'a> {
     pub include_layer_names: bool,
     /// Draws a vector-shaped layer as the renderer's `<svg>`; without it the layer is a box.
     pub vector_element: Option<VectorElementRenderer<'a>>,
+    /// Bound fields as `var(--name)` and mode attributes (`sceneNodesToDesignDocument`'s
+    /// `tokens`, which defaults to true in the original).
+    pub tokens: bool,
 }
 
 fn unported(what: &str) -> String {
@@ -90,43 +94,6 @@ fn has_image_fill(node: &SceneNode) -> bool {
 }
 
 fn decline_node(node: &SceneNode) -> Result<(), String> {
-    // Only the fields `css()` reads are token references; a binding elsewhere (component
-    // properties, text run bindings) never reaches the output.
-    const PROJECTED_FIELDS: [&str; 25] = [
-        "width",
-        "height",
-        "fills/0/color",
-        "strokes/0/color",
-        "strokeWeight",
-        "borderTopWeight",
-        "borderRightWeight",
-        "borderBottomWeight",
-        "borderLeftWeight",
-        "cornerRadius",
-        "topLeftRadius",
-        "topRightRadius",
-        "bottomRightRadius",
-        "bottomLeftRadius",
-        "paddingTop",
-        "paddingRight",
-        "paddingBottom",
-        "paddingLeft",
-        "itemSpacing",
-        "counterAxisSpacing",
-        "gridColumnGap",
-        "gridRowGap",
-        "opacity",
-        "fontSize",
-        "lineHeight",
-    ];
-    if node.bound_variables.value().is_some_and(|bound| {
-        bound.0.iter().any(|(field, _)| {
-            let field = String::from_utf16_lossy(&field.0);
-            PROJECTED_FIELDS.contains(&field.as_str()) || field == "letterSpacing"
-        })
-    }) {
-        return Err(unported("variable-bound fields"));
-    }
     if scene_graph::scene::icons::read_icon(node).is_some() {
         return Err(unported("icons"));
     }
@@ -277,6 +244,9 @@ fn project_children(
     graph: &Graph,
     parent: &SceneNode,
     options: &ProjectOptions<'_>,
+    tokens: Option<&DesignTokens<'_>>,
+    modes: &CssModes,
+    root: bool,
 ) -> Result<Vec<DesignNode>, String> {
     let mut projected = Vec::new();
     let mut masks: Vec<&SceneNode> = Vec::new();
@@ -293,7 +263,9 @@ fn project_children(
             continue;
         }
         after_mask = false;
-        let Some(projected_node) = scene_node_to_design_node(graph, child, options)? else {
+        let Some(projected_node) =
+            scene_node_to_design_node(graph, child, options, tokens, modes, root)?
+        else {
             continue;
         };
         let mask = (masks.len() == 1).then(|| masks[0]);
@@ -313,6 +285,9 @@ fn scene_node_to_design_node(
     graph: &Graph,
     node: &SceneNode,
     options: &ProjectOptions<'_>,
+    tokens: Option<&DesignTokens<'_>>,
+    inherited: &CssModes,
+    root: bool,
 ) -> Result<Option<DesignNode>, String> {
     if node.visible.value() != Some(&true) || node.internal_only.value() == Some(&true) {
         return Ok(None);
@@ -327,7 +302,12 @@ fn scene_node_to_design_node(
         .as_ref()
         .and_then(|id| id.as_ref())
         .and_then(|id| graph.node(id));
-    let attrs = attrs_for_node(node, options);
+    let (entered_attrs, modes) = tokens.map_or_else(
+        || (IndexMap::new(), inherited.clone()),
+        |tokens| tokens.enter(node, inherited, root),
+    );
+    let mut attrs = attrs_for_node(node, options);
+    attrs.extend(entered_attrs);
     let identity = || Element {
         tag_name: String::new(),
         attrs: attrs.clone(),
@@ -345,7 +325,11 @@ fn scene_node_to_design_node(
             .map(|name| String::from_utf16_lossy(&name.0)),
         source: placement_of(node),
     };
-    let css = |_field: &str, literal: String| literal;
+    let css = |field: &str, literal: String| {
+        tokens
+            .and_then(|tokens| tokens.reference(node, field, &modes))
+            .unwrap_or(literal)
+    };
     if node.type_.value() == Some(&NodeType::Text) {
         let style = text::style_from_text_node(node, parent, &css)?;
         let content = text::text_element_content(node, style)?;
@@ -378,7 +362,7 @@ fn scene_node_to_design_node(
     {
         return Ok(Some(DesignNode::Element(Box::new(element))));
     }
-    let children = project_children(graph, node, options)?;
+    let children = project_children(graph, node, options, tokens, &modes, false)?;
     if node.type_.value() == Some(&NodeType::Canvas) {
         return Ok(Some(DesignNode::Element(Box::new(Element {
             tag_name: "main".to_owned(),
@@ -402,14 +386,31 @@ pub fn scene_nodes_to_design_document(
     node_ids: &[JsString],
     options: &ProjectOptions<'_>,
 ) -> Result<Document, String> {
+    let tokens = options.tokens.then(|| DesignTokens::new(graph));
+    let modes = tokens
+        .as_ref()
+        .map(DesignTokens::default_modes)
+        .unwrap_or_default();
     let mut children = Vec::new();
     for node_id in node_ids {
         let Some(node) = graph.node(node_id) else {
             continue;
         };
-        if let Some(projected) = scene_node_to_design_node(graph, node, options)? {
+        if let Some(projected) =
+            scene_node_to_design_node(graph, node, options, tokens.as_ref(), &modes, true)?
+        {
             children.push(projected);
         }
     }
-    Ok(Document { children })
+    Ok(Document {
+        children,
+        theme_variables: tokens
+            .as_ref()
+            .map(DesignTokens::theme_variables)
+            .unwrap_or_default(),
+        stylesheet_variables: tokens
+            .as_ref()
+            .map(DesignTokens::stylesheet_variables)
+            .unwrap_or_default(),
+    })
 }

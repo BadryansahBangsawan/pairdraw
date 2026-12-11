@@ -1,15 +1,15 @@
 {
   "unit": "project.ts",
-  "files": 769,
-  "fingerprint": "d3ce0a4497eee402",
+  "files": 798,
+  "fingerprint": "de9d43ff5d1a89dd",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
     "messages": true
   },
-  "cases": 335,
-  "cases_hash": "f9e50b91fd022cb1",
-  "generated": 335,
+  "cases": 345,
+  "cases_hash": "0c8a487270dae87d",
+  "generated": 345,
   "dropped": 0,
   "inapplicable": 0
 }

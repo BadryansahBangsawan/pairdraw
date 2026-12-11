@@ -28,6 +28,11 @@ pub fn create_component_property_id() -> String {
     format!("prop:{next:016x}")
 }
 
+/// The session [`generate_id`] mints in.
+pub fn session() -> u64 {
+    SESSION.with(Cell::get)
+}
+
 /// `generateId()`: `"<session>:<n>"`.
 pub fn generate_id() -> String {
     let session = SESSION.with(Cell::get);

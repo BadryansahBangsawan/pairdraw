@@ -55,17 +55,54 @@ pub fn guid_to_string(guid: &Guid) -> String {
     )
 }
 
-/// `stringToGuid(str)`.
+fn js_parse_int_10(text: &str) -> f64 {
+    let s = text.trim_start();
+    let bytes = s.as_bytes();
+    let mut i = 0;
+    let sign = if i < bytes.len() && bytes[i] == b'-' {
+        i += 1;
+        -1.0
+    } else if i < bytes.len() && bytes[i] == b'+' {
+        i += 1;
+        1.0
+    } else {
+        1.0
+    };
+    let start = i;
+    while i < bytes.len() && bytes[i].is_ascii_digit() {
+        i += 1;
+    }
+    if i == start {
+        return f64::NAN;
+    }
+    let val = s[start..i].parse::<f64>().unwrap_or(f64::NAN);
+    if val == 0.0 && sign < 0.0 {
+        -0.0
+    } else {
+        sign * val
+    }
+}
+
+/// `stringToGuid(str)` (`packages/kiwi/src/fig/guid.ts:17`).
 pub fn string_to_guid(text: &str) -> Guid {
+    let stripped = text
+        .strip_prefix("VariableID:")
+        .or_else(|| text.strip_prefix("VariableCollectionId:"))
+        .unwrap_or(text);
+    if let Some((a, b)) = stripped.split_once(':')
+        && !a.is_empty()
+        && !b.is_empty()
+        && a.bytes().all(|c| c.is_ascii_digit())
+        && b.bytes().all(|c| c.is_ascii_digit())
+    {
+        return Guid {
+            session_id: js_parse_int_10(a),
+            local_id: js_parse_int_10(b),
+        };
+    }
     let mut parts = text.split(':');
-    let session_id = parts
-        .next()
-        .and_then(|s| s.parse::<f64>().ok())
-        .unwrap_or(f64::NAN);
-    let local_id = parts
-        .next()
-        .and_then(|s| s.parse::<f64>().ok())
-        .unwrap_or(f64::NAN);
+    let session_id = parts.next().map_or(f64::NAN, js_parse_int_10);
+    let local_id = parts.next().map_or(f64::NAN, js_parse_int_10);
     Guid {
         session_id,
         local_id,
@@ -266,5 +303,14 @@ mod tests {
             panic!("missing symbolOverrides");
         };
         assert_eq!(ovs.len(), 1);
+    }
+
+    #[test]
+    fn string_to_guid_matches_js_parse_int() {
+        assert_eq!(string_to_guid("0:1.5"), g(0.0, 1.0));
+        assert_eq!(string_to_guid("0:1.7976931348623157e+308"), g(0.0, 1.0));
+        assert_eq!(string_to_guid("-7:0"), g(-7.0, 0.0));
+        assert_eq!(string_to_guid("VariableID:12:34"), g(12.0, 34.0));
+        assert!(string_to_guid("bad").session_id.is_nan());
     }
 }

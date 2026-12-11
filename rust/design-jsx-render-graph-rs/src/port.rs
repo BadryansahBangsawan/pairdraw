@@ -38,6 +38,15 @@ struct Script {
     vars: Vec<VarFixture>,
 }
 
+/// JavaScript's `ToUint32` for the seed, which the TS driver applies with `>>> 0`.
+fn to_uint32(number: f64) -> u32 {
+    if !number.is_finite() {
+        return 0;
+    }
+    let modulo = number.trunc().rem_euclid(4_294_967_296.0);
+    modulo as u32
+}
+
 fn entries_of(value: &Json) -> Option<&Vec<(Vec<u16>, Json)>> {
     match value {
         Json::Obj(entries) => Some(entries),
@@ -110,6 +119,7 @@ fn options_of(entries: &[(Vec<u16>, Json)]) -> Result<RenderOptions, String> {
         y: optional_number(options, "y")?,
         positions,
         defer_layout: optional_bool(options, "deferLayout")?,
+        property_seed: None,
     })
 }
 
@@ -123,9 +133,15 @@ fn script_of(script: &str) -> Result<Script, String> {
     let Some(tree) = tree else {
         return Err("invalid script".to_owned());
     };
+    let mut options = options_of(entries)?;
+    options.property_seed = Some(match field(entries, "seed") {
+        None => 20_261_212,
+        Some(Json::Num(number)) => to_uint32(*number),
+        Some(_) => return Err("invalid script".to_owned()),
+    });
     Ok(Script {
         tree,
-        options: options_of(entries)?,
+        options,
         vars: vars_of(entries)?,
     })
 }
@@ -433,10 +449,140 @@ fn paint_problem(value: &JsValue, path: &str, top: bool) -> Option<String> {
     None
 }
 
+fn handle_problem(value: &JsValue, path: &str) -> Option<String> {
+    match value {
+        JsValue::Array(items) => {
+            for (index, item) in items.iter().enumerate() {
+                if let Some(problem) = handle_problem(item, &format!("{path}[{index}]")) {
+                    return Some(problem);
+                }
+            }
+            None
+        }
+        JsValue::Object(object) => {
+            if let Some(reference) = object.get("$ref") {
+                return if is_string(reference) {
+                    None
+                } else {
+                    Some(format!("{path}: expected a ref()"))
+                };
+            }
+            if let Some(property) = object.get("$property") {
+                let valid = object_of(property).is_some_and(|handle| {
+                    handle.get("name").is_some_and(is_string)
+                        && handle.get("defaultValue").is_some_and(|value| {
+                            matches!(
+                                value,
+                                JsValue::String(_) | JsValue::Bool(_) | JsValue::Number(_)
+                            )
+                        })
+                });
+                return if valid {
+                    None
+                } else {
+                    Some(format!("{path}: expected a component property"))
+                };
+            }
+            let handle = object.get("$var").or_else(|| object.get("$mode"));
+            if let Some(handle) = handle {
+                if !is_string(handle) {
+                    return None;
+                }
+                if object.get("$mode").is_some_and(is_string) && object.get("collection").is_none()
+                {
+                    return Some(format!("{path}: expected a variable handle"));
+                }
+                return match object.get("collection") {
+                    None | Some(JsValue::String(_)) => None,
+                    Some(JsValue::Object(collection)) => {
+                        let name_ok = collection.get("name").is_some_and(is_string);
+                        let modes_ok = match collection.get("modes") {
+                            Some(JsValue::Array(modes)) => modes.iter().all(|mode| {
+                                object_of(mode).is_some_and(|mode| {
+                                    mode.get("name").is_some_and(is_string)
+                                        && object_of(
+                                            mode.get("values").unwrap_or(&JsValue::Undefined),
+                                        )
+                                        .is_some()
+                                })
+                            }),
+                            _ => false,
+                        };
+                        if name_ok && modes_ok {
+                            None
+                        } else {
+                            Some(format!("{path}: expected a variable handle"))
+                        }
+                    }
+                    Some(_) => Some(format!("{path}: expected a variable handle")),
+                };
+            }
+            for (key, item) in object.iter() {
+                if let Some(problem) = handle_problem(item, &format!("{path}.{}", key_text(key))) {
+                    return Some(problem);
+                }
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
+const SCALAR_PROPS: [&str; 27] = [
+    "w",
+    "h",
+    "width",
+    "height",
+    "p",
+    "px",
+    "py",
+    "pt",
+    "pr",
+    "pb",
+    "pl",
+    "gap",
+    "rowGap",
+    "columnGap",
+    "grow",
+    "rotate",
+    "rounded",
+    "roundedTL",
+    "roundedTR",
+    "roundedBL",
+    "roundedBR",
+    "strokeWidth",
+    "opacity",
+    "fontSize",
+    "size",
+    "lineHeight",
+    "letterSpacing",
+];
+
+fn marker_object(value: &JsValue) -> bool {
+    let JsValue::Object(object) = value else {
+        return false;
+    };
+    object.get("$var").is_some_and(is_string)
+        || object.get("$mode").is_some_and(is_string)
+        || object
+            .get("$property")
+            .is_some_and(|property| object_of(property).is_some())
+}
+
 fn tree_problem(tree: &TreeNode, path: &str) -> Option<String> {
     if let Some(props) = object_of(&tree.props) {
+        if let Some(problem) = handle_problem(&tree.props, path) {
+            return Some(problem);
+        }
         for (key, item) in props.iter() {
             let key = key_text(key);
+            if SCALAR_PROPS.contains(&key.as_str())
+                && !marker_object(item)
+                && !is_number(item)
+                && !is_string(item)
+            {
+                return Some(format!("{path}.props.{key}: expected a number"));
+            }
             if PAINT_KEYS.contains(&key.as_str())
                 && let Some(problem) = paint_problem(item, &format!("{path}.props.{key}"), true)
             {
@@ -508,33 +654,23 @@ fn vars_of(entries: &[(Vec<u16>, Json)]) -> Result<Vec<VarFixture>, String> {
     Ok(vars)
 }
 
-fn hex_color(text: &str) -> Option<Color> {
-    let digits = text.strip_prefix('#')?;
-    let (r, g, b, a) = match digits.len() {
-        3 => (
-            u8::from_str_radix(&digits[0..1].repeat(2), 16).ok()?,
-            u8::from_str_radix(&digits[1..2].repeat(2), 16).ok()?,
-            u8::from_str_radix(&digits[2..3].repeat(2), 16).ok()?,
-            255,
-        ),
-        6 | 8 => (
-            u8::from_str_radix(&digits[0..2], 16).ok()?,
-            u8::from_str_radix(&digits[2..4], 16).ok()?,
-            u8::from_str_radix(&digits[4..6], 16).ok()?,
-            if digits.len() == 8 {
-                u8::from_str_radix(&digits[6..8], 16).ok()?
-            } else {
-                255
-            },
-        ),
-        _ => return None,
+/// The driver's colour parse: `/^#([0-9a-f]{6})$/i` or, when it does not match, `parseInt('',
+/// 16)`'s NaN in every channel as `seedVariables` stores them.
+fn hex_color(text: &str) -> Color {
+    let digits = text
+        .strip_prefix('#')
+        .filter(|rest| rest.len() == 6 && rest.bytes().all(|byte| byte.is_ascii_hexdigit()));
+    let channel = |range: std::ops::Range<usize>| match digits {
+        Some(digits) => u8::from_str_radix(&digits[range], 16)
+            .map_or(f64::NAN, |value| f64::from(value) / 255.0),
+        None => f64::NAN,
     };
-    Some(Color {
-        r: f64::from(r) / 255.0,
-        g: f64::from(g) / 255.0,
-        b: f64::from(b) / 255.0,
-        a: f64::from(a) / 255.0,
-    })
+    Color {
+        r: channel(0..2),
+        g: channel(2..4),
+        b: channel(4..6),
+        a: 1.0,
+    }
 }
 
 fn seed_variables(graph: &mut Graph, vars: &[VarFixture]) -> Result<(), String> {
@@ -557,7 +693,7 @@ fn seed_variables(graph: &mut Graph, vars: &[VarFixture]) -> Result<(), String> 
             (VarType::String, JsValue::String(units)) => VarValue::Str(JsString(units.clone())),
             (VarType::Color, JsValue::String(units)) => {
                 let text = String::from_utf16_lossy(units);
-                VarValue::Color(hex_color(&text).ok_or("invalid script")?)
+                VarValue::Color(hex_color(&text))
             }
             _ => return Err("invalid script".to_owned()),
         };

@@ -245,7 +245,41 @@ export function runEditorE10Script(script: string): Promise<string> {
   // The minter `generateId()` reads, restarted per script (`ids.ts`), as the E9 driver does.
   const reset: unknown = Reflect.get(globalThis, Symbol.for('pairdraw.ids.reset'))
   if (typeof reset === 'function') Reflect.apply(reset, undefined, [0])
-  return withCountedRandomValues(() => runScript(script))
+  return withFixedDate(() => withCountedRandomValues(() => runScript(script)))
+}
+
+/**
+ * `new Date()` and `Date.now()` at a fixed instant for the script, as the random stub pins
+ * randomness: a tool that records a sync time is deterministic, and Rust reads the same instant
+ * from `RUST_ANYTHING_NOW_MS` (`iso_now`).
+ */
+function withFixedDate<T>(run: () => Promise<T>): Promise<T> {
+  const Original = globalThis.Date
+  class FixedDate extends Original {
+    constructor(...args: unknown[]) {
+      if (args.length === 0) super(0)
+      else super(...(args as []))
+    }
+    static now(): number {
+      return 0
+    }
+  }
+  Object.defineProperty(globalThis, 'Date', {
+    value: FixedDate,
+    configurable: true,
+    writable: true
+  })
+  const previous = process.env.RUST_ANYTHING_NOW_MS
+  process.env.RUST_ANYTHING_NOW_MS = '0'
+  return run().finally(() => {
+    Object.defineProperty(globalThis, 'Date', {
+      value: Original,
+      configurable: true,
+      writable: true
+    })
+    if (previous === undefined) delete process.env.RUST_ANYTHING_NOW_MS
+    else process.env.RUST_ANYTHING_NOW_MS = previous
+  })
 }
 
 async function runScript(script: string): Promise<string> {

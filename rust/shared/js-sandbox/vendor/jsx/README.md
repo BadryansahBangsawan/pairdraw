@@ -1,10 +1,11 @@
 # Vendored Design JSX render bundle
 
-The sandbox runs the `render` path's JavaScript as the real TypeScript modules instead of a second
-hand-written copy: `packages/design-jsx/src/transform.ts`, `elements.ts` (through
-`buildComponent`'s element bindings), `mini-react.ts`, `tree.ts` and `render.ts`'s
-`buildComponent`, bundled by esbuild with the `bun` export condition so workspace subpaths resolve
-to their sources. The bundle transitively contains `sucrase` 3.35.1 and `acorn` 8.18.0 exactly as
+The sandbox runs only the transform and the evaluation runtime, never Pairdraw's renderer: the JSX
+is transformed by `packages/design-jsx/src/transform.ts` (sucrase/acorn) and evaluated with
+`mini-react.ts`, `tree.ts`'s `resolveToTree` and `helpers.ts`'s design helpers. The element
+bindings and Reka aliases `buildComponent` needs are read from the installed sources when the
+bundle is built and baked in as literals, so `elements.ts`, its schemas and the own-layer renderers
+(and `render.ts`, `renderer.ts`) are not in the bundle. The bundle transitively contains `sucrase` 3.35.1 and `acorn` 8.18.0 exactly as
 installed under `packages/design-jsx/node_modules` and pinned by `bun.lock`:
 
 - `__sucrase_transform` — sucrase's `transform` (its `dist/index.js`);
@@ -16,7 +17,7 @@ version other than the pinned ones, copies the unmodified licenses and prints th
 bundled copy was made with esbuild 0.27.7 and has sha256:
 
 ```
-a7cc885f733aa11c0dc8ddd742517c1f55b471c85f90124baf5929503dd7c5d8
+a9fbe85d0fd4737675fed1746f00f13d41e0bceab711466e7c96b7c1a092d496
 ```
 
-The `.js.txt` suffix keeps editors, linters and format checks away from a generated 981 KB file.
+The `.js.txt` suffix keeps editors, linters and format checks away from a generated 907 KB file.

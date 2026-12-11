@@ -11,6 +11,7 @@ pub mod meta;
 pub mod path_text;
 pub mod plugin_data;
 pub mod plugin_data_io;
+pub mod plugin_data_keep;
 pub mod prototype;
 pub mod rec;
 pub mod scales;

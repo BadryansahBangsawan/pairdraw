@@ -92,6 +92,60 @@ pub fn serialize_plugin_relaunch_data(entries: String) -> napi::Result<String> {
     })
 }
 
+/// `applyTextPathBoxPluginData`.
+#[napi(js_name = "applyTextPathBoxPluginData")]
+pub fn apply_text_path_box_plugin_data(
+    node: String,
+    saved_in_figma_box: bool,
+) -> napi::Result<String> {
+    run(move || {
+        let mut node = crate::js::from_json(&node)?;
+        let (ret, error): (serde_json::Value, Option<String>) =
+            match port::apply_text_path_box_plugin_data(&mut node, saved_in_figma_box) {
+                Ok(_) => (crate::js::undefined(), None),
+                Err(e) => (crate::js::undefined(), Some(e)),
+            };
+        let mut after = serde_json::Map::new();
+        after.insert(
+            "0".to_string(),
+            serde_json::to_value(&node).map_err(|e| e.to_string())?,
+        );
+        crate::js::to_json(
+            &serde_json::json!({ "ret": ret, "after": after, "error": error, "stdout": String::new() }),
+        )
+    })
+}
+
+/// `extractTextPathBox`.
+#[napi(js_name = "extractTextPathBox")]
+pub fn extract_text_path_box(nc: String) -> napi::Result<String> {
+    run(move || {
+        let nc = crate::js::from_json(&nc)?;
+        let out = port::extract_text_path_box(nc)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `extractMeshFills`.
+#[napi(js_name = "extractMeshFills")]
+pub fn extract_mesh_fills(nc: String) -> napi::Result<String> {
+    run(move || {
+        let nc = crate::js::from_json(&nc)?;
+        let out = port::extract_mesh_fills(nc)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `extractBoundVariables`.
+#[napi(js_name = "extractBoundVariables")]
+pub fn extract_bound_variables(nc: String) -> napi::Result<String> {
+    run(move || {
+        let nc = crate::js::from_json(&nc)?;
+        let out = port::extract_bound_variables(nc)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -317,6 +371,80 @@ pub fn serialize_plugin_relaunch_data_wire() -> napi::Result<f64> {
         for x0 in out.iter() {
             wire::write_value(w, x0, S_SERIALIZE_PLUGIN_RELAUNCH_DATA_OUT.inner())?;
         }
+        Ok(())
+    })
+}
+
+static S_EXTRACT_TEXT_PATH_BOX_0: wire::Schema = wire::Schema::Dyn;
+static S_EXTRACT_TEXT_PATH_BOX_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
+    ("x", wire::Schema::Num),
+    ("y", wire::Schema::Num),
+    ("width", wire::Schema::Num),
+    ("height", wire::Schema::Num),
+]));
+
+/// `extractTextPathBox` over the binary wire.
+#[napi(js_name = "extractTextPathBoxWire")]
+pub fn extract_text_path_box_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let nc: serde_json::Value = wire::read_value(r, &S_EXTRACT_TEXT_PATH_BOX_0)?;
+        let out = &port::extract_text_path_box(nc)?;
+        wire::write_value(w, out, &S_EXTRACT_TEXT_PATH_BOX_OUT)?;
+        Ok(())
+    })
+}
+
+static S_EXTRACT_MESH_FILLS_0: wire::Schema = wire::Schema::Dyn;
+static S_EXTRACT_MESH_FILLS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
+    ("kind", wire::Schema::Str16),
+    ("index", wire::Schema::Num),
+    ("columns", wire::Schema::Num),
+    ("rows", wire::Schema::Num),
+    (
+        "points",
+        wire::Schema::List(&wire::Schema::Obj(&[
+            (
+                "position",
+                wire::Schema::Obj(&[("x", wire::Schema::Dyn), ("y", wire::Schema::Dyn)]),
+            ),
+            (
+                "color",
+                wire::Schema::Obj(&[
+                    ("r", wire::Schema::Dyn),
+                    ("g", wire::Schema::Dyn),
+                    ("b", wire::Schema::Dyn),
+                    ("a", wire::Schema::Dyn),
+                ]),
+            ),
+        ])),
+    ),
+]));
+
+/// `extractMeshFills` over the binary wire.
+#[napi(js_name = "extractMeshFillsWire")]
+pub fn extract_mesh_fills_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let nc: serde_json::Value = wire::read_value(r, &S_EXTRACT_MESH_FILLS_0)?;
+        let out = &port::extract_mesh_fills(nc)?;
+        w.tag(1);
+        w.count(out.len());
+        for x0 in out.iter() {
+            wire::write_value(w, x0, S_EXTRACT_MESH_FILLS_OUT.inner())?;
+        }
+        Ok(())
+    })
+}
+
+static S_EXTRACT_BOUND_VARIABLES_0: wire::Schema = wire::Schema::Dyn;
+static S_EXTRACT_BOUND_VARIABLES_OUT: wire::Schema = wire::Schema::Map16(&wire::Schema::Str16);
+
+/// `extractBoundVariables` over the binary wire.
+#[napi(js_name = "extractBoundVariablesWire")]
+pub fn extract_bound_variables_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let nc: serde_json::Value = wire::read_value(r, &S_EXTRACT_BOUND_VARIABLES_0)?;
+        let out = &port::extract_bound_variables(nc)?;
+        wire::write_value(w, out, &S_EXTRACT_BOUND_VARIABLES_OUT)?;
         Ok(())
     })
 }

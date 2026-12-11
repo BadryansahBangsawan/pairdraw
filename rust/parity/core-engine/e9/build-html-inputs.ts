@@ -413,6 +413,32 @@ const READ: Array<[string, Op?]> = [
   // CSS alongside the markup.
   ['<div class="a">x</div>', { cssText: '.a { width: 12px; height: 6px; background: #abc }' }],
   ['<style>.a { color: red }</style><div class="a">x</div>', { cssText: '.a { width: 3px }' }],
+  // BOM / JS whitespace trimming (U+FEFF trimmed, U+0085 kept), logical padding/margin shorthands, and calc().
+  [
+    '\ufeffbom',
+    {
+      cssText:
+        '#i { padding-inline: 1px 3px; font-size: calc(2 * 6px) }\na:hover { --w: 7px; display: block; display: flex !important }\n:root { padding: 4px; display: flex; background: #fff !important }'
+    }
+  ],
+  ['<div>\ufeff</div><div>\ufeffhi\ufeff</div>'],
+  ['\u0085nel\u0085'],
+  ['<div id="a">hi</div>', { cssText: '\ufeff#a { padding-inline: 1px 3px; font-size: calc(2 * 6px) }' }],
+  ['<div id="a">hi</div>', { cssText: '#a { padding-inline: 10px }' }],
+  ['<div id="a">hi</div>', { cssText: '#a { padding-inline: 1px 3px }' }],
+  ['<div id="a">hi</div>', { cssText: '#a { padding-block: 8px }' }],
+  ['<div id="a">hi</div>', { cssText: '#a { padding-block: 2px 6px }' }],
+  ['<div id="a">hi</div>', { cssText: '#a { margin-inline: 12px }' }],
+  ['<div id="a">hi</div>', { cssText: '#a { margin-inline: 4px 12px }' }],
+  ['<div id="a">hi</div>', { cssText: '#a { margin-block: 5px 9px }' }],
+  [
+    '<div id="a">hi</div>',
+    {
+      cssText:
+        '#a { font-size: calc(2 * 6px); padding-inline: calc(1px + 3px) calc(10px - 4px); width: calc(200px / 2); height: calc((10px + 5px) * 2) }'
+    }
+  ],
+  ['<div id="a">hi</div>', { cssText: '#a { margin-inline: calc(-4px + 10px) calc(2px * 3) }' }],
   // Tailwind is the JS compiler's (ADR-019): refused on both sides.
   ['<div class="w-4">x</div>', { tailwind: ['w-4'] }]
 ]

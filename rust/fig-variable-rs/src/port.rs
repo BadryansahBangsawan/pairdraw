@@ -72,6 +72,36 @@ pub fn numeric_variable_binding_scales(
     Ok(Value::Object(out))
 }
 
+/// Port of `sourceVariableBindingScales` (`packages/fig/src/node-change/variable/bindings.ts:338`).
+pub fn source_variable_binding_scales(source: Value) -> Result<Value, String> {
+    fig_import::plugin_data_keep::source_variable_binding_scales(source)
+}
+
+/// Port of `pluginDataNodeChange` (`packages/fig/src/node-change/variable/metadata.ts:100`).
+pub fn plugin_data_node_change(plugin_data: Option<Value>) -> Result<Value, String> {
+    fig_import::plugin_data_keep::plugin_data_node_change(plugin_data)
+}
+
+/// Port of `withoutTokenPluginData` (`packages/fig/src/node-change/variable/token.ts:24`).
+pub fn without_token_plugin_data(plugin_data: Value) -> Result<Vec<Value>, String> {
+    fig_import::plugin_data_keep::without_token_plugin_data(plugin_data)
+}
+
+/// Port of `readModeConditions` (`packages/fig/src/node-change/variable/token.ts:55`).
+pub fn read_mode_conditions(nc: Value) -> Result<Value, String> {
+    fig_import::plugin_data_keep::read_mode_conditions(nc)
+}
+
+/// Port of `readModeAttribute` (`packages/fig/src/node-change/variable/token.ts:59`).
+pub fn read_mode_attribute(nc: Value) -> Result<Value, String> {
+    fig_import::plugin_data_keep::read_mode_attribute(nc)
+}
+
+/// Port of `modeAttributePluginData` (`packages/fig/src/node-change/variable/token.ts:63`).
+pub fn mode_attribute_plugin_data(collection: Value) -> Result<Value, String> {
+    fig_import::plugin_data_keep::mode_attribute_plugin_data(collection)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

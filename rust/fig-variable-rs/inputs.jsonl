@@ -44,3 +44,16 @@
 {"fn": "numericVariableBindingScales", "args": [null, 1]}
 {"fn": "numericVariableBindingScales", "args": [{"cornerRadius": "v1", "itemSpacing": "v2", "strokeWeight": "v3"}, 3, {}]}
 {"fn": "numericVariableBindingScales", "args": [{"letterSpacing": "v1", "lineHeight": "v2", "paragraphSpacing": "v3"}, 1.5, {"lineHeight": 2}]}
+{"fn": "sourceVariableBindingScales", "args": [{"variableConsumptionMap": {"entries": [{"variableField": "OPACITY", "variableData": {"dataType": "ALIAS", "value": {"alias": {"guid": {"sessionID": 1, "localID": 2}}}}}, {"variableField": "WIDTH", "variableData": {"dataType": "EXPRESSION", "value": {"expressionValue": {"expressionFunction": "MULTIPLY", "expressionArguments": [{"value": {"floatValue": 2}}, {"value": {"alias": {"guid": {"sessionID": 1, "localID": 3}}}}]}}}}]}}]}
+{"fn": "pluginDataNodeChange", "args": [[{"pluginId": "pairdraw", "key": "k", "value": "v"}]]}
+{"fn": "pluginDataNodeChange", "args": [[]]}
+{"fn": "pluginDataNodeChange", "args": []}
+{"fn": "withoutTokenPluginData", "args": [[{"pluginId": "pairdraw", "key": "token", "value": "{}"}, {"pluginId": "open-pencil", "key": "modeConditions", "value": "{}"}, {"pluginId": "pairdraw", "key": "modeAttribute", "value": "\"a\""}, {"pluginId": "pairdraw", "key": "other", "value": "1"}, {"pluginId": "other", "key": "token", "value": "2"}]]}
+{"fn": "readModeConditions", "args": [{"pluginData": [{"pluginID": "pairdraw", "key": "modeConditions", "value": "{\"m1\":\"  @media (prefers-color-scheme: dark)  \"}"}]}]}
+{"fn": "readModeConditions", "args": [{"pluginData": [{"pluginID": "pairdraw", "key": "modeConditions", "value": "{\"m1\":\"   \"}"}]}]}
+{"fn": "readModeConditions", "args": [{"pluginData": [{"pluginID": "pairdraw", "key": "modeConditions", "value": "not-json"}]}]}
+{"fn": "readModeAttribute", "args": [{"pluginData": [{"pluginID": "pairdraw", "key": "modeAttribute", "value": "\"  data-theme_1  \""}]}]}
+{"fn": "readModeAttribute", "args": [{"pluginData": [{"pluginID": "pairdraw", "key": "modeAttribute", "value": "\"1invalid\""}]}]}
+{"fn": "modeAttributePluginData", "args": [{"modeAttribute": "data-theme"}]}
+{"fn": "modeAttributePluginData", "args": [{"modeAttribute": ""}]}
+{"fn": "modeAttributePluginData", "args": [{}]}

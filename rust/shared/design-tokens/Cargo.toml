@@ -11,6 +11,7 @@ crate-type = ["rlib"]
 
 [dependencies]
 js-json = { path = "../js-json" }
+scene-graph = { package = "pairdraw-scene-graph", path = "../scene-graph" }
 sg-css = { path = "../sg-css" }
 js-object = { path = "../js-object" }
 js-value = { path = "../js-value" }

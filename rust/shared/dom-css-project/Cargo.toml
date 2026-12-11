@@ -10,6 +10,7 @@ description = "`sceneNodesToDesignDocument` (packages/dom-css/src/export/project
 crate-type = ["rlib"]
 
 [dependencies]
+core-design-tokens-css = { path = "../core-design-tokens-css" }
 core-svg-export = { path = "../core-svg-export" }
 core-text = { path = "../core-text" }
 dom-css-graph = { path = "../dom-css-graph" }

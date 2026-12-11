@@ -7,7 +7,8 @@ use design_tokens::port::{is_str, path_name_units};
 use indexmap::IndexMap;
 use js_value::{JsObject, JsValue, ops};
 use scene_graph::scene::Graph;
-use scene_graph::scene::variables::{Collection, VarValue, Variable};
+use scene_graph::scene::variables::model::read_value;
+use scene_graph::scene::variables::{Collection, VarType, VarValue, Variable};
 use scene_graph::types::JsString;
 
 use crate::R;
@@ -88,55 +89,60 @@ pub fn is_import_options(options: &JsValue) -> bool {
 
 /// A variable an alias points at: one in the document, or one this import plans.
 #[derive(Clone, Debug)]
-enum AliasTarget {
+pub(crate) enum AliasTarget {
     Variable(Text),
     Planned { collection: usize, variable: usize },
 }
 
 #[derive(Clone, Debug)]
-enum PlannedValue {
+pub(crate) enum PlannedValue {
     Literal(JsValue),
     Alias(AliasTarget),
 }
 
-struct PlannedVariable {
-    name: Text,
-    type_: &'static str,
-    existing_id: Option<Text>,
-    values: Vec<Option<PlannedValue>>,
-    expressions: Vec<JsValue>,
-    unit: JsValue,
-    scopes: JsValue,
-    code_syntax: JsValue,
-    hidden_from_publishing: JsValue,
-    description: JsValue,
+#[derive(Clone, Debug)]
+pub(crate) struct PlannedVariable {
+    pub(crate) name: Text,
+    pub(crate) type_: &'static str,
+    pub(crate) existing_id: Option<Text>,
+    pub(crate) values: Vec<Option<PlannedValue>>,
+    pub(crate) expressions: Vec<JsValue>,
+    pub(crate) unit: JsValue,
+    pub(crate) scopes: JsValue,
+    pub(crate) code_syntax: JsValue,
+    pub(crate) hidden_from_publishing: JsValue,
+    pub(crate) description: JsValue,
 }
 
-struct PlannedMode {
-    name: JsValue,
-    target: JsValue,
-    is_default: JsValue,
-    condition: JsValue,
+#[derive(Clone, Debug)]
+pub(crate) struct PlannedMode {
+    pub(crate) name: JsValue,
+    pub(crate) target: JsValue,
+    pub(crate) is_default: JsValue,
+    pub(crate) condition: JsValue,
 }
 
-struct PlannedCollection {
-    name: JsValue,
-    target: JsValue,
-    modes: Vec<PlannedMode>,
-    mode_attribute: JsValue,
-    variables: Vec<PlannedVariable>,
+#[derive(Clone, Debug)]
+pub(crate) struct PlannedCollection {
+    pub(crate) name: JsValue,
+    pub(crate) target: JsValue,
+    pub(crate) modes: Vec<PlannedMode>,
+    pub(crate) mode_attribute: JsValue,
+    pub(crate) variables: Vec<PlannedVariable>,
 }
 
-struct Skip {
+#[derive(Clone, Debug)]
+pub(crate) struct Skip {
     name: JsValue,
     collection: JsValue,
     reason: &'static str,
 }
 
 /// `TokenImportPlan`.
-pub struct Plan {
-    collections: Vec<PlannedCollection>,
-    skipped: Vec<Skip>,
+#[derive(Clone, Debug)]
+pub(crate) struct Plan {
+    pub(crate) collections: Vec<PlannedCollection>,
+    pub(crate) skipped: Vec<Skip>,
 }
 
 struct Planner<'a> {
@@ -864,7 +870,7 @@ pub fn plan_js(plan: &Plan) -> JsValue {
 // --- countTokenImportChanges ---------------------------------------------------------------
 
 /// A stored value as the JavaScript value `isEqual` compares, or `None` for an expression.
-fn var_value_js(value: &VarValue) -> Option<JsValue> {
+pub(crate) fn var_value_js(value: &VarValue) -> Option<JsValue> {
     Some(match value {
         VarValue::Num(n) => JsValue::Number(*n),
         VarValue::Str(s) => JsValue::String(s.0.clone()),
@@ -894,7 +900,7 @@ fn is_equal(a: &JsValue, b: &JsValue) -> bool {
 }
 
 /// `plannedValue(plan, value)`: what a planned value sets, `None` where it points at a new variable.
-fn planned_value(plan: &Plan, value: &PlannedValue) -> Option<JsValue> {
+pub(crate) fn planned_value(plan: &Plan, value: &PlannedValue) -> Option<JsValue> {
     match value {
         PlannedValue::Literal(literal) => Some(literal.clone()),
         PlannedValue::Alias(AliasTarget::Variable(id)) => {
@@ -991,4 +997,287 @@ pub fn count_changes(graph: &Graph, plan: &Plan) -> R<usize> {
         count += collection_changes(graph, plan, collection)?;
     }
     Ok(count)
+}
+
+// --- applyTokenImport -------------------------------------------------------------------------
+
+fn js_string(value: &JsValue) -> R<Text> {
+    ops::to_js_string(value)
+}
+
+fn choice_kind(value: &JsValue) -> R<Text> {
+    js_string(&get(value, "kind")?)
+}
+
+fn units_of(text: &str) -> Text {
+    text.encode_utf16().collect()
+}
+
+fn choice_text(target: &JsValue, key: &str) -> R<Text> {
+    js_string(&get(target, key)?)
+}
+
+fn nullish(value: &JsValue) -> bool {
+    matches!(value, JsValue::Null | JsValue::Undefined)
+}
+
+fn optional_js(value: &JsValue) -> Option<JsValue> {
+    (!nullish(value)).then(|| value.clone())
+}
+
+/// `variable[key] = value`, or the key removed for `undefined`; an existing key keeps its place.
+fn set_rest(key: &str, value: Option<JsValue>, rest: &mut Vec<(JsString, JsValue)>) {
+    let name = JsString::from(key);
+    let position = rest.iter().position(|(existing, _)| *existing == name);
+    match (value, position) {
+        (Some(value), Some(index)) => rest[index].1 = value,
+        (Some(value), None) => rest.push((name, value)),
+        (None, Some(index)) => {
+            rest.remove(index);
+        }
+        (None, None) => {}
+    }
+}
+
+/// `plannedValue(value, created)`: what a planned value sets.
+fn applied_value(value: &PlannedValue, created: &[Vec<JsString>]) -> Option<JsValue> {
+    match value {
+        PlannedValue::Literal(literal) => Some(literal.clone()),
+        PlannedValue::Alias(AliasTarget::Variable(id)) => {
+            Some(obj(vec![("aliasId", JsValue::String(id.clone()))]))
+        }
+        PlannedValue::Alias(AliasTarget::Planned {
+            collection,
+            variable,
+        }) => created
+            .get(*collection)
+            .and_then(|ids| ids.get(*variable))
+            .map(|id| obj(vec![("aliasId", JsValue::String(id.0.clone()))])),
+    }
+}
+
+/// The stored value in the JS form `isEqual` compares, and whether it exists at all.
+fn stored_value(g: &Graph, id: &JsString, mode: &str) -> Option<JsValue> {
+    let variable = g.vars().variables().get(id)?;
+    var_value_js(variable.values_by_mode.get(mode)?)
+}
+
+fn value_of_js(value: &JsValue) -> R<VarValue> {
+    let json = js_value::to_json(value);
+    read_value(scene_graph::types::value::Val::revive(json), "(value)")
+}
+
+/// `applyTokenImport`: collections and modes, then every variable, then values and fields.
+pub fn apply_token_import(g: &mut Graph, plan: &Plan) -> R<JsValue> {
+    Ok(apply_token_import_changed(g, plan)?.0)
+}
+
+/// `applyTokenImport` with the ids of the variables whose value it wrote, which
+/// `importTokensIntoGraph` lays out.
+pub fn apply_token_import_changed(g: &mut Graph, plan: &Plan) -> R<(JsValue, Vec<JsString>)> {
+    let mut changed: Vec<JsString> = Vec::new();
+    // Collections first, so every mode and variable has a home.
+    let mut collection_ids: Vec<JsString> = Vec::new();
+    for planned in &plan.collections {
+        let target = &planned.target;
+        let id = if choice_kind(target)? == units_of("existing") {
+            JsString(choice_text(target, "collectionId")?)
+        } else {
+            g.create_collection(JsString(js_string(&planned.name)?))?
+        };
+        collection_ids.push(id);
+    }
+    // Then each collection's modes.
+    let mut mode_ids: Vec<Vec<JsString>> = Vec::new();
+    for (index, planned) in plan.collections.iter().enumerate() {
+        let collection_id = collection_ids[index].clone();
+        let is_new = choice_kind(&planned.target)? == units_of("new");
+        let mut unclaimed = if is_new {
+            g.vars()
+                .collections()
+                .get(&collection_id)
+                .map(|collection| collection.default_mode_id.clone())
+        } else {
+            None
+        };
+        let mut ids = Vec::new();
+        for mode in &planned.modes {
+            if choice_kind(&mode.target)? == units_of("existing") {
+                ids.push(JsString(choice_text(&mode.target, "modeId")?));
+                continue;
+            }
+            if let Some(default) = unclaimed.take() {
+                g.rename_mode(&collection_id, &default, JsString(js_string(&mode.name)?))?;
+                ids.push(default);
+                continue;
+            }
+            ids.push(
+                g.create_mode(&collection_id, JsString(js_string(&mode.name)?), None)?
+                    .unwrap_or_default(),
+            );
+        }
+        for (mode, mode_id) in planned.modes.iter().zip(ids.iter()) {
+            if truthy(&mode.condition) {
+                let condition = JsString(js_string(&mode.condition)?);
+                g.update_variable_collection(&collection_id, |collection| {
+                    if let Some(entry) = collection
+                        .modes
+                        .iter_mut()
+                        .find(|entry| entry.mode_id == *mode_id)
+                    {
+                        entry.condition = scene_graph::types::Field::Value(condition.clone());
+                    }
+                    Ok(())
+                })?;
+            }
+        }
+        if is_new {
+            if let Some(default_index) = planned
+                .modes
+                .iter()
+                .position(|mode| truthy(&mode.is_default))
+                && default_index > 0
+            {
+                g.set_default_mode(&collection_id, &ids[default_index])?;
+            }
+            if truthy(&planned.mode_attribute) {
+                let attribute = JsString(js_string(&planned.mode_attribute)?);
+                g.update_variable_collection(&collection_id, |collection| {
+                    set_rest(
+                        "modeAttribute",
+                        Some(JsValue::String(attribute.0.clone())),
+                        &mut collection.rest,
+                    );
+                    Ok(())
+                })?;
+            }
+        }
+        mode_ids.push(ids);
+    }
+    // Every variable exists before any value is set, so aliases can point at later ones.
+    let mut created: Vec<Vec<JsString>> = Vec::new();
+    for (index, planned) in plan.collections.iter().enumerate() {
+        let collection_id = &collection_ids[index];
+        let mut ids = Vec::new();
+        for variable in &planned.variables {
+            if let Some(existing) = &variable.existing_id
+                && g.vars()
+                    .variables()
+                    .contains_key(&JsString(existing.clone()))
+            {
+                ids.push(JsString(existing.clone()));
+                continue;
+            }
+            let type_ = match variable.type_ {
+                "COLOR" => VarType::Color,
+                "FLOAT" => VarType::Float,
+                "STRING" => VarType::String,
+                "BOOLEAN" => VarType::Boolean,
+                _ => return Err("Unported: variable type".into()),
+            };
+            ids.push(g.create_variable(
+                JsString(variable.name.clone()),
+                type_,
+                collection_id.clone(),
+                None,
+            )?);
+        }
+        created.push(ids);
+    }
+    // Values, then the token fields every mode shares.
+    for (collection_index, planned) in plan.collections.iter().enumerate() {
+        for (variable_index, variable) in planned.variables.iter().enumerate() {
+            let made = &created[collection_index][variable_index];
+            let modes = &mode_ids[collection_index];
+            for (mode_index, value) in variable.values.iter().enumerate() {
+                let Some(value) = value else { continue };
+                let Some(next) = applied_value(value, &created) else {
+                    continue;
+                };
+                let Some(mode_id) = modes.get(mode_index) else {
+                    continue;
+                };
+                let mode_text = String::from_utf16_lossy(&mode_id.0);
+                if stored_value(g, made, &mode_text).is_some_and(|stored| is_equal(&stored, &next))
+                {
+                    continue;
+                }
+                let written = value_of_js(&next)?;
+                let wrote = g.update_variable(made, |variable| {
+                    variable.values_by_mode.insert(
+                        JsString(mode_text.clone().encode_utf16().collect()),
+                        written.clone(),
+                    );
+                    Ok(())
+                })?;
+                if wrote && !changed.contains(made) {
+                    changed.push(made.clone());
+                }
+            }
+            let mut expressions = JsObject::new();
+            for (mode_index, css) in variable.expressions.iter().enumerate() {
+                let Some(mode_id) = modes.get(mode_index) else {
+                    continue;
+                };
+                let resolved = g.vars().variables().get(made).and_then(|variable| {
+                    variable
+                        .values_by_mode
+                        .get(&String::from_utf16_lossy(&mode_id.0))
+                });
+                if truthy(css)
+                    && let Some(VarValue::Num(resolved)) = resolved
+                {
+                    expressions.insert(
+                        &String::from_utf16_lossy(&mode_id.0),
+                        obj(vec![
+                            ("css", css.clone()),
+                            ("resolved", JsValue::Number(*resolved)),
+                        ]),
+                    );
+                }
+            }
+            let expressions = (!expressions.is_empty()).then_some(JsValue::Object(expressions));
+            g.update_variable(made, |made| {
+                set_rest("unit", optional_js(&variable.unit), &mut made.rest);
+                set_rest("scopes", optional_js(&variable.scopes), &mut made.rest);
+                set_rest(
+                    "codeSyntax",
+                    optional_js(&variable.code_syntax),
+                    &mut made.rest,
+                );
+                set_rest("expressions", expressions.clone(), &mut made.rest);
+                made.hidden_from_publishing = !nullish(&variable.hidden_from_publishing)
+                    && truthy(&variable.hidden_from_publishing);
+                if !nullish(&variable.description) {
+                    made.description = JsString(js_string(&variable.description)?);
+                }
+                Ok(())
+            })?;
+        }
+    }
+    Ok((
+        obj(vec![
+            (
+                "collectionIds",
+                JsValue::Array(
+                    collection_ids
+                        .iter()
+                        .map(|id| JsValue::String(id.0.clone()))
+                        .collect(),
+                ),
+            ),
+            (
+                "variableIds",
+                JsValue::Array(
+                    created
+                        .iter()
+                        .flatten()
+                        .map(|id| JsValue::String(id.0.clone()))
+                        .collect(),
+                ),
+            ),
+            ("styleNodeIds", JsValue::Array(Vec::new())),
+        ]),
+        changed,
+    ))
 }

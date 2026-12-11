@@ -1186,7 +1186,7 @@ fn baseline_records(
     source: &Graph,
     tracker: &ArchiveTracker,
     record_owners: &IndexMap<JsString, JsString>,
-    guids: &HashSet<String>,
+    guids: &IndexSet<String>,
 ) -> R<Option<HashMap<String, JsObject>>> {
     let graph = archived_graph(source, tracker)?;
     let empty_blobs = vec![Vec::new(); tracker.info.blob_count];
@@ -1254,7 +1254,7 @@ fn narrow_to_changed_fields(
     written: Vec<JsObject>,
 ) -> R<(Vec<JsObject>, Vec<FigRecordFieldPatch>)> {
     let archived: HashSet<&str> = tracker.info.record_ids.iter().map(String::as_str).collect();
-    let mut guids: HashSet<String> = HashSet::new();
+    let mut guids: IndexSet<String> = IndexSet::new();
     for rec in &written {
         if let Some(g) = guid_of_record(rec) {
             let id = guid_to_string(&g);
@@ -1706,15 +1706,19 @@ pub fn edit_patchable(script: &mut Script, op: Op<'_>) -> R<String> {
             let out = match sub_name.as_str() {
                 "populatePage" => {
                     let source_id = text(sub_op, "sourceId")?.to_string();
-                    let loaded_before = doc
-                        .1
-                        .session
-                        .checkpoint()?
-                        .loaded_page_ids
-                        .contains(&source_id);
-                    doc.1.session.load_page(&source_id)?;
-                    doc.1.tracker.drain_events(&mut doc.1.session.graph);
-                    enc(&JsValue::Bool(!loaded_before))
+                    if !doc.1.session.pages.iter().any(|p| p.id == source_id) {
+                        enc(&JsValue::Bool(false))
+                    } else {
+                        let loaded_before = doc
+                            .1
+                            .session
+                            .checkpoint()?
+                            .loaded_page_ids
+                            .contains(&source_id);
+                        doc.1.session.load_page(&source_id)?;
+                        doc.1.tracker.drain_events(&mut doc.1.session.graph);
+                        enc(&JsValue::Bool(!loaded_before))
+                    }
                 }
                 "setDocumentSettings" => {
                     if let Some(cs) = optional_text(sub_op, "documentColorSpace")? {
@@ -1908,6 +1912,21 @@ fn parse_entry_list_patch(v: &JsValue) -> R<FigEntryListPatch> {
     Ok(FigEntryListPatch { entries, removed })
 }
 
+fn validate_record_guids(rec: &JsObject) -> R<()> {
+    if let Some(g) = rec.get("guid")
+        && !matches!(g, JsValue::Undefined)
+    {
+        parse_guid_json(g)?;
+    }
+    if let Some(JsValue::Object(pi)) = rec.get("parentIndex")
+        && let Some(g) = pi.get("guid")
+        && !matches!(g, JsValue::Undefined)
+    {
+        parse_guid_json(g)?;
+    }
+    Ok(())
+}
+
 fn parse_record_patch(value: &JsValue) -> R<FigRecordPatch> {
     let JsValue::Object(o) = value else {
         return Err(invalid("\"patch\" must be an object"));
@@ -1916,6 +1935,7 @@ fn parse_record_patch(value: &JsValue) -> R<FigRecordPatch> {
     if let Some(JsValue::Array(arr)) = o.get("records") {
         for item in arr {
             if let JsValue::Object(ro) = item {
+                validate_record_guids(ro)?;
                 records.push(ro.clone());
             }
         }
@@ -2060,6 +2080,9 @@ pub fn record_patch_op(op: Op<'_>) -> R<String> {
                     _ => None,
                 })
                 .collect();
+            for rec in &archive {
+                validate_record_guids(rec)?;
+            }
             let patch = parse_record_patch(&read_js_value(op, "patch")?)?;
             let out = patch_fig_records(&archive, &patch)?;
             Ok(enc(&JsValue::Array(
@@ -2080,6 +2103,9 @@ pub fn record_patch_op(op: Op<'_>) -> R<String> {
             let JsValue::Array(comp_val) = read_js_value(op, "componentIds")? else {
                 return Err(invalid("\"componentIds\" must be a list"));
             };
+            for rec in &records {
+                validate_record_guids(rec)?;
+            }
             let comp_ids: Vec<String> = comp_val
                 .into_iter()
                 .filter_map(|v| match v {

@@ -229,6 +229,157 @@ script([
   project(['0:3'])
 ])
 
+// ---- token references and modes --------------------------------------------------------------
+const collectionOps = (name = 'Colors', mode = 'Dark'): unknown[] => [
+  { op: 'createCollection', name },
+  { op: 'createMode', collectionId: '0:3', name: mode }
+]
+const boundColor = (r: number, g: number, b: number) => [
+  { type: 'SOLID', color: { r, g, b, a: 1 }, opacity: 1, visible: true }
+]
+const primary = {
+  op: 'createVariable',
+  name: 'primary',
+  type: 'COLOR',
+  collectionId: '0:3',
+  value: { r: 1, g: 0, b: 0, a: 1 }
+}
+
+// A color and a radius reference, on the default mode.
+script([
+  ...collectionOps(),
+  primary,
+  { op: 'createVariable', name: 'radius', type: 'FLOAT', collectionId: '0:3', value: 8 },
+  frame(0, { width: 100, height: 100, fills: boundColor(1, 0, 0), cornerRadius: 8 }),
+  { op: 'bindVariable', nodeId: '0:8', field: 'fills/0/color', variableId: '0:6' },
+  { op: 'bindVariable', nodeId: '0:8', field: 'cornerRadius', variableId: '0:7' },
+  project(['0:8'], { tokens: true })
+])
+// A bound paint the canvas no longer draws as the token does keeps its literal color.
+script([
+  ...collectionOps(),
+  primary,
+  frame(0, { width: 100, height: 100, fills: boundColor(1, 0, 0) }),
+  { op: 'bindVariable', nodeId: '0:7', field: 'fills/0/color', variableId: '0:6' },
+  { op: 'updateNode', id: '0:7', changes: { fills: boundColor(0, 0, 1) } },
+  project(['0:7'], { tokens: true })
+])
+// The editor's active mode: a mode attribute and the value drawn in it.
+script([
+  ...collectionOps(),
+  primary,
+  { op: 'updateVariable', id: '0:6', mutator: 'setValue', modeId: '0:5', value: { r: 0, g: 0, b: 1, a: 1 } },
+  frame(0, { width: 100, height: 100, fills: boundColor(0, 0, 1) }),
+  { op: 'setActiveMode', collectionId: '0:3', modeId: '0:5' },
+  { op: 'bindVariable', nodeId: '0:7', field: 'fills/0/color', variableId: '0:6' },
+  project(['0:7'], { tokens: true })
+])
+// A layer that sets its own mode.
+script([
+  ...collectionOps(),
+  primary,
+  { op: 'updateVariable', id: '0:6', mutator: 'setValue', modeId: '0:5', value: { r: 0, g: 0, b: 1, a: 1 } },
+  frame(0, { width: 200, height: 200 }),
+  frame(0, { width: 50, height: 50, fills: boundColor(0, 0, 1) }, '0:7'),
+  { op: 'updateNode', id: '0:8', changes: { variableModes: { '0:3': '0:5' } } },
+  { op: 'bindVariable', nodeId: '0:8', field: 'fills/0/color', variableId: '0:6' },
+  project(['0:7', '0:8'], { tokens: true })
+])
+// A stroke color binding.
+script([
+  ...collectionOps(),
+  primary,
+  frame(0, {
+    width: 100,
+    height: 100,
+    strokes: [
+      { type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 0, b: 0, a: 1 }, weight: 2, align: 'INSIDE' }
+    ]
+  }),
+  { op: 'bindVariable', nodeId: '0:7', field: 'strokes/0/color', variableId: '0:6' },
+  project(['0:7'], { tokens: true })
+])
+// An alias chain reaches the token the canvas draws.
+script([
+  ...collectionOps(),
+  primary,
+  { op: 'createVariable', name: 'alias', type: 'COLOR', collectionId: '0:3', value: { aliasId: '0:6' } },
+  frame(0, { width: 100, height: 100, fills: boundColor(1, 0, 0) }),
+  { op: 'bindVariable', nodeId: '0:8', field: 'fills/0/color', variableId: '0:7' },
+  project(['0:8'], { tokens: true })
+])
+// A unitless opacity token.
+script([
+  ...collectionOps(),
+  {
+    op: 'addVariable',
+    variable: {
+      id: 'v-opacity',
+      name: 'opacity',
+      type: 'FLOAT',
+      collectionId: '0:3',
+      valuesByMode: { '0:4': 0.5, '0:5': 0.5 },
+      description: '',
+      hiddenFromPublishing: false,
+      scopes: ['OPACITY']
+    }
+  },
+  frame(0, { width: 100, height: 100, opacity: 0.5 }),
+  { op: 'bindVariable', nodeId: '0:6', field: 'opacity', variableId: 'v-opacity' },
+  project(['0:6'], { tokens: true })
+])
+// A token whose WEB code syntax names the property.
+script([
+  ...collectionOps(),
+  {
+    op: 'addVariable',
+    variable: {
+      id: 'v-brand',
+      name: 'primary',
+      type: 'COLOR',
+      collectionId: '0:3',
+      valuesByMode: {
+        '0:4': { r: 1, g: 0, b: 0, a: 1 },
+        '0:5': { r: 1, g: 0, b: 0, a: 1 }
+      },
+      description: '',
+      hiddenFromPublishing: false,
+      codeSyntax: { WEB: 'var(--brand)' }
+    }
+  },
+  frame(0, { width: 100, height: 100, fills: boundColor(1, 0, 0) }),
+  { op: 'bindVariable', nodeId: '0:6', field: 'fills/0/color', variableId: 'v-brand' },
+  project(['0:6'], { tokens: true })
+])
+// A rem length token.
+script([
+  ...collectionOps(),
+  {
+    op: 'addVariable',
+    variable: {
+      id: 'v-radius',
+      name: 'radius',
+      type: 'FLOAT',
+      collectionId: '0:3',
+      valuesByMode: { '0:4': 8, '0:5': 8 },
+      description: '',
+      hiddenFromPublishing: false,
+      unit: 'rem'
+    }
+  },
+  frame(0, { width: 100, height: 100, cornerRadius: 8 }),
+  { op: 'bindVariable', nodeId: '0:6', field: 'cornerRadius', variableId: 'v-radius' },
+  project(['0:6'], { tokens: true })
+])
+// The same binding with the token collector off keeps the literal.
+script([
+  ...collectionOps(),
+  primary,
+  frame(0, { width: 100, height: 100, fills: boundColor(1, 0, 0) }),
+  { op: 'bindVariable', nodeId: '0:7', field: 'fills/0/color', variableId: '0:6' },
+  project(['0:7'])
+])
+
 // ---- fixed-seed random trees -----------------------------------------------------------------
 const SEED = 20261212
 const GENERATED = 300

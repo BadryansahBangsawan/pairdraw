@@ -249,7 +249,11 @@ fn issue_path(issue: &valibot::Issue) -> String {
 fn mint_id(script: &mut sg_script::Script) -> Vec<u16> {
     let Ok(id) = crate::driver::with_editor(script, |e| {
         e.e10.reaction_ids += 1;
-        Ok(format!("0:{}", e.e10.reaction_ids))
+        Ok(format!(
+            "{}:{}",
+            pen::read::ids::session(),
+            e.e10.reaction_ids
+        ))
     }) else {
         return Vec::new();
     };

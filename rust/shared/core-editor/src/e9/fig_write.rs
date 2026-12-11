@@ -851,8 +851,24 @@ pub(crate) fn meta_json(file_name: &str, color: [f64; 4]) -> String {
     String::from_utf16_lossy(&text)
 }
 
+/// The instant the parity driver pinned for the script (`run_editor_e10_script`), or
+/// `i64::MIN` when the clock runs.
+static PINNED_NOW_MS: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(i64::MIN);
+
+/// Pins `new Date()` at `millis` for the next scripts, as the TS driver's fixed clock does.
+pub(crate) fn set_pinned_now(millis: Option<i64>) {
+    PINNED_NOW_MS.store(
+        millis.unwrap_or(i64::MIN),
+        std::sync::atomic::Ordering::Relaxed,
+    );
+}
+
 /// `new Date().toISOString()`.
-fn iso_now() -> String {
+pub(crate) fn iso_now() -> String {
+    let pinned = PINNED_NOW_MS.load(std::sync::atomic::Ordering::Relaxed);
+    if pinned != i64::MIN {
+        return iso_from_millis(pinned);
+    }
     let millis = std::env::var("RUST_ANYTHING_NOW_MS")
         .ok()
         .and_then(|v| v.parse::<i64>().ok())
@@ -861,6 +877,10 @@ fn iso_now() -> String {
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_millis() as i64)
         });
+    iso_from_millis(millis)
+}
+
+fn iso_from_millis(millis: i64) -> String {
     let days = millis.div_euclid(86_400_000);
     let ms = millis.rem_euclid(86_400_000);
     // Civil date from days since 1970-01-01 (Howard Hinnant's algorithm).

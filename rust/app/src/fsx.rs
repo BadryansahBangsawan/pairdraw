@@ -68,6 +68,16 @@ pub fn mkdir_recursive(dir: &Path) -> Result<(), FsError> {
     }
 }
 
+/// All of standard input, as `readTextSource('-')` reads it.
+pub fn read_stdin() -> Result<Vec<u8>, FsError> {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    std::io::stdin()
+        .read_to_end(&mut bytes)
+        .map_err(|error| FsError::Unknown(format!("stdin: {error}")))?;
+    Ok(bytes)
+}
+
 /// `realpath(path)` as an absolute path string.
 pub fn realpath(path: &str) -> Option<String> {
     std::fs::canonicalize(path)
@@ -78,4 +88,35 @@ pub fn realpath(path: &str) -> Option<String> {
 /// `writeFile(path, bytes)`.
 pub fn write(path: &Path, bytes: &[u8]) -> Result<(), FsError> {
     std::fs::write(path, bytes).map_err(|error| known(&error, "open", &path.to_string_lossy()))
+}
+
+/// `writeFileAtomic(path, data, { symlink: 'follow' })` for a regular file: the bytes go to a
+/// temporary file beside the target, which then replaces it. A failed write names the temporary,
+/// as Node does (`out/.c.fig.<hex>.tmp`); the recording reads the hex as `[..]`.
+pub fn write_file_atomic(path: &Path, bytes: &[u8]) -> Result<(), FsError> {
+    use std::io::Write;
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("");
+    let parent = path.parent().unwrap_or(Path::new(""));
+    let random = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_nanos() as u64);
+    let temporary = parent.join(format!(".{name}.{random:016x}.tmp"));
+    let temporary_text = temporary.to_string_lossy().into_owned();
+    let mut file = std::fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(&temporary)
+        .map_err(|error| known(&error, "open", &temporary_text))?;
+    if let Err(error) = file.write_all(bytes) {
+        let _ = std::fs::remove_file(&temporary);
+        return Err(known(&error, "write", &temporary_text));
+    }
+    drop(file);
+    std::fs::rename(&temporary, path).map_err(|error| {
+        let _ = std::fs::remove_file(&temporary);
+        known(&error, "rename", &path.to_string_lossy())
+    })
 }

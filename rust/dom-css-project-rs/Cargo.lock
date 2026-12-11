@@ -48,6 +48,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-design-tokens-css"
+version = "0.1.0"
+dependencies = [
+ "core-token-stylesheet",
+ "culori",
+ "design-tokens",
+ "dom-css-tokens",
+ "indexmap",
+ "js-value",
+ "pairdraw-scene-graph",
+ "regex",
+ "serde_json",
+ "sg-color",
+ "svgpath",
+ "twirlwind",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "core-svg-export"
 version = "0.1.0"
 dependencies = [
@@ -71,6 +90,20 @@ dependencies = [
  "js-json",
  "js-value",
  "url",
+]
+
+[[package]]
+name = "core-token-stylesheet"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-out",
+ "js-value",
+ "pairdraw-scene-graph",
+ "regex",
+ "serde_json",
+ "sg-color",
+ "unicode-normalization",
 ]
 
 [[package]]
@@ -108,6 +141,21 @@ dependencies = [
  "js-object",
  "regex",
  "ryu-js",
+]
+
+[[package]]
+name = "design-tokens"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-object",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde",
+ "serde_json",
+ "sg-color",
+ "sg-css",
+ "valibot",
 ]
 
 [[package]]
@@ -159,6 +207,7 @@ dependencies = [
 name = "dom-css-project"
 version = "0.1.0"
 dependencies = [
+ "core-design-tokens-css",
  "core-svg-export",
  "core-text",
  "dom-css-graph",
@@ -189,6 +238,7 @@ dependencies = [
  "pairdraw-scene-graph",
  "serde_json",
  "sg-script",
+ "sg-variable-ops",
 ]
 
 [[package]]
@@ -199,6 +249,17 @@ dependencies = [
  "emit",
  "indexmap",
  "serde_json",
+]
+
+[[package]]
+name = "dom-css-tokens"
+version = "0.1.0"
+dependencies = [
+ "core-token-stylesheet",
+ "js-json",
+ "js-value",
+ "serde",
+ "sg-css",
 ]
 
 [[package]]
@@ -837,6 +898,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "sg-variable-ops"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "sg-script",
+]
+
+[[package]]
 name = "sg-vector-network"
 version = "0.1.0"
 dependencies = [
@@ -919,6 +990,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "tinyvec"
+version = "1.13.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
+
+[[package]]
 name = "twirlwind"
 version = "0.1.0"
 dependencies = [
@@ -938,6 +1015,15 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "unicode-normalization"
+version = "0.1.26"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
+dependencies = [
+ "tinyvec",
+]
 
 [[package]]
 name = "unicode-segmentation"

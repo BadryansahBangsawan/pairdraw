@@ -7,6 +7,69 @@
   "crate_name": "fig-plugin-data-rs",
   "exports": [
     {
+      "name": "applyTextPathBoxPluginData",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 76,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "{\n    textPathBox: Rect | null\n    pluginData: PluginDataEntry[]\n  }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "savedInFigmaBox",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "void",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "mutates": [
+        "node"
+      ]
+    },
+    {
+      "name": "extractTextPathBox",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 91,
+      "params": [
+        {
+          "name": "nc",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Rect | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "extractMeshFills",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 96,
+      "params": [
+        {
+          "name": "nc",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "StoredMeshFill[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
       "name": "remapEffectBindings",
       "file": "packages/fig/src/node-change/plugin-data.ts",
       "line": 108,
@@ -44,6 +107,24 @@
         {
           "name": "effects",
           "ts_type": "readonly unknown[] | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "extractBoundVariables",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 165,
+      "params": [
+        {
+          "name": "nc",
+          "ts_type": "NodeChange",
           "optional": false,
           "rest": false
         }
@@ -142,34 +223,10 @@
       "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
     },
     {
-      "name": "applyTextPathBoxPluginData",
-      "file": "packages/fig/src/node-change/plugin-data.ts",
-      "line": 76,
-      "reason": "calls withPluginData from packages/scene-graph/src/plugin-data, not ported"
-    },
-    {
-      "name": "extractTextPathBox",
-      "file": "packages/fig/src/node-change/plugin-data.ts",
-      "line": 91,
-      "reason": "decodes with the textPathBox field schema of packages/scene-graph/src/plugin-data, not ported"
-    },
-    {
-      "name": "extractMeshFills",
-      "file": "packages/fig/src/node-change/plugin-data.ts",
-      "line": 96,
-      "reason": "decodes with the meshFills field schema of packages/scene-graph/src/plugin-data, not ported"
-    },
-    {
       "name": "hasUnmodeledEffects",
       "file": "packages/fig/src/node-change/plugin-data.ts",
       "line": 160,
       "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "extractBoundVariables",
-      "file": "packages/fig/src/node-change/plugin-data.ts",
-      "line": 165,
-      "reason": "decodes with the boundVariables field schema and calls paintBindingTarget from packages/scene-graph, not ported"
     },
     {
       "name": "extractExportSettings",

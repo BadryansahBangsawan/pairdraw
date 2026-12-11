@@ -158,6 +158,59 @@ function bytesOf(raw: unknown, key: string): Uint8Array {
   throw new InvalidOpError(`"${key}" must be bytes`)
 }
 
+function assertGuid(raw: unknown): void {
+  if (!isRecord(raw) || typeof raw.sessionID !== 'number' || typeof raw.localID !== 'number') {
+    throw new InvalidOpError('expected GUID object')
+  }
+}
+
+function assertRecordGuids(rec: unknown): void {
+  if (!isRecord(rec)) return
+  if ('guid' in rec && rec.guid !== undefined) assertGuid(rec.guid)
+  if (isRecord(rec.parentIndex) && 'guid' in rec.parentIndex && rec.parentIndex.guid !== undefined) {
+    assertGuid(rec.parentIndex.guid)
+  }
+}
+
+function assertEntryListPatch(raw: unknown): void {
+  if (raw === undefined || raw === null) return
+  if (!isRecord(raw)) throw new InvalidOpError('expected entry list patch object')
+  if (Array.isArray(raw.entries)) {
+    for (const entry of raw.entries) {
+      if (isRecord(entry) && Array.isArray(entry.path)) {
+        for (const g of entry.path) assertGuid(g)
+      }
+    }
+  }
+  if (Array.isArray(raw.removed)) {
+    for (const path of raw.removed) {
+      if (Array.isArray(path)) {
+        for (const g of path) assertGuid(g)
+      }
+    }
+  }
+}
+
+function assertPatch(raw: unknown): FigRecordPatch {
+  if (!isRecord(raw)) throw new InvalidOpError('"patch" must be an object')
+  if (Array.isArray(raw.records)) {
+    for (const rec of raw.records) assertRecordGuids(rec)
+  }
+  if (Array.isArray(raw.fields)) {
+    for (const f of raw.fields) {
+      if (!isRecord(f)) continue
+      if (!('guid' in f) || f.guid === undefined) throw new InvalidOpError('field patch missing guid')
+      assertGuid(f.guid)
+      assertEntryListPatch(f.symbolOverrides)
+      assertEntryListPatch(f.derivedSymbolData)
+    }
+  }
+  if (Array.isArray(raw.removed)) {
+    for (const g of raw.removed) assertGuid(g)
+  }
+  return raw as FigRecordPatch
+}
+
 export function recordPatchOp(op: Op): string {
   const kind = text(op, 'kind')
   try {
@@ -165,7 +218,8 @@ export function recordPatchOp(op: Op): string {
       case 'patchFigRecords': {
         const archive = decode(op.archive)
         if (!Array.isArray(archive)) throw new InvalidOpError('"archive" must be a list')
-        const patch = decode(op.patch) as FigRecordPatch
+        for (const rec of archive) assertRecordGuids(rec)
+        const patch = assertPatch(decode(op.patch))
         return encode(patchFigRecords(archive as NodeChange[], patch))
       }
       case 'figComponentUsePages': {
@@ -173,6 +227,7 @@ export function recordPatchOp(op: Op): string {
         const componentIds = decode(op.componentIds)
         if (!Array.isArray(records)) throw new InvalidOpError('"records" must be a list')
         if (!Array.isArray(componentIds)) throw new InvalidOpError('"componentIds" must be a list')
+        for (const rec of records) assertRecordGuids(rec)
         return encode(figComponentUsePages(records as NodeChange[], componentIds as string[]))
       }
       case 'figArchiveComponentUsePages': {
@@ -201,7 +256,7 @@ export function recordPatchOp(op: Op): string {
       case 'patchFigMessage': {
         const schemaDeflated = bytesOf(op.schemaDeflated, 'schemaDeflated')
         const dataRaw = bytesOf(op.dataRaw, 'dataRaw')
-        const patch = decode(op.patch) as FigRecordPatch
+        const patch = assertPatch(decode(op.patch))
         if (Array.isArray(patch.blobs)) {
           patch.blobs = patch.blobs.map((b, i) =>
             b instanceof Uint8Array ? b : bytesOf(b, `patch.blobs[${i}]`)

@@ -74,13 +74,11 @@ fn document_value(document: &Document) -> Json {
 }
 
 fn options<'a>(op: Op<'_>) -> Result<ProjectOptions<'a>, String> {
-    match field(op, "tokens") {
+    let tokens = match field(op, "tokens") {
         None => return Err(invalid("Unported: tokens")),
-        Some(tokens) if tokens != &Json::Bool(false) => {
-            return Err(invalid("\"tokens\" must be false"));
-        }
-        Some(_) => {}
-    }
+        Some(Json::Bool(tokens)) => *tokens,
+        Some(_) => return Err(invalid("\"tokens\" must be a boolean")),
+    };
     let vector_element: Option<VectorElementRenderer<'a>> =
         match optional_bool(op, "vectorElement")? {
             Some(true) => Some(&dom_css_project::vector::vector_element),
@@ -90,21 +88,30 @@ fn options<'a>(op: Op<'_>) -> Result<ProjectOptions<'a>, String> {
         include_source_ids: optional_bool(op, "includeSourceIds")?.unwrap_or(true),
         include_layer_names: optional_bool(op, "includeLayerNames")?.unwrap_or(false),
         vector_element,
+        tokens,
     })
 }
 
-fn ops(_: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<Result<String, String>> {
-    (name == "sceneNodesToDesignDocument").then(|| {
-        let options = options(op)?;
-        let node_ids = text_list(op, "nodeIds")?
-            .into_iter()
-            .map(|id| JsString::from(id.as_str()))
-            .collect::<Vec<_>>();
-        let document = scene_nodes_to_design_document(g, &node_ids, &options)?;
-        Ok(String::from_utf16_lossy(&js_json::stringify(
-            &document_value(&document),
-        )))
-    })
+fn ops(
+    script: &mut Script,
+    g: &mut Graph,
+    name: &str,
+    op: Op<'_>,
+) -> Option<Result<String, String>> {
+    if name == "sceneNodesToDesignDocument" {
+        return Some((|| {
+            let options = options(op)?;
+            let node_ids = text_list(op, "nodeIds")?
+                .into_iter()
+                .map(|id| JsString::from(id.as_str()))
+                .collect::<Vec<_>>();
+            let document = scene_nodes_to_design_document(g, &node_ids, &options)?;
+            Ok(String::from_utf16_lossy(&js_json::stringify(
+                &document_value(&document),
+            )))
+        })());
+    }
+    sg_variable_ops::variable_ops(script, g, name, op)
 }
 
 /// Port of `runProjectScript` (`project.ts`).

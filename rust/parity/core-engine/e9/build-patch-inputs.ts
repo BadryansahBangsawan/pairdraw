@@ -162,6 +162,17 @@ add(
   save()
 )
 
+add(
+  'slots populate second page without prior edit then edit symbol',
+  { op: 'figFile', name: 'f', data: slotsB64 },
+  open('f', { populate: 'first-page' }),
+  edit(
+    { op: 'populatePage', sourceId: '13:14' },
+    { op: 'updateNode', id: '14:15', changes: { opacity: 0.9 } }
+  ),
+  save()
+)
+
 // --- 4. Direct unit cases for packages/fig/src/record-patch/**, renameFigArchive, payload ------
 const G = (sessionID: number, localID: number) => ({ sessionID, localID })
 const rec = (id: number, parent: number | null, type: string, extra: Record<string, unknown> = {}) => ({
@@ -242,6 +253,39 @@ add('record-patch patchFigRecords comprehensive', {
     replaceVariables: true
   }
 })
+
+// Hand cases: negative sessionID, non-integer slotContentIdValue GUID (JS parseInt parity),
+// and invalid non-numeric GUID validation at the driver seam.
+add(
+  'record-patch patchFigRecords negative sessionID and float slotContentIdValue and invalid GUID',
+  {
+    op: 'figRecordPatch',
+    kind: 'patchFigRecords',
+    archive: [
+      { ...rec(0, null, 'DOCUMENT'), guid: G(-7, 0) },
+      rec(1, 0, 'CANVAS', { name: 'Page 1' }),
+      rec(2, 0, 'CANVAS', { name: 'Internal', internalOnly: true }),
+      rec(20, 1, 'INSTANCE', {
+        componentPropAssignments: [
+          { value: { slotContentIdValue: { guid: G(0, 1.5) } } }
+        ]
+      })
+    ],
+    patch: { records: [], fields: [], blobs: [], removed: [G(0, 20)] }
+  },
+  {
+    op: 'figRecordPatch',
+    kind: 'patchFigRecords',
+    archive: [{ ...rec(0, null, 'DOCUMENT'), guid: { sessionID: null, localID: 0 } }],
+    patch: { records: [], fields: [], blobs: [], removed: [] }
+  },
+  {
+    op: 'figRecordPatch',
+    kind: 'patchFigRecords',
+    archive: [rec(0, null, 'DOCUMENT')],
+    patch: { records: [], fields: [], blobs: [], removed: [{ sessionID: 0, localID: 'x' }] }
+  }
+)
 
 // figComponentUsePages: direct, nested symbol-in-symbol, overriddenSymbolID, cycle
 const compPagesRecords = [

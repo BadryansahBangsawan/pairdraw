@@ -38,6 +38,19 @@ import {
   type TokenImportOptions
 } from '../../../packages/core/src/io/formats/design-tokens/plan/index.ts'
 import { countTokenImportChanges } from '../../../packages/core/src/io/formats/design-tokens/plan/changes.ts'
+import {
+  applyTokenImport,
+  importTokensIntoGraph,
+  type TokenImportTarget
+} from '../../../packages/core/src/io/formats/design-tokens/apply.ts'
+import {
+  designSystemStylesheets,
+  importDesignSystemFiles,
+  readDesignSystemStylesheet,
+  type DesignSystemFolder,
+  type DesignSystemIssue,
+  type DesignSystemSourceFile
+} from '../../../packages/core/src/io/formats/design-tokens/project.ts'
 import type {
   DesignTokenBundle,
   ReadToken
@@ -800,6 +813,47 @@ function importOptions(op: Op): TokenImportOptions {
   return { ...(op.options as TokenImportOptions), styles: false }
 }
 
+/** `graphTokenImportTarget` (apply.ts), the target a graph without history uses. */
+function tokenImportTarget(graph: SceneGraph): TokenImportTarget {
+  return {
+    graph,
+    addCollection: (name) => graph.createCollection(name),
+    addMode: (collectionId, name) => graph.createMode(collectionId, name),
+    renameMode: (collectionId, modeId, name) => graph.renameMode(collectionId, modeId, name),
+    setDefaultMode: (collectionId, modeId) => graph.setDefaultMode(collectionId, modeId),
+    setModeCondition: (collectionId, modeId, condition) => {
+      graph.updateVariableCollection(collectionId, (collection) => {
+        const mode = collection.modes.find((entry) => entry.modeId === modeId)
+        if (mode) mode.condition = condition
+      })
+    },
+    setModeAttribute: (collectionId, name) => {
+      graph.updateVariableCollection(collectionId, (collection) => {
+        collection.modeAttribute = name
+      })
+    },
+    addVariable: (planned, collectionId) =>
+      graph.createVariable(planned.name, planned.type, collectionId),
+    setValue: (variableId, modeId, value) => {
+      graph.updateVariable(variableId, (variable) => {
+        variable.valuesByMode[modeId] = structuredClone(value)
+      })
+    },
+    setTokenFields: (variableId, fields) => {
+      graph.updateVariable(variableId, (variable) => {
+        for (const [key, value] of Object.entries(fields))
+          if (value === undefined) Reflect.deleteProperty(variable, key)
+          else Object.assign(variable, { [key]: structuredClone(value) })
+      })
+    },
+    addStyle: () => {
+      throw new Error('styles are not planned (styles: false)')
+    },
+    updateNode: (nodeId, changes) => graph.updateNode(nodeId, changes),
+    bindVariable: (nodeId, field, variableId) => graph.bindVariable(nodeId, field, variableId)
+  }
+}
+
 const e9Ops: SliceOps = (name, op, run) => {
   switch (name) {
     case 'ioFormats':
@@ -908,6 +962,35 @@ const e9Ops: SliceOps = (name, op, run) => {
       return encode(
         countTokenImportChanges(run.graph, planTokenImport(run.graph, bundle, importOptions(op)))
       )
+    }
+    case 'ioApplyTokenImport': {
+      const plan = planTokenImport(run.graph, bundleArg(op), importOptions(op))
+      return encode(applyTokenImport(tokenImportTarget(run.graph), plan))
+    }
+    case 'ioImportTokensIntoGraph': {
+      const plan = planTokenImport(run.graph, bundleArg(op), importOptions(op))
+      const pageId = run.graph.getPages()[0]?.id ?? run.graph.rootId
+      return encode(importTokensIntoGraph(run.graph, pageId, plan))
+    }
+    case 'ioImportDesignSystemFiles': {
+      const folder = op.folder as DesignSystemFolder
+      if (!folder || typeof folder !== 'object' || !Array.isArray(folder.files))
+        throw new InvalidOpError('"folder" must be an object with files')
+      return encode(importDesignSystemFiles(run.graph, folder))
+    }
+    case 'ioDesignSystemStylesheets': {
+      const folder = op.folder as DesignSystemFolder
+      if (!folder || typeof folder !== 'object' || !Array.isArray(folder.files))
+        throw new InvalidOpError('"folder" must be an object with files')
+      return encode(designSystemStylesheets(folder))
+    }
+    case 'ioReadDesignSystemStylesheet': {
+      const file = op.file as DesignSystemSourceFile
+      if (!file || typeof file !== 'object' || typeof file.path !== 'string' || typeof file.text !== 'string')
+        throw new InvalidOpError('"file" must be an object with path and text')
+      const issues = Array.isArray(op.issues) ? (op.issues as DesignSystemIssue[]) : []
+      const bundle = readDesignSystemStylesheet(run.graph, file, issues)
+      return encode({ bundle, issues })
     }
     case 'ioSetImage': {
       const bytes = op.bytes

@@ -903,6 +903,22 @@ pub fn tokens_command(
     ]))
 }
 
+/// `tokenStylesheet(graph, { format, include })`: the stylesheet for the tokens a projection
+/// references, in plain CSS or the Tailwind `@theme` form.
+pub fn token_stylesheet_for(g: &Graph, format: &str, include: &[JsString]) -> R<String> {
+    let tailwind = match format {
+        "css" => false,
+        "tailwind" => true,
+        other => {
+            return Err(format!(
+                "Error: Unknown token format: {other}. Use css, tailwind, or dtcg."
+            ));
+        }
+    };
+    let include: HashSet<JsString> = include.iter().cloned().collect();
+    Ok(build(g, tailwind, &include)?.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

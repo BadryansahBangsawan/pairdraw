@@ -352,3 +352,923 @@ impl Graph {
         missing
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// `behaviours/spec.ts` and the contract tables (`kinds.ts`): the behaviour a component or set
+// builds from a spec whose properties are named, and the tabs check. Additive; readers above
+// keep their behavior.
+
+use crate::types::{ComponentPropertyDefinition, ComponentPropertyType};
+
+/// `DEFAULT_NUMBER_SETTINGS` (model.ts:19).
+pub const DEFAULT_NUMBER_SETTINGS: (f64, f64, f64, f64) = (0.0, 100.0, 1.0, 50.0);
+
+/// A value of a control (`BehaviourValueContract`, kinds.ts:38).
+#[derive(Clone, Copy, Debug)]
+pub struct BehaviourValueContract {
+    pub id: &'static str,
+    /// `boolean`, `text`, `number` or `choice`.
+    pub type_: &'static str,
+    pub required: bool,
+}
+
+/// A Reka subcomponent bound to a slot (`BehaviourPartContract`, kinds.ts:49).
+#[derive(Clone, Copy, Debug)]
+pub struct BehaviourPartContract {
+    pub id: &'static str,
+    pub required: bool,
+    pub items: bool,
+    pub children: &'static str,
+}
+
+/// The values and parts a kind has (`BehaviourContract`, kinds.ts:61).
+#[derive(Clone, Copy, Debug)]
+pub struct BehaviourContract {
+    pub values: &'static [BehaviourValueContract],
+    pub parts: &'static [BehaviourPartContract],
+}
+
+const TEXT_INPUT_VALUES: &[BehaviourValueContract] = &[
+    BehaviourValueContract {
+        id: "value",
+        type_: "text",
+        required: true,
+    },
+    BehaviourValueContract {
+        id: "filled",
+        type_: "boolean",
+        required: false,
+    },
+    BehaviourValueContract {
+        id: "disabled",
+        type_: "boolean",
+        required: false,
+    },
+];
+const BOOLEAN_VALUE: &[BehaviourValueContract] = &[
+    BehaviourValueContract {
+        id: "value",
+        type_: "boolean",
+        required: true,
+    },
+    BehaviourValueContract {
+        id: "disabled",
+        type_: "boolean",
+        required: false,
+    },
+];
+const DISABLED_ONLY: &[BehaviourValueContract] = &[BehaviourValueContract {
+    id: "disabled",
+    type_: "boolean",
+    required: false,
+}];
+const ITEMS_PART: BehaviourPartContract = BehaviourPartContract {
+    id: "items",
+    required: true,
+    items: true,
+    children: "item",
+};
+
+/// `BEHAVIOUR_CONTRACTS` (kinds.ts:88).
+#[must_use]
+pub fn behaviour_contract(kind: &str) -> Option<BehaviourContract> {
+    Some(match kind {
+        "button" => BehaviourContract {
+            values: DISABLED_ONLY,
+            parts: &[],
+        },
+        "textField" | "textarea" => BehaviourContract {
+            values: TEXT_INPUT_VALUES,
+            parts: &[],
+        },
+        "numberField" => BehaviourContract {
+            values: &[
+                BehaviourValueContract {
+                    id: "value",
+                    type_: "number",
+                    required: false,
+                },
+                BehaviourValueContract {
+                    id: "text",
+                    type_: "text",
+                    required: true,
+                },
+                BehaviourValueContract {
+                    id: "disabled",
+                    type_: "boolean",
+                    required: false,
+                },
+            ],
+            parts: &[
+                BehaviourPartContract {
+                    id: "increment",
+                    required: false,
+                    items: false,
+                    children: "",
+                },
+                BehaviourPartContract {
+                    id: "decrement",
+                    required: false,
+                    items: false,
+                    children: "",
+                },
+            ],
+        },
+        "toggle" => BehaviourContract {
+            values: BOOLEAN_VALUE,
+            parts: &[],
+        },
+        "radio" => BehaviourContract {
+            values: BOOLEAN_VALUE,
+            parts: &[BehaviourPartContract {
+                id: "indicator",
+                required: false,
+                items: false,
+                children: "",
+            }],
+        },
+        "switch" => BehaviourContract {
+            values: BOOLEAN_VALUE,
+            parts: &[BehaviourPartContract {
+                id: "thumb",
+                required: false,
+                items: false,
+                children: "",
+            }],
+        },
+        "checkbox" => BehaviourContract {
+            values: BOOLEAN_VALUE,
+            parts: &[BehaviourPartContract {
+                id: "indicator",
+                required: false,
+                items: false,
+                children: "",
+            }],
+        },
+        "radioGroup" | "toggleGroup" | "accordion" => BehaviourContract {
+            values: DISABLED_ONLY,
+            parts: &[ITEMS_PART],
+        },
+        "slider" => BehaviourContract {
+            values: &[
+                BehaviourValueContract {
+                    id: "value",
+                    type_: "number",
+                    required: false,
+                },
+                BehaviourValueContract {
+                    id: "disabled",
+                    type_: "boolean",
+                    required: false,
+                },
+            ],
+            parts: &[
+                BehaviourPartContract {
+                    id: "track",
+                    required: true,
+                    items: false,
+                    children: "",
+                },
+                BehaviourPartContract {
+                    id: "range",
+                    required: false,
+                    items: false,
+                    children: "",
+                },
+                BehaviourPartContract {
+                    id: "thumb",
+                    required: true,
+                    items: false,
+                    children: "",
+                },
+            ],
+        },
+        "tabs" => BehaviourContract {
+            values: &[BehaviourValueContract {
+                id: "value",
+                type_: "choice",
+                required: false,
+            }],
+            parts: &[
+                BehaviourPartContract {
+                    id: "list",
+                    required: true,
+                    items: false,
+                    children: "trigger",
+                },
+                BehaviourPartContract {
+                    id: "panels",
+                    required: false,
+                    items: false,
+                    children: "content",
+                },
+            ],
+        },
+        "progress" => BehaviourContract {
+            values: &[BehaviourValueContract {
+                id: "value",
+                type_: "number",
+                required: false,
+            }],
+            parts: &[
+                BehaviourPartContract {
+                    id: "track",
+                    required: true,
+                    items: false,
+                    children: "",
+                },
+                BehaviourPartContract {
+                    id: "indicator",
+                    required: true,
+                    items: false,
+                    children: "",
+                },
+            ],
+        },
+        "collapsible" => BehaviourContract {
+            values: &[
+                BehaviourValueContract {
+                    id: "open",
+                    type_: "boolean",
+                    required: false,
+                },
+                BehaviourValueContract {
+                    id: "disabled",
+                    type_: "boolean",
+                    required: false,
+                },
+            ],
+            parts: &[
+                BehaviourPartContract {
+                    id: "trigger",
+                    required: true,
+                    items: false,
+                    children: "",
+                },
+                BehaviourPartContract {
+                    id: "content",
+                    required: true,
+                    items: false,
+                    children: "",
+                },
+            ],
+        },
+        _ => return None,
+    })
+}
+
+/// `isNumberRange(settings)` (schema.ts:12).
+#[must_use]
+pub fn is_number_range(min: f64, max: f64, step: f64) -> bool {
+    max > min && step > 0.0
+}
+
+fn object(entries: Vec<(&str, JsValue)>) -> JsValue {
+    let mut out = JsObject::new();
+    for (key, value) in entries {
+        out.insert(key, value);
+    }
+    JsValue::Object(out)
+}
+
+fn string(text: &str) -> JsValue {
+    JsValue::String(text.encode_utf16().collect())
+}
+
+fn number(value: f64) -> JsValue {
+    JsValue::Number(value)
+}
+
+/// `emptyBehaviour(kind)` (model.ts:51): number values at their defaults, nothing bound.
+#[must_use]
+pub fn empty_behaviour(kind: &str) -> JsValue {
+    let mut numbers = JsObject::new();
+    if let Some(contract) = behaviour_contract(kind) {
+        for value in contract
+            .values
+            .iter()
+            .filter(|value| value.type_ == "number")
+        {
+            numbers.insert(
+                value.id,
+                object(vec![
+                    ("min", number(DEFAULT_NUMBER_SETTINGS.0)),
+                    ("max", number(DEFAULT_NUMBER_SETTINGS.1)),
+                    ("step", number(DEFAULT_NUMBER_SETTINGS.2)),
+                    ("default", number(DEFAULT_NUMBER_SETTINGS.3)),
+                ]),
+            );
+        }
+    }
+    object(vec![
+        ("kind", string(kind)),
+        ("booleans", JsValue::Object(JsObject::new())),
+        ("texts", JsValue::Object(JsObject::new())),
+        ("numbers", JsValue::Object(numbers)),
+        ("parts", JsValue::Object(JsObject::new())),
+    ])
+}
+
+const ON_NAMES: [&str; 8] = [
+    "on", "true", "yes", "checked", "pressed", "open", "selected", "active",
+];
+const OFF_NAMES: [&str; 7] = [
+    "off",
+    "false",
+    "no",
+    "unchecked",
+    "closed",
+    "default",
+    "inactive",
+];
+
+fn named(names: &[&str], options: &[String]) -> Option<String> {
+    options
+        .iter()
+        .find(|option| names.contains(&option.trim().to_lowercase().as_str()))
+        .cloned()
+}
+
+/// `guessOnOff(options, explicit)` (spec.ts:24): the values that likely mean on and off.
+#[must_use]
+pub fn guess_on_off(
+    options: &[String],
+    on: Option<&str>,
+    off: Option<&str>,
+) -> (Option<String>, Option<String>) {
+    let guessed_on = on
+        .map(str::to_owned)
+        .or_else(|| named(&ON_NAMES, options))
+        .or_else(|| options.first().cloned());
+    let guessed_off = off
+        .map(str::to_owned)
+        .or_else(|| named(&OFF_NAMES, options))
+        .or_else(|| {
+            options
+                .iter()
+                .find(|option| Some(*option) != guessed_on.as_ref())
+                .cloned()
+        });
+    (guessed_on, guessed_off)
+}
+
+const STATE_NAMES: [(&str, &[&str]); 5] = [
+    ("rest", &["default", "rest", "idle", "normal", "enabled"]),
+    ("hover", &["hover", "hovered", "hovering"]),
+    ("pressed", &["pressed", "active", "down", "pressing"]),
+    (
+        "focus",
+        &["focus", "focused", "focus visible", "focus-visible"],
+    ),
+    ("disabled", &["disabled", "inactive"]),
+];
+
+/// `guessInteractionStates(propertyId, values)` (model.ts:140).
+#[must_use]
+pub fn guess_interaction_states(property_id: &str, values: &[String]) -> JsValue {
+    let mut entries = vec![("propertyId", string(property_id))];
+    for (state, names) in STATE_NAMES {
+        let found = values
+            .iter()
+            .find(|value| names.contains(&value.trim().to_lowercase().as_str()));
+        if let Some(found) = found {
+            entries.push((state, string(found)));
+        }
+    }
+    object(entries)
+}
+
+fn listed(items: &[&str]) -> String {
+    items
+        .iter()
+        .map(|id| format!("\"{id}\""))
+        .collect::<Vec<String>>()
+        .join(", ")
+}
+
+fn display(value: &JsValue) -> String {
+    let text = ops::to_js_string(value).unwrap_or_default();
+    String::from_utf16_lossy(&text)
+}
+
+fn find_property<'g>(
+    properties: &[&'g ComponentPropertyDefinition],
+    name: &JsValue,
+    types: &[ComponentPropertyType],
+    what: &str,
+) -> Result<&'g ComponentPropertyDefinition, String> {
+    if let JsValue::String(units) = name
+        && let Some(found) = properties
+            .iter()
+            .find(|item| item.name.0 == *units && types.contains(&item.type_))
+    {
+        return Ok(found);
+    }
+    let name = display(name);
+    let available: Vec<String> = properties
+        .iter()
+        .filter(|item| types.contains(&item.type_))
+        .map(|item| item.name.to_rust().unwrap_or_default())
+        .collect();
+    let type_names: Vec<&str> = types.iter().map(|t| t.as_str()).collect();
+    Err(format!(
+        "{what} needs a {} property named \"{name}\"; the component has {}",
+        type_names.join(" or "),
+        if available.is_empty() {
+            "none".to_owned()
+        } else {
+            available
+                .iter()
+                .map(|name| format!("\"{name}\""))
+                .collect::<Vec<String>>()
+                .join(", ")
+        }
+    ))
+}
+
+fn member_text(value: &JsValue, key: &str) -> Option<String> {
+    match member(value, key) {
+        Some(JsValue::String(units)) => Some(String::from_utf16_lossy(units)),
+        _ => None,
+    }
+}
+
+/// `Object.entries(value)`: an object's own keys in order, or an array's indexes.
+fn entries_like(value: &JsValue) -> Vec<(String, JsValue)> {
+    match value {
+        JsValue::Object(object) => object
+            .iter()
+            .map(|(key, item)| (String::from_utf16_lossy(key), item.clone()))
+            .collect(),
+        JsValue::Array(items) => items
+            .iter()
+            .enumerate()
+            .map(|(index, item)| (index.to_string(), item.clone()))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// `binding.property`, the name a value binding gives; `null` throws as TS reads `.property`.
+fn binding_property(binding: &JsValue) -> Result<JsValue, String> {
+    match binding {
+        JsValue::String(_) => Ok(binding.clone()),
+        JsValue::Object(object) => Ok(object
+            .get("property")
+            .cloned()
+            .unwrap_or(JsValue::Undefined)),
+        JsValue::Null => Err("Cannot read properties of null (reading 'property')".to_owned()),
+        _ => Ok(JsValue::Undefined),
+    }
+}
+
+fn options_of(definition: &ComponentPropertyDefinition) -> Vec<String> {
+    definition
+        .variant_options
+        .value()
+        .map(|options| {
+            options
+                .iter()
+                .map(|option| String::from_utf16_lossy(&option.0))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn resolve_value(
+    kind: &str,
+    contract: &BehaviourContract,
+    properties: &[&ComponentPropertyDefinition],
+    behaviour: &mut JsObject,
+    value_id: &str,
+    binding: &JsValue,
+) -> Result<(), String> {
+    let Some(value) = contract.values.iter().find(|value| value.id == value_id) else {
+        let ids: Vec<&str> = contract.values.iter().map(|value| value.id).collect();
+        return Err(format!(
+            "A {kind} has no value \"{value_id}\"; it has {}",
+            listed(&ids)
+        ));
+    };
+    let name = binding_property(binding)?;
+    let binding_object = |entries: Vec<(&str, JsValue)>| object(entries);
+    if value.type_ == "choice" {
+        let definition = find_property(
+            properties,
+            &name,
+            &[ComponentPropertyType::Variant],
+            value_id,
+        )?;
+        put(
+            behaviour,
+            "booleans",
+            value_id,
+            binding_object(vec![(
+                "propertyId",
+                string(&definition.id.to_rust().unwrap_or_default()),
+            )]),
+        );
+        return Ok(());
+    }
+    if value.type_ == "text" {
+        let definition =
+            find_property(properties, &name, &[ComponentPropertyType::Text], value_id)?;
+        put(
+            behaviour,
+            "texts",
+            value_id,
+            binding_object(vec![(
+                "propertyId",
+                string(&definition.id.to_rust().unwrap_or_default()),
+            )]),
+        );
+        return Ok(());
+    }
+    let definition = find_property(
+        properties,
+        &name,
+        &[
+            ComponentPropertyType::Variant,
+            ComponentPropertyType::Boolean,
+        ],
+        value_id,
+    )?;
+    let property_id = definition.id.to_rust().unwrap_or_default();
+    if definition.type_ == ComponentPropertyType::Boolean {
+        put(
+            behaviour,
+            "booleans",
+            value_id,
+            binding_object(vec![("propertyId", string(&property_id))]),
+        );
+        return Ok(());
+    }
+    let options = options_of(definition);
+    let explicit_on = binding_object_field(binding, "on");
+    let explicit_off = binding_object_field(binding, "off");
+    let (on, off) = guess_on_off(&options, explicit_on.as_deref(), explicit_off.as_deref());
+    for choice in [&on, &off] {
+        if let Some(choice) = choice
+            && !options.contains(choice)
+        {
+            return Err(format!(
+                "\"{}\" has no value \"{choice}\"; it has {}",
+                definition.name.to_rust().unwrap_or_default(),
+                options.join(", ")
+            ));
+        }
+    }
+    let mut entries = vec![("propertyId", string(&property_id))];
+    if let Some(on) = on {
+        entries.push(("on", string(&on)));
+    }
+    if let Some(off) = off {
+        entries.push(("off", string(&off)));
+    }
+    put(behaviour, "booleans", value_id, binding_object(entries));
+    Ok(())
+}
+
+fn as_string_field(value: &JsValue, key: &str) -> Option<String> {
+    member_text(value, key)
+}
+
+fn binding_object_field(binding: &JsValue, key: &str) -> Option<String> {
+    as_string_field(binding, key)
+}
+
+fn put(target: &mut JsObject, record: &str, key: &str, value: JsValue) {
+    let mut entries = Vec::new();
+    if let Some(JsValue::Object(existing)) = target.get(record) {
+        for (name, item) in existing.iter() {
+            entries.push((JsString(name.to_vec()), item.clone()));
+        }
+    }
+    match entries
+        .iter_mut()
+        .find(|(name, _)| name.0 == key.encode_utf16().collect::<Vec<u16>>())
+    {
+        Some((_, item)) => *item = value,
+        None => entries.push((JsString(key.encode_utf16().collect()), value)),
+    }
+    let mut record_entries = JsObject::new();
+    for (name, item) in entries {
+        record_entries.insert(&name.0, item);
+    }
+    target.insert(record, JsValue::Object(record_entries));
+}
+
+fn resolve_states(
+    kind: &str,
+    properties: &[&ComponentPropertyDefinition],
+    behaviour: &mut JsObject,
+    states: &JsValue,
+) -> Result<(), String> {
+    let (name, explicit) = match states {
+        JsValue::String(_) => (states.clone(), None),
+        JsValue::Object(object) => (
+            object
+                .get("property")
+                .cloned()
+                .unwrap_or(JsValue::Undefined),
+            Some(states),
+        ),
+        JsValue::Null => {
+            return Err("Cannot read properties of null (reading 'property')".to_owned());
+        }
+        _ => (JsValue::Undefined, None),
+    };
+    let _ = kind;
+    let definition = find_property(
+        properties,
+        &name,
+        &[ComponentPropertyType::Variant],
+        "states",
+    )?;
+    let property_id = definition.id.to_rust().unwrap_or_default();
+    let options = options_of(definition);
+    let guessed = guess_interaction_states(&property_id, &options);
+    let JsValue::Object(mut guessed) = guessed else {
+        return Ok(());
+    };
+    if let Some(JsValue::Object(explicit)) = explicit {
+        for key in ["rest", "hover", "pressed", "focus", "disabled"] {
+            if let Some(JsValue::String(units)) = explicit.get(key) {
+                guessed.insert(key, JsValue::String(units.clone()));
+            }
+        }
+    }
+    behaviour.insert("states", JsValue::Object(guessed));
+    Ok(())
+}
+
+impl Graph {
+    /// `behaviourFromSpec(graph, owner, spec)` (spec.ts:119).
+    ///
+    /// # Errors
+    /// The message a name, value, range, part or tabs check fails with.
+    pub fn behaviour_from_spec(
+        &self,
+        owner: &SceneNode,
+        spec: &JsValue,
+    ) -> Result<JsValue, String> {
+        let kind = member_text(spec, "kind").unwrap_or_default();
+        let contract = behaviour_contract(&kind)
+            .ok_or_else(|| "Cannot read properties of undefined (reading 'values')".to_owned())?;
+        let properties = self.behaviour_properties(owner);
+        let empty = empty_behaviour(&kind);
+        let JsValue::Object(mut behaviour) = empty else {
+            return Ok(empty);
+        };
+        if let Some(values) = member(spec, "values") {
+            for (value_id, binding) in entries_like(values) {
+                resolve_value(
+                    &kind,
+                    &contract,
+                    &properties,
+                    &mut behaviour,
+                    &value_id,
+                    &binding,
+                )?;
+            }
+        }
+        if let Some(numbers) = member(spec, "numbers") {
+            let number_values: Vec<&str> = contract
+                .values
+                .iter()
+                .filter(|value| value.type_ == "number")
+                .map(|value| value.id)
+                .collect();
+            for (value_id, settings) in entries_like(numbers) {
+                if !number_values.contains(&value_id.as_str()) {
+                    return Err(format!(
+                        "A {kind} has no number value \"{value_id}\"; it has {}",
+                        listed(&number_values)
+                    ));
+                }
+                let base = DEFAULT_NUMBER_SETTINGS;
+                let get = |key: &str, fallback: f64| {
+                    member(&settings, key)
+                        .and_then(schema::number)
+                        .unwrap_or(fallback)
+                };
+                let min = get("min", base.0);
+                let max = get("max", base.1);
+                let step = get("step", base.2);
+                let default = get("default", base.3);
+                if !is_number_range(min, max, step) {
+                    return Err(format!(
+                        "\"{value_id}\" needs max above min and a positive step"
+                    ));
+                }
+                put(
+                    &mut behaviour,
+                    "numbers",
+                    &value_id,
+                    object(vec![
+                        ("min", number(min)),
+                        ("max", number(max)),
+                        ("step", number(step)),
+                        ("default", number(default)),
+                    ]),
+                );
+            }
+        }
+        if let Some(parts) = member(spec, "parts") {
+            for (part_id, slot_name) in entries_like(parts) {
+                if !contract.parts.iter().any(|part| part.id == part_id) {
+                    let ids: Vec<&str> = contract.parts.iter().map(|part| part.id).collect();
+                    return Err(format!(
+                        "A {kind} has no part \"{part_id}\"; it has {}",
+                        listed(&ids)
+                    ));
+                }
+                let definition = find_property(
+                    &properties,
+                    &slot_name,
+                    &[ComponentPropertyType::Slot],
+                    &part_id,
+                )?;
+                let id = definition.id.to_rust().unwrap_or_default();
+                let taken = parts_taken(&behaviour)
+                    .into_iter()
+                    .find(|(_, slot)| *slot == id);
+                if let Some((taken, _)) = taken {
+                    return Err(format!(
+                        "\"{}\" is already the {taken}; a slot draws one part",
+                        display(&slot_name)
+                    ));
+                }
+                put(&mut behaviour, "parts", &part_id, string(&id));
+            }
+        }
+        if let Some(states) = member(spec, "states") {
+            resolve_states(&kind, &properties, &mut behaviour, states)?;
+        }
+        let behaviour_value = JsValue::Object(behaviour);
+        self.validate_choice_values(owner, &behaviour_value)?;
+        Ok(behaviour_value)
+    }
+
+    /// `validateChoiceValues(graph, owner, behaviour)` (spec.ts:236).
+    ///
+    /// # Errors
+    /// The message for trigger words that differ from the choice property's values.
+    pub fn validate_choice_values(
+        &self,
+        owner: &SceneNode,
+        behaviour: &JsValue,
+    ) -> Result<(), String> {
+        if member_text(behaviour, "kind").as_deref() != Some("tabs") {
+            return Ok(());
+        }
+        let Some(binding) = own(behaviour, "booleans", "value") else {
+            return Ok(());
+        };
+        let Some(list_property_id) = own(behaviour, "parts", "list").and_then(|v| match v {
+            JsValue::String(units) => Some(JsString(units.clone())),
+            _ => None,
+        }) else {
+            return Ok(());
+        };
+        let Some(binding_property) = member_text(binding, "propertyId") else {
+            return Ok(());
+        };
+        let properties = self.behaviour_properties(owner);
+        let Some(definition) = properties.iter().find(|item| {
+            item.id.to_rust().as_deref() == Some(&binding_property)
+                && item.type_ == ComponentPropertyType::Variant
+        }) else {
+            return Ok(());
+        };
+        let labels = self.trigger_labels(owner, &list_property_id)?;
+        let options = options_of(definition);
+        if labels.is_empty() {
+            return Ok(());
+        }
+        if labels.len() != options.len() || labels.iter().zip(options.iter()).any(|(a, b)| a != b) {
+            return Err(format!(
+                "\"{}\" offers {}; the tabs' triggers are {}",
+                definition.name.to_rust().unwrap_or_default(),
+                options.join(", "),
+                labels.join(", ")
+            ));
+        }
+        Ok(())
+    }
+
+    fn trigger_labels(
+        &self,
+        owner: &SceneNode,
+        list_property_id: &JsString,
+    ) -> Result<Vec<String>, String> {
+        let variants: Vec<JsString> = if kind_of(owner) == "COMPONENT_SET" {
+            self.get_children(owner.id.value().unwrap_or(&JsString::default()))
+                .into_iter()
+                .filter(|id| {
+                    self.nodes
+                        .get(id)
+                        .is_some_and(|n| kind_of(n) == "COMPONENT")
+                })
+                .collect()
+        } else {
+            owner.id.value().cloned().into_iter().collect()
+        };
+        let mut frames: Vec<JsString> = Vec::new();
+        for variant in &variants {
+            let Some(variant_node) = self.nodes.get(variant) else {
+                continue;
+            };
+            let found = self.list_frames(variant_node, list_property_id);
+            if found.is_empty() {
+                return Err(format!(
+                    "The variant \"{}\" has no frame bound to the tabs' list slot",
+                    variant_node
+                        .name
+                        .value()
+                        .map_or_else(String::new, |name| String::from_utf16_lossy(&name.0))
+                ));
+            }
+            frames.extend(found);
+        }
+        let labels = frames
+            .first()
+            .map(|frame| self.child_labels(frame))
+            .unwrap_or_default();
+        for frame in frames.iter().skip(1) {
+            let others = self.child_labels(frame);
+            if others.len() != labels.len() || others.iter().zip(labels.iter()).any(|(a, b)| a != b)
+            {
+                return Err(format!(
+                    "The tabs' triggers differ between variants; {}",
+                    if frames.is_empty() {
+                        "they have none".to_owned()
+                    } else {
+                        format!("the first has {}", labels.join(", "))
+                    }
+                ));
+            }
+        }
+        Ok(labels)
+    }
+
+    fn child_labels(&self, frame: &JsString) -> Vec<String> {
+        self.get_children(frame)
+            .into_iter()
+            .filter_map(|child| self.nodes.get(&child))
+            .map(|child| self.text_of(child))
+            .collect()
+    }
+
+    fn list_frames(&self, variant: &SceneNode, list_property_id: &JsString) -> Vec<JsString> {
+        let mut frames = Vec::new();
+        let mut stack: Vec<JsString> =
+            self.get_children(variant.id.value().unwrap_or(&JsString::default()));
+        while let Some(id) = stack.pop() {
+            let Some(node) = self.nodes.get(&id) else {
+                continue;
+            };
+            match crate::scene::slots::slot_property_id(node) {
+                Some(found) if found == *list_property_id => frames.push(id),
+                _ if kind_of(node) != "INSTANCE" => {
+                    let mut children = self.get_children(&id);
+                    stack.append(&mut children);
+                }
+                _ => {}
+            }
+        }
+        frames.reverse();
+        frames
+    }
+
+    fn text_of(&self, node: &SceneNode) -> String {
+        if kind_of(node) == "TEXT" {
+            return node
+                .text
+                .value()
+                .map_or_else(String::new, |text| String::from_utf16_lossy(&text.0));
+        }
+        self.get_children(node.id.value().unwrap_or(&JsString::default()))
+            .into_iter()
+            .filter_map(|child| self.nodes.get(&child))
+            .map(|child| self.text_of(child))
+            .collect::<Vec<String>>()
+            .join(" ")
+    }
+}
+
+fn parts_taken(behaviour: &JsObject) -> Vec<(String, String)> {
+    match behaviour.get("parts") {
+        Some(JsValue::Object(parts)) => parts
+            .iter()
+            .filter_map(|(key, value)| match value {
+                JsValue::String(units) => Some((
+                    String::from_utf16_lossy(key),
+                    String::from_utf16_lossy(units),
+                )),
+                _ => None,
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}

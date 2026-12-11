@@ -3,8 +3,12 @@
  * layers half of the `render` tool. The Rust counterpart is `rust/design-jsx-render-graph-rs` on
  * `rust/shared/design-jsx`'s `renderer` module.
  *
- * The script is `{"tree": TreeNode, "options"?: {"parentId"?, "x"?, "y"?, "positions"?,
- * "deferLayout"?}}`; invalid scripts are `{"error": "invalid script"}` on both sides. The result is
+ * The script is `{"tree": TreeNode, "vars"?: [...], "seed"?: number, "options"?: {"parentId"?,
+ * "x"?, "y"?, "positions"?, "deferLayout"?}}`; invalid scripts are `{"error": "invalid script"}`
+ * on both sides. `seed` (default 20261212) pins `crypto.getRandomValues`, so the component
+ * property ids `createComponentPropertyId()` makes are reproducible (ADR-024). A `ref()` handle
+ * crosses as `{"$ref": "<id>"}` (one cached handle per id) and a `property()` handle as
+ * `{"$property": {"name", "defaultValue"}}`; any other marker-shaped value stays plain data. The result is
  * `{"ok": {"result": RenderResult, "nodes": [canonicalNode…]}}` — the first root as `renderTree`
  * returns it, then every node in creation order as the scene-graph drivers encode nodes — or
  * `{"error": message}`.
@@ -17,9 +21,26 @@
 import * as v from 'valibot'
 
 import { SceneGraph } from '@pairdraw/scene-graph'
+import { property } from '../../../packages/design-jsx/src/component-properties.ts'
+import { ref, type LayerRef } from '../../../packages/design-jsx/src/refs.ts'
 import { renderTree } from '../../../packages/design-jsx/src/renderer.ts'
 import type { TreeNode } from '../../../packages/design-jsx/src/tree.ts'
 import { encodeNode } from '../scene-graph/core.ts'
+
+/** `crypto.getRandomValues` with splitmix32 output, as `render.ts` seeds shader image names. */
+function seededGetRandomValues(seed: number): (view: ArrayBufferView) => void {
+  let state = seed >>> 0
+  return (view) => {
+    const bytes = new Uint8Array(view.buffer, view.byteOffset, view.byteLength)
+    for (let i = 0; i < bytes.length; i++) {
+      state = (state + 0x6d2b79f5) >>> 0
+      let t = state
+      t = Math.imul(t ^ (t >>> 15), t | 1)
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+      bytes[i] = (t ^ (t >>> 14)) & 0xff
+    }
+  }
+}
 
 const treeSchema: v.GenericSchema<TreeNode> = v.lazy(() =>
   v.object({
@@ -42,6 +63,7 @@ const scriptSchema = v.pipe(
   v.object({
     tree: treeSchema,
     vars: v.optional(v.array(variableSchema)),
+    seed: v.optional(v.number()),
     options: v.optional(
       v.object({
         parentId: v.optional(v.string()),
@@ -127,6 +149,37 @@ const FILL_ENUMS: Record<string, Record<string, true>> = {
   patternTileType: { RECTANGULAR: true, HORIZONTAL_HEXAGONAL: true, VERTICAL_HEXAGONAL: true },
   horizontalAlignment: { START: true, CENTER: true, END: true },
   verticalAlignment: { START: true, CENTER: true, END: true },
+}
+
+/** Props a layer's number field takes; a non-number there cannot reach the Rust graph. */
+const SCALAR_PROPS: Record<string, true> = {
+  w: true,
+  h: true,
+  width: true,
+  height: true,
+  p: true,
+  px: true,
+  py: true,
+  pt: true,
+  pr: true,
+  pb: true,
+  pl: true,
+  gap: true,
+  rowGap: true,
+  columnGap: true,
+  grow: true,
+  rotate: true,
+  rounded: true,
+  roundedTL: true,
+  roundedTR: true,
+  roundedBL: true,
+  roundedBR: true,
+  strokeWidth: true,
+  opacity: true,
+  fontSize: true,
+  size: true,
+  lineHeight: true,
+  letterSpacing: true
 }
 
 const PAINT_KEYS: Record<string, true> = {
@@ -256,11 +309,73 @@ function paintProblem(value: unknown, path: string, top: boolean): string | unde
   return undefined
 }
 
+/** A `$var`/`$mode` marker's shape: a name, and a collection name or a well-formed definition. */
+function handleProblem(value: unknown, path: string): string | undefined {
+  if (Array.isArray(value)) {
+    for (const [index, item] of value.entries()) {
+      const problem = handleProblem(item, `${path}[${index}]`)
+      if (problem) return problem
+    }
+    return undefined
+  }
+  if (!isRecord(value)) return undefined
+  if (typeof value.$ref === 'string') return undefined
+  if (value.$ref !== undefined) return `${path}: expected a ref()`
+  if (value.$property !== undefined) {
+    const handle = value.$property
+    const defaultOk =
+      isRecord(handle) &&
+      (typeof handle.defaultValue === 'string' ||
+        typeof handle.defaultValue === 'boolean' ||
+        typeof handle.defaultValue === 'number')
+    return isRecord(handle) && typeof handle.name === 'string' && defaultOk
+      ? undefined
+      : `${path}: expected a component property`
+  }
+  const handle = value.$var ?? value.$mode
+  if (typeof handle === 'string') {
+    if (typeof value.$mode === 'string' && value.collection === undefined) {
+      return `${path}: expected a variable handle`
+    }
+    if (value.collection === undefined || typeof value.collection === 'string') return undefined
+    const collection = value.collection
+    if (
+      !isRecord(collection) ||
+      typeof collection.name !== 'string' ||
+      !Array.isArray(collection.modes) ||
+      collection.modes.some(
+        (mode) => !isRecord(mode) || typeof mode.name !== 'string' || !isRecord(mode.values)
+      )
+    ) {
+      return `${path}: expected a variable handle`
+    }
+    return undefined
+  }
+  if (handle !== undefined) return undefined
+  for (const [key, item] of Object.entries(value)) {
+    const problem = handleProblem(item, `${path}.${key}`)
+    if (problem) return problem
+  }
+  return undefined
+}
+
 /** The first paint/fill/effect shape the graph's strict patch decoder would refuse. */
 function treeProblem(value: unknown, path: string): string | undefined {
   if (!isRecord(value)) return `${path}: expected a node`
   const props = isRecord(value.props) ? value.props : {}
+  const handle = handleProblem(props, path)
+  if (handle) return handle
   for (const [key, item] of Object.entries(props)) {
+    if (key in SCALAR_PROPS) {
+      const marker =
+        isRecord(item) &&
+        (typeof item.$var === 'string' ||
+          typeof item.$mode === 'string' ||
+          isRecord(item.$property))
+      if (!marker && typeof item !== 'number' && typeof item !== 'string') {
+        return `${path}.props.${key}: expected a number`
+      }
+    }
     if (key in PAINT_KEYS) {
       const problem = paintProblem(item, `${path}.props.${key}`, true)
       if (problem) return problem
@@ -287,24 +402,38 @@ function treeProblem(value: unknown, path: string): string | undefined {
 const VAR_SYMBOL = Symbol.for('pairdraw.variable')
 const MODE_SYMBOL = Symbol.for('pairdraw.variable-mode')
 
-/** The handles `designVar()` and `designMode()` make, from the script's `$var`/`$mode` markers. */
-function reviveHandles(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(reviveHandles)
+/** The handles `designVar()`, `designMode()`, `property()` and `ref()` make from the markers. */
+function reviveHandles(value: unknown, refs: Map<string, LayerRef>): unknown {
+  if (Array.isArray(value)) return value.map((item) => reviveHandles(item, refs))
   if (!isRecord(value)) return value
+  if (typeof value.$ref === 'string') {
+    const existing = refs.get(value.$ref)
+    if (existing) return existing
+    const handle = ref()
+    refs.set(value.$ref, handle)
+    return handle
+  }
+  if (isRecord(value.$property)) {
+    return property(value.$property.name as string, value.$property.defaultValue as string | boolean)
+  }
   if (typeof value.$var === 'string') {
-    return Object.freeze({ [VAR_SYMBOL]: true, name: value.$var, collection: reviveHandles(value.collection) })
+    return Object.freeze({ [VAR_SYMBOL]: true, name: value.$var, collection: reviveHandles(value.collection, refs) })
   }
   if (typeof value.$mode === 'string') {
-    return Object.freeze({ [MODE_SYMBOL]: true, name: value.$mode, collection: reviveHandles(value.collection) })
+    return Object.freeze({ [MODE_SYMBOL]: true, name: value.$mode, collection: reviveHandles(value.collection, refs) })
   }
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, reviveHandles(item)]))
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, reviveHandles(item, refs)])
+  )
 }
 
-function reviveTree(tree: TreeNode): TreeNode {
+function reviveTree(tree: TreeNode, refs: Map<string, LayerRef>): TreeNode {
   return {
     type: tree.type,
-    props: reviveHandles(tree.props) as Record<string, unknown>,
-    children: tree.children.map((child) => (typeof child === 'string' ? child : reviveTree(child))),
+    props: reviveHandles(tree.props, refs) as Record<string, unknown>,
+    children: tree.children.map((child) =>
+      typeof child === 'string' ? child : reviveTree(child, refs)
+    ),
     ...(tree.source ? { source: tree.source } : {})
   }
 }
@@ -356,11 +485,19 @@ export async function runRenderGraphScript(script: string): Promise<string> {
   if (!parsed.success) return JSON.stringify({ error: 'invalid script' })
   let counter = 0
   const graph = new SceneGraph(() => `0:${++counter}`)
-  const { tree, options, vars } = parsed.output
+  const { tree, options, vars, seed } = parsed.output
   const problem = treeProblem(tree, 'tree')
   if (problem) return JSON.stringify({ error: `InvalidOp: ${problem}` })
   if (vars) seedVariables(graph, vars)
-  const revived = reviveTree(tree)
+  const revived = reviveTree(tree, new Map())
+  // `createComponentPropertyId()` draws from `crypto.getRandomValues`; one fixed seed keeps the
+  // ids reproducible, as shader image names are in `render.ts` (ADR-024).
+  const fill = seededGetRandomValues(seed ?? 20261212)
+  const original = globalThis.crypto.getRandomValues
+  globalThis.crypto.getRandomValues = ((view: ArrayBufferView) => {
+    if (view) fill(view)
+    return view
+  }) as Crypto['getRandomValues']
   try {
     const result = await renderTree(services, graph, revived, options)
     return JSON.stringify({
@@ -369,5 +506,7 @@ export async function runRenderGraphScript(script: string): Promise<string> {
   } catch (error) {
     const message = (error as { message?: unknown } | null)?.message
     return JSON.stringify({ error: typeof message === 'string' ? message : String(error) })
+  } finally {
+    globalThis.crypto.getRandomValues = original
   }
 }

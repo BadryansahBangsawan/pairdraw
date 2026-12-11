@@ -44,9 +44,32 @@ registerHooks({
   }
 })
 
+const { fontManager } = await import('../../../packages/core/src/text/font/manager.ts')
 const run = (await import('./e3-body.ts')).runEditorE3Script
 
+/**
+ * One process runs every script of a recording or a gate draw, and the font manager keeps the
+ * faces an earlier script loaded. A loaded face makes later text measure with real metrics where
+ * a fresh process estimates, which one Rust port cannot reproduce both ways. The headless editor
+ * loads no faces, so a run of this driver keeps it that way. Other drivers chain E3's operations
+ * through `e3-body.ts` directly and are untouched: install around this driver's own runs only,
+ * counting concurrent ones so the last finish restores.
+ */
+let pinned = 0
+let savedLoadFont: typeof fontManager.loadFont | undefined
+
 /** Runs `script` on the E1 operations with E3's after them. */
-export function runEditorE3Script(script: string): string {
-  return run(script)
+export async function runEditorE3Script(script: string): Promise<string> {
+  if (pinned++ === 0) {
+    savedLoadFont = fontManager.loadFont
+    fontManager.loadFont = async () => null
+  }
+  try {
+    return await run(script)
+  } finally {
+    if (--pinned === 0 && savedLoadFont) {
+      fontManager.loadFont = savedLoadFont
+      savedLoadFont = undefined
+    }
+  }
 }

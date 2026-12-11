@@ -1,0 +1,15 @@
+{
+  "unit": "behaviours-spec.ts",
+  "files": 28,
+  "fingerprint": "3e1ecf702ea42577",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 84,
+  "cases_hash": "8b4a1818a62dc32a",
+  "generated": 84,
+  "dropped": 0,
+  "inapplicable": 0
+}

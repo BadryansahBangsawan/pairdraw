@@ -68,6 +68,12 @@ const specs = {
   unsupportedExpressionData: [[1], 'json', false],
   numericVariableAssignmentScales: [[0], 'json', false],
   numericVariableBindingScales: [[1, 0, 1], 'json', false],
+  sourceVariableBindingScales: [[1], 'json', false],
+  pluginDataNodeChange: [[1], 'json', false],
+  withoutTokenPluginData: [[1], 'json', false],
+  readModeConditions: [[1], 'json', false],
+  readModeAttribute: [[1], 'json', false],
+  modeAttributePluginData: [[1], 'json', false],
 }
 const classes = {
 
@@ -1538,6 +1544,298 @@ module.exports.numericVariableBindingScales = function numericVariableBindingSca
       busy = true
       try {
         if (encode(a0, a1, a2) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `sourceVariableBindingScales`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.sourceVariableBindingScales
+const call = native.sourceVariableBindingScalesWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const o0 = {}
+for (let i0 = 0; i0 < n0; i0++) {
+const k0 = rStr()
+let v0
+v0 = rF64()
+put(o0, k0, v0)
+}
+t = o0
+}
+return t
+}
+module.exports.sourceVariableBindingScales = function sourceVariableBindingScales (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `pluginDataNodeChange`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.pluginDataNodeChange
+const call = native.pluginDataNodeChangeWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.pluginDataNodeChange = function pluginDataNodeChange (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `withoutTokenPluginData`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.withoutTokenPluginData
+const call = native.withoutTokenPluginDataWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const a0 = new Array(n0)
+for (let i0 = 0; i0 < n0; i0++) {
+let v0
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rStr()
+o1["pluginId"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rStr()
+o1["key"] = v1
+break
+}
+case 2: {
+let v1
+v1 = rStr()
+o1["value"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+v0 = o1
+}
+a0[i0] = v0
+}
+t = a0
+}
+return t
+}
+module.exports.withoutTokenPluginData = function withoutTokenPluginData (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `readModeConditions`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.readModeConditions
+const call = native.readModeConditionsWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const o0 = {}
+for (let i0 = 0; i0 < n0; i0++) {
+const k0 = rStr()
+let v0
+v0 = rStr()
+put(o0, k0, v0)
+}
+t = o0
+}
+return t
+}
+module.exports.readModeConditions = function readModeConditions (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `readModeAttribute`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.readModeAttribute
+const call = native.readModeAttributeWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+t = rStr()
+}
+}
+return t
+}
+module.exports.readModeAttribute = function readModeAttribute (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `modeAttributePluginData`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.modeAttributePluginData
+const call = native.modeAttributePluginDataWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rStr()
+o1["pluginId"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rStr()
+o1["key"] = v1
+break
+}
+case 2: {
+let v1
+v1 = rStr()
+o1["value"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+t = o1
+}
+}
+}
+return t
+}
+module.exports.modeAttributePluginData = function modeAttributePluginData (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

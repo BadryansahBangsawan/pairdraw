@@ -10,6 +10,8 @@ description = "The Core engine's editor on the Rust graph (MAP row 2.1, slice E1
 crate-type = ["rlib"]
 
 [dependencies]
+core-design-tokens-css = { path = "../core-design-tokens-css" }
+dom-css-tokens = { path = "../dom-css-tokens" }
 core-text = { path = "../core-text" }
 core-vector = { path = "../core-vector" }
 pairdraw-fig-graph = { path = "../fig-graph" }

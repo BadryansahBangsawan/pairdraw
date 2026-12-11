@@ -140,6 +140,7 @@ dependencies = [
  "js-json",
  "js-object",
  "js-value",
+ "pairdraw-scene-graph",
  "serde",
  "serde_json",
  "sg-color",

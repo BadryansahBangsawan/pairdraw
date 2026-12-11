@@ -251,7 +251,7 @@ fn is_stroke_color(value: &JsValue) -> bool {
 }
 
 /// `isStrokeValue(value)`.
-fn is_stroke_value(value: &JsValue) -> bool {
+pub(crate) fn is_stroke_value(value: &JsValue) -> bool {
     if !has_key(value, "color") {
         return false;
     }

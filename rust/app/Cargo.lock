@@ -66,6 +66,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 
 [[package]]
+name = "core-design-tokens-css"
+version = "0.1.0"
+dependencies = [
+ "core-token-stylesheet",
+ "culori",
+ "design-tokens",
+ "dom-css-tokens",
+ "indexmap",
+ "js-value",
+ "pairdraw-scene-graph",
+ "regex",
+ "serde_json",
+ "sg-color",
+ "svgpath",
+ "twirlwind",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "core-drawio-style"
 version = "0.1.0"
 dependencies = [
@@ -79,6 +98,7 @@ dependencies = [
 name = "core-editor"
 version = "0.1.0"
 dependencies = [
+ "core-design-tokens-css",
  "core-drawio-style",
  "core-font-readiness",
  "core-html-import",
@@ -92,6 +112,7 @@ dependencies = [
  "core-vector",
  "design-tokens",
  "dom-css-import",
+ "dom-css-tokens",
  "drawio-read",
  "drawio-write",
  "emit",
@@ -307,6 +328,7 @@ dependencies = [
  "js-json",
  "js-object",
  "js-value",
+ "pairdraw-scene-graph",
  "serde",
  "serde_json",
  "sg-color",
@@ -395,6 +417,7 @@ dependencies = [
 name = "dom-css-project"
 version = "0.1.0"
 dependencies = [
+ "core-design-tokens-css",
  "core-svg-export",
  "core-text",
  "dom-css-graph",
@@ -419,6 +442,17 @@ dependencies = [
  "emit",
  "indexmap",
  "serde_json",
+]
+
+[[package]]
+name = "dom-css-tokens"
+version = "0.1.0"
+dependencies = [
+ "core-token-stylesheet",
+ "js-json",
+ "js-value",
+ "serde",
+ "sg-css",
 ]
 
 [[package]]
@@ -955,8 +989,10 @@ dependencies = [
  "core-overlaps-graph",
  "core-svg-export",
  "core-token-stylesheet",
+ "design-tokens",
  "dom-css-bundle",
  "dom-css-html",
+ "dom-css-import",
  "dom-css-project",
  "dom-css-tailwind-jsx",
  "fig-kiwi",

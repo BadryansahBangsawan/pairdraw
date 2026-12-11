@@ -21,6 +21,7 @@ import {
 } from '../../../packages/dom-css/src/export/projection.ts'
 import type { DesignDocument, DesignElement, DesignNode } from '../../../packages/dom-css/src/types.ts'
 import { encode } from '../scene-graph/core/codec.ts'
+import { variableOps } from '../scene-graph/variables.ts'
 import {
   InvalidOpError,
   optionalBool,
@@ -30,12 +31,13 @@ import {
   type Op
 } from '../scene-graph/core.ts'
 
-function tokensOption(op: Op): void {
+function tokensOption(op: Op): boolean {
   const value = op.tokens
   if (value === undefined) {
     throw new InvalidOpError('Unported: tokens')
   }
-  if (value !== false) throw new InvalidOpError('"tokens" must be false')
+  if (typeof value !== 'boolean') throw new InvalidOpError('"tokens" must be a boolean')
+  return value
 }
 
 function nodeIds(op: Op): string[] {
@@ -63,14 +65,15 @@ function reducedDocument(document: DesignDocument): unknown {
 }
 
 const projectOps: ExtraOps = (name, op, run) => {
-  if (name !== 'sceneNodesToDesignDocument') return undefined
-  tokensOption(op)
+  if (name !== 'sceneNodesToDesignDocument') return variableOps(name, op, run)
+  const tokens = tokensOption(op)
   const options: Omit<SceneGraphToDesignOptions, 'rootId'> = {
     includeSourceIds: optionalBool(op, 'includeSourceIds') ?? true,
     includeLayerNames: optionalBool(op, 'includeLayerNames') ?? false
   }
   const document = sceneNodesToDesignDocument(run.graph, nodeIds(op), {
     ...options,
+    tokens,
     ...(optionalBool(op, 'vectorElement') ? { vectorElement: (graph, node) => vectorElement(graph, node) } : {})
   })
   return encode(reducedDocument(document))

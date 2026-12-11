@@ -28,18 +28,140 @@ fn arg_type(input: &JsValue) -> Option<VarType> {
     args::text(input, "type").and_then(|t| VarType::parse(&t))
 }
 
+/// The variable literal's own-key order (`packages/pen/src/variables.ts`, `Variable`).
+const VARIABLE_KEYS: [&str; 7] = [
+    "id",
+    "name",
+    "type",
+    "collectionId",
+    "valuesByMode",
+    "description",
+    "hiddenFromPublishing",
+];
+
+/// `VariableCollection`'s own-key order.
+const COLLECTION_KEYS: [&str; 5] = ["id", "name", "modes", "defaultModeId", "variableIds"];
+
+/// `VariableCollectionMode`'s own-key order.
+const MODE_KEYS: [&str; 4] = ["modeId", "name", "condition", "sortPosition"];
+
+fn key_text(entry: &(Vec<u16>, js_json::Json)) -> String {
+    String::from_utf16_lossy(&entry.0)
+}
+
+/// Puts `order`'s keys first, in that order; every other member keeps its own order.
+fn reorder(
+    entries: Vec<(Vec<u16>, js_json::Json)>,
+    order: &[&str],
+) -> Vec<(Vec<u16>, js_json::Json)> {
+    let mut rest = entries;
+    let mut out = Vec::with_capacity(rest.len());
+    for name in order {
+        if let Some(at) = rest.iter().position(|entry| key_text(entry) == *name) {
+            out.push(rest.remove(at));
+        }
+    }
+    out.extend(rest);
+    out
+}
+
+/// Rebuilds the value literals the S3 encoder writes canonicically in the TS literal order:
+/// colors are `{r,g,b,a}` and modes `{modeId,name,…}`.
+fn literal_value(value: &js_json::Json) -> js_json::Json {
+    match value {
+        js_json::Json::Obj(entries) => {
+            let names: Vec<String> = entries.iter().map(key_text).collect();
+            let is_color = names.len() == 4
+                && ["a", "b", "g", "r"]
+                    .iter()
+                    .all(|k| names.iter().any(|n| n == k));
+            let is_mode = names.iter().any(|n| n == "modeId");
+            let entries: Vec<(Vec<u16>, js_json::Json)> = entries
+                .iter()
+                .map(|(k, v)| (k.clone(), literal_value(v)))
+                .collect();
+            if is_color {
+                js_json::Json::Obj(reorder(entries, &["r", "g", "b", "a"]))
+            } else if is_mode {
+                js_json::Json::Obj(reorder(entries, &MODE_KEYS))
+            } else {
+                js_json::Json::Obj(entries)
+            }
+        }
+        js_json::Json::Arr(items) => js_json::Json::Arr(items.iter().map(literal_value).collect()),
+        other => other.clone(),
+    }
+}
+
+/// A decoded value with the TS literal key order: colors are `{r,g,b,a}`, modes
+/// `{modeId,name,…}` (the shared `enc_value` writes colors canonically as `{a,b,g,r}`).
+pub(crate) fn literal_v(value: V) -> V {
+    match value {
+        V::Obj(fields) => {
+            let names: Vec<String> = fields
+                .iter()
+                .map(|(k, _)| String::from_utf16_lossy(k))
+                .collect();
+            let is_color = names.len() == 4
+                && ["a", "b", "g", "r"]
+                    .iter()
+                    .all(|k| names.iter().any(|n| n == k));
+            let is_mode = names.iter().any(|n| n == "modeId");
+            let fields: Vec<(Vec<u16>, V)> =
+                fields.into_iter().map(|(k, v)| (k, literal_v(v))).collect();
+            if is_color {
+                let mut ordered = Vec::with_capacity(4);
+                for key in ["r", "g", "b", "a"] {
+                    if let Some(at) = fields
+                        .iter()
+                        .position(|(k, _)| String::from_utf16_lossy(k) == key)
+                    {
+                        ordered.push(fields[at].clone());
+                    }
+                }
+                V::Obj(ordered)
+            } else if is_mode {
+                let mut rest = fields;
+                let mut ordered = Vec::with_capacity(rest.len());
+                for key in MODE_KEYS {
+                    if let Some(at) = rest
+                        .iter()
+                        .position(|(k, _)| String::from_utf16_lossy(k) == key)
+                    {
+                        ordered.push(rest.remove(at));
+                    }
+                }
+                ordered.extend(rest);
+                V::Obj(ordered)
+            } else {
+                V::Obj(fields)
+            }
+        }
+        V::Arr(items) => V::Arr(items.into_iter().map(literal_v).collect()),
+        other => other,
+    }
+}
+
+/// A stored record as the TS tool returns it: own keys in literal order.
+fn record_value(text: Vec<u16>, order: &[&str]) -> V {
+    let Some(json) = js_json::parse(&text) else {
+        return V::Undef;
+    };
+    let js_json::Json::Obj(entries) = &json else {
+        return V::Undef;
+    };
+    let entries = entries
+        .iter()
+        .map(|(k, v)| (k.clone(), literal_value(v)))
+        .collect();
+    value::decode(&js_json::Json::Obj(reorder(entries, order)), true)
+}
+
 /// A stored variable as `JSON.stringify` writes it, read back as a tool value.
 fn variable_value(variable: &Variable) -> V {
     let mut text = Vec::new();
     scene_graph::scene::variables::model::enc_variable(variable, &mut text);
-    decode(&text)
-}
-
-fn decode(text: &[u16]) -> V {
-    match js_json::parse(text) {
-        Some(json) => value::decode(&json, true),
-        None => V::Undef,
-    }
+    record_value(text, &VARIABLE_KEYS)
 }
 
 fn record(host: &mut Host<'_>, id: &JsString) -> R<Option<V>> {
@@ -50,7 +172,7 @@ fn collection_value(host: &mut Host<'_>, id: &JsString) -> R<Option<V>> {
     Ok(host.g.vars().collections().get(id).map(|c| {
         let mut text = Vec::new();
         scene_graph::scene::variables::model::enc_collection(c, &mut text);
-        decode(&text)
+        record_value(text, &COLLECTION_KEYS)
     }))
 }
 

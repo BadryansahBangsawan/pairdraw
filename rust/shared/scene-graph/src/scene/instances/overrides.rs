@@ -54,7 +54,8 @@ pub(super) fn set_entry<V>(map: &mut JsMap<JsString, V>, key: &JsString, value: 
     }
 }
 
-/// `setInstanceOverride(state, instanceId, nodeId, field, value)` (overrides.ts:283).
+/// `setInstanceOverride(state, instanceId, nodeId, field, value)` (overrides.ts:283). TS's
+/// `value: unknown = true` stores `true` for an `undefined` argument, so the port does too.
 pub fn set_instance_override(
     state: &mut InstanceOverrideState,
     instance: &JsString,
@@ -62,6 +63,11 @@ pub fn set_instance_override(
     field: &JsString,
     value: Unknown,
 ) {
+    let value = if matches!(value, js_value::JsValue::Undefined) {
+        js_value::JsValue::Bool(true)
+    } else {
+        value
+    };
     if node == instance {
         set_entry(&mut state.self_, field, value);
         return;

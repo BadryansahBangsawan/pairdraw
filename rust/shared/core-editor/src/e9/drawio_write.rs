@@ -2172,6 +2172,18 @@ pub fn write_result(graph: &mut Graph) -> R<String> {
     Ok(out)
 }
 
+/// `drawioFormat.writeDocument(graph)` for the CLI: the file text and the warnings it prints.
+pub fn document_bytes(graph: &mut Graph) -> R<(Vec<u8>, Vec<String>)> {
+    let page_ids = graph.get_pages(false);
+    let file = scene_graph_to_draw_io(graph, &Target::Pages(page_ids))?;
+    let text = write_draw_io_file(&file).map_err(|error| format!("Error: {error}"))?;
+    let warnings = write_warnings(graph)
+        .as_array()
+        .map(|items| items.iter().map(warning_text).collect())
+        .unwrap_or_default();
+    Ok((String::from_utf16_lossy(&text).into_bytes(), warnings))
+}
+
 /// The driver's `drawioWrite` operation.
 pub fn drawio_write(script: &mut Script, g: &mut Graph, op: Op<'_>) -> R<String> {
     // A raw `DrawIOFile` goes to the plain writer, as `writeDrawIOFile` takes one.

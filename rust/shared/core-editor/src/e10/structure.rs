@@ -57,6 +57,20 @@ pub fn node_bounds(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         return Ok(not_found(&id));
     };
     let bounds = host.get(&node, "absoluteBoundingBox")?;
+    // The E8 op's encoder sorts object keys; the TS tool returns the literal
+    // `{ x, y, width, height }` order, so rebuild it here.
+    let bounds = match bounds {
+        V::Obj(fields) => {
+            let mut out: Vec<(&str, V)> = Vec::new();
+            for name in ["x", "y", "width", "height"] {
+                if let Some((_, value)) = fields.iter().find(|(k, _)| k == &units(name)) {
+                    out.push((name, value.clone()));
+                }
+            }
+            obj(out)
+        }
+        other => other,
+    };
     Ok(obj(vec![("id", V::Str(id.0)), ("bounds", bounds)]))
 }
 

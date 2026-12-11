@@ -10,10 +10,31 @@ use scene_graph::types::{ComponentPropertyReferenceField, JsString, SceneNode};
 
 use crate::values::{prop, s};
 
+/// `rekaRole(type) != undefined`: whether the type names a Reka element.
+#[must_use]
+pub fn is_reka_element(kind: &str) -> bool {
+    reka_role(kind).is_some()
+}
+
+/// `rekaRole(type)?.role === 'root'`: whether a Reka element is a behaviour's root.
+#[must_use]
+pub fn is_reka_root(kind: &str) -> bool {
+    reka_role(kind).is_some_and(|role| matches!(role, Role::Root(_)))
+}
+
+pub(crate) fn reka_role(kind: &str) -> Option<Role> {
+    let (namespace, part) = kind.split_once('.')?;
+    PARTS
+        .iter()
+        .find(|(name, _)| *name == namespace)
+        .and_then(|(_, parts)| parts.iter().find(|(name, _)| *name == part))
+        .map(|(_, role)| *role)
+}
+
 /// A Reka element's role (`RekaRole`).
 #[derive(Clone, Copy)]
-enum Role {
-    Root,
+pub(crate) enum Role {
+    Root(&'static str),
     Part(&'static str),
     Repeat(&'static str),
     Input(&'static str),
@@ -22,29 +43,41 @@ enum Role {
 
 /// `REKA_PARTS`, in the order the TS table has them.
 const PARTS: &[(&str, &[(&str, Role)])] = &[
-    ("Button", &[("Root", Role::Root)]),
-    ("Toggle", &[("Root", Role::Root)]),
+    ("Button", &[("Root", Role::Root("button"))]),
+    ("Toggle", &[("Root", Role::Root("toggle"))]),
     (
         "Switch",
-        &[("Root", Role::Root), ("Thumb", Role::Part("thumb"))],
+        &[
+            ("Root", Role::Root("switch")),
+            ("Thumb", Role::Part("thumb")),
+        ],
     ),
     (
         "Checkbox",
-        &[("Root", Role::Root), ("Indicator", Role::Part("indicator"))],
+        &[
+            ("Root", Role::Root("checkbox")),
+            ("Indicator", Role::Part("indicator")),
+        ],
     ),
     (
         "RadioGroup",
         &[
-            ("Root", Role::Root),
-            ("Item", Role::Root),
+            ("Root", Role::Root("radioGroup")),
+            ("Item", Role::Root("radio")),
             ("Indicator", Role::Part("indicator")),
         ],
     ),
-    ("ToggleGroup", &[("Root", Role::Root), ("Item", Role::Root)]),
+    (
+        "ToggleGroup",
+        &[
+            ("Root", Role::Root("toggleGroup")),
+            ("Item", Role::Root("toggle")),
+        ],
+    ),
     (
         "Slider",
         &[
-            ("Root", Role::Root),
+            ("Root", Role::Root("slider")),
             ("Track", Role::Part("track")),
             ("Range", Role::Part("range")),
             ("Thumb", Role::Part("thumb")),
@@ -53,7 +86,7 @@ const PARTS: &[(&str, &[(&str, Role)])] = &[
     (
         "Progress",
         &[
-            ("Root", Role::Root),
+            ("Root", Role::Root("progress")),
             ("Track", Role::Part("track")),
             ("Indicator", Role::Part("indicator")),
         ],
@@ -61,7 +94,7 @@ const PARTS: &[(&str, &[(&str, Role)])] = &[
     (
         "Tabs",
         &[
-            ("Root", Role::Root),
+            ("Root", Role::Root("tabs")),
             ("List", Role::Part("list")),
             ("Trigger", Role::Repeat("list")),
             ("Content", Role::Repeat("panels")),
@@ -70,7 +103,7 @@ const PARTS: &[(&str, &[(&str, Role)])] = &[
     (
         "Collapsible",
         &[
-            ("Root", Role::Root),
+            ("Root", Role::Root("collapsible")),
             ("Trigger", Role::Part("trigger")),
             ("Content", Role::Part("content")),
         ],
@@ -78,8 +111,8 @@ const PARTS: &[(&str, &[(&str, Role)])] = &[
     (
         "Accordion",
         &[
-            ("Root", Role::Root),
-            ("Item", Role::Root),
+            ("Root", Role::Root("accordion")),
+            ("Item", Role::Root("collapsible")),
             ("Header", Role::Frame),
             ("Trigger", Role::Part("trigger")),
             ("Content", Role::Part("content")),
@@ -88,7 +121,7 @@ const PARTS: &[(&str, &[(&str, Role)])] = &[
     (
         "NumberField",
         &[
-            ("Root", Role::Root),
+            ("Root", Role::Root("numberField")),
             ("Input", Role::Input("text")),
             ("Increment", Role::Part("increment")),
             ("Decrement", Role::Part("decrement")),
@@ -96,11 +129,17 @@ const PARTS: &[(&str, &[(&str, Role)])] = &[
     ),
     (
         "TextField",
-        &[("Root", Role::Root), ("Input", Role::Input("value"))],
+        &[
+            ("Root", Role::Root("textField")),
+            ("Input", Role::Input("value")),
+        ],
     ),
     (
         "Textarea",
-        &[("Root", Role::Root), ("Input", Role::Input("value"))],
+        &[
+            ("Root", Role::Root("textarea")),
+            ("Input", Role::Input("value")),
+        ],
     ),
 ];
 

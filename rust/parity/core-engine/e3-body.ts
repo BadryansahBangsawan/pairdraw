@@ -35,7 +35,16 @@
  *   the op starts it and returns; an error it rejects with surfaces after the script, as in an app
  *   that does not await it, so the op reports none.
  * - Readout: `e3State` (`pageColor`, `pageSwitchCount`, `figCompression`).
+ *
+ * `pasteFromHTML` (`html`, optional `x` and `y`, optional `replaceSelection` and
+ * `replaceInInstance`) is the whole `clipboard.pasteFromHTML`: a Pairdraw clipboard payload, else a
+ * Figma clipboard payload, pasted as one undo step. The Figma parse awaits the decompressor, so
+ * the op runs its paste after the script and answers with a placeholder replaced at its end (as
+ * E9's `htmlRead` does): put it last in a script. Its result is the pasted roots, or the error its
+ * promise rejected with.
  */
+import { AsyncLocalStorage } from 'node:async_hooks'
+
 import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
 import type { PageSnapshot } from '../../../packages/core/src/editor/history/snapshot/page.ts'
 import {
@@ -122,8 +131,14 @@ function color(op: Op) {
   return { r: num(op, 'r'), g: num(op, 'g'), b: num(op, 'b'), a: num(op, 'a') }
 }
 
+interface PasteState {
+  pastes: Array<Promise<string>>
+  /** The script's own result writer, so a paste's writes land in the state it reports. */
+  listeners: { output?: () => string } | undefined
+}
+
 // eslint-disable-next-line complexity -- one case per operation
-const e3Ops: SliceOps = (name, op, run) => {
+const e3Ops = (state: PasteState): SliceOps => (name, op, run) => {
   const graph = run.graph
   switch (name) {
     case 'e3Watch': {
@@ -322,6 +337,44 @@ const e3Ops: SliceOps = (name, op, run) => {
         })
       )
     }
+    case 'pasteFromHTML': {
+      const html = text(op, 'html')
+      const x = optionalNum(op, 'x')
+      const y = optionalNum(op, 'y')
+      const replaceSelection = optionalBool(op, 'replaceSelection')
+      const replaceInInstance = optionalBool(op, 'replaceInInstance')
+      const then = optionalText(op, 'then')
+      if (then !== undefined && then !== 'undo' && then !== 'redo')
+        throw new InvalidOpError('"then" must be "undo" or "redo"')
+      const e = editorOf(graph).editor
+      state.listeners = run as unknown as { output?: () => string }
+      const before = new Set(graph.nodes.keys())
+      return deferPaste(state, async () => {
+        try {
+          await e.pasteFromHTML(
+            html,
+            x !== undefined && y !== undefined ? { x, y } : undefined,
+            { replaceSelection, replaceInInstance }
+          )
+          if (then === 'undo') e.undoAction()
+          else if (then === 'redo') e.redoAction()
+        } catch (error) {
+          return `{"error":${encode(String(error))}}`
+        }
+        const added = [...graph.nodes.keys()].filter((id) => !before.has(id))
+        const fresh = new Set(added)
+        return encode({
+          roots: added.filter((id) => {
+            const parent = graph.getNode(id)?.parentId
+            return parent === null || parent === undefined || !fresh.has(parent)
+          }),
+          after: {
+            selected: e.getSelectedNodes().map((node) => node.id),
+            children: graph.getNode(e.state.currentPageId)?.childIds ?? []
+          }
+        })
+      })
+    }
     case 'pastePlainText': {
       const content = text(op, 'text')
       const cx = optionalNum(op, 'cx')
@@ -344,30 +397,81 @@ const e3Ops: SliceOps = (name, op, run) => {
   }
 }
 
-/** `crypto.randomUUID()` calls of a script, as the transfer plans number their node ids. */
-function withCountedUuids<T>(run: () => T): T {
-  const descriptor = Object.getOwnPropertyDescriptor(globalThis.crypto, 'randomUUID')
-  let count = 0
+/**
+ * `crypto.randomUUID()` calls of a script, as the transfer plans number their node ids. The
+ * counter lives in the run's async context: the harness may drive several scripts at once, and a
+ * shared counter would number their ids by interleaving.
+ */
+const uuids = new AsyncLocalStorage<{ count: number }>()
+let uuidDepth = 0
+let uuidDescriptor: PropertyDescriptor | undefined
+let realRandomUUID: (() => string) | undefined
+
+function installCountedUuid(): void {
+  if (uuidDepth++ > 0) return
+  uuidDescriptor = Object.getOwnPropertyDescriptor(globalThis.crypto, 'randomUUID')
+  realRandomUUID = uuidDescriptor?.value as (() => string) | undefined
   Object.defineProperty(globalThis.crypto, 'randomUUID', {
     value: () => {
-      count += 1
-      return `00000000-0000-4000-8000-${String(count).padStart(12, '0')}`
+      const store = uuids.getStore()
+      if (!store) return realRandomUUID?.() ?? '00000000-0000-4000-8000-000000000000'
+      store.count += 1
+      return `00000000-0000-4000-8000-${String(store.count).padStart(12, '0')}`
     },
     configurable: true,
     writable: true
   })
+}
+
+function uninstallCountedUuid(): void {
+  if (--uuidDepth > 0) return
+  if (uuidDescriptor) Object.defineProperty(globalThis.crypto, 'randomUUID', uuidDescriptor)
+  else Reflect.deleteProperty(globalThis.crypto, 'randomUUID')
+}
+
+async function withCountedUuidsAsync<T>(run: () => Promise<T>): Promise<T> {
+  installCountedUuid()
   try {
-    return run()
+    return await uuids.run({ count: 0 }, run)
   } finally {
-    if (descriptor) Object.defineProperty(globalThis.crypto, 'randomUUID', descriptor)
-    else Reflect.deleteProperty(globalThis.crypto, 'randomUUID')
+    uninstallCountedUuid()
   }
 }
 
-export function runEditorE3Script(script: string): string {
-  // The staged HTML paste builds its source graph with the process-wide minter (`ids.ts`); start
-  // it again as `runEditorE9Script` does, so both sides mint the same ids.
+const pasteMarker = (index: number) => `"@@paste-${index}@@"`
+
+/**
+ * Starts the paste now and answers with a placeholder the script's end replaces. The Figma payload
+ * only pastes after its decompressor resolves, so the op holds one such paste, last. The state is
+ * the run's own: the harness may drive several scripts at once.
+ */
+function deferPaste(state: PasteState, task: () => Promise<string>): string {
+  const index = state.pastes.length
+  state.pastes.push(task().catch((error: unknown) => `{"error":${encode(String(error))}}`))
+  return pasteMarker(index)
+}
+
+async function settlePastes(state: PasteState, out: string): Promise<string> {
+  // No deferred paste: the script's own result is the answer, taken when it stopped.
+  if (state.pastes.length === 0) return out
+  const results = await Promise.all(state.pastes)
+  // The script's result was written before the pastes ran; a paste's writes are in the graph's
+  // state now, so the result is the script's writer again with the placeholders filled.
+  let result = state.listeners?.output?.() ?? out
+  results.forEach((value, index) => {
+    result = result.replace(pasteMarker(index), () => value)
+  })
+  return result
+}
+
+export async function runEditorE3Script(script: string): Promise<string> {
+  // The staged HTML and Figma pastes build their source graphs with the process-wide minter
+  // (`ids.ts`); start it again as `runEditorE9Script` does, so both sides mint the same ids.
   const reset: unknown = Reflect.get(globalThis, Symbol.for('pairdraw.ids.reset'))
   if (typeof reset === 'function') reset(2)
-  return withCountedUuids(() => runEditorScriptWith(script, e3Ops))
+  const state: PasteState = { pastes: [], listeners: undefined }
+  return withCountedUuidsAsync(async () => {
+    const out = runEditorScriptWith(script, e3Ops(state))
+    return settlePastes(state, out)
+  })
 }

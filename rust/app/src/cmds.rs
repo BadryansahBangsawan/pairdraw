@@ -11,6 +11,7 @@ use crate::fsx::{self, FsError};
 use crate::rpc;
 use crate::spec;
 use crate::{Out, Outcome};
+use js_value::JsValue;
 use scene_graph::types::JsString;
 use serde_json::Value;
 
@@ -200,6 +201,23 @@ fn open_document(file: &str) -> Result<Doc, Error> {
                 Ok(Err(why)) => Err(Error::Decline(why)),
                 Err(e) => Err(Error::Decline(format!("pen read: {e}"))),
             }
+        }
+        _ if name.to_lowercase().ends_with(".drawio.png")
+            || name.to_lowercase().ends_with(".drawio.svg")
+            || ext.as_deref() == Some("drawio")
+            || ext.as_deref() == Some("dio") =>
+        {
+            let graph = core_editor::e9::read_drawio_document(&bytes)
+                .map_err(|e| Error::Decline(format!("drawio read: {e}")))?;
+            let mut doc = Doc::from_graph(graph);
+            doc.layout_gap = Some("drawio text measured with CanvasKit (render parity)".into());
+            Ok(doc)
+        }
+        Some("html" | "htm") => {
+            let text = String::from_utf8_lossy(&bytes);
+            let (graph, _) = core_editor::e9::read_html_document(&text, None, None)
+                .map_err(|e| Error::Decline(format!("html read: {e}")))?;
+            Ok(Doc::from_graph(graph))
         }
         _ => Err(Error::Decline(format!("engine: read {file}"))),
     }
@@ -560,7 +578,11 @@ fn dispatch(ctx: Ctx, out: &mut Out) -> R {
             if doc.graph().node(&JsString::from(id.as_str())).is_none() {
                 return Err(plain(format!("Node \"{id}\" not found")));
             }
-            decline("node details")
+            if let Some(gap) = &doc.layout_gap {
+                return decline(gap.clone());
+            }
+            rpc::node(&doc, &id, ctx.flag("json"), out).map_err(Error::Decline)?;
+            Ok(Outcome::Exit(0))
         }
         ["design-memory"] => {
             let (doc, _) = rpc_document(&ctx, "design-memory")?;
@@ -636,16 +658,16 @@ fn dispatch(ctx: Ctx, out: &mut Out) -> R {
         }
         ["analyze", "overlaps"] => analyze_overlaps(&ctx, out),
         ["lint"] => lint(&ctx, out),
-        ["convert"] => convert(&ctx),
+        ["convert"] => convert(&ctx, out),
         ["export"] => export(&ctx, out),
         ["documents", _] | ["undo"] | ["redo"] | ["selection"] | ["settings", _] => {
             app_command(&ctx)
         }
         ["tool", "list"] => tool_list(&ctx, out),
         ["tool", "describe"] => tool_describe(&ctx, out),
-        ["tool", "call"] => tool_call(&ctx),
+        ["tool", "call"] => tool_call(&ctx, out),
         ["tokens"] => tokens(&ctx, out),
-        ["import"] => import(&ctx),
+        ["import"] => import(&ctx, out),
         ["check"] => check(&ctx),
         ["diff", "files"] => diff_files(&ctx),
         ["diff", "apply"] => {
@@ -660,7 +682,7 @@ fn dispatch(ctx: Ctx, out: &mut Out) -> R {
         ["diff", _] => run_tool_data(&ctx),
         ["libraries", "list"] => libraries_list(&ctx, out),
         ["libraries", "publish"] => libraries_publish(&ctx),
-        ["shell"] => shell(&ctx),
+        ["shell"] => shell(&ctx, out),
         _ => decline(format!("command {}", path.join(" "))),
     }
 }
@@ -810,7 +832,7 @@ const FILE_OUTPUT_FORMATS: &[(&str, &str)] = &[
     ("export_video", "mp4, gif, or webm"),
 ];
 
-fn tool_call(ctx: &Ctx) -> R {
+fn tool_call(ctx: &Ctx, out: &mut Out) -> R {
     let file = file_arg(ctx);
     if file.is_none() && (ctx.flag("write") || ctx.flag("output")) {
         return Err(plain(
@@ -819,9 +841,26 @@ fn tool_call(ctx: &Ctx) -> R {
     }
     preview_scale(ctx)?;
     let name = ctx.str("name").unwrap_or_default();
-    find_tool(&name)?;
+    let definition = find_tool(&name)?;
+    // The document opens before stdin is read: a document the Rust engine cannot answer for must
+    // fall back with its input still unread.
+    let Some(file) = file else {
+        return app_rpc();
+    };
+    let mut doc = open_document(&file)?;
+    doc.load_all()
+        .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    if let Some(gap) = &doc.layout_gap {
+        return decline(gap.clone());
+    }
     let source = match ctx.some("args-file") {
-        Some(path) if path == "-" => return decline("tool arguments from stdin"),
+        Some(path) if path == "-" => Some(
+            String::from_utf8_lossy(&fsx::read_stdin().map_err(|error| match error {
+                FsError::Known(message) => plain(message),
+                FsError::Unknown(reason) => Error::Decline(reason),
+            })?)
+            .into_owned(),
+        ),
         Some(path) => Some(String::from_utf8_lossy(&read_text(&path)?).into_owned()),
         None => ctx.str("args"),
     };
@@ -839,7 +878,259 @@ fn tool_call(ctx: &Ctx) -> R {
             "{name} cannot write to \"path\" here; omit path to print the result, or write the file with `pairdraw export --format` {formats}"
         )));
     }
-    run_tool_data(ctx)
+    let call = serde_json::json!({
+        "op": "toolRun",
+        "name": name,
+        "args": serde_json::Value::Object(args),
+    });
+    let results = rpc::run_tool_ops(&mut doc, &[call]).map_err(Error::Decline)?;
+    let result = results.get(3).cloned().unwrap_or(Value::Null);
+    if let Some(error) = result.get("error").and_then(Value::as_str) {
+        let message = error.strip_prefix("Error: ").unwrap_or(error);
+        return Err(plain(message));
+    }
+    let mut value = result.get("ok").cloned().unwrap_or(Value::Null);
+    rpc::reorder_tool_result(&name, &mut value);
+    if let Some(error) = value.get("error").and_then(Value::as_str) {
+        // `toolErrorMessage`: the result is printed, then the call fails.
+        if ctx.flag("json") {
+            out.json(&value);
+        } else {
+            out.line(&format_tool_result(&value));
+        }
+        return Err(plain(error));
+    }
+    if ctx.flag("json") {
+        out.json(&value);
+    } else {
+        out.line(&format_tool_result(&value));
+    }
+    let effect = definition["effect"].as_str().unwrap_or("");
+    if matches!(effect, "create" | "modify" | "delete") {
+        let out_path = ctx
+            .some("output")
+            .or_else(|| ctx.flag("write").then(|| file.clone()));
+        match out_path {
+            Some(path) => {
+                let resolved = resolve_path(Path::new(&path));
+                let Some(format) = document_format(&resolved.to_string_lossy()) else {
+                    return Err(plain(format!(
+                        "Cannot write {}: its name asks for no document format (fig, pen, drawio)",
+                        resolved.display()
+                    )));
+                };
+                write_document_file(&mut doc, &resolved, format, None, out)?;
+                out.err_line(&format!("Written to {}", resolved.display()));
+            }
+            None if !ctx.flag("json") => {
+                out.err_line("⚠ Changes were not saved; pass --write or --output");
+            }
+            None => {}
+        }
+    }
+    Ok(Outcome::Exit(0))
+}
+
+/// `formatToolResult`: a JSON result, or the size of the image or file it returns.
+fn format_tool_result(result: &Value) -> String {
+    if let (Some(base64), Some(mime)) = (
+        result.get("base64").and_then(Value::as_str),
+        result.get("mimeType").and_then(Value::as_str),
+    ) {
+        let bytes = (base64.len() as f64 * 3.0 / 4.0).floor();
+        return format!(
+            "{mime}: {} bytes; use pairdraw export to write files",
+            crate::jsjson::number(bytes)
+        );
+    }
+    crate::jsjson::pretty(result)
+}
+
+/// `--check`: the document's variables against a stylesheet, listing each token that differs and
+/// exiting 1 when anything does (`commands/tokens.ts` `checkTokens`).
+fn tokens_check(ctx: &Ctx, out: &mut Out) -> R {
+    let document = require_file(file_arg(ctx))?;
+    let source_path = ctx.some("check").unwrap_or_default();
+    let mut doc = open_document(&document)?;
+    doc.load_all()
+        .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    let bytes = read_text(&source_path)?;
+    let text = String::from_utf8_lossy(&bytes).into_owned();
+    let name = Path::new(&source_path)
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let mut file = js_value::JsObject::new();
+    file.insert("path", js_value::JsValue::string(&name));
+    file.insert("text", js_value::JsValue::string(&text));
+    let files = vec![js_value::JsValue::Object(file)];
+    let graph = doc.graph();
+    let found = core_editor::e9::read_token_source_files(graph, &files)
+        .map_err(|e| Error::Decline(format!("tokens: {e}")))?;
+    let JsValue::Object(found) = found else {
+        return Err(Error::Decline("tokens: token source read".into()));
+    };
+    let issues = match found.get("issues") {
+        Some(JsValue::Array(issues)) => issues.clone(),
+        _ => Vec::new(),
+    };
+    if !issues.is_empty() {
+        return decline("tokens: source issues");
+    }
+    let bundles = match found.get("bundles") {
+        Some(JsValue::Array(bundles)) => bundles.clone(),
+        _ => Vec::new(),
+    };
+    let from_document = path_from_document(&document, &source_path);
+    let link = core_editor::e9::token_source_for_files(graph, &files, from_document.as_deref());
+    let drift = core_editor::e9::plan_drift(graph, &bundles, link.as_ref())
+        .map_err(|e| Error::Decline(format!("tokens: {e}")))?;
+    let in_sync = drift.is_empty();
+    if ctx.flag("json") {
+        let entries: Vec<Value> = drift.iter().map(drift_json).collect();
+        out.json(&serde_json::json!({
+            "in_sync": in_sync,
+            "drift": entries,
+            "issues": [],
+        }));
+    } else if in_sync {
+        out.line(&format!("✓ Variables match {source_path}"));
+    } else {
+        let headers: Vec<(String, Vec<(String, String)>)> = drift
+            .iter()
+            .map(|entry| (drift_line(entry), Vec::new()))
+            .collect();
+        out.line(&fmt_list(&headers, true));
+    }
+    Ok(Outcome::Exit(if in_sync { 0 } else { 1 }))
+}
+
+/// `pathFromDocument` for a path in or below the document's folder, else its file name.
+fn path_from_document(document: &str, source: &str) -> Option<String> {
+    let folder = Path::new(document).parent()?;
+    let source = Path::new(source);
+    let base = fsx::realpath(&folder.to_string_lossy())?;
+    let target = fsx::realpath(&source.to_string_lossy())?;
+    match Path::new(&target).strip_prefix(&base) {
+        Ok(relative) => Some(
+            relative
+                .components()
+                .map(|part| part.as_os_str().to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+                .join("/"),
+        ),
+        Err(_) => source
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned()),
+    }
+}
+
+/// A drift value as JSON, keeping the fields `TokenDrift` carries.
+fn drift_json(entry: &JsValue) -> Value {
+    let text = |key: &str| match entry {
+        JsValue::Object(object) => match object.get(key) {
+            Some(JsValue::String(units)) => Value::String(String::from_utf16_lossy(units)),
+            _ => Value::Null,
+        },
+        _ => Value::Null,
+    };
+    let mut object = serde_json::Map::new();
+    for key in ["collection", "variable", "mode", "kind", "code", "canvas"] {
+        let value = text(key);
+        if !value.is_null() {
+            object.insert(key.to_owned(), value);
+        }
+    }
+    Value::Object(object)
+}
+
+/// `driftLine`: one differing token as a line (`check/tokens.ts`).
+fn drift_line(entry: &JsValue) -> String {
+    let text = |key: &str| match entry {
+        JsValue::Object(object) => match object.get(key) {
+            Some(JsValue::String(units)) => Some(String::from_utf16_lossy(units)),
+            _ => None,
+        },
+        _ => None,
+    };
+    let collection = text("collection").unwrap_or_default();
+    let variable = text("variable").unwrap_or_default();
+    let mode = text("mode")
+        .map(|mode| format!(" ({mode})"))
+        .unwrap_or_default();
+    let kind = text("kind").unwrap_or_default();
+    let mut values = Vec::new();
+    if let Some(code) = text("code") {
+        values.push(format!("code {code}"));
+    }
+    if let Some(canvas) = text("canvas") {
+        values.push(format!("canvas {canvas}"));
+    }
+    let values = if values.is_empty() {
+        String::new()
+    } else {
+        format!(", {}", values.join(", "))
+    };
+    format!("{collection} / {variable}{mode}: {kind}{values}")
+}
+
+/// `tokens --format dtcg`: W3C design-token files, one per collection mode, and the resolver
+/// document, written under `--out`.
+fn dtcg_tokens(ctx: &Ctx, out: &mut Out, doc: &Doc) -> R {
+    let export = design_tokens::export::export_design_tokens(doc.graph())
+        .map_err(|error| Error::Decline(format!("tokens: {error}")))?;
+    let files: Vec<Value> = export
+        .files
+        .iter()
+        .map(|file| serde_json::json!({ "path": file.path, "content": file.content }))
+        .collect();
+    if ctx.flag("json") {
+        out.json(&serde_json::json!({ "files": files, "issues": export.issues }));
+        return Ok(Outcome::Exit(0));
+    }
+    let Some(directory) = ctx.some("out") else {
+        return Err(plain(
+            "The dtcg format writes several files: pass --out <folder>.",
+        ));
+    };
+    for file in &export.files {
+        let path = Path::new(&directory).join(&file.path);
+        if let Some(parent) = path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+        {
+            fsx::mkdir_recursive(parent).map_err(|error| match error {
+                FsError::Known(message) => plain(message),
+                FsError::Unknown(reason) => Error::Decline(reason),
+            })?;
+        }
+        let mut text = crate::jsjson::pretty(&file.content);
+        text.push('\n');
+        fsx::write_file_atomic(&path, text.as_bytes()).map_err(|error| match error {
+            FsError::Known(message) => plain(message),
+            FsError::Unknown(reason) => Error::Decline(reason),
+        })?;
+    }
+    out.err_line(&format!(
+        "Wrote {} files to {directory}",
+        export.files.len()
+    ));
+    if !export.issues.is_empty() {
+        let headers: Vec<(String, Vec<(String, String)>)> = export
+            .issues
+            .iter()
+            .filter_map(|issue| {
+                design_tokens::port::design_token_issue_message(issue.clone())
+                    .ok()
+                    .and_then(|message| match message {
+                        Value::String(text) => Some((text, Vec::new())),
+                        _ => None,
+                    })
+            })
+            .collect();
+        out.err_line(&fmt_list(&headers, true));
+    }
+    Ok(Outcome::Exit(0))
 }
 
 const CONFLICT_CHOICES: &[&str] = &["skip", "code", "canvas"];
@@ -859,7 +1150,7 @@ fn tokens(ctx: &Ctx, out: &mut Out) -> R {
         return load_document(&require_file(file_arg(ctx))?);
     }
     if ctx.flag("check") {
-        return load_document(&require_file(file_arg(ctx))?);
+        return tokens_check(ctx, out);
     }
     if ctx.flag("out") && (ctx.flag("import") || ctx.flag("project")) {
         return Err(plain(
@@ -876,7 +1167,7 @@ fn tokens(ctx: &Ctx, out: &mut Out) -> R {
     let (doc, _) = rpc_document(ctx, "tokens")?;
     let format = ctx.str("format").unwrap_or_default();
     if format == "dtcg" {
-        return decline("dtcg token files");
+        return dtcg_tokens(ctx, out, &doc);
     }
     if !format.is_empty() && format != "css" && format != "tailwind" {
         return Err(plain(format!(
@@ -930,16 +1221,137 @@ fn tokens(ctx: &Ctx, out: &mut Out) -> R {
     Ok(Outcome::Exit(0))
 }
 
-fn import(ctx: &Ctx) -> R {
+/// `JSON.stringify(styled, null, 2)` as the import writes it.
+fn design_node_json(node: &dom_css_import::DesignNode) -> Value {
+    let mut object = serde_json::Map::new();
+    match node {
+        dom_css_import::DesignNode::Text(text) => {
+            object.insert("type".into(), Value::String("text".into()));
+            object.insert("text".into(), Value::String(text.clone()));
+        }
+        dom_css_import::DesignNode::Element(element) => {
+            object.insert("type".into(), Value::String("element".into()));
+            object.insert("tagName".into(), Value::String(element.tag_name.clone()));
+            object.insert("attrs".into(), style_map_json(&element.attrs));
+            object.insert(
+                "children".into(),
+                Value::Array(element.children.iter().map(design_node_json).collect()),
+            );
+            if let Some(inline) = &element.inline_style {
+                object.insert("inlineStyle".into(), style_map_json(inline));
+            }
+            if let Some(computed) = &element.computed_style {
+                object.insert("computedStyle".into(), style_map_json(computed));
+            }
+        }
+    }
+    Value::Object(object)
+}
+
+fn style_map_json(map: &dom_css_import::StyleMap) -> Value {
+    let mut object = serde_json::Map::new();
+    for (key, value) in map {
+        object.insert(key.clone(), Value::String(value.clone()));
+    }
+    Value::Object(object)
+}
+
+fn design_document_json(document: &dom_css_import::DesignDocument) -> Value {
+    let mut object = serde_json::Map::new();
+    object.insert("type".into(), Value::String("document".into()));
+    object.insert(
+        "children".into(),
+        Value::Array(document.children.iter().map(design_node_json).collect()),
+    );
+    Value::Object(object)
+}
+
+fn import(ctx: &Ctx, out: &mut Out) -> R {
     let format_arg = ctx.str("format").unwrap_or_default();
-    if !["fig", "json"].contains(&format_arg.to_lowercase().as_str()) {
+    let format = format_arg.to_lowercase();
+    if !["fig", "json"].contains(&format.as_str()) {
         return Err(plain(format!(
             "Invalid format \"{format_arg}\". Use fig or json."
         )));
     }
     let path = require_file(file_arg(ctx))?;
-    read_text(&path)?;
-    decline("HTML/code import")
+    let bytes = read_text(&path)?;
+    let text = String::from_utf8_lossy(&bytes).into_owned();
+    let extension = Path::new(&path)
+        .extension()
+        .map(|extension| extension.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    if matches!(extension.as_str(), "jsx" | "tsx") {
+        return decline("code import (design JSX render)");
+    }
+    if ctx.some("tailwind").is_some() || ctx.some("tailwindFile").is_some() {
+        return decline("HTML import: Tailwind styling needs the JS compiler");
+    }
+    let mut css_parts = Vec::new();
+    if let Some(css) = ctx.some("css") {
+        css_parts.push(String::from_utf8_lossy(&read_text(&css)?).into_owned());
+    }
+    if let Some(css) = ctx.some("cssText") {
+        css_parts.push(css);
+    }
+    let css_text = (!css_parts.is_empty()).then(|| css_parts.join("\n"));
+    let page_name = ctx.str("pageName").unwrap_or_else(|| "DOM/CSS".into());
+    let (graph, styled) =
+        core_editor::e9::read_html_document(&text, css_text.as_deref(), Some(page_name))
+            .map_err(|error| Error::Decline(format!("html import: {error}")))?;
+    let output = match ctx.some("output") {
+        Some(output) => resolve_path(Path::new(&output)),
+        None => {
+            let base = Path::new(&path)
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .unwrap_or("import");
+            resolve_path(Path::new(&format!("{base}.{format}")))
+        }
+    };
+    if let Some(directory) = output.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fsx::mkdir_recursive(directory).map_err(|error| match error {
+            FsError::Known(message) => plain(message),
+            FsError::Unknown(reason) => Error::Decline(reason),
+        })?;
+    }
+    let pages = graph.get_pages(false).len();
+    let root_elements = styled.children.len();
+    if format == "json" {
+        let mut json = crate::jsjson::pretty(&design_document_json(&styled));
+        json.push('\n');
+        fsx::write_file_atomic(&output, json.as_bytes()).map_err(|error| match error {
+            FsError::Known(message) => plain(message),
+            FsError::Unknown(reason) => Error::Decline(reason),
+        })?;
+    } else {
+        let mut doc = Doc::from_graph(graph);
+        write_document_file(&mut doc, &output, "fig", None, out)?;
+    }
+    let summary = serde_json::json!({
+        "input": path,
+        "output": output.to_string_lossy(),
+        "format": format,
+        "pages": pages,
+        "rootElements": root_elements,
+    });
+    if ctx.flag("json") {
+        out.json(&summary);
+        return Ok(Outcome::Exit(0));
+    }
+    out.line(&format!("✓ Converted {path} → {}", output.display()));
+    let details = vec![
+        ("input".to_string(), path.clone()),
+        ("output".to_string(), output.to_string_lossy().into_owned()),
+        ("format".to_string(), format.clone()),
+        ("pages".to_string(), pages.to_string()),
+        ("rootElements".to_string(), root_elements.to_string()),
+    ];
+    out.line(&fmt_list(
+        &[("HTML/CSS import".to_string(), details)],
+        false,
+    ));
+    Ok(Outcome::Exit(0))
 }
 
 fn check(ctx: &Ctx) -> R {
@@ -1024,7 +1436,93 @@ fn js_resolve(path: &str) -> String {
     format!("/{}", parts.join("/"))
 }
 
-fn shell(ctx: &Ctx) -> R {
+/// One line typed into `pairdraw shell` (`shell/parse.ts`).
+enum ShellCommand {
+    Empty,
+    Tools,
+    Help(Option<String>),
+    Save(Option<String>),
+    Preview,
+    Exit,
+    Call {
+        name: String,
+        args: serde_json::Map<String, Value>,
+    },
+}
+
+/// The argument written inside `name(…)`, or after the name and a space.
+fn shell_argument(rest: &str) -> &str {
+    let trimmed = rest.trim();
+    if trimmed.starts_with('(') && trimmed.ends_with(')') {
+        trimmed[1..trimmed.len() - 1].trim()
+    } else {
+        trimmed
+    }
+}
+
+/// A single string argument: a JSON string such as `"out.fig"`, or a bare word.
+fn shell_string(source: &str) -> Result<Option<String>, String> {
+    if source.is_empty() {
+        return Ok(None);
+    }
+    if let Ok(Value::String(text)) = serde_json::from_str::<Value>(source) {
+        return Ok(Some(text));
+    }
+    if source.starts_with(['"', '\'', '(']) || source.chars().any(char::is_whitespace) {
+        return Err(format!(
+            "Expected one path or name in double quotes, got {source}"
+        ));
+    }
+    Ok(Some(source.to_owned()))
+}
+
+fn parse_shell_line(line: &str) -> Result<ShellCommand, String> {
+    let text = line.trim().trim_end_matches(';').trim();
+    if text.is_empty() || text.starts_with('#') || text.starts_with("//") {
+        return Ok(ShellCommand::Empty);
+    }
+    let stripped = text.strip_prefix('.').unwrap_or(text);
+    let name_len = stripped
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .unwrap_or(stripped.len());
+    let name = &stripped[..name_len];
+    if name.is_empty()
+        || !name
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+    {
+        return Err(format!("Cannot read \"{text}\". Type help for the syntax."));
+    }
+    let source = shell_argument(&stripped[name_len..]);
+    Ok(match name {
+        "help" => ShellCommand::Help(shell_string(source)?),
+        "tools" => ShellCommand::Tools,
+        "save" => ShellCommand::Save(shell_string(source)?),
+        "preview" => {
+            shell_string(source)?;
+            ShellCommand::Preview
+        }
+        "exit" | "quit" => ShellCommand::Exit,
+        _ => {
+            let args = match source.trim() {
+                "" => serde_json::Map::new(),
+                text => match serde_json::from_str::<Value>(text) {
+                    Ok(Value::Object(map)) => map,
+                    _ => return Err("Tool arguments must be a JSON object".into()),
+                },
+            };
+            ShellCommand::Call {
+                name: name.to_owned(),
+                args,
+            }
+        }
+    })
+}
+
+/// `pairdraw shell <file>`: one document opened once, tools run line by line from stdin
+/// (`shell/run.ts`). The terminal's interactive prompt is not ported.
+fn shell(ctx: &Ctx, out: &mut Out) -> R {
     preview_scale(ctx)?;
     let file = file_arg(ctx);
     if file.is_none() && ctx.flag("output") {
@@ -1032,12 +1530,185 @@ fn shell(ctx: &Ctx) -> R {
             "--output needs a document file; in the running app, use save(\"path.fig\")",
         ));
     }
-    let page = requested_page(ctx)?;
-    let _ = page;
-    match file {
-        None => decline("shell on the running app"),
-        Some(file) => load_document(&file),
+    let Some(file) = file else {
+        return decline("shell on the running app");
+    };
+    let mut doc = open_document(&file)?;
+    doc.load_all()
+        .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    if let Some(gap) = &doc.layout_gap {
+        return decline(gap.clone());
     }
+    if ctx.some("preview-output").is_some() {
+        return decline("shell --preview-output (render parity)");
+    }
+    let input = String::from_utf8_lossy(&fsx::read_stdin().map_err(|error| match error {
+        FsError::Known(message) => plain(message),
+        FsError::Unknown(reason) => Error::Decline(reason),
+    })?)
+    .into_owned();
+    let mut failures = 0usize;
+    let mut unsaved = false;
+    for line in input.lines() {
+        let command = match parse_shell_line(line) {
+            Ok(command) => command,
+            Err(message) => {
+                failures += 1;
+                out.err_line(&format!("✗ {message}"));
+                continue;
+            }
+        };
+        match command {
+            ShellCommand::Empty => {}
+            ShellCommand::Exit => break,
+            ShellCommand::Tools => {
+                tool_list(ctx, out)?;
+            }
+            ShellCommand::Help(topic) => match topic {
+                Some(name) => {
+                    let Some(def) = spec::tools()
+                        .iter()
+                        .find(|tool| tool["name"].as_str() == Some(&name))
+                    else {
+                        failures += 1;
+                        out.err_line(&format!(
+                            "Unknown tool \"{name}\". Run `pairdraw tool list` to see tools."
+                        ));
+                        continue;
+                    };
+                    out.line("");
+                    out.line(&fmt_list(
+                        &[(
+                            format!("[tool] \"{}\"", def["name"].as_str().unwrap_or("")),
+                            vec![(
+                                "about".into(),
+                                def["description"].as_str().unwrap_or("").into(),
+                            )],
+                        )],
+                        true,
+                    ));
+                    out.line("");
+                }
+                None => {
+                    out.line(&fmt_list(
+                        &[
+                            (
+                                "<tool> {\"arg\": \"value\"}".into(),
+                                vec![("".into(), "run a tool".into())],
+                            ),
+                            ("tools()".into(), vec![("".into(), "list the tools".into())]),
+                            (
+                                "save(\"path.fig\")".into(),
+                                vec![("".into(), "save the document".into())],
+                            ),
+                            ("exit()".into(), vec![("".into(), "leave the shell".into())]),
+                        ],
+                        true,
+                    ));
+                }
+            },
+            ShellCommand::Save(path) => {
+                let target = path
+                    .or_else(|| ctx.some("output"))
+                    .or_else(|| Some(file.clone()));
+                let Some(target) = target else {
+                    failures += 1;
+                    out.err_line("✗ This document has no .fig path yet; pass one, as in save(\"design.fig\")");
+                    continue;
+                };
+                let target = resolve_path(Path::new(&target));
+                if !target
+                    .extension()
+                    .and_then(|extension| extension.to_str())
+                    .is_some_and(|extension| extension.eq_ignore_ascii_case("fig"))
+                {
+                    failures += 1;
+                    out.err_line(&format!(
+                        "✗ save() writes a .fig file; pass a path such as save(\"{}.fig\")",
+                        target
+                            .file_stem()
+                            .and_then(|stem| stem.to_str())
+                            .unwrap_or("design")
+                    ));
+                    continue;
+                }
+                match write_document_file(&mut doc, &target, "fig", None, out) {
+                    Ok(_) => {
+                        unsaved = false;
+                        out.err_line(&format!("✓ Saved {}", target.display()));
+                    }
+                    Err(error) => {
+                        failures += 1;
+                        out.err_line(&format!("✗ {}", error.message()));
+                    }
+                }
+            }
+            ShellCommand::Preview => {
+                failures += 1;
+                out.err_line("✗ Preview: render parity is not ported");
+            }
+            ShellCommand::Call { name, args } => {
+                let Some(def) = spec::tools()
+                    .iter()
+                    .find(|tool| tool["name"].as_str() == Some(&name))
+                else {
+                    failures += 1;
+                    out.err_line(&format!(
+                        "Unknown tool \"{name}\". Type tools() to list them."
+                    ));
+                    continue;
+                };
+                if let Some((_, formats)) =
+                    FILE_OUTPUT_FORMATS.iter().find(|(tool, _)| *tool == name)
+                    && args.contains_key("path")
+                {
+                    failures += 1;
+                    out.err_line(&format!(
+                        "✗ {name} cannot write to \"path\" here; omit path to print the result, or write the file with `pairdraw export --format` {formats}"
+                    ));
+                    continue;
+                }
+                let call = serde_json::json!({
+                    "op": "toolRun",
+                    "name": name,
+                    "args": serde_json::Value::Object(args),
+                });
+                let results = match rpc::run_tool_ops(&mut doc, &[call]) {
+                    Ok(results) => results,
+                    Err(error) => {
+                        failures += 1;
+                        out.err_line(&format!("✗ {error}"));
+                        continue;
+                    }
+                };
+                let result = results.get(3).cloned().unwrap_or(Value::Null);
+                if let Some(error) = result.get("error").and_then(Value::as_str) {
+                    failures += 1;
+                    out.err_line(&format!(
+                        "✗ {}",
+                        error.strip_prefix("Error: ").unwrap_or(error)
+                    ));
+                    continue;
+                }
+                let mut value = result.get("ok").cloned().unwrap_or(Value::Null);
+                rpc::reorder_tool_result(&name, &mut value);
+                out.line(&format_tool_result(&value));
+                if let Some(error) = value.get("error").and_then(Value::as_str) {
+                    failures += 1;
+                    out.err_line(&format!("✗ {error}"));
+                    continue;
+                }
+                let effect = def["effect"].as_str().unwrap_or("");
+                if matches!(effect, "create" | "modify" | "delete") {
+                    unsaved = true;
+                }
+            }
+        }
+    }
+    if unsaved {
+        out.err_line("⚠ Changes were not saved");
+    }
+    Ok(Outcome::Exit(if failures > 0 { 1 } else { 0 }))
 }
 
 fn lint(ctx: &Ctx, out: &mut Out) -> R {
@@ -1053,9 +1724,6 @@ fn lint(ctx: &Ctx, out: &mut Out) -> R {
     let mut doc = open_document(&file)?;
     doc.load_all()
         .map_err(|e| Error::Decline(format!("page load: {e}")))?;
-    if ctx.flag("fix") {
-        return decline("lint --fix (writes .fig)");
-    }
     if ctx.flag("rule") {
         return decline("lint --rule");
     }
@@ -1070,8 +1738,43 @@ fn lint(ctx: &Ctx, out: &mut Out) -> R {
         Ok(encoded) => encoded,
         Err(error) => return decline(format!("lint: {error}")),
     };
-    let result: Value =
+    let mut result: Value =
         serde_json::from_str(&encoded).map_err(|e| Error::Decline(format!("lint: {e}")))?;
+    if ctx.flag("fix") {
+        // `safeFixes`: every message's fix, applied as one step, then the document is laid out
+        // again and written before the issues are reported again.
+        let requests: Vec<Value> = result["messages"]
+            .as_array()
+            .map_or(&[][..], Vec::as_slice)
+            .iter()
+            .filter_map(|message| {
+                let fix = message.get("fix").filter(|fix| fix.is_object())?;
+                Some(serde_json::json!({
+                    "nodeId": message["nodeId"],
+                    "fix": fix,
+                }))
+            })
+            .collect();
+        let applied =
+            rpc::run_lint_fixes(&mut doc, &Value::Array(requests)).map_err(Error::Decline)?;
+        doc.relayout()
+            .map_err(|e| Error::Decline(format!("layout after fixes: {e}")))?;
+        let output = resolve_path(Path::new(&ctx.str("output").unwrap_or_default()));
+        write_document_file(&mut doc, &output, "fig", None, out)?;
+        if !ctx.flag("json") {
+            out.line(&format!(
+                "✓ Applied {} fixes → {}",
+                crate::jsjson::number(applied),
+                output.display()
+            ));
+        }
+        let encoded = match core_editor::e7::lint(doc.graph(), &options) {
+            Ok(encoded) => encoded,
+            Err(error) => return decline(format!("lint: {error}")),
+        };
+        result =
+            serde_json::from_str(&encoded).map_err(|e| Error::Decline(format!("lint: {e}")))?;
+    }
     let result = &result;
     let errors = result["errorCount"].as_f64().unwrap_or(0.0);
     let empty = result["messages"].as_array().is_none_or(Vec::is_empty);
@@ -1125,7 +1828,7 @@ fn lint(ctx: &Ctx, out: &mut Out) -> R {
 
 const FONT_POLICIES: &[&str] = &["allow", "strict", "warn"];
 
-fn convert(ctx: &Ctx) -> R {
+fn convert(ctx: &Ctx, out: &mut Out) -> R {
     let format_arg = ctx.str("format").unwrap_or_default();
     let format = format_arg.to_lowercase();
     let writable = spec::format_ids("writable");
@@ -1141,10 +1844,25 @@ fn convert(ctx: &Ctx) -> R {
             "Invalid font policy \"{policy}\". Use warn, strict, or allow."
         )));
     }
-    let Some(file) = file_arg(ctx) else {
-        return Err(plain("File path is required for headless mode"));
+    let file = require_file(file_arg(ctx))?;
+    let mut doc = open_document(&file)?;
+    doc.load_all()
+        .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    let format = ctx
+        .str("format")
+        .filter(|format| !format.is_empty())
+        .unwrap_or_else(|| "fig".into())
+        .to_lowercase();
+    // A format that lays out as it is read (`.pen`, draw.io) is laid out again with its text
+    // measured in its own fonts; that measurement is CanvasKit's, so the read's layout is kept.
+    let output = match ctx.some("output") {
+        Some(output) => resolve_path(Path::new(&output)),
+        None => default_document_output(&file, &format),
     };
-    load_document(&file)
+    let output = output_beside_input(&output, &file);
+    write_document_file(&mut doc, &output, &format, None, out)?;
+    out.line(&format!("✓ Converted {file} → {}", output.display()));
+    Ok(Outcome::Exit(0))
 }
 
 /// `VIDEO_EXPORT_FORMATS` in its set order, which the invalid-format message lists.
@@ -1236,6 +1954,9 @@ fn export(ctx: &Ctx, out: &mut Out) -> R {
     if format == "HTML" {
         return export_html(ctx, &file, &mut doc, page.as_ref(), page_id.as_ref(), out);
     }
+    if format == "FIG" {
+        return export_fig(ctx, &file, &mut doc, page.as_ref(), page_id.as_ref(), out);
+    }
     if format == "TAILWIND-JSX" || (format == "JSX" && style == "tailwind") {
         return export_tailwind_jsx(ctx, &file, &mut doc, page.as_ref(), page_id.as_ref(), out);
     }
@@ -1312,6 +2033,54 @@ fn resolve_export_output(
         }
     };
     output_beside_input(&path, input)
+}
+
+/// `writeDocumentFile` on the Rust engine: the writer's warnings on stderr, then the bytes in a
+/// temporary file beside the target that replaces it (a failed write names the temporary).
+fn write_document_file(
+    doc: &mut Doc,
+    file: &Path,
+    format: &str,
+    document_name: Option<&str>,
+    out: &mut Out,
+) -> Result<usize, Error> {
+    let (bytes, warnings) =
+        core_editor::e9::write_document_bytes(doc.graph_mut(), format, document_name)
+            .map_err(|error| Error::Decline(format!("{format} write: {error}")))?;
+    for warning in warnings {
+        out.err_line(&format!("⚠ {warning}"));
+    }
+    fsx::write_file_atomic(file, &bytes).map_err(|error| match error {
+        FsError::Known(message) => plain(message),
+        FsError::Unknown(reason) => Error::Decline(reason),
+    })?;
+    Ok(bytes.len())
+}
+
+/// The document format a file name names (`writeDocumentFile` without a format), or `None`.
+fn document_format(file: &str) -> Option<&'static str> {
+    let ext = Path::new(file)
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+    match ext.as_str() {
+        "fig" | "jam" => Some("fig"),
+        "pen" => Some("pen"),
+        "drawio" | "dio" => Some("drawio"),
+        _ => None,
+    }
+}
+
+/// `defaultOutput(file, format)`: the input's name with the format's extension, resolved.
+fn default_document_output(file: &str, format: &str) -> std::path::PathBuf {
+    let path = Path::new(file);
+    let stem = path
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or("export");
+    let directory = path.parent().unwrap_or(Path::new(""));
+    resolve_path(&directory.join(format!("{stem}.{format}")))
 }
 
 fn export_target_label(
@@ -1508,6 +2277,52 @@ fn export_svg(
     Ok(Outcome::Exit(0))
 }
 
+/// `export --format fig`: the whole document unless a page or a node names a part of it. A part
+/// is written as the subgraph `exportContent` extracts, which is not ported yet.
+fn export_fig(
+    ctx: &Ctx,
+    file: &str,
+    doc: &mut Doc,
+    page: Option<&Page>,
+    page_id: Option<&scene_graph::types::JsString>,
+    out: &mut Out,
+) -> R {
+    let node_arg = ctx.some("node");
+    let whole_document = page.is_none() && node_arg.is_none();
+    if whole_document {
+        doc.load_all()
+            .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    } else if let Some(pid) = page_id {
+        doc.load_page(pid)
+            .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    }
+    if !whole_document {
+        return decline("export fig: a page or node scope (the export subgraph)");
+    }
+    let output = resolve_export_output(file, ctx.some("output"), "fig", None);
+    if let Some(parent) = output.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fsx::mkdir_recursive(parent).map_err(|error| match error {
+            FsError::Known(message) => plain(message),
+            FsError::Unknown(reason) => Error::Decline(reason),
+        })?;
+    }
+    let name = output
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or("Untitled");
+    let size = write_document_file(doc, &output, "fig", Some(name), out)?;
+    out.line(&format!(
+        "✓ Exported {} ({:.1} KB)",
+        output.display(),
+        size as f64 / 1024.0
+    ));
+    out.line(&format!(
+        "✓ Target: {}",
+        export_target_label(doc, page, page_id, node_arg.as_deref())
+    ));
+    Ok(Outcome::Exit(0))
+}
+
 /// The page and node ids a projection export writes, as `export_svg` resolves them.
 fn projection_target(
     ctx: &Ctx,
@@ -1568,27 +2383,6 @@ fn projection_target(
     Ok((target_pid, node_ids, node_arg))
 }
 
-/// Whether a node in the exported subtree sets a variable mode, which the projection's token
-/// collector would write as a mode attribute.
-fn uses_variable_modes(
-    graph: &scene_graph::scene::Graph,
-    id: &scene_graph::types::JsString,
-) -> bool {
-    let Some(node) = graph.node(id) else {
-        return false;
-    };
-    if node
-        .variable_modes
-        .value()
-        .is_some_and(|modes| !modes.0.is_empty())
-    {
-        return true;
-    }
-    node.child_ids
-        .value()
-        .is_some_and(|ids| ids.iter().any(|child| uses_variable_modes(graph, child)))
-}
-
 /// Whether a node in the exported subtree is a boolean operation whose path the renderer must
 /// resolve: one with no stored fill geometry. A boolean with fill geometry draws from it.
 fn uses_authored_booleans(
@@ -1629,14 +2423,6 @@ fn project_for_export(
     let (target_pid, node_ids, node_arg) = projection_target(ctx, doc, page_id)?;
     if node_ids
         .iter()
-        .any(|id| uses_variable_modes(doc.graph(), id))
-    {
-        return Err(Error::Decline(
-            "export html: variable modes (tokens are not ported)".to_owned(),
-        ));
-    }
-    if node_ids
-        .iter()
         .any(|id| uses_authored_booleans(doc.graph(), id))
     {
         return Err(Error::Decline(
@@ -1675,11 +2461,23 @@ fn export_html(
             include_source_ids: ctx.flag("layer-ids"),
             include_layer_names: ctx.flag("layer-names"),
             vector_element: Some(&dom_css_project::vector::vector_element),
+            tokens: true,
         },
     )?;
     if document.children.is_empty() {
         return Err(plain("Nothing to export."));
     }
+    // A standalone inline page carries the stylesheet for the tokens the projection references.
+    let token_css = if standalone && !tailwind && !document.stylesheet_variables.is_empty() {
+        core_token_stylesheet::token_stylesheet_for(
+            doc.graph(),
+            "css",
+            &document.stylesheet_variables,
+        )
+        .map_err(|error| Error::Decline(format!("export html: {error}")))?
+    } else {
+        String::new()
+    };
     let output = resolve_export_output(file, ctx.some("output"), "html", None);
     let asset_base_path = format!(
         "{}.assets",
@@ -1707,6 +2505,7 @@ fn export_html(
                 dom_css_bundle::AssetMode::Inline
             },
             asset_base_path,
+            token_css,
         },
     )
     .map_err(Error::Decline)?;
@@ -1758,6 +2557,7 @@ fn export_tailwind_jsx(
             include_source_ids: false,
             include_layer_names: false,
             vector_element: Some(&dom_css_project::vector::vector_element),
+            tokens: true,
         },
     )?;
     if document.children.is_empty() {

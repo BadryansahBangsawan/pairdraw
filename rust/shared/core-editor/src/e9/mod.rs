@@ -9,7 +9,7 @@ mod fig_document;
 mod fig_io;
 mod fig_open;
 mod fig_patch;
-mod fig_write;
+pub(crate) mod fig_write;
 mod html;
 mod layout;
 mod pen_io;
@@ -17,9 +17,114 @@ mod registry;
 pub(crate) mod subgraph;
 mod svg;
 mod tokens;
+mod tokens_project;
+pub(crate) mod tokens_sync;
 
-pub(crate) use layout::{layout_authored_nodes, size_auto_resizing_text};
-pub use pen_io::{OpenImport, fresh_pen_graph, read_pen_document};
+pub use fig_write::{Options as FigWriteOptions, export_fig_file};
+pub use layout::{layout_authored_nodes, size_auto_resizing_text};
+pub use pen_io::{
+    OpenImport, fresh_pen_graph, read_pen_document, write_document as write_pen_document,
+};
+pub use tokens_sync::{plan_drift, read_token_source_files, token_source_for_files};
+
+/// `writeDocument` for the CLI: the bytes a document format writes, and the warnings it prints.
+/// `document_name` is the archive's file name (the export path's, when it is named after one).
+pub fn write_document_bytes(
+    g: &mut Graph,
+    format: &str,
+    document_name: Option<&str>,
+) -> R<(Vec<u8>, Vec<String>)> {
+    match format {
+        "fig" => {
+            let (bytes, _) = fig_write::export_fig_file(
+                g,
+                &fig_write::Options {
+                    document_name: document_name
+                        .map(|name| JsString(name.encode_utf16().collect())),
+                    thumbnail_page_id: None,
+                },
+            )?;
+            Ok((bytes, Vec::new()))
+        }
+        "pen" => {
+            let written = pen_io::write_document(g)?;
+            let JsValue::Object(object) = written else {
+                return Err("Error: the .pen writer returned no document".to_owned());
+            };
+            let text = match object.get("data") {
+                Some(JsValue::String(units)) => String::from_utf16_lossy(units),
+                _ => String::new(),
+            };
+            let warnings = match object.get("warnings") {
+                Some(JsValue::Array(items)) => items
+                    .iter()
+                    .filter_map(|item| match item {
+                        JsValue::String(units) => Some(String::from_utf16_lossy(units)),
+                        _ => None,
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            };
+            Ok((text.into_bytes(), warnings))
+        }
+        "drawio" => drawio_write::document_bytes(g),
+        _ => Err(format!(
+            "Error: Format does not support writeDocument: {format}"
+        )),
+    }
+}
+
+/// `drawioFormat.readDocument`: a draw.io text file, or a PNG/SVG export that embeds one, as the
+/// layers it describes.
+pub fn read_drawio_document(bytes: &[u8]) -> R<Graph> {
+    let file = match std::str::from_utf8(bytes) {
+        Ok(source) if source.trim_start().starts_with('<') => {
+            let mut budget = serde_json::json!({ "remaining": 32.0 * 1024.0 * 1024.0 });
+            drawio_read::parse_draw_io_file(source.to_owned(), &mut budget)?
+        }
+        _ => drawio_read::embedded::read_draw_io_bytes(bytes)?,
+    };
+    if file.is_null() {
+        return Err("Error: the file is not a draw.io diagram".to_owned());
+    }
+    let mut graph = drawio::drawio_to_scene_graph(&file)?;
+    let pages: Vec<JsString> = graph.get_pages(false);
+    layout::layout_authored_nodes(&mut graph, &pages)?;
+    Ok(graph)
+}
+
+/// `readHTMLDocument`'s layers on a fresh graph, with the styled document they were built from.
+/// The ids come from `generateId()`, as the TS read draws them.
+pub fn read_html_document(
+    html: &str,
+    css_text: Option<&str>,
+    page_name: Option<String>,
+) -> R<(Graph, dom_css_import::DesignDocument)> {
+    let styled = dom_css_import::html_to_design_document(html, css_text);
+    let ids: IdGen = Rc::new(RefCell::new(|_: &Graph| pen::read::ids::generate_id()));
+    let mut graph = core_html_import::design_document_to_scene_graph(
+        &styled,
+        &core_html_import::Options {
+            page_name,
+            available_families: None,
+        },
+        ids,
+    )?;
+    let pages = graph.get_pages(false);
+    let empty = pages.iter().all(|page| {
+        graph
+            .node(page)
+            .is_none_or(|node| node.child_ids.value().is_none_or(|ids| ids.is_empty()))
+    });
+    if empty {
+        return Err(
+            "Error: No layers found in this HTML document; check that it is HTML with visible content."
+                .to_owned(),
+        );
+    }
+    layout::layout_authored_nodes(&mut graph, &pages)?;
+    Ok((graph, styled))
+}
 
 /// Forgets the files `figFile` stored and the documents opened: each script starts with none.
 pub fn reset_files() {
@@ -28,9 +133,13 @@ pub fn reset_files() {
     fig_patch::reset_patchable();
 }
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use js_json::Json;
 use js_value::JsValue;
-use scene_graph::scene::Graph;
+use scene_graph::scene::{Graph, IdGen};
+use scene_graph::types::JsString;
 use sg_script::read::{field, invalid, optional_text, text};
 use sg_script::{Op, Script};
 
@@ -347,6 +456,95 @@ fn io_decode_variable_token(op: Op<'_>) -> R<String> {
     ))
 }
 
+/// `ioApplyTokenImport`: plan, then apply the plan to the graph (`styles: false`; a plan never
+/// carries styles because `planStyles` is not ported, so the style path is unreached).
+fn io_apply_token_import(g: &mut Graph, op: Op<'_>) -> R<String> {
+    let (bundle, options) = token_args(op, true)?;
+    let plan = tokens::plan_token_import(g, &bundle, &options)?;
+    let result = tokens::apply_token_import(g, &plan)?;
+    Ok(js_value::to_marker_json(&result))
+}
+
+/// `ioImportTokensIntoGraph`: plan, apply, and lay out the bound layers whose values changed.
+fn io_import_tokens_into_graph(script: &mut Script, g: &mut Graph, op: Op<'_>) -> R<String> {
+    let (bundle, options) = token_args(op, true)?;
+    let plan = tokens::plan_token_import(g, &bundle, &options)?;
+    let (result, changed) = tokens::apply_token_import_changed(g, &plan)?;
+    if !changed.is_empty() {
+        crate::driver::with_editor(script, |editor| {
+            editor.reconcile_variable_layouts(g, &crate::e7::Scope::Variables(changed.clone()))
+        })?;
+    }
+    Ok(js_value::to_marker_json(&result))
+}
+
+/// `ioImportDesignSystemFiles`: a project folder imported into the graph.
+fn io_import_design_system_files(script: &mut Script, g: &mut Graph, op: Op<'_>) -> R<String> {
+    let folder = match field(op, "folder") {
+        Some(json) => js_value::from_json(json)?,
+        None => JsValue::Undefined,
+    };
+    if !matches!(folder, JsValue::Object(_)) {
+        return Err(invalid("\"folder\" must be an object with files"));
+    }
+    let files = js_value::ops::get(&folder, "files")?;
+    if !matches!(files, JsValue::Array(_)) {
+        return Err(invalid("\"folder\" must be an object with files"));
+    }
+    crate::driver::with_editor(script, |editor| {
+        tokens_project::import_design_system_files(editor, g, &folder)
+            .map(|result| js_value::to_marker_json(&result))
+    })
+}
+
+/// `ioDesignSystemStylesheets`: the stylesheets a folder import reads.
+fn io_design_system_stylesheets(op: Op<'_>) -> R<String> {
+    let folder = match field(op, "folder") {
+        Some(json) => js_value::from_json(json)?,
+        None => JsValue::Undefined,
+    };
+    if !matches!(folder, JsValue::Object(_)) {
+        return Err(invalid("\"folder\" must be an object with files"));
+    }
+    let files = js_value::ops::get(&folder, "files")?;
+    if !matches!(files, JsValue::Array(_)) {
+        return Err(invalid("\"folder\" must be an object with files"));
+    }
+    Ok(enc(&tokens_project::design_system_stylesheets(&folder)?))
+}
+
+/// `ioReadDesignSystemStylesheet`: one stylesheet as a bundle, with its issues.
+fn io_read_design_system_stylesheet(g: &Graph, op: Op<'_>) -> R<String> {
+    let file = match field(op, "file") {
+        Some(json) => js_value::from_json(json)?,
+        None => JsValue::Undefined,
+    };
+    if !matches!(file, JsValue::Object(_)) {
+        return Err(invalid("\"file\" must be an object with path and text"));
+    }
+    let path = js_value::ops::get(&file, "path")?;
+    let text = js_value::ops::get(&file, "text")?;
+    if !matches!(path, JsValue::String(_)) || !matches!(text, JsValue::String(_)) {
+        return Err(invalid("\"file\" must be an object with path and text"));
+    }
+    let issues = match field(op, "issues") {
+        Some(js_json::Json::Arr(items)) => items
+            .iter()
+            .map(js_value::from_json)
+            .collect::<R<Vec<JsValue>>>()?,
+        _ => Vec::new(),
+    };
+    let (bundle, issues) = tokens_project::read_design_system_stylesheet(g, &file, issues)?;
+    Ok(enc(&obj_result(bundle, issues)))
+}
+
+fn obj_result(bundle: JsValue, issues: Vec<JsValue>) -> JsValue {
+    let mut out = js_value::JsObject::new();
+    out.insert("bundle", bundle);
+    out.insert("issues", JsValue::Array(issues));
+    JsValue::Object(out)
+}
+
 /// `ioPlanTokenImport` (styles are never planned) and `ioCountTokenImportChanges`.
 fn io_token_plan(g: &Graph, op: Op<'_>, count: bool) -> R<String> {
     let (bundle, options) = token_args(op, true)?;
@@ -571,6 +769,11 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
             .map(|options| enc(&options)),
         "ioPlanTokenImport" => io_token_plan(g, op, false),
         "ioCountTokenImportChanges" => io_token_plan(g, op, true),
+        "ioApplyTokenImport" => io_apply_token_import(g, op),
+        "ioDesignSystemStylesheets" => io_design_system_stylesheets(op),
+        "ioReadDesignSystemStylesheet" => io_read_design_system_stylesheet(g, op),
+        "ioImportTokensIntoGraph" => io_import_tokens_into_graph(script, g, op),
+        "ioImportDesignSystemFiles" => io_import_design_system_files(script, g, op),
         "ioSetImage" => io_set_image(g, op),
         "ioSetDocumentFields" => io_set_document_fields(g, op),
         "ioExtractExportGraph" => io_extract_export_graph(script, g, op),

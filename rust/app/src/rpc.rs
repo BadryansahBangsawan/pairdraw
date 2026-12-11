@@ -504,6 +504,313 @@ pub fn variables(
     Ok(())
 }
 
+/// `colorToHex` for a `NodeResult` fill color.
+fn color_hex(color: &Value) -> Option<String> {
+    color.get("r")?;
+    sg_color::color_to_hex(color.clone()).ok()
+}
+
+/// agentfmt's `node`: the entity line and its details, as `commands/node.ts` lists them.
+fn format_node(data: &Value) -> String {
+    let text = |key: &str| data.get(key).and_then(Value::as_str).unwrap_or("");
+    let number = |key: &str| data.get(key).and_then(Value::as_f64).unwrap_or(0.0);
+    let js = crate::jsjson::number;
+    let mut lines = vec![entity(&format_type(text("type")), text("name"), text("id"))];
+    lines.push(format!(
+        "  box: {}×{} at ({}, {})",
+        js(number("width")),
+        js(number("height")),
+        js(number("x")),
+        js(number("y"))
+    ));
+    if let Some(parent) = data.get("parent").filter(|parent| parent.is_object()) {
+        lines.push(format!(
+            "  parent: {} ({})",
+            parent["name"].as_str().unwrap_or(""),
+            parent["id"].as_str().unwrap_or("")
+        ));
+    }
+    if let Some(value) = data.get("text").and_then(Value::as_str)
+        && !value.is_empty()
+    {
+        lines.push(format!("  text: {value}"));
+    }
+    if let Some(fills) = data.get("fills").and_then(Value::as_array)
+        && let Some(fill) = fills.iter().find(|fill| {
+            fill["type"].as_str() == Some("SOLID") && fill["visible"].as_bool() == Some(true)
+        })
+        && let Some(hex) = color_hex(&fill["color"])
+    {
+        let opacity = fill["opacity"].as_f64().unwrap_or(1.0);
+        lines.push(format!(
+            "  fill: {}",
+            if opacity < 1.0 {
+                format!("{hex} {}%", js(js_round(opacity * 100.0)))
+            } else {
+                hex
+            }
+        ));
+    }
+    if number("cornerRadius") != 0.0 {
+        lines.push(format!("  radius: {}px", js(number("cornerRadius"))));
+    }
+    if number("rotation") != 0.0 {
+        lines.push(format!("  rotate: {}°", js(js_round(number("rotation")))));
+    }
+    if number("opacity") < 1.0 {
+        lines.push(format!("  opacity: {}", js(number("opacity"))));
+    }
+    if data["visible"].as_bool() == Some(false) {
+        lines.push("  visible: false".into());
+    }
+    if data["locked"].as_bool() == Some(true) {
+        lines.push("  locked: true".into());
+    }
+    if let Some(family) = data.get("fontFamily").and_then(Value::as_str)
+        && !family.is_empty()
+    {
+        lines.push(format!("  font: {}px {family}", js(number("fontSize"))));
+    }
+    if let Some(layout) = data.get("layoutMode").and_then(Value::as_str)
+        && layout != "NONE"
+    {
+        lines.push(format!("  layout: {}", layout.to_lowercase()));
+    }
+    if number("children") > 0.0 {
+        lines.push(format!("  children: {}", js(number("children"))));
+    }
+    if let Some(bound) = data.get("boundVariables").and_then(Value::as_object) {
+        for (field, name) in bound {
+            lines.push(format!("  var:{field}: {}", name.as_str().unwrap_or("")));
+        }
+    }
+    lines.join("\n")
+}
+
+/// A `V` result as JSON in the property order the command built it; the driver's `encode` sorts
+/// keys for its comparisons, which would reorder the printed result.
+fn value_json(value: &core_editor::e8::value::V) -> Value {
+    use core_editor::e8::value::V;
+    match value {
+        V::Undef | V::Null | V::Mixed | V::Func | V::Other => Value::Null,
+        V::Bool(flag) => Value::Bool(*flag),
+        V::Num(number) => serde_json::Number::from_f64(*number).map_or(Value::Null, Value::Number),
+        V::Str(units) => Value::String(String::from_utf16_lossy(units)),
+        V::Node(id) => Value::String(String::from_utf16_lossy(&id.0)),
+        V::Bytes(bytes) => Value::Array(bytes.iter().map(|byte| Value::from(*byte)).collect()),
+        V::Arr(items) => Value::Array(items.iter().map(value_json).collect()),
+        V::Obj(fields) => {
+            let mut object = serde_json::Map::new();
+            for (key, item) in fields {
+                if matches!(item, V::Undef) {
+                    continue;
+                }
+                object.insert(String::from_utf16_lossy(key), value_json(item));
+            }
+            Value::Object(object)
+        }
+    }
+}
+
+/// Reorders an object's keys as `order` lists them, then the rest as they came, so a result whose
+/// nested values the engine built sorted reads as the TS command builds it.
+fn reorder(value: &mut Value, order: &[&str]) {
+    let Value::Object(map) = value else {
+        return;
+    };
+    let mut ordered = serde_json::Map::new();
+    for key in order {
+        if let Some(item) = map.remove(*key) {
+            ordered.insert((*key).to_owned(), item);
+        }
+    }
+    for (key, item) in std::mem::take(map) {
+        ordered.insert(key, item);
+    }
+    *map = ordered;
+}
+
+/// `serializePaint`'s key order in a node result.
+fn reorder_paints(value: &mut Value) {
+    for key in ["fills", "strokes"] {
+        if let Some(items) = value.get_mut(key).and_then(Value::as_array_mut) {
+            for item in items {
+                reorder(item, &["type", "color", "opacity", "visible", "blendMode"]);
+                if let Some(color) = item.get_mut("color") {
+                    reorder(color, &["r", "g", "b", "a"]);
+                }
+            }
+        }
+    }
+}
+
+/// `get_node` builds a tree of node results; the driver's encoder sorts its keys, so the CLI
+/// restores the order the TS tool builds.
+pub fn reorder_tool_result(tool: &str, value: &mut Value) {
+    if tool != "get_node" {
+        return;
+    }
+    fn node_like(value: &mut Value) {
+        if !value.is_object() {
+            return;
+        }
+        reorder(
+            value,
+            &[
+                "id",
+                "type",
+                "name",
+                "x",
+                "y",
+                "width",
+                "height",
+                "fills",
+                "strokes",
+                "effects",
+                "characters",
+                "fontFamily",
+                "fontSize",
+                "fontWeight",
+                "italic",
+                "textAlignHorizontal",
+                "textAlignVertical",
+                "textAutoResize",
+                "textDirection",
+                "children",
+                "boundVariables",
+            ],
+        );
+        for key in ["fills", "strokes", "effects"] {
+            if let Some(items) = value.get_mut(key).and_then(Value::as_array_mut) {
+                for item in items {
+                    reorder(
+                        item,
+                        &[
+                            "type",
+                            "visible",
+                            "opacity",
+                            "blendMode",
+                            "color",
+                            "boundVariables",
+                        ],
+                    );
+                    if let Some(color) = item.get_mut("color") {
+                        reorder(color, &["r", "g", "b", "a"]);
+                    }
+                }
+            }
+        }
+        if let Some(bound) = value
+            .get_mut("boundVariables")
+            .and_then(Value::as_object_mut)
+        {
+            for entry in bound.values_mut() {
+                reorder(entry, &["variableId", "variableName", "resolvedValue"]);
+            }
+        }
+        if let Some(children) = value.get_mut("children").and_then(Value::as_array_mut) {
+            for child in children {
+                if child.get("id").is_some() {
+                    node_like(child);
+                }
+            }
+        }
+    }
+    node_like(value);
+}
+
+/// `executeRPCCommand('node')` and the CLI's printing (`commands/node.ts`).
+pub fn node(doc: &Doc, id: &str, json_out: bool, out: &mut Out) -> Result<(), String> {
+    let mut args = core_editor::e11::rpc::Args::default();
+    args.text
+        .push(("id", JsString(id.encode_utf16().collect())));
+    let value = core_editor::e11::rpc::execute(doc.graph(), "node", &args)?;
+    let mut data = value_json(&value);
+    reorder_paints(&mut data);
+    if let Some(error) = data.get("error").and_then(Value::as_str) {
+        return Err(error.to_owned());
+    }
+    if json_out {
+        out.json(&data);
+        return Ok(());
+    }
+    out.line("");
+    out.line(&format_node(&data));
+    out.line("");
+    Ok(())
+}
+
+/// Runs tool operations on the document's graph, as `query` runs its `toolRun` script: the graph
+/// moves into an editor for the run, and the `swapDocGraph` operation at both ends moves it back.
+pub fn run_tool_ops(doc: &mut Doc, calls: &[Value]) -> Result<Vec<Value>, String> {
+    let mut ops = Vec::with_capacity(calls.len() + 4);
+    ops.push(json!({ "op": "swapDocGraph" }));
+    ops.push(json!({ "op": "editorCreate" }));
+    ops.push(json!({ "op": "toolsCreate" }));
+    ops.extend(calls.iter().cloned());
+    ops.push(json!({ "op": "swapDocGraph" }));
+    let script_text = serde_json::to_string(&ops).map_err(|error| error.to_string())?;
+    let placeholder = core_editor::e9::fresh_pen_graph()?;
+    let held = std::mem::replace(doc.graph_mut(), placeholder);
+    QUERY_GRAPH.with(|cell| *cell.borrow_mut() = Some(held));
+    let run_result = sg_script::run_graph_script_with(&script_text, query_extra_ops);
+    QUERY_GRAPH.with(|cell| {
+        if let Some(restored) = cell.borrow_mut().take() {
+            *doc.graph_mut() = restored;
+        }
+    });
+    let output = run_result?;
+    let parsed: Value = serde_json::from_str(&output).map_err(|error| error.to_string())?;
+    Ok(parsed["results"].as_array().cloned().unwrap_or_default())
+}
+
+/// Applies lint fixes on the document's graph through an editor, as `editorApplyLintFixes` does;
+/// returns how many were applied.
+pub fn run_lint_fixes(doc: &mut Doc, requests: &Value) -> Result<f64, String> {
+    let ops = vec![
+        json!({ "op": "swapDocGraph" }),
+        json!({ "op": "editorCreate" }),
+        json!({ "op": "editorApplyLintFixes", "requests": requests }),
+        json!({ "op": "swapDocGraph" }),
+    ];
+    let script_text = serde_json::to_string(&ops).map_err(|error| error.to_string())?;
+    let placeholder = core_editor::e9::fresh_pen_graph()?;
+    let held = std::mem::replace(doc.graph_mut(), placeholder);
+    QUERY_GRAPH.with(|cell| *cell.borrow_mut() = Some(held));
+    let run_result = sg_script::run_graph_script_with(&script_text, lint_fix_extra_ops);
+    QUERY_GRAPH.with(|cell| {
+        if let Some(restored) = cell.borrow_mut().take() {
+            *doc.graph_mut() = restored;
+        }
+    });
+    let output = run_result?;
+    let parsed: Value = serde_json::from_str(&output).map_err(|error| error.to_string())?;
+    let results = parsed["results"].as_array().cloned().unwrap_or_default();
+    let result = results.get(2).cloned().unwrap_or(Value::Null);
+    if let Some(error) = result.get("error").and_then(Value::as_str) {
+        return Err(error.strip_prefix("Error: ").unwrap_or(error).to_owned());
+    }
+    Ok(result["ok"].as_f64().unwrap_or(0.0))
+}
+
+fn lint_fix_extra_ops(
+    script: &mut sg_script::Script,
+    g: &mut Graph,
+    name: &str,
+    op: sg_script::Op<'_>,
+) -> Option<Result<String, String>> {
+    if name == "swapDocGraph" {
+        QUERY_GRAPH.with(|cell| {
+            let mut slot = cell.borrow_mut();
+            if let Some(held) = slot.take() {
+                *slot = Some(std::mem::replace(g, held));
+            }
+        });
+        return Some(Ok("null".to_owned()));
+    }
+    core_editor::driver::editor_ops(script, g, name, op, Some(core_editor::e7::ops))
+}
+
 pub enum QueryFailure {
     Decline(String),
     Error(String),

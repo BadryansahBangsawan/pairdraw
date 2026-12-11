@@ -17,9 +17,10 @@ use super::read;
 use super::rescale;
 use super::shape::{
     Act, S, act, arr, desc, described, empty, length_shorthand, nullable, opt, opt_default,
-    opt_default_text, pipe, string_list, tool_number,
+    opt_default_text, opt_default_value, pipe, string_list, tool_number,
 };
 use super::structure;
+use super::token_sync;
 use super::update;
 use super::variations;
 use super::viewport;
@@ -1427,6 +1428,81 @@ pub fn tools() -> Vec<Tool> {
                 ),
             ]),
             analyze::analyze_typography,
+        ),
+        tool(
+            "token_drift",
+            "Compare design tokens in code with the document variables, without changing anything. Pass the stylesheets (CSS custom properties, Tailwind v4 @theme, shadcn/ui :root/.dark) or W3C design token files. Each finding names the collection, variable, and mode, the value in code and on the canvas, and its kind: code (changed in code since the last sync), canvas (changed on the canvas), conflict (changed on both, or never synced), added (new in code), missing (gone from code), or deleted (deleted on the canvas while the code still has it). With include_layers it also lists layers on the current page that use a raw color, radius, spacing, or font size a token holds without being bound to it.",
+            ("async", "none"),
+            &[],
+            S::Strict(vec![
+                (
+                    "files",
+                    pipe(
+                        arr(S::Strict(vec![
+                            ("path", described(S::Str, "File path")),
+                            ("text", described(S::Str, "File text")),
+                        ])),
+                        vec![
+                            act(Act::MinLen(1.0)),
+                            desc("The linked code, each file with its path and text: stylesheets with CSS custom properties or a Tailwind v4 @theme (and components.json), or W3C design token JSON files"),
+                        ],
+                    ),
+                ),
+                (
+                    "include_layers",
+                    opt_default_value(
+                        described(S::Bool, "Also list layers on the current page with raw values a token holds"),
+                        JsValue::Bool(false),
+                    ),
+                ),
+                (
+                    "limit",
+                    opt_default(
+                        tool_number(vec![desc("Maximum results to return (default: 30)")]),
+                        30.0,
+                    ),
+                ),
+            ]),
+            token_sync::token_drift,
+        ),
+        tool(
+            "sync_tokens",
+            "Bring design tokens from code into the document variables and remember the link, so later syncs and token_drift know which side changed. Pass the same files as token_drift. Values changed only in code and tokens new in code always come in. A token changed on the canvas or on both sides follows conflicts: skip (default) leaves it as it is for a person to review, code takes the value in code, canvas keeps the canvas value. Tokens gone from code keep their variables. Returns how many tokens came in and what was left.",
+            ("async", "document"),
+            &[],
+            S::Strict(vec![
+                (
+                    "files",
+                    pipe(
+                        arr(S::Strict(vec![
+                            ("path", described(S::Str, "File path")),
+                            ("text", described(S::Str, "File text")),
+                        ])),
+                        vec![
+                            act(Act::MinLen(1.0)),
+                            desc("The linked code, each file with its path and text: stylesheets with CSS custom properties or a Tailwind v4 @theme (and components.json), or W3C design token JSON files"),
+                        ],
+                    ),
+                ),
+                (
+                    "conflicts",
+                    opt_default_text(
+                        described(
+                            S::Pick(vec!["skip", "code", "canvas"]),
+                            "What a token changed on the canvas or on both sides takes (default skip)",
+                        ),
+                        "skip",
+                    ),
+                ),
+                (
+                    "limit",
+                    opt_default(
+                        tool_number(vec![desc("Maximum results to return (default: 30)")]),
+                        30.0,
+                    ),
+                ),
+            ]),
+            token_sync::sync_tokens,
         ),
     ];
     all.extend(super::table_c::tools());

@@ -5,7 +5,7 @@
 
 pub mod cssom;
 pub mod headless;
-mod js;
+pub mod js;
 pub mod types;
 
 pub use headless::{compute_headless_styles, html_to_design_document, parse_html};

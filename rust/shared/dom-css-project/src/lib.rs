@@ -12,12 +12,14 @@ pub mod css;
 pub mod layout;
 pub mod project;
 pub mod text;
+pub mod tokens;
 pub mod vector;
 
 pub use project::{ProjectOptions, VectorElementRenderer, scene_nodes_to_design_document};
 
 use indexmap::IndexMap;
 use layout::Style;
+use scene_graph::types::JsString;
 
 #[derive(Clone, Debug)]
 pub enum DesignNode {
@@ -51,13 +53,18 @@ pub struct Element {
 #[derive(Clone, Debug)]
 pub struct Document {
     pub children: Vec<DesignNode>,
+    /// `document.tokens?.themeVariables()`: the `@theme` custom properties.
+    pub theme_variables: Vec<String>,
+    /// `document.tokens?.stylesheetVariables()`: the tokens the projection references.
+    pub stylesheet_variables: Vec<JsString>,
 }
 
 /// The document as `rust/shared/dom-css-html` serializes it.
 pub fn to_html_document(document: &Document) -> dom_css_html::Document {
     dom_css_html::Document {
         children: document.children.iter().map(to_html_node).collect(),
-        theme_variables: None,
+        theme_variables: (!document.theme_variables.is_empty())
+            .then(|| document.theme_variables.clone()),
     }
 }
 
@@ -80,7 +87,8 @@ fn to_html_node(node: &DesignNode) -> dom_css_html::Node {
 pub fn to_tailwind_jsx_document(document: &Document) -> dom_css_tailwind_jsx::Document {
     dom_css_tailwind_jsx::Document {
         children: document.children.iter().map(to_jsx_node).collect(),
-        theme_variables: None,
+        theme_variables: (!document.theme_variables.is_empty())
+            .then(|| document.theme_variables.clone()),
     }
 }
 

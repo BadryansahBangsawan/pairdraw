@@ -2487,6 +2487,218 @@ add(
 add({ op: 'toolTable', names: ['set_reactions'] })
 add({ op: 'toolSchema', name: 'set_reactions' })
 
+// Section 20: token_drift — linked code read, planned and compared with the canvas
+const shadcn = `:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --radius: 0.625rem;
+  --space-sm: 0.5rem;
+}
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --space-sm: 0.75rem;
+}`
+const dtcg = JSON.stringify({
+  $schema: 'https://design-tokens.org/schema.json',
+  space: {
+    sm: { $type: 'dimension', $value: { value: 8, unit: 'px' } },
+    md: { $type: 'dimension', $value: { value: 16, unit: 'px' } }
+  },
+  color: {
+    brand: { $type: 'color', $value: '#ff0000' },
+    surface: { $type: 'color', $value: { colorSpace: 'srgb', components: [1, 1, 1], alpha: 1, hex: '#ffffff' } }
+  }
+})
+const FT = (path: string, text: string) => ({ path, text })
+add(tool('token_drift', { files: [FT('app.css', shadcn)] }))
+add(tool('token_drift', { files: [FT('tokens.json', dtcg)] }))
+add(tool('token_drift', { files: [FT('app.css', shadcn), FT('tokens.json', dtcg)] }))
+add(tool('token_drift', { files: [FT('app.css', shadcn)], limit: 1 }))
+add(tool('token_drift', { files: [FT('app.css', shadcn)], limit: 2.5 }))
+add(tool('token_drift', { files: [FT('app.css', shadcn)], limit: '2' }))
+add(tool('token_drift', { files: [] }))
+add(tool('token_drift', { files: [{ path: 'app.css' }] }))
+add(tool('token_drift', { files: [FT('app.css', shadcn), FT('x.css', '@media (min-width: 10px) { :root { --gap: 1px } }')] }))
+add(tool('token_drift', { files: [FT('app.css', ':root { --bad: ; --also: 1px } .nested { color: red }')] }))
+add(tool('token_drift', { files: [FT('app.css', ':root { --radius: 0.5rem }')] }))
+add(tool('token_drift', {}))
+add(tool('token_drift', { files: [FT('app.css', shadcn)], extra: true }))
+const VARS = [
+  {
+    op: 'addCollection',
+    collection: {
+      id: 'c-theme',
+      name: 'Theme',
+      modes: [
+        { modeId: 'm-light', name: 'Default' },
+        { modeId: 'm-dark', name: 'Dark' }
+      ],
+      defaultModeId: 'm-light',
+      variableIds: ['v-space', 'v-bg']
+    }
+  },
+  {
+    op: 'addVariable',
+    variable: {
+      id: 'v-space',
+      name: 'Space/pad',
+      collectionId: 'c-theme',
+      type: 'FLOAT',
+      valuesByMode: { 'm-light': 8, 'm-dark': 12 },
+      description: '',
+      hiddenFromPublishing: false,
+      unit: 'px',
+      codeSyntax: { WEB: 'var(--space-pad)' }
+    }
+  },
+  {
+    op: 'addVariable',
+    variable: {
+      id: 'v-bg',
+      name: 'Background',
+      collectionId: 'c-theme',
+      type: 'COLOR',
+      valuesByMode: {
+        'm-light': { r: 1, g: 1, b: 1, a: 1 },
+        'm-dark': { r: 0, g: 0, b: 0, a: 1 }
+      },
+      description: '',
+      hiddenFromPublishing: false,
+      codeSyntax: { WEB: 'var(--background)' }
+    }
+  }
+]
+add(...VARS, tool('token_drift', { files: [FT('app.css', ':root { --space-pad: 8px }\n.dark { --space-pad: 12px }')] }))
+add(...VARS, tool('token_drift', { files: [FT('app.css', ':root { --space-pad: 24px }\n.dark { --space-pad: 32px }')] }))
+add(...VARS, tool('token_drift', { files: [FT('app.css', ':root { --space-pad: 8px; --background: #fff }\n.dark { --space-pad: 12px; --background: #000 }')] }))
+add(...VARS, tool('token_drift', { files: [FT('app.css', '')] }))
+
+// Section 21: sync_tokens — a link recorded, imports applied, conflicts resolved
+const SPACE8 = ':root { --space-pad: 8px }'
+const SPACE24 = ':root { --space-pad: 24px }'
+const SPACE_DARK = ':root { --space-pad: 8px }\n.dark { --space-pad: 12px }'
+add(tool('sync_tokens', { files: [FT('app.css', SPACE8)] }))
+add(tool('sync_tokens', { files: [FT('app.css', shadcn)] }))
+add(tool('sync_tokens', { files: [FT('app.css', shadcn)] }), tool('token_drift', { files: [FT('app.css', shadcn)] }))
+add(tool('sync_tokens', { files: [FT('app.css', SPACE8)] }), tool('sync_tokens', { files: [FT('app.css', SPACE8)] }), tool('token_drift', { files: [FT('app.css', SPACE8)] }))
+add(tool('sync_tokens', { files: [FT('app.css', SPACE8)] }), tool('sync_tokens', { files: [FT('app.css', SPACE24)] }))
+add(tool('sync_tokens', { files: [FT('app.css', SPACE8)] }), tool('token_drift', { files: [FT('app.css', SPACE24)] }), tool('sync_tokens', { files: [FT('app.css', SPACE24)] }))
+add(tool('sync_tokens', { files: [FT('app.css', SPACE_DARK)] }), tool('sync_tokens', { files: [FT('app.css', SPACE_DARK)], conflicts: 'canvas' }))
+add(...VARS, tool('sync_tokens', { files: [FT('app.css', ':root { --space-pad: 24px }\n.dark { --space-pad: 32px }')] }))
+add(...VARS, tool('sync_tokens', { files: [FT('app.css', ':root { --space-pad: 24px }\n.dark { --space-pad: 32px }')], conflicts: 'code' }))
+add(...VARS, tool('sync_tokens', { files: [FT('app.css', ':root { --space-pad: 24px }\n.dark { --space-pad: 32px }')], conflicts: 'canvas' }))
+add(tool('sync_tokens', { files: [FT('tokens.json', dtcg)] }))
+add(tool('sync_tokens', { files: [FT('app.css', ':root { --bad: ; --also: 1px }')] }))
+add(tool('sync_tokens', { files: [FT('app.css', shadcn)], limit: 1 }))
+add(tool('sync_tokens', { files: [FT('app.css', shadcn)], conflicts: 'nope' }))
+// Section 22: token_drift include_layers — raw values a token holds, via the lint rules
+const TOKEN_VARS = (ids: { color: string; radius: string; space: string; text: string }) => [
+  {
+    op: 'addCollection',
+    collection: {
+      id: 'c-tok',
+      name: 'Tokens',
+      modes: [{ modeId: 'm-tok', name: 'Default' }],
+      defaultModeId: 'm-tok',
+      variableIds: [ids.color, ids.radius, ids.space, ids.text]
+    }
+  },
+  {
+    op: 'addVariable',
+    variable: {
+      id: ids.color,
+      name: 'Color/background',
+      collectionId: 'c-tok',
+      type: 'COLOR',
+      valuesByMode: { 'm-tok': { r: 1, g: 0, b: 0, a: 1 } },
+      description: '',
+      hiddenFromPublishing: false,
+      codeSyntax: { WEB: 'var(--background)' }
+    }
+  },
+  {
+    op: 'addVariable',
+    variable: {
+      id: ids.radius,
+      name: 'Radius/md',
+      collectionId: 'c-tok',
+      type: 'FLOAT',
+      valuesByMode: { 'm-tok': 8 },
+      description: '',
+      hiddenFromPublishing: false,
+      unit: 'px',
+      scopes: ['CORNER_RADIUS'],
+      codeSyntax: { WEB: 'var(--radius-md)' }
+    }
+  },
+  {
+    op: 'addVariable',
+    variable: {
+      id: ids.space,
+      name: 'Spacing/md',
+      collectionId: 'c-tok',
+      type: 'FLOAT',
+      valuesByMode: { 'm-tok': 16 },
+      description: '',
+      hiddenFromPublishing: false,
+      unit: 'px',
+      scopes: ['GAP'],
+      codeSyntax: { WEB: 'var(--spacing-md)' }
+    }
+  },
+  {
+    op: 'addVariable',
+    variable: {
+      id: ids.text,
+      name: 'Text/body',
+      collectionId: 'c-tok',
+      type: 'FLOAT',
+      valuesByMode: { 'm-tok': 14 },
+      description: '',
+      hiddenFromPublishing: false,
+      unit: 'px',
+      scopes: ['FONT_SIZE'],
+      codeSyntax: { WEB: 'var(--text-body)' }
+    }
+  }
+]
+const TOKEN_LAYERS = [
+  { op: 'createNode', type: 'RECTANGLE', parent: P, overrides: { width: 10, height: 10, fills: [solid(1, 0, 0)] } },
+  {
+    op: 'createNode',
+    type: 'FRAME',
+    parent: P,
+    overrides: {
+      width: 100,
+      height: 100,
+      layoutMode: 'VERTICAL',
+      cornerRadius: 8,
+      paddingTop: 16,
+      paddingLeft: 16,
+      itemSpacing: 16
+    }
+  },
+  { op: 'createNode', type: 'TEXT', parent: P, overrides: { text: 'Hi', fontSize: 14 } }
+]
+const TOKEN_CSS = ':root { --background: #ff0000; --radius-md: 8px; --spacing-md: 16px; --text-body: 14px }'
+add(
+  ...TOKEN_VARS({ color: 'v-color', radius: 'v-radius', space: 'v-space', text: 'v-text' }),
+  ...TOKEN_LAYERS,
+  tool('token_drift', { files: [FT('app.css', TOKEN_CSS)], include_layers: true })
+)
+add(
+  ...TOKEN_VARS({ color: 'v-color', radius: 'v-radius', space: 'v-space', text: 'v-text' }),
+  ...TOKEN_LAYERS,
+  tool('token_drift', { files: [FT('app.css', TOKEN_CSS)], include_layers: true, limit: 1 })
+)
+add(
+  ...TOKEN_VARS({ color: 'v-color', radius: 'v-radius', space: 'v-space', text: 'v-text' }),
+  ...TOKEN_LAYERS,
+  tool('token_drift', { files: [FT('app.css', TOKEN_CSS)], include_layers: true, limit: 0 })
+)
+add(...TOKEN_LAYERS, tool('token_drift', { files: [FT('app.css', ':root { --x: 1px }')], include_layers: true }))
+add(tool('token_drift', { files: [FT('app.css', TOKEN_CSS)], include_layers: 'yes' }))
 const lines = scripts.map((script) =>
   JSON.stringify({ fn: 'runEditorE10Script', args: [JSON.stringify(script)] })
 )

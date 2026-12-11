@@ -2,29 +2,43 @@
 //! element path that needs no renderer host.
 //!
 //! What this covers: plain elements (frames, shapes, components, text with string children),
-//! `elementOverrides`, written child order, root positions, `deferLayout`, and the error paths
-//! that need no graph state. What is listed, not faked:
+//! `elementOverrides`, component definitions and property binding, instances with their child
+//! overrides, `ref()` layers, component-set variant properties, `RenderOrder` (components before
+//! the roots naming them, written order kept), root positions, `deferLayout`, variable binding,
+//! `<Span>`/`<Paragraph>` runs, and the error paths that need no graph state. Component property
+//! ids draw from the seeded source in [`RenderOptions::property_seed`] (ADR-024). What is listed,
+//! not faked:
 //!
 //! - `Icon`, `<svg>`, `Vector` artwork: `DesignJSXServices::icon`/`svg`/`createArtwork` and
 //!   `vectorBounds` are the renderer host's (icon library, vector conversion, Skia). A tree that
 //!   reaches them fails with the host's message.
 //! - `layout`: the host's (taffy with Yoga defaults, font host for text); a render without
 //!   `deferLayout` calls [`RenderHost::layout`] and fails when the host has none.
-//! - Instances and component properties (`bindProperties`, `inferComponentSetProperties`), own
-//!   layer elements (`renderStickyNode`, `renderShapeNode`, `renderConnectorNode`), Reka
-//!   behaviours, variable binding (`variables/graph.ts`) and `<Span>`/`<Paragraph>` runs
-//!   (`text-content.ts`) are not ported yet; each returns an error naming what it needs instead
-//!   of drawing something else.
+//! - Own-layer elements (`renderStickyNode`, `renderShapeNode`, `renderConnectorNode`), Reka
+//!   behaviours and artwork (`icon`/`svg`/`createArtwork`) are not ported yet; each returns an
+//!   error naming what it needs instead of drawing something else.
 
 #![forbid(unsafe_code)]
 
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
+use scene_graph::scene::instances::set_instance_override;
 use scene_graph::scene::variables::Fallback;
 use scene_graph::scene::variables::model::VarValue;
-use scene_graph::types::{Color, JsString, decode_node_patch};
+use scene_graph::types::{
+    Color, ComponentPropertyReference, ComponentPropertyType, InstanceOverrideState, JsString,
+    NodeField, NodePatch, Slot, decode_node_patch,
+};
 
+use crate::component_properties::{
+    Lookup, PropertyIds, assign_component_properties, assign_named_properties, bind_properties,
+    expose_instance, infer_component_set_properties,
+};
+use crate::components::components_named;
 use crate::design_vars::{require_variable_id, variable_handle, variable_modes};
+use crate::order::RenderOrder;
+use crate::refs::LayerRefs;
+use crate::reka::RekaScope;
 
 /// One resolved element: its type, props and children, as `resolveToTree` makes it.
 #[derive(Clone, Debug)]
@@ -49,6 +63,16 @@ pub struct RenderOptions {
     pub y: Option<f64>,
     pub positions: Vec<(Option<f64>, Option<f64>)>,
     pub defer_layout: bool,
+    /// `crypto.getRandomValues`'s seed for component property ids (ADR-024); a recording passes
+    /// its splitmix32 fixture, the app its OS random source.
+    pub property_seed: Option<u32>,
+}
+
+/// One render's shared state: the layers `ref()` marked, and the seeded property-id source.
+struct RenderContext {
+    refs: LayerRefs,
+    ids: PropertyIds,
+    connectors: Vec<(JsString, TreeNode)>,
 }
 
 /// Engine work a render needs. The driver supplies a host that reports what it cannot do.
@@ -114,7 +138,7 @@ pub fn tree_from_json(value: &js_json::Json) -> Option<TreeNode> {
     })
 }
 
-fn kind_of(node_type: &str) -> Option<&'static str> {
+pub(crate) fn kind_of(node_type: &str) -> Option<&'static str> {
     Some(match node_type {
         "frame" => "FRAME",
         "text" => "TEXT",
@@ -145,8 +169,7 @@ fn text_content_name(kind: &str) -> Option<&'static str> {
 fn ref_kind(kind: &str) -> Option<&'static str> {
     match kind {
         "icon" | "svg" => Some("artwork (icon/svg/createArtwork)"),
-        "instance" => Some("Instances (bindProperties)"),
-        "sticky" | "shape" | "connector" => Some("own-layer element renderer"),
+
         _ => None,
     }
 }
@@ -169,42 +192,8 @@ fn has_vector_paths(props: &JsValue) -> bool {
     object.get("d").is_some() || object.get("paths").is_some()
 }
 
-/// Texts that name a text layer (`textContentFields`' first branch).
-fn plain_text(tree: &TreeNode) -> Result<Option<String>, String> {
-    if tree.children.iter().any(
-        |child| matches!(child, TreeChild::Node(node) if text_content_name(&node.kind).is_some()),
-    ) {
-        return Err(
-            "<Span>/<Paragraph> runs need the text-content port, which is not in Rust yet"
-                .to_owned(),
-        );
-    }
-    let child_text: String = tree
-        .children
-        .iter()
-        .filter_map(|child| match child {
-            TreeChild::Text(text) => Some(text.as_str()),
-            TreeChild::Node(_) => None,
-        })
-        .collect();
-    if !child_text.is_empty() {
-        return Ok(Some(child_text));
-    }
-    let JsValue::Object(props) = &tree.props else {
-        return Ok(None);
-    };
-    for key in ["text", "characters", "content", "label", "value", "title"] {
-        if let Some(JsValue::String(units)) = props.get(key)
-            && let Ok(text) = String::from_utf16(units)
-        {
-            return Ok(Some(text));
-        }
-    }
-    Ok(None)
-}
-
 /// `String.prototype.trim`: JavaScript's whitespace includes U+FEFF, which Rust's `trim` keeps.
-fn js_trim(text: &str) -> &str {
+pub(crate) fn js_trim(text: &str) -> &str {
     text.trim_matches(|c: char| {
         matches!(
             c,
@@ -244,44 +233,6 @@ fn text_layer_name(node_type: &str, text: &str) -> String {
         Some(first) => first.to_uppercase().chain(chars).collect(),
         None => String::new(),
     }
-}
-
-fn is_variable_marker(value: &JsValue) -> bool {
-    let JsValue::Object(object) = value else {
-        return false;
-    };
-    ["$ref"].iter().any(|key| object.get(*key).is_some())
-        || (object.get("name").is_some() && object.get("collection").is_some())
-}
-
-fn refuses_host_work(tree: &TreeNode) -> Result<(), String> {
-    let JsValue::Object(props) = &tree.props else {
-        return Ok(());
-    };
-    for key in [
-        "bg",
-        "fill",
-        "stroke",
-        "color",
-        "fills",
-        "strokes",
-        "style",
-        "properties",
-        "component",
-        "componentId",
-        "of",
-        "overrides",
-    ] {
-        if let Some(value) = props.get(key)
-            && (is_variable_marker(value)
-                || matches!(value, JsValue::Object(object) if object.get("defaultValue").is_some()))
-        {
-            return Err(format!(
-                "the `{key}` prop needs the variables/property/ref port, which is not in Rust yet"
-            ));
-        }
-    }
-    Ok(())
 }
 
 /// Where a layer is created and the modes it pins, which give a variable its value there.
@@ -566,18 +517,181 @@ fn prepare_props(
     Ok((props, bindings))
 }
 
+/// `props.component ?? props.componentId ?? props.of`, as the reference an element names.
+fn component_ref_value(props: &JsValue) -> Option<JsValue> {
+    let object = object_of(props)?;
+    ["component", "componentId", "of"]
+        .iter()
+        .filter_map(|key| object.get(*key))
+        .find(|value| !matches!(value, JsValue::Undefined | JsValue::Null))
+        .cloned()
+}
+
+fn kind_of_node(node: &scene_graph::types::SceneNode) -> &'static str {
+    node.type_.value().map_or("", |kind| kind.as_str())
+}
+
+/// `selectsVariant(set, props)`: whether a prop names one of the set's variant properties.
+fn selects_variant(set: &scene_graph::types::SceneNode, props: &JsValue) -> bool {
+    let Some(definitions) = set.component_property_definitions.value() else {
+        return false;
+    };
+    let Some(props) = object_of(props) else {
+        return false;
+    };
+    props.iter().any(|(key, _)| {
+        definitions.iter().any(|definition| {
+            definition.type_ == ComponentPropertyType::Variant && definition.name.0 == *key
+        })
+    })
+}
+
+/// `findVariantInSet(graph, componentSet, props)`: the variant the props name, else the first.
+fn find_variant_in_set(graph: &Graph, set: &JsString, props: &JsValue) -> Option<JsString> {
+    let definitions = graph.node(set)?.component_property_definitions.value()?;
+    let mut requested: Vec<(JsString, String)> = Vec::new();
+    if let Some(object) = object_of(props) {
+        for (key, value) in object.iter() {
+            if definitions.iter().any(|definition| {
+                definition.type_ == ComponentPropertyType::Variant && definition.name.0 == *key
+            }) {
+                let text = js_value::ops::to_js_string(value).unwrap_or_default();
+                requested.push((JsString(key.to_vec()), String::from_utf16_lossy(&text)));
+            }
+        }
+    }
+    let variants: Vec<JsString> = graph
+        .get_children(set)
+        .into_iter()
+        .filter(|id| {
+            graph
+                .node(id)
+                .is_some_and(|node| kind_of_node(node) == "COMPONENT")
+        })
+        .collect();
+    let matches = |id: &JsString| {
+        graph.node(id).is_some_and(|node| {
+            requested.iter().all(|(key, value)| {
+                node.component_property_values
+                    .value()
+                    .and_then(|record| record.0.iter().find(|(k, _)| *k == *key))
+                    .is_some_and(|(_, found)| String::from_utf16_lossy(&found.0) == *value)
+            })
+        })
+    };
+    variants
+        .iter()
+        .find(|id| matches(id))
+        .cloned()
+        .or_else(|| variants.first().cloned())
+}
+
+/// `namedComponent(graph, props, refs)`: the component or set an element names.
+fn named_component(graph: &Graph, props: &JsValue, refs: Option<&LayerRefs>) -> Option<JsString> {
+    let reference = component_ref_value(props)?;
+    if crate::refs::layer_ref_of(&reference).is_some() {
+        let marked = refs
+            .and_then(|refs| refs.layer_of(&reference))
+            .and_then(|id| graph.node(&id));
+        return marked
+            .filter(|node| matches!(kind_of_node(node), "COMPONENT" | "COMPONENT_SET"))
+            .and_then(|node| node.id.value().cloned());
+    }
+    let JsValue::String(units) = &reference else {
+        return None;
+    };
+    let matches = components_named(graph, &JsString(units.clone()));
+    if matches.len() <= 1 {
+        return matches.first().and_then(|node| node.id.value().cloned());
+    }
+    matches
+        .iter()
+        .find(|node| kind_of_node(node) == "COMPONENT_SET" && selects_variant(node, props))
+        .or_else(|| matches.first())
+        .and_then(|node| node.id.value().cloned())
+}
+
+/// `resolveComponent(graph, props, refs)`: the component, or the variant a set's props select.
+fn resolve_component(graph: &Graph, props: &JsValue, refs: Option<&LayerRefs>) -> Option<JsString> {
+    let named = named_component(graph, props, refs)?;
+    if graph
+        .node(&named)
+        .is_some_and(|node| kind_of_node(node) == "COMPONENT_SET")
+    {
+        return find_variant_in_set(graph, &named, props);
+    }
+    Some(named)
+}
+
+/// `componentIdNamed(graph, refs)`: the component a swap default names, by id or name.
+fn resolve_component_named(
+    graph: &Graph,
+    name: &JsString,
+    refs: Option<&LayerRefs>,
+) -> Option<JsString> {
+    let mut props = JsObject::new();
+    props.insert("of", JsValue::String(name.0.clone()));
+    resolve_component(graph, &JsValue::Object(props), refs)
+}
+
+fn apply_bindings(
+    graph: &mut Graph,
+    node_id: &JsString,
+    bindings: &[(String, String)],
+) -> Result<(), String> {
+    for (field, variable_id) in bindings {
+        graph.bind_variable(node_id, field, &JsString::from(variable_id.as_str()))?;
+    }
+    Ok(())
+}
+
+fn references_value(references: &[ComponentPropertyReference]) -> JsValue {
+    let mut list = Vec::with_capacity(references.len());
+    for reference in references {
+        let mut object = JsObject::new();
+        object.insert(
+            "propertyId",
+            JsValue::String(reference.property_id.0.clone()),
+        );
+        object.insert("field", string_value(reference.field.as_str()));
+        list.push(JsValue::Object(object));
+    }
+    JsValue::Array(list)
+}
+
+/// `layerMetadata(modes, references)`, inserted in the order the TS spread writes them.
+fn insert_layer_metadata(
+    overrides: &mut JsObject,
+    modes: &Option<JsValue>,
+    references: &[ComponentPropertyReference],
+) {
+    if let Some(JsValue::Object(modes)) = modes {
+        overrides.insert("variableModes", JsValue::Object(modes.clone()));
+    }
+    if !references.is_empty() {
+        overrides.insert("componentPropertyReferences", references_value(references));
+    }
+}
+
+fn patch_of(fields: &JsObject) -> Result<NodePatch, String> {
+    let value = JsValue::Object(fields.clone());
+    let text = String::from_utf16_lossy(&js_json::stringify(&js_value::to_json(&value)));
+    decode_node_patch(&text)
+}
+
 /// The fields and variable bindings an element's props set on a `node_type` node under
 /// `parent_id` (`elementOverrides`).
 ///
 /// # Errors
-/// The prop schema's error, or the error naming the port a variable/property prop needs.
+/// The prop schema's or component property's error.
 pub fn element_overrides(
-    graph: &Graph,
+    graph: &mut Graph,
     node_type: &str,
     tree: &TreeNode,
     parent_id: &JsString,
+    lookup: Lookup<'_>,
+    ids: &mut PropertyIds,
 ) -> Result<(JsObject, Vec<(String, String)>), String> {
-    refuses_host_work(tree)?;
     let parent_layout = graph
         .node(parent_id)
         .and_then(|node| node.layout_mode.value().copied())
@@ -591,7 +705,8 @@ pub fn element_overrides(
         parent_id: parent_id.clone(),
         modes: modes.clone(),
     };
-    let (props, bindings) = prepare_props(graph, &tree.props, is_text, &layer)?;
+    let bound = bind_properties(graph, &tree.props, node_type, parent_id, lookup, ids)?;
+    let (props, bindings) = prepare_props(graph, &bound.props, is_text, &layer)?;
     let prepared = JsValue::Object(props.clone());
     let mut overrides = crate::props_overrides::props_to_overrides(
         &prepared,
@@ -610,12 +725,34 @@ pub fn element_overrides(
     for (key, value) in merged {
         overrides.insert(&key, value);
     }
-    if let Some(JsValue::Object(modes)) = modes {
-        overrides.insert("variableModes", JsValue::Object(modes));
-    }
+    insert_layer_metadata(&mut overrides, &modes, &bound.references);
     if is_text {
-        if let Some(text) = plain_text(tree)? {
-            overrides.insert("text", string_value(&text));
+        let profile = graph
+            .document_color_space
+            .to_rust()
+            .unwrap_or_else(|| "srgb".to_owned());
+        let parent_none = string_value("NONE");
+        let mut span_overrides = |span_props: &JsValue| -> Result<JsObject, String> {
+            let (prepared, _) = prepare_props(graph, span_props, true, &layer)?;
+            crate::props_overrides::props_to_overrides(
+                &JsValue::Object(prepared),
+                true,
+                &parent_none,
+                &profile,
+            )
+        };
+        let fields = crate::text_content::text_content_fields(
+            tree,
+            &props,
+            &overrides,
+            &mut span_overrides,
+        )?;
+        let entries: Vec<(Vec<u16>, JsValue)> = fields
+            .iter()
+            .map(|(key, value)| (key.to_vec(), value.clone()))
+            .collect();
+        for (key, value) in entries {
+            overrides.insert(&key, value);
         }
         let named = overrides.get("name").is_some_and(|name| match name {
             JsValue::String(units) => !units.is_empty(),
@@ -639,10 +776,225 @@ fn create_node(
     parent_id: &JsString,
     overrides: &JsObject,
 ) -> Result<JsString, String> {
-    let value = JsValue::Object(overrides.clone());
-    let text = String::from_utf16_lossy(&js_json::stringify(&js_value::to_json(&value)));
-    let patch = decode_node_patch(&text)?;
+    let patch = patch_of(overrides)?;
     graph.create_node(node_type, parent_id, &patch)
+}
+
+/// `applyInstanceOverrides(graph, instance, overridesProp)`: a child's props by `name:prop`.
+fn apply_instance_overrides(
+    graph: &mut Graph,
+    instance: &JsString,
+    overrides_prop: Option<&JsValue>,
+) -> Result<(), String> {
+    let Some(JsValue::Object(entries)) = overrides_prop else {
+        return Ok(());
+    };
+    if entries.iter().next().is_none() {
+        return Ok(());
+    }
+    let mut descendants: Vec<(JsString, String)> = Vec::new();
+    walk_descendants(graph, instance, &mut descendants);
+    let mut state = graph
+        .node(instance)
+        .and_then(|node| node.instance_overrides.value().cloned())
+        .unwrap_or_else(empty_override_state);
+    let mut mutated = false;
+    for (key, value) in entries.iter() {
+        let key = String::from_utf16_lossy(key);
+        let Some(separator) = key.find(':') else {
+            continue;
+        };
+        let child_name = &key[..separator];
+        let prop = &key[separator + 1..];
+        let Some((child, _)) = descendants.iter().find(|(_, name)| name == child_name) else {
+            continue;
+        };
+        let mut fields = JsObject::new();
+        fields.insert(prop, value.clone());
+        let Ok(patch) = patch_of(&fields) else {
+            continue;
+        };
+        graph.update_node(child, patch)?;
+        set_instance_override(
+            &mut state,
+            instance,
+            child,
+            &JsString::from(prop),
+            override_value(value),
+        );
+        mutated = true;
+    }
+    if mutated {
+        graph.update_node(
+            instance,
+            NodePatch(vec![NodeField::Instanceoverrides(Slot::Value(state))]),
+        )?;
+    }
+    Ok(())
+}
+
+/// `setInstanceOverride`'s `value = true` default: an `undefined` argument stores `true`.
+fn override_value(value: &JsValue) -> JsValue {
+    if matches!(value, JsValue::Undefined) {
+        JsValue::Bool(true)
+    } else {
+        value.clone()
+    }
+}
+
+fn empty_override_state() -> InstanceOverrideState {
+    InstanceOverrideState {
+        descendants: Vec::new(),
+        self_: Vec::new(),
+    }
+}
+
+fn walk_descendants(graph: &Graph, id: &JsString, found: &mut Vec<(JsString, String)>) {
+    let Some(node) = graph.node(id) else {
+        return;
+    };
+    let name = node
+        .name
+        .value()
+        .map_or_else(String::new, |name| String::from_utf16_lossy(&name.0));
+    found.push((id.clone(), name));
+    let children = node.child_ids.value().cloned().unwrap_or_default();
+    for child in children {
+        walk_descendants(graph, &child, found);
+    }
+}
+
+/// `renderInstanceNode(graph, tree, parentId, refs)`.
+fn render_instance_node(
+    graph: &mut Graph,
+    tree: &TreeNode,
+    parent_id: &JsString,
+    ctx: &mut RenderContext,
+) -> Result<JsString, String> {
+    let parent_layout = graph
+        .node(parent_id)
+        .and_then(|node| node.layout_mode.value().copied())
+        .map_or("NONE", |mode| mode.as_str())
+        .to_owned();
+    let modes = match object_of(&tree.props).and_then(|props| props.get("mode")) {
+        Some(value) => variable_modes(graph, value)?,
+        None => None,
+    };
+    let RenderContext { refs, ids, .. } = ctx;
+    let lookup = |graph: &Graph, name: &JsString| resolve_component_named(graph, name, Some(refs));
+    let bound = bind_properties(graph, &tree.props, "INSTANCE", parent_id, &lookup, ids)?;
+    let layer = LayerContext {
+        parent_id: parent_id.clone(),
+        modes: modes.clone(),
+    };
+    let (props, bindings) = prepare_props(graph, &bound.props, false, &layer)?;
+    let prepared = JsValue::Object(props.clone());
+    let Some(component) = resolve_component(graph, &prepared, Some(refs)) else {
+        return Err(instance_not_found_message(&prepared));
+    };
+    let profile = graph
+        .document_color_space
+        .to_rust()
+        .unwrap_or_else(|| "srgb".to_owned());
+    let mut overrides = crate::props_overrides::props_to_overrides(
+        &prepared,
+        false,
+        &string_value(&parent_layout),
+        &profile,
+    )?;
+    insert_layer_metadata(&mut overrides, &modes, &bound.references);
+    // Instances inherit their container layout, but explicitly authored dimensions
+    // must also replace the inherited sizing mode on that axis.
+    let layout = match overrides.get("layoutMode") {
+        Some(JsValue::String(units)) => String::from_utf16_lossy(units),
+        _ => graph
+            .node(&component)
+            .and_then(|node| node.layout_mode.value().copied())
+            .map_or_else(|| "NONE".to_owned(), |mode| mode.as_str().to_owned()),
+    };
+    if layout != "NONE" {
+        let axes: [&str; 2] = if layout == "HORIZONTAL" {
+            ["primaryAxisSizing", "counterAxisSizing"]
+        } else {
+            ["counterAxisSizing", "primaryAxisSizing"]
+        };
+        for (dimension, field) in [("w", axes[0]), ("h", axes[1])] {
+            match props.get(dimension) {
+                Some(JsValue::Number(_)) => {
+                    overrides.insert(field, string_value("FIXED"));
+                }
+                Some(JsValue::String(units)) => {
+                    let value = String::from_utf16_lossy(units);
+                    if value == "hug" || value == "fill" {
+                        overrides.insert(field, string_value("HUG"));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let patch = patch_of(&overrides)?;
+    let instance = match graph.create_instance(&component, parent_id, &patch)? {
+        Some(id) => id,
+        None => create_node(graph, "FRAME", parent_id, &JsObject::new())?,
+    };
+    let result = (|| -> Result<(), String> {
+        let mut state: InstanceOverrideState = graph
+            .node(&instance)
+            .and_then(|node| node.instance_overrides.value().cloned())
+            .unwrap_or_else(empty_override_state);
+        for (field, value) in overrides.iter() {
+            set_instance_override(
+                &mut state,
+                &instance,
+                &instance,
+                &JsString(field.to_vec()),
+                override_value(value),
+            );
+        }
+        graph.update_node(
+            &instance,
+            NodePatch(vec![NodeField::Instanceoverrides(Slot::Value(state))]),
+        )?;
+        apply_bindings(graph, &instance, &bindings)?;
+        let child_overrides = object_of(&tree.props).and_then(|props| props.get("overrides"));
+        apply_instance_overrides(graph, &instance, child_overrides)?;
+        assign_named_properties(graph, &instance, &prepared, &lookup)?;
+        let properties = props
+            .get("properties")
+            .cloned()
+            .unwrap_or(JsValue::Undefined);
+        assign_component_properties(graph, &instance, &properties, &lookup)?;
+        if matches!(props.get("exposed"), Some(JsValue::Bool(true))) {
+            expose_instance(graph, &instance)?;
+        }
+        Ok(())
+    })();
+    if let Err(error) = result {
+        if graph.node(&instance).is_some() {
+            graph.delete_node(&instance)?;
+        }
+        return Err(error);
+    }
+    Ok(instance)
+}
+
+/// `<Instance> component not found: <label>`, or the `ref()` message.
+fn instance_not_found_message(props: &JsValue) -> String {
+    let Some(reference) = component_ref_value(props) else {
+        return "<Instance> component not found: ".to_owned();
+    };
+    if crate::refs::layer_ref_of(&reference).is_some() {
+        return "<Instance> ref() marks no component rendered before it".to_owned();
+    }
+    let label = match reference {
+        JsValue::String(units) => String::from_utf16_lossy(&units),
+        JsValue::Number(number) => String::from_utf16_lossy(
+            &js_value::ops::to_js_string(&JsValue::Number(number)).unwrap_or_default(),
+        ),
+        _ => String::new(),
+    };
+    format!("<Instance> component not found: {label}")
 }
 
 fn text_of(value: Option<&JsString>) -> String {
@@ -701,13 +1053,20 @@ pub fn render_roots(
             .cloned()
             .ok_or_else(|| "no page in the graph".to_owned())?,
     };
-    // The TS order renders components before the roots naming them; no supported element names
-    // another one (that needs Instances), so the written order is the order here.
+    crate::variable_defs::apply_variable_definitions(graph, tree)?;
     let original_child_count = graph.get_children(&parent_id).len();
-    let mut created = Vec::with_capacity(roots.len());
-    for (index, root) in roots.iter().enumerate() {
+    let mut context = RenderContext {
+        refs: LayerRefs::default(),
+        ids: PropertyIds::new(options.property_seed),
+        connectors: Vec::new(),
+    };
+    // Render roots that define a component before roots that name it, then keep the written layer
+    // order even though components rendered first (RenderOrder).
+    let order = RenderOrder::of(&roots);
+    let mut nodes: Vec<Option<JsString>> = vec![None; roots.len()];
+    for index in order {
         assert_alive(graph, &parent_id)?;
-        let id = render_node(graph, root, &parent_id)?;
+        let id = render_node(graph, roots[index], &parent_id, &mut context, None)?;
         let (x, y) = options
             .positions
             .get(index)
@@ -721,20 +1080,28 @@ pub fn render_roots(
             if let Some(y) = y {
                 patch.insert("y", JsValue::Number(y));
             }
-            let fields = js_value::to_json(&JsValue::Object(patch));
-            graph.update_node(&id, decode_node_patch(&js_string(&fields))?)?;
+            graph.update_node(&id, patch_of(&patch)?)?;
         }
-        created.push(id);
+        nodes[index] = Some(id);
     }
+    let created: Vec<JsString> = nodes.into_iter().flatten().collect();
     for (index, id) in created.iter().enumerate() {
         graph.insert_child_at(id, &parent_id, (original_child_count + index) as f64)?;
     }
+    let connector_warnings = crate::own_layer::resolve_connector_ends(
+        graph,
+        &created,
+        &context.connectors,
+        &context.refs,
+    )?;
+    let mut warnings = std::mem::take(&mut context.refs.warnings);
+    warnings.extend(connector_warnings);
     if !options.defer_layout {
         host.layout(graph, &created)?;
     }
     Ok(created
         .iter()
-        .filter_map(|id| result_of(graph, id, &[]))
+        .filter_map(|id| result_of(graph, id, &warnings))
         .collect())
 }
 
@@ -758,6 +1125,31 @@ fn render_node(
     graph: &mut Graph,
     tree: &TreeNode,
     parent_id: &JsString,
+    context: &mut RenderContext,
+    scope: Option<&mut RekaScope>,
+) -> Result<JsString, String> {
+    let node = render_node_content(graph, tree, parent_id, context, scope)?;
+    let name = graph
+        .node(&node)
+        .and_then(|node| node.name.value().cloned())
+        .map(|name| String::from_utf16_lossy(&name.0))
+        .unwrap_or_default();
+    if tree.kind == "connector" {
+        // `onNode` hands a connector its tree for `resolveConnectorEnds`; it takes no `ref`.
+        context.connectors.push((node.clone(), tree.clone()));
+    } else {
+        let ref_value = object_of(&tree.props).and_then(|props| props.get("ref"));
+        context.refs.mark(ref_value, &node, &name);
+    }
+    Ok(node)
+}
+
+fn render_node_content(
+    graph: &mut Graph,
+    tree: &TreeNode,
+    parent_id: &JsString,
+    context: &mut RenderContext,
+    mut scope: Option<&mut RekaScope>,
 ) -> Result<JsString, String> {
     assert_alive(graph, parent_id)?;
     if let Some(needs) = ref_kind(&tree.kind) {
@@ -770,19 +1162,35 @@ fn render_node(
             tree.kind
         ));
     }
+    if let Some(rendered) = render_reka_node(graph, tree, parent_id, scope.as_deref_mut(), context)?
+    {
+        return Ok(rendered);
+    }
     if text_content_name(&tree.kind).is_some() {
         return Err(format!(
             "<{}> must be inside <Text>",
             text_content_name(&tree.kind).unwrap_or_default()
         ));
     }
+    if tree.kind == "instance" {
+        return render_instance_node(graph, tree, parent_id, context);
+    }
+    if tree.kind == "sticky" {
+        return render_own_layer_sticky(graph, tree, parent_id);
+    }
+    if tree.kind == "shape" {
+        return render_own_layer_shape(graph, tree, parent_id);
+    }
+    if tree.kind == "connector" {
+        return render_own_layer_connector(graph, tree, parent_id);
+    }
     let node_type =
         kind_of(&tree.kind).ok_or_else(|| format!("Unknown element: <{}>", tree.kind))?;
-    let (overrides, bindings) = element_overrides(graph, node_type, tree, parent_id)?;
+    let lookup = |graph: &Graph, name: &JsString| resolve_component_named(graph, name, None);
+    let (overrides, bindings) =
+        element_overrides(graph, node_type, tree, parent_id, &lookup, &mut context.ids)?;
     let node = create_node(graph, node_type, parent_id, &overrides)?;
-    for (field, variable_id) in bindings {
-        graph.bind_variable(&node, &field, &JsString::from(variable_id.as_str()))?;
-    }
+    apply_bindings(graph, &node, &bindings)?;
     if node_type == "VECTOR" && has_vector_paths(&tree.props) {
         return Err("vectorBounds needs the renderer host".to_owned());
     }
@@ -790,15 +1198,420 @@ fn render_node(
         let TreeChild::Node(child) = child else {
             continue;
         };
+        // Text holds characters and style runs, not layers: its `<Span>`/`<Paragraph>` children
+        // are part of `textContentFields`, and any other layer is refused rather than lost.
         if graph
             .node(&node)
             .is_some_and(|n| n.type_.value().map(|kind| kind.as_str()) == Some("TEXT"))
         {
+            if crate::text_content::is_text_content(child) {
+                continue;
+            }
             return Err(format!("<{}> cannot be inside <Text>", child.kind));
         }
         assert_alive(graph, &node)?;
-        render_node(graph, child, &node)?;
+        render_node(graph, child, &node, context, scope.as_deref_mut())?;
     }
+    if node_type == "COMPONENT_SET" {
+        infer_component_set_properties(graph, &node, &mut context.ids)?;
+    }
+    Ok(node)
+}
+
+/// `renderOwnLayerElement` for a sticky note (`renderStickyNode`).
+fn render_own_layer_sticky(
+    graph: &mut Graph,
+    tree: &TreeNode,
+    parent_id: &JsString,
+) -> Result<JsString, String> {
+    let parent_layout = graph
+        .node(parent_id)
+        .and_then(|node| node.layout_mode.value().copied())
+        .map_or_else(|| string_value("NONE"), |mode| string_value(mode.as_str()));
+    let modes = match object_of(&tree.props).and_then(|props| props.get("mode")) {
+        Some(value) => variable_modes(graph, value)?,
+        None => None,
+    };
+    let layer_context = LayerContext {
+        parent_id: parent_id.clone(),
+        modes: modes.clone(),
+    };
+    let (props, bindings) = prepare_props(graph, &tree.props, false, &layer_context)?;
+    let parsed = crate::own_layer::read_sticky_props(&JsValue::Object(props.clone()));
+    let profile = graph
+        .document_color_space
+        .to_rust()
+        .unwrap_or_else(|| "srgb".to_owned());
+    let layer = crate::props_overrides::props_to_overrides(
+        &JsValue::Object(parsed),
+        false,
+        &parent_layout,
+        &profile,
+    )?;
+    let mut filtered = JsObject::new();
+    for (key, value) in layer.iter() {
+        if !matches!(value, JsValue::Undefined) {
+            filtered.insert(key, value.clone());
+        }
+    }
+    if let Some(JsValue::Object(modes)) = modes {
+        filtered.insert("variableModes", JsValue::Object(modes));
+    }
+    let prepared = TreeNode {
+        kind: tree.kind.clone(),
+        props: JsValue::Object(props),
+        children: tree.children.clone(),
+    };
+    let node = crate::own_layer::render_sticky_node(graph, &prepared, parent_id, &filtered)?;
+    apply_bindings(graph, &node, &bindings)?;
+    Ok(node)
+}
+
+/// `renderOwnLayerElement` for a FigJam shape with text (`renderShapeNode`).
+fn render_own_layer_shape(
+    graph: &mut Graph,
+    tree: &TreeNode,
+    parent_id: &JsString,
+) -> Result<JsString, String> {
+    let parent_layout = graph
+        .node(parent_id)
+        .and_then(|node| node.layout_mode.value().copied())
+        .map_or_else(|| string_value("NONE"), |mode| string_value(mode.as_str()));
+    let modes = match object_of(&tree.props).and_then(|props| props.get("mode")) {
+        Some(value) => variable_modes(graph, value)?,
+        None => None,
+    };
+    let layer_context = LayerContext {
+        parent_id: parent_id.clone(),
+        modes: modes.clone(),
+    };
+    let (props, bindings) = prepare_props(graph, &tree.props, false, &layer_context)?;
+    let parsed = crate::own_layer::read_shape_props(&JsValue::Object(props.clone()));
+    let profile = graph
+        .document_color_space
+        .to_rust()
+        .unwrap_or_else(|| "srgb".to_owned());
+    let layer = crate::props_overrides::props_to_overrides(
+        &JsValue::Object(parsed),
+        false,
+        &parent_layout,
+        &profile,
+    )?;
+    let mut filtered = JsObject::new();
+    for (key, value) in layer.iter() {
+        if !matches!(value, JsValue::Undefined) {
+            filtered.insert(key, value.clone());
+        }
+    }
+    if let Some(JsValue::Object(modes)) = modes {
+        filtered.insert("variableModes", JsValue::Object(modes));
+    }
+    let prepared = TreeNode {
+        kind: tree.kind.clone(),
+        props: JsValue::Object(props),
+        children: tree.children.clone(),
+    };
+    let node = crate::own_layer::render_shape_node(graph, &prepared, parent_id, &filtered)?;
+    apply_bindings(graph, &node, &bindings)?;
+    Ok(node)
+}
+
+/// `renderOwnLayerElement` for a FigJam connector (`renderConnectorNode`).
+fn render_own_layer_connector(
+    graph: &mut Graph,
+    tree: &TreeNode,
+    parent_id: &JsString,
+) -> Result<JsString, String> {
+    let parent_layout = graph
+        .node(parent_id)
+        .and_then(|node| node.layout_mode.value().copied())
+        .map_or_else(|| string_value("NONE"), |mode| string_value(mode.as_str()));
+    let modes = match object_of(&tree.props).and_then(|props| props.get("mode")) {
+        Some(value) => variable_modes(graph, value)?,
+        None => None,
+    };
+    let layer_context = LayerContext {
+        parent_id: parent_id.clone(),
+        modes: modes.clone(),
+    };
+    let (props, bindings) = prepare_props(graph, &tree.props, false, &layer_context)?;
+    let parsed = crate::own_layer::read_own_layer_props(&JsValue::Object(props.clone()));
+    let profile = graph
+        .document_color_space
+        .to_rust()
+        .unwrap_or_else(|| "srgb".to_owned());
+    let layer = crate::props_overrides::props_to_overrides(
+        &JsValue::Object(parsed),
+        false,
+        &parent_layout,
+        &profile,
+    )?;
+    let mut filtered = JsObject::new();
+    for (key, value) in layer.iter() {
+        if !matches!(value, JsValue::Undefined) {
+            filtered.insert(key, value.clone());
+        }
+    }
+    if let Some(JsValue::Object(modes)) = modes {
+        filtered.insert("variableModes", JsValue::Object(modes));
+    }
+    let prepared = TreeNode {
+        kind: tree.kind.clone(),
+        props: JsValue::Object(props),
+        children: tree.children.clone(),
+    };
+    let node = crate::own_layer::render_connector_node(graph, &prepared, parent_id, &filtered)?;
+    apply_bindings(graph, &node, &bindings)?;
+    Ok(node)
+}
+
+/// `renderRekaNode(graph, tree, parentId, scope, hooks)`: a Reka root, part, repeated part,
+/// input or frame; `None` for any other element.
+fn render_reka_node(
+    graph: &mut Graph,
+    tree: &TreeNode,
+    parent_id: &JsString,
+    scope: Option<&mut RekaScope>,
+    context: &mut RenderContext,
+) -> Result<Option<JsString>, String> {
+    if let Some(container) = crate::reka::container_part(&tree.kind) {
+        return Ok(Some(render_reka_part(
+            graph, tree, parent_id, scope, context, container,
+        )?));
+    }
+    let Some(role) = crate::export::reka::reka_role(&tree.kind) else {
+        return Ok(None);
+    };
+    let part_name = tree
+        .kind
+        .split_once('.')
+        .map_or_else(|| tree.kind.clone(), |(_, part)| part.to_owned());
+    match role {
+        crate::export::reka::Role::Root(kind) => {
+            if crate::reka::names_component(&tree.props) {
+                return Ok(Some(render_instance_node(graph, tree, parent_id, context)?));
+            }
+            let variants = tree
+                .children
+                .iter()
+                .any(|child| matches!(child, TreeChild::Node(node) if node.kind == "component"));
+            let stripped = without_behaviour_props(tree);
+            let root_type = if variants {
+                "COMPONENT_SET"
+            } else {
+                "COMPONENT"
+            };
+            let root = create_reka_element(graph, root_type, &stripped, parent_id, context)?;
+            let mut own = crate::reka::create_scope(kind, root.clone());
+            for child in crate::reka::wrap_repeated_parts(tree, kind) {
+                let TreeChild::Node(child) = child else {
+                    continue;
+                };
+                render_node(graph, &child, &root, context, Some(&mut own))?;
+            }
+            if variants {
+                infer_component_set_properties(graph, &root, &mut context.ids)?;
+            }
+            crate::reka::finish_root(graph, &own, &tree.props)?;
+            Ok(Some(root))
+        }
+        crate::export::reka::Role::Part(part) => Ok(Some(render_reka_part(
+            graph, tree, parent_id, scope, context, part,
+        )?)),
+        crate::export::reka::Role::Repeat(container) => {
+            let frame = create_reka_element(
+                graph,
+                "FRAME",
+                &laid_out(named(tree, &part_name)),
+                parent_id,
+                context,
+            )?;
+            if let Some(scope) = scope {
+                for child in &tree.children {
+                    if let TreeChild::Node(child) = child {
+                        render_node(graph, child, &frame, context, Some(&mut *scope))?;
+                    }
+                }
+            } else {
+                for child in &tree.children {
+                    if let TreeChild::Node(child) = child {
+                        render_node(graph, child, &frame, context, None)?;
+                    }
+                }
+            }
+            if container == "panels" {
+                let siblings = graph.get_children(parent_id);
+                let hidden = object_of(&tree.props)
+                    .and_then(|props| props.get("visible"))
+                    .is_none();
+                if siblings.first() != Some(&frame) && hidden {
+                    let mut patch = JsObject::new();
+                    patch.insert("visible", JsValue::Bool(false));
+                    graph.update_node(&frame, patch_of(&patch)?)?;
+                }
+            }
+            Ok(Some(frame))
+        }
+        crate::export::reka::Role::Input(value_id) => {
+            let Some(scope) = scope else {
+                return Err(format!("<{}> must be inside its Root", tree.kind));
+            };
+            let text =
+                create_reka_element(graph, "TEXT", &named(tree, "Text"), parent_id, context)?;
+            let property_name = match object_of(&tree.props).and_then(|props| props.get("name")) {
+                Some(JsValue::String(units)) => String::from_utf16_lossy(units),
+                _ => "Text".to_owned(),
+            };
+            crate::reka::bind_input(
+                graph,
+                scope,
+                &text,
+                value_id,
+                &property_name,
+                &mut context.ids,
+            )?;
+            Ok(Some(text))
+        }
+        crate::export::reka::Role::Frame => {
+            let frame = create_reka_element(
+                graph,
+                "FRAME",
+                &laid_out(named(tree, &part_name)),
+                parent_id,
+                context,
+            )?;
+            if let Some(scope) = scope {
+                for child in &tree.children {
+                    if let TreeChild::Node(child) = child {
+                        render_node(graph, child, &frame, context, Some(&mut *scope))?;
+                    }
+                }
+            }
+            Ok(Some(frame))
+        }
+    }
+}
+
+/// A Reka part: a frame that draws the part, bound to its slot.
+fn render_reka_part(
+    graph: &mut Graph,
+    tree: &TreeNode,
+    parent_id: &JsString,
+    scope: Option<&mut RekaScope>,
+    context: &mut RenderContext,
+    part: &str,
+) -> Result<JsString, String> {
+    let Some(scope) = scope else {
+        return Err(format!("<{}> must be inside its Root", tree.kind));
+    };
+    let part_name = tree
+        .kind
+        .split_once('.')
+        .map_or_else(|| tree.kind.clone(), |(_, name)| name.to_owned());
+    let frame = create_reka_element(
+        graph,
+        "FRAME",
+        &laid_out(named(tree, &part_name)),
+        parent_id,
+        context,
+    )?;
+    for child in &tree.children {
+        if let TreeChild::Node(child) = child {
+            render_node(graph, child, &frame, context, Some(&mut *scope))?;
+        }
+    }
+    crate::reka::bind_part(graph, scope, &frame, part, &mut context.ids)?;
+    Ok(frame)
+}
+
+/// `withoutBehaviourProps(tree)`: the tree without the props that describe the behaviour.
+fn without_behaviour_props(tree: &TreeNode) -> TreeNode {
+    const BEHAVIOUR_PROPS: [&str; 9] = [
+        "modelValue",
+        "open",
+        "disabled",
+        "filled",
+        "states",
+        "min",
+        "max",
+        "step",
+        "defaultValue",
+    ];
+    let props = match object_of(&tree.props) {
+        Some(object) => {
+            let mut kept = JsObject::new();
+            for (key, value) in object.iter() {
+                let key = String::from_utf16_lossy(key);
+                if !BEHAVIOUR_PROPS.contains(&key.as_str()) {
+                    kept.insert(&key, value.clone());
+                }
+            }
+            JsValue::Object(kept)
+        }
+        None => JsValue::Object(JsObject::new()),
+    };
+    TreeNode {
+        kind: tree.kind.clone(),
+        props,
+        children: tree.children.clone(),
+    }
+}
+
+/// `named(tree, fallback)`: the tree with a name for a part JSX leaves unnamed.
+fn named(tree: &TreeNode, fallback: &str) -> TreeNode {
+    if object_of(&tree.props)
+        .and_then(|props| props.get("name"))
+        .is_some()
+    {
+        return tree.clone();
+    }
+    let mut props = object_of(&tree.props).cloned().unwrap_or_default();
+    props.insert("name", JsValue::String(fallback.encode_utf16().collect()));
+    TreeNode {
+        kind: tree.kind.clone(),
+        props: JsValue::Object(props),
+        children: tree.children.clone(),
+    }
+}
+
+/// `laidOut(tree)`: a content part with no layout of its own stacks its children in a column.
+fn laid_out(tree: TreeNode) -> TreeNode {
+    let content = tree
+        .children
+        .iter()
+        .any(|child| matches!(child, TreeChild::Node(_)));
+    if !content {
+        return tree;
+    }
+    let has_layout = ["flex", "display", "w", "h"].iter().any(|name| {
+        crate::overrides::design_jsx_prop(&tree.props, name)
+            .is_ok_and(|value| !matches!(value, JsValue::Undefined))
+    });
+    if has_layout {
+        return tree;
+    }
+    let mut props = object_of(&tree.props).cloned().unwrap_or_default();
+    props.insert("flex", JsValue::String("col".encode_utf16().collect()));
+    TreeNode {
+        kind: tree.kind.clone(),
+        props: JsValue::Object(props),
+        children: tree.children,
+    }
+}
+
+/// `hooks.create`: an element's overrides, its node, and its variable bindings.
+fn create_reka_element(
+    graph: &mut Graph,
+    node_type: &str,
+    tree: &TreeNode,
+    parent_id: &JsString,
+    context: &mut RenderContext,
+) -> Result<JsString, String> {
+    let lookup = |graph: &Graph, name: &JsString| resolve_component_named(graph, name, None);
+    let (overrides, bindings) =
+        element_overrides(graph, node_type, tree, parent_id, &lookup, &mut context.ids)?;
+    let node = create_node(graph, node_type, parent_id, &overrides)?;
+    apply_bindings(graph, &node, &bindings)?;
     Ok(node)
 }
 
@@ -807,8 +1620,4 @@ fn assert_alive(graph: &Graph, id: &JsString) -> Result<(), String> {
         return Err("Render aborted: target parent was removed while rendering".to_owned());
     }
     Ok(())
-}
-
-fn js_string(value: &js_json::Json) -> String {
-    String::from_utf16_lossy(&js_json::stringify(value))
 }

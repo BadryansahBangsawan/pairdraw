@@ -16,7 +16,16 @@ import { prng } from '../../scene-graph/core/generate.ts'
 import { blob } from '../../scene-graph/spatial/hand.ts'
 
 const PAGE = '0:2'
-const CONTAINERS = ['FRAME', 'FRAME', 'FRAME', 'GROUP', 'SECTION', 'COMPONENT', 'INSTANCE']
+const CONTAINERS = [
+  'FRAME',
+  'FRAME',
+  'FRAME',
+  'GROUP',
+  'SECTION',
+  'COMPONENT',
+  'INSTANCE',
+  'BOOLEAN_OPERATION'
+]
 const LEAVES = [
   'RECTANGLE',
   'RECTANGLE',
@@ -57,6 +66,16 @@ const EFFECTS = ['DROP_SHADOW', 'DROP_SHADOW', 'LAYER_BLUR', 'FOREGROUND_BLUR', 
 const DECORATIONS = ['NONE', 'NONE', 'UNDERLINE', 'STRIKETHROUGH']
 const DECORATION_STYLES = ['SOLID', 'SOLID', 'DOTTED', 'WAVY']
 const TEXT_CASES = ['ORIGINAL', 'ORIGINAL', 'UPPER', 'LOWER', 'TITLE']
+/** Font families that put `</style` into the stylesheet, for the bundle's escaping. */
+const FONT_FAMILIES = ['Inter', 'Roboto', 'A B C', 'A</style>B', 'C</STYLE>D', 'E</style']
+const ASSET_BASES = [
+  'assets',
+  'Card #1.assets',
+  'a b/c+d.assets',
+  "q'(1).assets",
+  'ünï.assets',
+  'sub/dir.assets'
+]
 const TEXT_ALIGN = ['LEFT', 'LEFT', 'LEFT', 'CENTER', 'RIGHT', 'JUSTIFIED']
 
 interface Layer {
@@ -180,7 +199,7 @@ class Generator {
     for (let index = 0; index < count; index++) {
       const length = this.pick([0, 1, 2, this.int(6)])
       const style: Record<string, unknown> = {}
-      if (this.chance(0.4)) style.fontFamily = this.pick(['Inter', 'A B C'])
+      if (this.chance(0.4)) style.fontFamily = this.pick(FONT_FAMILIES)
       if (this.chance(0.5)) style.fontSize = this.pick([8, 16, 24.5])
       if (this.chance(0.4)) style.fontWeight = this.pick([300, 700])
       if (this.chance(0.3)) style.italic = this.chance(0.5)
@@ -263,7 +282,7 @@ class Generator {
     if (this.chance(0.3)) o.paragraphSpacing = this.pick([0, 6])
     if (this.chance(0.3)) o.paragraphIndent = this.pick([0, 10])
     if (this.chance(0.3)) o.listSpacing = this.pick([0, 5])
-    if (this.chance(0.6)) o.fontFamily = this.pick(['Inter', 'Roboto', 'A B C'])
+    if (this.chance(0.6)) o.fontFamily = this.pick(FONT_FAMILIES)
     if (this.chance(0.7)) o.fontSize = this.pick([0, 1, 12.5, 16, 40])
     if (this.chance(0.5)) o.fontWeight = this.pick([100, 400, 600, 900])
     if (this.chance(0.4)) o.italic = true
@@ -388,6 +407,16 @@ class Generator {
         }
       ]
     }
+    if (type === 'BOOLEAN_OPERATION' && this.chance(0.5)) {
+      const w = Number(o.width)
+      const h = Number(o.height)
+      o.fillGeometry = [
+        {
+          commandsBlob: blob([[1, 0, 0], [2, w, 0], [2, w, h], [2, 0, h], [0]]),
+          windingRule: this.pick(['NONZERO', 'EVENODD'])
+        }
+      ]
+    }
     if (type === 'STAR' || type === 'POLYGON') {
       o.pointCount = this.int(5) + 3
       if (type === 'STAR') o.starInnerRadius = this.pick([0.3, 0.5, 0.9])
@@ -437,6 +466,22 @@ class Generator {
     this.project()
     return this.ops
   }
+
+  /** The projection followed by `exportHTMLBundle` over the document it produced. */
+  bundleScript(): unknown[] {
+    this.project()
+    const html = this.pick(['fragment', 'standalone', 'fragment', 'standalone', 'page'])
+    const style = this.pick(['inline', 'inline', 'inline', 'tailwind'])
+    const op: Record<string, unknown> = {
+      op: 'exportHTMLBundle',
+      html,
+      style: html === 'standalone' && style === 'tailwind' ? 'inline' : style,
+      assets: this.pick(['inline', 'external', 'external', 'other']),
+      assetBasePath: this.pick(ASSET_BASES)
+    }
+    this.ops.push(op)
+    return this.ops
+  }
 }
 
 /** `count` scripts of a random tree of about `size` layers, from `seed`. */
@@ -449,6 +494,16 @@ export function generateScripts(seed: number, count: number, size: number): unkn
   })
 }
 
+/** The same trees, projected and then bundled with random supported options. */
+export function generateBundleScripts(seed: number, count: number, size: number): unknown[][] {
+  const random = prng(seed)
+  return Array.from({ length: count }, () => {
+    const generator = new Generator(random)
+    generator.build(Math.max(1, Math.floor(size / 2) + Math.floor(random() * size)))
+    return generator.bundleScript()
+  })
+}
+
 /**
  * Whether a loaded node and its subtree stay in the projection's ported subset: no vector, star
  * or polygon shapes or icons, no image or other non-solid, non-gradient paint, no field bound to
@@ -456,7 +511,6 @@ export function generateScripts(seed: number, count: number, size: number): unkn
  */
 export function supported(node: SceneNode): boolean {
   const type = node.type
-  if (type === 'BOOLEAN_OPERATION') return false
   if (type === 'CONNECTOR' || type === 'SHAPE_WITH_TEXT' || type === 'STICKY' || type === 'SCRIPT' || type === 'INSTANCE')
     return false
   if (readIcon(node) !== null) return false

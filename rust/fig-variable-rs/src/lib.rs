@@ -114,6 +114,66 @@ pub fn numeric_variable_binding_scales(
     })
 }
 
+/// `sourceVariableBindingScales`.
+#[napi(js_name = "sourceVariableBindingScales")]
+pub fn source_variable_binding_scales(source: String) -> napi::Result<String> {
+    run(move || {
+        let source = crate::js::from_json(&source)?;
+        let out = port::source_variable_binding_scales(source)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `pluginDataNodeChange`.
+#[napi(js_name = "pluginDataNodeChange")]
+pub fn plugin_data_node_change(plugin_data: String) -> napi::Result<String> {
+    run(move || {
+        let plugin_data = crate::js::from_json(&plugin_data)?;
+        let out = port::plugin_data_node_change(plugin_data)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `withoutTokenPluginData`.
+#[napi(js_name = "withoutTokenPluginData")]
+pub fn without_token_plugin_data(plugin_data: String) -> napi::Result<String> {
+    run(move || {
+        let plugin_data = crate::js::from_json(&plugin_data)?;
+        let out = port::without_token_plugin_data(plugin_data)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `readModeConditions`.
+#[napi(js_name = "readModeConditions")]
+pub fn read_mode_conditions(nc: String) -> napi::Result<String> {
+    run(move || {
+        let nc = crate::js::from_json(&nc)?;
+        let out = port::read_mode_conditions(nc)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `readModeAttribute`.
+#[napi(js_name = "readModeAttribute")]
+pub fn read_mode_attribute(nc: String) -> napi::Result<String> {
+    run(move || {
+        let nc = crate::js::from_json(&nc)?;
+        let out = port::read_mode_attribute(nc)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `modeAttributePluginData`.
+#[napi(js_name = "modeAttributePluginData")]
+pub fn mode_attribute_plugin_data(collection: String) -> napi::Result<String> {
+    run(move || {
+        let collection = crate::js::from_json(&collection)?;
+        let out = port::mode_attribute_plugin_data(collection)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -511,6 +571,101 @@ pub fn numeric_variable_binding_scales_wire() -> napi::Result<f64> {
         let out =
             &port::numeric_variable_binding_scales(bindings, layout_scale, declaration_scales)?;
         wire::write_value(w, out, &S_NUMERIC_VARIABLE_BINDING_SCALES_OUT)?;
+        Ok(())
+    })
+}
+
+static S_SOURCE_VARIABLE_BINDING_SCALES_0: wire::Schema = wire::Schema::Dyn;
+static S_SOURCE_VARIABLE_BINDING_SCALES_OUT: wire::Schema = wire::Schema::Map16(&wire::Schema::Num);
+
+/// `sourceVariableBindingScales` over the binary wire.
+#[napi(js_name = "sourceVariableBindingScalesWire")]
+pub fn source_variable_binding_scales_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let source: serde_json::Value = wire::read_value(r, &S_SOURCE_VARIABLE_BINDING_SCALES_0)?;
+        let out = &port::source_variable_binding_scales(source)?;
+        wire::write_value(w, out, &S_SOURCE_VARIABLE_BINDING_SCALES_OUT)?;
+        Ok(())
+    })
+}
+
+static S_PLUGIN_DATA_NODE_CHANGE_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `pluginDataNodeChange` over the binary wire.
+#[napi(js_name = "pluginDataNodeChangeWire")]
+pub fn plugin_data_node_change_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let plugin_data: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let out = &port::plugin_data_node_change(plugin_data)?;
+        wire::write_value(w, out, &S_PLUGIN_DATA_NODE_CHANGE_OUT)?;
+        Ok(())
+    })
+}
+
+static S_WITHOUT_TOKEN_PLUGIN_DATA_0: wire::Schema = wire::Schema::Dyn;
+static S_WITHOUT_TOKEN_PLUGIN_DATA_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
+    ("pluginId", wire::Schema::Str16),
+    ("key", wire::Schema::Str16),
+    ("value", wire::Schema::Str16),
+]));
+
+/// `withoutTokenPluginData` over the binary wire.
+#[napi(js_name = "withoutTokenPluginDataWire")]
+pub fn without_token_plugin_data_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let plugin_data: serde_json::Value = wire::read_value(r, &S_WITHOUT_TOKEN_PLUGIN_DATA_0)?;
+        let out = &port::without_token_plugin_data(plugin_data)?;
+        w.tag(1);
+        w.count(out.len());
+        for x0 in out.iter() {
+            wire::write_value(w, x0, S_WITHOUT_TOKEN_PLUGIN_DATA_OUT.inner())?;
+        }
+        Ok(())
+    })
+}
+
+static S_READ_MODE_CONDITIONS_0: wire::Schema = wire::Schema::Dyn;
+static S_READ_MODE_CONDITIONS_OUT: wire::Schema = wire::Schema::Map16(&wire::Schema::Str16);
+
+/// `readModeConditions` over the binary wire.
+#[napi(js_name = "readModeConditionsWire")]
+pub fn read_mode_conditions_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let nc: serde_json::Value = wire::read_value(r, &S_READ_MODE_CONDITIONS_0)?;
+        let out = &port::read_mode_conditions(nc)?;
+        wire::write_value(w, out, &S_READ_MODE_CONDITIONS_OUT)?;
+        Ok(())
+    })
+}
+
+static S_READ_MODE_ATTRIBUTE_0: wire::Schema = wire::Schema::Dyn;
+static S_READ_MODE_ATTRIBUTE_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
+
+/// `readModeAttribute` over the binary wire.
+#[napi(js_name = "readModeAttributeWire")]
+pub fn read_mode_attribute_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let nc: serde_json::Value = wire::read_value(r, &S_READ_MODE_ATTRIBUTE_0)?;
+        let out = &port::read_mode_attribute(nc)?;
+        wire::write_value(w, out, &S_READ_MODE_ATTRIBUTE_OUT)?;
+        Ok(())
+    })
+}
+
+static S_MODE_ATTRIBUTE_PLUGIN_DATA_0: wire::Schema = wire::Schema::Dyn;
+static S_MODE_ATTRIBUTE_PLUGIN_DATA_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
+    ("pluginId", wire::Schema::Str16),
+    ("key", wire::Schema::Str16),
+    ("value", wire::Schema::Str16),
+]));
+
+/// `modeAttributePluginData` over the binary wire.
+#[napi(js_name = "modeAttributePluginDataWire")]
+pub fn mode_attribute_plugin_data_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let collection: serde_json::Value = wire::read_value(r, &S_MODE_ATTRIBUTE_PLUGIN_DATA_0)?;
+        let out = &port::mode_attribute_plugin_data(collection)?;
+        wire::write_value(w, out, &S_MODE_ATTRIBUTE_PLUGIN_DATA_OUT)?;
         Ok(())
     })
 }

@@ -1,0 +1,26 @@
+[package]
+name = "dom-css-import"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "The HTML importer of packages/dom-css: the headless CSS runtime (parse5 tree, stylesheet rules, computed styles) and the styled document the layers are built from"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+html-dom = { path = "../html-dom" }
+indexmap = "2"
+js-json = { path = "../js-json" }
+js-value = { path = "../js-value" }
+sg-color = { path = "../sg-color" }
+sg-css = { path = "../sg-css" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

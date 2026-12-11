@@ -36,11 +36,22 @@ dependencies = [
 name = "core-drawio-rs"
 version = "0.1.0"
 dependencies = [
+ "core-drawio-style",
  "js-value",
  "napi",
  "napi-build",
  "napi-derive",
  "serde",
+ "serde_json",
+ "sg-color",
+ "sg-css",
+]
+
+[[package]]
+name = "core-drawio-style"
+version = "0.1.0"
+dependencies = [
+ "js-value",
  "serde_json",
  "sg-color",
  "sg-css",

@@ -10,6 +10,8 @@ description = "The Core engine's editor on the Rust graph (MAP row 2.1, slice E1
 crate-type = ["rlib"]
 
 [dependencies]
+dom-css-import = { path = "../dom-css-import" }
+html-dom = { path = "../html-dom" }
 pairdraw-design-jsx = { path = "../design-jsx" }
 jsdiff = { path = "../jsdiff" }
 core-tool-color = { path = "../core-tool-color" }

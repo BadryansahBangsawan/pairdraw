@@ -1,0 +1,21 @@
+[package]
+name = "html-dom"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "parse5's parseFragment and parse on html5ever: the HTML tree the dom-css importer and the draw.io label reader read"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+html5ever = "0.39"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

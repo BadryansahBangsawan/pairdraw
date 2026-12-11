@@ -24,9 +24,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-html-layers"
+version = "0.1.0"
+dependencies = [
+ "js-value",
+]
+
+[[package]]
 name = "core-html-rs"
 version = "0.1.0"
 dependencies = [
+ "core-html-layers",
  "js-value",
  "napi",
  "napi-build",

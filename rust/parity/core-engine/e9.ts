@@ -99,6 +99,7 @@ import type {
 import { createSVGNodes } from '../../../packages/core/src/io/formats/svg/import.ts'
 import { runEditorScriptWith, type SliceOps } from './editor/ops.ts'
 import { figOps, resetFigFiles } from './e9/fig-io.ts'
+import { htmlOps, pendingHtml, settleHtml } from './e9/html.ts'
 import { openFigDocument, populateFigPage, resetOpened } from './e9/fig-open.ts'
 import { deferFigWrite, pendingWrites, settleFigWrites } from './e9/fig-write.ts'
 
@@ -792,7 +793,7 @@ const e9Ops: SliceOps = (name, op, run) => {
       return encode(change.pluginData)
     }
     default:
-      return figOps(name, op)
+      return htmlOps(name, op) ?? figOps(name, op)
   }
 }
 
@@ -808,6 +809,7 @@ export async function runEditorE9Script(script: string): Promise<string> {
   resetFigFiles()
   resetOpened()
   pendingWrites.length = 0
+  pendingHtml.length = 0
   const out = runEditorScriptWith(script, e9Ops)
-  return settleFigWrites(out)
+  return settleHtml(await settleFigWrites(out))
 }

@@ -7,6 +7,7 @@ mod fig_document;
 mod fig_io;
 mod fig_open;
 mod fig_write;
+mod html;
 mod layout;
 mod pen_io;
 mod registry;
@@ -573,6 +574,10 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
         "figApplyDocumentPluginData" => {
             fig::document_plugin_data(g).map(|entries| enc(&JsValue::Array(entries)))
         }
-        _ => return fig_document::ops(name, op).or_else(|| fig_io::ops(name, op)),
+        _ => {
+            return html::ops(name, op)
+                .or_else(|| fig_document::ops(name, op))
+                .or_else(|| fig_io::ops(name, op));
+        }
     })
 }

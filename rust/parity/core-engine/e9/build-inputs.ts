@@ -18,6 +18,7 @@ import { join } from 'node:path'
 import { documentLines, openLines } from './build-document-inputs.ts'
 import { figLines } from './build-fig-inputs.ts'
 import { svgLines } from './build-svg-inputs.ts'
+import { htmlLines } from './build-html-inputs.ts'
 import { writeLines } from './build-write-inputs.ts'
 import { readDesignTokens } from '../../../../packages/core/src/io/formats/design-tokens/read.ts'
 
@@ -762,6 +763,7 @@ lines.push(...documentLines)
 lines.push(...openLines)
 lines.push(...writeLines)
 lines.push(...svgLines)
+lines.push(...htmlLines)
 
 writeFileSync(join(import.meta.dirname, '../../../core-editor-e9-rs/inputs.jsonl'), lines.map((script) => JSON.stringify({ fn: 'runEditorE9Script', args: [script] })).join('\n') + '\n')
 console.log(`wrote ${lines.length} inputs`)

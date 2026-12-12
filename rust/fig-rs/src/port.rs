@@ -69,14 +69,27 @@ pub fn encode_message(message: serde_json::Value) -> Result<serde_json::Value, S
     Ok(bytes(&out))
 }
 
+/// JS truthiness of a value.
+fn truthy(value: &Js) -> bool {
+    match value {
+        Js::Null | Js::Undefined => false,
+        Js::Bool(flag) => *flag,
+        Js::Number(number) => *number != 0.0 && !number.is_nan(),
+        Js::String(units) => !units.is_empty(),
+        _ => true,
+    }
+}
+
 /// Port of `decodeMessage` (`packages/kiwi/src/fig/codec.ts:79`).
 pub fn decode_message(data: serde_json::Value) -> Result<serde_json::Value, String> {
     let schema = compiled_schema();
     let data = decompress_js(jsv::from_value(&data)?)?;
-    let (Js::Bytes(data) | Js::Buffer(data)) = data else {
-        return Err("Must initialize a ByteBuffer with a Uint8Array".into());
+    let bytes = match data {
+        Js::Bytes(data) | Js::Buffer(data) => data,
+        other if !truthy(&other) => Vec::new(),
+        _ => return Err("Must initialize a ByteBuffer with a Uint8Array".into()),
     };
-    schema.decode_message(&data)
+    schema.decode_message(&bytes)
 }
 
 /// Port of `peekMessageType` (`packages/kiwi/src/fig/codec.ts:86`).
@@ -355,7 +368,7 @@ fn has_wire_header(data: &Js) -> Result<bool, String> {
     if jsv::compare_number(&jsv::get(data, "length")?) < 8.0 {
         return Ok(false);
     }
-    let header = jsv::slice(data, 0, Some(8))?;
+    let header = jsv::slice_of(data, 0, Some(8), "data")?;
     Ok(jsv::utf8_decode(jsv::buffer_source(&header)?) == "fig-wire")
 }
 
@@ -370,7 +383,7 @@ pub fn skip_fig_wire_header(data: serde_json::Value) -> Result<serde_json::Value
     if !has_wire_header(&js)? {
         return Ok(data);
     }
-    jsv::to_value(&jsv::slice(&js, 12, None)?)
+    jsv::to_value(&jsv::slice_of(&js, 12, None, "data")?)
 }
 
 /// `application/x-www-form-urlencoded` serialization of one name or value.

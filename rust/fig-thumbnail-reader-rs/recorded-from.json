@@ -1,0 +1,15 @@
+{
+  "unit": "thumbnail-reader.ts",
+  "files": 2,
+  "fingerprint": "2774bc7aec50fa8c",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 24,
+  "cases_hash": "1179cf41a5d529da",
+  "generated": 24,
+  "dropped": 0,
+  "inapplicable": 0
+}

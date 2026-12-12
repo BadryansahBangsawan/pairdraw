@@ -109,6 +109,8 @@ desktop/swift/*/.build/
 
 # Rust rewrite build output (rust/)
 rust/target/
+# A crate built without the shared CARGO_TARGET_DIR (rust/tools/build-slot.sh) leaves its own target/
+rust/shared/*/target/
 
 # Recordings stored as cases.jsonl.gz (ADR-023); restore with: sh rust/tools/recordings.sh unpack
 rust/emit-jsx-rs/cases.jsonl

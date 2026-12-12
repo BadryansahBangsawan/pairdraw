@@ -18,3 +18,20 @@
 {"fn":"renameFigArchive","args":[{"$bytes":[1,2,3]},"x.fig"]}
 {"fn":"parseFigBuffer","args":[{"$bytes":[1,2,3]}]}
 {"fn":"readFigArchiveParts","args":[{"$bytes":[1,2,3]}]}
+{"fn": "readFigArchiveMeta", "args": ["{\"client_meta\": {\"background_color\": {\"r\": 1, \"g\": 1, \"b\": 1, \"a\": 1}, \"thumbnail_size\": {\"width\": 1, \"height\": 1}, \"render_coordinates\": {\"x\": 0, \"y\": 0, \"width\": 1, \"height\": 1}}, \"file_name\": \"a.fig\", \"developer_related_links\": [], \"exported_at\": \"2026-12-13T00:00:00.000Z\"}"]}
+{"fn": "readFigArchiveMeta", "args": ["{\"client_meta\": {\"background_color\": {\"r\": 1, \"g\": 1, \"b\": 1, \"a\": 1}, \"thumbnail_size\": {\"width\": 1, \"height\": 1}, \"render_coordinates\": {\"x\": 0, \"y\": 0, \"width\": 1, \"height\": 1}}, \"file_name\": \"a.fig\", \"developer_related_links\": [], \"exported_at\": \"2026-12-13T00:00:00.000Z\", \"extra\": 1}"]}
+{"fn": "readFigArchiveMeta", "args": ["{\"client_meta\": {\"background_color\": {\"r\": 1, \"g\": 1, \"b\": 1, \"a\": 1}, \"thumbnail_size\": {\"width\": 1, \"height\": 1}, \"render_coordinates\": {\"x\": 0, \"y\": 0, \"width\": 1, \"height\": 1}, \"extra\": 1}, \"file_name\": \"a.fig\", \"developer_related_links\": [], \"exported_at\": \"2026-12-13T00:00:00.000Z\"}"]}
+{"fn": "readFigArchiveMeta", "args": ["{\"client_meta\": {\"background_color\": {\"r\": 1, \"g\": 1, \"b\": 1, \"a\": 1}, \"thumbnail_size\": {\"width\": 1, \"height\": 1}, \"render_coordinates\": {\"x\": 0, \"y\": 0, \"width\": 1, \"height\": 1}}, \"file_name\": 5, \"developer_related_links\": [], \"exported_at\": \"2026-12-13T00:00:00.000Z\"}"]}
+{"fn": "readFigArchiveMeta", "args": ["{\"client_meta\": {\"background_color\": {\"r\": 1, \"g\": 1, \"b\": 1, \"a\": 1}, \"thumbnail_size\": {\"width\": 1, \"height\": 1}, \"render_coordinates\": {\"x\": 0, \"y\": 0, \"width\": 1, \"height\": 1}}, \"file_name\": \"a.fig\", \"developer_related_links\": \"x\", \"exported_at\": \"2026-12-13T00:00:00.000Z\"}"]}
+{"fn": "readFigArchiveMeta", "args": ["{\"client_meta\": {\"background_color\": {\"r\": 1, \"g\": 1, \"b\": 1, \"a\": 1}, \"thumbnail_size\": {\"width\": 1, \"height\": 1}, \"render_coordinates\": {\"x\": 0, \"y\": 0, \"width\": 1, \"height\": 1}}, \"file_name\": \"a.fig\", \"developer_related_links\": [], \"exported_at\": \"nope\"}"]}
+{"fn": "readFigArchiveMeta", "args": ["{\"client_meta\": {\"background_color\": {\"r\": 1, \"g\": 1, \"b\": 1, \"a\": 1}, \"thumbnail_size\": {\"width\": 1, \"height\": 1}, \"render_coordinates\": {\"x\": 0, \"y\": 0, \"width\": 1, \"height\": 1}}, \"file_name\": \"a.fig\", \"developer_related_links\": [], \"exported_at\": 5}"]}
+{"fn": "readFigArchiveMeta", "args": ["{\"client_meta\": null, \"file_name\": \"a.fig\", \"developer_related_links\": [], \"exported_at\": \"2026-12-13T00:00:00.000Z\"}"]}
+{"fn": "readFigArchiveMeta", "args": ["{\"client_meta\": {\"background_color\": {\"r\": \"1\", \"g\": 1, \"b\": 1, \"a\": 1}, \"thumbnail_size\": {\"width\": 1, \"height\": 1}, \"render_coordinates\": {\"x\": 0, \"y\": 0, \"width\": 1, \"height\": 1}}, \"file_name\": \"a.fig\", \"developer_related_links\": [], \"exported_at\": \"2026-12-13T00:00:00.000Z\"}"]}
+{"fn": "readFigArchiveMeta", "args": ["{}"]}
+{"fn": "readFigArchiveMeta", "args": ["null"]}
+{"fn": "readFigArchiveMeta", "args": ["[]"]}
+{"fn": "readFigArchiveMeta", "args": ["42"]}
+{"fn": "readFigArchiveMeta", "args": ["true"]}
+{"fn": "readFigArchiveMeta", "args": ["not json"]}
+{"fn": "readFigArchiveMeta", "args": ["{\"a\":1}"]}
+{"fn": "readFigArchiveMeta", "args": ["{\"client_meta\":{\"background_color\":{\"r\":\"1\",\"g\":1,\"b\":1,\"a\":1},\"thumbnail_size\":{\"width\":1,\"height\":1},\"render_coordinates\":{\"x\":0,\"y\":0,\"width\":1,\"height\":1}},\"file_name\":\"a.fig\",\"developer_related_links\":[],\"exported_at\":\"2026-12-13T00:00:00.000Z\"}"]}

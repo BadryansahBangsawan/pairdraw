@@ -96,9 +96,20 @@ pub fn decompress_data(compressed: &Js, limits: &Js) -> Result<Vec<u8>, String> 
     }
 }
 
+/// `new TextDecoder().decode(value)`: only bytes and buffers decode.
+fn text_decode(value: &Js) -> Result<String, String> {
+    match value {
+        Js::Bytes(data) | Js::Buffer(data) => Ok(jsv::utf8_decode(data)),
+        _ => Err(
+            "TypeError: The \"list\" argument must be an instance of SharedArrayBuffer, ArrayBuffer or ArrayBufferView."
+                .to_owned(),
+        ),
+    }
+}
+
 /// `figFileKind(binary) !== null`.
 fn is_fig_file(binary: &Js) -> Result<bool, String> {
-    let header = jsv::utf8_decode(jsv::buffer_source(&jsv::slice(binary, 0, Some(8))?)?);
+    let header = text_decode(&jsv::slice(binary, 0, Some(8))?)?;
     Ok(header == "fig-kiwi" || header == "fig-jam.")
 }
 

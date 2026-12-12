@@ -711,7 +711,7 @@ fn index_page_components(
 
 /// `inheritFromAncestors(node, ancestors)`: each property definition that names a parent
 /// definition completed from the nearest ancestor holding it.
-fn inherit_from_ancestors(node: &mut Value, ancestors: &[Value]) -> Result<(), E> {
+pub fn inherit_from_ancestors(node: &mut Value, ancestors: &[Value]) -> Result<(), E> {
     let Some(Value::Array(definitions)) = get(node, "componentPropDefs") else {
         return Ok(());
     };

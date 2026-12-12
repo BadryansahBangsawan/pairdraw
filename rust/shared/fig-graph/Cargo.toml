@@ -10,6 +10,7 @@ description = "SceneGraph-taking operations of packages/fig"
 name = "fig_graph"
 
 [dependencies]
+core-text = { path = "../core-text" }
 emit = { path = "../emit" }
 fig-import = { path = "../fig-import" }
 fig-paint = { path = "../fig-paint" }

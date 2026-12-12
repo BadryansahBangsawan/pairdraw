@@ -10,7 +10,11 @@ description = "Shared Rust walker for image references and plugin data in .fig N
 crate-type = ["rlib"]
 
 [dependencies]
+js-json = { path = "../js-json" }
 js-value = { path = "../js-value" }
+sg-shaders = { path = "../sg-shaders" }
+sha1 = "0.11"
+valibot = { path = "../valibot" }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }
@@ -18,3 +22,6 @@ all = { level = "warn", priority = -1 }
 [lints.rust]
 unused_lifetimes = "warn"
 trivial_numeric_casts = "warn"
+
+[dev-dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }

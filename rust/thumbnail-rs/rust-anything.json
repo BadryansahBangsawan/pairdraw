@@ -26,13 +26,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "extractFigThumbnailFromReader",
-      "file": "packages/fig/src/thumbnail.ts",
-      "line": 126,
-      "reason": "uses `FigRangeReader`, which has function members"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

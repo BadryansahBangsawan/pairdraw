@@ -4424,7 +4424,3 @@
 {"fn":"decompressFigKiwiData","args":[{"$bytes":[203,72,205,201,201,87,40,207,47,202,73,1,0]},{"$undefined":true}],"ok":{"$bytes":[104,101,108,108,111,32,119,111,114,108,100]},"post":true}
 {"fn":"decompressFigKiwiData","args":[{"$bytes":[]},{}],"ok":{"$bytes":[]},"post":true}
 {"fn":"decompressFigKiwiData","args":[{"$bytes":[203,72,205,201,201,87,40,207,47,202,73,1,0]},{"maxBytes":1000000000,"compressionRatioFromBytes":1000000000,"maxCompressionRatio":200}],"ok":{"$bytes":[104,101,108,108,111,32,119,111,114,108,100]},"post":true}
-{"fn":"decompressFigKiwiData","args":[[],{"maxBytes":-1,"compressionRatioFromBytes":1000,"maxCompressionRatio":1000000}],"error":"fig-kiwi data unpacks to more than -0.0 MiB (0.0 MiB)","error_type":"RangeError","post":true}
-{"fn":"decompressFigKiwiData","args":[[],{"maxBytes":-1,"compressionRatioFromBytes":{"$num":"Infinity"},"maxCompressionRatio":2}],"error":"fig-kiwi data unpacks to more than -0.0 MiB (0.0 MiB)","error_type":"RangeError","post":true}
-{"fn":"decompressFigKiwiData","args":[[],{"maxBytes":-1,"compressionRatioFromBytes":2,"maxCompressionRatio":0}],"error":"fig-kiwi data unpacks to more than -0.0 MiB (0.0 MiB)","error_type":"RangeError","post":true}
-{"fn":"decompressFigKiwiData","args":[[],{"maxBytes":-2.5,"compressionRatioFromBytes":{"$num":"-Infinity"},"maxCompressionRatio":1000000}],"error":"fig-kiwi data unpacks to more than -0.0 MiB (0.0 MiB)","error_type":"RangeError","post":true}

@@ -1,0 +1,55 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/fig",
+  "unit": "document.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-document-driver-rs",
+  "exports": [
+    {
+      "name": "resolveDocumentBindingReferences",
+      "file": "document.ts",
+      "line": 6,
+      "params": [
+        {
+          "name": "changes",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "inheritComponentPropertyDefinitions",
+      "file": "document.ts",
+      "line": 14,
+      "params": [
+        {
+          "name": "changes",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "index",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true
+}

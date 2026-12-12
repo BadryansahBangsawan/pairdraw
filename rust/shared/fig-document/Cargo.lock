@@ -79,6 +79,7 @@ dependencies = [
 name = "emit"
 version = "0.1.0"
 dependencies = [
+ "esrap",
  "serde_json",
 ]
 
@@ -87,6 +88,13 @@ name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
+
+[[package]]
+name = "esrap"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "ferrigura-jsmath"
@@ -146,6 +154,7 @@ dependencies = [
  "js-json",
  "js-value",
  "kiwi",
+ "kiwi-text-schema",
  "sg-images",
  "zstd",
 ]
@@ -430,6 +439,14 @@ dependencies = [
  "js-json",
  "js-object",
  "js-value",
+]
+
+[[package]]
+name = "kiwi-text-schema"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

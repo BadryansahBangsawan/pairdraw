@@ -1,0 +1,15 @@
+{
+  "unit": "clipboard-images.ts",
+  "files": 4,
+  "fingerprint": "c6266a46da23be6a",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 64,
+  "cases_hash": "67790820368fb9e3",
+  "generated": 64,
+  "dropped": 0,
+  "inapplicable": 0
+}

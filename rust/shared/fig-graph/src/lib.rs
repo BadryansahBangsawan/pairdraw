@@ -25,3 +25,10 @@ pub mod source_metadata;
 pub mod variable_bindings;
 pub mod variable_metadata;
 pub mod variable_resources;
+
+/// Port of `cloneRecord` (`packages/fig/src/node-change/clone.ts`): a copy that shares no mutable
+/// data. Rust records are owned values, so the clone is that copy; the original exists only
+/// because `structuredClone` is slow on plain Kiwi data.
+pub fn clone_record<T: Clone>(value: &T) -> T {
+    value.clone()
+}

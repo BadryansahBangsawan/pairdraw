@@ -127,6 +127,15 @@ pub fn rename_fig_archive(bytes: String, file_name: String) -> napi::Result<Stri
     })
 }
 
+/// `readFigArchiveMeta`.
+#[napi(js_name = "readFigArchiveMeta")]
+pub fn read_fig_archive_meta(text: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::read_fig_archive_meta(text)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -363,6 +372,19 @@ pub fn rename_fig_archive_wire() -> napi::Result<f64> {
         let file_name: String = r.string16()?;
         let out = &port::rename_fig_archive(bytes, file_name)?;
         wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);
+        Ok(())
+    })
+}
+
+static S_READ_FIG_ARCHIVE_META_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `readFigArchiveMeta` over the binary wire.
+#[napi(js_name = "readFigArchiveMetaWire")]
+pub fn read_fig_archive_meta_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let text: String = r.string16()?;
+        let out = &port::read_fig_archive_meta(text)?;
+        wire::write_value(w, out, &S_READ_FIG_ARCHIVE_META_OUT)?;
         Ok(())
     })
 }

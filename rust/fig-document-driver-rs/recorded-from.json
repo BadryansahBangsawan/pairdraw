@@ -1,0 +1,15 @@
+{
+  "unit": "document.ts",
+  "files": 10,
+  "fingerprint": "a2cacb59a949a359",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 39,
+  "cases_hash": "132dd162c0466a75",
+  "generated": 39,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -185,17 +185,28 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
-    }
-  ],
-  "classes": [],
-  "js_only": [
+    },
     {
       "name": "readFigArchiveMeta",
       "file": "packages/fig/src/archive.ts",
       "line": 253,
-      "reason": "returns Valibot's safeParse result: its issues carry Valibot's kind, type, message and $regexp vocabulary, which the literals guard allows at most two of; port it with a shared Valibot issue vocabulary"
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SafeParseResult<FigArchiveMetaJSON>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
+  "classes": [],
+  "js_only": [],
   "messages": true,
   "end_state": "scaffold"
 }

@@ -220,7 +220,14 @@ fn bytes_of(value: &Value) -> Result<Vec<u8>, String> {
             Ok(vec![0; map.get("length").map_or(0, to_length)])
         }
         Value::Number(_) => Ok(vec![0; to_length(value)]),
-        Value::String(text) => Ok(vec![0; text.len()]),
+        Value::String(_) => Ok(js::string_units(value)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|unit| match u8::try_from(unit) {
+                Ok(digit @ b'0'..=b'9') => digit - b'0',
+                _ => 0,
+            })
+            .collect()),
         _ => Ok(Vec::new()),
     }
 }
@@ -885,4 +892,456 @@ mod tests {
         );
         assert!(fig_archive_meta_json(json!(true)).is_err());
     }
+}
+
+/// `readFigArchiveMeta(text)` (`packages/fig/src/archive.ts:253`).
+pub fn read_fig_archive_meta(text: String) -> Result<Value, String> {
+    let input = Value::String(text.clone());
+    let parsed = match serde_json::from_str::<Value>(&text) {
+        Ok(parsed) => parsed,
+        Err(_) => {
+            let units = js::string_units(&input).unwrap_or_default();
+            let error_units = js_json::parse_error_units(&units)
+                .unwrap_or_else(|| "Unexpected end of JSON input".encode_utf16().collect());
+            let mut received_units: Vec<u16> = vec![u16::from(b'"')];
+            received_units.extend_from_slice(&error_units);
+            received_units.push(u16::from(b'"'));
+            let mut message_units: Vec<u16> = "Invalid JSON: Received ".encode_utf16().collect();
+            message_units.extend_from_slice(&received_units);
+            let issue = meta_issue(
+                valibot::KIND_TRANSFORMATION,
+                valibot::TYPE_PARSE_JSON,
+                input.clone(),
+                Value::Null,
+                js_text_value(&received_units),
+                js_text_value(&message_units),
+                undefined_value(),
+                &[],
+            );
+            return Ok(meta_result(input, vec![issue], false));
+        }
+    };
+    let mut issues = Vec::new();
+    let output = meta_validate_object(&parsed, meta_fields(), &[], &mut issues);
+    let typed = !issues.iter().any(|issue| {
+        issue
+            .get("kind")
+            .and_then(Value::as_str)
+            .is_some_and(|kind| kind == valibot::KIND_SCHEMA)
+    });
+    if issues.is_empty() {
+        Ok(serde_json::json!({
+            "typed": true,
+            "success": true,
+            "output": output,
+            "issues": undefined_value(),
+        }))
+    } else {
+        Ok(meta_result(output, issues, typed))
+    }
+}
+
+fn meta_result(output: Value, issues: Vec<Value>, typed: bool) -> Value {
+    serde_json::json!({
+        "typed": typed,
+        "success": false,
+        "output": output,
+        "issues": Value::Array(issues),
+    })
+}
+
+fn undefined_value() -> Value {
+    serde_json::json!({ "$undefined": true })
+}
+
+/// A JS string: a plain string when it is well formed, explicit code units when a lone surrogate
+/// came from V8's JSON error text.
+fn js_text_value(units: &[u16]) -> Value {
+    match String::from_utf16(units) {
+        Ok(text) => Value::from(text),
+        Err(_) => serde_json::json!({ "$utf16": units }),
+    }
+}
+
+/// Valibot's `_stringify`: a string raw in quotes, an object by its constructor name.
+fn meta_stringify(value: &Value) -> String {
+    match value {
+        Value::Null => "null".to_owned(),
+        Value::Bool(flag) => flag.to_string(),
+        Value::Number(number) => js::number_to_string(number.as_f64().unwrap_or(f64::NAN)),
+        Value::String(text) => valibot::quote_string(text),
+        Value::Array(_) => "Array".to_owned(),
+        Value::Object(map) if map.contains_key("$undefined") => "undefined".to_owned(),
+        Value::Object(_) => "Object".to_owned(),
+    }
+}
+
+#[derive(Clone, Copy)]
+enum MetaField {
+    Object(&'static [(&'static str, MetaField)]),
+    String,
+    Number,
+    UnknownArray,
+    IsoTimestamp,
+}
+
+fn meta_fields() -> &'static [(&'static str, MetaField)] {
+    const BACKGROUND: &[(&str, MetaField)] = &[
+        ("r", MetaField::Number),
+        ("g", MetaField::Number),
+        ("b", MetaField::Number),
+        ("a", MetaField::Number),
+    ];
+    const THUMBNAIL: &[(&str, MetaField)] =
+        &[("width", MetaField::Number), ("height", MetaField::Number)];
+    const COORDINATES: &[(&str, MetaField)] = &[
+        ("x", MetaField::Number),
+        ("y", MetaField::Number),
+        ("width", MetaField::Number),
+        ("height", MetaField::Number),
+    ];
+    const CLIENT: &[(&str, MetaField)] = &[
+        ("background_color", MetaField::Object(BACKGROUND)),
+        ("thumbnail_size", MetaField::Object(THUMBNAIL)),
+        ("render_coordinates", MetaField::Object(COORDINATES)),
+    ];
+    const META: &[(&str, MetaField)] = &[
+        ("client_meta", MetaField::Object(CLIENT)),
+        ("file_name", MetaField::String),
+        ("developer_related_links", MetaField::UnknownArray),
+        ("exported_at", MetaField::IsoTimestamp),
+    ];
+    META
+}
+
+#[derive(Clone)]
+struct PathItem {
+    origin: &'static str,
+    input: Value,
+    key: String,
+    value: Value,
+}
+
+impl PathItem {
+    fn json(&self) -> Value {
+        serde_json::json!({
+            "type": "object",
+            "origin": self.origin,
+            "input": self.input,
+            "key": self.key,
+            "value": self.value,
+        })
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn meta_issue(
+    kind: &str,
+    issue_type: &str,
+    input: Value,
+    expected: Value,
+    received: Value,
+    message: Value,
+    requirement: Value,
+    path: &[PathItem],
+) -> Value {
+    let path_value = if path.is_empty() {
+        undefined_value()
+    } else {
+        Value::Array(path.iter().map(PathItem::json).collect())
+    };
+    serde_json::json!({
+        "kind": kind,
+        "type": issue_type,
+        "input": input,
+        "expected": expected,
+        "received": received,
+        "message": message,
+        "requirement": requirement,
+        "path": path_value,
+        "issues": undefined_value(),
+        "lang": undefined_value(),
+        "abortEarly": undefined_value(),
+        "abortPipeEarly": undefined_value(),
+    })
+}
+
+fn is_object_like(value: &Value) -> bool {
+    matches!(value, Value::Object(_) | Value::Array(_))
+}
+
+fn meta_type_issue(
+    value: &Value,
+    issue_type: &str,
+    expected: &str,
+    path: &[PathItem],
+    issues: &mut Vec<Value>,
+) {
+    let received = meta_stringify(value);
+    issues.push(meta_issue(
+        valibot::KIND_SCHEMA,
+        issue_type,
+        value.clone(),
+        Value::from(expected.to_owned()),
+        Value::from(received.clone()),
+        Value::from(valibot::invalid_type(expected, &received)),
+        undefined_value(),
+        path,
+    ));
+}
+
+fn meta_key_issue(
+    input: &Value,
+    key: &str,
+    expected: Value,
+    received: String,
+    message: String,
+    value: Value,
+    path: &[PathItem],
+    issues: &mut Vec<Value>,
+) {
+    let mut full = path.to_vec();
+    full.push(PathItem {
+        origin: "key",
+        input: input.clone(),
+        key: key.to_owned(),
+        value,
+    });
+    let issue_input = if expected.as_str() == Some(valibot::EXPECTED_NEVER) {
+        Value::from(key.to_owned())
+    } else {
+        undefined_value()
+    };
+    issues.push(meta_issue(
+        valibot::KIND_SCHEMA,
+        valibot::TYPE_STRICT_OBJECT,
+        issue_input,
+        expected,
+        Value::from(received),
+        Value::from(message),
+        undefined_value(),
+        &full,
+    ));
+}
+
+/// Valibot's `strictObject`: copies every present key into the output and collects every issue.
+fn meta_validate_object(
+    input: &Value,
+    fields: &'static [(&'static str, MetaField)],
+    path: &[PathItem],
+    issues: &mut Vec<Value>,
+) -> Value {
+    if !is_object_like(input) {
+        meta_type_issue(
+            input,
+            valibot::TYPE_STRICT_OBJECT,
+            valibot::EXPECTED_OBJECT,
+            path,
+            issues,
+        );
+        return input.clone();
+    }
+    let empty = serde_json::Map::new();
+    let map = match input {
+        Value::Object(map) => map,
+        _ => &empty,
+    };
+    let mut output = serde_json::Map::new();
+    for (key, field) in fields {
+        match map.get(*key) {
+            None => {
+                let expected = valibot::quote_string(key);
+                meta_key_issue(
+                    input,
+                    key,
+                    Value::from(expected.clone()),
+                    valibot::RECEIVED_UNDEFINED.to_owned(),
+                    valibot::invalid_key(&expected, valibot::RECEIVED_UNDEFINED),
+                    undefined_value(),
+                    path,
+                    issues,
+                );
+            }
+            Some(value) => {
+                let mut next = path.to_vec();
+                next.push(PathItem {
+                    origin: "value",
+                    input: input.clone(),
+                    key: (*key).to_owned(),
+                    value: value.clone(),
+                });
+                let result = meta_validate_field(value, *field, &next, issues);
+                output.insert((*key).to_owned(), result);
+            }
+        }
+    }
+    let unknown_keys: Vec<(String, Value)> = match input {
+        Value::Object(object) => object
+            .iter()
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect(),
+        Value::Array(items) => items
+            .iter()
+            .enumerate()
+            .map(|(index, value)| (index.to_string(), value.clone()))
+            .collect(),
+        _ => Vec::new(),
+    };
+    for (key, value) in unknown_keys {
+        if !fields.iter().any(|(name, _)| name == &key) {
+            let received = valibot::quote_string(&key);
+            meta_key_issue(
+                input,
+                &key,
+                Value::from(valibot::EXPECTED_NEVER),
+                received.clone(),
+                valibot::invalid_key(valibot::EXPECTED_NEVER, &received),
+                value,
+                path,
+                issues,
+            );
+            break;
+        }
+    }
+    Value::Object(output)
+}
+
+fn meta_validate_field(
+    value: &Value,
+    field: MetaField,
+    path: &[PathItem],
+    issues: &mut Vec<Value>,
+) -> Value {
+    match field {
+        MetaField::Object(inner) => meta_validate_object(value, inner, path, issues),
+        MetaField::String | MetaField::IsoTimestamp => match value {
+            Value::String(text) => {
+                if matches!(field, MetaField::IsoTimestamp) && !is_iso_timestamp(text) {
+                    let received = meta_stringify(value);
+                    issues.push(meta_issue(
+                        valibot::KIND_VALIDATION,
+                        valibot::TYPE_ISO_TIMESTAMP,
+                        value.clone(),
+                        Value::Null,
+                        Value::from(received.clone()),
+                        Value::from(valibot::invalid_timestamp(&received)),
+                        serde_json::json!({ "$regexp": valibot::ISO_TIMESTAMP_REGEXP }),
+                        path,
+                    ));
+                }
+                value.clone()
+            }
+            _ => {
+                meta_type_issue(
+                    value,
+                    valibot::TYPE_STRING,
+                    valibot::EXPECTED_STRING,
+                    path,
+                    issues,
+                );
+                value.clone()
+            }
+        },
+        MetaField::Number => {
+            if !matches!(value, Value::Number(_)) {
+                meta_type_issue(
+                    value,
+                    valibot::TYPE_NUMBER,
+                    valibot::EXPECTED_NUMBER,
+                    path,
+                    issues,
+                );
+            }
+            value.clone()
+        }
+        MetaField::UnknownArray => {
+            if !matches!(value, Value::Array(_)) {
+                meta_type_issue(
+                    value,
+                    valibot::TYPE_ARRAY,
+                    valibot::EXPECTED_ARRAY,
+                    path,
+                    issues,
+                );
+            }
+            value.clone()
+        }
+    }
+}
+
+/// Valibot's `isoTimestamp` pattern.
+fn is_iso_timestamp(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    let digits = |at: usize, count: usize| -> Option<u32> {
+        if at + count > bytes.len() {
+            return None;
+        }
+        let mut value = 0u32;
+        for byte in &bytes[at..at + count] {
+            if !byte.is_ascii_digit() {
+                return None;
+            }
+            value = value * 10 + u32::from(byte - b'0');
+        }
+        Some(value)
+    };
+    if digits(0, 4).is_none() || bytes.get(4) != Some(&b'-') {
+        return false;
+    }
+    if !digits(5, 2).is_some_and(|month| (1..=12).contains(&month)) {
+        return false;
+    }
+    if bytes.get(7) != Some(&b'-') {
+        return false;
+    }
+    if !digits(8, 2).is_some_and(|day| (1..=31).contains(&day)) {
+        return false;
+    }
+    if !matches!(bytes.get(10), Some(b'T') | Some(b' ')) {
+        return false;
+    }
+    if !digits(11, 2).is_some_and(|hour| hour <= 23) {
+        return false;
+    }
+    if bytes.get(13) != Some(&b':') || !digits(14, 2).is_some_and(|minute| minute <= 59) {
+        return false;
+    }
+    if bytes.get(16) != Some(&b':') || !digits(17, 2).is_some_and(|second| second <= 59) {
+        return false;
+    }
+    let mut at = 19;
+    if bytes.get(at) == Some(&b'.') {
+        at += 1;
+        let start = at;
+        while bytes.get(at).is_some_and(u8::is_ascii_digit) {
+            at += 1;
+        }
+        if at == start || at - start > 9 {
+            return false;
+        }
+    }
+    if bytes.get(at) == Some(&b'Z') {
+        return at + 1 == bytes.len();
+    }
+    if bytes.get(at) == Some(&b' ') {
+        at += 1;
+    }
+    if !matches!(bytes.get(at), Some(b'+') | Some(b'-')) {
+        return false;
+    }
+    at += 1;
+    if !digits(at, 2).is_some_and(|hour| hour <= 23) {
+        return false;
+    }
+    at += 2;
+    if bytes.get(at) == Some(&b':') {
+        at += 1;
+    }
+    if at < bytes.len() {
+        if !digits(at, 2).is_some_and(|minute| minute <= 59) {
+            return false;
+        }
+        at += 2;
+    }
+    at == bytes.len()
 }

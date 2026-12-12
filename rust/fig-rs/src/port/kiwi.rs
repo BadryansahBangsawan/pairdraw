@@ -376,9 +376,16 @@ impl Schema {
                     _ => None,
                 };
                 let Some(encoded) = encoded else {
+                    let shown = match value {
+                        Js::String(units) => {
+                            let mut quoted = Vec::new();
+                            js_json::quote(units, &mut quoted);
+                            String::from_utf16_lossy(&quoted)
+                        }
+                        other => jsv::to_string(other)?,
+                    };
                     return Err(format!(
-                        "Invalid value {} for enum \"{}\"",
-                        jsv::to_string(value)?,
+                        "Invalid value {shown} for enum \"{}\"",
                         target.name
                     ));
                 };

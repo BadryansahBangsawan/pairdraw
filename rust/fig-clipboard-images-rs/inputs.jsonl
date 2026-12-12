@@ -1,0 +1,13 @@
+{"fn":"embedClipboardImages","args":[[{"fillPaints":[{"image":{"hash":"aa"}},{"image":{"hash":"aa"}}]},{"fillPaints":[{"image":{"hash":"bb"}}]}],[],{"$map":[["aa",{"$bytes":[1]}],["bb",{"$bytes":[2]}]]}]}
+{"fn":"embedClipboardImages","args":[[{"image":{"hash":{"$bytes":[170]}}}],[],{"$map":[["aa",{"$bytes":[1]}]]}]}
+{"fn":"embedClipboardImages","args":[[{"strokes":[{"fills":[{"imageThumbnail":{"hash":"t"},"animatedImage":{"hash":"a"}}]}]}],[],{"$map":[["t",{"$bytes":[3]}],["a",{"$bytes":[4]}]]}]}
+{"fn":"embedClipboardImages","args":[[{"image":{"hash":"x"}}],[],[["x",{"$bytes":[5]}]]]}
+{"fn":"embedClipboardImages","args":[[{"pluginData":[{"pluginID":"pairdraw","key":"shader","value":"{\"preset\":{\"components\":[]},\"image\":\"aa\"}"}],"fills":[{"image":{"hash":"aa"}}]}],[],{"$map":[["aa",{"$bytes":[1]}]]}]}
+{"fn":"embedClipboardImages","args":[[{"image":{"hash":"zz"}}],[],{"$map":[["aa",{"$bytes":[1]}]]}]}
+{"fn":"embedClipboardImages","args":[[{"image":{"hash":"aa"}}],[],{"$map":[["aa",0]]}]}
+{"fn":"embedClipboardImages","args":[[{"image":{"hash":"aa"}}],[{"$bytes":[9]}],{"$map":[["aa",{"$bytes":[1]}]]}]}
+{"fn":"embedClipboardImages","args":[[{"image":{"hash":"aa"}}],"x",{"$map":[["aa",{"$bytes":[1]}]]}]}
+{"fn":"embedClipboardImages","args":[[{"image":{"hash":null}}],[],{"$map":[["aa",{"$bytes":[1]}]]}]}
+{"fn":"embedClipboardImages","args":[[{"image":{"hash":5}}],[],{"$map":[["aa",{"$bytes":[1]}]]}]}
+{"fn":"embedClipboardImages","args":[[{"a":{"image":{"hash":"aa"}},"b":{"image":{"hash":"cc"}}}],[],{"$map":[["aa",{"$bytes":[7]}],["cc",{"$bytes":[7]}]]}]}
+{"fn":"embedClipboardImages","args":[[],[],{"$map":[]}]}

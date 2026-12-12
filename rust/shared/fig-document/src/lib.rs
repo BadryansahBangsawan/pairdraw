@@ -9,6 +9,7 @@
 
 pub mod bindings;
 pub mod closure;
+pub mod decoded_map;
 pub mod reader;
 pub mod styles;
 mod value;

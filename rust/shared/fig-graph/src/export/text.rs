@@ -831,6 +831,8 @@ fn append_glyph_blob(ctx: &mut SceneNodeToKiwiContext<'_>, blob: Vec<u8>) -> usi
     idx
 }
 
+/// Port of `buildNodeDerivedTextData` (`packages/fig/src/node-change/derived-text/build.ts`): the
+/// derived-text record of a node whose saved glyphs are written back unchanged.
 fn build_saved_derived_text_data(
     ctx: &mut SceneNodeToKiwiContext<'_>,
     node: &SceneNode,
@@ -1088,10 +1090,25 @@ fn build_saved_derived_text_data(
         baselines.push(JsValue::Object(b));
     }
 
-    let dir = match node.text_direction.value().copied() {
-        Some(scene_graph::types::TextDirection::Rtl) => "RTL",
-        _ => "LTR",
-    };
+    build_derived_text_data(node, baselines, glyph_records, None, fonts, offsets)
+}
+
+/// Port of `buildDerivedTextData` (`packages/fig/src/node-change/derived-text/data.ts`): the
+/// record Figma reads saved glyphs from. `decorations` stays `None` until the shape pass
+/// (milestone 3) names the decoration ranges of saved glyphs, as the renderer does in TS.
+pub fn build_derived_text_data(
+    node: &SceneNode,
+    baselines: Vec<JsValue>,
+    glyph_records: Vec<JsValue>,
+    decorations: Option<JsValue>,
+    fonts: Vec<JsValue>,
+    offsets: Vec<f64>,
+) -> JsObject {
+    let text = node.text.value().map_or(&[][..], |t| t.0.as_slice());
+    let dir = core_text::resolve_text_direction(
+        node.text_direction.value().copied().map(|d| d.as_str()),
+        text,
+    );
     let mut dl = JsObject::new();
     dl.insert("directionality", JsValue::string(dir));
 
@@ -1109,6 +1126,9 @@ fn build_saved_derived_text_data(
     dtd.insert("layoutSize", JsValue::Object(layout_size));
     dtd.insert("baselines", JsValue::Array(baselines));
     dtd.insert("glyphs", JsValue::Array(glyph_records));
+    if let Some(decorations) = decorations {
+        dtd.insert("decorations", decorations);
+    }
     dtd.insert("fontMetaData", JsValue::Array(fonts));
     dtd.insert(
         "logicalIndexToCharacterOffsetMap",

@@ -304,7 +304,9 @@ impl Encoder {
                 let Some(encoded) = encoded else {
                     let shown = match value {
                         JsValue::String(units) => {
-                            format!("\"{}\"", String::from_utf16_lossy(units))
+                            let mut quoted = Vec::new();
+                            js_json::quote(units, &mut quoted);
+                            String::from_utf16_lossy(&quoted)
                         }
                         other => js_value::ops::to_js_string(other)
                             .map(|u| String::from_utf16_lossy(&u))

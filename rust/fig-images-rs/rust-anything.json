@@ -56,13 +56,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "forEachImageReference",
-      "file": "packages/fig/src/node-change/images.ts",
-      "line": 56,
-      "reason": "takes or returns a function"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

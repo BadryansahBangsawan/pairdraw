@@ -4,6 +4,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod rename;
+
 use js_value::{JsObject, JsValue};
 
 /// The fields of a paint that reference an image (`IMAGE_FIELDS` in `images.ts`).

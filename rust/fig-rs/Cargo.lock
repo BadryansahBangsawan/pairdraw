@@ -118,6 +118,7 @@ dependencies = [
  "fflate",
  "fig-kiwi",
  "futures",
+ "js-json",
  "js-value",
  "kiwi",
  "napi",

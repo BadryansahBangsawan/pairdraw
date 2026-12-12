@@ -116,6 +116,41 @@ pub fn is_openable_link_url(url: &[u16]) -> bool {
     }
 }
 
+/// JavaScript's `\p{Script=Arabic|Hebrew|Syriac|Thaana|Nko|Adlam}` blocks.
+fn is_rtl_char(c: char) -> bool {
+    matches!(c as u32, 0x0590..=0x05ff | 0x0600..=0x06ff | 0x0700..=0x074f | 0x0750..=0x077f
+        | 0x0780..=0x07bf | 0x07c0..=0x07ff | 0x08a0..=0x08ff | 0x1e900..=0x1e95f)
+}
+
+/// JavaScript's `\p{Script=Latin|Cyrillic|Greek}` blocks.
+fn is_ltr_char(c: char) -> bool {
+    matches!(c as u32, 0x0041..=0x005a | 0x0061..=0x007a | 0x00c0..=0x024f | 0x0370..=0x03ff
+        | 0x0400..=0x04ff | 0x1e00..=0x1eff)
+}
+
+/// `detectTextDirection` (`packages/scene-graph/src/text/direction.ts`): the first RTL or LTR
+/// script character decides; text with neither reads as LTR.
+pub fn detect_text_direction(text: &[u16]) -> &'static str {
+    for c in String::from_utf16_lossy(text).chars() {
+        if is_rtl_char(c) {
+            return "RTL";
+        }
+        if is_ltr_char(c) {
+            return "LTR";
+        }
+    }
+    "LTR"
+}
+
+/// `resolveTextDirection`: an explicit direction wins; `AUTO` and a missing one read the text.
+pub fn resolve_text_direction(direction: Option<&str>, text: &[u16]) -> &'static str {
+    match direction {
+        Some("LTR") => "LTR",
+        Some("RTL") => "RTL",
+        _ => detect_text_direction(text),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -140,6 +175,18 @@ mod tests {
         assert_eq!(norm("javascript:x"), None);
         assert_eq!(norm("a b"), None);
         assert_eq!(norm(""), None);
+    }
+
+    #[test]
+    fn reads_script_direction() {
+        let units = |text: &str| text.encode_utf16().collect::<Vec<_>>();
+        assert_eq!(detect_text_direction(&units("abc")), "LTR");
+        assert_eq!(detect_text_direction(&units("שלום")), "RTL");
+        assert_eq!(detect_text_direction(&units("123 !")), "LTR");
+        assert_eq!(detect_text_direction(&units("1 שלום")), "RTL");
+        assert_eq!(resolve_text_direction(Some("AUTO"), &units("שלום")), "RTL");
+        assert_eq!(resolve_text_direction(Some("LTR"), &units("שלום")), "LTR");
+        assert_eq!(resolve_text_direction(None, &units("abc")), "LTR");
     }
 
     #[test]

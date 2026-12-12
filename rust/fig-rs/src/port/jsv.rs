@@ -71,6 +71,11 @@ pub fn utf8_decode(bytes: &[u8]) -> String {
 
 /// `data.slice(start, end)` on a byte array, string or array; `end` past the length clamps.
 pub fn slice(v: &Js, start: usize, end: Option<usize>) -> Result<Js, String> {
+    slice_of(v, start, end, "binary")
+}
+
+/// `name.slice(start, end)` with the parameter name the original's function uses.
+pub fn slice_of(v: &Js, start: usize, end: Option<usize>, name: &str) -> Result<Js, String> {
     js_value::ops::check_readable(v, "slice")?;
     fn cut<T: Clone>(items: &[T], start: usize, end: Option<usize>) -> Vec<T> {
         let end = end.unwrap_or(items.len()).min(items.len());
@@ -81,6 +86,6 @@ pub fn slice(v: &Js, start: usize, end: Option<usize>) -> Result<Js, String> {
         Js::Buffer(data) => Js::Buffer(cut(data, start, end)),
         Js::String(u) => Js::String(cut(u, start, end)),
         Js::Array(items) => Js::Array(cut(items, start, end)),
-        _ => return Err("TypeError: data.slice is not a function".into()),
+        _ => return Err(format!("TypeError: {name}.slice is not a function")),
     })
 }

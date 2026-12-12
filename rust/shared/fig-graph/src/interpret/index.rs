@@ -46,7 +46,7 @@ impl SourceIndex {
             if sources.contains_key(&id) {
                 return Err(format!("Error: Duplicate source node {id}"));
             }
-            sources.insert(id.clone(), change.clone());
+            sources.insert(id.clone(), crate::clone_record(change));
             ids.push((id, parent_id_of(change)));
         }
         for (id, parent) in &ids {

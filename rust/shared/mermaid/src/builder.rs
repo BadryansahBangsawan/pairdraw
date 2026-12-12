@@ -506,7 +506,7 @@ impl Builder {
             if index < 0 || self.edges.get(index as usize).is_none() {
                 return Err(format!(
                     "The index {number} for linkStyle is out of bounds. Valid indices for linkStyle are between 0 and {}.",
-                    self.edges.len().saturating_sub(1)
+                    self.edges.len() as f64 - 1.0
                 ));
             }
             self.edges[index as usize].styles = styles.clone();

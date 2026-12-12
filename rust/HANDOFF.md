@@ -2,6 +2,62 @@
 
 Read `MAP.md` first. This file says where the last session stopped.
 
+## State on 2026-12-13 (milestone 2 on the headless path)
+
+- **Where M2 stands** (numbers in MAP rows 2.1-2.4): editor slices E1-E11 recorded and gated
+  (E2 keeps the 36 owner-accepted layout differences); CLI Rust-only replay 653/700, every other
+  case classified as milestone 3 or accepted gold (`rust/target/lanes/lane-CLI9.md`); MCP 681 of
+  935 transcripts match end to end, 30 differ only in E6 text height, 224 need milestone 3/4 or a
+  real-app recording (`history`). What M2 still owns is the `Unported` list below.
+- **New gated crates since 2026-12-11** (each `diff` N/N `comparison: exact`, gate passed; record
+  and gate with the node args in "Recipes" below):
+
+  | Crate | Unit | Cases |
+  |---|---|---:|
+  | `core-editor-e1-rs` ... `e11-rs` | editor slices (`parity/core-engine/eN`) | see MAP |
+  | `core-library-revision-rs` | library revisions, hashes, `serialize_typed_revision` (`shared/core-library`) | 641 |
+  | `core-diff-documents-rs` | document diff (`shared/core-diff-documents`) | 30 |
+  | `core-design-tokens-export-rs` | DTCG export (`shared/design-tokens/src/export.rs`) | 278 |
+  | `design-jsx-transform-rs` | sucrase/acorn transform in the sandbox | 654 |
+  | `design-jsx-render-rs`, `design-jsx-extra-ops-rs`, `design-jsx-render-graph-rs` | render path, helpers, printers, reconcile | 335, 299, 236 |
+  | `dom-css-jsx-source-rs` | static JSX source reader (`shared/dom-css-jsx-source`) | 365 |
+  | `dom-css-graph-async-rs` | `htmlToSceneGraph`, `tailwindHTMLToSceneGraph`, `designDocumentToSceneGraph` | 346 |
+  | `tailwind-compile-rs` | Tailwind v4 compile in the sandbox | 229 |
+  | `mermaid-parse-rs`, `mermaid-layers-rs` | Mermaid grammar + builder, layers (`shared/mermaid`, `shared/core-mermaid-layers`) | 546, 598 |
+  | `sg-extra-rs` | 53 more SceneGraph exports | 530 |
+  | `arrange-boxes-rs` | ELK arrange (`shared/core-arrange`) | 175 |
+
+- **Recipes.** Gates and records of `core-*`, `fig-*` and `dom-css-*` drivers need
+  `TSX_TSCONFIG_PATH="$PWD/tsconfig.json"` (without it tsx loads a second module graph:
+  `ERR_MODULE_NOT_FOUND` or random ids); the pen crates also need
+  `--node-arg=--import=$PWD/rust/parity/ids/load.mjs`. Build only in the main tree through
+  `build-slot.sh`: a gate inside a temporary worktree builds a crate-local `target/` (2+ GB per
+  crate) and a sweep that way filled the SSD on 2026-12-12. The `fig.kiwi` schema lives as Rust
+  source (`shared/fig-kiwi/src/fig_schema.rs`, regeneration recipe inside); an `include_*` of a
+  data file fails gate's `runtime` check. The MCP e2e test takes `PAIRDRAW_REPLAY_ROOT` and
+  normalizes recorded absolute paths. E11's pool reads the slice pools, so regenerating its inputs
+  after a slice change re-checks the cross-slice differences; each mixed script holds at most one
+  deferred read (TS settles several in promise order).
+- **`Unported` left in milestone 2** (headless, no renderer needed): `.fig` write of page
+  backgrounds and canvas guides read from a file, annotation categories, component behaviours and
+  images (`e9/fig_write.rs`); E11 clipboard import and Pairdraw clipboard parse, capture session,
+  `info.diagnostics` (plan: `rust/target/lanes/lane-E11G.md`); E8 variant name sync, paints bound
+  to a variable, noise and texture effects, image and video paints, the text of a generated
+  connector frame, binding a text's characters (E6); E7 redrawing a bound icon; E5 vectorize; E10 network and
+  AI tools, XPath syntax-error text. Each `unported("...")` call in `shared/core-editor` names one;
+  the ones about host values are values the TS types forbid (ADR-029).
+- **Open differences no recorded case reaches:** `fig-graph-rs`'s `materializeInstance` on the
+  shared empty overrides failed once in the sweep and not in 10 later gates; a duplicate-id
+  `select` (E8) did not reproduce in 16 probes; a nested-only unknown key in a pasted clipboard
+  record is not detected (E3); a saturated-size auto-layout draw in E10 (seed 668236298) hits the
+  Yoga-vs-taffy class and needs the owner before it joins ADR-033's list; five data shapes in the
+  design-JSX ops (variable raw literals, alias name in `definedType`, non-iterable `modes`,
+  non-array `jsxNodeFields` attributes, non-string collection name); `tool call render` also needs
+  the E10 `render` tool, so the milestone 3 renderer lane re-records the E10 tool table.
+- **MCP recordings:** `history`, `browser`, `document` and `list_documents` transcripts hold the
+  fake RPC server's answers (`startFakeRPCServer`); they judge the shim, not an engine, and need a
+  re-recording against the real app before their tools can be ported.
+
 ## State on 2026-12-11 (milestone 2 started)
 
 - Owner gates answered (ADR-031, ADR-032): out-of-scope CLI cases moved aside, `.fig` CLI cases
@@ -559,21 +615,20 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-1. Next pieces: the Core engine slices in MAP row 2.1 order; the six fig Kiwi exports; the rest
-   of S7 (patch in `rust/target/lanes/lane-S7b-partial/`); the design JSX exports lane J2 left. Slice drivers live in
-   `rust/parity/scene-graph/<slice>.ts` on `runGraphScriptWith` with a crate on
-   `sg_script::run_graph_script_with` (ADR-027); each lane fills only its own `scene/` module
-   files, and one lane at a time edits `scene/mod.rs`.
-2. `nodeTraversalInput` and `nodeIdsField` return Valibot schema objects, so they move with the tools layer, not as units.
-3. Row 2.2 is unblocked (ADR-031); the CLI needs the Core engine's tool layer (E10) first.
-4. Before row 2.4: the owner approves `../docs/specs/rust-mcp-surface.md`.
-5. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
+1. Milestone 2: the `Unported` list in "State on 2026-12-13", then a closing review of M2
+   against `../docs/specs/rust-rewrite.md` and this file.
+2. Owner decisions waiting: the HTML parser differences (ADR-034), the E10 saturated-size layout
+   draw (ADR-033 list), and whether to re-record the MCP `history`/`browser`/`document`
+   transcripts against the real app.
+3. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
 
 ## Environment notes
 
 - Run rust-anything as `sh rust/ra.sh ...` from the worktree root; the workspace pins 1.99.1 in
   `rust/rust-toolchain.toml`. Global default stays 1.90.
-- At most three Rust builds at once (16 GB Mac, owner's limit since 2026-12-10; back to two if swap
-  passes 6 GB); skia-safe from git builds Skia from source.
+- At most three Rust builds at once through `tools/build-slot.sh` (16 GB Mac, owner's limit since
+  2026-12-10; back to two if swap passes 6 GB); skia-safe from git builds Skia from source.
+- Watch the SSD's free space (`df -h "/Volumes/Badry's SSD"`): it filled twice on 2026-12-12 and
+  dropped off once while full.
 - The external SSD can unmount mid-session: commit and push to `mine` often.
 - Record the TS app only through `parity/ts-cli.sh`.

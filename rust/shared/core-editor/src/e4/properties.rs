@@ -155,7 +155,7 @@ impl Editor {
         }
         if definition.type_ == ComponentPropertyType::InstanceSwap {
             let label = format!("Change {}", definition.name.spelled());
-            self.record_edit(g, &label, false, |e, g| {
+            self.record_edit(g, &label, false, false, |e, g| {
                 if e.apply_property_value(g, instance_id, &definition, value)? {
                     e.run_layout_for_node(g, instance_id)?;
                 }

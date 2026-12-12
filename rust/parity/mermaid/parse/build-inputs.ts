@@ -41,6 +41,9 @@ const HAND: string[] = [
   'flowchart TB\nA -->',
   'not a diagram',
   '',
+  // The grammar's error line cuts at a UTF-16 code-unit boundary, splitting this surrogate pair
+  // (held-out 2026-12-12); the message keeps the lone high surrogate.
+  'line1\nline2emoji 👍🏽 mix',
   'flowchart TB\nA --> B\nA e1@--> C',
   'flowchart RL\nA --> B',
   'flowchart BT\nA --> B',

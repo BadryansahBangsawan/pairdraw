@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 use serde_json::Value;
 
 use super::jsv::{self, Js};
-use super::schema::SCHEMA_TEXT;
+use fig_kiwi::fig_schema::FIG_SCHEMA_TEXT as SCHEMA_TEXT;
 
 const NATIVE: [&str; 8] = [
     "bool", "byte", "int", "uint", "float", "string", "int64", "uint64",

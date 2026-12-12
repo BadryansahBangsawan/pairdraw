@@ -1,4 +1,5 @@
 target/
+cases.jsonl
 *.node
 pkg/
 .rust-anything/

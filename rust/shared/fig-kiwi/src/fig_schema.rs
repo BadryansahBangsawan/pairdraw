@@ -1,7 +1,21 @@
-//! The Figma Kiwi schema, `packages/kiwi/src/fig/schema/fig.kiwi` (imported there with `?raw`),
-//! kept here as the same text so `kiwi.rs` parses and compiles it as `schema-runtime` does.
+//! `packages/kiwi/src/fig/schema/fig.kiwi`, byte for byte, as Rust source: the TypeScript
+//! imports the same text with `?raw` and compiles it (`getCompiledSchema`) and encodes it
+//! (`getSchemaBytes`).
+//!
+//! Regenerate from the repository root when the TypeScript schema changes:
+//!
+//! ```text
+//! python3 - <<'PY'
+//! from pathlib import Path
+//! text = Path("packages/kiwi/src/fig/schema/fig.kiwi").read_text()
+//! header = Path("rust/shared/fig-kiwi/src/fig_schema.rs").read_text().split("pub const")[0]
+//! Path("rust/shared/fig-kiwi/src/fig_schema.rs").write_text(header + 'pub const FIG_SCHEMA_TEXT: &str = r#"'+text+'"#;\n')
+//! PY
+//! ```
+//!
+//! `rust/fig-rs` reads the same const; it keeps no copy of its own.
 
-pub const SCHEMA_TEXT: &str = r#"enum MessageType {
+pub const FIG_SCHEMA_TEXT: &str = r#"enum MessageType {
   JOIN_START = 0;
   NODE_CHANGES = 1;
   USER_CHANGES = 2;

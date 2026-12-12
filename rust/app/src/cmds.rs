@@ -10,9 +10,10 @@ use crate::doc::{self, Doc};
 use crate::fsx::{self, FsError};
 use crate::rpc;
 use crate::spec;
-use crate::{Out, Outcome};
+use crate::{Out, Outcome, jsjson};
 use js_value::JsValue;
-use scene_graph::types::JsString;
+use scene_graph::scene::Graph;
+use scene_graph::types::{Field, JsString, NodeType, SceneNode};
 use serde_json::Value;
 
 type R = Result<Outcome, Error>;
@@ -153,6 +154,12 @@ fn reads(name: &str) -> bool {
         || lower.ends_with(".drawio.svg")
 }
 
+/// Whether a document name is a Mermaid diagram, whose TS read measures its text with CanvasKit.
+fn is_mermaid(name: &str) -> bool {
+    let lower = name.to_lowercase();
+    lower.ends_with(".mmd") || lower.ends_with(".mermaid")
+}
+
 /// `loadDocument` up to the reader: a missing file and a format no reader takes are errors; a
 /// document the engine would read is declined until the reader is wired.
 fn load_document(file: &str) -> R {
@@ -212,6 +219,10 @@ fn open_document(file: &str) -> Result<Doc, Error> {
             let mut doc = Doc::from_graph(graph);
             doc.layout_gap = Some("drawio text measured with CanvasKit (render parity)".into());
             Ok(doc)
+        }
+        Some("mmd" | "mermaid") => {
+            let text = String::from_utf8_lossy(&bytes);
+            Doc::open_mermaid(&text).map_err(Error::Decline)
         }
         Some("html" | "htm") => {
             let text = String::from_utf8_lossy(&bytes);
@@ -681,7 +692,8 @@ fn dispatch(ctx: Ctx, out: &mut Out) -> R {
         }
         ["diff", _] => run_tool_data(&ctx),
         ["libraries", "list"] => libraries_list(&ctx, out),
-        ["libraries", "publish"] => libraries_publish(&ctx),
+        ["libraries", "publish"] => libraries_publish(&ctx, out),
+        ["libraries", "seed"] => libraries_seed(&ctx, out),
         ["shell"] => shell(&ctx, out),
         _ => decline(format!("command {}", path.join(" "))),
     }
@@ -1637,30 +1649,553 @@ fn diff_files(ctx: &Ctx, out: &mut Out) -> R {
     Ok(Outcome::Exit(if result.changed { 1 } else { 0 }))
 }
 
+/// `FileSystemLibraryCatalog.listLibraries`: the catalog's summaries, `[]` when it has no
+/// `libraries.json`. A file is checked against `librarySummarySchema`; unknown keys are dropped
+/// and the schema's own key order is kept.
+fn read_library_summaries(root: &Path) -> Result<Vec<Value>, Error> {
+    let index = root.join("libraries.json");
+    if !index.exists() {
+        return Ok(Vec::new());
+    }
+    let bytes = fsx::read(&index.to_string_lossy()).map_err(fs_error)?;
+    let parsed: Value = serde_json::from_slice(&bytes).map_err(|error| {
+        plain(format!(
+            "Invalid library catalog file libraries.json: {error}"
+        ))
+    })?;
+    let Value::Array(items) = parsed else {
+        return Err(plain(
+            "Invalid library catalog file libraries.json: Expected array",
+        ));
+    };
+    items
+        .iter()
+        .map(|item| {
+            library_summary(item).map_err(|reason| {
+                plain(format!(
+                    "Invalid library catalog file libraries.json: {reason}"
+                ))
+            })
+        })
+        .collect()
+}
+
+fn fs_error(error: FsError) -> Error {
+    match error {
+        FsError::Known(message) => plain(message),
+        FsError::Unknown(reason) => Error::Decline(reason),
+    }
+}
+
+/// `librarySummarySchema` over one catalog entry: the five fields, in schema order.
+fn library_summary(value: &Value) -> Result<Value, String> {
+    let Value::Object(entries) = value else {
+        return Err("Expected object".to_owned());
+    };
+    let text = |key: &str| match entries.get(key) {
+        Some(Value::String(text)) => Ok(text.clone()),
+        Some(_) => Err(format!("{key}: Invalid type: Expected string")),
+        None => Err(format!(
+            "{key}: Invalid type: Expected string but received undefined"
+        )),
+    };
+    let asset_count = match entries.get("assetCount") {
+        Some(Value::Number(number))
+            if number
+                .as_f64()
+                .is_some_and(|n| n >= 0.0 && n.fract() == 0.0) =>
+        {
+            number.clone()
+        }
+        Some(_) => {
+            return Err("assetCount: Invalid type: Expected number".to_owned());
+        }
+        None => {
+            return Err(
+                "assetCount: Invalid type: Expected number but received undefined".to_owned(),
+            );
+        }
+    };
+    let mut summary = serde_json::Map::new();
+    summary.insert("libraryId".into(), Value::String(text("libraryId")?));
+    summary.insert("name".into(), Value::String(text("name")?));
+    summary.insert(
+        "latestRevisionId".into(),
+        Value::String(text("latestRevisionId")?),
+    );
+    summary.insert("publishedAt".into(), Value::String(text("publishedAt")?));
+    summary.insert("assetCount".into(), Value::Number(asset_count));
+    Ok(Value::Object(summary))
+}
+
 fn libraries_list(ctx: &Ctx, out: &mut Out) -> R {
     let root = ctx.str("root").unwrap_or_default();
-    let index = Path::new(&root).join("libraries.json");
-    if index.exists() {
-        return decline("library catalog with libraries");
-    }
+    let libraries = read_library_summaries(Path::new(&root))?;
     if ctx.flag("json") {
-        out.line("[]");
+        out.json(&Value::Array(libraries));
         return Ok(Outcome::Exit(0));
     }
+    let items: Vec<(String, Vec<(String, String)>)> = libraries
+        .iter()
+        .map(|library| {
+            let field = |key: &str| library[key].as_str().unwrap_or_default().to_owned();
+            (
+                format!("{} ({})", field("name"), field("libraryId")),
+                vec![
+                    ("revision".to_owned(), field("latestRevisionId")),
+                    ("assets".to_owned(), library["assetCount"].to_string()),
+                    ("published".to_owned(), field("publishedAt")),
+                ],
+            )
+        })
+        .collect();
     out.line("");
-    out.line("  0 component libraries");
+    out.line(&format!("  {} component libraries", libraries.len()));
     out.line("");
-    out.line("");
+    out.line(&fmt_list(&items, true));
     out.line("");
     Ok(Outcome::Exit(0))
 }
 
-fn libraries_publish(ctx: &Ctx) -> R {
+/// `writeFileAtomic` after `mkdir -p`, for one catalog file.
+fn write_catalog_json(root: &Path, relative: &str, value: &Value) -> Result<(), Error> {
+    let path = catalog_path(root, relative)?;
+    if let Some(parent) = path.parent() {
+        fsx::mkdir_recursive(parent).map_err(fs_error)?;
+    }
+    fsx::write_file_atomic(&path, jsjson::pretty(value).as_bytes()).map_err(fs_error)
+}
+
+/// `FileSystemLibraryCatalog.#path`: no `..` segment and nothing outside the root.
+fn catalog_path(root: &Path, relative: &str) -> Result<std::path::PathBuf, Error> {
+    if relative.split(['/', '\\']).any(|segment| segment == "..") {
+        return Err(plain("Invalid catalog path"));
+    }
+    Ok(root.join(relative))
+}
+
+/// The asset key a component already publishes under (`existingAssetKey`).
+fn existing_asset_key(node: &SceneNode) -> Option<String> {
+    let value = |field: &Field<Option<JsString>>| {
+        field
+            .value()
+            .and_then(|value| value.as_ref())
+            .map(|text| String::from_utf16_lossy(&text.0))
+    };
+    value(&node.component_key)
+        .or_else(|| value(&node.source_library_key))
+        .or_else(|| value(&node.publish_id))
+}
+
+/// `normalizeAssetKey`: a valid key from a component's name.
+fn normalize_asset_key(name: &str) -> String {
+    let lowered = name.trim().to_lowercase();
+    let mut key = String::new();
+    let mut dashed = false;
+    for ch in lowered.chars() {
+        if ch.is_ascii_alphanumeric() || matches!(ch, '.' | '_' | ':' | '/' | '-') {
+            key.push(ch);
+            dashed = false;
+        } else if !dashed {
+            key.push('-');
+            dashed = true;
+        }
+    }
+    let stripped = key.trim_start_matches(|c: char| !c.is_ascii_alphanumeric());
+    let bounded: String = stripped.trim_end_matches('-').chars().take(240).collect();
+    if bounded.is_empty() {
+        "component".to_owned()
+    } else {
+        bounded
+    }
+}
+
+/// `ensureLibraryAssetKeys`: each publishable component without a key takes one from its name,
+/// distinct from every key the document already uses.
+fn ensure_library_asset_keys(graph: &mut Graph) -> Vec<(JsString, String, bool)> {
+    let mut roots: Vec<JsString> = Vec::new();
+    for node in graph.nodes() {
+        let kind = node.type_.value();
+        if !matches!(
+            kind,
+            Some(NodeType::Component) | Some(NodeType::ComponentSet)
+        ) {
+            continue;
+        }
+        if node
+            .library_source
+            .value()
+            .and_then(|source| source.as_ref())
+            .is_some_and(|source| source.read_only)
+        {
+            continue;
+        }
+        let parent_is_set = node
+            .parent_id
+            .value()
+            .and_then(|parent| parent.as_ref())
+            .filter(|parent| !parent.0.is_empty())
+            .and_then(|parent| graph.node(parent))
+            .is_some_and(|parent| parent.type_.value() == Some(&NodeType::ComponentSet));
+        if parent_is_set {
+            continue;
+        }
+        if let Some(id) = node.id.value() {
+            roots.push(id.clone());
+        }
+    }
+    let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for node in graph.nodes() {
+        if matches!(
+            node.type_.value(),
+            Some(NodeType::Component) | Some(NodeType::ComponentSet)
+        ) && let Some(key) = existing_asset_key(node)
+            && core_library::identity::is_valid_asset_key(&key)
+        {
+            used.insert(key);
+        }
+    }
+    let mut assigned = Vec::new();
+    for id in roots {
+        if let Some(key) = graph
+            .node(&id)
+            .and_then(existing_asset_key)
+            .filter(|key| core_library::identity::is_valid_asset_key(key))
+        {
+            assigned.push((id, key, true));
+            continue;
+        }
+        let name = graph
+            .node(&id)
+            .and_then(|node| node.name.value())
+            .map(|name| String::from_utf16_lossy(&name.0))
+            .unwrap_or_default();
+        let base = normalize_asset_key(&name);
+        let mut key = base.clone();
+        let mut suffix = 2;
+        while used.contains(&key) {
+            key = format!("{base}-{suffix}");
+            suffix += 1;
+        }
+        used.insert(key.clone());
+        if let Some(node) = graph.node_mut(&id) {
+            node.component_key = Field::Value(Some(JsString::from(key.as_str())));
+        }
+        assigned.push((id, key, false));
+    }
+    assigned
+}
+
+/// `new Date().toISOString()`.
+fn iso_now() -> String {
+    let elapsed = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    let seconds = elapsed.as_secs() as i64;
+    let days = seconds.div_euclid(86_400);
+    let day = seconds.rem_euclid(86_400);
+    // Howard Hinnant's civil_from_days.
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day_of_month = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!(
+        "{year:04}-{month:02}-{day_of_month:02}T{:02}:{:02}:{:02}.{:03}Z",
+        day / 3_600,
+        (day % 3_600) / 60,
+        day % 60,
+        elapsed.subsec_millis()
+    )
+}
+
+fn libraries_publish(ctx: &Ctx, out: &mut Out) -> R {
     let file = js_resolve(&ctx.str("file").unwrap_or_default());
     if ctx.flag("write") && !file.to_lowercase().ends_with(".fig") {
         return Err(plain("--write saves asset keys only to a .fig source"));
     }
-    load_document(&file)
+    let root = ctx.str("root").unwrap_or_default();
+    let library_id = ctx.str("id").unwrap_or_default();
+    let name = ctx.str("name").unwrap_or_default();
+    let description = ctx.str("description").unwrap_or_default();
+    let previous = ctx.str("previous").unwrap_or_default();
+    let mut doc = open_document(&file)?;
+    doc.load_all()
+        .map_err(|error| Error::Decline(format!("libraries publish page load: {error}")))?;
+    if ctx.flag("write") {
+        // Preflight the write before any catalog file exists: a decline after the revision was
+        // stored would fall back to the original and publish a second time.
+        if let Err(error) = core_editor::e9::write_document_bytes(doc.graph_mut(), "fig", None) {
+            fsx::ensure_write_target(Path::new(&file)).map_err(fs_error)?;
+            return Err(Error::Decline(format!("fig write: {error}")));
+        }
+    }
+    // A component without an asset key takes the one its name gives; `--write` keeps it in the
+    // source, so renaming the component later does not change its identity across revisions.
+    let assigned = ensure_library_asset_keys(doc.graph_mut());
+    let fresh = assigned.iter().filter(|(_, _, existing)| !existing).count();
+    let current = read_library_summaries(Path::new(&root))?
+        .into_iter()
+        .find(|summary| summary["libraryId"].as_str() == Some(library_id.as_str()))
+        .and_then(|summary| summary["latestRevisionId"].as_str().map(str::to_owned));
+    let expected = (!previous.is_empty()).then(|| previous.clone());
+    if expected != current {
+        return Err(plain(
+            "Library revision conflict: latest revision has changed",
+        ));
+    }
+    let catalog = Path::new(&root);
+    let manifest_in = JsValue::Undefined;
+    let serialized =
+        core_library::stored::serialize_typed_revision(&manifest_in, doc.graph()).map_err(plain)?;
+    let graph_value = core_library::stored::own(&serialized, "graph").unwrap_or(JsValue::Undefined);
+    let mut input = js_value::JsObject::new();
+    input.insert(
+        "libraryId",
+        JsValue::String(library_id.encode_utf16().collect()),
+    );
+    input.insert("name", JsValue::String(name.encode_utf16().collect()));
+    input.insert("graph", graph_value);
+    input.insert(
+        "description",
+        JsValue::String(description.encode_utf16().collect()),
+    );
+    input.insert(
+        "publishedAt",
+        JsValue::String(iso_now().encode_utf16().collect()),
+    );
+    input.insert(
+        "previousRevisionId",
+        if previous.is_empty() {
+            JsValue::Null
+        } else {
+            JsValue::String(previous.encode_utf16().collect())
+        },
+    );
+    let (manifest, snapshot) =
+        core_library::create::create_revision(&JsValue::Object(input)).map_err(plain)?;
+    let revision =
+        core_library::stored::serialize_typed_revision(&manifest, &snapshot).map_err(plain)?;
+    store_revision(catalog, &library_id, &manifest, &revision)?;
+    let revision_id = manifest_text(&manifest, "revisionId");
+    let manifest_name = manifest_text(&manifest, "name");
+    // Only once published: a failed publication leaves the source as it was.
+    if ctx.flag("write") && fresh > 0 {
+        write_document_file(&mut doc, Path::new(&file), "fig", None, out)?;
+    }
+    if ctx.flag("json") {
+        out.json(&json_stringify(&manifest));
+        return Ok(Outcome::Exit(0));
+    }
+    if fresh > 0 {
+        let one = fresh == 1;
+        out.line(&if ctx.flag("write") {
+            format!(
+                "✓ Saved {fresh} new asset key{} to {file}",
+                if one { "" } else { "s" }
+            )
+        } else {
+            format!(
+                "{fresh} {} took asset keys from {} names; pass --write to keep {} in {file}",
+                if one { "component" } else { "components" },
+                if one { "its name" } else { "their" },
+                if one { "it" } else { "them" }
+            )
+        });
+    }
+    out.line(&format!("✓ Published {manifest_name} @ {revision_id}"));
+    Ok(Outcome::Exit(0))
+}
+
+/// Writes a created revision and its catalog entries; returns the library summary.
+fn store_revision(
+    catalog: &Path,
+    library_id: &str,
+    manifest: &JsValue,
+    revision: &JsValue,
+) -> Result<Value, Error> {
+    let decoded = core_library::revision::deserialize_revision(revision).map_err(plain)?;
+    core_library::validate::validate_revision(revision, &decoded).map_err(plain)?;
+    let ordered = core_library::stored::nodes_in_construction_order(revision);
+    let stored = core_library::stored::encode_stored_value(&ordered).map_err(plain)?;
+    let revision_id = manifest_text(manifest, "revisionId");
+    let published_at = manifest_text(manifest, "publishedAt");
+    let assets = match core_library::stored::own(manifest, "assets") {
+        Some(JsValue::Array(items)) => items.len(),
+        _ => 0,
+    };
+    write_catalog_json(
+        catalog,
+        &format!("{library_id}/revisions/{revision_id}.json"),
+        &json_stringify(&stored),
+    )?;
+    let mut summary = serde_json::Map::new();
+    summary.insert("libraryId".into(), Value::String(library_id.to_owned()));
+    summary.insert(
+        "name".into(),
+        Value::String(manifest_text(manifest, "name")),
+    );
+    summary.insert("latestRevisionId".into(), Value::String(revision_id));
+    summary.insert("publishedAt".into(), Value::String(published_at));
+    summary.insert("assetCount".into(), Value::from(assets));
+    let summary = Value::Object(summary);
+    write_catalog_json(
+        catalog,
+        &format!("{library_id}/manifest.json"),
+        &serde_json::json!({"schemaVersion": 1, "summary": summary.clone()}),
+    )?;
+    let mut summaries: Vec<Value> = read_library_summaries(catalog)?
+        .into_iter()
+        .filter(|item| item["libraryId"].as_str() != Some(library_id))
+        .collect();
+    summaries.push(summary.clone());
+    summaries.sort_by(|left, right| {
+        let text = |value: &Value| value["name"].as_str().unwrap_or_default().to_lowercase();
+        text(left).cmp(&text(right))
+    });
+    write_catalog_json(catalog, "libraries.json", &Value::Array(summaries))?;
+    Ok(summary)
+}
+
+fn libraries_seed(ctx: &Ctx, out: &mut Out) -> R {
+    let root = ctx.str("root").unwrap_or_default();
+    let catalog = Path::new(&root);
+    let existing = read_library_summaries(catalog)?;
+    if let Some(current) = existing
+        .iter()
+        .find(|item| item["libraryId"].as_str() == Some(core_library::builtin::BUILTIN_LIBRARY_ID))
+    {
+        if ctx.flag("json") {
+            out.json(&with_seeded(current, false));
+        } else {
+            out.line(&format!("✓ Pairdraw Basics already in {root}"));
+        }
+        return Ok(Outcome::Exit(0));
+    }
+    let (graph, roots) = core_library::builtin::build_basics_graph().map_err(plain)?;
+    let serialized = core_library::stored::serialize_typed_revision(&JsValue::Undefined, &graph)
+        .map_err(plain)?;
+    let graph_value = core_library::stored::own(&serialized, "graph").unwrap_or(JsValue::Undefined);
+    let mut input = js_value::JsObject::new();
+    let builtin = core_library::builtin::BUILTIN_LIBRARY_ID;
+    input.insert(
+        "libraryId",
+        JsValue::String(builtin.encode_utf16().collect()),
+    );
+    input.insert(
+        "name",
+        JsValue::String(
+            core_library::builtin::BUILTIN_LIBRARY_NAME
+                .encode_utf16()
+                .collect(),
+        ),
+    );
+    input.insert("graph", graph_value);
+    input.insert(
+        "description",
+        JsValue::String(
+            core_library::builtin::BUILTIN_LIBRARY_DESCRIPTION
+                .encode_utf16()
+                .collect(),
+        ),
+    );
+    input.insert(
+        "publishedAt",
+        JsValue::String(
+            core_library::builtin::BUILTIN_LIBRARY_PUBLISHED_AT
+                .encode_utf16()
+                .collect(),
+        ),
+    );
+    input.insert("previousRevisionId", JsValue::Null);
+    input.insert(
+        "assetNodeIds",
+        JsValue::Array(
+            roots
+                .iter()
+                .map(|id| JsValue::String(id.0.clone()))
+                .collect(),
+        ),
+    );
+    // TS's `new SceneGraph()` for the snapshot shares the process-wide id counter the source
+    // graph already drew from, so its ids continue after the source's nodes.
+    let start = graph.nodes().count() as u64 + 1;
+    let (manifest, snapshot) =
+        core_library::create::create_revision_after(&JsValue::Object(input), start)
+            .map_err(plain)?;
+    let revision =
+        core_library::stored::serialize_typed_revision(&manifest, &snapshot).map_err(plain)?;
+    store_revision(catalog, builtin, &manifest, &revision)?;
+    if ctx.flag("json") {
+        out.json(&with_seeded(&json_stringify(&manifest), true));
+    } else {
+        out.line(&format!(
+            "✓ Seeded Pairdraw Basics @ {}",
+            manifest_text(&manifest, "revisionId")
+        ));
+    }
+    Ok(Outcome::Exit(0))
+}
+
+/// `{ seeded, ...value }`, the seed command's JSON answer.
+fn with_seeded(value: &Value, seeded: bool) -> Value {
+    let mut merged = serde_json::Map::new();
+    merged.insert("seeded".into(), Value::Bool(seeded));
+    if let Value::Object(entries) = value {
+        for (key, entry) in entries {
+            merged.insert(key.clone(), entry.clone());
+        }
+    }
+    Value::Object(merged)
+}
+
+/// A plain JS value as serde JSON; every value the catalog writes is plain.
+fn js_to_serde(value: &JsValue) -> Value {
+    serde_json::from_str(&js_value::to_marker_json(value)).unwrap_or(Value::Null)
+}
+
+/// `JSON.stringify(value)`'s shape for the plain values a catalog writes: an `undefined` object
+/// value is dropped and an `undefined` array item becomes `null`.
+fn json_stringify(value: &JsValue) -> Value {
+    drop_undefined(&js_to_serde(value)).unwrap_or(Value::Null)
+}
+
+fn drop_undefined(value: &Value) -> Option<Value> {
+    match value {
+        Value::Object(map)
+            if map.len() == 1 && map.get("$undefined") == Some(&Value::Bool(true)) =>
+        {
+            None
+        }
+        Value::Array(items) => Some(Value::Array(
+            items
+                .iter()
+                .map(|item| drop_undefined(item).unwrap_or(Value::Null))
+                .collect(),
+        )),
+        Value::Object(map) => {
+            let mut out = serde_json::Map::new();
+            for (key, item) in map {
+                if let Some(kept) = drop_undefined(item) {
+                    out.insert(key.clone(), kept);
+                }
+            }
+            Some(Value::Object(out))
+        }
+        other => Some(other.clone()),
+    }
+}
+
+/// One text field of the create manifest, as a string.
+fn manifest_text(manifest: &JsValue, key: &str) -> String {
+    match core_library::stored::own(manifest, key) {
+        Some(JsValue::String(text)) => String::from_utf16_lossy(&text),
+        _ => String::new(),
+    }
 }
 
 /// `path.resolve(p)` against the working directory, normalized lexically.
@@ -2089,6 +2624,9 @@ fn convert(ctx: &Ctx, out: &mut Out) -> R {
         )));
     }
     let file = require_file(file_arg(ctx))?;
+    if is_mermaid(&file) {
+        return decline("mermaid text measured with CanvasKit (render parity)");
+    }
     let mut doc = open_document(&file)?;
     doc.load_all()
         .map_err(|e| Error::Decline(format!("page load: {e}")))?;
@@ -2183,6 +2721,9 @@ fn export(ctx: &Ctx, out: &mut Out) -> R {
     };
     if format == "STORYBOOK" {
         return decline("storybook export");
+    }
+    if is_mermaid(&file) {
+        return decline("mermaid text measured with CanvasKit (render parity)");
     }
     // exportFromFile: the document is read, then the target checked.
     let mut doc = open_document(&file)?;

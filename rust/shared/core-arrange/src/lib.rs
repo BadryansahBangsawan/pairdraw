@@ -33,6 +33,9 @@ enum Layout {
     Tree,
     Radial,
     Network,
+    /// A name ELK does not know: the options carry no algorithm, so ELK runs its default
+    /// (among the registered ones, `layered`).
+    Unknown,
 }
 
 impl Layout {
@@ -45,12 +48,17 @@ impl Layout {
             "tree" => Self::Tree,
             "radial" => Self::Radial,
             "network" => Self::Network,
+            // The editor's sentinel for a name ELK does not know (`e5/arrange.rs`); the
+            // arrange-boxes script contract still rejects every other unknown name.
+            "unknown" => Self::Unknown,
             _ => return None,
         })
     }
 
-    fn algorithm(self) -> &'static str {
-        match self {
+    /// The ELK algorithm, or `None` when the name is unknown: `ALGORITHMS[input.layout]` is then
+    /// `undefined` (`boxes.ts`), and ELK runs its default.
+    fn algorithm(self) -> Option<&'static str> {
+        Some(match self {
             Self::Spread => "sporeOverlap",
             Self::Compact => "sporeCompaction",
             Self::Pack => "rectpacking",
@@ -58,7 +66,8 @@ impl Layout {
             Self::Tree => "mrtree",
             Self::Radial => "radial",
             Self::Network => "stress",
-        }
+            Self::Unknown => return None,
+        })
     }
 }
 
@@ -516,7 +525,6 @@ fn layout_options(input: &Input) -> Vec<(&'static str, String)> {
     let spacing = input.spacing.unwrap_or(SPACING);
     let direction = input.direction().elk();
     let mut options = vec![
-        ("elk.algorithm", input.layout.algorithm().to_owned()),
         ("elk.spacing.nodeNode", js_json::number_to_string(spacing)),
         (
             "elk.spacing.componentComponent",
@@ -533,6 +541,9 @@ fn layout_options(input: &Input) -> Vec<(&'static str, String)> {
             ),
         ),
     ];
+    if let Some(algorithm) = input.layout.algorithm() {
+        options.push(("elk.algorithm", algorithm.to_owned()));
+    }
     match input.layout {
         Layout::Flow => {
             options.extend([

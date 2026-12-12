@@ -439,8 +439,17 @@ const READ: Array<[string, Op?]> = [
     }
   ],
   ['<div id="a">hi</div>', { cssText: '#a { margin-inline: calc(-4px + 10px) calc(2px * 3) }' }],
-  // Tailwind is the JS compiler's (ADR-019): refused on both sides.
-  ['<div class="w-4">x</div>', { tailwind: ['w-4'] }]
+  // Tailwind classes, compiled by the Tailwind compiler and used as the document's stylesheet;
+  // the caller passes the class list (`readHTMLDocument`'s `tailwind` option).
+  ['<div class="w-4 h-4">x</div>', { tailwind: ['w-4', 'h-4'] }],
+  ['<div class="flex gap-2"><span class="p-2">a</span><span>b</span></div>', { tailwind: ['flex', 'gap-2', 'p-2'] }],
+  ['<div class="bg-red-500 text-white">x</div>', { tailwind: ['bg-red-500', 'text-white'] }],
+  ['<div class="md:flex w-4">x</div>', { tailwind: ['md:flex', 'w-4'] }],
+  ['<div class="w-4">x</div>', { tailwind: [] }],
+  ['<div class="w-4">x</div>', { tailwind: ['w-4'], cssText: '.w-4 { height: 9px }' }],
+  ['<div class="w-4">x</div>', { tailwind: ['w-4'], cssText: '@import "tailwindcss";\n.w-4 { height: 9px }' }],
+  ['<p class="text-xl font-bold">Hi</p>', { tailwind: ['text-xl', 'font-bold'], pageName: 'TW' }],
+  ['<div class="w-4">x</div>', { tailwind: 'w-4' }]
 ]
 for (const [html, options] of READ) read(html, options)
 

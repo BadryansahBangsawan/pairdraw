@@ -75,6 +75,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-code-format"
+version = "0.1.0"
+dependencies = [
+ "js-value",
+ "regex",
+ "serde_json",
+]
+
+[[package]]
 name = "core-design-tokens-css"
 version = "0.1.0"
 dependencies = [
@@ -121,6 +130,7 @@ dependencies = [
  "core-tool-css",
  "core-vector",
  "design-tokens",
+ "dom-css-code-import",
  "dom-css-import",
  "dom-css-tokens",
  "drawio-read",
@@ -137,6 +147,7 @@ dependencies = [
  "indexmap",
  "js-json",
  "js-out",
+ "js-sandbox",
  "js-value",
  "jsdiff",
  "kiwi",
@@ -188,6 +199,13 @@ dependencies = [
  "serde_json",
  "sg-css",
  "sg-images",
+]
+
+[[package]]
+name = "core-html-layers"
+version = "0.1.0"
+dependencies = [
+ "js-value",
 ]
 
 [[package]]
@@ -363,6 +381,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "dom-css-code-import"
+version = "0.1.0"
+dependencies = [
+ "core-code-format",
+ "core-html-import",
+ "core-html-layers",
+ "dom-css-import",
+ "dom-css-jsx-source",
+ "indexmap",
+ "js-sandbox",
+ "pairdraw-scene-graph",
+ "serde_json",
+]
+
+[[package]]
 name = "dom-css-graph"
 version = "0.1.0"
 dependencies = [
@@ -388,6 +421,16 @@ dependencies = [
  "js-value",
  "sg-color",
  "sg-css",
+]
+
+[[package]]
+name = "dom-css-jsx-source"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "js-json",
+ "js-sandbox",
+ "serde_json",
 ]
 
 [[package]]
@@ -503,6 +546,7 @@ dependencies = [
  "js-json",
  "js-value",
  "kiwi",
+ "kiwi-text-schema",
  "sg-images",
  "zstd",
 ]
@@ -890,6 +934,14 @@ dependencies = [
  "js-json",
  "js-object",
  "js-value",
+]
+
+[[package]]
+name = "kiwi-text-schema"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

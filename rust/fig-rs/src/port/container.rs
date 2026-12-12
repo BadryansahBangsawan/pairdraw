@@ -40,8 +40,16 @@ pub fn inflate_chunk(compressed: &Js, limits: &Limits) -> Result<Vec<u8>, String
     let data: &[u8] = match compressed {
         Js::Bytes(data) | Js::Buffer(data) => data,
         _ => {
-            // Every step calls `subarray`, which only a typed array has.
-            if jsv::compare_number(&length) > 0.0 || jsv::is_number(&length, 0.0) {
+            // Only a typed array decompresses. A zero-length array still runs the limit check
+            // before the original's inflater refuses it; an absent length reports no chunk at
+            // all, so the original never checks it and returns empty bytes.
+            if jsv::is_number(&length, 0.0) {
+                return match shared::inflate_chunk_as(&[], 0.0, true, limits) {
+                    Err(error) if error.starts_with("RangeError: ") => Err(error),
+                    _ => Err(shared::FAILED.into()),
+                };
+            }
+            if jsv::compare_number(&length) > 0.0 {
                 return Err(shared::FAILED.into());
             }
             &[]

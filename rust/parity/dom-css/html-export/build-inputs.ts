@@ -64,6 +64,15 @@ row(document([element('div', [], { class: 'a' }, { width: '4px' })], { themeVari
   style: 'tailwind',
   themeVariables: []
 })
+// A renamed tokens key is never read when the options carry the list (the getter is lazy), and
+// without the options it is the getter's own error.
+row(document([element('div', [], { class: 'a' }, { width: '4px' })], { 'themeV-riables': ['--color-mint-500'] }), {
+  style: 'tailwind',
+  themeVariables: []
+})
+row(document([element('div', [], { class: 'a' }, { width: '4px' })], { 'themeV-riables': ['--color-mint-500'] }), {
+  style: 'tailwind'
+})
 row(document([element('div', [], { class: '' }, {})]))
 row(document([element('div', [], { class: '' }, { width: '' })]))
 row(document([element('div', [], { 'data-x': 'a"b&c\u00a0d' })]))

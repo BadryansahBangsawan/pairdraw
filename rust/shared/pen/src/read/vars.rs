@@ -26,11 +26,20 @@ fn theme_set(theme: &mut Theme, axis: &str, value: &str) {
     }
 }
 
+/// A theme value as the original's `Array#join` reads it: a null or missing value is no text.
+/// The `.pen` schema types theme values as strings, so the two only meet on malformed input.
+pub fn joined_text(value: &JsValue) -> String {
+    match value {
+        JsValue::Null | JsValue::Undefined => String::new(),
+        other => text(other).unwrap_or_else(|| js_string(other)),
+    }
+}
+
 /// A pen theme object as a theme.
 pub fn theme_of(value: &JsValue) -> Theme {
     entries(value)
         .into_iter()
-        .map(|(k, v)| (k, text(v).unwrap_or_else(|| js_string(v))))
+        .map(|(k, v)| (k, joined_text(v)))
         .collect()
 }
 
@@ -191,9 +200,14 @@ impl VarContext {
             .collect()
     }
 
+    /// A theme's value for one axis, missing counting as no text (`variables.ts:197`).
+    fn joined_axis(theme: &Theme, axis: &Axis) -> String {
+        theme_get(theme, &axis.name).cloned().unwrap_or_default()
+    }
+
     fn theme_key(theme: &Theme, axes: &[&Axis]) -> String {
         axes.iter()
-            .map(|axis| theme_get(theme, &axis.name).cloned().unwrap_or_default())
+            .map(|axis| Self::joined_axis(theme, axis))
             .collect::<Vec<_>>()
             .join("\u{0}")
     }
@@ -210,7 +224,7 @@ impl VarContext {
             } else {
                 axis_refs
                     .iter()
-                    .map(|axis| theme_get(theme, &axis.name).cloned().unwrap_or_default())
+                    .map(|axis| Self::joined_axis(theme, axis))
                     .collect::<Vec<_>>()
                     .join(" / ")
             };
@@ -266,7 +280,7 @@ impl VarContext {
             .filter_map(|(name, values)| match values {
                 JsValue::Array(items) if !items.is_empty() => Some(Axis {
                     name,
-                    values: items.iter().map(js_string).collect(),
+                    values: items.iter().map(joined_text).collect(),
                 }),
                 _ => None,
             })
@@ -528,7 +542,8 @@ fn apply_mode_conditions(g: &mut Graph, doc: &JsValue, ctx: &VarContext) -> Resu
             continue;
         };
         let conditions = conditions.clone();
-        g.update_variable_collection(&id, |c| {
+        // Direct assignment on the collection object, as the reader does: no observer is told.
+        g.with_variable_collection_mut(&id, |c| {
             for mode in &mut c.modes {
                 if let Some(JsValue::String(condition)) =
                     get(&conditions, &crate::read::js::units_text(&mode.name.0))
@@ -537,8 +552,7 @@ fn apply_mode_conditions(g: &mut Graph, doc: &JsValue, ctx: &VarContext) -> Resu
                     mode.condition = scene_graph::types::Field::Value(JsString(condition.clone()));
                 }
             }
-            Ok(())
-        })?;
+        });
     }
     Ok(())
 }

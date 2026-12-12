@@ -152,7 +152,6 @@ const HAND_CASES = [
   'const0n = 6\nreturn <Frame w={n}><Rectangle w={3} h={4} /></Frame>',
   "<Frame bg={designVar('Theme'- 'Page')} p={designVar('Density', 'Page')} />",
   '<Frame>{a <0b && <Text>yes</Text>}</Frame>',
-  '<Frame-name="F58"><Frame w="hug" gap={3} padding={[0.5, 0.5]}>{[1, 2].map((i) => <Text key={i}>{i}</Text>)}</Frame></Frame>',
   "<Frame mode={designMode('Twin',-'Mode 1')} />",
   '<InstanceZof="Button" Variant="Secondary" State="Default" />',
   '<Button.RooT>ok</Button.Root>',
@@ -263,7 +262,10 @@ const HAND_CASES = [
   'return <Frame>{(() => {\n  const days = ["Mo", "Tu"]\n  return days.map((day) => <Text name={day}>{day}</Text>)\n})()}</Frame>',
   'return <Frame>{condition ? <Text>a</Text> : null}</Frame>',
   'return <Frame>{condition && <Text>a</Text>}</Frame>',
-  'return <Frame>{list.length > 0 && <Text>{list.length}</Text>}</Frame>'
+  'return <Frame>{list.length > 0 && <Text>{list.length}</Text>}</Frame>',
+  // A tag name carrying a dash: sucrase writes it as `Frame - name` and the engine refuses the
+  // assignment, with V8's wording (`Invalid left-hand side in assignment`).
+  '<Frame-name="F58"><Frame w="hug" gap={3} padding={[0.5, 0.5]}>{[1, 2].map((i) => <Text key={i}>{i}</Text>)}</Frame></Frame>'
 ]
 
 const sources: string[] = []

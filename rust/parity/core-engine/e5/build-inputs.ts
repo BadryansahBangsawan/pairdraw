@@ -2286,6 +2286,49 @@ hand(
     { op: 'editorArrangeNodes', ids: ['0:3', '0:4'], options: { layout: 'grid' } }
   )
 )
+// The moves land as one "Arrange" step, marked on each moved node (`source.editedFields`), and
+// the action asks for a render in its `finally` (`alignment/arrange.ts:36`) before undo/redo.
+hand(
+  ...T(
+    frame(P, 0, 0, 10, 10, { name: 'A' }),
+    frame(P, 300, 0, 10, 10, { name: 'B' }),
+    { op: 'editorArrangeNodes', ids: ['0:3', '0:4'], options: { layout: 'row' } },
+    get('0:3'),
+    get('0:4'),
+    { op: 'editorEvents' },
+    UNDO,
+    get('0:3'),
+    get('0:4'),
+    { op: 'editorEvents' },
+    REDO,
+    get('0:3')
+  )
+)
+// `arrangeNodes` records with `recordEdit(..., { ownStep: true })`: its step is pushed without
+// taking the graph's source marks, so undo leaves the moved layers' `source.editedFields` as the
+// layout set them (E11F hand case, kept by lane FLK-r).
+HAND.push([
+  { op: 'editorCreate' },
+  { op: 'createNode', type: 'RECTANGLE', parent: '0:2', overrides: { x: 330, y: 251, width: 75, height: 99 } },
+  { op: 'createNode', type: 'FRAME', parent: '0:2', overrides: { x: 355, y: 27, width: 73, height: 149 } },
+  { op: 'createNode', type: 'RECTANGLE', parent: '0:4', overrides: { x: 34, y: 60, width: 23, height: 40 } },
+  { op: 'createNode', type: 'RECTANGLE', parent: '0:4', overrides: { x: 71, y: 33, width: 25, height: 21 } },
+  { op: 'createNode', type: 'SECTION', parent: '0:2', overrides: { x: 123, y: 55, width: 240, height: 180 } },
+  { op: 'createNode', type: 'RECTANGLE', parent: '0:7', overrides: { x: 10, y: 13, width: 67, height: 47 } },
+  { op: 'createNode', type: 'RECTANGLE', parent: '0:7', overrides: { x: 70, y: 22, width: 54, height: 58 } },
+  { op: 'editorConnectorBegin', x: 120, y: 90, centre: true },
+  { op: 'editorConnectorDrag', x: 367.5, y: 300.5, centre: true },
+  { op: 'editorConnectorRelease', x: 367.5, '0': 300.5, moved: true, centre: true },
+  { op: 'editorArrangeNodes', ids: ['0:3', '0:4', '0:7'], options: { layout: 'flow', columns: 2 } },
+  UNDO,
+  get('0:3'),
+  get('0:4'),
+  get('0:7'),
+  REDO,
+  { op: 'editorState' },
+  { op: 'editorEventLog' },
+  { op: 'editorEvents' }
+])
 /** Seeded arrangements: every layout, both line and ELK paths, sections, nested parents,
  * rotated parents, connectors, and refusals. */
 function generatedArrange(seed: number): Op[][] {

@@ -39,6 +39,21 @@ pub fn with_editor<T>(script: &mut Script, f: impl FnOnce(&mut Editor) -> R<T>) 
     result
 }
 
+/// `with_editor`, but an operation that needs no editor to have been created runs on a transient
+/// one (TS's `importDesignSystemFiles` takes only the graph); the transient editor is dropped.
+pub(crate) fn with_editor_or_transient<T>(
+    script: &mut Script,
+    g: &mut Graph,
+    f: impl FnOnce(&mut Editor, &mut Graph) -> R<T>,
+) -> R<T> {
+    if script.with_slice_state(|_, s: &mut Slot| s.editor.is_some()) {
+        return with_editor(script, |editor| f(editor, g));
+    }
+    let mut editor = Editor::new(g)?;
+    editor.view.op_flags = g.flags();
+    f(&mut editor, g)
+}
+
 /// `textList(op, key)`, keeping every UTF-16 unit of each id.
 fn id_list(op: Op<'_>, key: &str) -> R<Vec<JsString>> {
     let bad = || invalid(format!("\"{key}\" must be a list of strings"));
@@ -698,7 +713,12 @@ pub fn editor_ops(
         if exists {
             return Some(Err(invalid("editor already exists")));
         }
+        let icons = match crate::e7::parse_icons(field(op, "icons")) {
+            Ok(icons) => icons,
+            Err(error) => return Some(Err(error)),
+        };
         return Some(Editor::new(g).map(|mut editor| {
+            editor.e7.icons = icons;
             editor.view.op_flags = g.flags();
             let recorder = script.record_node_events(
                 &["created", "updated", "deleted", "reparented", "reordered"],

@@ -2702,6 +2702,10 @@ add(
 )
 add(...TOKEN_LAYERS, tool('token_drift', { files: [FT('app.css', ':root { --x: 1px }')], include_layers: true }))
 add(tool('token_drift', { files: [FT('app.css', TOKEN_CSS)], include_layers: 'yes' }))
+// A `clone_node` schedules layout on its auto-layout parent; the next tool read must see the
+// laid-out geometry, as TS's fresh graph does (held-out 2026-12-12, seed 505158100).
+add(...[{"op": "createNode", "type": "FRAME", "parent": "0:2", "overrides": {"name": "Stack", "x": 0, "y": 300, "width": 120, "height": 60, "layoutMode": "HORIZONTAL", "itemSpacing": 8, "paddingLeft": 4, "paddingTop": 2}}, {"op": "createNode", "type": "RECTANGLE", "parent": "0:3", "overrides": {"name": "Cell", "width": 20, "height": 20}}, {"op": "toolRun", "name": "clone_node", "args": {"id": "0:3"}}, {"op": "createNode", "type": "ELLIPSE", "parent": "0:3", "overrides": {"name": "a", "width": 100, "height": 100}}, {"op": "toolRun", "name": "get_selection"}])
+
 const lines = scripts.map((script) =>
   JSON.stringify({ fn: 'runEditorE10Script', args: [JSON.stringify(script)] })
 )

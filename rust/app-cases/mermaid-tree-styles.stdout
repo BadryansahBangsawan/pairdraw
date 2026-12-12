@@ -1,0 +1,11 @@
+
+[0] [page] "Page 1" ([..]:2)
+  [0] [shape_with_text] "Start" ([..]:3)
+    [0] [text] "Text" ([..]:4)
+  [1] [shape_with_text] "Done" ([..]:5)
+    [0] [text] "Text" ([..]:6)
+  [2] [connector] "Connector line" ([..]:7)
+    [0] [vector] "Line" ([..]:8)
+    [1] [rect] "Label background" ([..]:9)
+    [2] [text] "Label" ([..]:10)
+

@@ -44,7 +44,12 @@ pub fn is_number_range(settings: String) -> napi::Result<bool> {
 #[napi(js_name = "guessOnOff")]
 pub fn guess_on_off(options: Vec<String>, explicit: String) -> napi::Result<String> {
     run(move || {
-        let explicit = crate::js::from_json(&explicit)?;
+        let explicit = crate::js::from_json::<serde_json::Value>(&explicit)?;
+        let explicit = if crate::js::is_undefined(&explicit) {
+            None
+        } else {
+            Some(explicit)
+        };
         let out = port::guess_on_off(options, explicit)?;
         crate::js::to_json(&out)
     })

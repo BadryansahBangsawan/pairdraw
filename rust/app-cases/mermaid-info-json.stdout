@@ -1,0 +1,19 @@
+{
+  "pages": 1,
+  "totalNodes": 20,
+  "types": {
+    "SHAPE_WITH_TEXT": 4,
+    "TEXT": 7,
+    "CONNECTOR": 3,
+    "VECTOR": 3,
+    "RECTANGLE": 3
+  },
+  "fonts": [
+    "Inter"
+  ],
+  "pageCounts": {
+    "Page 1": 20
+  },
+  "diagnostics": [],
+  "diagnosticComponents": []
+}

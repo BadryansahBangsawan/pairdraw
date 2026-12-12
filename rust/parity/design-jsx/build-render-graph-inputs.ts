@@ -1011,6 +1011,24 @@ const hand = [
     },
     options: { deferLayout: true }
   }),
+  // An end the schema cannot read (an unknown object key) still reports that it names no layer,
+  // quoting the written value as `String(value)`.
+  JSON.stringify({
+    tree: {
+      type: 'frame',
+      props: { flex: 'col' },
+      children: [
+        { type: 'frame', props: { name: 'A' }, children: [] },
+        { type: 'connector', props: { from: 'A', to: { '$-ef': 'nothing' } }, children: [] }
+      ]
+    },
+    options: { deferLayout: true }
+  }),
+  // A connector with no ends at all reports both as `undefined`.
+  JSON.stringify({
+    tree: { type: 'frame', props: {}, children: [{ type: 'connector', props: {}, children: [] }] },
+    options: { deferLayout: true }
+  }),
   // A scalar prop holding a plain object (a `$var` key a fuzzer broke) is refused before the
   // graph, which cannot hold an object where the field takes a number.
   JSON.stringify({

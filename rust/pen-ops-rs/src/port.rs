@@ -43,6 +43,29 @@ fn optional_record(op: Op<'_>, name: &str) -> Result<JsValue, String> {
     }
 }
 
+/// A `PenNode` from the script: `type`, `name` and `id` are strings and `width`/`height` a
+/// string or number; a null in any of them has no scene-node equivalent.
+fn pen_record(op: Op<'_>) -> Result<JsValue, String> {
+    let pen = optional_record(op, "pen")?;
+    for key in ["type", "name", "id"] {
+        if let Some(value) = get(&pen, key)
+            && !matches!(value, JsValue::String(_))
+        {
+            return Err(read::invalid(format!("\"pen.{key}\" must be a string")));
+        }
+    }
+    for key in ["width", "height"] {
+        if let Some(value) = get(&pen, key)
+            && !matches!(value, JsValue::String(_) | JsValue::Number(_))
+        {
+            return Err(read::invalid(format!(
+                "\"pen.{key}\" must be a string or number"
+            )));
+        }
+    }
+    Ok(pen)
+}
+
 fn field_js(op: Op<'_>, name: &str) -> Result<Option<JsValue>, String> {
     match read::field(op, name) {
         None => Ok(None),
@@ -444,10 +467,27 @@ fn run_pen_op(
             let mut roots = Vec::with_capacity(items.len());
             for item in items {
                 let v = json_to_js(item)?;
+                // Destructuring a primitive root reads no id: nothing to mark.
+                let JsValue::Object(_) = &v else { continue };
+                let (Some(id), Some(alias), Some(path)) =
+                    (get(&v, "id"), get(&v, "alias"), get(&v, "path"))
+                else {
+                    return Err(read::invalid(
+                        "roots need string id, alias and path".to_owned(),
+                    ));
+                };
+                if !matches!(id, JsValue::String(_))
+                    || !matches!(alias, JsValue::String(_))
+                    || !matches!(path, JsValue::String(_))
+                {
+                    return Err(read::invalid(
+                        "roots need string id, alias and path".to_owned(),
+                    ));
+                }
                 roots.push(pen::library::LibraryRoot {
-                    id: text_at(&v, "id").unwrap_or_default(),
-                    alias: text_at(&v, "alias").unwrap_or_default(),
-                    path: text_at(&v, "path").unwrap_or_default(),
+                    id: js_string(id),
+                    alias: js_string(alias),
+                    path: js_string(path),
                 });
             }
             pen::library::mark_library_roots(g, &roots)?;
@@ -593,7 +633,7 @@ fn run_pen_op(
         })(),
         "ellipseArc" => (|| {
             let b = ensure_build(build_state, g)?;
-            let pen_node = optional_record(op, "pen")?;
+            let pen_node = pen_record(op)?;
             Ok(pen::encode(&pen::read::props::ellipse_arc(
                 &pen_node, &mut b.ctx,
             )))
@@ -732,8 +772,8 @@ fn run_pen_op(
         })(),
         "applyPlaceholderLook" => (|| {
             let id = text_str(op, "nodeId")?;
-            let pen_node = optional_record(op, "pen")?;
             let mut node = require_node(g, &id)?;
+            let pen_node = pen_record(op)?;
             pen::read::props::apply_placeholder_look(&mut node, &pen_node);
             store(g, &node)?;
             Ok(pen::encode(&JsValue::Null))
@@ -742,12 +782,16 @@ fn run_pen_op(
             let raw_p = optional_record(op, "placements")?;
             let mut placements = Vec::new();
             for (id, val) in entries(&raw_p) {
+                let number = |key: &str| {
+                    js_value::ops::to_number(get(val, key).unwrap_or(&JsValue::Undefined))
+                        .unwrap_or(f64::NAN)
+                };
                 placements.push((
                     id,
                     Placement {
-                        x: number_at(val, "x").unwrap_or(0.0),
-                        y: number_at(val, "y").unwrap_or(0.0),
-                        rotation: number_at(val, "rotation").unwrap_or(0.0),
+                        x: number("x"),
+                        y: number("y"),
+                        rotation: number("rotation"),
                         flip_x: get(val, "flipX").is_some_and(js_value::ops::truthy),
                         flip_y: get(val, "flipY").is_some_and(js_value::ops::truthy),
                     },
@@ -789,8 +833,8 @@ fn run_pen_op(
         })(),
         "applyPenPluginData" => (|| {
             let id = text_str(op, "nodeId")?;
-            let pen_node = optional_record(op, "pen")?;
             let mut node = require_node(g, &id)?;
+            let pen_node = pen_record(op)?;
             pen::read::props::apply_pen_plugin_data(&mut node, &pen_node);
             store(g, &node)?;
             Ok(pen::encode(&JsValue::Null))
@@ -798,20 +842,22 @@ fn run_pen_op(
         "applyTextProps" => (|| {
             let b = ensure_build(build_state, g)?;
             let id = text_str(op, "nodeId")?;
-            let pen_node = optional_record(op, "pen")?;
+            // The original resolves the layer before it reads `fonts`, so a missing node is the
+            // error it reports first.
+            let mut node = require_node(g, &id)?;
             let fonts = if read::field(op, "fonts").is_some() {
                 parse_fonts(op)?
             } else {
                 b.fonts.clone()
             };
-            let mut node = require_node(g, &id)?;
+            let pen_node = pen_record(op)?;
             pen::read::props::apply_text_props(&mut node, &pen_node, &mut b.ctx, &fonts);
             store(g, &node)?;
             Ok(pen::encode(&JsValue::Null))
         })(),
         "createAnnotation" => (|| {
             let b = ensure_build(build_state, g)?;
-            let pen_node = optional_record(op, "pen")?;
+            let pen_node = pen_record(op)?;
             let parent_id = text_str(op, "parentId")?;
             let id = text_at(&pen_node, "id").unwrap_or_default();
             let created =
@@ -821,8 +867,8 @@ fn run_pen_op(
         "applyAnnotation" => (|| {
             let b = ensure_build(build_state, g)?;
             let id = text_str(op, "nodeId")?;
-            let pen_node = optional_record(op, "pen")?;
             let mut node = require_node(g, &id)?;
+            let pen_node = pen_record(op)?;
             let parent_layout = match text_at(&node, "parentId") {
                 Some(pid) if g.node(&key(&pid)).is_some() => pen::read::layout_mode_of(g, &pid)?,
                 _ => "NONE".to_owned(),
@@ -844,7 +890,7 @@ fn run_pen_op(
             }
             let id = text_str(op, "nodeId")?;
             let _ = require_node(g, &id)?;
-            let pen_node = optional_record(op, "pen")?;
+            let pen_node = pen_record(op)?;
             pen::read::icons::draw_icon(g, &id, &pen_node, b)?;
             Ok(pen::encode(&JsValue::Null))
         })(),
@@ -855,7 +901,7 @@ fn run_pen_op(
             }
             let id = text_str(op, "nodeId")?;
             let _ = require_node(g, &id)?;
-            let pen_node = optional_record(op, "pen")?;
+            let pen_node = pen_record(op)?;
             pen::read::icons::use_icon_component(g, &id, &pen_node, b)?;
             Ok(pen::encode(&JsValue::Null))
         })(),
@@ -879,7 +925,7 @@ fn run_pen_op(
             }
             let id = text_str(op, "nodeId")?;
             let _ = require_node(g, &id)?;
-            let pen_node = optional_record(op, "pen")?;
+            let pen_node = pen_record(op)?;
             pen::read::create_pen_slot(g, &id, &pen_node, b)?;
             Ok(pen::encode(&JsValue::Null))
         })(),
@@ -895,7 +941,7 @@ fn run_pen_op(
             )?)))
         })(),
         "fieldsSetBy" => (|| {
-            let pen_obj = optional_record(op, "pen")?;
+            let pen_obj = pen_record(op)?;
             let fields: Vec<JsValue> = pen::read::props::fields_set_by(&pen_obj)
                 .into_iter()
                 .map(|f| s(&f))
@@ -909,7 +955,7 @@ fn run_pen_op(
             }
             let id = text_str(op, "nodeId")?;
             let _ = require_node(g, &id)?;
-            let pen_node = optional_record(op, "pen")?;
+            let pen_node = pen_record(op)?;
             pen::read::redraw_icon_at_laid_out_size(g, &id, &pen_node, b)?;
             Ok(pen::encode(&JsValue::Null))
         })(),
@@ -922,8 +968,8 @@ fn run_pen_op(
                 b.fonts = parse_fonts(op)?;
             }
             let id = text_str(op, "nodeId")?;
-            let pen_node = optional_record(op, "pen")?;
             let mut node = require_node(g, &id)?;
+            let pen_node = pen_record(op)?;
             let parent_layout = match text_at(&node, "parentId") {
                 Some(pid) if g.node(&key(&pid)).is_some() => pen::read::layout_mode_of(g, &pid)?,
                 _ => "NONE".to_owned(),
@@ -956,7 +1002,7 @@ fn run_pen_op(
             if read::field(op, "fonts").is_some() {
                 b.fonts = parse_fonts(op)?;
             }
-            let pen_node = optional_record(op, "pen")?;
+            let pen_node = pen_record(op)?;
             let parent_id = text_str(op, "parentId")?;
             let id = pen::read::create_scene_node(g, &pen_node, &parent_id, b)?;
             Ok(pen::encode(&s(&id)))

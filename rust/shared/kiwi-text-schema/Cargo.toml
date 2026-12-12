@@ -1,0 +1,23 @@
+[package]
+name = "kiwi-text-schema"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+license = "MIT"
+description = "The Kiwi schema text parser and binary schema encoder of packages/kiwi/src/schema-runtime, shared by the napi bridge and build scripts that derive a schema from its text"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

@@ -62,6 +62,145 @@ pub fn code_stylesheet(parts: &[&str]) -> (String, usize) {
     (kept.join("\n"), imports_dropped)
 }
 
+/// The most source a paste reads (`read.ts` `MAX_CODE_LENGTH`).
+pub const MAX_CODE_LENGTH: usize = 200_000;
+
+/// The most layers a paste draws (`report.ts` `MAX_CODE_ELEMENTS`).
+pub const MAX_CODE_ELEMENTS: f64 = 2_000.0;
+
+/// `ReadCodeOptions` (`read.ts:9`): the caller's CSS, the document's tokens as a stylesheet, and
+/// how to read the source. `kind` is `None` for detection; `tailwind` compiles its class names.
+pub struct ReadCodeOptions<'a> {
+    pub css: Option<&'a str>,
+    pub tokens_css: Option<&'a str>,
+    pub kind: Option<&'a str>,
+    pub tailwind: bool,
+    /// `pageName`: the page the layers are built on.
+    pub page_name: Option<&'a str>,
+}
+
+/// `ReadCodeResult` (`read.ts:21`): the layers, the report, and how the source was read.
+pub struct ReadCodeDocument {
+    pub graph: scene_graph::scene::Graph,
+    pub report: CodeReport,
+    pub kind: String,
+}
+
+/// `readCodeDocument(code, options)`: the layers a pasted JSX, TSX or HTML source draws, styled
+/// as a browser would style it with its own CSS and the Tailwind classes it names. Nothing in the
+/// source runs. Token binding needs the target document and stays with the caller (its report
+/// fields read 0).
+pub fn read_code_document(
+    code: &str,
+    options: &ReadCodeOptions<'_>,
+    ids: scene_graph::scene::IdGen,
+) -> Result<ReadCodeDocument, String> {
+    if code.encode_utf16().count() > MAX_CODE_LENGTH {
+        return Err(format!(
+            "Error: The paste is longer than {MAX_CODE_LENGTH} characters; paste a smaller part of it."
+        ));
+    }
+    let kind = match options.kind {
+        Some(kind) => kind.to_owned(),
+        None => core_code_format::detect_code_text(code.to_owned())?.ok_or_else(|| {
+            "Error: This text does not draw a layout: paste JSX, TSX, or HTML markup.".to_owned()
+        })?,
+    };
+    if kind == "html" && core_html_layers::html_element_count(code.to_owned())? > MAX_CODE_ELEMENTS
+    {
+        return Err(format!(
+            "Error: The paste draws more than {MAX_CODE_ELEMENTS} layers; paste a smaller part of it."
+        ));
+    }
+    let (stylesheet, imports_dropped) = code_stylesheet(&[
+        options.tokens_css.unwrap_or_default(),
+        options.css.unwrap_or_default(),
+    ]);
+    let compiler_css = tailwind_compiler_css(&stylesheet);
+    let mut tree: Option<dom_css_jsx_source::Tree> = None;
+    let (candidates, variants_stripped) = if kind == "jsx" {
+        let parsed = dom_css_jsx_source::jsx_source_to_tree(code)?;
+        let candidates = if options.tailwind {
+            dom_css_jsx_source::tailwind_candidates(&parsed.children)
+        } else {
+            (Vec::new(), 0)
+        };
+        tree = Some(parsed);
+        candidates
+    } else {
+        let classes = core_html_layers::html_class_names(code.to_owned())?;
+        if options.tailwind {
+            dom_css_jsx_source::tailwind_utilities(classes.iter().map(String::as_str))
+        } else {
+            (Vec::new(), 0)
+        }
+    };
+    let classes = serde_json::to_string(&candidates).map_err(|error| error.to_string())?;
+    let sandbox = js_sandbox::Sandbox::new(js_sandbox::Limits::default())
+        .map_err(|error| format!("Error: {error}"))?;
+    let compiled = sandbox
+        .compile_tailwind(
+            &compiler_css,
+            &classes,
+            Some(std::time::Duration::from_secs(30)),
+        )
+        .map_err(|error| format!("Error: {error}"))?;
+    let styled = match &tree {
+        Some(tree) => {
+            let document = design_document_from_tree(&tree.children)?;
+            dom_css_import::compute_headless_styles(&document, &compiled)
+        }
+        None => dom_css_import::html_to_design_document(code, Some(&compiled)),
+    };
+    let graph = core_html_import::design_document_to_scene_graph(
+        &styled,
+        &core_html_import::Options {
+            page_name: options.page_name.map(str::to_owned),
+            available_families: None,
+        },
+        ids,
+    )?;
+    let pages = graph.get_pages(false);
+    let root = graph.root_id().clone();
+    let layers = graph
+        .nodes()
+        .filter(|node| {
+            node.id
+                .value()
+                .is_some_and(|id| id != &root && !pages.contains(id))
+        })
+        .count();
+    let report = match &tree {
+        Some(tree) => CodeReport {
+            placeholders: tree.report.placeholders,
+            components_as_frames: tree.report.components_as_frames,
+            dropped_props: tree.report.dropped_props,
+            approximations: tree.report.approximations + imports_dropped,
+            images_as_placeholders: tree.report.images_as_placeholders,
+            layers,
+            variants_stripped,
+            tokens_bound: 0,
+            tokens_ambiguous: 0,
+        },
+        None => CodeReport {
+            placeholders: 0,
+            components_as_frames: 0,
+            dropped_props: 0,
+            approximations: imports_dropped,
+            images_as_placeholders: 0,
+            layers,
+            variants_stripped,
+            tokens_bound: 0,
+            tokens_ambiguous: 0,
+        },
+    };
+    Ok(ReadCodeDocument {
+        graph,
+        report,
+        kind,
+    })
+}
+
 /// `tailwindCompilerCSS`: the document CSS behind Tailwind's import unless it already has one.
 #[must_use]
 pub fn tailwind_compiler_css(document_css: &str) -> String {

@@ -12,6 +12,7 @@ crate-type = ["rlib"]
 [dependencies]
 html-dom = { path = "../html-dom" }
 indexmap = "2"
+js-json = { path = "../js-json" }
 js-sandbox = { path = "../js-sandbox" }
 regex = "1"
 serde_json = { version = "1", features = ["preserve_order"] }

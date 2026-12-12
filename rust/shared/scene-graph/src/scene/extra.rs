@@ -205,6 +205,22 @@ pub fn is_unsupported_variable_value(value: Option<&VarValue>) -> bool {
     matches!(value, Some(VarValue::Unsupported { .. }))
 }
 
+/// `isUnsupportedVariableValue(value)` on the untyped value a driver op receives
+/// (`variables/value.ts:10`).
+///
+/// The TS check is `typeof value === 'object' && 'expression' in value && value.expression ===
+/// 'UNSUPPORTED'`: a property test, so an object whose other fields are missing or renamed still
+/// counts. `null` is refused before this check, because TS's `in` throws on it.
+pub fn is_unsupported_js_value(value: &JsValue) -> bool {
+    let JsValue::Object(object) = value else {
+        return false;
+    };
+    matches!(
+        object.get("expression"),
+        Some(JsValue::String(units)) if units.iter().copied().eq("UNSUPPORTED".encode_utf16())
+    )
+}
+
 // ---------------------------------------------------------------------------------------------
 // Generated frames (`generated/index.ts`)
 // ---------------------------------------------------------------------------------------------
@@ -613,7 +629,10 @@ pub fn paragraph_index_at(text: &[u16], index: f64) -> usize {
         .count()
 }
 
-fn paragraph_style_at(paragraphs: &[TextParagraphStyle], paragraph: usize) -> TextParagraphStyle {
+pub fn paragraph_style_at(
+    paragraphs: &[TextParagraphStyle],
+    paragraph: usize,
+) -> TextParagraphStyle {
     paragraphs
         .get(paragraph)
         .cloned()
@@ -663,7 +682,7 @@ pub fn with_paragraph_spacing(
     out
 }
 
-fn paragraph_spacing_at(node: &SceneNode, paragraph: f64, field: &str) -> f64 {
+pub fn paragraph_spacing_at(node: &SceneNode, paragraph: f64, field: &str) -> f64 {
     let paragraphs = node.text_paragraphs.value().map_or(&[][..], Vec::as_slice);
     let style = if paragraph.is_finite() && paragraph >= 0.0 && paragraph.fract() == 0.0 {
         paragraph_style_at(paragraphs, paragraph as usize)

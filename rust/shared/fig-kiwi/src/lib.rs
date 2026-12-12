@@ -11,6 +11,7 @@
 pub mod archive;
 pub mod canvas;
 pub mod container;
+pub mod fig_schema;
 pub mod pages;
 pub mod text;
 pub mod write;

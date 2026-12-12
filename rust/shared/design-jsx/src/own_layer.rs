@@ -926,13 +926,13 @@ pub fn resolve_connector_ends(
             .is_some_and(|kind| kind.as_str() == "STRAIGHT");
         let mut patch: Vec<NodeField> = Vec::new();
         for (prop, side_key, field) in [("from", "fromSide", true), ("to", "toSide", false)] {
-            let Some(value) = props.get(prop) else {
-                continue;
-            };
+            // An end the schema could not read (an unknown object, a missing prop) is
+            // `undefined` in the original, and it still reports that it names no layer.
+            let value = props.get(prop).cloned().unwrap_or(JsValue::Undefined);
             let mut id: Option<JsString> = None;
-            if crate::refs::layer_ref_of(value).is_some() {
-                id = refs.layer_of(value);
-            } else if let JsValue::Object(object) = value {
+            if crate::refs::layer_ref_of(&value).is_some() {
+                id = refs.layer_of(&value);
+            } else if let JsValue::Object(object) = &value {
                 let x = number_of(object.get("x")).unwrap_or(0.0);
                 let y = number_of(object.get("y")).unwrap_or(0.0);
                 let endpoint = scene_graph::types::ConnectorEndpoint {
@@ -946,7 +946,7 @@ pub fn resolve_connector_ends(
                     NodeField::Connectorend(Slot::Value(Some(endpoint)))
                 });
                 continue;
-            } else if let JsValue::String(units) = value {
+            } else if let JsValue::String(units) = &value {
                 let name = String::from_utf16_lossy(units);
                 let ids = named
                     .iter()
@@ -956,7 +956,7 @@ pub fn resolve_connector_ends(
                 if ids.len() > 1 {
                     warnings.push(format!(
                         "<Connector> {} names {} layers and joins the first; mark the one to join with ref().",
-                        endpoint_source(prop, value),
+                        endpoint_source(prop, &value),
                         ids.len()
                     ));
                 }

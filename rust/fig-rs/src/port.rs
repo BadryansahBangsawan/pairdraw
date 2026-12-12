@@ -9,7 +9,6 @@ mod container;
 mod jsv;
 mod kiwi;
 mod pinned;
-mod schema;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 

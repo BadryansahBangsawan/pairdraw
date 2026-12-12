@@ -9,7 +9,7 @@ use fig_kiwi::canvas::parse_fig_buffer;
 
 use fig_session::{Archive, Populate, Session};
 use scene_graph::scene::Graph;
-use scene_graph::types::{JsString, SceneNode};
+use scene_graph::types::{JsString, NodeField, NodePatch, SceneNode, Slot};
 
 pub fn text(s: &JsString) -> String {
     String::from_utf16_lossy(&s.0)
@@ -302,6 +302,36 @@ impl Doc {
     /// `computeAllLayouts(graph)` on the whole document.
     pub fn relayout(&mut self) -> Result<(), String> {
         self.layout(None)
+    }
+
+    /// `mermaidFormat.readDocument` (`mermaidToSceneGraph`): a fresh graph with the flowchart's
+    /// layers on its first page, laid out by `addFlowchart`.
+    pub fn open_mermaid(text: &str) -> Result<Doc, String> {
+        let chart =
+            mermaid::parse_flowchart(text).map_err(|error| format!("mermaid read: {error}"))?;
+        let mut graph = core_editor::e9::fresh_pen_graph()?;
+        let page = graph
+            .get_pages(false)
+            .into_iter()
+            .next()
+            .ok_or_else(|| "A new document has no page".to_owned())?;
+        if let Some(title) = &chart.title {
+            graph.update_node(
+                &page,
+                NodePatch(vec![NodeField::Name(Slot::Value(JsString::from(
+                    title.as_str(),
+                )))]),
+            )?;
+        }
+        core_mermaid_layers::add_flowchart(
+            &mut graph,
+            &page,
+            &chart,
+            core_mermaid_layers::Placement::default(),
+        )?;
+        let mut doc = Doc::from_graph(graph);
+        doc.layout_gap = Some("mermaid text measured with CanvasKit (render parity)".into());
+        Ok(doc)
     }
 
     /// A document on a graph the caller built, such as the HTML reader's layers.

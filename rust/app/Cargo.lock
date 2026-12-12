@@ -75,6 +75,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-code-format"
+version = "0.1.0"
+dependencies = [
+ "js-value",
+ "regex",
+ "serde_json",
+]
+
+[[package]]
 name = "core-design-tokens-css"
 version = "0.1.0"
 dependencies = [
@@ -132,6 +141,7 @@ dependencies = [
  "core-tool-css",
  "core-vector",
  "design-tokens",
+ "dom-css-code-import",
  "dom-css-import",
  "dom-css-tokens",
  "drawio-read",
@@ -148,6 +158,7 @@ dependencies = [
  "indexmap",
  "js-json",
  "js-out",
+ "js-sandbox",
  "js-value",
  "jsdiff",
  "kiwi",
@@ -199,6 +210,42 @@ dependencies = [
  "serde_json",
  "sg-css",
  "sg-images",
+]
+
+[[package]]
+name = "core-html-layers"
+version = "0.1.0"
+dependencies = [
+ "js-value",
+]
+
+[[package]]
+name = "core-library"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde_json",
+ "sg-font-style",
+ "sha2",
+ "valibot",
+]
+
+[[package]]
+name = "core-mermaid-layers"
+version = "0.1.0"
+dependencies = [
+ "core-arrange",
+ "core-editor",
+ "indexmap",
+ "mermaid",
+ "pairdraw-scene-graph",
+ "regex",
+ "serde_json",
+ "sg-color",
+ "sg-css",
 ]
 
 [[package]]
@@ -404,9 +451,14 @@ dependencies = [
 name = "dom-css-code-import"
 version = "0.1.0"
 dependencies = [
+ "core-code-format",
+ "core-html-import",
+ "core-html-layers",
  "dom-css-import",
  "dom-css-jsx-source",
  "indexmap",
+ "js-sandbox",
+ "pairdraw-scene-graph",
  "serde_json",
 ]
 
@@ -601,6 +653,7 @@ dependencies = [
  "js-json",
  "js-value",
  "kiwi",
+ "kiwi-text-schema",
  "sg-images",
  "zstd",
 ]
@@ -993,6 +1046,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kiwi-text-schema"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1037,6 +1098,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
+name = "mermaid"
+version = "0.1.0"
+dependencies = [
+ "html-dom",
+ "indexmap",
+ "js-json",
+ "js-sandbox",
+ "regex",
+ "serde_json",
+]
+
+[[package]]
 name = "new_debug_unreachable"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1050,6 +1123,8 @@ dependencies = [
  "core-editor",
  "core-font-readiness",
  "core-html-import",
+ "core-library",
+ "core-mermaid-layers",
  "core-overlaps-graph",
  "core-svg-export",
  "core-token-stylesheet",
@@ -1067,6 +1142,7 @@ dependencies = [
  "js-json",
  "js-sandbox",
  "js-value",
+ "mermaid",
  "pairdraw-design-jsx",
  "pairdraw-pen",
  "pairdraw-scene-graph",

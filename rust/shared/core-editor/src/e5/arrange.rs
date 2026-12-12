@@ -31,6 +31,9 @@ pub enum Layout {
     Grid,
     Row,
     Column,
+    /// A name none of the above: ELK gets no algorithm and runs its default (`unknown` here is
+    /// not one of core-arrange's names either).
+    Unknown,
 }
 
 impl Layout {
@@ -46,7 +49,7 @@ impl Layout {
             "grid" => Self::Grid,
             "row" => Self::Row,
             "column" => Self::Column,
-            _ => return None,
+            _ => Self::Unknown,
         })
     }
 
@@ -63,6 +66,7 @@ impl Layout {
             Self::Tree => "tree",
             Self::Radial => "radial",
             Self::Network => "network",
+            Self::Unknown => "unknown",
             _ => "spread",
         }
     }
@@ -103,6 +107,9 @@ pub struct Options {
     pub direction: Option<Direction>,
     pub spacing: Option<f64>,
     pub columns: Option<f64>,
+    /// The script named a direction none of TB, BT, LR, RL: `ELK_DIRECTION[...]` is then
+    /// `undefined`, and the ELK graph's `FLOW_SIDES[...]` destructure throws.
+    pub invalid_direction: bool,
 }
 
 /// What an arrangement moved (`LayerArrangement`).
@@ -585,7 +592,7 @@ impl Editor {
         if options.layout.is_line() {
             let nodes = chosen.nodes.clone();
             let mut connectors = 0;
-            self.record_edit(g, "Arrange", false, |e, g| {
+            self.record_edit(g, "Arrange", false, true, |e, g| {
                 e.line(g, &nodes, options)?;
                 connectors = e.relayout_affected(g, &chosen_ids)?;
                 Ok(())
@@ -595,6 +602,12 @@ impl Editor {
                 groups: 0,
                 connectors,
             });
+        }
+        if options.invalid_direction {
+            return Err(
+                "TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))"
+                    .to_owned(),
+            );
         }
         let Some(page) = chosen
             .top
@@ -640,7 +653,7 @@ impl Editor {
                 .fold(f64::INFINITY, f64::min),
         );
         let joined_before = joined.len();
-        self.record_edit(g, "Arrange", false, |e, g| {
+        self.record_edit(g, "Arrange", false, true, |e, g| {
             e.apply_arrangement(g, options, &chosen, &edges, &joined, &arrangement, top_left)?;
             e.relayout_affected(g, &chosen_ids)?;
             Ok(())

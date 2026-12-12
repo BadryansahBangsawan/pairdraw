@@ -48,6 +48,13 @@ row(document([element('div', [], { class: 'a  b' }, { 'background-color': '#ff00
 row(document([element('div', [], {}, { 'font-size': '40px', width: '4px' })]))
 row(document([element('div', [], {}, { 'scroll-behavior': 'smooth' })]))
 row(document([element('div', [], {}, { width: '16px' })], { themeVariables: ['--color-mint-500'] }))
+// The object literal reads attrs, inlineStyle, then children: a bad inline style on the parent
+// is the error, not the child whose `type` was renamed away.
+row(document([element('span', [{ type: null, text: 'Hello <world>' } as never], {}, { 'font-size': null })]))
+// `shader: null` reaches `member()`, which refuses it.
+row(document([element('div', [], {}, undefined, { shader: null })]))
+// Nodes are read before the tokens getter, which throws only when the export asks for it.
+row(document([element('div', [], {}, { 'font-size': null } as never)], { 'themeV-riables': [] }))
 row(document([element('div', [], {}, { 'background-color': 'var(--color-mint-500)' })], { themeVariables: ['--color-mint-500'] }))
 row(document([element('span', [text('body')], { 'data-name': 'Text' }, { width: '100px' }, { sourceSceneNode: source('TEXT', 'Text') })]))
 row(document([element('span', [text('body')], {}, {}, { sourceSceneNode: source('TEXT', 'TEXT') })]))

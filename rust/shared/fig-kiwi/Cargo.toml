@@ -10,6 +10,7 @@ description = "The `.fig` archive and fig-kiwi container of packages/fig and pac
 crate-type = ["rlib"]
 
 [dependencies]
+kiwi-text-schema = { path = "../kiwi-text-schema" }
 fflate = { path = "../fflate" }
 js-json = { path = "../js-json" }
 js-value = { path = "../js-value" }

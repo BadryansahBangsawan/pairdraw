@@ -515,13 +515,16 @@ impl Editor {
         Ok(())
     }
 
-    /// `recordEdit(ctx, { label, rollbackOnThrow }, run)`: the edit's changes are one undo step,
-    /// also when it throws part way (`rollbackOnThrow` puts them back instead).
+    /// `recordEdit(ctx, { label, rollbackOnThrow, ownStep }, run)`: the edit's changes are one
+    /// undo step, also when it throws part way (`rollbackOnThrow` puts them back instead).
+    /// `ownStep` records it with `pushStep`: a step of its own, outside the batches being built
+    /// and without the graph's pending edited-field marks.
     pub(crate) fn record_edit<T>(
         &mut self,
         g: &mut Graph,
         label: &str,
         rollback_on_throw: bool,
+        own_step: bool,
         run: impl FnOnce(&mut Self, &mut Graph) -> R<T>,
     ) -> R<T> {
         let recording = Recording::start(g);
@@ -539,12 +542,12 @@ impl Editor {
         if !change.is_empty() {
             let change = Rc::new(change);
             let step = |side| Program::Run(Act::E4(super::Act::Change(change.clone(), side)));
-            self.push(
-                g,
-                &JsString::from(label),
-                step(Side::After),
-                step(Side::Before),
-            );
+            let label = JsString::from(label);
+            if own_step {
+                self.push_own_step(g, &label, step(Side::After), step(Side::Before));
+            } else {
+                self.push(g, &label, step(Side::After), step(Side::Before));
+            }
         }
         result
     }

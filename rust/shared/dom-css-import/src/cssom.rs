@@ -271,10 +271,10 @@ impl Scanner {
         {
             self.at += 1;
         }
-        let name: String = self.chars[name_start..self.at]
-            .iter()
-            .collect::<String>()
-            .to_ascii_lowercase();
+        // cssom matches its known at-rules case-sensitively: `@imporT` is an unknown statement
+        // rule, and the parse ends there instead of reading the rules after it.
+        let raw_name: String = self.chars[name_start..self.at].iter().collect();
+        let name = raw_name.to_ascii_lowercase();
         let _prelude = self.until(&['{', ';']);
         match self.peek() {
             Some('{') => {
@@ -293,7 +293,7 @@ impl Scanner {
                 self.at += 1;
                 // `@import` and `@namespace` are single rules; `@charset` and unknown statements
                 // end the parse.
-                if matches!(name.as_str(), "import" | "namespace" | "layer") {
+                if matches!(raw_name.as_str(), "import" | "namespace" | "layer") {
                     out.push(Rule::Other);
                     true
                 } else {

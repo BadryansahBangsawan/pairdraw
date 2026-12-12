@@ -39,12 +39,17 @@
  * Read the result with `variablesState` (slice S3), `editorState` and `editorView`.
  */
 import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
+import type { SceneNode } from '../../../packages/scene-graph/src/types.ts'
+import { placeIcon, swapIcon } from '../../../packages/core/src/icons/render.ts'
+import type { IconData } from '../../../packages/core/src/icons/types.ts'
 import { decode, encode } from '../scene-graph/core/codec.ts'
 import {
+  encodeNode,
   InvalidOpError,
   nodeFields,
   num,
   type Op,
+  optionalBool,
   optionalText,
   text,
   textList
@@ -55,6 +60,14 @@ import { createLinter } from '../../../packages/core/src/lint/linter.ts'
 import { editorOf, runEditorScriptWith, type SliceOps } from './editor/ops.ts'
 
 type LintRules = Record<string, string | { severity: string; options?: Record<string, number> }>
+
+/** `editorCreate`'s icon `name`, from the driver's table. */
+function iconData(icons: Record<string, unknown>, name: string): IconData {
+  const icon = icons[name]
+  if (icon === undefined || typeof icon !== 'object' || icon === null)
+    throw new InvalidOpError(`unknown icon "${name}"`)
+  return icon as IconData
+}
 
 /** `config` of `lint`: `extends` (a preset id or a list of them) and `rules`, checked for shape. */
 function lintConfig(op: Op): { extends?: string | string[]; rules?: LintRules } | undefined {
@@ -314,6 +327,31 @@ const e7Ops: SliceOps = (name, op, run) => {
     }
     case 'lint':
       return lintOp(op, run.graph)
+    case 'editorPlaceIcon': {
+      const editorRun = editorOf(run.graph)
+      const name = text(op, 'name')
+      const icon = iconData(editorRun.icons, name)
+      const color = { r: num(op, 'r'), g: num(op, 'g'), b: num(op, 'b'), a: num(op, 'a') }
+      const overrides = op.overrides === undefined ? undefined : (op.overrides as Partial<SceneNode>)
+      const identity = optionalBool(op, 'identity') ?? true
+      const frame = placeIcon(run.graph, text(op, 'parentId'), icon, {
+        size: num(op, 'size'),
+        color,
+        overrides,
+        identity
+      })
+      return encodeNode(frame)
+    }
+    case 'editorSwapIcon': {
+      const editorRun = editorOf(run.graph)
+      const name = text(op, 'name')
+      const icon = iconData(editorRun.icons, name)
+      const frameId = text(op, 'frameId')
+      swapIcon(run.graph, frameId, icon)
+      const frame = run.graph.getNode(frameId)
+      if (!frame) throw new InvalidOpError(`Icon frame "${frameId}" not found`)
+      return encodeNode(frame)
+    }
     case 'editorSetIconColor': {
       const frameId = text(op, 'frameId')
       const color = { r: num(op, 'r'), g: num(op, 'g'), b: num(op, 'b'), a: num(op, 'a') }

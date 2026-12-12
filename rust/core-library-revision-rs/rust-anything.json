@@ -1,0 +1,32 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/core",
+  "unit": "library.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-library-revision-rs",
+  "exports": [
+    {
+      "name": "runLibraryScript",
+      "file": "library.ts",
+      "line": 32,
+      "params": [
+        {
+          "name": "script",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": true,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

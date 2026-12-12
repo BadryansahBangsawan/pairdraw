@@ -111,6 +111,24 @@ function optionalRecord(op: Op, key: string): Record<string, unknown> {
   return value
 }
 
+/**
+ * A `PenNode` from the script. `type`, `name` and `id` are strings and `width`/`height` a string
+ * or number in the reader's types; a null there would make a node the scene graph cannot hold.
+ */
+function penRecord(op: Op): Record<string, unknown> {
+  const pen = optionalRecord(op, 'pen')
+  for (const key of ['type', 'name', 'id']) {
+    if (pen[key] !== undefined && typeof pen[key] !== 'string')
+      throw new InvalidOpError(`"pen.${key}" must be a string`)
+  }
+  for (const key of ['width', 'height']) {
+    const value = pen[key]
+    if (value !== undefined && typeof value !== 'string' && typeof value !== 'number')
+      throw new InvalidOpError(`"pen.${key}" must be a string or number`)
+  }
+  return pen
+}
+
 function parseFiles(raw: unknown): Map<string, Uint8Array> {
   const files = new Map<string, Uint8Array>()
   if (raw === undefined) return files
@@ -376,6 +394,15 @@ function penOpsForRun(): ExtraOps {
       }
       case 'markLibraryRoots': {
         if (!Array.isArray(op.roots)) throw new InvalidOpError('"roots" must be an array')
+        for (const root of op.roots) {
+          if (!isRecord(root)) continue
+          if (
+            typeof root.id !== 'string' ||
+            typeof root.alias !== 'string' ||
+            typeof root.path !== 'string'
+          )
+            throw new InvalidOpError('roots need string id, alias and path')
+        }
         markLibraryRoots(graph, op.roots as LibraryRoot[])
         return encode(null)
       }
@@ -449,7 +476,7 @@ function penOpsForRun(): ExtraOps {
       }
       case 'ellipseArc': {
         const b = ensureBuild(graph)
-        return encode(ellipseArc(optionalRecord(op, 'pen') as PenNode, b.ctx))
+        return encode(ellipseArc(penRecord(op) as PenNode, b.ctx))
       }
       case 'convertEffects': {
         const b = ensureBuild(graph)
@@ -484,7 +511,7 @@ function penOpsForRun(): ExtraOps {
       }
       case 'applyPlaceholderLook': {
         const node = requireNode(graph, text(op, 'nodeId'))
-        applyPlaceholderLook(node, optionalRecord(op, 'pen') as PenNode)
+        applyPlaceholderLook(node, penRecord(op) as PenNode)
         return encode(null)
       }
       case 'placeLayers': {
@@ -508,25 +535,25 @@ function penOpsForRun(): ExtraOps {
       }
       case 'applyPenPluginData': {
         const node = requireNode(graph, text(op, 'nodeId'))
-        applyPenPluginData(node, optionalRecord(op, 'pen') as PenNode)
+        applyPenPluginData(node, penRecord(op) as PenNode)
         return encode(null)
       }
       case 'applyTextProps': {
         const b = ensureBuild(graph)
         const node = requireNode(graph, text(op, 'nodeId'))
         const fonts = op.fonts !== undefined ? parseFonts(op.fonts) : b.fonts
-        applyTextProps(node, optionalRecord(op, 'pen') as PenNode, b.ctx, fonts)
+        applyTextProps(node, penRecord(op) as PenNode, b.ctx, fonts)
         return encode(null)
       }
       case 'createAnnotation': {
         const b = ensureBuild(graph)
-        const created = createAnnotation(optionalRecord(op, 'pen') as PenNode, text(op, 'parentId'), b)
+        const created = createAnnotation(penRecord(op) as PenNode, text(op, 'parentId'), b)
         return encode(created.id)
       }
       case 'applyAnnotation': {
         const b = ensureBuild(graph)
         const node = requireNode(graph, text(op, 'nodeId'))
-        applyAnnotation(node, optionalRecord(op, 'pen') as PenNode, b)
+        applyAnnotation(node, penRecord(op) as PenNode, b)
         return encode(null)
       }
       case 'insideComponent':
@@ -535,14 +562,14 @@ function penOpsForRun(): ExtraOps {
         const b = ensureBuild(graph)
         if (op.icons !== undefined) b.icons = namedIconSource(op.icons)
         const node = requireNode(graph, text(op, 'nodeId'))
-        drawIcon(node, optionalRecord(op, 'pen') as PenNode, b)
+        drawIcon(node, penRecord(op) as PenNode, b)
         return encode(null)
       }
       case 'useIconComponent': {
         const b = ensureBuild(graph)
         if (op.icons !== undefined) b.icons = namedIconSource(op.icons)
         const node = requireNode(graph, text(op, 'nodeId'))
-        useIconComponent(node, optionalRecord(op, 'pen') as PenNode, b)
+        useIconComponent(node, penRecord(op) as PenNode, b)
         return encode(null)
       }
       case 'removeUnusedIconComponents': {
@@ -556,7 +583,7 @@ function penOpsForRun(): ExtraOps {
           for (const [k, v] of Object.entries(op.components)) b.components.set(k, v as PenNode)
         }
         const node = requireNode(graph, text(op, 'nodeId'))
-        createPenSlot(node, optionalRecord(op, 'pen') as PenNode, b)
+        createPenSlot(node, penRecord(op) as PenNode, b)
         return encode(null)
       }
       case 'claimSlot': {
@@ -566,12 +593,12 @@ function penOpsForRun(): ExtraOps {
         return encode(claimSlot(b, instance, target))
       }
       case 'fieldsSetBy':
-        return encode(fieldsSetBy(optionalRecord(op, 'pen') as PenOverride))
+        return encode(fieldsSetBy(penRecord(op) as PenOverride))
       case 'redrawIconAtLaidOutSize': {
         const b = ensureBuild(graph)
         if (op.icons !== undefined) b.icons = namedIconSource(op.icons)
         const node = requireNode(graph, text(op, 'nodeId'))
-        redrawIconAtLaidOutSize(node, optionalRecord(op, 'pen') as PenNode, b)
+        redrawIconAtLaidOutSize(node, penRecord(op) as PenNode, b)
         return encode(null)
       }
       case 'applyPenProperties': {
@@ -579,7 +606,7 @@ function penOpsForRun(): ExtraOps {
         if (op.icons !== undefined) b.icons = namedIconSource(op.icons)
         if (op.fonts !== undefined) b.fonts = parseFonts(op.fonts)
         const node = requireNode(graph, text(op, 'nodeId'))
-        applyPenProperties(node, optionalRecord(op, 'pen') as PenNode, b)
+        applyPenProperties(node, penRecord(op) as PenNode, b)
         return encode(null)
       }
       case 'createSceneNode': {
@@ -589,7 +616,7 @@ function penOpsForRun(): ExtraOps {
         }
         if (op.icons !== undefined) b.icons = namedIconSource(op.icons)
         if (op.fonts !== undefined) b.fonts = parseFonts(op.fonts)
-        return encode(createSceneNode(optionalRecord(op, 'pen') as PenNode, text(op, 'parentId'), b))
+        return encode(createSceneNode(penRecord(op) as PenNode, text(op, 'parentId'), b))
       }
       case 'inAncestorThemes': {
         const b = ensureBuild(graph)

@@ -1987,6 +1987,101 @@ add(
   get('fontSize', '0:4'),
   get('hyperlink', '0:4')
 )
+// Lane EFU-2: text style runs. The accessors read and write a styled text through E6's style
+// runs; setting a face reports the unloaded font, as the original does.
+add(
+  node('TEXT', P, {
+    text: 'Hello World',
+    width: 120,
+    height: 28,
+    styleRuns: [
+      { start: 0, length: 5, style: { fontWeight: 700, fontSize: 20, fills: [{ type: 'SOLID', color: { r: 0, g: 0, b: 1, a: 1 }, opacity: 1, visible: true }] } },
+      { start: 6, length: 5, style: { fontWeight: 700, fontSize: 20 } }
+    ]
+  }),
+  get('characters', '0:3'),
+  get('fontSize', '0:3'),
+  get('fontWeight', '0:3'),
+  get('fontName', '0:3'),
+  get('fills', '0:3'),
+  get('textStyleId', '0:3'),
+  set('fontName', { family: 'Inter', style: 'Bold' }, '0:3'),
+  get('fontSize', '0:3')
+)
+// Lane EFU-2: `textStyleId` stores what JS stores; a value a string|null field cannot hold (the
+// sweep drew 2^53) is written, read back as given, and replaced by a later string or null.
+for (const value of [9007199254740992, 'S:style', null, '\u0000raw:S:real']) {
+  add(
+    call('createText'),
+    set('textStyleId', value, '0:3'),
+    get('textStyleId', '0:3')
+  )
+}
+// Lane EFU-3: the range methods (`ranges.ts`): getters read E6's character styles and paragraph
+// styles; setters that style characters take the unloaded-font error; paints and links are written.
+const rangeCall = (method: string, args: unknown[]) => ({ op: 'figmaCall', node: '0:3', method, args })
+add(
+  node('TEXT', P, {
+    text: 'Hello\nWorld',
+    width: 150,
+    height: 40,
+    styleRuns: [{ start: 0, length: 5, style: { fontSize: 20, fontWeight: 700 } }, { start: 6, length: 5, style: { fontSize: 12, fontWeight: 400 } }],
+    textParagraphs: [{ listType: 'ORDERED', indentation: 2 }, { listType: 'NONE', indentation: 0, paragraphSpacing: 4 }]
+  }),
+  rangeCall('getRangeFontSize', [0, 5]),
+  rangeCall('getRangeFontWeight', [0, 11]),
+  rangeCall('getRangeAllFontNames', [0, 11]),
+  rangeCall('getStyledTextSegments', [['fontSize', 'fontWeight'], 0, 11]),
+  rangeCall('getRangeListOptions', [0, 5]),
+  rangeCall('getRangeIndentation', [0, 11]),
+  rangeCall('getRangeParagraphSpacing', [0, 11]),
+  rangeCall('getRangeListSpacing', [0, 11]),
+  rangeCall('getRangeParagraphIndent', [0, 11]),
+  get('paragraphSpacing', '0:3'),
+  get('listSpacing', '0:3'),
+  get('paragraphIndent', '0:3'),
+  rangeCall('setRangeFontSize', [0, 5, 18]),
+  rangeCall('setRangeListOptions', [0, 5, { type: 'UNORDERED' }]),
+  rangeCall('setRangeIndentation', [0, 5, 1]),
+  rangeCall('setRangeParagraphSpacing', [0, 5, 2]),
+  rangeCall('setRangeFills', [0, 5, [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, opacity: 1, visible: true }]]),
+  rangeCall('setRangeHyperlink', [0, 5, { type: 'URL', value: 'https://x' }]),
+  rangeCall('getRangeHyperlink', [0, 5])
+)
+// Lane EFU-4: decoration paints, range fills and run bindings. A solid fill whose alpha is below 1
+// reads its opacity as the product, and the decoration colour is `AUTO` or a solid paint; setting
+// it on a range without underline is refused.
+add(
+  node('TEXT', P, {
+    text: 'Under\nPlain',
+    width: 150,
+    height: 40,
+    styleRuns: [
+      { start: 0, length: 5, style: { textDecoration: 'UNDERLINE', textDecorationFills: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 0.5 }, opacity: 1, visible: true }], boundVariables: [{ key: 'fontSize', value: 'v:1' }], fills: [{ type: 'SOLID', color: { r: 0, g: 0, b: 1, a: 0.5 }, opacity: 0.8, visible: true }] } },
+      { start: 6, length: 5, style: { fontSize: 12 } }
+    ]
+  }),
+  rangeCall('getRangeFills', [0, 5]),
+  rangeCall('getRangeTextDecorationColor', [0, 5]),
+  rangeCall('getRangeTextDecorationColor', [6, 11]),
+  rangeCall('getStyledTextSegments', [['fills', 'textDecorationColor', 'boundVariables'], 0, 11]),
+  rangeCall('setRangeTextDecorationColor', [0, 5, { value: 'AUTO' }]),
+  rangeCall('setRangeTextDecorationColor', [0, 5, { value: { type: 'SOLID', color: { r: 0, g: 1, b: 0 }, opacity: 1, visible: true } }]),
+  rangeCall('getRangeTextDecorationColor', [0, 5]),
+  rangeCall('setRangeTextDecorationColor', [6, 11, { value: 'AUTO' }])
+)
+// Lane EFU-4: a text's `boundVariables` lists its own ids first and then its style runs', each
+// once, as Figma reads a text layer.
+add(
+  node('TEXT', P, {
+    text: 'Bind',
+    width: 60,
+    height: 20,
+    boundVariables: { fontSize: 'v:layer' },
+    styleRuns: [{ start: 0, length: 4, style: { boundVariables: [{ key: 'fontSize', value: 'v:run' }, { key: 'fontWeight', value: 'v:weight' }] } }]
+  }),
+  get('boundVariables', '0:3')
+)
 for (let i = 0; i < GENERATED; i++) scripts.push(generated())
 
 const lines = scripts.map((script) =>

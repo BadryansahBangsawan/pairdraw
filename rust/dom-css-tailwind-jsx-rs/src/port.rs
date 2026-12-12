@@ -121,21 +121,26 @@ fn node_of(value: &Value) -> Result<Node, String> {
                     Some(SourceNode { type_name, name })
                 }
             };
-            let shader = match node.get("shader") {
-                None | Some(Value::Null) => None,
-                Some(shader) => Some(shader_of(shader)?),
-            };
+            // The original's object literal reads attrs, then inlineStyle, then children, then
+            // shader; a malformed field earlier in that order is the error it reports.
+            let attrs = style_of(node.get("attrs"), "\"attrs\"")?.unwrap_or_default();
+            let inline_style = style_of(node.get("inlineStyle"), "\"inlineStyle\"")?;
             let children = node
                 .get("children")
                 .and_then(Value::as_array)
                 .map(|children| children.iter().map(node_of).collect::<Result<Vec<_>, _>>())
                 .transpose()?
                 .unwrap_or_default();
+            // `node.shader === undefined` skips it; `null` reaches `member`, which refuses it.
+            let shader = match node.get("shader") {
+                None => None,
+                Some(shader) => Some(shader_of(shader)?),
+            };
             Ok(Node::Element(Box::new(Element {
                 tag_name,
-                attrs: style_of(node.get("attrs"), "\"attrs\"")?.unwrap_or_default(),
+                attrs,
                 children,
-                inline_style: style_of(node.get("inlineStyle"), "\"inlineStyle\"")?,
+                inline_style,
                 source,
                 shader,
             })))
@@ -156,6 +161,11 @@ fn document_of(op: &serde_json::Map<String, Value>) -> Result<Document, String> 
     let Some(children) = raw.get("children").and_then(Value::as_array) else {
         return Err(invalid("\"children\" must be a list"));
     };
+    // The nodes are read first: the tokens getter throws only when the export asks for it.
+    let children = children
+        .iter()
+        .map(node_of)
+        .collect::<Result<Vec<_>, _>>()?;
     let theme_variables = match raw.get("tokens") {
         None | Some(Value::Null) => None,
         Some(tokens) => {
@@ -175,10 +185,7 @@ fn document_of(op: &serde_json::Map<String, Value>) -> Result<Document, String> 
         }
     };
     Ok(Document {
-        children: children
-            .iter()
-            .map(node_of)
-            .collect::<Result<Vec<_>, _>>()?,
+        children,
         theme_variables,
     })
 }

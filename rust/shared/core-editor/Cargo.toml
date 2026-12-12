@@ -22,7 +22,9 @@ taffy = { version = "=0.16.1", default-features = false, features = ["std", "fle
 js-value = { path = "../js-value" }
 pairdraw-pen = { path = "../pen" }
 design-tokens = { path = "../design-tokens" }
+dom-css-code-import = { path = "../dom-css-code-import" }
 dom-css-import = { path = "../dom-css-import" }
+js-sandbox = { path = "../js-sandbox" }
 core-html-import = { path = "../core-html-import" }
 core-drawio-style = { path = "../core-drawio-style" }
 drawio-read = { path = "../drawio-read" }

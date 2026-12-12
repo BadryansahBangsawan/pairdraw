@@ -201,6 +201,13 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   `eval`, plugin, script layer or other user-facing scripting in v1. elkjs is pinned to exactly
   0.12.0.
 - Consequences: render, Tailwind import and arrange can match the TS results case for case.
+- Update 2026-12-12: the sandbox runs third-party code and user content only: sucrase and acorn
+  (the design-JSX transform), elkjs, the Tailwind v4 compiler, the generated Mermaid grammar
+  (Jison `flow.js`, copied into `packages/mermaid/src/upstream`), and the design JSX the `render`
+  tool evaluates. First-party TS that earlier ran there (the design-JSX helpers, the static JSX
+  source reader, the Mermaid builder) is Rust now (`design-jsx-render-rs`,
+  `dom-css-jsx-source-rs`, `mermaid-parse-rs`); a port that wants first-party TS in the sandbox
+  is refused in review.
 
 ## ADR-020: Render tolerance is set by the owner after a calibration run
 
@@ -367,6 +374,14 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   order and is left out of equality and of the node encoding; copies that TS rebuilds as
   `{windingRule, loops}` (`cloneTree`, `cloneNodeProps`, instance sync's vector geometry, scaling,
   the resize snapshot, variations) call `VectorNetwork::rebuild_regions()`.
+- Update 2026-12-13: two refinements, both proven by recorded cases. (1) A value a `string | null`
+  field cannot hold but the Figma plugin API stores as given (`textStyleId` set to a number) is
+  kept as `"\0raw:<JSON>"` in that field and decoded back by `encode_node`/`encode_node_patch`; a
+  real string that starts with that prefix is escaped the same way, so the two never collide
+  (`shared/scene-graph/src/types/mod.rs`). (2) Where TS fails late on data its types forbid
+  (an unknown key in a pasted clipboard record throws only when the final graph is encoded; a
+  malformed `icons` table given to `editorCreate`), the drivers report the same error at the same
+  point on both sides instead of the Rust graph silently dropping the key.
 
 ## ADR-030: The SceneGraph drivers refuse cloning a layer into its own subtree
 

@@ -58,7 +58,8 @@
 import { createEditor, type Editor } from '../../../../packages/core/src/editor/create.ts'
 import { resolveEditorProfile } from '../../../../packages/core/src/editor/views/profile.ts'
 import type { SceneGraph } from '../../../../packages/scene-graph/src/graph.ts'
-import { encode } from '../../scene-graph/core/codec.ts'
+import { encode, isRecord } from '../../scene-graph/core/codec.ts'
+import { checkNodeFields } from '../../scene-graph/types/check.ts'
 import {
   encodeNode,
   type ExtraOps,
@@ -83,6 +84,8 @@ export interface EditorRun {
   historyChanges: number
   /** The editor's own events, encoded as `[name, ...args]`, not drained yet. */
   log: string[]
+  /** `editorCreate`'s `icons`: the icon data the driver's scripts draw by name. */
+  icons: Record<string, unknown>
 }
 
 /** A slice driver's operations, chained after E1's: as `ExtraOps`. */
@@ -571,6 +574,32 @@ function e1bOps(name: string, op: Op, graph: SceneGraph): string | undefined {
   }
 }
 
+/** Why the driver's icon table does not match the typed model, as the Rust port reads it. */
+function iconTableProblem(icons: Record<string, unknown>): string | null {
+  for (const value of Object.values(icons)) {
+    if (!isRecord(value)) return 'an icon must be an object'
+    for (const key of ['prefix', 'name'])
+      if (typeof value[key] !== 'string') return `an icon's "${key}" is invalid`
+    if (typeof value.width !== 'number') return `an icon's "width" is invalid`
+    const paths = value.paths
+    if (!Array.isArray(paths)) return `an icon's "paths" is invalid`
+    for (const path of paths) {
+      if (!isRecord(path)) return `an icon's "paths" is invalid`
+      if (path.vectorNetwork === undefined) return `an icon's "vectorNetwork" is invalid`
+      const problem = checkNodeFields({ vectorNetwork: path.vectorNetwork })
+      if (problem !== null) return problem
+      for (const key of ['fill', 'stroke']) {
+        const paint = path[key]
+        if (paint !== null && paint !== undefined && typeof paint !== 'string')
+          return `an icon's "${key}" is invalid`
+      }
+      for (const key of ['strokeCap', 'strokeJoin'])
+        if (typeof path[key] !== 'string') return `an icon's "${key}" is invalid`
+    }
+  }
+  return null
+}
+
 /** The editor's profile as `resolveEditorProfile` gives it. */
 function resolveProfile(e: Editor) {
   return resolveEditorProfile(e.state)
@@ -582,8 +611,25 @@ function coreEngineOpsWith(sliceOps: SliceOps | undefined): ExtraOps {
     const g = run.graph
     if (name === 'editorCreate') {
       if (editors.has(g)) throw new InvalidOpError('editor already exists')
+      if (op.icons !== undefined && !isRecord(op.icons))
+        throw new InvalidOpError('"icons" must be an object')
+      if (op.icons !== undefined && isRecord(op.icons)) {
+        const problem = iconTableProblem(op.icons)
+        if (problem?.startsWith('InvalidField: ')) {
+          const error = new Error(problem.slice('InvalidField: '.length))
+          error.name = 'InvalidField'
+          throw error
+        }
+        if (problem !== null) throw new InvalidOpError(problem)
+      }
       const editor = createEditor({ graph: g })
-      const created: EditorRun = { editor, selections: [], historyChanges: 0, log: [] }
+      const created: EditorRun = {
+        editor,
+        selections: [],
+        historyChanges: 0,
+        log: [],
+        icons: (op.icons as Record<string, unknown> | undefined) ?? {}
+      }
       editor.onEditorEvent('selection:changed', (selected, previous) => {
         created.selections.push(encode([selected, previous]))
       })

@@ -434,7 +434,7 @@ fn check_paint(g: &Graph, paint: &V, index: usize, issues: &mut Issues) -> R<Opt
 }
 
 /// `parseFigmaPaints(value, method, property)` for lists of solid paints.
-fn parse_paints(g: &Graph, value: &V, method: &str, property: &str) -> R<Vec<V>> {
+pub(crate) fn parse_paints(g: &Graph, value: &V, method: &str, property: &str) -> R<Vec<V>> {
     let invalid = |problem: String| {
         error(format!(
             "in {method}: Property \"{property}\" failed validation: {problem}"

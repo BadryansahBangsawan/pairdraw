@@ -9,12 +9,15 @@ use core_editor::e9::read_pen_document;
 use core_editor::e10::table::tools;
 use core_editor::e11::run_op;
 use core_editor::layout::{State as LayoutState, compute_all_layouts};
+use design_jsx::renderer::{NoLayout, RenderOptions, render_roots, tree_from_json};
 use fig_kiwi::canvas::parse_fig_buffer;
 use fig_session::{Archive, Populate, Session};
 use js_value::{JsObject, JsValue};
 use pairdraw_mcp_server::{ToolCallReply, ToolCallRequest, ToolHost};
 use scene_graph::scene::checkpoint::{GraphCheckpoint, capture_graph_checkpoint};
+use scene_graph::scene::fields::PatchExt;
 use scene_graph::scene::{Delivery, Flags, Graph, NodeEvent};
+use scene_graph::types::{JsString, NodeField, Slot};
 use serde_json::{Map, Value};
 use sg_script::{Op, Script, run_graph_script_with};
 use tokio::sync::oneshot;
@@ -80,6 +83,10 @@ type LayoutEvents = Rc<RefCell<Vec<(NodeEvent, Flags)>>>;
 thread_local! {
     static PENDING_INIT: RefCell<Option<ActorInit>> = const { RefCell::new(None) };
     static LAYOUT_EVENTS: RefCell<Option<LayoutEvents>> = const { RefCell::new(None) };
+    /// The oracle's seeded `crypto.randomUUID` counter (`record.ts`), one sequence per session.
+    static ORACLE_UUIDS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    /// The QuickJS sandbox the design-JSX render step runs in (ADR-019).
+    static JSX_SANDBOX: RefCell<Option<js_sandbox::Sandbox>> = const { RefCell::new(None) };
 }
 
 /// A fresh graph whose ids are the production allocator's, delivering node events here.
@@ -310,6 +317,7 @@ fn host_ops(
     // The oracle resets the id session before it loads a fixture (`record.ts`), so every id the
     // read, `editorCreate` and a tool call draw is the production allocator's `2:N` (oracle ids).
     pen::read::reset_script_state(2);
+    ORACLE_UUIDS.with(|counter| counter.set(0));
     core_editor::e9::reset_files();
     core_editor::e11::reset_script_state();
     fig_session::reset_generated_ids();
@@ -733,6 +741,9 @@ fn handle_request(script: &mut Script, g: &mut Graph, req: &ToolCallRequest) -> 
     }
     if tool_name == "import" {
         return run_import(script, g, &raw_args_map);
+    }
+    if tool_name == "render" {
+        return run_render(script, g, &raw_args_map);
     }
 
     let tools_list = tools();
@@ -1162,7 +1173,14 @@ fn run_get_behaviour(g: &Graph, rest: &JsValue) -> ToolCallReply {
     ToolCallReply::ok(Value::Object(out))
 }
 
-/// `figma[node][prop]` through E8's getter, as a JSON value./// `figma[node][prop]` through E8's getter, as a JSON value.
+/// `figma.currentPage`: the editor's page, which a page switch changes.
+fn current_page(script: &mut Script, g: &Graph) -> Option<JsString> {
+    core_editor::driver::with_editor(script, |editor| Ok(editor.state.current_page_id.clone()))
+        .ok()
+        .filter(|id| !id.0.is_empty() && g.node(id).is_some())
+}
+
+/// `figma[node][prop]` through E8's getter, as a JSON value.
 fn figma_node_get(script: &mut Script, g: &mut Graph, node: &str, prop: &str) -> Option<Value> {
     let op: Vec<(Vec<u16>, js_json::Json)> = vec![
         (
@@ -1178,6 +1196,195 @@ fn figma_node_get(script: &mut Script, g: &mut Graph, node: &str, prop: &str) ->
     serde_json::from_str::<Value>(&raw).ok()
 }
 
+/// `render`: `resolveRenderPlacement` -> `prepareSlotInsertion` -> the QuickJS design-JSX tree ->
+/// `render_roots` with layout deferred -> `finishRenderPlacement` (order, replacement, layout).
+fn run_render(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> ToolCallReply {
+    flush_pending_layout_events(script, g);
+    let jsx = args.get("jsx").and_then(Value::as_str).unwrap_or_default();
+    let replace_id = args
+        .get("replace_id")
+        .and_then(Value::as_str)
+        .map(|id| JsString(id.encode_utf16().collect()));
+    let replacement = match &replace_id {
+        Some(id) => match g.node(id) {
+            Some(node) => Some(node.clone()),
+            None => return ToolCallReply::err("Render replacement target does not exist"),
+        },
+        None => None,
+    };
+    if replacement.is_some()
+        && replacement
+            .as_ref()
+            .and_then(|node| node.parent_id.value().cloned().flatten())
+            .is_none()
+    {
+        return ToolCallReply::err("Render replacement target does not exist");
+    }
+    let request_parent = args
+        .get("parent_id")
+        .and_then(Value::as_str)
+        .map(|id| JsString(id.encode_utf16().collect()));
+    let parent = replacement
+        .as_ref()
+        .and_then(|node| node.parent_id.value().cloned().flatten())
+        .or(request_parent)
+        .or_else(|| current_page(script, g));
+    let Some(parent) = parent else {
+        return ToolCallReply::err("Render parent does not belong to a page");
+    };
+    let Some(parent_node) = g.node(&parent) else {
+        return ToolCallReply::err("Render parent does not belong to a page");
+    };
+    let is_canvas = parent_node.type_.value().map(|t| t.as_str()) == Some("CANVAS");
+    if !is_canvas && find_page_id(g, &parent).is_none() {
+        return ToolCallReply::err("Render parent does not belong to a page");
+    }
+    let insert_index = match &replacement {
+        Some(node) => {
+            let id = node.id.value();
+            parent_node
+                .child_ids
+                .value()
+                .and_then(|ids| ids.iter().position(|child| Some(child) == id))
+                .map(|index| index as f64)
+        }
+        None => args.get("insert_index").and_then(args_number),
+    };
+    if let Some(index) = insert_index
+        && (index < 0.0 || index.fract() != 0.0)
+    {
+        return ToolCallReply::err("Render insertion index must be a non-negative integer");
+    }
+    let x = match args.get("x").and_then(args_number) {
+        Some(x) => Some(x),
+        None => replacement
+            .as_ref()
+            .and_then(|node| node.x.value().copied()),
+    };
+    let y = match args.get("y").and_then(args_number) {
+        Some(y) => Some(y),
+        None => replacement
+            .as_ref()
+            .and_then(|node| node.y.value().copied()),
+    };
+    if let Err(error) = g.assert_child_placement(&parent, "render") {
+        return ToolCallReply::err(strip_error(&error));
+    }
+    let reply: Result<String, String> = JSX_SANDBOX.with(|cell| {
+        let mut slot = cell.borrow_mut();
+        if slot.is_none() {
+            match js_sandbox::Sandbox::new(js_sandbox::Limits::default()) {
+                Ok(sandbox) => *slot = Some(sandbox),
+                Err(error) => return Err(error.to_string()),
+            }
+        }
+        match slot.as_ref() {
+            Some(sandbox) => sandbox
+                .render_design_jsx(jsx, None, Some(std::time::Duration::from_secs(60)))
+                .map_err(|error| error.to_string()),
+            None => Err("sandbox did not start".to_owned()),
+        }
+    });
+    let reply = match reply {
+        Ok(reply) => reply,
+        Err(error) => return ToolCallReply::err(error),
+    };
+    let Some(parsed) = js_json::parse(&reply.encode_utf16().collect::<Vec<_>>()) else {
+        return ToolCallReply::err("invalid engine reply");
+    };
+    if let Some(error) = parsed.get("error").and_then(|value| match value {
+        js_json::Json::Str(units) => Some(String::from_utf16_lossy(units)),
+        _ => None,
+    }) {
+        return ToolCallReply::err(error);
+    }
+    let Some(tree) = parsed
+        .get("ok")
+        .and_then(|ok| ok.get("tree"))
+        .and_then(tree_from_json)
+    else {
+        return ToolCallReply::err("invalid engine reply");
+    };
+    let options = RenderOptions {
+        parent_id: Some(parent.clone()),
+        x,
+        y,
+        positions: Vec::new(),
+        defer_layout: true,
+        property_seed: None,
+    };
+    let results = match render_roots(&NoLayout, g, &tree, &options) {
+        Ok(results) => results,
+        Err(error) => return ToolCallReply::err(strip_error(&error)),
+    };
+    if let Some(index) = insert_index {
+        for (offset, result) in results.iter().enumerate() {
+            let id = JsString(result.id.encode_utf16().collect());
+            if let Err(error) = g.insert_child_at(&id, &parent, index + offset as f64) {
+                return ToolCallReply::err(strip_error(&error));
+            }
+        }
+    }
+    if let Some(replace) = &replace_id {
+        let _ = g.delete_node(replace);
+    }
+    let ids: Vec<JsString> = results
+        .iter()
+        .map(|result| JsString(result.id.encode_utf16().collect()))
+        .collect();
+    if let Err(error) = core_editor::e9::layout_authored_nodes(g, &ids) {
+        return ToolCallReply::err(strip_error(&error));
+    }
+    let Some(first) = results.first() else {
+        return ToolCallReply::err("JSX must return a Figma element (Frame, Text, etc)");
+    };
+    let mut out = Map::new();
+    out.insert("id".to_owned(), Value::String(first.id.clone()));
+    out.insert("name".to_owned(), Value::String(first.name.clone()));
+    out.insert("type".to_owned(), Value::String(first.node_type.clone()));
+    out.insert(
+        "children".to_owned(),
+        Value::Array(
+            first
+                .child_ids
+                .iter()
+                .map(|id| Value::String(id.clone()))
+                .collect(),
+        ),
+    );
+    if !first.warnings.is_empty() {
+        out.insert(
+            "warnings".to_owned(),
+            Value::Array(
+                first
+                    .warnings
+                    .iter()
+                    .map(|warning| Value::String(warning.clone()))
+                    .collect(),
+            ),
+        );
+    }
+    if results.len() > 1 {
+        out.insert(
+            "siblings".to_owned(),
+            Value::Array(
+                results[1..]
+                    .iter()
+                    .map(|result| {
+                        let mut sibling = Map::new();
+                        sibling.insert("id".to_owned(), Value::String(result.id.clone()));
+                        sibling.insert("name".to_owned(), Value::String(result.name.clone()));
+                        sibling.insert("type".to_owned(), Value::String(result.node_type.clone()));
+                        Value::Object(sibling)
+                    })
+                    .collect(),
+            ),
+        );
+    }
+    ToolCallReply::ok(Value::Object(out))
+}
+
+/// `import` with format `svg`: E9's `svgImport` creates the layers; the reply is the created
 /// `import` with format `svg`: E9's `svgImport` creates the layers; the reply is the created
 /// root's `{ id, name, type }`. The code format waits for HTML-to-layers (milestone 3).
 fn run_import(
@@ -1189,6 +1396,9 @@ fn run_import(
         .get("format")
         .and_then(Value::as_str)
         .unwrap_or_default();
+    if format == "code" {
+        return run_import_code(script, g, args);
+    }
     if format != "svg" {
         return ToolCallReply::err(format!("Unported: import {format}"));
     }
@@ -1240,6 +1450,256 @@ fn run_import(
             ToolCallReply::err(cleaned.to_owned())
         }
     }
+}
+
+/// The oracle's seeded `crypto.randomUUID` (`record.ts:104`): the transfer namespace, then
+/// `00000000-0000-4000-8000-<counter>`.
+fn next_oracle_uuid() -> String {
+    ORACLE_UUIDS.with(|counter| {
+        let next = counter.get() + 1;
+        counter.set(next);
+        format!("00000000-0000-4000-8000-{next:012x}")
+    })
+}
+
+/// A node id or name as the replies print it.
+fn text_of(text: &JsString) -> String {
+    String::from_utf16_lossy(&text.0)
+}
+
+/// The reply's message for an engine error: the TS tool reports `error.message` without its
+/// `Error: ` prefix.
+fn strip_error(error: &str) -> String {
+    error.strip_prefix("Error: ").unwrap_or(error).to_owned()
+}
+
+/// An `x`/`y` argument: a number, or a numeric string as the tool's number input accepts one.
+fn args_number(value: &Value) -> Option<f64> {
+    match value {
+        Value::Number(number) => number.as_f64(),
+        Value::String(text) => text.trim().parse().ok(),
+        _ => None,
+    }
+}
+
+/// `findPageId(graph, nodeId)`: the CANVAS ancestor, or the node itself when it is one.
+fn find_page_id(g: &Graph, id: &JsString) -> Option<JsString> {
+    let mut current = g.node(id);
+    while let Some(node) = current {
+        match node.parent_id.value().cloned().flatten() {
+            Some(parent) => {
+                let parent_node = g.node(&parent)?;
+                if parent_node.type_.value().map(|t| t.as_str()) == Some("CANVAS") {
+                    return Some(parent);
+                }
+                current = Some(parent_node);
+            }
+            None => {
+                return (node.type_.value().map(|t| t.as_str()) == Some("CANVAS"))
+                    .then(|| id.clone());
+            }
+        }
+    }
+    None
+}
+
+/// `spaceBesideContent(graph, parentId, size)` (`space.ts:129`): `findEmptySpace` to the right of
+/// the parent's content with the default 100px gap.
+fn space_beside_content(g: &Graph, parent: &JsString, width: f64, height: f64) -> (f64, f64) {
+    let obstacles = g
+        .node(parent)
+        .and_then(|node| node.child_ids.value().cloned())
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|id| g.node(&id))
+        .map(|node| g.axis_aligned_bounds_in_parent(&[node], parent))
+        .collect::<Vec<_>>();
+    let Some(anchor) =
+        (!obstacles.is_empty()).then(|| scene_graph::scene::geometry::compute_bounds(&obstacles))
+    else {
+        return (0.0, 0.0);
+    };
+    let gap = 100.0;
+    let start = anchor.x + anchor.width + gap;
+    let mut candidates = vec![start];
+    for obstacle in &obstacles {
+        let edge = obstacle.x + obstacle.width + gap;
+        if edge > start {
+            candidates.push(edge);
+        }
+    }
+    candidates.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    for offset in candidates {
+        let overlaps = obstacles.iter().any(|obstacle| {
+            offset < obstacle.x + obstacle.width + gap
+                && offset + width + gap > obstacle.x
+                && anchor.y < obstacle.y + obstacle.height + gap
+                && anchor.y + height + gap > obstacle.y
+        });
+        if !overlaps {
+            return (offset, anchor.y);
+        }
+    }
+    (start, anchor.y)
+}
+
+/// The x or y a transfer patch already carries.
+fn patch_number(patch: &scene_graph::types::NodePatch, name: &str) -> Option<f64> {
+    match patch.field(name)? {
+        NodeField::X(Slot::Value(value)) if name == "x" => Some(*value),
+        NodeField::Y(Slot::Value(value)) if name == "y" => Some(*value),
+        _ => None,
+    }
+}
+
+/// `import` with format `code`: `readCodeDocument`'s layers placed as `placeGraphLayers` does
+/// (`insertionParent` -> `prepareSlotInsertion` -> transfer -> layout), with the oracle's transfer
+/// namespace. Token binding reports zero: the recorded documents hold no variables.
+fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> ToolCallReply {
+    flush_pending_layout_events(script, g);
+    let source = args
+        .get("source")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let language = args
+        .get("language")
+        .and_then(Value::as_str)
+        .unwrap_or("auto");
+    let tailwind = args
+        .get("tailwind")
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+    let css = args.get("css").and_then(Value::as_str);
+    let parent = match args.get("parent_id").and_then(Value::as_str) {
+        Some(id) => JsString(id.encode_utf16().collect()),
+        None => match current_page(script, g) {
+            Some(page) => page,
+            None => return ToolCallReply::err("No page"),
+        },
+    };
+    if let Err(error) = g.assert_child_placement(&parent, "import_code") {
+        return ToolCallReply::err(strip_error(&error));
+    }
+    let Some(parent_node) = g.node(&parent) else {
+        return ToolCallReply::err(format!("Parent \"{}\" not found", text_of(&parent)));
+    };
+    let is_canvas = parent_node.type_.value().map(|t| t.as_str()) == Some("CANVAS");
+    if !is_canvas && find_page_id(g, &parent).is_none() {
+        return ToolCallReply::err(format!("Parent \"{}\" not found", text_of(&parent)));
+    }
+    let tokens = tailwind
+        .then(|| core_token_stylesheet::token_stylesheet_for(g, "tailwind", &[]).ok())
+        .flatten();
+    let ids: scene_graph::scene::IdGen =
+        Rc::new(RefCell::new(|_: &Graph| pen::read::ids::generate_id()));
+    let read = match dom_css_code_import::read_code_document(
+        source,
+        &dom_css_code_import::ReadCodeOptions {
+            css,
+            tokens_css: tokens.as_deref(),
+            kind: (language != "auto").then_some(language),
+            tailwind,
+            page_name: None,
+        },
+        ids,
+    ) {
+        Ok(read) => read,
+        Err(error) => return ToolCallReply::err(strip_error(&error)),
+    };
+    let source_graph = read.graph;
+    let Some(page) = source_graph.get_pages(false).first().cloned() else {
+        return ToolCallReply::err("The code draws no layers");
+    };
+    let roots: Vec<JsString> = source_graph
+        .node(&page)
+        .and_then(|node| node.child_ids.value().cloned())
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|id| source_graph.node(id).is_some())
+        .collect();
+    if roots.is_empty() {
+        return ToolCallReply::err("The code draws no layers");
+    }
+    let nodes: Vec<&scene_graph::types::SceneNode> = roots
+        .iter()
+        .filter_map(|id| source_graph.node(id))
+        .collect();
+    let bounds = source_graph.axis_aligned_bounds_in_parent(&nodes, &page);
+    let x = args.get("x").and_then(args_number);
+    let y = args.get("y").and_then(args_number);
+    let (x, y) = match (x, y) {
+        (Some(x), Some(y)) => (x, y),
+        _ => {
+            let beside = space_beside_content(g, &parent, bounds.width, bounds.height);
+            (x.unwrap_or(beside.0), y.unwrap_or(beside.1))
+        }
+    };
+    let namespace = next_oracle_uuid();
+    let mut plan = match scene_graph::scene::transfer::prepare_graph_transfer(
+        &scene_graph::scene::transfer::GraphTransferInput {
+            source: &source_graph,
+            root_ids: &roots,
+            dependency_page_ids: &[],
+            target: g,
+            parent_id: &parent,
+            namespace: &namespace,
+        },
+    ) {
+        Ok(plan) => plan,
+        Err(error) => return ToolCallReply::err(strip_error(&error)),
+    };
+    let root_ids: HashSet<JsString> = plan.root_ids.iter().cloned().collect();
+    for node in &mut plan.nodes {
+        if !root_ids.contains(&node.id) {
+            continue;
+        }
+        let old_x = patch_number(&node.props, "x").unwrap_or(0.0);
+        let old_y = patch_number(&node.props, "y").unwrap_or(0.0);
+        node.props
+            .put(NodeField::X(Slot::Value(old_x - bounds.x + x)));
+        node.props
+            .put(NodeField::Y(Slot::Value(old_y - bounds.y + y)));
+    }
+    if let Err(error) = scene_graph::scene::transfer::apply_graph_transfer(g, &plan) {
+        return ToolCallReply::err(strip_error(&error));
+    }
+    if let Err(error) = core_editor::e9::layout_authored_nodes(g, &plan.root_ids) {
+        return ToolCallReply::err(strip_error(&error));
+    }
+    let mut ids_json = Vec::new();
+    let mut layers = Vec::new();
+    for id in &plan.root_ids {
+        let Some(node) = g.node(id) else {
+            continue;
+        };
+        let id_text = text_of(id);
+        ids_json.push(Value::String(id_text.clone()));
+        let mut layer = Map::new();
+        layer.insert("id".to_owned(), Value::String(id_text));
+        layer.insert(
+            "name".to_owned(),
+            Value::String(node.name.value().map(text_of).unwrap_or_default()),
+        );
+        layer.insert(
+            "type".to_owned(),
+            Value::String(
+                node.type_
+                    .value()
+                    .map(|t| t.as_str().to_owned())
+                    .unwrap_or_default(),
+            ),
+        );
+        layers.push(Value::Object(layer));
+    }
+    let mut out = Map::new();
+    out.insert("ids".to_owned(), Value::Array(ids_json));
+    out.insert("layers".to_owned(), Value::Array(layers));
+    out.insert("x".to_owned(), Value::from(x));
+    out.insert("y".to_owned(), Value::from(y));
+    out.insert("width".to_owned(), Value::from(bounds.width));
+    out.insert("height".to_owned(), Value::from(bounds.height));
+    out.insert("report".to_owned(), read.report.to_json());
+    ToolCallReply::ok(Value::Object(out))
 }
 
 /// `set_image_fill`: implemented in E10 (`fill.rs`) but not in the registry, so the host calls it

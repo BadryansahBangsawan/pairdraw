@@ -993,6 +993,16 @@ impl Graph {
         }
     }
 
+    /// Writes a collection in place without telling `willChangeVariables` observers, as the
+    /// `.pen` reader's `applyModeConditions` does to a mode's condition (`variables.ts:249`).
+    pub fn with_variable_collection_mut<R>(
+        &mut self,
+        id: &JsString,
+        update: impl FnOnce(&mut Collection) -> R,
+    ) -> Option<R> {
+        self.vars.collections.get_mut(id).map(update)
+    }
+
     /// `updateVariableCollection(id, update)` (graph.ts:242).
     pub fn update_variable_collection(
         &mut self,

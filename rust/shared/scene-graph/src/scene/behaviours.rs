@@ -1046,32 +1046,55 @@ impl Graph {
                         listed(&number_values)
                     ));
                 }
-                let base = DEFAULT_NUMBER_SETTINGS;
-                let get = |key: &str, fallback: f64| {
-                    member(&settings, key)
-                        .and_then(schema::number)
-                        .unwrap_or(fallback)
+                // `{ ...behaviour.numbers[valueId], ...stripUndefined(settings) }`: the raw
+                // settings spread over the defaults keep every key they carry.
+                let mut range = match object(vec![
+                    ("min", number(DEFAULT_NUMBER_SETTINGS.0)),
+                    ("max", number(DEFAULT_NUMBER_SETTINGS.1)),
+                    ("step", number(DEFAULT_NUMBER_SETTINGS.2)),
+                    ("default", number(DEFAULT_NUMBER_SETTINGS.3)),
+                ]) {
+                    JsValue::Object(object) => object,
+                    _ => JsObject::new(),
                 };
-                let min = get("min", base.0);
-                let max = get("max", base.1);
-                let step = get("step", base.2);
-                let default = get("default", base.3);
-                if !is_number_range(min, max, step) {
+                match &settings {
+                    JsValue::Object(object) => {
+                        for (key, value) in object.iter() {
+                            if !matches!(value, JsValue::Undefined) {
+                                range.insert(key, value.clone());
+                            }
+                        }
+                    }
+                    // A string spreads its indices, as `{...'ab'}` does.
+                    JsValue::String(units) => {
+                        for (index, unit) in units.iter().enumerate() {
+                            let key: Vec<u16> = index.to_string().encode_utf16().collect();
+                            range.insert(&key, JsValue::String(vec![*unit]));
+                        }
+                    }
+                    _ => {}
+                }
+                // `settings.max > settings.min && settings.step > 0`: two strings compare by
+                // UTF-16 code unit, anything else by its number, as JS's `>` does.
+                let compare = |left: Option<&JsValue>, right: Option<&JsValue>| {
+                    let number_of = |value: Option<&JsValue>| {
+                        value
+                            .and_then(|value| ops::to_number(value).ok())
+                            .unwrap_or(f64::NAN)
+                    };
+                    match (left, right) {
+                        (Some(JsValue::String(a)), Some(JsValue::String(b))) => a > b,
+                        _ => number_of(left) > number_of(right),
+                    }
+                };
+                let zero = JsValue::Number(0.0);
+                let step_above_zero = compare(range.get("step"), Some(&zero));
+                if !(compare(range.get("max"), range.get("min")) && step_above_zero) {
                     return Err(format!(
                         "\"{value_id}\" needs max above min and a positive step"
                     ));
                 }
-                put(
-                    &mut behaviour,
-                    "numbers",
-                    &value_id,
-                    object(vec![
-                        ("min", number(min)),
-                        ("max", number(max)),
-                        ("step", number(step)),
-                        ("default", number(default)),
-                    ]),
-                );
+                put(&mut behaviour, "numbers", &value_id, JsValue::Object(range));
             }
         }
         if let Some(parts) = member(spec, "parts") {

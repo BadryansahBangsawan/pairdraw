@@ -483,7 +483,7 @@ impl Editor {
         count: f64,
         labels: &[JsString],
     ) -> R<(JsString, JsString, Vec<JsString>)> {
-        let created = self.record_edit(g, "Create variations", true, |_, g| {
+        let created = self.record_edit(g, "Create variations", true, false, |_, g| {
             create_variations(g, id, count, labels)
         })?;
         self.request_render();
@@ -511,7 +511,7 @@ impl Editor {
         if let Some(original) = &view.original {
             assert_node_editable(g, original)?;
         }
-        let original = self.record_edit(g, "Use variation", true, |e, g| {
+        let original = self.record_edit(g, "Use variation", true, false, |e, g| {
             let picked = g.apply_variation(version)?;
             e.run_layout_for_node(g, &picked)?;
             Ok(picked)
@@ -523,7 +523,7 @@ impl Editor {
 
     /// `discardVariations(nodeId)`.
     pub fn discard_variations(&mut self, g: &mut Graph, id: &JsString) -> R<Option<JsString>> {
-        let original = self.record_edit(g, "Discard variations", true, |_, g| {
+        let original = self.record_edit(g, "Discard variations", true, false, |_, g| {
             g.discard_variations(id)
         })?;
         self.set_selected_ids(original.iter().cloned().collect());

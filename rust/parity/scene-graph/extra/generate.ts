@@ -179,7 +179,19 @@ const handCases: Op[][] = [
     42,
     'hello',
     true,
-    { $undefined: true }
+    { $undefined: true },
+    // The check reads `expression` only: renamed or missing fields still count (held-out 2026-12-12).
+    {
+      expression: 'UNSUPPORTED',
+      function: 'VAR_MODE_LOOKUP',
+      value: {},
+      referencés: [],
+      modes: []
+    },
+    { expression: 'UNSUPPORTED' },
+    { expression: 'unsupported' },
+    [],
+    null
   ].map((value) => ({ op: 'isUnsupportedVariableValue', value })),
 
   // 8. generatedFrameKind, generatedFrameText, layerResizes
@@ -311,6 +323,17 @@ const handCases: Op[][] = [
       threadId: 'missing',
       now: '2026-05-01T12:10:00Z',
       mode: 'resolve'
+    },
+    // `rename` appends to `String(thread.text)`: a null text is "null" (held-out 2026-12-12).
+    {
+      op: 'editCommentThread',
+      threads: [
+        { id: 'c1', text: null, resolved: true, updatedAt: '2026-01-01T00:00:00Z' },
+        { id: 'c2', text: 'b', resolved: false, updatedAt: '2026-01-01T00:00:00Z' }
+      ],
+      threadId: 'c1',
+      now: '2026-06-23T00:00:00Z',
+      mode: 'rename'
     }
   ],
 
@@ -584,7 +607,26 @@ const handCases: Op[][] = [
     { op: 'sharedParagraphSpacing', id: '0:3', field: 'paragraphSpacing' },
     { op: 'sharedParagraphSpacing', id: '0:3', field: 'paragraphSpacing', first: 0, last: 1 },
     { op: 'sharedParagraphSpacing', id: '0:3', field: 'paragraphSpacing', first: 1, last: 2 },
-    { op: 'sharedParagraphSpacing', id: '0:3', field: 'listSpacing' }
+    { op: 'sharedParagraphSpacing', id: '0:3', field: 'listSpacing' },
+    // The driver validates `field` before it reads the node (held-out 2026-12-12).
+    { op: 'sharedParagraphSpacing', id: '0:3', field: 'héllo wörld' }
+  ],
+  [
+    {
+      op: 'createNode',
+      type: 'héllo wörld',
+      parent: '0:2',
+      overrides: {
+        text: 'a\nb\nc',
+        paragraphSpacing: 10,
+        textParagraphs: [
+          { listType: 'NONE', indentation: 0, paragraphSpacing: 12 },
+          { listType: 'NONE', indentation: 0, paragraphSpacing: 12 },
+          { listType: 'NONE', indentation: 0 }
+        ]
+      }
+    },
+    { op: 'sharedParagraphSpacing', id: '0:3', field: 'paragraphSpacing', first: 0, last: null }
   ],
 
   // 18. resolvedIconBinding & collectionsBoundIn

@@ -8,12 +8,17 @@
 mod bindings;
 mod design;
 mod fixes;
+mod icon_render;
 mod icons;
+
+pub use icon_render::{IconData, parse_icons};
+
 pub(crate) mod lint;
 mod memory;
 mod styles;
 mod variables;
 
+use indexmap::IndexMap;
 use js_json::Json;
 use js_value::JsValue;
 use scene_graph::scene::Graph;
@@ -50,6 +55,8 @@ pub enum Act {
 pub struct State {
     /// How many times the counted `crypto.randomUUID` ran (the driver's `withCountedUuids`).
     pub uuids: u64,
+    /// `editorCreate`'s `icons`: the icon data the driver's scripts draw by name.
+    pub icons: IndexMap<JsString, IconData>,
 }
 
 impl Editor {
@@ -163,7 +170,7 @@ fn opt_id(id: Option<&JsString>) -> String {
 }
 
 /// The operations of this slice (`e7Ops` of `e7.ts`).
-const OPS: [&str; 29] = [
+const OPS: [&str; 31] = [
     "editorAddCollection",
     "editorRenameCollection",
     "editorRemoveCollection",
@@ -187,6 +194,8 @@ const OPS: [&str; 29] = [
     "editorSetDesignMemory",
     "editorDesignMemory",
     "editorSetIconColor",
+    "editorPlaceIcon",
+    "editorSwapIcon",
     "lint",
     "editorCreateStyleFromSelection",
     "editorCanCreateStyle",
@@ -512,6 +521,60 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
                 undefined()
             })
         }
+        "editorPlaceIcon" => with_editor(script, |e| {
+            e.guard("placeIcon")?;
+            let name = text(op, "name")?;
+            let icon = e.e7.icons.get(&name).cloned().ok_or_else(|| {
+                invalid(format!(
+                    "unknown icon \"{}\"",
+                    String::from_utf16_lossy(&name.0)
+                ))
+            })?;
+            let parent = text(op, "parentId")?;
+            let size = num(op, "size")?;
+            let color = Color {
+                r: num(op, "r")?,
+                g: num(op, "g")?,
+                b: num(op, "b")?,
+                a: num(op, "a")?,
+            };
+            let overrides = if field(op, "overrides").is_some() {
+                node_fields(op, "overrides")?
+            } else {
+                scene_graph::types::NodePatch(Vec::new())
+            };
+            let identity = sg_script::read::optional_bool(op, "identity")?.unwrap_or(true);
+            {
+                let id =
+                    icon_render::place_icon(g, &parent, &icon, size, &color, &overrides, identity)?;
+                let node = g
+                    .node(&id)
+                    .cloned()
+                    .ok_or_else(|| "Icon frame not created".to_owned())?;
+                Ok(scene_graph::types::encode_node(&node))
+            }
+        }),
+        "editorSwapIcon" => with_editor(script, |e| {
+            e.guard("swapIcon")?;
+            let name = text(op, "name")?;
+            let icon = e.e7.icons.get(&name).cloned().ok_or_else(|| {
+                invalid(format!(
+                    "unknown icon \"{}\"",
+                    String::from_utf16_lossy(&name.0)
+                ))
+            })?;
+            let frame_id = text(op, "frameId")?;
+            {
+                icon_render::swap_icon(g, &frame_id, &icon)?;
+                let node = g.node(&frame_id).cloned().ok_or_else(|| {
+                    invalid(format!(
+                        "Icon frame \"{}\" not found",
+                        String::from_utf16_lossy(&frame_id.0)
+                    ))
+                })?;
+                Ok(scene_graph::types::encode_node(&node))
+            }
+        }),
         "editorSetIconColor" => {
             let frame_id = text(op, "frameId")?;
             let color = Color {

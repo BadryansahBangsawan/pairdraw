@@ -12,7 +12,7 @@ use js_value::JsValue;
 use scene_graph::matrix::{IDENTITY, Mat3, multiply};
 use scene_graph::scene::Graph;
 use scene_graph::scene::coordinate::node_local_matrix;
-use scene_graph::scene::fields::PatchExt;
+use scene_graph::scene::fields::{FIELD_NAMES, PatchExt};
 use scene_graph::types::{JsMap, JsString, Unknown};
 use serde_json::{Map, Value, json};
 
@@ -693,6 +693,68 @@ fn restore_node(scratch: &mut Graph, page: &JsString, node: &Value) -> Option<Tr
         restored.plugin_data = scene_graph::types::Field::Undefined;
     }
     Some(Tree::new(restored, children))
+}
+
+thread_local! {
+    /// An unknown node key a pasted clipboard record carried: TS keeps it on the node and throws
+    /// when its output encodes the graph, so the driver throws after the script (ADR-029).
+    static CANONICAL_UNKNOWN_KEY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether the script pasted a record the canonical node check refuses; clears the flag.
+pub(crate) fn take_canonical_unknown_key() -> bool {
+    CANONICAL_UNKNOWN_KEY.with(std::cell::Cell::take)
+}
+
+/// Clears the flag before a script runs.
+pub(crate) fn reset_canonical_unknown_key() {
+    CANONICAL_UNKNOWN_KEY.with(|flag| flag.set(false));
+}
+
+/// `children` and `overrides` are the clipboard record's own nested/legacy keys
+/// (`restoreNodeData` removes them); every other key must name a node field.
+fn check_pairdraw_node_keys(node: &Value) {
+    let Some(entries) = node.as_object() else {
+        return;
+    };
+    for key in entries.keys() {
+        if key != "children" && key != "overrides" && !FIELD_NAMES.contains(&key.as_str()) {
+            CANONICAL_UNKNOWN_KEY.with(|flag| flag.set(true));
+            return;
+        }
+    }
+    if let Some(Value::Array(children)) = entries.get("children") {
+        for child in children {
+            check_pairdraw_node_keys(child);
+        }
+    }
+}
+
+/// The node keys TS's canonical check refuses in a Pairdraw clipboard payload. The typed Rust
+/// graph drops an unknown key, while TS keeps it on the created node and throws when its output
+/// encodes the graph; the E3 driver records the flag and throws after the script.
+pub(crate) fn check_pairdraw_payload_keys(html: &[u16]) {
+    let Some(raw) = pairdraw_payload(html) else {
+        return;
+    };
+    let Some(bytes) = clipboard_bytes(&raw) else {
+        return;
+    };
+    let bytes = fig_kiwi::container::inflate_chunk(&bytes, &fig_kiwi::container::FIG_DATA_LIMITS)
+        .unwrap_or(bytes);
+    let text = String::from_utf8_lossy(&bytes);
+    let Ok(value) = serde_json::from_str::<Value>(&text) else {
+        return;
+    };
+    let Some(entries) = valid_payload(&value) else {
+        return;
+    };
+    let Some(Value::Array(nodes)) = entries.get("nodes") else {
+        return;
+    };
+    for node in nodes {
+        check_pairdraw_node_keys(node);
+    }
 }
 
 /// The payload's nodes and images, or `None` for anything `parsePairdrawClipboard` refuses.

@@ -33,6 +33,16 @@ use crate::view::Place;
 use crate::{Editor, R};
 
 pub use clipboard::{ClipboardSnapshot, CreatedStep, PasteOptions, ReplaceStep};
+
+/// Whether the script pasted a clipboard record the canonical node check refuses.
+pub fn take_canonical_unknown_key() -> bool {
+    pairdraw::take_canonical_unknown_key()
+}
+
+/// Clears that flag before a script runs.
+pub fn reset_canonical_unknown_key() {
+    pairdraw::reset_canonical_unknown_key();
+}
 pub use delete::{DeleteStep, DuplicateStep};
 pub use pages::PageStep;
 pub use snapshot::PageSnapshot;
@@ -535,6 +545,9 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
                 return Err(invalid("\"then\" must be \"undo\" or \"redo\""));
             }
             with_editor(script, |e| {
+                // The driver's canonical node check (ADR-029) refuses a clipboard record key no
+                // node field names; TS throws when its output encodes the created node.
+                pairdraw::check_pairdraw_payload_keys(&html.0);
                 let before: std::collections::HashSet<JsString> = g
                     .nodes()
                     .map(|node| node.id.value().cloned().unwrap_or_default())

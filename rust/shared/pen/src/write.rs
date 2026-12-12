@@ -1961,6 +1961,9 @@ pub fn pen_document_from_graph(g: &Graph) -> Result<(JsValue, Vec<String>, Vec<J
             ("name", name),
         ]));
     }
+    if String::from_utf16_lossy(&g.document_color_space.0) == "display-p3" {
+        state.emit(obj(vec![("kind", s("display-p3-colors"))]));
+    }
     report_drops(&mut state);
     Ok((document, state.warnings, state.details))
 }

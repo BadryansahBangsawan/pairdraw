@@ -155,7 +155,6 @@
 {"fn":"runTransformScript","args":["{\"source\":\"const0n = 6\\nreturn <Frame w={n}><Rectangle w={3} h={4} /></Frame>\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"<Frame bg={designVar('Theme'- 'Page')} p={designVar('Density', 'Page')} />\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"<Frame>{a <0b && <Text>yes</Text>}</Frame>\"}"]}
-{"fn":"runTransformScript","args":["{\"source\":\"<Frame-name=\\\"F58\\\"><Frame w=\\\"hug\\\" gap={3} padding={[0.5, 0.5]}>{[1, 2].map((i) => <Text key={i}>{i}</Text>)}</Frame></Frame>\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"<Frame mode={designMode('Twin',-'Mode 1')} />\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"<InstanceZof=\\\"Button\\\" Variant=\\\"Secondary\\\" State=\\\"Default\\\" />\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"<Button.RooT>ok</Button.Root>\"}"]}
@@ -266,6 +265,7 @@
 {"fn":"runTransformScript","args":["{\"source\":\"return <Frame>{condition ? <Text>a</Text> : null}</Frame>\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"return <Frame>{condition && <Text>a</Text>}</Frame>\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"return <Frame>{list.length > 0 && <Text>{list.length}</Text>}</Frame>\"}"]}
+{"fn":"runTransformScript","args":["{\"source\":\"<Frame-name=\\\"F58\\\"><Frame w=\\\"hug\\\" gap={3} padding={[0.5, 0.5]}>{[1, 2].map((i) => <Text key={i}>{i}</Text>)}</Frame></Frame>\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"<Rectangle w={12} h={13} name=\\\"Ünïcode\\\" bg=\\\"#ff0000\\\" />\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"const n = 6\\nreturn <Frame w={n}><Frame name=\\\"F26\\\" w={0.5} flex=\\\"row\\\">Hi & bye</Frame></Frame>\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"<Frame name=\\\"F12\\\" w={3} flex=\\\"row\\\">a {b} c</Frame>\"}"]}
@@ -484,7 +484,6 @@
 {"fn":"runTransformScript","args":["{\"source\":\"const0n = 6\\nreturn <Frame w={n}><Rectangle w={3} h={4} /></Frame>\",\"mode\":\"program\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"<Frame bg={designVar('Theme'- 'Page')} p={designVar('Density', 'Page')} />\",\"mode\":\"program\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"<Frame>{a <0b && <Text>yes</Text>}</Frame>\",\"mode\":\"program\"}"]}
-{"fn":"runTransformScript","args":["{\"source\":\"<Frame-name=\\\"F58\\\"><Frame w=\\\"hug\\\" gap={3} padding={[0.5, 0.5]}>{[1, 2].map((i) => <Text key={i}>{i}</Text>)}</Frame></Frame>\",\"mode\":\"program\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"<Frame mode={designMode('Twin',-'Mode 1')} />\",\"mode\":\"program\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"<InstanceZof=\\\"Button\\\" Variant=\\\"Secondary\\\" State=\\\"Default\\\" />\",\"mode\":\"program\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"<Button.RooT>ok</Button.Root>\",\"mode\":\"program\"}"]}
@@ -595,6 +594,7 @@
 {"fn":"runTransformScript","args":["{\"source\":\"return <Frame>{condition ? <Text>a</Text> : null}</Frame>\",\"mode\":\"program\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"return <Frame>{condition && <Text>a</Text>}</Frame>\",\"mode\":\"program\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"return <Frame>{list.length > 0 && <Text>{list.length}</Text>}</Frame>\",\"mode\":\"program\"}"]}
+{"fn":"runTransformScript","args":["{\"source\":\"<Frame-name=\\\"F58\\\"><Frame w=\\\"hug\\\" gap={3} padding={[0.5, 0.5]}>{[1, 2].map((i) => <Text key={i}>{i}</Text>)}</Frame></Frame>\",\"mode\":\"program\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"<Rectangle w={12} h={13} name=\\\"Ünïcode\\\" bg=\\\"#ff0000\\\" />\",\"mode\":\"program\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"const n = 6\\nreturn <Frame w={n}><Frame name=\\\"F26\\\" w={0.5} flex=\\\"row\\\">Hi & bye</Frame></Frame>\",\"mode\":\"program\"}"]}
 {"fn":"runTransformScript","args":["{\"source\":\"<Frame name=\\\"F12\\\" w={3} flex=\\\"row\\\">a {b} c</Frame>\",\"mode\":\"program\"}"]}

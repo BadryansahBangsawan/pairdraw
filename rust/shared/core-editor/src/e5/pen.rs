@@ -452,6 +452,7 @@ impl Editor {
         let network = core_vector::freehand_network(controls, json!(closed))?;
         let id = self.create_vector_from_network(g, network, style, parent)?;
         self.e5.pencil_last = Some(id.clone());
+        self.e5.pencil_created = Some(id.clone());
         self.set_selected_ids(Vec::new());
         self.request_render();
         Ok(Some(id))
@@ -504,11 +505,15 @@ impl Editor {
         let Some(last) = self.e5.pencil_last.clone() else {
             return;
         };
+        // The commit's own creation event names the node `lastNodeId` was set to during the op;
+        // TS's listener ran before that, so it did not remember the stroke it just made.
+        let created = self.e5.pencil_created.take();
         for recorded in events {
             let scene_graph::scene::NodeEvent::Updated(id, changes) = &recorded.event else {
                 continue;
             };
             if *id != last
+                || created.as_ref() == Some(id)
                 || !["strokes", "strokeCap", "strokeJoin"]
                     .iter()
                     .any(|f| changes.has(f))

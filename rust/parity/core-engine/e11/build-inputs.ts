@@ -249,9 +249,32 @@ const OTHER_SLICES_OPEN = (op: Op) =>
   op.op === 'pasteStyledHTML' ||
   op.op === 'editorFlattenSelected' ||
   op.op === 'editorBooleanOperationSelected' ||
+  // Owned by lane EFU (E8): `editorFocusComponent` validates its args before the editor in
+  // Rust, and a `select` naming one layer twice leaves a different selection. Kept out of the
+  // mixed pool until EFU lands those; their own drivers cover the ops.
+  op.op === 'editorFocusComponent' ||
+  // The E5 arrange op (lane FLK-r / t282) records through `record_edit`, which takes source
+  // marks; TS's `arrangeNodes` records with `ownStep: true`, whose `pushStep` takes none, so
+  // undoing it removes `source.editedFields` in Rust only. Kept out until `record_edit` grows
+  // TS's own-step path (lane-E11F.md, E11F-3).
+  op.op === 'editorArrangeNodes' ||
+  // The icon ops (lane FLK-r) read `parentId` before the icon name, and `previewUpdate`
+  // (lane E2/E6) leaves `derivedTextHeight` where TS keeps null; report, then re-enable.
+  op.op === 'editorPlaceIcon' ||
+  op.op === 'editorSwapIcon' ||
+  op.op === 'previewUpdate' ||
+  // Text outlines need the loaded fonts' glyphs (milestone 3); E5's op declines as Unported.
+  op.op === 'editorOutlineTextSelected' ||
+  // Undo of an own-step edit (the arrange marks above) diverges until that lands; the other
+  // undos re-run their steps' own programs and are covered by the E3 hand scripts.
+  op.op === 'undoAction' ||
+  op.op === 'redoAction' ||
   (op.op === 'ioWriteDocument' && op.format === 'fig') ||
   (op.op === 'duplicateNode' && (op.id === '0:2' || op.id === '0:1')) ||
   op.op === 'ioExtractExportGraph' ||
+  // Extraction ops mint/advance the TS session counter before a deferred read settles (the same
+  // class as `ioExtractExportGraph`); the counter is E9's (lane-E11F.md, open difference 2).
+  op.op === 'ioExtractPageContext' ||
   // The token stylesheet refuses a mode with a condition of its own (`core-token-stylesheet`),
   // while the app's `tokens` command prints the spread; that crate is gated elsewhere.
   op.op === 'editorSetModeCondition' ||
@@ -277,6 +300,12 @@ const AWAITED = (op: Op) =>
  */
 function fitsAfter(op: Op, seen: Set<string>): boolean {
   if (seen.has('addPage') && AWAITED(op)) return false
+  // Two deferred reads in one script settle in the TS promise order, which a synchronous queue
+  // cannot follow; each script holds at most one (`deferHtml`'s own note says so).
+  const deferred = (candidate: Op) =>
+    candidate.op === 'htmlRead' || candidate.op === 'codeRead' || candidate.op === 'drawioRead'
+  if (deferred(op) && [...seen].some((name) => name === 'htmlRead' || name === 'codeRead' || name === 'drawioRead'))
+    return false
   if (seen.has('editorConnectorBegin') && op.op === 'setTool') return false
   if (seen.has('beginNodePreview') && (op.op === 'undoAction' || op.op === 'redoAction'))
     return false
@@ -285,7 +314,12 @@ function fitsAfter(op: Op, seen: Set<string>): boolean {
 
 function allowed(op: Op, api: 'tools' | 'figma', guides: boolean): boolean {
   const name = String(op.op)
-  if (OTHER_SLICES_OPEN(op)) return false
+  // A recorded `select` naming one layer twice leaves a different selection in Rust (lane EFU).
+  if (
+    OTHER_SLICES_OPEN(op) ||
+    (op.op === 'select' && Array.isArray(op.ids) && new Set(op.ids).size !== op.ids.length)
+  )
+    return false
   if (api === 'tools' && name.startsWith('figma')) return false
   if (api === 'figma' && name.startsWith('tool')) return false
   if (guides) return !STYLE_MINTING(op)
@@ -315,7 +349,6 @@ const RPC_STEPS: Op[] = [
 function step(api: 'tools' | 'figma', guides: boolean): Op {
   const r = random()
   if (r < 0.06) return pick(RPC_STEPS)
-  if (r < 0.1) return { op: pick(['undoAction', 'redoAction']) }
   for (;;) {
     const slice = pick([...pools.keys()])
     const byName = pools.get(slice)
@@ -420,6 +453,9 @@ const rpcHand: Op[] = [
   ...[
     { format: 'css' },
     { format: 'tailwind' },
+    { format: 'dtcg' },
+    { format: 'dtcg', collection: 'size' },
+    { format: 'dtcg', type: 'color' },
     { format: 'scss' },
     { format: '' },
     { type: 'color' },

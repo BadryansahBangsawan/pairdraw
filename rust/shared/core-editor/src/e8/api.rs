@@ -343,6 +343,7 @@ impl Editor {
             "exclude" => self.figma_boolean_operation(g, "EXCLUDE", args),
             "group" => self.figma_group(g, args),
             "ungroup" => self.figma_ungroup(g, args),
+            "flatten" => self.figma_flatten(g, args),
             _ => Err(unported(method)),
         }
     }

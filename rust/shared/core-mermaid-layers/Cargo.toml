@@ -1,0 +1,29 @@
+[package]
+name = "core-mermaid-layers"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Mermaid flowcharts as SceneGraph layers (`packages/core/src/io/formats/mermaid`)"
+
+[lib]
+name = "core_mermaid_layers"
+
+[dependencies]
+mermaid = { path = "../mermaid" }
+scene-graph = { path = "../scene-graph", package = "pairdraw-scene-graph" }
+core-editor = { path = "../core-editor" }
+core-arrange = { path = "../core-arrange" }
+sg-color = { path = "../sg-color" }
+sg-css = { path = "../sg-css" }
+indexmap = "2"
+regex = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

@@ -11,6 +11,7 @@ mod fig_open;
 mod fig_patch;
 pub(crate) mod fig_write;
 pub use fig_write::{HeadlessThumbnail, png_with_size};
+mod code;
 mod html;
 mod layout;
 mod pen_io;
@@ -469,6 +470,51 @@ fn io_decode_variable_token(op: Op<'_>) -> R<String> {
 }
 
 /// `ioApplyTokenImport`: plan, then apply the plan to the graph (`styles: false`; a plan never
+/// A fresh read the driver settles after its last op, as TS's `deferHtml` does: the read runs
+/// once every op is done, so the ids it mints draw after the ids later ops minted.
+type DeferredRead = Box<dyn FnOnce(&mut Script) -> R<String>>;
+
+thread_local! {
+    static DEFERRED_READS: std::cell::RefCell<Vec<DeferredRead>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Runs `read` later and answers with the quoted placeholder `settle_deferred_reads` replaces.
+pub(crate) fn defer_read(op: Op<'_>, read: fn(&mut Script, Op<'_>) -> R<String>) -> String {
+    let fields: Vec<(Vec<u16>, Json)> = op.to_vec();
+    defer_task(move |script: &mut Script| read(script, &fields))
+}
+
+/// Runs `task` later and answers with the quoted placeholder `settle_deferred_reads` replaces.
+pub(crate) fn defer_task(task: impl FnOnce(&mut Script) -> R<String> + 'static) -> String {
+    DEFERRED_READS.with(|queue| {
+        let mut queue = queue.borrow_mut();
+        let index = queue.len();
+        queue.push(Box::new(task));
+        format!("\"@@read-{index}@@\"")
+    })
+}
+
+/// Starts a script: no read is left from the previous one.
+pub fn reset_deferred_reads() {
+    DEFERRED_READS.with(|queue| queue.borrow_mut().clear());
+}
+
+/// `settleHtml`: every placeholder in `out` replaced by its read's result, failures included.
+pub fn settle_deferred_reads(script: &mut Script, out: String) -> String {
+    let tasks: Vec<DeferredRead> =
+        DEFERRED_READS.with(|queue| std::mem::take(&mut *queue.borrow_mut()));
+    let mut result = out;
+    for (index, task) in tasks.into_iter().enumerate() {
+        let value = match task(script) {
+            Ok(value) => value,
+            Err(error) => format!("{{\"error\":{}}}", pen::encode(&JsValue::string(&error))),
+        };
+        result = result.replace(&format!("\"@@read-{index}@@\""), &value);
+    }
+    result
+}
+
 /// carries styles because `planStyles` is not ported, so the style path is unreached).
 fn io_apply_token_import(g: &mut Graph, op: Op<'_>) -> R<String> {
     let (bundle, options) = token_args(op, true)?;
@@ -503,7 +549,7 @@ fn io_import_design_system_files(script: &mut Script, g: &mut Graph, op: Op<'_>)
     if !matches!(files, JsValue::Array(_)) {
         return Err(invalid("\"folder\" must be an object with files"));
     }
-    crate::driver::with_editor(script, |editor| {
+    crate::driver::with_editor_or_transient(script, g, |editor, g| {
         tokens_project::import_design_system_files(editor, g, &folder)
             .map(|result| js_value::to_marker_json(&result))
     })
@@ -764,6 +810,7 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
         "ioFind" => io_find(op),
         "ioReadDocument" => io_read_document(script, g, op),
         "htmlRead" => html::html_read(script, op),
+        "codeRead" => code::code_read(script, op),
         "drawioRead" => drawio::drawio_read(script, op),
         "drawioWrite" => drawio_write::drawio_write(script, g, op),
         "svgImport" => svg_import(g, op),

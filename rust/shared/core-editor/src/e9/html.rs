@@ -185,14 +185,40 @@ fn html_styled(op: Op<'_>) -> R<String> {
 
 /// `readHTMLDocument` on a new graph (`htmlRead`): the styled document's layers, laid out as the
 /// headless editor lays them out, or the error `readHTMLDocument` throws when nothing shows.
-pub fn html_read(script: &mut Script, op: Op<'_>) -> R<String> {
-    if field(op, "tailwind").is_some() {
-        return Err(
-            "InvalidOp: Unported: Tailwind styling needs the JS compiler (spec E9)".to_owned(),
-        );
+pub fn html_read(_script: &mut Script, op: Op<'_>) -> R<String> {
+    // TS reads the arguments before `deferHtml`, so a wrong type is the op's own error.
+    let _ = text(op, "html")?;
+    let _ = optional_text(op, "cssText")?;
+    let _ = optional_text(op, "pageName")?;
+    for key in ["tailwind", "fonts"] {
+        match field(op, key) {
+            None => {}
+            Some(Json::Arr(items)) if items.iter().all(|item| matches!(item, Json::Str(_))) => {}
+            Some(_) => {
+                return Err(invalid(format!("\"{key}\" must be a list of strings")));
+            }
+        }
     }
+    Ok(super::defer_read(op, html_read_now))
+}
+
+fn html_read_now(script: &mut Script, op: Op<'_>) -> R<String> {
     let html = html_of(op)?;
     let css = optional_text(op, "cssText")?.map(|text| String::from_utf16_lossy(&text.0));
+    let tailwind = match field(op, "tailwind") {
+        None => None,
+        Some(Json::Arr(items)) => {
+            let mut list = Vec::with_capacity(items.len());
+            for item in items {
+                match item {
+                    Json::Str(text) => list.push(String::from_utf16_lossy(text)),
+                    _ => return Err(invalid("\"tailwind\" must be a list of strings")),
+                }
+            }
+            Some(list)
+        }
+        Some(_) => return Err(invalid("\"tailwind\" must be a list of strings")),
+    };
     let page_name = optional_text(op, "pageName")?.map(|text| String::from_utf16_lossy(&text.0));
     let families = match field(op, "fonts") {
         None => None,
@@ -214,7 +240,33 @@ pub fn html_read(script: &mut Script, op: Op<'_>) -> R<String> {
     // result: `{"ok":{"error":"Error: ..."}}`, not a failed op.
     let read_error =
         |message: &str| format!("{{\"error\":{}}}", pen::encode(&JsValue::string(message)));
-    let styled = dom_css_import::html_to_design_document(&html, css.as_deref());
+    // The caller's class list goes through the Tailwind compiler, and the stylesheet it writes
+    // (the default import plus `cssText`) styles the markup, as `tailwindHTMLToDesignDocument`
+    // does. A compiler error is the deferred op's result, not a failed op.
+    let compiled = match &tailwind {
+        None => css.clone(),
+        Some(candidates) => {
+            let compiler_css =
+                dom_css_code_import::tailwind_compiler_css(css.as_deref().unwrap_or_default());
+            let classes = match serde_json::to_string(candidates) {
+                Ok(classes) => classes,
+                Err(error) => return Ok(read_error(&format!("Error: {error}"))),
+            };
+            let compiled =
+                js_sandbox::Sandbox::new(js_sandbox::Limits::default()).and_then(|sandbox| {
+                    sandbox.compile_tailwind(
+                        &compiler_css,
+                        &classes,
+                        Some(std::time::Duration::from_secs(30)),
+                    )
+                });
+            match compiled {
+                Ok(compiled) => Some(compiled),
+                Err(error) => return Ok(read_error(&format!("Error: {error}"))),
+            }
+        }
+    };
+    let styled = dom_css_import::html_to_design_document(&html, compiled.as_deref());
     let ids: IdGen = Rc::new(RefCell::new(|_: &Graph| pen::read::ids::generate_id()));
     let mut graph = match core_html_import::design_document_to_scene_graph(
         &styled,

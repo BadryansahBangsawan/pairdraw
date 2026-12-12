@@ -7,12 +7,18 @@
 use crate::container::Kind;
 use crate::zip::crc32;
 
-/// `getSchemaBytes()`: the binary form of the schema Pairdraw writes with (`schema/fig.kiwi`).
-pub const DEFAULT_SCHEMA_BYTES: &[u8] = include_bytes!("../data/fig-schema.bin");
+use crate::fig_schema::FIG_SCHEMA_TEXT;
+
+/// `getSchemaBytes()`: `encodeBinarySchema(parseSchema(fig.kiwi))`, derived on first use so the
+/// crate embeds the schema source the TypeScript reads, not its encoded output.
+pub fn default_schema_bytes() -> &'static [u8] {
+    static BYTES: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+    BYTES.get_or_init(|| kiwi_text_schema::schema_bytes(FIG_SCHEMA_TEXT).unwrap_or_default())
+}
 
 /// The schema `getCompiledSchema()` compiles, read back from its binary form.
 pub fn default_schema() -> Result<kiwi::Schema, String> {
-    kiwi::decode_binary_schema(DEFAULT_SCHEMA_BYTES)
+    kiwi::decode_binary_schema(default_schema_bytes())
 }
 
 /// `FIG_KIWI_DEFAULT_VERSION`.

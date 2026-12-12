@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["pages", "subgraphs.mmd"]
+status.code = 0
+fs.sandbox = true
+fs.base = "mermaid-flowchart.in"

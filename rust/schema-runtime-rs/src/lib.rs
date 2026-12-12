@@ -3,8 +3,7 @@
 
 use napi_derive::napi;
 
-pub mod js;
-pub mod port;
+pub use kiwi_text_schema::{js, port};
 pub mod wire;
 
 #[allow(unused_imports)]

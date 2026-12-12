@@ -9,7 +9,7 @@
 #![forbid(unsafe_code)]
 
 use js_json::Json;
-use js_value::{JsObject, JsValue};
+use js_value::{JsObject, JsValue, ops};
 use scene_graph::scene::Graph;
 use scene_graph::scene::variables::model::{VarType, VarValue};
 use scene_graph::types::{Color, JsString};
@@ -17,14 +17,12 @@ use scene_graph::types::{Color, JsString};
 use crate::design_vars::{collection_named, require_variable_id, variable_handle};
 use crate::renderer::TreeNode;
 
-/// One mode a collection declares: its name and the variables' values in it.
+/// One mode a collection declares: its name and the value the handle carries as `values`, kept
+/// raw because `applyVariableDefinitions` reads it with `Object.keys` and `values[name]`.
 #[derive(Clone)]
 pub struct ModeDef {
     pub name: String,
-    pub values: Vec<(String, JsValue)>,
-    /// The mode's `values` when it was not an object. The original reads it with `Object.keys`
-    /// and property access, which still work on a string or an array, so it is kept as it is.
-    pub raw_values: Option<JsValue>,
+    pub values: JsValue,
 }
 
 /// A collection definition a handle carries.
@@ -51,7 +49,10 @@ fn object_of(value: &JsValue) -> Option<&JsObject> {
 /// The definition a `$var`/`$mode` handle's `collection` carries, if it carries one.
 fn definition_of(value: &JsValue) -> Option<Definition> {
     let object = object_of(value)?;
-    if object.get("$var").is_none() && object.get("$mode").is_none() {
+    // `isVariable`/`isMode` see a handle only when its marker carries a name; a `$var` that was
+    // overwritten with `null` is a plain object the walk descends into instead.
+    let marker = |key: &str| matches!(object.get(key), Some(JsValue::String(_)));
+    if !marker("$var") && !marker("$mode") {
         return None;
     }
     let collection = object_of(object.get("collection")?)?;
@@ -63,21 +64,11 @@ fn definition_of(value: &JsValue) -> Option<Definition> {
     for mode in modes {
         let mode = object_of(mode)?;
         let mode_name = text_of(mode.get("name")?)?;
-        let raw = mode.get("values").cloned().unwrap_or(JsValue::Undefined);
-        let (values, raw_values) = match raw {
-            JsValue::Object(object) => (
-                object
-                    .iter()
-                    .map(|(key, value)| (String::from_utf16_lossy(key), value.clone()))
-                    .collect(),
-                None,
-            ),
-            other => (Vec::new(), Some(other)),
-        };
+        // A missing `values` stays `undefined`: the tree still declares the collection, and
+        // `Object.keys(undefined)` is the error the original throws when it reads it.
         mode_defs.push(ModeDef {
             name: mode_name,
-            values,
-            raw_values,
+            values: mode.get("values").cloned().unwrap_or(JsValue::Undefined),
         });
     }
     Some(Definition {
@@ -100,17 +91,7 @@ fn definition_json(definition: &Definition) -> Json {
                 (units("name"), text_json(&mode.name)),
                 (
                     units("values"),
-                    match &mode.raw_values {
-                        Some(raw) => js_json_value(&js_value::to_json(raw)),
-                        None => Json::Obj(
-                            mode.values
-                                .iter()
-                                .map(|(name, value)| {
-                                    (units(name), js_json_value(&js_value::to_json(value)))
-                                })
-                                .collect(),
-                        ),
-                    },
+                    js_json_value(&js_value::to_json(&mode.values)),
                 ),
             ])
         })
@@ -196,14 +177,7 @@ fn collect_value(
         }
         visiting.push(fp.clone());
         for mode in &definition.modes {
-            match &mode.raw_values {
-                Some(raw) => collect_value(raw, found, fingerprints, visiting)?,
-                None => {
-                    for (_, item) in &mode.values {
-                        collect_value(item, found, fingerprints, visiting)?;
-                    }
-                }
-            }
+            collect_value(&mode.values, found, fingerprints, visiting)?;
         }
         visiting.pop();
         found.push(definition);
@@ -226,12 +200,13 @@ fn collect_value(
     Ok(())
 }
 
-fn literal_type(value: &JsValue) -> Option<VarType> {
+/// `literalType(value)`: `typeof` decides, and everything else is a COLOUR value the original
+/// stores as written (`null` included).
+fn literal_type(value: &JsValue) -> VarType {
     match value {
-        JsValue::Number(_) => Some(VarType::Float),
-        JsValue::Bool(_) => Some(VarType::Boolean),
-        JsValue::String(_) => Some(VarType::Color),
-        _ => None,
+        JsValue::Number(_) => VarType::Float,
+        JsValue::Bool(_) => VarType::Boolean,
+        _ => VarType::Color,
     }
 }
 
@@ -251,15 +226,13 @@ fn defined_type(
         return Err(format!("Variable {name} aliases itself"));
     }
     visiting.push(key);
-    let value = mode_value(&definition.modes[0], name)?
-        .ok_or_else(|| format!("Variable {name} has no value in {}", definition.name))?;
-    let value = &value;
-    let result = if let Some(handle) = variable_handle(value)? {
+    let value = ops::get(&definition.modes[0].values, name)?;
+    let result = if let Some(handle) = variable_handle(&value)? {
         match &handle.collection {
             Some(crate::design_vars::CollectionRef::Definition(_)) => {
                 // An alias to a variable of a collection defined in the tree: follow the
                 // definition when the value carries one, else the graph's variable.
-                match definition_of(value) {
+                match definition_of(&value) {
                     Some(nested) if nested.name == handle_name(&handle) => {
                         defined_type(graph, &nested, name, visiting)?
                     }
@@ -283,7 +256,7 @@ fn defined_type(
                 )?,
         }
     } else {
-        literal_type(value).ok_or_else(|| format!("Variable {name} has no plain value"))?
+        literal_type(&value)
     };
     visiting.pop();
     Ok(result)
@@ -302,8 +275,7 @@ fn stored_value(
     if let Some(handle) = variable_handle(value)? {
         return Ok(VarValue::Alias(require_variable_id(graph, &handle)?));
     }
-    let literal =
-        literal_type(value).ok_or_else(|| format!("Variable {name} has no plain value"))?;
+    let literal = literal_type(value);
     if literal != type_ {
         return Err(format!(
             "Variable {name} mixes {} with {} values",
@@ -329,7 +301,36 @@ fn stored_value(
                 a: color["a"].as_f64().unwrap_or(1.0),
             }))
         }
-        _ => Err(format!("Variable {name} has no plain value")),
+        JsValue::Object(fields) => {
+            let channel = |key: &str| match fields.get(key) {
+                Some(JsValue::Number(number)) => Some(*number),
+                _ => None,
+            };
+            match (channel("r"), channel("g"), channel("b"), channel("a")) {
+                (Some(r), Some(g), Some(b), Some(a)) => Ok(VarValue::Color(Color { r, g, b, a })),
+                _ => Ok(VarValue::Undefined),
+            }
+        }
+        // `null`, `undefined` and other literals are stored as written in the original; the
+        // graph model's closest value is `undefined`.
+        _ => Ok(VarValue::Undefined),
+    }
+}
+
+/// `Object.keys(value)`: `TypeError` for `undefined` and `null`, indexes for a string or an
+/// array, own keys (integer-like first) for an object, and none for a primitive.
+fn object_keys(value: &JsValue) -> Result<Vec<String>, String> {
+    match value {
+        JsValue::Undefined | JsValue::Null => {
+            Err("Cannot convert undefined or null to object".to_owned())
+        }
+        JsValue::Object(object) => Ok(object.keys().map(String::from_utf16_lossy).collect()),
+        JsValue::Array(items) => Ok((0..items.len()).map(|index| index.to_string()).collect()),
+        JsValue::String(units) => Ok((0..units.len()).map(|index| index.to_string()).collect()),
+        JsValue::Bytes(bytes) | JsValue::Buffer(bytes) => {
+            Ok((0..bytes.len()).map(|index| index.to_string()).collect())
+        }
+        _ => Ok(Vec::new()),
     }
 }
 
@@ -403,70 +404,6 @@ fn ensure_collection(graph: &mut Graph, definition: &Definition) -> Result<JsStr
     Ok(id)
 }
 
-/// The keys `Object.keys` lists for a mode's `values`, or its error for `null`/`undefined`.
-fn mode_keys(mode: &ModeDef) -> Result<Vec<(String, JsValue)>, String> {
-    match &mode.raw_values {
-        None => Ok(mode.values.clone()),
-        Some(raw) => match raw {
-            JsValue::Null | JsValue::Undefined => {
-                Err("Cannot convert undefined or null to object".to_owned())
-            }
-            JsValue::String(units) => Ok(units
-                .iter()
-                .enumerate()
-                .map(|(index, unit)| (index.to_string(), JsValue::String(vec![*unit])))
-                .collect()),
-            JsValue::Array(items) => Ok(items
-                .iter()
-                .enumerate()
-                .map(|(index, item)| (index.to_string(), item.clone()))
-                .collect()),
-            _ => Ok(Vec::new()),
-        },
-    }
-}
-
-/// `mode.values[name]`: an index or `length` for a string or array, else nothing.
-fn mode_value(mode: &ModeDef, name: &str) -> Result<Option<JsValue>, String> {
-    match &mode.raw_values {
-        None => Ok(mode
-            .values
-            .iter()
-            .find(|(known, _)| known == name)
-            .map(|(_, value)| value.clone())),
-        Some(raw) => match raw {
-            JsValue::Null => Err(format!("Cannot read properties of null (reading '{name}')")),
-            JsValue::Undefined => Err(format!(
-                "Cannot read properties of undefined (reading '{name}')"
-            )),
-            JsValue::String(units) => {
-                if name == "length" {
-                    return Ok(Some(JsValue::Number(units.len() as f64)));
-                }
-                Ok(index_of(name)
-                    .and_then(|index| units.get(index))
-                    .map(|unit| JsValue::String(vec![*unit])))
-            }
-            JsValue::Array(items) => {
-                if name == "length" {
-                    return Ok(Some(JsValue::Number(items.len() as f64)));
-                }
-                Ok(index_of(name).and_then(|index| items.get(index)).cloned())
-            }
-            _ => Ok(None),
-        },
-    }
-}
-
-/// A canonical array index, as `Object.keys` writes one.
-fn index_of(name: &str) -> Option<usize> {
-    let index = name.parse::<usize>().ok()?;
-    (index.to_string() == name).then_some(index)
-}
-
-/// The variables a collection created, with the first mode's entries.
-type CreatedCollection = (Vec<JsString>, Vec<(String, JsValue)>);
-
 /// `applyVariableDefinitions(graph, tree)`.
 ///
 /// # Errors
@@ -478,18 +415,17 @@ pub fn apply_variable_definitions(graph: &mut Graph, tree: &TreeNode) -> Result<
     for definition in &definitions {
         collections.push(ensure_collection(graph, definition)?);
     }
-    let mut created: Vec<CreatedCollection> = Vec::with_capacity(definitions.len());
+    let mut created: Vec<Vec<(String, JsString)>> = Vec::with_capacity(definitions.len());
     for (index, definition) in definitions.iter().enumerate() {
         let collection = &collections[index];
-        let entries = mode_keys(&definition.modes[0])?;
         let mut variables = Vec::new();
-        for (name, _) in &entries {
-            let type_ = defined_type(graph, definition, name, &mut Vec::new())?;
+        for name in object_keys(&definition.modes[0].values)? {
+            let type_ = defined_type(graph, definition, &name, &mut Vec::new())?;
             let existing = graph
                 .vars()
                 .collections()
                 .get(collection)
-                .and_then(|collection| variable_named(graph, collection, name));
+                .and_then(|collection| variable_named(graph, collection, &name));
             let id = match existing {
                 Some(variable) => {
                     if variable.type_ != type_ {
@@ -509,15 +445,14 @@ pub fn apply_variable_definitions(graph: &mut Graph, tree: &TreeNode) -> Result<
                     None,
                 )?,
             };
-            variables.push(id);
+            variables.push((name, id));
         }
-        created.push((variables, entries));
+        created.push(variables);
     }
     for (index, definition) in definitions.iter().enumerate() {
         let collection = &collections[index];
-        let (ids, first_values) = &created[index];
-        for (variable_index, id) in ids.iter().enumerate() {
-            let name = &first_values[variable_index].0;
+        let first = &definition.modes[0];
+        for (name, id) in &created[index] {
             let type_ = graph
                 .vars()
                 .variables()
@@ -538,15 +473,12 @@ pub fn apply_variable_definitions(graph: &mut Graph, tree: &TreeNode) -> Result<
                 let Some(mode_id) = mode_id else {
                     continue;
                 };
-                let value = mode_value(mode, name)?.or_else(|| {
-                    first_values
-                        .iter()
-                        .find(|(known, _)| known == name)
-                        .map(|(_, value)| value.clone())
-                });
-                let Some(value) = value else {
-                    continue;
-                };
+                // `mode.values[variable.name] ?? first.values[variable.name]`; a mode whose
+                // `values` is not an object throws where the original reads it.
+                let mut value = ops::get(&mode.values, name)?;
+                if ops::nullish(&value) {
+                    value = ops::get(&first.values, name)?;
+                }
                 let stored = stored_value(graph, type_, name, &value)?;
                 graph.update_variable(id, move |variable| {
                     variable.values_by_mode.insert(mode_id, stored);

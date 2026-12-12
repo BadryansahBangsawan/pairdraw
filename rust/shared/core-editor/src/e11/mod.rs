@@ -75,6 +75,8 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
     if TOOL_OPS.contains(&name) {
         return crate::e10::ops(script, g, name, op);
     }
+    // `editorArrangeNodes` renders inside E5's op (`alignment/arrange.ts` `finally`), which the
+    // driver's await drains; the read-only wrapper throws before the op runs and skips it.
     SLICES.iter().find_map(|slice| slice(script, g, name, op))
 }
 

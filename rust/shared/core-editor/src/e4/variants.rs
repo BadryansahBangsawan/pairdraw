@@ -960,7 +960,7 @@ impl Editor {
         if target_id == component_id {
             return Ok(result("unchanged"));
         }
-        self.record_edit(g, "Switch variant", false, |e, g| {
+        self.record_edit(g, "Switch variant", false, false, |e, g| {
             g.swap_instance_component(instance_id, &target_id, false, true)?;
             e.reapply_component_properties(g, instance_id)?;
             e.run_layout_for_node(g, instance_id)

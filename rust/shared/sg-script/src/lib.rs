@@ -274,6 +274,17 @@ pub fn run_graph_script(script: &str) -> Result<String, String> {
 /// `runGraphScriptWith(script, extraOps)`: every S1 op, plus the ops `extra` handles. `extra`
 /// sees each op first, so it may also take an op S1 leaves to a later slice.
 pub fn run_graph_script_with(script: &str, extra: ExtraOps) -> Result<String, String> {
+    run_graph_script_settling(script, extra, |_, _, out| out)
+}
+
+/// `run_graph_script_with`, then `settle(script, graph, output)` on the result: the driver's
+/// deferred work (the reads TS defers with `deferHtml`) runs once every op is done, before the
+/// output is final.
+pub fn run_graph_script_settling(
+    script: &str,
+    extra: ExtraOps,
+    settle: impl FnOnce(&mut Script, &mut Graph, String) -> String,
+) -> Result<String, String> {
     let units: Vec<u16> = script.encode_utf16().collect();
     let parsed = js_json::parse(&units);
     let Some(Json::Arr(list)) = &parsed else {
@@ -284,7 +295,8 @@ pub fn run_graph_script_with(script: &str, extra: ExtraOps) -> Result<String, St
     for op in list {
         let _ = script.run_one(&mut graph, op, false);
     }
-    Ok(script.output(&graph))
+    let out = script.output(&graph);
+    Ok(settle(&mut script, &mut graph, out))
 }
 
 #[cfg(test)]

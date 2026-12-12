@@ -2008,6 +2008,36 @@ hand(
   get('0:1')
 )
 
+// --- Lane EFU: focus (`components/focus.ts`) ----------------------------------------------------
+// focusComponent: a component on the current page, centred at the current zoom; a non-component
+// and a missing id leave the editor as it was. The page switch is async in the editor, so a
+// component on another page is not recorded.
+hand(
+  frame(P, 100, 50, 200, 100),
+  select('0:3'),
+  { op: 'editorCreateComponent' },
+  { op: 'setViewport', panX: 10, panY: 20, zoom: 2 },
+  { op: 'editorFocusComponent', id: '0:3' },
+  { op: 'editorFocusComponent', id: '0:4' },
+  { op: 'editorFocusComponent', id: 'missing' },
+  { op: 'editorFocusComponent' }
+)
+// Without an editor the operation fails before its arguments are read.
+HAND.push([{ op: 'editorFocusComponent', id: 5 }])
+// goToMainComponent: the selected instance follows its main component; nothing selected does
+// nothing, and an instance whose main is gone has nowhere to go.
+hand(
+  frame(P, 40, 30, 100, 40),
+  select('0:3'),
+  { op: 'editorCreateComponent' },
+  { op: 'editorCreateInstance', componentId: '0:3', x: 240, y: 150 },
+  select('0:4'),
+  { op: 'setViewport', panX: 0, panY: 0, zoom: 1 },
+  { op: 'editorGoToMainComponent' },
+  { op: 'select', ids: [] },
+  { op: 'editorGoToMainComponent' }
+)
+
 const lines = [...HAND, ...generated(SEED)].map((ops) =>
   JSON.stringify({ fn: 'runEditorE4Script', args: [JSON.stringify(ops)] })
 )

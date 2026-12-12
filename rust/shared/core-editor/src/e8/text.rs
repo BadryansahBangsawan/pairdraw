@@ -12,6 +12,7 @@ use scene_graph::types::{
 use super::value::{self, V, obj, s};
 use super::{error, unported};
 use crate::{Editor, R};
+use scene_graph::scene::fields::PatchExt;
 
 /// `getTextStyle(node, field, mixed)` (text/style.ts:151) for the style fields the driver reads:
 /// each character's value, or `mixed` when they differ. A run's overrides reach the node-field
@@ -36,7 +37,7 @@ pub(super) fn get_text_style(node: &SceneNode, prop: &str) -> R<V> {
 }
 
 /// `FIELD_READERS[field]` for one character's style.
-fn text_style_value(style: &CharacterStyleOverride, prop: &str) -> R<V> {
+pub(super) fn text_style_value(style: &CharacterStyleOverride, prop: &str) -> R<V> {
     if prop == "hyperlink" {
         return Ok(match style.hyperlink.value() {
             Some(Some(link)) => obj(vec![
@@ -84,7 +85,15 @@ fn text_style_value(style: &CharacterStyleOverride, prop: &str) -> R<V> {
             _ => obj(vec![("unit", s("AUTO"))]),
         },
         "textStyleId" => match style.text_style_id.value() {
-            Some(Some(id)) => V::Str(id.0.clone()),
+            Some(Some(id)) => match scene_graph::types::raw_field_value(id) {
+                Some(raw) => js_json::parse(
+                    &js_value::to_marker_json(&raw)
+                        .encode_utf16()
+                        .collect::<Vec<_>>(),
+                )
+                .map_or(V::Undef, |json| value::decode(&json, false)),
+                None => V::Str(id.0.clone()),
+            },
             _ => s(""),
         },
         "fillStyleId" => match style.fill_style_id.value() {
@@ -106,7 +115,7 @@ fn text_style_value(style: &CharacterStyleOverride, prop: &str) -> R<V> {
 }
 
 /// `hyperlinkTarget('set_hyperlink', value, graph)` (accessors/text/hyperlink.ts:25).
-fn hyperlink_target(g: &Graph, value: &V) -> R<Option<HyperlinkTarget>> {
+pub(super) fn hyperlink_target(g: &Graph, value: &V) -> R<Option<HyperlinkTarget>> {
     if matches!(value, V::Null) {
         return Ok(None);
     }
@@ -309,7 +318,7 @@ fn load_hint(family: &str, style: &str) -> String {
 }
 
 /// `assertTextFontsLoaded(method, node)`: no face is loaded, so the text's own fails first.
-fn unloaded_text_font(method: &str, node: &V) -> String {
+pub(super) fn unloaded_text_font(method: &str, node: &V) -> String {
     let weight = match node.get("fontWeight") {
         V::Num(n) if n != 0.0 && !n.is_nan() => n,
         _ => 400.0,
@@ -381,9 +390,18 @@ impl Editor {
                 match read("textParagraphs") {
                     V::Arr(items) if items.is_empty() => read(prop),
                     _ => {
-                        return Err(unported(
-                            "paragraph spacing of a text with paragraph styles",
-                        ));
+                        let length = node.text.value().map_or(0, |text| text.0.len()) as f64;
+                        if length == 0.0 {
+                            read(prop)
+                        } else {
+                            let values = super::range::field_values(&node, prop, 0.0, length)?;
+                            match values.split_first() {
+                                Some((first, rest)) if rest.iter().all(|v| v.same(first)) => {
+                                    first.clone()
+                                }
+                                _ => V::Mixed,
+                            }
+                        }
                     }
                 }
             }
@@ -405,16 +423,76 @@ impl Editor {
                 // `textStyleChanges(node, { textStyleId })`: ranges stop keeping their own.
                 let node = self.raw(g, id)?;
                 let stored = if value.truthy() { value } else { V::Null };
-                let change = V::Obj(vec![(value::units("textStyleId"), stored)]);
-                let patch = value::to_patch(&change)?;
-                let changes = crate::e6::text_style_changes(&node, &patch);
-                let V::Obj(fields) = value::from_patch(&changes) else {
-                    return Ok(());
+                // A real string that starts with the raw-field prefix is escaped as a raw value,
+                // so reading it back returns the same string.
+                let plain = match &stored {
+                    V::Str(text) => !String::from_utf16_lossy(text)
+                        .starts_with(scene_graph::types::RAW_FIELD_PREFIX),
+                    _ => true,
                 };
-                return Self::edit_node(g, id, fields);
+                let patch = if plain && matches!(stored, V::Str(_) | V::Null | V::Undef) {
+                    let change = V::Obj(vec![(value::units("textStyleId"), stored)]);
+                    value::to_patch(&change)?
+                } else {
+                    // The accessor keeps `value || null` as given; a string|null field holds it
+                    // as a raw-field string.
+                    let raw = js_value::from_marker_json(&value::marker_json(&stored))
+                        .map_err(|error| error.to_string())?;
+                    NodePatch(vec![NodeField::Textstyleid(Slot::Value(Some(
+                        scene_graph::types::raw_field_string(&raw),
+                    )))])
+                };
+                let changes = crate::e6::text_style_changes(&node, &patch);
+                // A raw value survives only as the typed patch; the plain-value round trip would
+                // read it back as the value itself and fail the field check. The auto-sized
+                // text's size follows as `editNode` makes it.
+                let sized = crate::e6::text_auto_resize_changes(&node, &changes);
+                let changes = changes.spread(&sized);
+                let changed: Vec<JsString> = changes
+                    .0
+                    .iter()
+                    .map(|field| JsString::from(field.name()))
+                    .collect();
+                g.update_node(id, changes)?;
+                g.record_instance_override(id, &changed)?;
+                self.request_render();
+                return Ok(());
             }
             "fontName" => {
-                return Err(unported(&format!("setting {prop} of a text")));
+                // `characterStyle`'s setter reads the node before it validates the input.
+                let node = self.raw(g, id)?;
+                // `fontNameStyle` then `assertFontLoaded`: the face the input names is not loaded.
+                let V::Obj(fields) = &value else {
+                    return Err(invalid("set_fontName", "Expected object", "fontName"));
+                };
+                let field = |key: &str| {
+                    fields
+                        .iter()
+                        .find(|(k, _)| *k == value::units(key))
+                        .map(|(_, v)| v.clone())
+                };
+                let V::Str(family) = field("family").unwrap_or(V::Undef) else {
+                    return Err(unported("a fontName without a family name"));
+                };
+                let family = String::from_utf16_lossy(&family);
+                let style = match field("style") {
+                    Some(V::Str(name)) => String::from_utf16_lossy(&name),
+                    _ => {
+                        let weight = match value::node_field(&node, "fontWeight") {
+                            V::Num(weight) => weight,
+                            _ => 400.0,
+                        };
+                        face_name(
+                            &value::node_field(&node, "fontStyle"),
+                            weight,
+                            italic_of(&value::node_object(&node)),
+                        )
+                    }
+                };
+                return Err(error(format!(
+                    "in set_fontName: Cannot use unloaded font \"{family} {style}\". {}",
+                    load_hint(&family, &style)
+                )));
             }
             "hyperlink" => {
                 let node = self.raw(g, id)?;
@@ -481,6 +559,9 @@ impl Editor {
         method: &str,
         args: &[V],
     ) -> Option<R<V>> {
+        if let Some(result) = super::range::range_call(self, g, id, method, args) {
+            return Some(result);
+        }
         if !matches!(method, "insertCharacters" | "deleteCharacters") {
             return None;
         }

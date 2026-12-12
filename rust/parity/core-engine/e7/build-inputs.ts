@@ -2301,7 +2301,126 @@ function memoryHand(): Op[][] {
   return scripts
 }
 
-const lines = [...HAND, ...lintHand(), ...generated(SEED), ...generatedLint(SEED + 1), ...contrastHand(), ...tokenHand(), ...fixHand(), ...memoryHand()].map((ops) =>
+/** The square and outline glyphs the icon hand scripts place and swap. */
+const NET = (size: number): Op => ({
+  vertices: [{ x: 0, y: 0 }, { x: size, y: 0 }, { x: size, y: size }, { x: 0, y: size }],
+  segments: [
+    { start: 0, end: 1, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+    { start: 1, end: 2, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+    { start: 2, end: 3, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+    { start: 3, end: 0, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }
+  ],
+  regions: []
+})
+const path = (size: number, fill: string | null, stroke: string | null): Op => ({
+  vectorNetwork: NET(size),
+  fill,
+  fillOpacity: 1,
+  stroke,
+  strokeWidth: 2,
+  strokeCap: 'round',
+  strokeJoin: 'round'
+})
+const icon = (prefix: string, name: string, width: number, height: number, paths: Op[]): Op => ({
+  prefix,
+  name,
+  width,
+  height,
+  paths
+})
+const ICONS: Op = {
+  'test:box': icon('test', 'box', 24, 24, [path(24, 'currentColor', null)]),
+  'test:outline': icon('test', 'outline', 24, 24, [path(24, null, 'currentColor')]),
+  'test:two': icon('test', 'two', 24, 24, [path(24, 'currentColor', null), path(24, '#00ff00', null)]),
+  'test:big': icon('test', 'big', 48, 24, [path(48, 'currentColor', null)])
+}
+const createWithIcons = (): Op => ({ op: 'editorCreate', icons: ICONS })
+/** The first segment spells `tangentStart` wrong, a key the typed graph drops. */
+const typoNet = (size: number): Op => {
+  const net = NET(size) as { segments: Record<string, unknown>[] } & Op
+  const segments = net.segments.map((segment, index) =>
+    index === 0 ? { ...segment, tangenZStart: { x: 0, y: 0 } } : segment
+  )
+  return { ...net, segments }
+}
+const place = (name: string, extra: Op = {}): Op => ({
+  op: 'editorPlaceIcon',
+  name,
+  parentId: P,
+  size: 24,
+  ...rgb(1, 0, 0),
+  ...extra
+})
+const swap = (frameId: string, name: string): Op => ({ op: 'editorSwapIcon', frameId, name })
+const read = (id: string): Op[] => [{ op: 'editorGetNode', id }, { op: 'editorGetChildren', id }]
+
+/** Icon hand scripts: placement, identity, overrides, swap names and colors, resized frames. */
+function iconHand(): Op[][] {
+  return [
+    [createWithIcons(), place('test:box'), ...read('0:3'), ...END],
+    [createWithIcons(), place('test:box', { size: 12 }), ...read('0:3'), ...END],
+    [
+      createWithIcons(),
+      place('test:box', { overrides: { x: 5, y: 6, name: 'Named' } }),
+      ...read('0:3'),
+      ...END
+    ],
+    [createWithIcons(), place('test:box', { identity: false }), ...read('0:3'), ...END],
+    [createWithIcons(), place('test:outline'), ...read('0:3'), ...END],
+    [createWithIcons(), place('test:two'), ...read('0:3'), ...END],
+    [createWithIcons(), place('test:big', { size: 48 }), ...read('0:3'), ...END],
+    // Swap keeps the frame's position and color; a layer named after the icon takes the new name.
+    [createWithIcons(), place('test:box'), swap('0:3', 'test:outline'), ...read('0:3'), ...END],
+    [
+      createWithIcons(),
+      place('test:box'),
+      { op: 'updateNode', id: '0:3', changes: { name: 'Mine' } },
+      swap('0:3', 'test:outline'),
+      ...read('0:3'),
+      ...END
+    ],
+    // A resized frame is swapped at the shape it has, not as a square.
+    [
+      createWithIcons(),
+      place('test:box'),
+      { op: 'updateNode', id: '0:3', changes: { width: 40, height: 20 } },
+      swap('0:3', 'test:outline'),
+      ...read('0:3'),
+      ...END
+    ],
+    // Swapping a frame that is not an icon does nothing.
+    [
+      createWithIcons(),
+      { op: 'createNode', type: 'FRAME', parent: P, overrides: { x: 0, y: 0, width: 24, height: 24 } },
+      swap('0:3', 'test:box'),
+      ...read('0:3'),
+      ...END
+    ],
+    // A network key the typed graph drops: the canonical node check refuses the final graph.
+    [
+      {
+        op: 'editorCreate',
+        icons: {
+          'test:typo': icon('test', 'typo', 24, 24, [
+            { ...path(24, 'currentColor', null), vectorNetwork: typoNet(24) }
+          ])
+        }
+      },
+      place('test:typo'),
+      ...END
+    ],
+    // Argument errors and unknown names.
+    [createWithIcons(), { op: 'editorPlaceIcon', name: 'test:nope', parentId: P, size: 24, ...rgb(1, 0, 0) }, ...END],
+    [createWithIcons(), { op: 'editorPlaceIcon', name: 'test:box', size: 24, ...rgb(1, 0, 0) }, ...END],
+    [createWithIcons(), swap('9:9', 'test:box'), ...END],
+    // The icon name is read before the other arguments, as the TS op does.
+    [createWithIcons(), { op: 'editorPlaceIcon', name: 'test:nope', size: 24, ...rgb(1, 0, 0) }, ...END],
+    [createWithIcons(), { op: 'editorSwapIcon', name: 'test:nope' }, ...END],
+    [{ op: 'editorCreate', icons: 3 }, ...END]
+  ]
+}
+
+const lines = [...HAND, ...lintHand(), ...iconHand(), ...generated(SEED), ...generatedLint(SEED + 1), ...contrastHand(), ...tokenHand(), ...fixHand(), ...memoryHand()].map((ops) =>
   JSON.stringify({ fn: 'runEditorE7Script', args: [JSON.stringify(ops)] })
 )
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

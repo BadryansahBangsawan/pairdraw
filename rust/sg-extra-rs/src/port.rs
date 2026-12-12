@@ -20,10 +20,9 @@ use scene_graph::scene::extra::{
     VARIATION_MAX_COUNT, VARIATION_MAX_LAYERS, VISIBILITY_VARIABLE_TYPES,
 };
 use scene_graph::scene::variables::Fallback;
-use scene_graph::scene::variables::model::read_value;
 use scene_graph::types::{
     DerivedTextGlyph, Field, JsString, NodeField, NodePatch, NodeType, PluginDataEntry, SceneNode,
-    Slot, Stroke, TextListType, TextParagraphStyle, Val, decode_node_patch, encode_node_patch,
+    Slot, Stroke, TextListType, TextParagraphStyle, decode_node_patch, encode_node_patch,
 };
 use sg_script::encode::{UNDEFINED, enc_js, enc_num, enc_str, enc_units};
 use sg_script::read::{field, invalid, num, optional_num, optional_text, text, text_list};
@@ -98,6 +97,28 @@ fn json_to_js(value: &Json) -> JsValue {
             }
             JsValue::Object(obj)
         }
+    }
+}
+
+/// `String(value)` for a JavaScript value (`undefined` is "undefined", `null` is "null", an
+/// array joins its items with commas).
+fn js_string_of(value: Option<&JsValue>) -> String {
+    match value {
+        None | Some(JsValue::Undefined) => "undefined".into(),
+        Some(JsValue::Null) => "null".into(),
+        Some(JsValue::Bool(flag)) => flag.to_string(),
+        Some(JsValue::Number(number)) => js_json::number_to_string(*number),
+        Some(JsValue::String(units)) => String::from_utf16_lossy(units),
+        Some(JsValue::BigInt(text)) => text.clone(),
+        Some(JsValue::Array(items)) => items
+            .iter()
+            .map(|item| match item {
+                JsValue::Undefined | JsValue::Null => String::new(),
+                other => js_string_of(Some(other)),
+            })
+            .collect::<Vec<_>>()
+            .join(","),
+        Some(_) => "[object Object]".into(),
     }
 }
 
@@ -373,13 +394,9 @@ fn run_extra_op(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
                     "TypeError: Cannot use 'in' operator to search for 'expression' in null".into(),
                 );
             }
-            let is_unsup = match raw {
-                Some(j) => Val::parse(&json_to_marker_text(j))
-                    .ok()
-                    .and_then(|v| read_value(v, "value").ok())
-                    .is_some_and(|val| extra::is_unsupported_variable_value(Some(&val))),
-                None => false,
-            };
+            // The TS check reads the `expression` property only, so a value whose other fields
+            // do not fit `VariableValue` still answers.
+            let is_unsup = raw.is_some_and(|j| extra::is_unsupported_js_value(&json_to_js(j)));
             Ok(is_unsup.to_string())
         }
 
@@ -493,10 +510,9 @@ fn run_extra_op(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
                             obj.insert("resolved", JsValue::Bool(false));
                         }
                         "rename" => {
-                            let cur = match obj.get("text") {
-                                Some(JsValue::String(u)) => String::from_utf16_lossy(u),
-                                _ => String::new(),
-                            };
+                            // `${thread.text}!` is `String()`: a missing, null, false or a
+                            // number keeps its JS text rather than becoming empty.
+                            let cur = js_string_of(obj.get("text"));
                             obj.insert(
                                 "text",
                                 JsValue::String(format!("{cur}!").encode_utf16().collect()),
@@ -629,8 +645,9 @@ fn run_extra_op(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
         }
 
         "sharedParagraphSpacing" => {
-            let n = node(g, op)?;
+            // The driver validates `field` before it reads the node.
             let spacing_field = parse_spacing_field(op)?;
+            let n = node(g, op)?;
             let first = optional_num(op, "first")?;
             let last = optional_num(op, "last")?;
             Ok(

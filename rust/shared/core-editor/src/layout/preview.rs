@@ -95,11 +95,6 @@ impl Editor {
         Ok(())
     }
 
-    /// Whether the last preview begun is closed; `None` when none was begun.
-    pub fn preview_closed(&self) -> Option<bool> {
-        self.layout.preview.as_ref().map(|p| p.closed)
-    }
-
     fn open_preview(&self) -> Option<&Preview> {
         self.layout.preview.as_ref().filter(|p| !p.closed)
     }
@@ -110,6 +105,10 @@ impl Editor {
             return;
         };
         p.closed = true;
+        // The driver's stored preview (`previewClosed`) closes with the editor's.
+        if self.layout.driver_preview_closed == Some(false) {
+            self.layout.driver_preview_closed = Some(true);
+        }
         if std::mem::take(&mut p.interacting) {
             self.request_repaint();
         }

@@ -123,10 +123,14 @@ import { readDrawIOBytes } from '../../../packages/drawio/src/index.ts'
 import { runEditorScriptWith, type SliceOps } from './editor/ops.ts'
 import { figOps, resetFigFiles } from './e9/fig-io.ts'
 import { deferHtml, htmlOps, pendingHtml, settleHtml } from './e9/html.ts'
-import { htmlToDesignDocument } from '../../../packages/dom-css/src/import/html.ts'
+import {
+  htmlToDesignDocument,
+  tailwindHTMLToDesignDocument
+} from '../../../packages/dom-css/src/import/html.ts'
 import { resolveFontFamilyStack } from '../../../packages/dom-css/src/import/fonts.ts'
 import { createHeadlessCSSRuntime } from '../../../packages/dom-css/src/runtime/headless/runtime.ts'
 import { sceneGraphFromStyledHTML } from '../../../packages/core/src/io/formats/html/layers.ts'
+import { readCodeDocument } from '../../../packages/core/src/io/formats/code/read.ts'
 import { openFigDocument, populateFigPage, resetOpened } from './e9/fig-open.ts'
 import {
   editPatchable,
@@ -1016,19 +1020,22 @@ const e9Ops: SliceOps = (name, op, run) => {
     case 'htmlRead': {
       // `readHTMLDocument` on a new graph, as the headless editor runs it: style, build and lay
       // out. Deferred like `htmlStyled`, so its ids draw where the Rust op draws them: last.
-      if (op.tailwind !== undefined)
-        throw new InvalidOpError(
-          'Unported: Tailwind styling needs the JS compiler (spec E9)'
-        )
       const html = text(op, 'html')
       const cssText = optionalText(op, 'cssText')
       const pageName = optionalText(op, 'pageName')
       const fonts = op.fonts === undefined ? undefined : stringList(op.fonts, '"fonts"')
+      const tailwind =
+        op.tailwind === undefined ? undefined : stringList(op.tailwind, '"tailwind"')
       return deferHtml(async () => {
-        const styled = await htmlToDesignDocument(html, {
-          cssText,
-          runtime: createHeadlessCSSRuntime()
-        })
+        const styled = tailwind
+          ? await tailwindHTMLToDesignDocument(html, tailwind, {
+              css: cssText,
+              runtime: createHeadlessCSSRuntime()
+            })
+          : await htmlToDesignDocument(html, {
+              cssText,
+              runtime: createHeadlessCSSRuntime()
+            })
         const graph = sceneGraphFromStyledHTML(styled, {
           pageName,
           resolveFontFamily: fonts
@@ -1043,6 +1050,29 @@ const e9Ops: SliceOps = (name, op, run) => {
             'No layers found in this HTML document; check that it is HTML with visible content.'
           )
         return graphDump(graph, run)
+      })
+    }
+    case 'codeRead': {
+      // `readCodeDocument` on a new graph: the reader's tree and HTML styled by the headless CSS
+      // runtime and the Tailwind compiler, built and laid out. Deferred like `htmlRead`.
+      const code = text(op, 'code')
+      const css = optionalText(op, 'css')
+      const tokensCSS = optionalText(op, 'tokensCSS')
+      const pageName = optionalText(op, 'pageName')
+      const kind = optionalText(op, 'kind')
+      if (kind !== undefined && kind !== 'jsx' && kind !== 'html')
+        throw new InvalidOpError('"kind" must be "jsx" or "html"')
+      if (op.tailwind !== undefined && typeof op.tailwind !== 'boolean')
+        throw new InvalidOpError('"tailwind" must be a boolean')
+      return deferHtml(async () => {
+        const result = await readCodeDocument(code, {
+          css,
+          tokensCSS,
+          pageName,
+          kind: kind as 'jsx' | 'html' | undefined,
+          tailwind: op.tailwind as boolean | undefined
+        })
+        return `{"graph":${graphDump(result.graph, run)},"report":${encode(result.report)},"kind":${encode(result.kind)}}`
       })
     }
     case 'drawioRead': {

@@ -64,6 +64,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-code-format"
+version = "0.1.0"
+dependencies = [
+ "js-value",
+ "regex",
+ "serde_json",
+]
+
+[[package]]
 name = "core-html-import"
 version = "0.1.0"
 dependencies = [
@@ -74,6 +83,13 @@ dependencies = [
  "serde_json",
  "sg-css",
  "sg-images",
+]
+
+[[package]]
+name = "core-html-layers"
+version = "0.1.0"
+dependencies = [
+ "js-value",
 ]
 
 [[package]]
@@ -139,9 +155,14 @@ dependencies = [
 name = "dom-css-code-import"
 version = "0.1.0"
 dependencies = [
+ "core-code-format",
+ "core-html-import",
+ "core-html-layers",
  "dom-css-import",
  "dom-css-jsx-source",
  "indexmap",
+ "js-sandbox",
+ "pairdraw-scene-graph",
  "serde_json",
 ]
 

@@ -73,6 +73,7 @@ fn string_of(value: Option<&Json>) -> Option<String> {
     }
 }
 
+/// The node types a script may create, as the driver's `NODE_TYPES` lists them.
 const NODE_TYPES: [&str; 21] = [
     "CANVAS",
     "FRAME",
@@ -96,6 +97,17 @@ const NODE_TYPES: [&str; 21] = [
     "SLICE",
     "SCRIPT",
 ];
+
+/// JS truthiness of a script field: `op.parent ? … : page` in the driver.
+fn json_truthy(value: Option<&Json>) -> bool {
+    match value {
+        None | Some(Json::Null) => false,
+        Some(Json::Bool(flag)) => *flag,
+        Some(Json::Num(number)) => *number != 0.0,
+        Some(Json::Str(units)) => !units.is_empty(),
+        Some(_) => true,
+    }
+}
 
 fn node_spec(value: &Json) -> Result<NodeSpec, String> {
     let entries = entries_of(value).ok_or("invalid script")?;
@@ -1151,10 +1163,11 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
             let Some(node_type) = string_of(field(&parsed.op, "nodeType")) else {
                 return Ok(encode(&error_json("invalid script")));
             };
+            // The driver refuses a type the list does not hold before it reads the parent.
             if !NODE_TYPES.contains(&node_type.as_str()) {
                 return Ok(encode(&error_json("invalid script")));
             }
-            let parent = if field(&parsed.op, "parent").is_some() {
+            let parent = if json_truthy(field(&parsed.op, "parent")) {
                 match op_node(&graph, &ids, &parsed.op, "parent") {
                     Ok(id) => id,
                     Err(error) => return Ok(encode(&error_json(&error))),

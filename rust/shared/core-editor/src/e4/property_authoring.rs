@@ -293,7 +293,7 @@ impl Editor {
                 if previous == target {
                     return Ok(());
                 }
-                self.record_edit(g, "Change property source", false, |e, g| {
+                self.record_edit(g, "Change property source", false, false, |e, g| {
                     g.swap_instance_component(&id, &target, false, true)?;
                     e.run_layout_for_node(g, &id)
                 })?;

@@ -60,6 +60,7 @@ import {
   textList
 } from '../scene-graph/core.ts'
 import { editorOf, runEditorScriptWith, type SliceOps } from './editor/ops.ts'
+import type { Editor } from '../../../packages/core/src/editor/create.ts'
 
 /** The nodes of `ids`, each of which must exist. */
 function nodesOf(graph: SceneGraph, ids: string[]): SceneNode[] {
@@ -91,6 +92,11 @@ function layerField(op: Parameters<typeof text>[0]): 'TEXT' | 'VISIBLE' | 'INSTA
 }
 
 const PROPERTY_TYPES = ['VARIANT', 'TEXT', 'BOOLEAN', 'INSTANCE_SWAP', 'SLOT']
+
+/** The editor state a focus op reports back: the selection, page and viewport place. */
+function focusState(editor: Editor): string {
+  return `{"selectedIds":${encode([...editor.state.selectedIds])},"currentPageId":${encode(editor.state.currentPageId)},"panX":${encode(editor.state.panX)},"panY":${encode(editor.state.panY)},"zoom":${encode(editor.state.zoom)}}`
+}
 
 const e4Ops: SliceOps = (name, op, run) => {
   switch (name) {
@@ -504,6 +510,18 @@ const e4Ops: SliceOps = (name, op, run) => {
         op.behaviour === undefined || op.behaviour === null ? null : objectArg(op, 'behaviour')
       editorOf(run.graph).editor.setBehaviour(ownerId, behaviour as unknown as Behaviour | null)
       return encode(undefined)
+    }
+    // Focus (`components/focus.ts`): same-page calls finish synchronously, so the driver reads the
+    // state right after; a component on another page is not recorded.
+    case 'editorFocusComponent': {
+      const editor = editorOf(run.graph).editor
+      void editor.focusComponent(text(op, 'id'))
+      return focusState(editor)
+    }
+    case 'editorGoToMainComponent': {
+      const editor = editorOf(run.graph).editor
+      void editor.goToMainComponent()
+      return focusState(editor)
     }
     // Play
     case 'playIslandRoots':

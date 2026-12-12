@@ -102,7 +102,9 @@ fn node_of(value: &Value) -> Result<Node, String> {
     }
 }
 
-fn document_of(op: &serde_json::Map<String, Value>) -> Result<Document, String> {
+/// `documentOf(op)`: the children now and the raw `tokens`, whose `themeVariables()` throws only
+/// when the export asks for it (the options' list wins, as in the original).
+fn document_of(op: &serde_json::Map<String, Value>) -> Result<(Document, Option<Value>), String> {
     let raw = object(
         op.get("document")
             .ok_or_else(|| invalid("\"document\" must be an object"))?,
@@ -115,17 +117,22 @@ fn document_of(op: &serde_json::Map<String, Value>) -> Result<Document, String> 
         return Err(invalid("\"children\" must be a list"));
     };
     let children = items.iter().map(node_of).collect::<Result<Vec<_>, _>>()?;
-    let theme_variables = match raw.get("tokens") {
+    let tokens = match raw.get("tokens") {
         None | Some(Value::Null) => None,
-        Some(tokens) => {
-            let tokens = object(tokens, "\"tokens\"")?;
-            Some(strings_member(tokens, "themeVariables")?)
-        }
+        Some(tokens) => Some(tokens.clone()),
     };
-    Ok(Document {
-        children,
-        theme_variables,
-    })
+    Ok((
+        Document {
+            children,
+            theme_variables: None,
+        },
+        tokens,
+    ))
+}
+
+fn theme_variables_of(tokens: &Value) -> Result<Vec<String>, String> {
+    let tokens = object(tokens, "\"tokens\"")?;
+    strings_member(tokens, "themeVariables")
 }
 
 fn options_of(op: &serde_json::Map<String, Value>) -> Result<Options, String> {
@@ -157,7 +164,12 @@ pub fn run_html_export_script(script: String) -> Result<String, String> {
     let value: Value =
         serde_json::from_str(&script).map_err(|_| invalid("the script must be an object"))?;
     let op = object(&value, "the script")?;
-    let document = document_of(op)?;
+    let (mut document, tokens) = document_of(op)?;
     let options = options_of(op)?;
+    if options.theme_variables.is_none()
+        && let Some(tokens) = tokens
+    {
+        document.theme_variables = Some(theme_variables_of(&tokens)?);
+    }
     Ok(V::Str(serialize_html(&document, &options).encode_utf16().collect()).json())
 }

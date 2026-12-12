@@ -10,7 +10,12 @@ description = "Rust half of readCodeDocument: the JSX reader's tree as a DesignD
 crate-type = ["rlib"]
 
 [dependencies]
+core-code-format = { path = "../core-code-format" }
+core-html-import = { path = "../core-html-import" }
+core-html-layers = { path = "../core-html-layers" }
 dom-css-import = { path = "../dom-css-import" }
 dom-css-jsx-source = { path = "../dom-css-jsx-source" }
 indexmap = "2"
+js-sandbox = { path = "../js-sandbox" }
+pairdraw-scene-graph = { path = "../scene-graph" }
 serde_json = { version = "1", features = ["preserve_order"] }

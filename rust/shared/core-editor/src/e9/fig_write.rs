@@ -971,7 +971,7 @@ pub(crate) fn write_fig_file_with_archive(
         }
         None => (
             fig_kiwi::write::default_schema()?,
-            fflate::deflate_sync(fig_kiwi::write::DEFAULT_SCHEMA_BYTES),
+            fflate::deflate_sync(fig_kiwi::write::default_schema_bytes()),
         ),
     };
     let encoder = kiwi::Encoder::new(&schema)?;

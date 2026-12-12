@@ -86,6 +86,9 @@ pub struct State {
     pencil: Option<pen::PencilState>,
     /// The last layer the pencil drew.
     pencil_last: Option<JsString>,
+    /// The node the last commit created: its creation event arrives as an update, which TS's
+    /// `lastNodeId` still pointed away from, so it must not become the remembered style.
+    pencil_created: Option<JsString>,
     /// The style that layer was restyled to, which new strokes take.
     pencil_style: Option<pen::PencilStyle>,
     /// Connector ends moved since the last undo step, as they were before (`unrecorded`).
@@ -342,45 +345,66 @@ pub fn e5_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
                 Ok(bool_text(e.can_distribute_nodes(g, &ids)))
             })
         })(),
-        "editorArrangeNodes" => (|| {
-            let ids = id_list(op, "ids")?;
-            let options = field(op, "options");
-            let text_option =
-                |key: &str| match options.as_ref().and_then(|options| options.get(key)) {
-                    Some(Json::Str(value)) => Some(String::from_utf16_lossy(value)),
-                    _ => None,
+        "editorArrangeNodes" => {
+            let mut run = || -> R<String> {
+                let ids = id_list(op, "ids")?;
+                let options = field(op, "options");
+                let text_option =
+                    |key: &str| match options.as_ref().and_then(|options| options.get(key)) {
+                        Some(Json::Str(value)) => Some(String::from_utf16_lossy(value)),
+                        _ => None,
+                    };
+                let number_option =
+                    |key: &str| match options.as_ref().and_then(|options| options.get(key)) {
+                        Some(Json::Num(value)) => Some(*value),
+                        _ => None,
+                    };
+                // `ALGORITHMS[input.layout]`: a name ELK does not know is `undefined`, and ELK
+                // runs its default algorithm.
+                let layout = text_option("layout")
+                    .and_then(|text| arrange::Layout::parse(&text))
+                    .unwrap_or(arrange::Layout::Unknown);
+                // `ELK_DIRECTION[input.direction ?? 'TB']`: an unknown direction is `undefined`,
+                // which a flow layout then destructures and throws on (`boxes.ts`); other layouts
+                // drop the option and let ELK default.
+                let direction_field = options
+                    .as_ref()
+                    .and_then(|options| options.get("direction"));
+                let direction =
+                    text_option("direction").and_then(|text| arrange::Direction::parse(&text));
+                let unknown_direction = match direction_field {
+                    None | Some(Json::Null) => false,
+                    Some(_) => direction.is_none(),
                 };
-            let number_option =
-                |key: &str| match options.as_ref().and_then(|options| options.get(key)) {
-                    Some(Json::Num(value)) => Some(*value),
-                    _ => None,
+                let options = arrange::Options {
+                    layout,
+                    direction,
+                    spacing: number_option("spacing"),
+                    columns: number_option("columns"),
+                    invalid_direction: unknown_direction,
                 };
-            let Some(layout) = text_option("layout").and_then(|text| arrange::Layout::parse(&text))
-            else {
-                return Err(invalid("\"options.layout\" must be a layout name"));
+                with_editor(script, |e| {
+                    e.guard("arrangeNodes")?;
+                    let moved = e.arrange_layers(g, &ids, &options)?;
+                    Ok(format!(
+                        r#"{{"layers":{},"groups":{},"connectors":{}}}"#,
+                        moved.layers, moved.groups, moved.connectors
+                    ))
+                })
             };
-            let direction = match text_option("direction") {
-                None => None,
-                Some(text) => match arrange::Direction::parse(&text) {
-                    Some(direction) => Some(direction),
-                    None => return Err(invalid("\"options.direction\" must be TB, BT, LR or RL")),
-                },
-            };
-            let options = arrange::Options {
-                layout,
-                direction,
-                spacing: number_option("spacing"),
-                columns: number_option("columns"),
-            };
-            with_editor(script, |e| {
-                e.guard("arrangeNodes")?;
-                let moved = e.arrange_layers(g, &ids, &options)?;
-                Ok(format!(
-                    r#"{{"layers":{},"groups":{},"connectors":{}}}"#,
-                    moved.layers, moved.groups, moved.connectors
-                ))
-            })
-        })(),
+            let result = run();
+            // `arrangeNodes` requests a render in its `finally` (`alignment/arrange.ts`), so
+            // every call that reaches the action renders — malformed options included. The
+            // read-only guard throws before it starts, and no editor means the driver's
+            // `editorOf` throws.
+            let _ = with_editor(script, |e| {
+                if e.guard("arrangeNodes").is_ok() {
+                    e.request_render();
+                }
+                Ok(())
+            });
+            result
+        }
         "editorCanArrangeNodes" => (|| {
             let ids = id_list(op, "ids")?;
             with_editor(script, |e| {

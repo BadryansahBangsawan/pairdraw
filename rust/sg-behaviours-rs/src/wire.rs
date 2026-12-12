@@ -416,9 +416,10 @@ pub fn read_dyn_f32(r: &mut Reader) -> Result<f32, String> {
 
 /// Any JS value, tagged: 0 undefined, 1 null, 2 false, 3 true, 4 number, 5 string, 6 array,
 /// 7 object.
-/// An optional JS value: `undefined` and `null` are `None`, as JSON gives for an `Option`.
+/// An optional value: the undefined tag alone means absent; `null` is a value the original
+/// reads properties of (and throws on), so it must not become `None` here.
 pub fn read_dyn_opt(r: &mut Reader) -> Result<Option<Value>, String> {
-    if matches!(r.bytes.get(r.at), Some(0 | 1)) {
+    if matches!(r.bytes.get(r.at), Some(0)) {
         r.at += 1;
         return Ok(None);
     }

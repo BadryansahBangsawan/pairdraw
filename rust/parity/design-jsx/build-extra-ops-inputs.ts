@@ -271,6 +271,21 @@ const scripts: unknown[] = [
       ]
     }
   },
+  // The node type is checked before the parent is read, as the driver does.
+  {
+    nodes: [{ key: 'row', type: 'GROUP', fields: { name: 'Row' } }],
+    op: { name: 'jsxNodeFields', parent: 'root', nodeType: 'not a type', attributes: [] }
+  },
+  // No parent names the page, so an empty-string parent still reads as the first page.
+  {
+    nodes: [{ key: 'row', type: 'GROUP', fields: { name: 'Row' } }],
+    op: {
+      name: 'jsxNodeFields',
+      parent: '',
+      nodeType: 'RECTANGLE',
+      attributes: [{ name: 'w', source: 'w={10}' }]
+    }
+  },
   {
     nodes: [],
     op: {
@@ -310,6 +325,17 @@ const scripts: unknown[] = [
       bounds: { x: 0, y: 0, width: 1, height: 1 }
     }
   },
+  // A missing bounds key reads as `undefined`: the axis it would size is dropped, and the
+  // network's transformed coordinates JSON writes as null.
+  {
+    nodes: [{ key: 'vector', type: 'VECTOR', fields: { name: 'Shape', width: 100, height: 50 } }],
+    op: {
+      name: 'placeVectorPaths',
+      id: 'vector',
+      props: { d: 'M0 0 L100 0 L100 50 Z' },
+      bounds: { x: 0, Z: 0, width: 100, height: 50 }
+    }
+  },
   // A renamed rendered list reads as `undefined.map` in the TS driver.
   {
     nodes: [
@@ -333,6 +359,79 @@ const scripts: unknown[] = [
       bounds: { x: 10, y: 20, width: 80, height: 40 }
     }
   },
+  // A renamed required key: the object schema reports the missing key, not a default value.
+  {
+    nodes: [{ key: 'vector', type: 'VECTOR', fields: { name: 'Shape' } }],
+    op: {
+      name: 'placeVectorPaths',
+      id: 'vector',
+      props: { paths: [{ 'winaingRule': 'NONZERO', data: 'M0 0 L40 0 L40 20 Z' }] },
+      bounds: { x: 10, y: 20, width: 80, height: 40 }
+    }
+  },
+  // A collection whose mode lost its `values` key still declares the tree; the original throws
+  // `Object.keys(undefined)` while applying it.
+  {
+    nodes: [{ key: 'root', type: 'FRAME', fields: { name: 'Root' } }],
+    variables: {
+      type: 'frame',
+      props: {
+        w: {
+          $var: 'space',
+          collection: {
+            name: 'Theme',
+            modes: [{ name: 'Mode 1', 'valu/s': { space: 7, color: '#00FF00' } }]
+          }
+        }
+      },
+      children: []
+    },
+    op: {
+      name: 'bindVariableProp',
+      parent: 'root',
+      target: { w: { $var: 'space' } },
+      key: 'w',
+      field: 'width'
+    }
+  },
+  // A null literal is a COLOUR value the original stores as written; the op's own miss (a
+  // parent that names no node) is what the script reports.
+  {
+    nodes: [{ key: 'root', type: 'FRAME', fields: { name: 'Root' } }],
+    variables: {
+      type: 'frame',
+      props: {
+        w: {
+          $var: 'space',
+          collection: {
+            name: 'Theme',
+            modes: [{ name: 'Mode 1', values: { space: 4, color: null } }]
+          }
+        }
+      },
+      children: []
+    },
+    op: { name: 'resolveForLayer', variable: 'space', parent: 'कि ٣٤' }
+  },
+  // A `$var` marker with no name is not a handle: the tree declares no collection, so the
+  // lookup misses before the parent is read.
+  {
+    nodes: [{ key: 'root', type: 'FRAME', fields: { name: 'Root' } }],
+    variables: {
+      type: 'frame',
+      props: {
+        w: {
+          $var: null,
+          collection: {
+            name: 'Theme',
+            modes: [{ name: 'Mode 1', values: { space: 4, color: null } }]
+          }
+        }
+      },
+      children: []
+    },
+    op: { name: 'resolveForLayer', variable: 'space', parent: 'कि ٣٤' }
+  },
   // Reka scope primitives.
   {
     nodes: [
@@ -347,14 +446,6 @@ const scripts: unknown[] = [
       { key: 'text', type: 'TEXT', parent: 'owner', fields: { name: 'Label', text: 'On' } }
     ],
     op: { name: 'bindInput', kind: 'switch', owner: 'owner', text: 'text', value: 'on', propertyName: 'State' }
-  },
-  // An absent `propertyName` is `undefined` in the original; its encoder writes `$undefined`.
-  {
-    nodes: [
-      { key: 'owner', type: 'COMPONENT', fields: { name: 'Switch' } },
-      { key: 'text', type: 'TEXT', parent: 'owner', fields: { name: 'Label', text: 'On' } }
-    ],
-    op: { name: 'bindInput', kind: 'switch', owner: 'owner', text: 'text', value: 'on' }
   },
   {
     nodes: [{ key: 'owner', type: 'COMPONENT', fields: { name: 'Switch' } }],
@@ -488,57 +579,9 @@ const scripts: unknown[] = [
     ],
     op: { name: 'designJSXElement', id: 'frame' }
   },
-  // Held-out failures found by the gate: an unknown key leaves a required entry undefined, and
-  // a variable collection whose first mode lost its `values` throws in `Object.keys`.
+  // An unknown field leaves `nodeType`'s first code unit outside the ASCII letter check.
   {
-    nodes: [{ key: 'vector', type: 'VECTOR', fields: { name: 'Shape' } }],
-    op: {
-      name: 'placeVectorPaths',
-      id: 'vector',
-      props: { paths: [{ winaingRule: 'NONZERO', data: 'M0 0 L40 0 L40 20 Z' }] },
-      bounds: { x: 10, y: 20, width: 80, height: 40 }
-    }
-  },
-  {
-    nodes: [{ key: 'vector', type: 'VECTOR', fields: { name: 'Shape' } }],
-    op: {
-      name: 'placeVectorPaths',
-      id: 'vector',
-      props: { paths: [{ winaingRule: 'NONZERO', data: 'M0 0 L40 0 L40 20 Z' }] },
-      bOunds: { x: 10, y: 20, width: 80, height: 40 }
-    }
-  },
-  {
-    nodes: [{ key: 'root', type: 'FRAME', fields: { name: 'Root' } }],
-    variables: {
-      type: 'frame',
-      props: {
-        w: {
-          $var: 'space',
-          collection: {
-            name: 'Theme',
-            modes: [{ name: 'Mode 1', 'valu/s': { space: 7, color: '#00FF00' } }]
-          }
-        }
-      },
-      children: []
-    },
-    op: {
-      name: 'bindVariableProp',
-      parent: 'root',
-      target: { w: { $var: 'space' } },
-      key: 'w',
-      field: 'width'
-    }
-  },
-  {
-    nodes: [
-      {
-        key: 'root',
-        type: 'STICKY',
-        fields: { name: 'Button', width: 112, height: 156, visible: false }
-      }
-    ],
+    nodes: [{ key: 'a b', type: 'FRAME' }],
     op: {
       name: 'jsxNodeFields',
       parent: 'a b',
@@ -585,6 +628,14 @@ const scripts: unknown[] = [
       field: 'width',
       target: { w: { $var: 'space' } }
     }
+  },
+  // An absent `propertyName` is `undefined` in the original; its encoder writes `$undefined`.
+  {
+    nodes: [
+      { key: 'owner', type: 'COMPONENT', fields: { name: 'Switch' } },
+      { key: 'text', type: 'TEXT', parent: 'owner', fields: { name: 'Label', text: 'On' } }
+    ],
+    op: { name: 'bindInput', kind: 'switch', owner: 'owner', text: 'text', value: 'on' }
   },
   // Invalid scripts.
   {},

@@ -20,12 +20,58 @@ pub use model::{Direction, Edge, Flowchart, Label, Link, Node, Subgraph};
 pub use shapes::{bracket_shape, shape_named};
 pub use source::{PreparedSource, prepare_source};
 
+/// A parse error's message as UTF-16 code units.
+///
+/// The grammar cuts the source line it reports at a code-unit boundary, so the message can end in
+/// a lone surrogate, which a Rust `String` cannot hold.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ParseFailure {
+    message: Vec<u16>,
+}
+
+impl ParseFailure {
+    fn from_text(text: impl Into<String>) -> Self {
+        Self {
+            message: text.into().encode_utf16().collect(),
+        }
+    }
+
+    /// The message, with each lone surrogate replaced by U+FFFD.
+    #[must_use]
+    pub fn message(&self) -> String {
+        String::from_utf16_lossy(&self.message)
+    }
+
+    /// The message's UTF-16 code units, lone surrogates included.
+    #[must_use]
+    pub fn message_units(&self) -> &[u16] {
+        &self.message
+    }
+}
+
+impl std::fmt::Display for ParseFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message())
+    }
+}
+
+impl std::error::Error for ParseFailure {}
+
 /// A Mermaid flowchart (`flowchart …` or `graph …`) read into its model; the parse error names
 /// what the grammar expected.
 ///
 /// # Errors
 /// The source is not a flowchart, or the grammar refuses it.
 pub fn parse_flowchart(text: &str) -> Result<Flowchart, String> {
+    parse_flowchart_units(text).map_err(|error| error.message())
+}
+
+/// `parse_flowchart` with its error message kept as UTF-16 code units, for a caller that has to
+/// reproduce the message exactly.
+///
+/// # Errors
+/// The source is not a flowchart, or the grammar refuses it.
+pub fn parse_flowchart_units(text: &str) -> Result<Flowchart, ParseFailure> {
     let prepared = prepare_source(text);
     let code = match regex::Regex::new(r"}\s*\n") {
         Ok(pattern) => pattern.replace_all(&prepared.code, "}\n").into_owned(),
@@ -33,7 +79,8 @@ pub fn parse_flowchart(text: &str) -> Result<Flowchart, String> {
     };
     let builder = Rc::new(RefCell::new(builder::Builder::new()));
     let callback_builder = Rc::clone(&builder);
-    let sandbox = Sandbox::new(Limits::default()).map_err(|error| error.to_string())?;
+    let sandbox = Sandbox::new(Limits::default())
+        .map_err(|error| ParseFailure::from_text(error.to_string()))?;
     let reply = sandbox
         .run_host_entry(
             bundle::BUNDLE,
@@ -41,10 +88,16 @@ pub fn parse_flowchart(text: &str) -> Result<Flowchart, String> {
             Box::new(move |name, args| callback_builder.borrow_mut().call(name, args)),
             Some(Duration::from_secs(20)),
         )
-        .map_err(|error| error.to_string())?;
-    let value: Value = serde_json::from_str(&reply).map_err(|error| error.to_string())?;
-    if let Some(error) = value.get("error").and_then(Value::as_str) {
-        return Err(error.to_owned());
+        .map_err(|error| ParseFailure::from_text(error.to_string()))?;
+    // The entry point writes JSON text, where a lone surrogate is the escape `JSON.stringify`
+    // writes (for example `\ud83c`); `JSON.parse` reads it back as the code unit.
+    let units: Vec<u16> = reply.encode_utf16().collect();
+    let value = js_json::parse(&units)
+        .ok_or_else(|| ParseFailure::from_text("mermaid: the sandbox reply is not JSON"))?;
+    if let Some(js_json::Json::Str(message)) = value.get("error") {
+        return Err(ParseFailure {
+            message: message.clone(),
+        });
     }
     Ok(builder.borrow_mut().finish(prepared.title))
 }

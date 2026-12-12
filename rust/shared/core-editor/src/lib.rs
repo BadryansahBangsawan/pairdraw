@@ -387,6 +387,24 @@ impl Editor {
         }
     }
 
+    /// `ctx.undo.pushStep(entry)`: a step of its own, outside the batches being built and
+    /// without the graph's pending edited-field marks (`undo.ts` `pushStep`; `recordEdit`'s
+    /// `ownStep`). TS settles coalescing hooks first; the headless editor registers none.
+    pub(crate) fn push_own_step(
+        &mut self,
+        g: &mut Graph,
+        label: &JsString,
+        forward: Program<Act>,
+        inverse: Program<Act>,
+    ) {
+        let entry = self.undo.entry(label.clone(), forward, inverse, None);
+        self.undo.push_step(entry);
+        // `history:changed`: the ends connectors were carried to join this step (slice E5).
+        if !self.undo.is_batching() {
+            self.record_carried_ends(g, true);
+        }
+    }
+
     /// `ctx.undo.runBatch(label, run)`.
     pub(crate) fn run_batch<T>(
         &mut self,

@@ -2,9 +2,11 @@
 //! app's automation bridge and the CLI call with the document's graph. Results are plain values
 //! (`V`), written by the driver with their keys sorted.
 //!
-//! `query` needs slice E10's XPath evaluator over a page list (`e10/xpath.rs` keeps it private and
-//! by page name), and `tokens --format dtcg` needs `exportDesignTokens`; both fail as `Unported`.
-//! The script's graph is never read from a `.fig`, so `info` has no reader diagnostics.
+//! `query` runs slice E10's XPath evaluator over the pages asked for. `tokens --format dtcg`
+//! writes the design-token files of `design_tokens::export` (the same port the CLI uses); a
+//! document with formula tokens or text/effect style tokens still declines there as `Unported`,
+//! as that port documents. The script's graph is never read from a `.fig`, so `info` has no
+//! reader diagnostics.
 
 use js_json::number_to_string;
 use scene_graph::scene::Graph;
@@ -685,6 +687,9 @@ fn tokens(g: &Graph, args: &Args) -> R<V> {
     let format = lossy(args.text("format"));
     let collection = lossy(args.text("collection"));
     let type_ = lossy(args.text("type"));
+    if format.as_deref() == Some("dtcg") {
+        return design_token_files(g);
+    }
     core_token_stylesheet::tokens_command(
         g,
         format.as_deref(),
@@ -692,6 +697,51 @@ fn tokens(g: &Graph, args: &Args) -> R<V> {
         type_.as_deref(),
     )
     .map(from_out)
+}
+
+/// `designTokenFiles` (`rpc/variables-command.ts:116`): `exportDesignTokens` as the `tokens`
+/// result, its issues as the lines `designTokenIssueMessage` writes.
+fn design_token_files(g: &Graph) -> R<V> {
+    let export = design_tokens::export::export_design_tokens(g)?;
+    let mut issues = Vec::with_capacity(export.issues.len());
+    for issue in &export.issues {
+        match design_tokens::port::design_token_issue_message(issue.clone())? {
+            Value::String(text) => issues.push(V::Str(text.encode_utf16().collect())),
+            _ => return Err("design token issue message is not a string".to_owned()),
+        }
+    }
+    let files: Vec<V> = export
+        .files
+        .iter()
+        .map(|file| {
+            V::Obj(vec![
+                (units("path"), V::Str(units(&file.path))),
+                (units("content"), json_to_v(&file.content)),
+            ])
+        })
+        .collect();
+    Ok(V::Obj(vec![
+        (units("css"), V::Str(Vec::new())),
+        (units("tokenCount"), V::Num(g.live_variables().len() as f64)),
+        (units("issues"), V::Arr(issues)),
+        (units("files"), V::Arr(files)),
+    ]))
+}
+
+/// A JSON value as a plain value: strings stay UTF-16 code units, keys keep their order.
+fn json_to_v(value: &Value) -> V {
+    match value {
+        Value::Null => V::Null,
+        Value::Bool(b) => V::Bool(*b),
+        Value::Number(n) => V::Num(n.as_f64().unwrap_or(0.0)),
+        Value::String(text) => V::Str(units(text)),
+        Value::Array(items) => V::Arr(items.iter().map(json_to_v).collect()),
+        Value::Object(map) => V::Obj(
+            map.iter()
+                .map(|(key, value)| (units(key), json_to_v(value)))
+                .collect(),
+        ),
+    }
 }
 
 // --- analyze -----------------------------------------------------------------------------------

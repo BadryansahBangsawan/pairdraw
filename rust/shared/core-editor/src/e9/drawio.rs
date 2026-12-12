@@ -1746,8 +1746,20 @@ fn unreadable_names(file: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// The driver's `drawioRead` operation (`data`: the draw.io file's text).
-pub fn drawio_read(script: &mut Script, op: Op<'_>) -> R<String> {
+/// The driver's `drawioRead` operation (`data`: the draw.io file's text). TS parses the file and
+/// checks it before `deferHtml`; only the graph build and its ids are deferred.
+pub fn drawio_read(_script: &mut Script, op: Op<'_>) -> R<String> {
+    let file = parse_draw_io_op(op)?;
+    Ok(super::defer_task(move |script: &mut Script| {
+        let mut graph = drawio_to_scene_graph(&file)?;
+        let pages: Vec<JsString> = graph.get_pages(false);
+        super::layout::layout_authored_nodes(&mut graph, &pages)?;
+        super::graph_dump(script, &mut graph)
+    }))
+}
+
+/// The parsed file `drawioRead` reads, with the sync errors TS throws before deferring.
+fn parse_draw_io_op(op: Op<'_>) -> R<Value> {
     let file = match field(op, "bytes") {
         None => {
             let data = text(op, "data")?;
@@ -1774,8 +1786,5 @@ pub fn drawio_read(script: &mut Script, op: Op<'_>) -> R<String> {
             unreadable.join(", ")
         ));
     }
-    let mut graph = drawio_to_scene_graph(&file)?;
-    let pages: Vec<JsString> = graph.get_pages(false);
-    super::layout::layout_authored_nodes(&mut graph, &pages)?;
-    super::graph_dump(script, &mut graph)
+    Ok(file)
 }

@@ -25,10 +25,14 @@
 {"fn":"runMermaidParse","args":["flowchart TB\nA -->"]}
 {"fn":"runMermaidParse","args":["not a diagram"]}
 {"fn":"runMermaidParse","args":[""]}
+{"fn":"runMermaidParse","args":["line1\nline2emoji 👍🏽 mix"]}
 {"fn":"runMermaidParse","args":["flowchart TB\nA --> B\nA e1@--> C"]}
 {"fn":"runMermaidParse","args":["flowchart RL\nA --> B"]}
 {"fn":"runMermaidParse","args":["flowchart BT\nA --> B"]}
 {"fn":"runMermaidParse","args":["flowchart TB\nsubgraph A\nsubgraph B\nX\nend\nend\nsubgraph B\nY\nend"]}
+{"fn":"runMermaidParse","args":["flowchart LR\n  A[Start] --> B{Ready?}\n  B -->|yes| C[(Store)]\n  B -->|no| D[Stop]\n"]}
+{"fn":"runMermaidParse","args":["flowchart TB\n  subgraph one[First]\n    A --> B\n  end\n  subgraph two[Second]\n    C\n  end\n  B --> C\n"]}
+{"fn":"runMermaidParse","args":["flowchart TB\n  classDef hot fill:#f96,stroke:#f00,stroke-width:3px,color:#fff\n  A[Start]:::hot --> B[Done]\n  style B fill:#bbf,stroke-dasharray:4 2\n"]}
 {"fn":"runMermaidParse","args":["flowchart TB\nA[Label]\nB{Choice}\nC((Circle))\nD>Odd]\nE>Odd]\nC ~~~ A\nE --- C\nsubgraph One[Title]\nA\nB\nend\nclassDef tone stroke:#f00,stroke-width:2px\nclass D tone\nlinkStyle 0 fill:#f9f,stroke:#333"]}
 {"fn":"runMermaidParse","args":["flowchart LR\nA[Label]\nB>Odd]\nA x--x B\nclassDef tone fill:#f9f,stroke:#333\nclass B tone\nstyle B fill:#bbf,color:#fff"]}
 {"fn":"runMermaidParse","args":["flowchart RL\nA((Circle))\nA -- text --> A\nA -- text --> A\nA ====> A\n%% generated comment"]}

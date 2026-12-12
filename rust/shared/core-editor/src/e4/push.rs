@@ -288,7 +288,7 @@ impl Editor {
         if !self.can_push_instance_overrides(g, id) {
             return Ok(false);
         }
-        self.record_edit(g, "Push changes to main component", false, |_, g| {
+        self.record_edit(g, "Push changes to main component", false, false, |_, g| {
             push_in_graph(g, id)
         })
     }

@@ -106,6 +106,7 @@ dependencies = [
  "js-json",
  "js-value",
  "kiwi",
+ "kiwi-text-schema",
  "sg-images",
  "zstd",
 ]
@@ -304,6 +305,14 @@ dependencies = [
  "js-json",
  "js-object",
  "js-value",
+]
+
+[[package]]
+name = "kiwi-text-schema"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

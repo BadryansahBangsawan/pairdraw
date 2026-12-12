@@ -8,6 +8,8 @@ description = "ToolHost implementation on the Rust core-editor for the Pairdraw 
 
 [dependencies]
 core-editor = { path = "../../shared/core-editor" }
+core-token-stylesheet = { path = "../../shared/core-token-stylesheet" }
+dom-css-code-import = { path = "../../shared/dom-css-code-import" }
 fig-kiwi = { path = "../../shared/fig-kiwi" }
 fig-session = { path = "../../shared/fig-session" }
 js-json = { path = "../../shared/js-json" }
@@ -23,6 +25,9 @@ sg-variable-ops = { path = "../../shared/sg-variable-ops" }
 sha2 = "0.10"
 tokio = { version = "1", features = ["rt", "sync"] }
 valibot = { path = "../../shared/valibot" }
+
+js-sandbox = { path = "../../shared/js-sandbox" }
+design-jsx = { package = "pairdraw-design-jsx", path = "../../shared/design-jsx" }
 
 [dev-dependencies]
 rmcp = { version = "=3.12.1", default-features = false, features = ["server", "transport-io"] }

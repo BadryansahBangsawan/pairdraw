@@ -181,6 +181,26 @@ const scripts: unknown[] = [
     owner: { type: 'COMPONENT', properties: [property('p', 'Value', 'TEXT')] },
     spec: { kind: 'numberField', values: { text: 'Value' }, numbers: { value: { max: 0 } } }
   },
+  // A key the settings carry that the defaults do not survives the original's object spread.
+  {
+    op: 'fromSpec',
+    owner: { type: 'COMPONENT', properties: [property('p', 'Value', 'TEXT')] },
+    spec: {
+      kind: 'numberField',
+      values: { text: 'Value' },
+      numbers: { value: { min: 0, 'maé': 0 } }
+    }
+  },
+  // Two strings compare by code unit in `max > min`, so "5" is above "10".
+  {
+    op: 'fromSpec',
+    owner: { type: 'COMPONENT', properties: [property('p', 'Value', 'TEXT')] },
+    spec: {
+      kind: 'numberField',
+      values: { text: 'Value' },
+      numbers: { value: { min: '10', max: '5', step: '1' } }
+    }
+  },
   {
     op: 'fromSpec',
     owner: { type: 'COMPONENT', properties: [property('p', 'Value', 'TEXT')] },

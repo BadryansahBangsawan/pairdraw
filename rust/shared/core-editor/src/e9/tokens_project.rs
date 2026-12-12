@@ -188,6 +188,10 @@ fn manifest(files: &[JsValue]) -> Manifest {
 
 /// `designSystemStylesheets(folder)`.
 pub fn design_system_stylesheets(folder: &JsValue) -> R<JsValue> {
+    // TS spreads `folder.issues` as given: a folder without the array fails as a TypeError.
+    if !matches!(member(folder, "issues"), Some(JsValue::Array(_))) {
+        return Err("TypeError: folder.issues is not iterable".to_owned());
+    }
     let mut issues: Vec<JsValue> = list(member(folder, "issues").unwrap_or(&JsValue::Undefined));
     let mut files = Vec::new();
     for file in list(member(folder, "files").unwrap_or(&JsValue::Undefined)) {

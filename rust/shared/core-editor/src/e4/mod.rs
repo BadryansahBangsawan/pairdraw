@@ -7,6 +7,7 @@ mod behaviour_complete;
 mod behaviours;
 mod components;
 mod figma;
+mod focus;
 mod overrides;
 mod play;
 mod properties;
@@ -38,6 +39,18 @@ use crate::{Editor, R};
 pub(crate) use record::note_event;
 pub use record::{Change, Side, SubtreeStep};
 pub(crate) use record::{Subtree, restore_subtree, snapshot_subtree};
+
+/// The editor state a focus op reports back: the selection, page and viewport place.
+fn focus_state(e: &crate::Editor) -> String {
+    format!(
+        r#"{{"selectedIds":{},"currentPageId":{},"panX":{},"panY":{},"zoom":{}}}"#,
+        enc_ids(&e.state.selected_ids),
+        enc_js(&e.state.current_page_id),
+        sg_script::encode::enc_num(e.view.place.pan_x),
+        sg_script::encode::enc_num(e.view.place.pan_y),
+        sg_script::encode::enc_num(e.view.place.zoom),
+    )
+}
 
 /// What an undo step of this slice does.
 #[derive(Clone, Debug)]
@@ -300,6 +313,17 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
                 g, &page,
             )))
         })()),
+        "editorFocusComponent" => Some(with_editor(script, |e| {
+            // The editor is looked up before the arguments are read, as the driver does.
+            let id = text(op, "id")?;
+            focus::focus_component(e, g, &id)?;
+            Ok(focus_state(e))
+        })),
+        "editorGoToMainComponent" => Some(with_editor(script, |e| {
+            let selected = e.state.selected_ids.first().cloned();
+            focus::go_to_main_component(e, g, selected.as_ref())?;
+            Ok(focus_state(e))
+        })),
         "resolvePlayState" => Some((|| {
             let root = text(op, "rootId")?;
             let states = match field(op, "states") {

@@ -23,7 +23,13 @@ const PEN_ID_SESSION: u64 = 2;
 /// Port of `runEditorE3Script` (`e3.ts:251`).
 pub fn run_editor_e3_script(script: String) -> Result<String, String> {
     pen::read::reset_script_state(PEN_ID_SESSION);
-    sg_script::run_graph_script_with(&script, ops)
+    core_editor::e3::reset_canonical_unknown_key();
+    let out = sg_script::run_graph_script_with(&script, ops)?;
+    // `runGraphScriptWith` throws while it encodes the final graph, past its per-op catch.
+    if core_editor::e3::take_canonical_unknown_key() {
+        return Err("canonical: unknown key".to_owned());
+    }
+    Ok(out)
 }
 
 #[cfg(test)]

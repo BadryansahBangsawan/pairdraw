@@ -15,6 +15,7 @@ mod methods;
 mod node;
 mod overrides;
 mod paints;
+mod range;
 mod sync;
 mod text;
 thread_local! {

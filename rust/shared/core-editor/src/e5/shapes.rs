@@ -76,7 +76,7 @@ fn black_stroke() -> String {
 
 /// `newLayerDefaults(type, 'light')` (defaults.ts:36): the fields a new layer of `kind` starts
 /// with, as patch JSON; `None` for a kind that starts with nothing.
-fn new_layer_defaults(kind: &str) -> R<Option<String>> {
+pub fn new_layer_defaults(kind: &str) -> R<Option<String>> {
     Ok(match kind {
         "FRAME" => Some(format!(r#"{{"fills":[{}],"clipsContent":true}}"#, FRAME_FILL())),
         "COMPONENT" => Some(format!(r#"{{"fills":[{}]}}"#, FRAME_FILL())),

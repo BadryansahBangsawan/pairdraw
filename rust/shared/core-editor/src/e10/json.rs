@@ -128,6 +128,9 @@ pub fn node_to_json(
     max_depth: Option<f64>,
     current_depth: f64,
 ) -> R<V> {
+    // `nodeToResult` reads proxy properties (`node.children`, `child.x`), not the graph's fresh
+    // methods, so it does not lay pending edits out: `get_selection` sees raw geometry while
+    // `get_node`/`find_nodes`/`get_page_tree` flush through the API (`host.call`/`node_by_id`).
     let Some(node) = host.g.node(id).cloned() else {
         return Ok(obj(vec![
             ("id", V::Str(id.0.clone())),

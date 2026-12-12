@@ -46,6 +46,10 @@ pub struct State {
     nudge: nudge::Nudge,
     /// The node preview last begun (`node-preview.ts`).
     preview: Option<preview::Preview>,
+    /// The E2 driver's `WeakMap` entry for `previewClosed`: the closed state of the preview the
+    /// driver's `beginNodePreview` op opened. A preview another slice starts (E5's scale, say)
+    /// is not in the driver's map, and `previewClosed` then answers true.
+    driver_preview_closed: Option<bool>,
     /// The flow memory of `derived.ts`.
     flows: derived::Flows,
 }
@@ -282,7 +286,9 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
                 let label = optional_text(op, "label")?.unwrap_or_else(|| JsString::from("Update"));
                 with_editor(script, |e| {
                     e.guard("beginNodePreview")?;
-                    e.begin_node_preview(g, label)
+                    e.begin_node_preview(g, label)?;
+                    e.layout.driver_preview_closed = Some(false);
+                    Ok(())
                 })?;
             }
             "cancelNodePreviews" => with_editor(script, |e| {
@@ -297,7 +303,10 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
             "previewCommit" => with_editor(script, |e| e.commit_preview(g))?,
             "previewCancel" => with_editor(script, |e| e.cancel_preview(g))?,
             "previewClosed" => {
-                let closed = with_editor(script, |e| Ok(e.preview_closed().unwrap_or(true)))?;
+                // Only the driver's own `beginNodePreview` is in its map (`e2.ts` `previews`).
+                let closed = with_editor(script, |e| {
+                    Ok(e.layout.driver_preview_closed.unwrap_or(true))
+                })?;
                 return Ok(closed.to_string());
             }
             "setLayoutMode" => {

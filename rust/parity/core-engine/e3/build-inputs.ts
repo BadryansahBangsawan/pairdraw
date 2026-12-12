@@ -1558,6 +1558,14 @@ pairdrawPastes.push(
     )
   )
 )
+// A record key no node field names: TS keeps it on the created node, and the driver's canonical
+// node check throws `canonical: unknown key` when it encodes the node; the typed Rust graph drops
+// the key, so its paste refuses it at the same place (ADR-029).
+pairdrawPastes.push(
+  pairdrawPaste(
+    deflated(handPayload([handNode({ connectorCurveBandles: [] })]))
+  )
+)
 pairdrawPastes.push(
   pairdrawPaste(
     deflated(

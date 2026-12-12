@@ -18,7 +18,7 @@ use js_json::Json;
 use scene_graph::scene::Graph;
 use scene_graph::scene::group_bounds::GroupFit;
 use scene_graph::scene::slots::SlotClaimSnapshot;
-use scene_graph::types::{InstanceOverrideState, JsString, NodePatch, Val};
+use scene_graph::types::{InstanceOverrideState, JsString, NodePatch, SceneNode, Val};
 use sg_script::encode::{UNDEFINED, enc_js, enc_num, enc_patch};
 use sg_script::read::{field, invalid, node_fields, num, optional_text, text, text_or_null};
 use sg_script::{Op, Script};
@@ -29,6 +29,11 @@ use crate::driver::with_editor;
 pub(crate) use edit::Snapshot;
 pub(crate) use fonts::load_bound_fonts;
 pub(crate) use measure::estimate as estimate_text_size;
+
+/// The headless estimate of a text node's size (`measureTextForLayout` on the estimate path).
+pub fn text_size(node: &SceneNode, max_width: Option<f64>) -> (f64, f64) {
+    measure::estimate(node, max_width)
+}
 pub(crate) use measure::{path_text_edit_changes, text_auto_resize_changes};
 pub(crate) use style::{
     character_styles, node_style, picked as style_fields, style_runs_with_patch, text_style_changes,

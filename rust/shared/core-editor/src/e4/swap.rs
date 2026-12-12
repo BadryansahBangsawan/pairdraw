@@ -129,7 +129,7 @@ impl Editor {
         for id in &targets {
             assert_node_editable(g, id)?;
         }
-        let placed = self.record_edit(g, "Replace in instance", false, |e, g| {
+        let placed = self.record_edit(g, "Replace in instance", false, false, |e, g| {
             let Some(parent) = g.node(&replacement).and_then(truthy_parent).cloned() else {
                 return Ok(Vec::new());
             };
@@ -175,7 +175,7 @@ impl Editor {
         }
         assert_node_editable(g, id)?;
         let parent = g.node(id).and_then(truthy_parent).cloned();
-        let restored = self.record_edit(g, "Restore layer", false, |e, g| {
+        let restored = self.record_edit(g, "Restore layer", false, false, |e, g| {
             let done = g.restore_replaced_layer(id)?;
             if done && let Some(parent) = &parent {
                 e.run_layout_for_node(g, parent)?;
@@ -211,7 +211,7 @@ impl Editor {
             return Ok(false);
         }
         assert_node_editable(g, instance_id)?;
-        self.record_edit(g, "Swap instance", false, |e, g| {
+        self.record_edit(g, "Swap instance", false, false, |e, g| {
             g.swap_instance_component(instance_id, component_id, false, true)?;
             e.reapply_component_properties(g, instance_id)?;
             e.run_layout_for_node(g, instance_id)
@@ -239,7 +239,7 @@ impl Editor {
             .node(id)
             .and_then(|n| n.component_property_definitions.value().cloned())
             .unwrap_or_default();
-        self.record_edit(g, "Convert to frame", false, |_, g| {
+        self.record_edit(g, "Convert to frame", false, false, |_, g| {
             for instance in collect_instances(g, id) {
                 g.detach_instance(&instance)?;
             }

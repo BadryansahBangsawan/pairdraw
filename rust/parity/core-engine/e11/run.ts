@@ -71,6 +71,7 @@ import { runEditorE9Script } from '../e9.ts'
 import { pendingWrites, settleFigWrites } from '../e9/fig-write.ts'
 import { pendingHtml, settleHtml } from '../e9/html.ts'
 import { editorOf, runEditorScriptWith } from '../editor/ops.ts'
+import type { ArrangeLayersOptions } from '../../../packages/core/src/layout/arrange/layers.ts'
 
 fontManager.setOnlineFontProviders({})
 fontManager.setWebFontFetch(null)
@@ -125,6 +126,12 @@ interface GrabbedRun {
   results: string[]
   runOne(op: unknown, rethrow: boolean): void
   output(): string
+}
+
+interface ArrangeOp {
+  op: 'editorArrangeNodes'
+  ids: string[]
+  options: ArrangeLayersOptions
 }
 
 // ── the slice chains ──
@@ -633,6 +640,18 @@ async function runScript(script: string, chains: ExtraOps[]): Promise<string> {
   dropLoadedFonts()
   try {
     for (const item of parsed.output) {
+      if (isRecord(item) && item.op === 'editorArrangeNodes') {
+        // `arrangeNodes` awaits ELK before it records its step, as E5's runner does; the
+        // assembled Rust driver runs the same op through E5's chain.
+        const op = item as ArrangeOp
+        try {
+          const moved = await editorOf(run.graph).editor.arrangeNodes(op.ids, op.options)
+          run.results.push(`{"ok":${encode(moved)}}`)
+        } catch (error) {
+          run.results.push(`{"error":${JSON.stringify(errorText(error))}}`)
+        }
+        continue
+      }
       const awaited = isRecord(item) && (item.op === 'toolRun' || item.op === 'rpc')
       if (awaited) {
         const attach = detachFaceListeners()

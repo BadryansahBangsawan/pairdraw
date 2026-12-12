@@ -539,6 +539,52 @@ impl Editor {
         self.wrap_node(g, &container)
     }
 
+    /// `figma.flatten(nodes, parent, index)` (index.ts) with `flattenSceneNodes`'s headless path
+    /// (`flatten.ts:9`): without a renderer there are no outlines to merge, so the first layer's
+    /// box stands in. The sources are removed after the vector is in place.
+    pub(super) fn figma_flatten(&mut self, g: &mut Graph, args: &[V]) -> R<V> {
+        let (Some(V::Arr(nodes)), Some(V::Node(parent))) = (args.first(), args.get(1)) else {
+            return Err(unported("a flatten of values that are not layers"));
+        };
+        let index = match args.get(2) {
+            None | Some(V::Undef) => None,
+            Some(V::Num(n)) => Some(*n),
+            Some(_) => return Err(unported("a flatten at an index that is not a number")),
+        };
+        if nodes.is_empty() {
+            return Err(error("Need at least 1 node to flatten"));
+        }
+        self.flush_pending_layout(g)?;
+        let mut members = Vec::new();
+        for node in nodes {
+            let V::Node(id) = node else {
+                return Err(unported("a flatten of values that are not layers"));
+            };
+            let raw = g.node(id).cloned().ok_or_else(|| error("Node not found"))?;
+            members.push(raw);
+        }
+        let ids: Vec<JsString> = members.iter().map(crate::node_id).collect();
+        g.assert_group_placement(parent, &ids, "flatten")?;
+        let first = &members[0];
+        let number = |field: &scene_graph::types::Field<f64>| field.value().copied().unwrap_or(0.0);
+        let patch = value::to_patch(&obj(vec![
+            ("name", s("Flatten")),
+            ("x", V::Num(number(&first.x))),
+            ("y", V::Num(number(&first.y))),
+            ("width", V::Num(number(&first.width))),
+            ("height", V::Num(number(&first.height))),
+            ("fills", value::node_field(first, "fills")),
+        ]))?;
+        let vector = g.create_node("VECTOR", parent, &patch)?;
+        let mut steps: Vec<Step> = Vec::new();
+        if let Some(index) = index {
+            steps.push(Step::Insert(vector.clone(), parent.clone(), index));
+        }
+        steps.extend(ids.into_iter().map(Step::Delete));
+        steps.push(Step::Wrap(vector));
+        self.stage(steps, false)
+    }
+
     /// `figma.ungroup(node)` (index.ts) with `ungroupNode` (ungroup.ts).
     pub(super) fn figma_ungroup(&mut self, g: &mut Graph, args: &[V]) -> R<V> {
         let arg = args.first().unwrap_or(&V::Undef);

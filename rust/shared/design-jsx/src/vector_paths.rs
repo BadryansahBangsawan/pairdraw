@@ -1,10 +1,10 @@
 //! `overrides/vector.ts`: place a `<Vector>`'s `d` or `paths` as its network.
 
-use js_value::{JsObject, JsValue};
+use js_value::{JsValue, ops};
 use scene_graph::scene::Graph;
 use scene_graph::types::{NodePatch, SceneNode, decode_node_patch, encode_node};
 use serde_json::{Value as Json, json};
-use valibot as vb;
+use valibot::{self as vb, Item};
 
 use crate::overrides::design_jsx_prop;
 use crate::schema::parse_script_input;
@@ -50,16 +50,9 @@ fn network(json: &Json, which: &str) -> Result<Json, String> {
     }
 }
 
-/// `vectorPropsSchema` (`overrides/vector.ts`), checked through the shared Valibot port so a
-/// malformed prop reports the same issues and summary as the original.
+/// `vectorPropsSchema` (`packages/design-jsx/src/overrides/vector.ts`): the props a `<Vector>`'s
+/// `d` or `paths` read, and the rule that only one of them is written.
 fn vector_props_schema() -> vb::Schema {
-    let path = vb::object([
-        (
-            "windingRule",
-            vb::picklist_str(["NONZERO", "EVENODD", "NONE"]),
-        ),
-        ("data", vb::string()),
-    ]);
     vb::pipe(
         vb::object([
             (
@@ -73,37 +66,58 @@ fn vector_props_schema() -> vb::Schema {
                 "fillRule",
                 vb::optional(vb::picklist_str(["nonzero", "evenodd"])),
             ),
-            ("paths", vb::optional(vb::array(path))),
+            (
+                "paths",
+                vb::optional(vb::array(vb::object([
+                    (
+                        "windingRule",
+                        vb::picklist_str(["NONZERO", "EVENODD", "NONE"]),
+                    ),
+                    ("data", vb::string()),
+                ]))),
+            ),
         ]),
-        [vb::check(|props| {
-            let JsValue::Object(fields) = props else {
-                return true;
-            };
-            fields.get("d").is_none() || fields.get("paths").is_none()
-        })
-        .message("Expected `d` or `paths`, not both")
-        .into()],
+        [Item::Action(
+            vb::check(|props| {
+                let written = |key: &str| match ops::get(props, key) {
+                    Ok(value) => ops::truthy(&value),
+                    Err(_) => false,
+                };
+                !(written("d") && written("paths"))
+            })
+            .message("Expected `d` or `paths`, not both"),
+        )],
     )
 }
 
-fn string_field(object: &JsObject, key: &str) -> Option<String> {
-    object.get(key).and_then(|value| match value {
-        JsValue::String(units) => Some(String::from_utf16_lossy(units)),
-        _ => None,
-    })
+fn text_field(value: &JsValue, key: &str) -> String {
+    match ops::get(value, key) {
+        Ok(JsValue::String(units)) => String::from_utf16_lossy(&units),
+        _ => String::new(),
+    }
 }
 
 fn vector_network(props: &JsValue, fills_open: bool) -> Result<Option<Json>, String> {
+    // The schema is the original's: a missing or ill-typed prop is Valibot's issue, and the
+    // parsed output carries only the four props it names.
     let parsed = parse_script_input(
         "Invalid <Vector> props",
         &vector_props_schema(),
         props.clone(),
     )?;
-    let JsValue::Object(fields) = &parsed else {
-        return Ok(None);
+    let d = match ops::get(&parsed, "d")? {
+        JsValue::String(units) => Some(String::from_utf16_lossy(&units)),
+        _ => None,
     };
-    if let Some(d) = string_field(fields, "d") {
-        let fill_rule = string_field(fields, "fillRule").unwrap_or_else(|| "nonzero".to_owned());
+    let paths = match ops::get(&parsed, "paths")? {
+        JsValue::Array(items) => Some(items),
+        _ => None,
+    };
+    if let Some(d) = d {
+        let fill_rule = match ops::get(&parsed, "fillRule")? {
+            JsValue::String(units) => String::from_utf16_lossy(&units),
+            _ => "nonzero".to_owned(),
+        };
         let rule = if fill_rule == "evenodd" {
             "EVENODD"
         } else {
@@ -116,16 +130,13 @@ fn vector_network(props: &JsValue, fills_open: bool) -> Result<Option<Json>, Str
         )?;
         return Ok(Some(network(&parsed, "`d`")?));
     }
-    let Some(JsValue::Array(paths)) = fields.get("paths") else {
+    let Some(paths) = paths else {
         return Ok(None);
     };
     let mut networks = Vec::new();
     for (index, path) in paths.iter().enumerate() {
-        let JsValue::Object(fields) = path else {
-            continue;
-        };
-        let rule = string_field(fields, "windingRule").unwrap_or_default();
-        let data = string_field(fields, "data").unwrap_or_default();
+        let rule = text_field(path, "windingRule");
+        let data = text_field(path, "data");
         let parsed = sg_parse_path::parse_plugin_vector_path(data, Json::String(rule))?;
         networks.push(network(&parsed, &format!("paths[{index}]"))?);
     }
@@ -133,7 +144,6 @@ fn vector_network(props: &JsValue, fills_open: bool) -> Result<Option<Json>, Str
         Json::Array(networks),
     )?))
 }
-
 /// `placeVectorPaths(graph, node, props, vectorBounds)`.
 ///
 /// `bounds` is the original's `vectorBounds(network)` result; its properties are read only on
@@ -156,48 +166,55 @@ where
     let width_sized = sized(props, "w")?;
     let height_sized = sized(props, "h")?;
     let bounds = bounds();
-    let read = |key: &str| -> Result<f64, String> {
-        match &bounds {
-            JsValue::Undefined => Err(format!(
-                "Cannot read properties of undefined (reading '{key}')"
-            )),
-            JsValue::Null => Err(format!("Cannot read properties of null (reading '{key}')")),
-            JsValue::Object(fields) => Ok(fields
-                .get(key)
-                .and_then(|value| match value {
-                    JsValue::Number(number) => Some(*number),
-                    _ => None,
-                })
-                .unwrap_or(f64::NAN)),
-            _ => Ok(f64::NAN),
+    // `bounds.x` is `undefined` when the key is absent; adding it is NaN, which
+    // `finiteGeometry` drops. `size.width ?? bounds.width` keeps a null out of a size.
+    let read = |key: &str| ops::get(&bounds, key);
+    let dx = if width_sized {
+        0.0
+    } else {
+        ops::to_number(&read("x")?)?
+    };
+    let dy = if height_sized {
+        0.0
+    } else {
+        ops::to_number(&read("y")?)?
+    };
+    let size = |key: &str| -> Result<Option<f64>, String> {
+        let value = read(key)?;
+        if ops::nullish(&value) {
+            Ok(None)
+        } else {
+            Ok(Some(ops::to_number(&value)?))
         }
     };
-    let dx = if width_sized { 0.0 } else { read("x")? };
-    let dy = if height_sized { 0.0 } else { read("y")? };
-    let x = node.x.value().copied().unwrap_or(0.0);
-    let y = node.y.value().copied().unwrap_or(0.0);
+    let x = node.x.value().copied().unwrap_or(0.0) + dx;
+    let y = node.y.value().copied().unwrap_or(0.0) + dy;
     let width = if width_sized {
-        node.width.value().copied().unwrap_or(f64::NAN)
+        node.width.value().copied()
     } else {
-        read("width")?
+        size("width")?
     };
     let height = if height_sized {
-        node.height.value().copied().unwrap_or(f64::NAN)
+        node.height.value().copied()
     } else {
-        read("height")?
+        size("height")?
     };
     let network = sg_vector_network::transform_vector_network(
         vec![1.0, 0.0, -dx, 0.0, 1.0, -dy, 0.0, 0.0, 1.0],
         network,
     )?;
-    let patch = json!({
-        "x": x + dx,
-        "y": y + dy,
-        "width": width,
-        "height": height,
-        "vectorNetwork": network,
-    });
-    let patch: NodePatch = decode_node_patch(&patch.to_string())?;
+    let mut patch = serde_json::Map::new();
+    let mut put = |key: &str, value: Option<f64>| {
+        if let Some(value) = value.filter(|value| value.is_finite()) {
+            patch.insert(key.to_owned(), json!(value));
+        }
+    };
+    put("x", Some(x));
+    put("y", Some(y));
+    put("width", width);
+    put("height", height);
+    patch.insert("vectorNetwork".to_owned(), network);
+    let patch: NodePatch = decode_node_patch(&serde_json::Value::Object(patch).to_string())?;
     graph
         .update_node(&node.id.value().cloned().unwrap_or_default(), patch)
         .map_err(|error| error.to_string())?;

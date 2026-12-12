@@ -23,8 +23,11 @@ fn ops(
 pub async fn run_editor_e11_script(script: String) -> Result<String, String> {
     pen::read::reset_script_state(PEN_ID_SESSION);
     core_editor::e9::reset_files();
+    core_editor::e9::reset_deferred_reads();
     core_editor::e11::reset_script_state();
-    sg_script::run_graph_script_with(&script, ops)
+    sg_script::run_graph_script_settling(&script, ops, |script, _, out| {
+        core_editor::e9::settle_deferred_reads(script, out)
+    })
 }
 
 #[cfg(test)]

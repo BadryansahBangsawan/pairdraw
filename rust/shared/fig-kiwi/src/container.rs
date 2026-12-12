@@ -165,6 +165,16 @@ pub fn inflate_chunk_as(
         assert_size(out.len() as f64, compressed_len, limits)
     };
     let mut run = || -> Result<(), String> {
+        // fflate reports the final empty chunk of an empty input, which the limit check sees
+        // before the stream ends; our inflater has no chunk to report there.
+        if data.is_empty() {
+            // The original reports its final empty chunk only when the input's length is zero;
+            // an input with no length at all (undefined/NaN) is never checked.
+            if empty_array {
+                ondata(&[])?;
+            }
+            return Ok(());
+        }
         let mut start = 0;
         while start < data.len() {
             let end = start + INFLATE_STEP_BYTES;
@@ -174,9 +184,6 @@ pub fn inflate_chunk_as(
                 &mut ondata,
             )?;
             start = end;
-        }
-        if empty_array {
-            inflater.push(&[], true, &mut ondata)?;
         }
         Ok(())
     };

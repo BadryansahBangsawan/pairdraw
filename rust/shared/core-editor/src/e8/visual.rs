@@ -214,11 +214,6 @@ impl Editor {
             }
             "boundVariables" => {
                 let node = self.raw(g, id)?;
-                if kind(&node) == "TEXT"
-                    && !matches!(value::node_field(&node, "styleRuns"), V::Arr(runs) if runs.is_empty())
-                {
-                    return Err(unported("boundVariables of a styled text layer (slice E6)"));
-                }
                 Ok(figma_bound_variables(&node))
             }
             "effects" => {
@@ -752,7 +747,8 @@ fn figma_bound_variables(node: &SceneNode) -> V {
         }
     }
     if kind(node) == "TEXT" {
-        // The text's own bindings; its style runs' are none (the caller refuses styled text).
+        // A text field's bindings, the text's own first and then its style runs', each id once.
+        let runs = node.style_runs.value().cloned().unwrap_or_default();
         for field in [
             "fontFamily",
             "fontSize",
@@ -763,9 +759,25 @@ fn figma_bound_variables(node: &SceneNode) -> V {
             "paragraphSpacing",
             "paragraphIndent",
         ] {
-            let id = bound.get(field);
-            if id.truthy() {
-                put(&mut result, field, V::Arr(vec![alias(id)]), false);
+            let mut ids: Vec<V> = Vec::new();
+            let layer = bound.get(field);
+            if layer.truthy() {
+                ids.push(layer);
+            }
+            for run in &runs {
+                if let Some(id) = run_bound_id(&run.style, field)
+                    && !ids.iter().any(|existing| existing.same(&id))
+                {
+                    ids.push(id);
+                }
+            }
+            if !ids.is_empty() {
+                put(
+                    &mut result,
+                    field,
+                    V::Arr(ids.into_iter().map(alias).collect()),
+                    false,
+                );
             }
         }
     }
@@ -782,6 +794,36 @@ fn figma_bound_variables(node: &SceneNode) -> V {
         );
     }
     V::Obj(result)
+}
+
+/// One text field's bound variable on a style run's style.
+fn run_bound_id(style: &scene_graph::types::CharacterStyleOverride, field: &str) -> Option<V> {
+    let bindings = style.bound_variables.value()?;
+    for entry in &bindings.0 {
+        let (key, slot) = match entry {
+            scene_graph::types::TextBoundVariablesEntry::Fontfamily(slot) => ("fontFamily", slot),
+            scene_graph::types::TextBoundVariablesEntry::Fontsize(slot) => ("fontSize", slot),
+            scene_graph::types::TextBoundVariablesEntry::Fontstyle(slot) => ("fontStyle", slot),
+            scene_graph::types::TextBoundVariablesEntry::Fontweight(slot) => ("fontWeight", slot),
+            scene_graph::types::TextBoundVariablesEntry::Letterspacing(slot) => {
+                ("letterSpacing", slot)
+            }
+            scene_graph::types::TextBoundVariablesEntry::Lineheight(slot) => ("lineHeight", slot),
+            scene_graph::types::TextBoundVariablesEntry::Paragraphindent(slot) => {
+                ("paragraphIndent", slot)
+            }
+            scene_graph::types::TextBoundVariablesEntry::Paragraphspacing(slot) => {
+                ("paragraphSpacing", slot)
+            }
+        };
+        if key == field
+            && let scene_graph::types::Slot::Value(id) = slot
+            && !id.0.is_empty()
+        {
+            return Some(V::Str(id.0.clone()));
+        }
+    }
+    None
 }
 
 /// `toFigmaEffect(effect)` (effects.ts).
@@ -983,7 +1025,7 @@ fn range_fills(node: &SceneNode, style: &scene_graph::types::CharacterStyleOverr
 }
 
 /// `toFigmaPaint(paint, variableId)` (paints.ts) for solid and gradient paints.
-fn to_figma_paint(paint: &V, variable: Option<V>) -> R<V> {
+pub(crate) fn to_figma_paint(paint: &V, variable: Option<V>) -> R<V> {
     let kind = paint.get("type");
     let blend = match paint.get("blendMode") {
         V::Undef | V::Null => s("NORMAL"),

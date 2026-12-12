@@ -19,6 +19,7 @@ import { documentLines, openLines } from './build-document-inputs.ts'
 import { figLines } from './build-fig-inputs.ts'
 import { svgLines } from './build-svg-inputs.ts'
 import { htmlLines } from './build-html-inputs.ts'
+import { codeLines } from './build-code-inputs.ts'
 import { drawioLines } from './build-drawio-inputs.ts'
 import { drawioWriteLines } from './build-drawio-write-inputs.ts'
 import { patchLines } from './build-patch-inputs.ts'
@@ -767,6 +768,7 @@ lines.push(...openLines)
 lines.push(...writeLines)
 lines.push(...svgLines)
 lines.push(...htmlLines)
+lines.push(...codeLines)
 lines.push(...drawioLines)
 lines.push(...drawioWriteLines)
 // FIX1: the `file` shape is checked at the seam (ADR-029) before the writer reads it, so a
@@ -959,5 +961,26 @@ for (const css of [
 }
 add({ op: 'ioImportDesignSystemFiles', folder: { files: [], issues: [], componentsPath: 'src/components' } })
 add({ op: 'ioImportDesignSystemFiles', folder: null })
+// Deferred fresh reads: the reader runs at the script's end (`deferHtml`/`codeRead`), so the
+// ids a later synchronous read draws come first in both languages.
+const PEN_EMPTY = '{"version":"1.0","children":[]}'
+add(
+  { op: 'htmlRead', html: '<div style="width: 10px; height: 10px">x</div>' },
+  { op: 'ioReadPenFresh', name: 'x.pen', data: PEN_EMPTY }
+)
+add(
+  { op: 'codeRead', code: 'export default function App(){return <div className="w-4">x</div>}' },
+  { op: 'ioReadPenFresh', name: 'x.pen', data: PEN_EMPTY }
+)
+// A design-system folder imports without an editor (TS's `importDesignSystemFiles` takes the
+// graph alone).
+add({ op: 'ioImportDesignSystemFiles', folder: layoutFolder(':root { --space-pad: 24px }') })
+// A Display P3 document's `.pen` write notes that its colors are written as sRGB hex.
+add(
+  { op: 'editorCreate' },
+  { op: 'setDocumentColorSpace', colorSpace: 'display-p3', mode: 'assign' },
+  { op: 'ioWriteDocument', format: 'pen' }
+)
+
 writeFileSync(join(import.meta.dirname, '../../../core-editor-e9-rs/inputs.jsonl'), lines.map((script) => JSON.stringify({ fn: 'runEditorE9Script', args: [script] })).join('\n') + '\n')
 console.log(`wrote ${lines.length} inputs`)

@@ -421,6 +421,18 @@ const guards = {
 
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
+// Parsers return ESTree nodes as JSON; JavaScript values cross with the marker encoding.
+for (const name of ['NUMBER_STATE', 'reactImport']) {
+  const call = native[name]
+  module.exports[name] = function (arg) {
+    try {
+      return decode(call(encode(arg)))
+    } catch (e) {
+      throw jsError(e)
+    }
+  }
+}
+
 const jsError = e => {
   const message = typeof e?.message === 'string' ? e.message : ''
   const typed = JS_ERRORS.exec(message)

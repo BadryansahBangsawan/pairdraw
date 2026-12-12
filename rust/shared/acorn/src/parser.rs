@@ -3229,7 +3229,6 @@ impl Parser {
         kind: &str,
     ) -> Result<(), String> {
         let mut declarations: Vec<Value> = Vec::new();
-        node.insert("kind".into(), json!(kind));
         loop {
             let mut declarator = self.start_node();
             self.parse_var_id(&mut declarator, kind)?;
@@ -3250,6 +3249,7 @@ impl Parser {
             }
         }
         node.insert("declarations".into(), Value::Array(declarations));
+        node.insert("kind".into(), json!(kind));
         Ok(())
     }
 

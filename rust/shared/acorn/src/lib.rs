@@ -7,6 +7,7 @@
 pub mod lexer;
 pub mod parser;
 pub mod regexp;
+mod regexp_tables;
 pub mod token;
 pub mod typescript;
 pub mod unicode_tables;

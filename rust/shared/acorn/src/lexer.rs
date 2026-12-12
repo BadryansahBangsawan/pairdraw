@@ -840,8 +840,12 @@ impl Lexer {
             .regexp_state
             .get_or_insert_with(crate::regexp::ValidationState::new);
         state.reset(start, &pattern, &flags);
-        crate::regexp::validate_flags(state, &self.input)?;
-        crate::regexp::validate_pattern(state, &self.input)?;
+        if let Err(message) = crate::regexp::validate_flags(state) {
+            return Err(self.raise(start, &message));
+        }
+        if let Err(message) = crate::regexp::validate_pattern(state) {
+            return Err(self.raise(start, &message));
+        }
         self.finish_token(Type::Regexp, Value::Regex { pattern, flags })
     }
 

@@ -65,6 +65,26 @@ pub fn numeric(name: String, value: f64) -> napi::Result<String> {
     })
 }
 
+/// `NUMBER_STATE`.
+#[napi(js_name = "NUMBER_STATE")]
+pub fn number_state(range: String) -> napi::Result<String> {
+    run(move || {
+        let range = crate::js::from_json(&range)?;
+        let out = port::number_state(range)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `reactImport`.
+#[napi(js_name = "reactImport")]
+pub fn react_import(uses: String) -> napi::Result<String> {
+    run(move || {
+        let uses = crate::js::from_json(&uses)?;
+        let out = port::react_import(uses)?;
+        crate::js::to_json(&out)
+    })
+}
+
 /// `classValue`.
 #[napi(js_name = "classValue")]
 pub fn class_value(value: String) -> napi::Result<String> {

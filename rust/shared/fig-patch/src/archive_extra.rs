@@ -3,7 +3,7 @@
 
 use fig_kiwi::container::parse_chunks;
 use fig_kiwi::text::decode_utf8;
-use fig_kiwi::write::{ZipFile, write_zip};
+use fig_kiwi::write::{ZipFile, write_zip_at};
 use fig_kiwi::zip::{DEFAULT_ARCHIVE_LIMITS, read_verified_archive};
 use js_json::{Json, parse, stringify};
 
@@ -72,6 +72,21 @@ pub fn encode_fig_file_payload(parts: &FigFilePayloadParts<'_>) -> Vec<u8> {
 
 /// `renameFigArchive(bytes, fileName)` (`packages/fig/src/archive.ts:265`).
 pub fn rename_fig_archive(bytes: &[u8], file_name: &str) -> Result<Option<Vec<u8>>, String> {
+    rename_fig_archive_at(
+        bytes,
+        file_name,
+        fig_kiwi::write::DEFAULT_DOS_TIME,
+        fig_kiwi::write::DEFAULT_DOS_DATE,
+    )
+}
+
+/// `renameFigArchive` with the DOS time and date `fflate` would derive from its clock.
+pub fn rename_fig_archive_at(
+    bytes: &[u8],
+    file_name: &str,
+    dos_time: u16,
+    dos_date: u16,
+) -> Result<Option<Vec<u8>>, String> {
     if parse_chunks(bytes)?.is_some() {
         return Ok(None);
     }
@@ -122,7 +137,7 @@ pub fn rename_fig_archive(bytes: &[u8], file_name: &str) -> Result<Option<Vec<u8
             }
         })
         .collect();
-    Ok(Some(write_zip(&files)))
+    Ok(Some(write_zip_at(&files, dos_time, dos_date)))
 }
 
 #[cfg(test)]

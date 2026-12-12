@@ -1,0 +1,37 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/zip.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-zip-rs",
+  "exports": [
+    {
+      "name": "readVerifiedArchive",
+      "file": "packages/fig/src/zip.ts",
+      "line": 189,
+      "params": [
+        {
+          "name": "bytes",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "limits",
+          "ts_type": "ArchiveLimits",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Unzipped",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

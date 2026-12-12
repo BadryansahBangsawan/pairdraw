@@ -23,45 +23,177 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
-    }
-  ],
-  "classes": [],
-  "js_only": [
+    },
     {
       "name": "parseFigBuffer",
       "file": "packages/fig/src/archive.ts",
       "line": 98,
-      "reason": "takes or returns a function"
+      "params": [
+        {
+          "name": "buffer",
+          "ts_type": "ArrayBuffer",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "onPages",
+          "ts_type": "(pages: FigPageManifestEntry[]) => void",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "headers",
+          "ts_type": "HeaderFields",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "FigParseResult",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     },
     {
       "name": "readFigArchiveParts",
       "file": "packages/fig/src/archive.ts",
       "line": 169,
-      "reason": "uses `FigArchiveParts`, which mentions `FIG_FILE_HEADERS`, a class or library type"
-    },
-    {
-      "name": "readFigArchiveMeta",
-      "file": "packages/fig/src/archive.ts",
-      "line": 253,
-      "reason": "returns Valibot's safeParse result, whose failure issues carry V8's JSON.parse error text and Valibot issue objects"
+      "params": [
+        {
+          "name": "buffer",
+          "ts_type": "ArrayBuffer",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FigArchiveParts",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     },
     {
       "name": "renameFigArchive",
       "file": "packages/fig/src/archive.ts",
       "line": 265,
-      "reason": "reads through readVerifiedArchive (zip.ts, kept in TS) and writes meta.json with fflate's deflate, whose exact bytes no crate reproduces"
+      "params": [
+        {
+          "name": "bytes",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fileName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Uint8Array | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     },
     {
       "name": "writeFigArchive",
       "file": "packages/fig/src/archive.ts",
       "line": 283,
-      "reason": "uses `WriteFigArchiveInput`, which has function members"
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "WriteFigArchiveInput",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Uint8Array",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     },
     {
       "name": "compressFigDataSync",
       "file": "packages/fig/src/archive.ts",
       "line": 304,
-      "reason": "takes or returns a function"
+      "params": [
+        {
+          "name": "schemaDeflated",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "kiwiData",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "thumbnailPNG",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "metaJSON",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "imageEntries",
+          "ts_type": "FigImageEntry[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "figKiwiVersion",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "compress",
+          "ts_type": "FigDataCompressor",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "kind",
+          "ts_type": "FigFileKind",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "fonts",
+          "ts_type": "FigImageEntry[]",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "fontsJSON",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Uint8Array",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "readFigArchiveMeta",
+      "file": "packages/fig/src/archive.ts",
+      "line": 253,
+      "reason": "returns Valibot's safeParse result: its issues carry Valibot's kind, type, message and $regexp vocabulary, which the literals guard allows at most two of; port it with a shared Valibot issue vocabulary"
     }
   ],
   "end_state": "scaffold"

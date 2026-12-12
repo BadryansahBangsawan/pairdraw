@@ -262,7 +262,10 @@ impl Encoder {
             Ty::Native(2) => {
                 let n = number_of(value)?;
                 if !(-2_147_483_648.0..=2_147_483_647.0).contains(&n) {
-                    return Err(format!("Error: Outside int range: {n}"));
+                    return Err(format!(
+                        "Error: Outside int range: {}",
+                        js_json::number_to_string(n)
+                    ));
                 }
                 let v = to_int32(n);
                 push_var_uint(out, ((v << 1) ^ (v >> 31)).cast_unsigned());
@@ -270,7 +273,10 @@ impl Encoder {
             Ty::Native(3) => {
                 let n = number_of(value)?;
                 if !(0.0..=4_294_967_295.0).contains(&n) {
-                    return Err(format!("Error: Outside uint range: {n}"));
+                    return Err(format!(
+                        "Error: Outside uint range: {}",
+                        js_json::number_to_string(n)
+                    ));
                 }
                 push_var_uint(out, to_uint32(n));
             }

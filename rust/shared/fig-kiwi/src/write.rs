@@ -55,11 +55,17 @@ pub struct ZipFile {
     pub stored: bool,
 }
 
-/// `zipSync(entries)`: the files in order, deflated unless stored.
+/// The DOS time and date the writer fell back to before it took a stamp: 1980-01-01 00:00:00.
+pub const DEFAULT_DOS_TIME: u16 = 0;
+pub const DEFAULT_DOS_DATE: u16 = 0x21;
+
+/// `zipSync(entries)`: the files in order, deflated unless stored, with the fixed default stamp.
 pub fn write_zip(files: &[ZipFile]) -> Vec<u8> {
-    // 1980-01-01 00:00:00 in DOS time and date.
-    const DOS_TIME: u16 = 0;
-    const DOS_DATE: u16 = 0x21;
+    write_zip_at(files, DEFAULT_DOS_TIME, DEFAULT_DOS_DATE)
+}
+
+/// `zipSync(entries)` with the DOS time and date `fflate` would derive from its clock.
+pub fn write_zip_at(files: &[ZipFile], dos_time: u16, dos_date: u16) -> Vec<u8> {
     let mut out = Vec::new();
     let mut central = Vec::new();
     for file in files {
@@ -76,8 +82,8 @@ pub fn write_zip(files: &[ZipFile]) -> Vec<u8> {
         out.extend_from_slice(&20u16.to_le_bytes());
         out.extend_from_slice(&flags.to_le_bytes());
         out.extend_from_slice(&method.to_le_bytes());
-        out.extend_from_slice(&DOS_TIME.to_le_bytes());
-        out.extend_from_slice(&DOS_DATE.to_le_bytes());
+        out.extend_from_slice(&dos_time.to_le_bytes());
+        out.extend_from_slice(&dos_date.to_le_bytes());
         out.extend_from_slice(&crc.to_le_bytes());
         out.extend_from_slice(&(body.len() as u32).to_le_bytes());
         out.extend_from_slice(&(file.data.len() as u32).to_le_bytes());
@@ -91,8 +97,8 @@ pub fn write_zip(files: &[ZipFile]) -> Vec<u8> {
         central.extend_from_slice(&20u16.to_le_bytes());
         central.extend_from_slice(&flags.to_le_bytes());
         central.extend_from_slice(&method.to_le_bytes());
-        central.extend_from_slice(&DOS_TIME.to_le_bytes());
-        central.extend_from_slice(&DOS_DATE.to_le_bytes());
+        central.extend_from_slice(&dos_time.to_le_bytes());
+        central.extend_from_slice(&dos_date.to_le_bytes());
         central.extend_from_slice(&crc.to_le_bytes());
         central.extend_from_slice(&(body.len() as u32).to_le_bytes());
         central.extend_from_slice(&(file.data.len() as u32).to_le_bytes());

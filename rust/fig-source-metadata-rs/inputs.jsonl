@@ -1,0 +1,19 @@
+{"fn": "staleFigmaRawFields", "args": [[]]}
+{"fn": "staleFigmaRawFields", "args": [["fills"]]}
+{"fn": "staleFigmaRawFields", "args": [["fills", "minWidth"]]}
+{"fn": "staleFigmaRawFields", "args": [["unknown"]]}
+{"fn": "staleFigmaRawFields", "args": [["text", "fontWeight"]]}
+{"fn": "staleFigmaRawFields", "args": [["strokeCap", "dashPattern"]]}
+{"fn": "staleFigmaRawFields", "args": [["fills", "fills"]]}
+{"fn": "effectiveFigmaRawNodeFields", "args": [{"source": {"fig": {"rawNodeFields": {"fillPaints": [1], "width": 10, "styleIdForFill": "s"}, "rawSize": {"width": 10, "height": 20}, "rawTransform": {"x": 1, "y": 2}, "other": 5}, "editedFields": ["fills"]}}]}
+{"fn": "effectiveFigmaSourcePayload", "args": [{"source": {"fig": {"rawNodeFields": {"fillPaints": [1], "width": 10, "styleIdForFill": "s"}, "rawSize": {"width": 10, "height": 20}, "rawTransform": {"x": 1, "y": 2}, "other": 5}, "editedFields": ["fills"]}}]}
+{"fn": "effectiveFigmaRawNodeFields", "args": [{"source": {"fig": {"rawNodeFields": {"fillPaints": [1], "width": 10, "styleIdForFill": "s"}, "rawSize": {"width": 10, "height": 20}, "rawTransform": {"x": 1, "y": 2}, "other": 5}, "editedFields": []}}]}
+{"fn": "effectiveFigmaSourcePayload", "args": [{"source": {"fig": {"rawNodeFields": {"fillPaints": [1], "width": 10, "styleIdForFill": "s"}, "rawSize": {"width": 10, "height": 20}, "rawTransform": {"x": 1, "y": 2}, "other": 5}, "editedFields": []}}]}
+{"fn": "effectiveFigmaRawNodeFields", "args": [{"source": {"fig": {"rawNodeFields": {"fillPaints": [1], "width": 10, "styleIdForFill": "s"}, "rawSize": {"width": 10, "height": 20}, "rawTransform": {"x": 1, "y": 2}, "other": 5}, "editedFields": ["width", "x"]}}]}
+{"fn": "effectiveFigmaSourcePayload", "args": [{"source": {"fig": {"rawNodeFields": {"fillPaints": [1], "width": 10, "styleIdForFill": "s"}, "rawSize": {"width": 10, "height": 20}, "rawTransform": {"x": 1, "y": 2}, "other": 5}, "editedFields": ["width", "x"]}}]}
+{"fn": "effectiveFigmaRawNodeFields", "args": [{"source": {"fig": {"rawNodeFields": {}}}}]}
+{"fn": "effectiveFigmaSourcePayload", "args": [{"source": {"fig": {"rawNodeFields": {}}}}]}
+{"fn": "readEffectiveFigmaRawField", "args": [{"source": {"fig": {"rawNodeFields": {"fillPaints": [1], "width": 10, "styleIdForFill": "s"}, "rawSize": {"width": 10, "height": 20}, "rawTransform": {"x": 1, "y": 2}, "other": 5}, "editedFields": ["fills"]}}, "fillPaints"]}
+{"fn": "readEffectiveFigmaRawField", "args": [{"source": {"fig": {"rawNodeFields": {"fillPaints": [1], "width": 10, "styleIdForFill": "s"}, "rawSize": {"width": 10, "height": 20}, "rawTransform": {"x": 1, "y": 2}, "other": 5}, "editedFields": ["fills"]}}, "width"]}
+{"fn": "readEffectiveFigmaRawField", "args": [{"source": {"fig": {"rawNodeFields": {"fillPaints": [1], "width": 10, "styleIdForFill": "s"}, "rawSize": {"width": 10, "height": 20}, "rawTransform": {"x": 1, "y": 2}, "other": 5}, "editedFields": ["fills"]}}, "styleIdForFill"]}
+{"fn": "readEffectiveFigmaRawField", "args": [{"source": {"fig": {"rawNodeFields": {"fillPaints": [1], "width": 10, "styleIdForFill": "s"}, "rawSize": {"width": 10, "height": 20}, "rawTransform": {"x": 1, "y": 2}, "other": 5}, "editedFields": ["fills"]}}, "missing"]}

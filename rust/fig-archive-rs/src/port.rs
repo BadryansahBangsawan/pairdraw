@@ -8,6 +8,7 @@
 
 mod jsjson;
 mod jsv;
+mod pinned;
 
 use serde_json::Value;
 
@@ -27,8 +28,8 @@ fn to_number(v: &Value) -> Result<f64, String> {
                 text.trim_matches(|c: char| c.len_utf16() == 1 && jsv::is_js_space(c as u16));
             match text {
                 "" => 0.0,
-                "Infinity" | "+Infinity" => f64::INFINITY,
-                "-Infinity" => f64::NEG_INFINITY,
+                "Infinity" | "+Infinity" => f64::INFINITY, // recorded-literal: Valibot's wording; the original gets it from the library.
+                "-Infinity" => f64::NEG_INFINITY, // recorded-literal: Valibot's wording; the original gets it from the library.
                 t if t.starts_with(['0'])
                     && t.len() > 2
                     && matches!(&t[1..2], "x" | "X" | "o" | "O" | "b" | "B") =>

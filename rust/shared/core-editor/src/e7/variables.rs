@@ -9,11 +9,11 @@ use std::rc::Rc;
 use js_value::JsValue;
 use scene_graph::scene::Graph;
 use scene_graph::scene::undo::Program;
-use scene_graph::scene::variables::{Collection, Mode, VarValue, Variable};
+use scene_graph::scene::variables::{Collection, Fallback, Mode, VarValue, Variable};
 use scene_graph::types::{Field, InstanceOverrideState, JsString, NodeField, Record, Slot};
 
 use super::bindings::{self, Scope};
-use crate::{Editor, R, node_id, patch, unported};
+use crate::{Editor, R, node_id, patch};
 
 /// The undo steps' actions.
 #[derive(Clone, Debug)]
@@ -274,14 +274,51 @@ impl Editor {
     pub fn refresh_variables(&mut self, g: &mut Graph, scope: &Scope) -> R<()> {
         let changed = self.reconcile_variable_layouts(g, scope)?;
         crate::e6::load_bound_fonts(g, &changed)?;
-        if bindings::scope_icon_frames(g, scope)
-            .iter()
-            .any(|id| bindings::has_icon_binding(g, id))
-        {
-            return Err(unported("redrawing a bound icon (the icon provider)"));
-        }
+        self.load_bound_icons(g, scope);
         self.request_render();
         Ok(())
+    }
+
+    /// `loadBoundIcons(ctx, scope)` (editor/icons.ts:187), with the driver's `icons` table as the
+    /// provider. TS awaits the provider, so the redraw lands in a microtask after the script's
+    /// synchronous operations; the frames it would reach are queued for the driver's drain.
+    fn load_bound_icons(&mut self, g: &Graph, scope: &Scope) {
+        for id in bindings::scope_icon_frames(g, scope) {
+            if let Some(node) = g.node(&id)
+                && let Some(name) = g.resolved_icon_binding(node, Fallback::Active)
+            {
+                self.e7.pending_icon_redraws.push((id, name));
+            }
+        }
+    }
+
+    /// The queued `loadBoundIcons` redraws, run where TS's microtask would: each frame whose name
+    /// still resolves to the queued one swaps in the provider's icon, as skipping a missing or
+    /// pathless icon does; the render request follows whenever anything was queued.
+    pub fn drain_icon_redraws(&mut self, g: &mut Graph) {
+        let redraws = std::mem::take(&mut self.e7.pending_icon_redraws);
+        if redraws.is_empty() {
+            return;
+        }
+        for (id, name) in redraws {
+            let unchanged = |g: &Graph| {
+                g.node(&id).is_some_and(|node| {
+                    g.resolved_icon_binding(node, Fallback::Active).as_deref() == Some(&name)
+                })
+            };
+            if !unchanged(g) {
+                continue;
+            }
+            let Some(icon) = self.e7.icons.get(&JsString(name.encode_utf16().collect())) else {
+                continue;
+            };
+            let icon = icon.clone();
+            if !icon.has_paths() || !unchanged(g) {
+                continue;
+            }
+            let _ = super::icon_render::swap_icon(g, &id, &icon);
+        }
+        self.request_render();
     }
 
     /// `reconcileVariableLayouts(graph, scope)` (layout/variables.ts:13): the layers whose bound

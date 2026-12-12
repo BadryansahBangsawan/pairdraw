@@ -87,6 +87,7 @@ import { canonicalNodeFields } from '../scene-graph/types/check.ts'
 import { FIGJAM_COLOR_NAMES } from '../../../packages/scene-graph/src/figjam/palette.ts'
 import { SHAPE_WITH_TEXT_TYPES } from '../../../packages/scene-graph/src/shape-with-text/kinds.ts'
 import { bendConnectorThrough } from '../../../packages/core/src/layout/arrange/routes.ts'
+import type { SVGVectorizeResult } from '../../../packages/core/src/vector/vectorize/index.ts'
 import { editorOf, runEditorScriptWith, type SliceOps } from './editor/ops.ts'
 
 // The node types the editor knows (the E1 driver's list, `scene-graph/core.ts` NODE_TYPES).
@@ -235,6 +236,12 @@ const e5Ops: SliceOps = (name, op, run) => {
       return encode(editorOf(run.graph).editor.canDistributeNodes(textList(op, 'ids')))
     case 'editorCanArrangeNodes':
       return encode(editorOf(run.graph).editor.canArrangeNodes(textList(op, 'ids')))
+    case 'editorAddVectorFrameBeside': {
+      const vectorized = op.vectorized as SVGVectorizeResult
+      return encode(
+        editorOf(run.graph).editor.addVectorFrameBeside(text(op, 'nodeId'), vectorized) ?? null
+      )
+    }
     case 'editorSelectionSpacing':
       return encode(editorOf(run.graph).editor.selectionSpacing(textList(op, 'ids')))
     case 'editorSetSelectionSpacing':

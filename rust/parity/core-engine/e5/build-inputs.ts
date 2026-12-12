@@ -1038,6 +1038,17 @@ for (const lineType of ['ELBOWED', 'CURVED', 'STRAIGHT']) {
     get('0:5')
   )
 }
+// Arguments are read in the action's order: a connector that is not a layer is refused before the
+// points are looked at.
+hand(
+  ...TWO,
+  ...draw(50, 30, 350, 230),
+  { op: 'bendConnectorThrough', connectorId: 'missing', points: [{ x: 1, y: 2 }] },
+  { op: 'bendConnectorThrough', connectorId: 'hello world', points: 'bad' },
+  { op: 'bendConnectorThrough', connectorId: '0:5', points: [{ x: 1 }] },
+  { op: 'bendConnectorThrough', connectorId: '0:3', points: [{ x: 1, y: 2 }] },
+  get('0:5')
+)
 // The other side the connector leaves by, so both orders of the elbow's control pair run.
 for (const [x, y] of [[98, 30], [50, 58]]) {
   hand(
@@ -2329,6 +2340,87 @@ HAND.push([
   { op: 'editorEventLog' },
   { op: 'editorEvents' }
 ])
+// `addVectorFrameBeside` (`vector/vectorize/beside.ts`): the frame goes beside the layer, keeps
+// how it draws, draws the shown paths, selects itself and records one undo step. The vectorizer
+// service that traces pixels is milestone 3; these scripts hand it a finished result.
+const VEC_NET = (size: number): Op => ({
+  vertices: [{ x: 0, y: 0 }, { x: size, y: 0 }, { x: size, y: size }, { x: 0, y: size }],
+  segments: [
+    { start: 0, end: 1, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+    { start: 1, end: 2, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+    { start: 2, end: 3, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+    { start: 3, end: 0, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }
+  ],
+  regions: []
+})
+const VEC_PATH = (size: number, extra: Op = {}): Op => ({
+  vectorNetwork: VEC_NET(size),
+  fills: [solid(1, 0, 0)],
+  strokes: [],
+  elements: [{ visible: true }],
+  ...extra
+})
+const VECTORIZED = (size = 20, content: Op = {}, paths: Op[] = [VEC_PATH(size)]): Op => ({
+  paths,
+  texts: [],
+  contentBounds: { x: 0, y: 0, width: size, height: size, ...content }
+})
+const vectorizeOp = (nodeId: unknown, vectorized: unknown): Op => ({
+  op: 'editorAddVectorFrameBeside',
+  nodeId,
+  vectorized
+})
+const IMAGE_FRAME: Op[] = [
+  node('FRAME', P, {
+    name: 'Image',
+    x: 10,
+    y: 20,
+    width: 100,
+    height: 60,
+    rotation: 0,
+    fills: [solid(0, 0, 1)]
+  })
+]
+hand(...IMAGE_FRAME, vectorizeOp('0:3', VECTORIZED()), { op: 'editorGetNode', id: '0:4' }, { op: 'editorGetChildren', id: '0:4' }, { op: 'editorGetNode', id: '0:3' })
+hand(...IMAGE_FRAME, rect(P, 200, 20, 20, 20), vectorizeOp('0:3', VECTORIZED()), { op: 'editorGetNode', id: '0:4' })
+hand(
+  node('FRAME', P, { name: 'Turned', x: 40, y: 30, width: 80, height: 50, rotation: 30, opacity: 0.5 }),
+  vectorizeOp('0:3', VECTORIZED()),
+  { op: 'editorGetNode', id: '0:4' }
+)
+hand(
+  node('GROUP', P, { name: 'Holder', x: 5, y: 5, width: 120, height: 90 }),
+  node('FRAME', '0:3', { name: 'Inner', x: 10, y: 10, width: 60, height: 40 }),
+  vectorizeOp('0:4', VECTORIZED()),
+  { op: 'editorGetNode', id: '0:5' },
+  { op: 'editorGetNode', id: '0:3' }
+)
+hand(
+  node('SECTION', P, { name: 'Sheet', x: 0, y: 0, width: 300, height: 200 }),
+  node('FRAME', '0:3', { name: 'In sheet', x: 20, y: 20, width: 50, height: 30 }),
+  vectorizeOp('0:4', VECTORIZED()),
+  { op: 'editorGetNode', id: '0:5' }
+)
+hand(...IMAGE_FRAME, vectorizeOp('0:3', VECTORIZED()), UNDO, { op: 'editorState' }, { op: 'editorGetNode', id: '0:3' }, REDO, { op: 'editorState' }, { op: 'editorGetNode', id: '0:4' })
+hand(...IMAGE_FRAME, vectorizeOp('0:3', VECTORIZED(20, {}, [])), { op: 'editorGetChildren', id: '0:3' })
+hand(
+  ...IMAGE_FRAME,
+  vectorizeOp('0:3', VECTORIZED(20, {}, [VEC_PATH(20), VEC_PATH(10, { elements: [{ visible: false }] }), VEC_PATH(5)])),
+  { op: 'editorGetChildren', id: '0:4' }
+)
+hand(...IMAGE_FRAME, vectorizeOp('0:3', VECTORIZED(20, { x: 5, y: 6, width: 70, height: 40 })), { op: 'editorGetNode', id: '0:4' })
+hand(...IMAGE_FRAME, vectorizeOp('0:3', VECTORIZED(200)), { op: 'editorGetNode', id: '0:4' })
+hand(...IMAGE_FRAME, vectorizeOp('9:9', VECTORIZED()), { op: 'editorGetChildren', id: '0:3' })
+hand(...IMAGE_FRAME, vectorizeOp('0:3', undefined))
+hand(...IMAGE_FRAME, vectorizeOp('0:3', VECTORIZED()), UNDO, UNDO, REDO, REDO, { op: 'editorState' })
+hand(
+  node('FRAME', P, { name: 'Masked', x: 0, y: 0, width: 40, height: 40 }),
+  node('RECTANGLE', P, { name: 'Mask', x: 0, y: 0, width: 40, height: 40, isMask: true }),
+  node('FRAME', P, { name: 'Beside masks', x: 100, y: 0, width: 40, height: 40 }),
+  vectorizeOp('0:5', VECTORIZED()),
+  { op: 'editorGetNode', id: '0:6' }
+)
+
 /** Seeded arrangements: every layout, both line and ELK paths, sections, nested parents,
  * rotated parents, connectors, and refusals. */
 function generatedArrange(seed: number): Op[][] {

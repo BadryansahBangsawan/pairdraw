@@ -385,15 +385,3 @@ pub fn reconcile_variable_bindings(g: &mut Graph, scope: &Scope) -> R<Vec<JsStri
     }
     Ok(changed)
 }
-
-/// Whether the node an icon frame names has an `iconName` binding its mode resolves: the case
-/// `loadBoundIcons` redraws through the icon provider (not ported).
-pub fn has_icon_binding(g: &Graph, id: &JsString) -> bool {
-    let Some(node) = g.node(id) else {
-        return false;
-    };
-    node.bound_variables
-        .value()
-        .and_then(|r| r.get("iconName"))
-        .is_some_and(|v| !v.0.is_empty())
-}

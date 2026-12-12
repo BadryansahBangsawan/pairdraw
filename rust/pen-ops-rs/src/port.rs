@@ -43,26 +43,84 @@ fn optional_record(op: Op<'_>, name: &str) -> Result<JsValue, String> {
     }
 }
 
-/// A `PenNode` from the script: `type`, `name` and `id` are strings and `width`/`height` a
-/// string or number; a null in any of them has no scene-node equivalent.
-fn pen_record(op: Op<'_>) -> Result<JsValue, String> {
-    let pen = optional_record(op, "pen")?;
+/// A `PenNode` and the layer tree it holds, checked against the reader's types: a null `type`,
+/// `name` or `id` makes a node the scene graph's string fields do not carry.
+fn check_pen_tree(pen: &JsValue, label: &str) -> Result<(), String> {
     for key in ["type", "name", "id"] {
-        if let Some(value) = get(&pen, key)
+        if let Some(value) = get(pen, key)
             && !matches!(value, JsValue::String(_))
         {
-            return Err(read::invalid(format!("\"pen.{key}\" must be a string")));
+            return Err(read::invalid(format!("\"{label}.{key}\" must be a string")));
         }
     }
     for key in ["width", "height"] {
-        if let Some(value) = get(&pen, key)
+        if let Some(value) = get(pen, key)
             && !matches!(value, JsValue::String(_) | JsValue::Number(_))
         {
             return Err(read::invalid(format!(
-                "\"pen.{key}\" must be a string or number"
+                "\"{label}.{key}\" must be a string or number"
             )));
         }
     }
+    if matches!(get(pen, "stroke"), Some(JsValue::Null)) {
+        return Err(read::invalid(format!(
+            "\"{label}.stroke\" must be an object"
+        )));
+    }
+    let Some(children) = get(pen, "children") else {
+        return Ok(());
+    };
+    let JsValue::Array(items) = children else {
+        return Err(read::invalid(format!(
+            "\"{label}.children\" must be an array"
+        )));
+    };
+    for (index, child) in items.iter().enumerate() {
+        if !matches!(child, JsValue::Object(_)) {
+            return Err(read::invalid(format!(
+                "\"{label}.children[{index}]\" must be an object"
+            )));
+        }
+        check_pen_tree(child, &format!("{label}.children[{index}]"))?;
+    }
+    Ok(())
+}
+
+/// A document's layer list, each layer one a scene node can hold.
+fn check_document_tree(doc: &JsValue, label: &str) -> Result<(), String> {
+    let Some(children) = get(doc, "children") else {
+        return Err(read::invalid(format!(
+            "\"{label}.children\" must be an array"
+        )));
+    };
+    let JsValue::Array(items) = children else {
+        return Err(read::invalid(format!(
+            "\"{label}.children\" must be an array"
+        )));
+    };
+    for (index, child) in items.iter().enumerate() {
+        if !matches!(child, JsValue::Object(_)) {
+            return Err(read::invalid(format!(
+                "\"{label}.children[{index}]\" must be an object"
+            )));
+        }
+        check_pen_tree(child, &format!("{label}.children[{index}]"))?;
+    }
+    Ok(())
+}
+
+/// A `.pen` document the importer reads: every merging path iterates its layers, so a misspelled
+/// `children` (an unknown key) would crash the original with a bare TypeError instead.
+fn document_record(op: Op<'_>) -> Result<JsValue, String> {
+    let doc = optional_record(op, "doc")?;
+    check_document_tree(&doc, "doc")?;
+    Ok(doc)
+}
+
+/// A `PenNode` from the script, its layer tree checked.
+fn pen_record(op: Op<'_>) -> Result<JsValue, String> {
+    let pen = optional_record(op, "pen")?;
+    check_pen_tree(&pen, "pen")?;
     Ok(pen)
 }
 
@@ -150,7 +208,7 @@ fn parse_shaders(op: Op<'_>) -> Result<Vec<(String, String)>, String> {
 }
 
 fn parse_imports(op: Op<'_>) -> Result<Vec<(String, pen::imports::PenImport)>, String> {
-    match read::field(op, "imports") {
+    let imports = match read::field(op, "imports") {
         None => Ok(Vec::new()),
         Some(Json::Obj(entries)) => entries
             .iter()
@@ -175,9 +233,13 @@ fn parse_imports(op: Op<'_>) -> Result<Vec<(String, pen::imports::PenImport)>, S
                 }
                 _ => Err(read::invalid("\"imports\" values must be {path, doc}")),
             })
-            .collect(),
+            .collect::<Result<Vec<_>, _>>(),
         Some(_) => Err(read::invalid("\"imports\" must be an object")),
+    }?;
+    for (alias, import) in &imports {
+        check_document_tree(&import.doc, &format!("imports.{alias}.doc"))?;
     }
+    Ok(imports)
 }
 
 fn parse_read_pen_images(op: Op<'_>) -> Result<Vec<(String, Vec<u8>)>, String> {
@@ -386,18 +448,23 @@ fn run_pen_op(
             Ok(pen::encode(&JsValue::String(units)))
         })(),
         "penAssets" => (|| {
-            let doc = optional_record(op, "doc")?;
+            let doc = document_record(op)?;
             Ok(pen::encode(&pen::assets::pen_assets(&doc)))
         })(),
         "withImports" => (|| {
-            let doc = optional_record(op, "doc")?;
             let imp = parse_imports(op)?;
+            // With nothing imported the original returns the document unchanged, layers unread.
+            let doc = if imp.is_empty() {
+                optional_record(op, "doc")?
+            } else {
+                document_record(op)?
+            };
             Ok(pen::encode(&pen::imports::with_imports(&doc, &imp)))
         })(),
         "importedDocument" => (|| {
             let alias = text_str(op, "alias")?;
             let path = text_str(op, "path")?;
-            let doc = optional_record(op, "doc")?;
+            let doc = document_record(op)?;
             let imp = parse_imports(op)?;
             let res = pen::imports::imported_document(&alias, &path, &doc, &imp);
             Ok(pen::encode(&obj(vec![
@@ -406,13 +473,17 @@ fn run_pen_op(
             ])))
         })(),
         "withUsedImports" => (|| {
-            let doc = optional_record(op, "doc")?;
             let imp = parse_imports(op)?;
+            let doc = if imp.is_empty() {
+                optional_record(op, "doc")?
+            } else {
+                document_record(op)?
+            };
             Ok(pen::encode(&pen::library::with_used_imports(&doc, &imp)?))
         })(),
         "createLibraryRoots" => (|| {
             let b = ensure_build(build_state, g)?;
-            let doc = optional_record(op, "doc")?;
+            let doc = document_record(op)?;
             let imp = parse_imports(op)?;
             let cb_name = match read::field(op, "createCallback") {
                 Some(Json::Str(u)) => String::from_utf16_lossy(u),
@@ -516,9 +587,10 @@ fn run_pen_op(
         "bindIfVar" => (|| {
             let b = ensure_build(build_state, g)?;
             let id = text_str(op, "nodeId")?;
+            // The original resolves the layer before it reads `field`.
+            let mut node = require_node(g, &id)?;
             let field = text_str(op, "field")?;
             let val = field_js(op, "value")?;
-            let mut node = require_node(g, &id)?;
             pen::read::props::bind_if_var(&mut node, &field, val.as_ref(), &b.ctx);
             store(g, &node)?;
             let bound = get(&node, "boundVariables")
@@ -664,7 +736,7 @@ fn run_pen_op(
                             Some((w, h)) => obj(vec![("width", n(w)), ("height", n(h))]),
                             None => JsValue::Null,
                         };
-                        out.push(obj(vec![("hash", s(&img.hash)), ("size", size_val)]));
+                        out.push(obj(vec![("hash", img.hash.clone()), ("size", size_val)]));
                     }
                     None => out.push(JsValue::Undefined),
                 }
@@ -688,7 +760,9 @@ fn run_pen_op(
                     )
                 });
             let img = pen::images::PenImage {
-                hash: text_at(&image_obj, "hash").unwrap_or_default(),
+                hash: get(&image_obj, "hash")
+                    .cloned()
+                    .unwrap_or(JsValue::Undefined),
                 size,
             };
             let w = number_at(&box_obj, "width").unwrap_or(0.0);
@@ -792,6 +866,10 @@ fn run_pen_op(
                         x: number("x"),
                         y: number("y"),
                         rotation: number("rotation"),
+                        rotation_is_zero: matches!(
+                            get(val, "rotation"),
+                            Some(JsValue::Number(n)) if *n == 0.0
+                        ),
                         flip_x: get(val, "flipX").is_some_and(js_value::ops::truthy),
                         flip_y: get(val, "flipY").is_some_and(js_value::ops::truthy),
                     },
@@ -870,7 +948,9 @@ fn run_pen_op(
             let mut node = require_node(g, &id)?;
             let pen_node = pen_record(op)?;
             let parent_layout = match text_at(&node, "parentId") {
-                Some(pid) if g.node(&key(&pid)).is_some() => pen::read::layout_mode_of(g, &pid)?,
+                Some(pid) if !pid.is_empty() && g.node(&key(&pid)).is_some() => {
+                    pen::read::layout_mode_of(g, &pid)?
+                }
                 _ => "NONE".to_owned(),
             };
             pen::read::annotations::apply_annotation(g, &mut node, &pen_node, &parent_layout, b)?;
@@ -920,6 +1000,12 @@ fn run_pen_op(
             if let Some(Json::Obj(_)) = read::field(op, "components") {
                 let comps = optional_record(op, "components")?;
                 for (k, v) in entries(&comps) {
+                    if !matches!(v, JsValue::Object(_)) {
+                        return Err(read::invalid(format!(
+                            "\"components.{k}\" must be an object"
+                        )));
+                    }
+                    check_pen_tree(v, &format!("components.{k}"))?;
                     pen::read::set_entry(&mut b.components, &k, v.clone());
                 }
             }
@@ -971,7 +1057,9 @@ fn run_pen_op(
             let mut node = require_node(g, &id)?;
             let pen_node = pen_record(op)?;
             let parent_layout = match text_at(&node, "parentId") {
-                Some(pid) if g.node(&key(&pid)).is_some() => pen::read::layout_mode_of(g, &pid)?,
+                Some(pid) if !pid.is_empty() && g.node(&key(&pid)).is_some() => {
+                    pen::read::layout_mode_of(g, &pid)?
+                }
                 _ => "NONE".to_owned(),
             };
             if text_at(&node, "type").as_deref() == Some("STICKY") {
@@ -993,6 +1081,12 @@ fn run_pen_op(
             if let Some(Json::Obj(_)) = read::field(op, "components") {
                 let comps = optional_record(op, "components")?;
                 for (k, v) in entries(&comps) {
+                    if !matches!(v, JsValue::Object(_)) {
+                        return Err(read::invalid(format!(
+                            "\"components.{k}\" must be an object"
+                        )));
+                    }
+                    check_pen_tree(v, &format!("components.{k}"))?;
                     pen::read::set_entry(&mut b.components, &k, v.clone());
                 }
             }
@@ -1003,6 +1097,11 @@ fn run_pen_op(
                 b.fonts = parse_fonts(op)?;
             }
             let pen_node = pen_record(op)?;
+            // A node the graph cannot name is not scene state the original can hold either: its
+            // id is `undefined` there, and the recorded port's keys are strings.
+            if !matches!(get(&pen_node, "id"), Some(JsValue::String(_))) {
+                return Err(read::invalid("\"pen.id\" must be a string".to_owned()));
+            }
             let parent_id = text_str(op, "parentId")?;
             let id = pen::read::create_scene_node(g, &pen_node, &parent_id, b)?;
             Ok(pen::encode(&s(&id)))

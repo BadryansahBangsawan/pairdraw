@@ -136,7 +136,7 @@ impl Issues {
 
 /// `colorBindingSchema` at `{at}.boundVariables`; a binding to a variable the graph holds is
 /// not ported (`setPaintBindings`).
-fn color_binding(g: &Graph, fields: &[(Vec<u16>, V)], at: &str, issues: &mut Issues) -> R<()> {
+fn color_binding(fields: &[(Vec<u16>, V)], at: &str, issues: &mut Issues) -> R<()> {
     let bat = format!("{at}.boundVariables");
     match Issues::entry(fields, "boundVariables") {
         None | Some(V::Undef) => {}
@@ -154,11 +154,7 @@ fn color_binding(g: &Graph, fields: &[(Vec<u16>, V)], at: &str, issues: &mut Iss
                     }
                     match Issues::entry(alias, "id") {
                         None => issues.missing(&format!("{cat}.id")),
-                        Some(V::Str(id)) => {
-                            if g.vars().variables().contains_key(&JsString(id.clone())) {
-                                return Err(unported("paints bound to a variable"));
-                            }
-                        }
+                        Some(V::Str(_)) => {}
                         Some(other) => issues.expected("string", other, &format!("{cat}.id")),
                     }
                 }
@@ -232,7 +228,7 @@ fn paint_entries(
 }
 
 /// A gradient's `gradientStops` at `at`, as `sceneFill` copies them.
-fn gradient_stops(g: &Graph, fields: &[(Vec<u16>, V)], at: &str, issues: &mut Issues) -> R<Vec<V>> {
+fn gradient_stops(fields: &[(Vec<u16>, V)], at: &str, issues: &mut Issues) -> R<Vec<V>> {
     let path = format!("{at}.gradientStops");
     let mut stops = Vec::new();
     match Issues::entry(fields, "gradientStops") {
@@ -262,7 +258,7 @@ fn gradient_stops(g: &Graph, fields: &[(Vec<u16>, V)], at: &str, issues: &mut Is
                     }
                     Some(c) => color_channels(c, &cat, false, issues),
                 };
-                color_binding(g, stop_fields, &sat, issues)?;
+                color_binding(stop_fields, &sat, issues)?;
                 issues.unknown(stop_fields, &["position", "color", "boundVariables"], &sat);
                 stops.push(obj(vec![
                     ("position", V::Num(position)),
@@ -308,48 +304,182 @@ enum Checked {
         stops: Vec<V>,
         transform: V,
     },
-    /// An image paint of the shapes the tools write: a hash, a scale mode and a transform.
-    Image {
+    /// An image or video paint: its hash, scale mode and the media fields it carries.
+    Media {
+        base: Vec<(&'static str, V)>,
         hash: V,
-        scale_mode: V,
+        transform_key: &'static str,
         transform: V,
     },
 }
 
 const SCALE_MODES: [&str; 4] = ["FILL", "FIT", "CROP", "TILE"];
 
-/// An `IMAGE` paint made of `type`, `imageHash`, `scaleMode` and `imageTransform` only; any other
-/// shape (filters, rotation, a bad hash or mode) is not ported.
-fn check_image(fields: &[(Vec<u16>, V)]) -> R<Checked> {
-    let plain = fields.iter().all(|(k, _)| {
-        ["type", "imageHash", "scaleMode", "imageTransform"]
+/// `mediaEntries` of `paintSchema`: an `IMAGE` or `VIDEO` paint, checked in Valibot's words.
+fn check_media(fields: &[(Vec<u16>, V)], video: bool, at: &str, issues: &mut Issues) -> R<Checked> {
+    let (hash_key, transform_key) = if video {
+        ("videoHash", "videoTransform")
+    } else {
+        ("imageHash", "imageTransform")
+    };
+    let before = issues.0.len();
+    let hash = match Issues::entry(fields, hash_key) {
+        None => {
+            issues.missing(&format!("{at}.{hash_key}"));
+            V::Undef
+        }
+        Some(V::Null) => V::Null,
+        Some(V::Str(_)) => Issues::entry(fields, hash_key).cloned().unwrap_or(V::Undef),
+        Some(other) => {
+            issues.expected("string", other, &format!("{at}.{hash_key}"));
+            V::Undef
+        }
+    };
+    let option = format!(
+        "Invalid option: expected one of {}",
+        SCALE_MODES
             .iter()
-            .any(|known| units(known) == *k)
-    });
-    let hash = Issues::entry(fields, "imageHash")
+            .map(|m| format!("\"{m}\""))
+            .collect::<Vec<_>>()
+            .join("|")
+    );
+    let mode = match Issues::entry(fields, "scaleMode") {
+        None => {
+            issues.0.push(format!(
+                "{option}{}",
+                Issues::at(&format!("{at}.scaleMode"))
+            ));
+            V::Undef
+        }
+        Some(mode) => {
+            if !SCALE_MODES.iter().any(|m| mode.same(&s(m))) {
+                issues.0.push(format!(
+                    "{option}{}",
+                    Issues::at(&format!("{at}.scaleMode"))
+                ));
+            }
+            mode.clone()
+        }
+    };
+    let transform = Issues::entry(fields, transform_key)
         .cloned()
         .unwrap_or(V::Undef);
-    let mode = Issues::entry(fields, "scaleMode")
-        .cloned()
-        .unwrap_or(V::Undef);
-    let transform = Issues::entry(fields, "imageTransform")
-        .cloned()
-        .unwrap_or(V::Undef);
-    if !plain || !matches!(hash, V::Str(_)) || !SCALE_MODES.iter().any(|m| mode.same(&s(m))) {
-        return Err(unported(
-            "image paints beyond a hash, scale mode and transform",
-        ));
+    for (key, unit) in [("scalingFactor", false), ("rotation", false)] {
+        match Issues::entry(fields, key) {
+            None | Some(V::Undef) => {}
+            Some(v) => {
+                if !matches!(v, V::Num(_)) {
+                    issues.expected("number", v, &format!("{at}.{key}"));
+                }
+            }
+        }
+        let _ = unit;
     }
-    Ok(Checked::Image {
+    let filters = Issues::entry(fields, "filters")
+        .cloned()
+        .unwrap_or(V::Undef);
+    let mut filter_fields: Vec<(Vec<u16>, V)> = Vec::new();
+    if !matches!(filters, V::Undef | V::Null) {
+        let cat = format!("{at}.filters");
+        let V::Obj(entries) = &filters else {
+            issues.expected("object", &filters, &cat);
+            return Ok(Checked::Media {
+                base: Vec::new(),
+                hash,
+                transform_key,
+                transform,
+            });
+        };
+        const FILTERS: [&str; 7] = [
+            "exposure",
+            "contrast",
+            "saturation",
+            "temperature",
+            "tint",
+            "highlights",
+            "shadows",
+        ];
+        for key in FILTERS {
+            let Some(v) = Issues::entry(entries, key) else {
+                continue;
+            };
+            if matches!(v, V::Undef) {
+                continue;
+            }
+            let path = format!("{cat}.{key}");
+            match v {
+                V::Num(n) if !n.is_nan() && *n < -1.0 => {
+                    issues.0.push(format!(
+                        "Too small: expected number to be >=-1{}",
+                        Issues::at(&path)
+                    ));
+                }
+                V::Num(n) if !n.is_nan() && *n > 1.0 => {
+                    issues.0.push(format!(
+                        "Too big: expected number to be <=1{}",
+                        Issues::at(&path)
+                    ));
+                }
+                V::Num(n) if !n.is_nan() => {
+                    filter_fields.push((units(key), v.clone()));
+                }
+                other => issues.expected("number", other, &path),
+            }
+        }
+        issues.unknown(entries, &FILTERS, &cat);
+    }
+    issues.unknown(
+        fields,
+        &[
+            "type",
+            hash_key,
+            transform_key,
+            "scaleMode",
+            "scalingFactor",
+            "rotation",
+            "filters",
+            "visible",
+            "opacity",
+            "blendMode",
+        ],
+        at,
+    );
+    let (visible, opacity, blend) = paint_entries(fields, at, issues);
+    if issues.0.len() > before {
+        return Ok(Checked::Media {
+            base: Vec::new(),
+            hash,
+            transform_key,
+            transform,
+        });
+    }
+    let mut base = vec![("type", if video { s("VIDEO") } else { s("IMAGE") })];
+    base.push(("imageScaleMode", mode.clone()));
+    base.push(("visible", V::Bool(visible)));
+    base.push(("opacity", V::Num(opacity.unwrap_or(1.0))));
+    if blend.truthy() {
+        base.push(("blendMode", blend));
+    }
+    if let Some(v) = Issues::entry(fields, "rotation") {
+        base.push(("imageRotation", v.clone()));
+    }
+    if let Some(v) = Issues::entry(fields, "scalingFactor") {
+        base.push(("scale", v.clone()));
+    }
+    if !filter_fields.is_empty() {
+        base.push(("filters", V::Obj(filter_fields)));
+    }
+    Ok(Checked::Media {
+        base,
         hash,
-        scale_mode: mode,
+        transform_key,
         transform,
     })
 }
 
 /// `paintSchema` for solid and gradient paints: the checked paint, or `None` after recording
 /// the schema's issues.
-fn check_paint(g: &Graph, paint: &V, index: usize, issues: &mut Issues) -> R<Option<Checked>> {
+fn check_paint(paint: &V, index: usize, issues: &mut Issues) -> R<Option<Checked>> {
     let at = format!("[{index}]");
     let V::Obj(fields) = paint else {
         if matches!(paint, V::Func | V::Other | V::Node(_) | V::Bytes(_)) {
@@ -360,11 +490,12 @@ fn check_paint(g: &Graph, paint: &V, index: usize, issues: &mut Issues) -> R<Opt
     };
     let before = issues.0.len();
     let solid = paint.get("type").same(&s("SOLID"));
-    if paint.get("type").same(&s("IMAGE")) {
-        return check_image(fields).map(Some);
+    if paint.get("type").same(&s("IMAGE")) || paint.get("type").same(&s("VIDEO")) {
+        let video = paint.get("type").same(&s("VIDEO"));
+        return check_media(fields, video, &at, issues).map(Some);
     }
     if !solid && !GRADIENT_TYPES.iter().any(|t| paint.get("type").same(&s(t))) {
-        return Err(unported("image and video paints"));
+        return Err(unported("paints of another type"));
     }
     let mut channels = [f64::NAN; 4];
     let mut stops = Vec::new();
@@ -374,11 +505,11 @@ fn check_paint(g: &Graph, paint: &V, index: usize, issues: &mut Issues) -> R<Opt
             Some(c) => channels = color_channels(c, &format!("{at}.color"), true, issues),
         }
     } else {
-        stops = gradient_stops(g, fields, &at, issues)?;
+        stops = gradient_stops(fields, &at, issues)?;
     }
     let (visible, opacity, blend) = paint_entries(fields, &at, issues);
     if solid {
-        color_binding(g, fields, &at, issues)?;
+        color_binding(fields, &at, issues)?;
         issues.unknown(
             fields,
             &[
@@ -434,7 +565,7 @@ fn check_paint(g: &Graph, paint: &V, index: usize, issues: &mut Issues) -> R<Opt
 }
 
 /// `parseFigmaPaints(value, method, property)` for lists of solid paints.
-pub(crate) fn parse_paints(g: &Graph, value: &V, method: &str, property: &str) -> R<Vec<V>> {
+pub(crate) fn parse_paints(value: &V, method: &str, property: &str) -> R<Vec<V>> {
     let invalid = |problem: String| {
         error(format!(
             "in {method}: Property \"{property}\" failed validation: {problem}"
@@ -470,34 +601,47 @@ pub(crate) fn parse_paints(g: &Graph, value: &V, method: &str, property: &str) -
     let mut checked = Vec::new();
     let mut issues = Issues(Vec::new());
     for (index, paint) in items.iter().enumerate() {
-        if let Some(paint) = check_paint(g, paint, index, &mut issues)? {
+        if let Some(paint) = check_paint(paint, index, &mut issues)? {
             checked.push(paint);
         }
     }
     if !issues.0.is_empty() {
         return Err(invalid(issues.0.join("\n")));
     }
+    // `paint.type === 'VIDEO' && paint.videoHash !== null && !SHA1_HASH.test(...)`.
+    for paint in items {
+        if !paint.get("type").same(&s("VIDEO")) {
+            continue;
+        }
+        if let V::Str(units) = paint.get("videoHash") {
+            let hex = units.len() == 40
+                && units
+                    .iter()
+                    .all(|u| (*u as u32) < 128 && (*u as u8 as char).is_ascii_hexdigit());
+            if !hex {
+                return Err(error(format!("in {method}: Invalid SHA1 hash")));
+            }
+        }
+    }
     // `sceneFill` per paint, whose transform check throws at the first bad gradient.
     let mut fills = Vec::new();
     for (index, paint) in checked.into_iter().enumerate() {
         match paint {
             Checked::Solid(fill) => fills.push(fill),
-            Checked::Image {
+            Checked::Media {
+                base,
                 hash,
-                scale_mode,
+                transform_key,
                 transform,
             } => {
-                let mut fields = vec![
-                    ("type", s("IMAGE")),
-                    ("visible", V::Bool(true)),
-                    ("opacity", V::Num(1.0)),
-                    ("color", color_object([0.0, 0.0, 0.0, 1.0])),
-                    ("imageScaleMode", scale_mode),
-                    ("imageHash", hash),
-                ];
+                let mut fields = base;
+                fields.push(("color", color_object([0.0, 0.0, 0.0, 1.0])));
+                if !matches!(hash, V::Undef | V::Null) {
+                    fields.push(("imageHash", hash));
+                }
                 if !matches!(transform, V::Undef) {
                     if let Some(problem) = transform_problem(&transform)? {
-                        let at = format!("[{index}].imageTransform");
+                        let at = format!("[{index}].{transform_key}");
                         return Err(invalid(format!(
                             "Expected {at} to be one of the following, but none matched:\n  {problem} at {at}"
                         )));
@@ -508,7 +652,7 @@ pub(crate) fn parse_paints(g: &Graph, value: &V, method: &str, property: &str) -
                     };
                     let (r0, r1) = (row(0), row(1));
                     fields.push((
-                        "imageTransform",
+                        transform_key,
                         obj(vec![
                             ("m00", r0[0].clone()),
                             ("m01", r0[1].clone()),
@@ -557,21 +701,6 @@ pub(crate) fn parse_paints(g: &Graph, value: &V, method: &str, property: &str) -
     Ok(fills)
 }
 
-/// The fields of the node's bound `key` paints (`paintBindings`), in the order it holds them.
-fn paint_binding_fields(node: &scene_graph::types::SceneNode, key: &str) -> Vec<String> {
-    match value::node_field(node, "boundVariables") {
-        V::Obj(fields) => fields
-            .iter()
-            .map(|(k, _)| String::from_utf16_lossy(k))
-            .filter(|field| {
-                scene_graph::scene::variables::paint_binding_target(field)
-                    .is_some_and(|(list, _)| list.as_str() == key)
-            })
-            .collect(),
-        _ => Vec::new(),
-    }
-}
-
 impl Editor {
     /// The `fills` and `strokes` setters.
     pub(super) fn paint_set(
@@ -583,7 +712,7 @@ impl Editor {
     ) -> R<()> {
         if prop == "fills" {
             let node = self.raw(g, id)?;
-            let fills = parse_paints(g, &value, "set_fills", "fills")?;
+            let fills = parse_paints(&value, "set_fills", "fills")?;
             if kind(&node) == "TEXT" {
                 // `textStyleChanges(node, { fills })`: every range leaves its own fills.
                 let change = V::Obj(vec![(units("fills"), V::Arr(fills))]);
@@ -596,7 +725,7 @@ impl Editor {
             } else {
                 Self::edit_node(g, id, vec![(units("fills"), V::Arr(fills))])?;
             }
-            return self.drop_paint_bindings(g, id, "fills");
+            return self.apply_paint_bindings(g, id, "fills", &value);
         }
         let owner = self.stroke_owner(g, id)?;
         let owner_id = crate::node_id(&owner);
@@ -606,7 +735,7 @@ impl Editor {
             other => other,
         };
         let (weight, align) = (pick("weight", "strokeWeight"), pick("align", "strokeAlign"));
-        let strokes: Vec<V> = parse_paints(g, &value, "set_strokes", "strokes")?
+        let strokes: Vec<V> = parse_paints(&value, "set_strokes", "strokes")?
             .into_iter()
             .map(|paint| {
                 let mut fields = match paint {
@@ -629,22 +758,81 @@ impl Editor {
                 (units("strokeAlign"), align),
             ],
         )?;
-        self.drop_paint_bindings(g, &owner_id, "strokes")
+        self.apply_paint_bindings(g, &owner_id, "strokes", &value)
     }
 
-    /// `setPaintBindings` for paints that bind nothing: the colour bindings of the old paints go,
-    /// and the layer lays out again.
-    fn drop_paint_bindings(&mut self, g: &mut Graph, id: &JsString, key: &str) -> R<()> {
+    /// `setPaintBindings`: each paint's colour binds to the variable its `boundVariables.color`
+    /// names, and the bindings of paints that no longer carry one go, as Figma sets paints.
+    fn apply_paint_bindings(
+        &mut self,
+        g: &mut Graph,
+        id: &JsString,
+        key: &str,
+        paints: &V,
+    ) -> R<()> {
         let Some(node) = g.node(id).cloned() else {
             return Ok(());
         };
-        let current = paint_binding_fields(&node, key);
-        if current.is_empty() {
+        let current: Vec<(String, JsString)> = match value::node_field(&node, "boundVariables") {
+            V::Obj(fields) => fields
+                .iter()
+                .filter_map(|(k, v)| {
+                    let field = String::from_utf16_lossy(k);
+                    let (list, _) = scene_graph::scene::variables::paint_binding_target(&field)?;
+                    if list.as_str() != key {
+                        return None;
+                    }
+                    match v {
+                        V::Str(id) => Some((field, JsString(id.clone()))),
+                        _ => None,
+                    }
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
+        // `wanted`: the variable of each paint that names a colour variable the document holds.
+        let mut wanted: Vec<(usize, JsString)> = Vec::new();
+        if let V::Arr(items) = paints {
+            for (index, paint) in items.iter().enumerate() {
+                let alias = paint.get("boundVariables").get("color");
+                let V::Str(units) = alias.get("id") else {
+                    continue;
+                };
+                let variable = JsString(units.clone());
+                let is_color = g
+                    .vars()
+                    .variables()
+                    .get(&variable)
+                    .is_some_and(|found| found.type_.as_str() == "COLOR");
+                if is_color {
+                    wanted.push((index, variable));
+                }
+            }
+        }
+        let mut changed = false;
+        for (field, _) in &current {
+            let index =
+                scene_graph::scene::variables::paint_binding_target(field).map(|(_, index)| index);
+            let kept = wanted
+                .iter()
+                .any(|(wanted_index, _)| Some(*wanted_index as f64) == index);
+            if !kept {
+                g.unbind_variable(id, field)?;
+                changed = true;
+            }
+        }
+        for (index, variable) in &wanted {
+            let field = format!("{key}/{index}/color");
+            let same = current.iter().any(|(f, id)| *f == field && id == variable);
+            if !same {
+                g.bind_variable(id, &field, variable)?;
+                changed = true;
+            }
+        }
+        if !changed && current.is_empty() {
             return Ok(());
         }
-        for field in current {
-            g.unbind_variable(id, &field)?;
-        }
+        // The original lays the layer out whenever either side held a binding.
         self.reconcile_variable_layouts(g, &crate::e7::Scope::Subtrees(vec![id.clone()]))?;
         Ok(())
     }
@@ -845,8 +1033,17 @@ fn parse_effects(value: &V) -> R<Vec<V>> {
         };
         let ty = effect.get("type");
         let is = |t: &str| ty.same(&s(t));
-        if is("NOISE") || is("TEXTURE") {
-            return Err(unported("noise and texture effects"));
+        if is("NOISE") {
+            if let Some(effect) = noise_effect(&mut issue, fields, &at) {
+                effects.push(effect);
+            }
+            continue;
+        }
+        if is("TEXTURE") {
+            if let Some(effect) = texture_effect(&mut issue, fields, &at) {
+                effects.push(effect);
+            }
+            continue;
         }
         let shadow = is("DROP_SHADOW") || is("INNER_SHADOW");
         if !shadow && !is("LAYER_BLUR") && !is("BACKGROUND_BLUR") {
@@ -988,8 +1185,275 @@ fn parse_effects(value: &V) -> R<Vec<V>> {
     }
     match issue.0 {
         Some(problem) => Err(fail(problem)),
-        None => Ok(effects),
+        None => {
+            // `grainSizeMismatch`: a grain vector's x must repeat the grain size.
+            if let V::Arr(items) = value {
+                for effect in items {
+                    let V::Obj(_) = effect else { continue };
+                    let size = effect.get("noiseSize");
+                    let x = effect.get("noiseSizeVector").get("x");
+                    if let (V::Num(size), V::Num(x)) = (&size, &x)
+                        && size != x
+                    {
+                        return Err(fail(format!(
+                            "Effect noiseSize ({}) does not match noiseSizeVector.x ({}). Ensure these values are consistent.",
+                            size.clone(),
+                            x.clone()
+                        )));
+                    }
+                }
+            }
+            // `firstTextureOnly`: a layer shows one texture, the first it lists.
+            let mut seen_texture = false;
+            let kept = effects
+                .into_iter()
+                .filter(|effect| {
+                    if !effect.get("type").same(&s("TEXTURE")) {
+                        return true;
+                    }
+                    let first = !seen_texture;
+                    seen_texture = true;
+                    first
+                })
+                .collect();
+            Ok(kept)
+        }
     }
+}
+
+/// `grainSchema` / `grainVectorSchema`: a grain size, kept at 100 rather than refused above it.
+fn grain(issue: &mut FirstIssue, value: &V, path: &str) -> f64 {
+    let n = issue.number(value, path, Some(0.0), None);
+    n.min(100.0)
+}
+
+fn grain_vector(issue: &mut FirstIssue, value: Option<&V>, at: &str) -> Option<(f64, f64)> {
+    let value = value?;
+    if matches!(value, V::Undef) {
+        return None;
+    }
+    let V::Obj(fields) = value else {
+        issue.add(
+            format!(
+                "Invalid type: Expected Object but received {}",
+                shown(value)
+            ),
+            at,
+        );
+        return None;
+    };
+    let x = issue
+        .entry(fields, "x", at)
+        .map(|v| grain(issue, &v.clone(), &format!("{at}.x")));
+    let y = issue
+        .entry(fields, "y", at)
+        .map(|v| grain(issue, &v.clone(), &format!("{at}.y")));
+    issue.unknown(fields, &["x", "y"], at);
+    Some((x.unwrap_or(f64::NAN), y.unwrap_or(f64::NAN)))
+}
+
+/// `toSceneEffect` for a `NOISE` effect.
+fn noise_effect(issue: &mut FirstIssue, fields: &[(Vec<u16>, V)], at: &str) -> Option<V> {
+    let color = issue
+        .entry(fields, "color", at)
+        .cloned()
+        .map(|c| issue.numbers(&c, &["r", "g", "b", "a"], &format!("{at}.color"), true));
+    let visible = issue
+        .entry(fields, "visible", at)
+        .cloned()
+        .map(|v| issue.boolean(&v, &format!("{at}.visible")));
+    let noise_size = issue
+        .entry(fields, "noiseSize", at)
+        .cloned()
+        .map(|v| grain(issue, &v, &format!("{at}.noiseSize")));
+    let noise_vector = grain_vector(
+        issue,
+        Issues::entry(fields, "noiseSizeVector"),
+        &format!("{at}.noiseSizeVector"),
+    );
+    let density = issue
+        .entry(fields, "density", at)
+        .cloned()
+        .map(|v| issue.number(&v, &format!("{at}.density"), Some(0.0), Some(1.0)));
+    let noise_type = issue
+        .entry(fields, "noiseType", at)
+        .cloned()
+        .unwrap_or(V::Undef);
+    let kind = ["MONOTONE", "DUOTONE", "MULTITONE"]
+        .iter()
+        .find(|k| noise_type.same(&s(k)))
+        .copied();
+    if kind.is_none() {
+        issue.add(
+            format!(
+                "Invalid type: Expected (\"MONOTONE\" | \"DUOTONE\" | \"MULTITONE\") but received {}",
+                shown(&noise_type)
+            ),
+            &format!("{at}.noiseType"),
+        );
+    }
+    let secondary = if kind == Some("DUOTONE") {
+        Some(issue.entry(fields, "secondaryColor", at).cloned().map(|c| {
+            issue.numbers(
+                &c,
+                &["r", "g", "b", "a"],
+                &format!("{at}.secondaryColor"),
+                true,
+            )
+        }))
+    } else {
+        None
+    };
+    let opacity = if kind == Some("MULTITONE") {
+        Some(
+            issue
+                .entry(fields, "opacity", at)
+                .cloned()
+                .map(|v| issue.number(&v, &format!("{at}.opacity"), Some(0.0), Some(1.0))),
+        )
+    } else {
+        None
+    };
+    match Issues::entry(fields, "boundVariables") {
+        None | Some(V::Undef) => {}
+        Some(V::Obj(b)) => issue.unknown(b, &[], &format!("{at}.boundVariables")),
+        Some(other) => issue.add(
+            format!(
+                "Invalid type: Expected Object but received {}",
+                shown(other)
+            ),
+            &format!("{at}.boundVariables"),
+        ),
+    }
+    let mut known = vec![
+        "type",
+        "visible",
+        "boundVariables",
+        "noiseSize",
+        "noiseSizeVector",
+        "color",
+        "density",
+        "noiseType",
+    ];
+    if kind == Some("DUOTONE") {
+        known.push("secondaryColor");
+    }
+    if kind == Some("MULTITONE") {
+        known.push("opacity");
+    }
+    issue.unknown(fields, &known, at);
+    if issue.0.is_some() {
+        return None;
+    }
+    let (x, y) = match noise_vector {
+        Some((x, y)) => (x, y),
+        None => {
+            let size = noise_size.unwrap_or(f64::NAN);
+            (size, size)
+        }
+    };
+    let mut noise = vec![
+        ("noiseType".to_owned(), noise_type),
+        (
+            "noiseSize".to_owned(),
+            obj(vec![("x", V::Num(x)), ("y", V::Num(y))]),
+        ),
+        ("density".to_owned(), V::Num(density.unwrap_or(f64::NAN))),
+    ];
+    if let Some(secondary) = secondary {
+        noise.push((
+            "secondaryColor".to_owned(),
+            object_of(secondary.unwrap_or_default()),
+        ));
+    }
+    if let Some(opacity) = opacity {
+        noise.push(("opacity".to_owned(), V::Num(opacity.unwrap_or(f64::NAN))));
+    }
+    Some(obj(vec![
+        ("type", s("NOISE")),
+        ("color", object_of(color.unwrap_or_default())),
+        ("visible", visible.unwrap_or(V::Undef)),
+        ("noise", object_of(noise)),
+    ]))
+}
+
+/// `toSceneEffect` for a `TEXTURE` effect.
+fn texture_effect(issue: &mut FirstIssue, fields: &[(Vec<u16>, V)], at: &str) -> Option<V> {
+    let visible = Issues::entry(fields, "visible")
+        .cloned()
+        .map(|v| issue.boolean(&v, &format!("{at}.visible")));
+    let radius = issue
+        .entry(fields, "radius", at)
+        .cloned()
+        .map(|v| grain(issue, &v, &format!("{at}.radius")));
+    let noise_size = issue
+        .entry(fields, "noiseSize", at)
+        .cloned()
+        .map(|v| grain(issue, &v, &format!("{at}.noiseSize")));
+    let noise_vector = grain_vector(
+        issue,
+        Issues::entry(fields, "noiseSizeVector"),
+        &format!("{at}.noiseSizeVector"),
+    );
+    let clip = issue
+        .entry(fields, "clipToShape", at)
+        .cloned()
+        .map(|v| issue.boolean(&v, &format!("{at}.clipToShape")));
+    match Issues::entry(fields, "boundVariables") {
+        None | Some(V::Undef) => {}
+        Some(V::Obj(b)) => issue.unknown(b, &[], &format!("{at}.boundVariables")),
+        Some(other) => issue.add(
+            format!(
+                "Invalid type: Expected Object but received {}",
+                shown(other)
+            ),
+            &format!("{at}.boundVariables"),
+        ),
+    }
+    issue.unknown(
+        fields,
+        &[
+            "type",
+            "visible",
+            "radius",
+            "boundVariables",
+            "noiseSize",
+            "noiseSizeVector",
+            "clipToShape",
+        ],
+        at,
+    );
+    if issue.0.is_some() {
+        return None;
+    }
+    let (x, y) = match noise_vector {
+        Some((x, y)) => (x, y),
+        None => {
+            let size = noise_size.unwrap_or(f64::NAN);
+            (size, size)
+        }
+    };
+    Some(obj(vec![
+        ("type", s("TEXTURE")),
+        (
+            "color",
+            obj(vec![
+                ("r", V::Num(0.0)),
+                ("g", V::Num(0.0)),
+                ("b", V::Num(0.0)),
+                ("a", V::Num(1.0)),
+            ]),
+        ),
+        ("radius", V::Num(radius.unwrap_or(f64::NAN))),
+        ("visible", visible.unwrap_or(V::Undef)),
+        (
+            "texture",
+            obj(vec![
+                ("noiseSize", obj(vec![("x", V::Num(x)), ("y", V::Num(y))])),
+                ("clipToShape", clip.unwrap_or(V::Undef)),
+            ]),
+        ),
+    ]))
 }
 
 impl Editor {

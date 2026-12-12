@@ -632,6 +632,28 @@ fn io_set_image(g: &mut Graph, op: Op<'_>) -> R<String> {
     Ok(enc(&JsValue::Undefined))
 }
 
+/// `ioSetAnnotationCategories`.
+fn io_set_annotation_categories(g: &mut Graph, op: Op<'_>) -> R<String> {
+    let Some(Json::Arr(items)) = field(op, "categories") else {
+        return Err(invalid("\"categories\" must be a list"));
+    };
+    let mut categories = indexmap::IndexMap::new();
+    for item in items {
+        let Json::Obj(entries) = item else {
+            return Err(invalid("\"categories\" must be a list of categories"));
+        };
+        let Some(Json::Str(units)) = field(entries, "id") else {
+            return Err(invalid("\"categories\" must be a list of categories"));
+        };
+        categories.insert(
+            JsString(units.clone()),
+            js_value::from_json(item).map_err(invalid)?,
+        );
+    }
+    g.annotation_categories = categories;
+    Ok(enc(&JsValue::Undefined))
+}
+
 /// `ioSetDocumentFields`.
 fn io_set_document_fields(g: &mut Graph, op: Op<'_>) -> R<String> {
     if let Some(Json::Num(n)) = field(op, "figKiwiVersion") {
@@ -835,6 +857,7 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
         "ioImportTokensIntoGraph" => io_import_tokens_into_graph(script, g, op),
         "ioImportDesignSystemFiles" => io_import_design_system_files(script, g, op),
         "ioSetImage" => io_set_image(g, op),
+        "ioSetAnnotationCategories" => io_set_annotation_categories(g, op),
         "ioSetDocumentFields" => io_set_document_fields(g, op),
         "ioExtractExportGraph" => io_extract_export_graph(script, g, op),
         "ioExtractPageContext" => io_extract_page_context(script, g, op),

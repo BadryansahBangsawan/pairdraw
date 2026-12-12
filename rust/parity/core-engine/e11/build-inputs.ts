@@ -814,6 +814,120 @@ hand.push([
   { op: 'e11State' }
 ])
 
+// ── the capture session (`profiler/frame/capture.ts`, `profiler/capture-session.ts`) ──
+// The driver clocks the stack by hand (`now` on each op), so `performance.now()` is not read.
+
+hand.push([
+  { op: 'captureReset', frameStart: 0 },
+  { op: 'captureBegin', nodeId: '1:2', name: 'Frame', type: 'FRAME', culled: false, now: 10 },
+  { op: 'captureEnd', drawCalls: 3, now: 25 },
+  { op: 'captureState' }
+])
+hand.push([
+  { op: 'captureReset', frameStart: 100 },
+  { op: 'captureBegin', nodeId: '1:2', name: 'Page', type: 'FRAME', now: 110 },
+  { op: 'captureBegin', nodeId: '1:3', name: 'Icon', type: 'FRAME', culled: true, now: 112 },
+  { op: 'captureEnd', drawCalls: 1, now: 120 },
+  { op: 'captureBegin', nodeId: '1:4', name: 'Text', type: 'TEXT', now: 122 },
+  { op: 'captureEnd', drawCalls: 2, now: 130 },
+  { op: 'captureEnd', drawCalls: 5, now: 140 },
+  { op: 'captureState' }
+])
+hand.push([
+  { op: 'captureReset', frameStart: 0 },
+  { op: 'captureEnd', drawCalls: 2, now: 5 },
+  { op: 'captureState' },
+  { op: 'captureEnd', drawCalls: 1, now: 9 },
+  { op: 'captureState' }
+])
+hand.push([
+  { op: 'captureReset', frameStart: 0 },
+  { op: 'captureBegin', nodeId: '1:2', name: 'Frame', type: 'FRAME', now: 1 },
+  { op: 'captureEnd', drawCalls: 1, now: 2 },
+  { op: 'captureReset', frameStart: 50 },
+  { op: 'captureBegin', nodeId: '1:3', name: 'Next', type: 'FRAME', now: 51 },
+  { op: 'captureEnd', drawCalls: 1, now: 60 },
+  { op: 'captureState' }
+])
+hand.push([
+  { op: 'captureReset', frameStart: 10 },
+  { op: 'captureBegin', nodeId: '1:2', name: 'Frame', type: 'FRAME', now: 20 },
+  { op: 'captureEnd', drawCalls: 3, now: 30 },
+  {
+    op: 'frameCapture',
+    now: 40,
+    gpuTimeMs: 7,
+    stats: {
+      cpuTime: 12,
+      totalNodes: 5,
+      culledNodes: 1,
+      drawCalls: 4,
+      scenePictureCacheHit: false,
+      scenePictureMode: 'record',
+      scenePictureMissReason: 'dirty',
+      scenePictureDrawTime: 2,
+      scenePictureRecordTime: 3,
+      flushTime: 1
+    }
+  }
+])
+hand.push([{ op: 'captureState' }])
+hand.push([{ op: 'captureEnd', drawCalls: 1, now: 2 }])
+
+// ── `info` with the reader diagnostics the driver registers (`registerReaderSession`) ──
+// Owner lookup, the stale-target filter and the reason rules of `readerDiagnosticComponents`.
+
+hand.push([
+  { op: 'editorCreate' },
+  {
+    op: 'createNode',
+    type: 'COMPONENT',
+    parent: '0:1',
+    overrides: { name: 'Button', x: 0, y: 0, width: 40, height: 20 }
+  },
+  {
+    op: 'readerSession',
+    diagnostics: [
+      { kind: 'image', diagnostic: {} },
+      {
+        kind: 'property',
+        diagnostic: {
+          mainComponentId: '0:2',
+          reason: 'missing-target',
+          path: [{ sessionID: 9, localID: 9 }]
+        }
+      },
+      {
+        kind: 'property',
+        diagnostic: { componentId: '0:2', reason: 'ambiguous-target', targetAbsent: true }
+      },
+      {
+        kind: 'property',
+        diagnostic: { mainComponentId: '7:7', reason: 'missing-target', path: [] }
+      },
+      {
+        kind: 'property',
+        diagnostic: {
+          mainComponentId: '0:2',
+          reason: 'missing-target',
+          path: [{ sessionID: 0, localID: 2 }]
+        }
+      }
+    ]
+  },
+  { op: 'rpc', command: 'info' }
+])
+hand.push([
+  { op: 'editorCreate' },
+  {
+    op: 'createNode',
+    type: 'FRAME',
+    parent: '0:1',
+    overrides: { name: 'Page', x: 0, y: 0, width: 100, height: 100 }
+  },
+  { op: 'rpc', command: 'info' }
+])
+
 const lines: string[] = []
 const push = (script: Op[]) => lines.push(JSON.stringify({ fn: FN, args: [JSON.stringify(script)] }))
 for (const script of hand) push(script)

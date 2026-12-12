@@ -8,8 +8,8 @@ use scene_graph::scene::Graph;
 use scene_graph::scene::instances::CloneMode;
 use scene_graph::types::{JsString, decode_node_patch};
 
-use super::js::{get, n, number_at, obj, s, set, stringify, text_at};
-use super::vars::{resolve_optional_number, resolve_string};
+use super::js::{get, js_string, n, number_at, obj, s, set, stringify, text_at};
+use super::vars::{VarContext, is_var_ref, resolve_optional_number};
 use super::{Build, load, store};
 
 fn js(id: &str) -> JsString {
@@ -84,8 +84,8 @@ pub fn draw_icon(g: &mut Graph, id: &str, pen: &JsValue, build: &mut Build) -> R
         g.delete_node(&child)?;
     }
     let ctx = &mut build.ctx;
-    let library = resolve_string(get(pen, "library"), ctx);
-    let icon = resolve_string(get(pen, "icon"), ctx);
+    let library = resolved_optional_text(get(pen, "library"), ctx);
+    let icon = resolved_optional_text(get(pen, "icon"), ctx);
     let size = js_min(width, height);
     let name = match (&library, &icon) {
         (Some(l), Some(i)) if !l.is_empty() && !i.is_empty() => crate::assets::icon_name(l, i),
@@ -121,6 +121,26 @@ pub fn draw_icon(g: &mut Graph, id: &str, pen: &JsValue, build: &mut Build) -> R
     Ok(())
 }
 
+/// A field as `resolveString(value, ctx)`: a null or missing value names nothing, where
+/// `js_string` would have read a literal icon called "null".
+fn resolved_optional_text(value: Option<&JsValue>, ctx: &mut VarContext) -> Option<String> {
+    match value {
+        None | Some(JsValue::Null) | Some(JsValue::Undefined) => None,
+        Some(text) if is_var_ref(text) => Some(ctx.resolve_string_ref(&js_string(text))),
+        Some(other) => Some(js_string(other)),
+    }
+}
+
+/// A field as `resolveString(value, ctx) ?? ''` reads it: a null or missing value is no text,
+/// where `js_string` would have written "null" into the component's name and origin.
+fn resolved_text(value: Option<&JsValue>, ctx: &mut VarContext) -> String {
+    match value {
+        None | Some(JsValue::Null) | Some(JsValue::Undefined) => String::new(),
+        Some(text) if is_var_ref(text) => ctx.resolve_string_ref(&js_string(text)),
+        Some(other) => js_string(other),
+    }
+}
+
 /// `iconComponent(build, pen, width, height)`.
 fn icon_component(
     g: &mut Graph,
@@ -130,8 +150,8 @@ fn icon_component(
     build: &mut Build,
 ) -> Result<String, String> {
     let ctx = &mut build.ctx;
-    let library = resolve_string(get(pen, "library"), ctx).unwrap_or_default();
-    let icon = resolve_string(get(pen, "icon"), ctx).unwrap_or_default();
+    let library = resolved_text(get(pen, "library"), ctx);
+    let icon = resolved_text(get(pen, "icon"), ctx);
     let weight =
         crate::assets::icon_weight(&library, resolve_optional_number(get(pen, "weight"), ctx));
     let options = weight

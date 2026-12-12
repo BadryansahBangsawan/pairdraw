@@ -157,6 +157,123 @@ add(
   WRITE
 )
 
+// The write reads a page's saved background paints and guides, a component behaviour's property
+// ids (which follow the GUIDs the export gives them), annotation categories and image names.
+add(
+  'saved page background and guides kept as read',
+  node('pg', 'CANVAS', ROOT_ID, {
+    name: 'Saved',
+    guides: [
+      { id: 'fig-guide:1:2', axis: 'x', position: 10, figGuid: { sessionID: 1, localID: 2 } },
+      { id: 'guide:1', axis: 'y', position: 24 }
+    ],
+    source: imported('0:9', {
+      rawNodeFields: {
+        backgroundPaints: [red],
+        backgroundColor: { r: 0.1, g: 0.2, b: 0.3, a: 1 },
+        guides: [
+          { axis: 'X', offset: 10, guid: { sessionID: 1, localID: 2 } },
+          { axis: 'Y', offset: 24 }
+        ]
+      }
+    })
+  }),
+  { ...WRITE, thumbnailPageId: 'pg' }
+)
+add(
+  'saved page guides that no longer match',
+  node('pg2', 'CANVAS', ROOT_ID, {
+    name: 'Changed',
+    guides: [{ id: 'guide:0', axis: 'y', position: 99 }],
+    source: imported('0:10', {
+      rawNodeFields: {
+        guides: [{ axis: 'X', offset: 10 }],
+        backgroundPaints: [grad],
+        backgroundColor: { r: 0, g: 0, b: 0, a: 1 }
+      }
+    })
+  }),
+  { ...WRITE, thumbnailPageId: 'pg2' }
+)
+add(
+  'annotation categories',
+  {
+    op: 'ioSetAnnotationCategories',
+    categories: [
+      { id: '1:2', label: 'Accessibility', color: 'teal', isPreset: true, customColor: null },
+      { id: '7:3', label: 'Mine', color: 'red', isPreset: false, customColor: { r: 1, g: 0, b: 0, a: 1 } },
+      { id: '4:4', label: 'Purple', color: 'violet', isPreset: false }
+    ]
+  },
+  WRITE
+)
+add(
+  'a component behaviour follows its property guids',
+  {
+    op: 'createNode',
+    type: 'COMPONENT',
+    parent: '0:2',
+    overrides: {
+      name: 'Switch',
+      width: 40,
+      height: 40,
+      componentPropertyDefinitions: [
+        { id: 'prop:on', name: 'On', type: 'BOOLEAN', defaultValue: 'true' }
+      ]
+    }
+  },
+  {
+    op: 'updateNode',
+    id: '0:3',
+    changes: {
+      pluginData: [
+        {
+          pluginId: 'pairdraw',
+          key: 'behaviour',
+          value: JSON.stringify({
+            kind: 'toggle',
+            booleans: { value: { propertyId: 'prop:on' } },
+            numbers: {},
+            parts: {}
+          })
+        }
+      ]
+    }
+  },
+  WRITE
+)
+add(
+  'images named by their sha-1',
+  { op: 'ioSetImage', hash: 'aabbccdd', bytes: [1, 2, 3] },
+  { op: 'ioSetImage', hash: '00112233', bytes: [9, 9, 9] },
+  node('img', 'RECTANGLE', '0:2', {
+    name: 'Img',
+    width: 10,
+    height: 10,
+    fills: [
+      {
+        type: 'IMAGE',
+        imageHash: 'aabbccdd',
+        imageScaleMode: 'FILL',
+        color: { r: 1, g: 1, b: 1, a: 1 },
+        opacity: 1,
+        visible: true
+      }
+    ],
+    pluginData: [
+      {
+        pluginId: 'pairdraw',
+        key: 'shader',
+        value: JSON.stringify({
+          image: 'aabbccdd',
+          preset: { components: [{ type: 'Swirl', props: {} }] }
+        })
+      }
+    ]
+  }),
+  WRITE
+)
+
 for (const name of ['circle-text']) {
   const data = readFileSync(join(FIXTURES, `${name}.fig`)).toString('base64')
   add(`fixture ${name}`, { op: 'figOpenDocument', data, name: 'a' }, { ...WRITE, opened: 'a', documentName: 'Saved' })

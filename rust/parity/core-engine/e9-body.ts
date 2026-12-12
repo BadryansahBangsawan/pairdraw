@@ -1003,6 +1003,19 @@ const e9Ops: SliceOps = (name, op, run) => {
       run.graph.images.set(text(op, 'hash'), Uint8Array.from(bytes as number[]))
       return encode(undefined)
     }
+    case 'ioSetAnnotationCategories': {
+      const categories = op.categories
+      if (!Array.isArray(categories)) throw new InvalidOpError('"categories" must be a list')
+      run.graph.annotationCategories = new Map(
+        categories.map((category) => {
+          if (!category || typeof category !== 'object')
+            throw new InvalidOpError('"categories" must be a list of categories')
+          const id = text(category as Record<string, unknown>, 'id')
+          return [id, category] as const
+        })
+      ) as typeof run.graph.annotationCategories
+      return encode(undefined)
+    }
     case 'ioSetDocumentFields': {
       if (op.figKiwiVersion !== undefined) run.graph.figKiwiVersion = op.figKiwiVersion as number
       if (Array.isArray(op.figSchemaDeflated))

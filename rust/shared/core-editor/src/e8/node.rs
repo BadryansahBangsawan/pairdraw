@@ -440,7 +440,7 @@ impl Editor {
                         .and_then(|p| g.node(p))
                         .is_some_and(|p| kind(p) == "COMPONENT_SET");
                 if in_set {
-                    return Err(unported("variant name sync"));
+                    super::variants::sync_variant_name(g, &node)?;
                 }
                 Ok(())
             }

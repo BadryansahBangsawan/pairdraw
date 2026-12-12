@@ -1440,20 +1440,23 @@ fn complete(selector: &str) -> bool {
     }
 }
 
-/// fontoxpath's syntax-error text: the source line with a caret at the furthest complete prefix,
-/// then the parser's expected end of input and its position.
-fn syntax_failure(selector: &str) -> Failure {
+/// fontoxpath's syntax-error text (`XPST0003`) for a selector the subset parser rejects: the
+/// source line with a caret at the token the parse stalled on, the parser's expectation list, and
+/// that token's position.
+///
+/// The expectation list fontoxpath prints where an expression starts (a statement position).
+const EXPECTED_INPUT: &str = r#"module,for,let,some,every,switch,typeswitch,if,insert,delete,rename,replace,copy,-,+,validate,(#,.,[0-9]+,",',$,(,Q,[A-Z_a-z\xC0-\xD6\xD8-\xF6\xF8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD],[\uD800-\uDB7F],<,<!--,<?,document,element,attribute,namespace,text,comment,processing-instruction,function,map,[,array,``[,?,parent::,ancestor::,preceding-sibling::,preceding::,ancestor-or-self::,..,child::,descendant::,attribute::,self::,descendant-or-self::,following-sibling::,following::,document-node(,schema-element,schema-attribute(,processing-instruction(,processing-instruction(),comment(),text(),namespace-node(),node(),*:,*,/,//"#;
+
+/// The expectation list fontoxpath prints where an operand is expected after an operator.
+const EXPECTED_OPERAND: &str = r#"-,+,validate,(#,.,[0-9]+,",',$,(,Q,[A-Z_a-z\xC0-\xD6\xD8-\xF6\xF8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD],[\uD800-\uDB7F],<,<!--,<?,document,element,attribute,namespace,text,comment,processing-instruction,function,map,[,array,``[,?,parent::,ancestor::,preceding-sibling::,preceding::,ancestor-or-self::,..,child::,descendant::,attribute::,self::,descendant-or-self::,following-sibling::,following::,document-node(,schema-element,schema-attribute(,processing-instruction(,processing-instruction(),comment(),text(),namespace-node(),node(),*:,*,/,//"#;
+
+/// The fontoxpath message for a parse that stalled at `position` (a character index).
+fn message_at(selector: &str, position: usize, expected: &str) -> Failure {
     let chars: Vec<char> = selector.chars().collect();
-    let mut best = 0;
-    for index in 1..=chars.len() {
-        let prefix: String = chars[..index].iter().collect();
-        if complete(&prefix) {
-            best = index;
-        }
-    }
+    let position = position.min(chars.len());
     let mut line = 1;
     let mut line_start = 0;
-    for (index, character) in chars[..best].iter().enumerate() {
+    for (index, character) in chars[..position].iter().enumerate() {
         if *character == '\n' {
             line += 1;
             line_start = index + 1;
@@ -1463,13 +1466,235 @@ fn syntax_failure(selector: &str) -> Failure {
         .iter()
         .take_while(|character| **character != '\n')
         .collect();
-    let column = best - line_start + 1;
+    let column = position - line_start + 1;
     let label = format!("{line}: ");
     let spaces = " ".repeat(label.chars().count() + column - 1);
     Failure::Query(format!(
-        "{label}{line_text}\n{spaces}^\n\nError: XPST0003: Failed to parse script. Expected end of input\n  at <>:{line}:{column} - {line}:{}",
+        "{label}{line_text}\n{spaces}^\n\nError: XPST0003: Failed to parse script. Expected {expected}\n  at <>:{line}:{column} - {line}:{}",
         column + 1
     ))
+}
+
+/// The longest prefix of `chars` that lexes and parses whole.
+fn longest_complete(chars: &[char]) -> usize {
+    let mut best = 0;
+    for index in 1..=chars.len() {
+        let prefix: String = chars[..index].iter().collect();
+        if complete(&prefix) {
+            best = index;
+        }
+    }
+    best
+}
+
+/// Whether a `[` predicate is still open, skipping quoted strings as the lexer does.
+fn predicate_open(chars: &[char]) -> bool {
+    let mut depth = 0_i64;
+    let mut at = 0;
+    while at < chars.len() {
+        let character = chars[at];
+        if character == '[' {
+            depth += 1;
+            at += 1;
+        } else if character == ']' {
+            if depth > 0 {
+                depth -= 1;
+            }
+            at += 1;
+        } else if character == '"' || character == '\'' {
+            let quote = character;
+            at += 1;
+            loop {
+                match chars.get(at) {
+                    None => break,
+                    Some(found) if *found == quote => {
+                        if chars.get(at + 1) == Some(&quote) {
+                            at += 2;
+                        } else {
+                            at += 1;
+                            break;
+                        }
+                    }
+                    Some(_) => at += 1,
+                }
+            }
+        } else {
+            at += 1;
+        }
+    }
+    depth > 0
+}
+
+fn skip_space(chars: &[char], mut at: usize) -> usize {
+    while matches!(chars.get(at), Some(' ' | '\t' | '\n' | '\r')) {
+        at += 1;
+    }
+    at
+}
+
+/// The character offset just past `token`, when `chars` at `start` reads as that token.
+fn advance(chars: &[char], start: usize, token: &Tok) -> Option<usize> {
+    let text_len = |text: &str| {
+        let expected: Vec<char> = text.chars().collect();
+        chars[start..]
+            .starts_with(&expected)
+            .then_some(start + expected.len())
+    };
+    match token {
+        Tok::Name(name) => text_len(name),
+        Tok::Sym(sym) => text_len(sym),
+        Tok::Var(name) => text_len(&format!("${name}")),
+        Tok::Num(_) => {
+            let mut at = start;
+            while chars.get(at).is_some_and(char::is_ascii_digit) {
+                at += 1;
+            }
+            if chars.get(at) == Some(&'.') {
+                at += 1;
+                while chars.get(at).is_some_and(char::is_ascii_digit) {
+                    at += 1;
+                }
+            }
+            if matches!(chars.get(at), Some('e' | 'E')) {
+                let mut probe = at + 1;
+                if matches!(chars.get(probe), Some('+' | '-')) {
+                    probe += 1;
+                }
+                if chars.get(probe).is_some_and(char::is_ascii_digit) {
+                    at = probe;
+                    while chars.get(at).is_some_and(char::is_ascii_digit) {
+                        at += 1;
+                    }
+                }
+            }
+            Some(at)
+        }
+        Tok::Str(_) => {
+            let quote = *chars.get(start)?;
+            let mut at = start + 1;
+            loop {
+                match chars.get(at)? {
+                    found if *found == quote => {
+                        if chars.get(at + 1) == Some(&quote) {
+                            at += 2;
+                        } else {
+                            return Some(at + 1);
+                        }
+                    }
+                    _ => at += 1,
+                }
+            }
+        }
+    }
+}
+
+fn is_operator(token: &Tok) -> bool {
+    match token {
+        Tok::Sym(sym) => matches!(
+            *sym,
+            "+" | "-" | "*" | "=" | "!=" | "<" | "<=" | ">" | ">=" | "|" | "," | "/"
+        ),
+        _ => false,
+    }
+}
+
+/// The stalls fontoxpath words with an expectation list of its own instead of "end of input":
+/// inside unbalanced parentheses, at a token that cannot start an expression, and right after an
+/// operator inside a predicate (`//FRAME[@x=`), where peggy's caret sits at the token it wanted.
+fn stalled_failure(selector: &str) -> Option<Failure> {
+    if selector.is_empty() {
+        return None;
+    }
+    let chars: Vec<char> = selector.chars().collect();
+    if chars
+        .iter()
+        .all(|character| matches!(character, ' ' | '\t' | '\n' | '\r'))
+    {
+        return Some(message_at(selector, chars.len(), EXPECTED_INPUT));
+    }
+    let best = longest_complete(&chars);
+    if best == 0 {
+        // Nothing parsed whole: an unbalanced parenthesis left the parser where an expression
+        // may start again, and peggy's furthest expectation is there.
+        let mut depth = 0_i64;
+        let mut first_close = None;
+        for (index, character) in chars.iter().enumerate() {
+            match character {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth < 0 && first_close.is_none() {
+                        first_close = Some(index);
+                    }
+                }
+                _ => {}
+            }
+        }
+        if depth > 0 {
+            return Some(message_at(selector, chars.len(), EXPECTED_INPUT));
+        }
+        if let Some(index) = first_close {
+            return Some(message_at(selector, index, EXPECTED_INPUT));
+        }
+    }
+    if lex(selector).is_err() {
+        // An unterminated string or an unrecognised character: the parser read to the end.
+        return predicate_open(&chars).then(|| message_at(selector, chars.len(), EXPECTED_OPERAND));
+    }
+    let rest: Vec<char> = chars[best..].to_vec();
+    let rest_text: String = rest.iter().collect();
+    let rest_tokens = match lex(&rest_text) {
+        Ok(tokens) => tokens,
+        Err(_) => {
+            return predicate_open(&rest)
+                .then(|| message_at(selector, chars.len(), EXPECTED_OPERAND));
+        }
+    };
+    if !matches!(rest_tokens.first()?, Tok::Sym("[")) {
+        return None;
+    }
+    let mut offset = 0;
+    let mut pending = false;
+    let mut brackets = 0_i64;
+    for token in &rest_tokens {
+        offset = skip_space(&rest, offset);
+        let start = offset;
+        offset = advance(&rest, start, token)?;
+        match token {
+            Tok::Sym("[") => {
+                brackets += 1;
+                pending = false;
+            }
+            Tok::Sym("]") if brackets > 0 => {
+                if pending {
+                    return Some(message_at(selector, best + start, EXPECTED_OPERAND));
+                }
+                brackets -= 1;
+            }
+            _ if brackets == 0 => pending = false,
+            _ if pending => {
+                if is_operator(token) {
+                    return Some(message_at(selector, best + start, EXPECTED_OPERAND));
+                }
+                pending = false;
+            }
+            _ => {
+                if is_operator(token) && !matches!(token, Tok::Sym("*")) {
+                    pending = true;
+                }
+            }
+        }
+    }
+    pending.then(|| message_at(selector, chars.len(), EXPECTED_OPERAND))
+}
+
+fn syntax_failure(selector: &str) -> Failure {
+    if let Some(failure) = stalled_failure(selector) {
+        return failure;
+    }
+    let chars: Vec<char> = selector.chars().collect();
+    let best = longest_complete(&chars);
+    message_at(selector, best, "end of input")
 }
 
 /// `evaluateXPathToNodes(selector, document)`: the nodes, in document order.

@@ -19,7 +19,15 @@ fn ops(
 
 /// Port of `runEditorE7Script` (`e7.ts:220`).
 pub fn run_editor_e7_script(script: String) -> Result<String, String> {
-    sg_script::run_graph_script_with(&script, ops)
+    // TS's `loadBoundIcons` awaits its provider, so an icon redraw lands after the script's
+    // synchronous operations: the drain runs where those microtasks would.
+    sg_script::run_graph_script_settling(&script, ops, |script, g, out| {
+        let _ = core_editor::driver::with_editor(script, |e| {
+            e.drain_icon_redraws(g);
+            Ok(())
+        });
+        out
+    })
 }
 
 #[cfg(test)]

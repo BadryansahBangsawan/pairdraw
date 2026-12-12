@@ -8,7 +8,8 @@ use scene_graph::scene::extra::{
     paragraph_index_at, paragraph_spacing_at, plain_paragraph, shared_paragraph_spacing,
 };
 use scene_graph::types::{
-    CharacterStyleOverride, Field, JsString, NodeField, NodePatch, SceneNode, Slot, TextDecoration,
+    CharacterStyleOverride, Field, JsString, NodeField, NodePatch, SceneNode, Slot, StyleRun,
+    TextDecoration, TextLength, TextLengthUnit,
 };
 
 use super::text::{hyperlink_target, text_style_value, unloaded_text_font};
@@ -229,6 +230,183 @@ fn field_value(
         "boundVariables" => bound_variables(style),
         other => return Err(super::unported(other)),
     })
+}
+
+/// `rangeBindingChanges` (text/bindings.ts): the runs that bind `field` of `text[start, end)` to a
+/// variable, showing its value there, and the value a bound paragraph field gives the range's
+/// paragraphs.
+pub(super) fn bind_text_range(
+    g: &Graph,
+    node: &SceneNode,
+    start: f64,
+    end: f64,
+    field: &str,
+    bound: Option<&JsString>,
+) -> R<(Vec<StyleRun>, Option<f64>)> {
+    use scene_graph::scene::variables::{Fallback, VarValue};
+    let id = node.id.value().cloned().unwrap_or_default();
+    let string_field = matches!(field, "fontFamily" | "fontStyle");
+    let paragraph_field = matches!(field, "paragraphSpacing" | "paragraphIndent");
+    let scaled = ["fontSize", "letterSpacing", "lineHeight"].contains(&field);
+    let scale = if scaled {
+        g.variable_binding_owner(&id)
+            .and_then(|owner| g.node(&owner))
+            .and_then(|owner| owner.variable_assignment_scales.value())
+            .and_then(|scales| scales.get(field))
+            .map_or(1.0, |slot| match slot {
+                scene_graph::types::Slot::Value(n) => *n,
+                scene_graph::types::Slot::Undefined => 1.0,
+            })
+    } else {
+        1.0
+    };
+    // `boundValue`: what the characters show for the bound field.
+    let resolved =
+        bound.and_then(|variable| g.resolve_variable_for_node(&id, variable, Fallback::Active));
+    let mut value_field: Option<(&'static str, V)> = None;
+    if let (Some(variable), Some(value)) = (bound, &resolved) {
+        let _ = variable;
+        match (string_field, value) {
+            (true, VarValue::Str(text)) if field == "fontFamily" => {
+                value_field = Some(("fontFamily", V::Str(text.0.clone())));
+            }
+            (true, VarValue::Str(_)) => {
+                return Err(super::unported(
+                    "faceForStyle: a fontStyle variable needs the font host",
+                ));
+            }
+            (false, VarValue::Num(n)) if n.is_finite() && !paragraph_field => match field {
+                "fontSize" => value_field = Some(("fontSize", V::Num(n * scale))),
+                "fontWeight" => value_field = Some(("fontWeight", V::Num(n * scale))),
+                "letterSpacing" => {
+                    value_field = Some((
+                        "letterSpacing",
+                        obj(vec![("unit", s("PIXELS")), ("value", V::Num(n * scale))]),
+                    ))
+                }
+                "lineHeight" => {
+                    value_field = Some((
+                        "lineHeight",
+                        obj(vec![("unit", s("PIXELS")), ("value", V::Num(n * scale))]),
+                    ))
+                }
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+    // `getStyledTextSegments(node, ['boundVariables'], start, end)`: equal bindings stay together.
+    let styles = crate::e6::character_styles(node, start, end);
+    let mut segments: Vec<(f64, f64, V)> = Vec::new();
+    for (offset, style) in styles.iter().enumerate() {
+        let at = start.max(0.0) + offset as f64;
+        let bindings = bound_variables(style);
+        match segments.last_mut() {
+            Some(last) if last.2.same(&bindings) => last.1 = at + 1.0,
+            _ => segments.push((at, at + 1.0, bindings)),
+        }
+    }
+    let mut runs = node.style_runs.value().cloned().unwrap_or_default();
+    for (segment_start, segment_end, bindings) in segments {
+        let mut ids: std::collections::BTreeMap<String, JsString> =
+            std::collections::BTreeMap::new();
+        if let V::Obj(entries) = bindings {
+            for (key, alias) in entries {
+                if let V::Str(id) = alias.get("id") {
+                    ids.insert(String::from_utf16_lossy(&key), JsString(id));
+                }
+            }
+        }
+        match bound {
+            Some(variable) => {
+                ids.insert(field.to_owned(), variable.clone());
+            }
+            None => {
+                ids.remove(field);
+            }
+        }
+        let mut style = CharacterStyleOverride::default();
+        let mut bound_vars: Vec<scene_graph::types::TextBoundVariablesEntry> = Vec::new();
+        for (name, id) in &ids {
+            let slot = Slot::Value(id.clone());
+            let entry = match name.as_str() {
+                "fontFamily" => scene_graph::types::TextBoundVariablesEntry::Fontfamily(slot),
+                "fontSize" => scene_graph::types::TextBoundVariablesEntry::Fontsize(slot),
+                "fontStyle" => scene_graph::types::TextBoundVariablesEntry::Fontstyle(slot),
+                "fontWeight" => scene_graph::types::TextBoundVariablesEntry::Fontweight(slot),
+                "letterSpacing" => scene_graph::types::TextBoundVariablesEntry::Letterspacing(slot),
+                "lineHeight" => scene_graph::types::TextBoundVariablesEntry::Lineheight(slot),
+                "paragraphIndent" => {
+                    scene_graph::types::TextBoundVariablesEntry::Paragraphindent(slot)
+                }
+                "paragraphSpacing" => {
+                    scene_graph::types::TextBoundVariablesEntry::Paragraphspacing(slot)
+                }
+                _ => continue,
+            };
+            bound_vars.push(entry);
+        }
+        style.bound_variables = Field::Value(scene_graph::types::TextBoundVariables(bound_vars));
+        if bound.is_some() {
+            if let Some((name, value)) = &value_field {
+                match (*name, value) {
+                    ("fontFamily", V::Str(units)) => {
+                        style.font_family = Field::Value(JsString(units.clone()));
+                    }
+                    ("fontSize", V::Num(n)) => style.font_size = Field::Value(*n),
+                    ("fontWeight", V::Num(n)) => style.font_weight = Field::Value(*n),
+                    ("letterSpacing", V::Obj(pair)) => {
+                        let value = pair
+                            .iter()
+                            .find(|(k, _)| "value".encode_utf16().eq(k.iter().copied()))
+                            .map(|(_, v)| v)
+                            .cloned();
+                        if let Some(V::Num(n)) = value {
+                            style.letter_spacing = Field::Value(TextLength {
+                                unit: TextLengthUnit::Pixels,
+                                value: n,
+                            });
+                        }
+                    }
+                    ("lineHeight", V::Obj(pair)) => {
+                        let value = pair
+                            .iter()
+                            .find(|(k, _)| "value".encode_utf16().eq(k.iter().copied()))
+                            .map(|(_, v)| v)
+                            .cloned();
+                        if let Some(V::Num(n)) = value {
+                            style.line_height = Field::Value(Some(TextLength {
+                                unit: TextLengthUnit::Pixels,
+                                value: n,
+                            }));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            if scaled {
+                use scene_graph::types::CharacterStyleOverrideVariableBindingScales as Scales;
+                use scene_graph::types::CharacterStyleOverrideVariableBindingScalesEntry as Entry;
+                let slot = Slot::Value(scale);
+                let entry = match field {
+                    "fontSize" => Entry::Fontsize(slot),
+                    "letterSpacing" => Entry::Letterspacing(slot),
+                    _ => Entry::Lineheight(slot),
+                };
+                style.variable_binding_scales = Field::Value(Scales(vec![entry]));
+            }
+        }
+        let with_runs = SceneNode {
+            style_runs: Field::Value(runs),
+            ..node.clone()
+        };
+        runs = crate::e6::style_runs_with_patch(&with_runs, segment_start, segment_end, &style);
+    }
+    let paragraph_value = match (&resolved, paragraph_field) {
+        (Some(VarValue::Num(n)), true) if n.is_finite() => Some(n.max(0.0)),
+        _ => None,
+    };
+    Ok((runs, paragraph_value))
 }
 
 /// `paragraphStyleAt(node.textParagraphs, paragraph)`.
@@ -664,12 +842,8 @@ fn character_call(e: &mut Editor, g: &mut Graph, id: &JsString, method: &str, ar
                                     "in {method}: Property \"textDecorationColor\" failed validation: Expected one of the following, but none matched"
                                 )));
                             }
-                            let parsed = super::paints::parse_paints(
-                                g,
-                                &paint,
-                                method,
-                                "textDecorationColor",
-                            )?;
+                            let parsed =
+                                super::paints::parse_paints(&paint, method, "textDecorationColor")?;
                             let patch =
                                 value::to_patch(&V::Obj(vec![(units("fills"), V::Arr(parsed))]))?;
                             let mut fills = Vec::new();

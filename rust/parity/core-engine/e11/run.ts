@@ -42,7 +42,15 @@ import * as v from 'valibot'
 
 import { ResourceCache } from '../../../../packages/core/src/cache/resource.ts'
 import { FigmaAPI } from '../../../../packages/core/src/figma-api/index.ts'
+import { FrameStats } from '../../../../packages/core/src/profiler/frame/stats.ts'
+import type { GPUTimer } from '../../../../packages/core/src/profiler/gpu-timer.ts'
+import {
+  createCaptureSession,
+  createFrameCapture,
+  type CaptureSession
+} from '../../../../packages/core/src/profiler/capture-session.ts'
 import { PhaseTimer } from '../../../../packages/core/src/profiler/phase-timer.ts'
+import { registerReaderSession } from '../../../../packages/core/src/kiwi/fig/session/document-state.ts'
 import { executeRPCCommand } from '../../../../packages/core/src/rpc/index.ts'
 import { fontManager } from '../../../../packages/core/src/text/font/manager.ts'
 import { ALL_TOOLS } from '../../../../packages/core/src/tools/registry/index.ts'
@@ -527,12 +535,105 @@ async function toolRun(run: GrabbedRun, op: Op): Promise<string> {
   return encodeResult(await tool.execute(api, args as Record<string, unknown>))
 }
 
+// ── capture session (`profiler/frame/capture.ts`, `profiler/capture-session.ts`) ──
+
+let capture: CaptureSession | null = null
+
+/** Runs `run` with `performance.now()` reading `now`, as the ops' fake clock. */
+function withClock<T>(now: number, run: () => T): T {
+  const original = Object.getOwnPropertyDescriptor(performance, 'now')
+  Object.defineProperty(performance, 'now', {
+    value: () => now,
+    configurable: true,
+    writable: true
+  })
+  try {
+    return run()
+  } finally {
+    if (original) Object.defineProperty(performance, 'now', original)
+    else Reflect.deleteProperty(performance, 'now')
+  }
+}
+
+function captureOf(): CaptureSession {
+  if (!capture) throw new InvalidOpError('captureReset first')
+  return capture
+}
+
+/** The capture-session ops: a stack the driver clocks by hand, and a whole frame's capture. */
+function captureOp(name: string, op: Op, graph: SceneGraph): string | undefined {
+  switch (name) {
+    case 'captureReset':
+      capture = createCaptureSession(num(op, 'frameStart'))
+      return 'null'
+    case 'captureBegin':
+      withClock(num(op, 'now'), () =>
+        captureOf().stack.begin(
+          text(op, 'nodeId'),
+          text(op, 'name'),
+          text(op, 'type'),
+          optionalBool(op, 'culled') ?? false
+        )
+      )
+      return 'null'
+    case 'captureEnd':
+      withClock(num(op, 'now'), () => captureOf().stack.end(num(op, 'drawCalls')))
+      return 'null'
+    case 'captureState':
+      return encodeResult(captureOf().stack.getRootProfiles())
+    case 'frameCapture': {
+      const now = num(op, 'now')
+      const values = op.stats
+      if (!isRecord(values)) throw new InvalidOpError('"stats" must be an object')
+      const number = (key: string) => {
+        const value = values[key]
+        if (typeof value !== 'number') throw new InvalidOpError(`"stats.${key}" must be a number`)
+        return value
+      }
+      const stats = new FrameStats()
+      stats.cpuTime = number('cpuTime')
+      stats.totalNodes = number('totalNodes')
+      stats.culledNodes = number('culledNodes')
+      stats.drawCalls = number('drawCalls')
+      stats.scenePictureCacheHit = values.scenePictureCacheHit === true
+      stats.scenePictureMode =
+        typeof values.scenePictureMode === 'string'
+          ? (values.scenePictureMode as FrameStats['scenePictureMode'])
+          : 'none'
+      stats.scenePictureMissReason =
+        typeof values.scenePictureMissReason === 'string' ? values.scenePictureMissReason : ''
+      stats.scenePictureDrawTime = number('scenePictureDrawTime')
+      stats.scenePictureRecordTime = number('scenePictureRecordTime')
+      stats.flushTime = number('flushTime')
+      const gpuTimer = { lastGpuTimeMs: num(op, 'gpuTimeMs') } as unknown as GPUTimer
+      return encodeResult(createFrameCapture(captureOf(), stats, gpuTimer, () => now))
+    }
+    case 'readerSession': {
+      // `registerReaderSession(bytes, session, diagnostics)`: the graph keeps only the
+      // diagnostics here, which is all `info` reads.
+      const diagnostics = op.diagnostics ?? []
+      if (!Array.isArray(diagnostics)) throw new InvalidOpError('"diagnostics" must be a list')
+      registerReaderSession(
+        new ArrayBuffer(0),
+        { graph } as unknown as Parameters<typeof registerReaderSession>[1],
+        diagnostics
+      )
+      return 'null'
+    }
+    default:
+      return undefined
+  }
+}
+
+// ── the assembled run ──
 // ── the assembled run ──
 
 function chained(chains: ExtraOps[]): ExtraOps {
   const all: ExtraOps = (name, op, run) => {
     if (name === 'e11State') return e11State(all, op, run)
     if (name === 'phaseTimer') return phaseTimerOp(op)
+    const capture = captureOp(name, op, run.graph)
+    if (capture !== undefined) return capture
     const own = cacheOps(name, op, run.graph) ?? toolOps(name, op, run.graph)
     if (own !== undefined) return own
     for (const chain of chains) {
@@ -617,6 +718,7 @@ export async function runEditorE11Script(script: string): Promise<string> {
   // E9's per-script reset (ids, `.fig` files) and E5's (pen session), as their runners do.
   await runEditorE9Script('[]')
   runEditorE5Script('[]')
+  capture = null
   pendingWrites.length = 0
   pendingHtml.length = 0
   return withCounters(() => runScript(script, chains))

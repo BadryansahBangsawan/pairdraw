@@ -3,6 +3,7 @@
 //! and headers come from `sg_images`.
 
 use indexmap::IndexMap;
+use js_value::JsValue;
 use scene_graph::types::JsString;
 pub use sg_images::{compute_image_hash, image_header, image_mime_type};
 
@@ -10,7 +11,8 @@ pub use sg_images::{compute_image_hash, image_header, image_mime_type};
 /// pixels or cannot be read.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PenImage {
-    pub hash: String,
+    /// The image's hash as the document gave it: a plain `image` may name none.
+    pub hash: JsValue,
     pub size: Option<(f64, f64)>,
 }
 
@@ -45,7 +47,10 @@ impl ImageStore {
                 .map(|(_, w, h)| (w, h))
                 .filter(|(w, h)| *w > 0.0 && *h > 0.0);
             graph_images.insert(JsString::from(hash.as_str()), bytes.clone());
-            PenImage { hash, size }
+            PenImage {
+                hash: JsValue::String(hash.encode_utf16().collect()),
+                size,
+            }
         });
         self.by_url.push((url.to_owned(), image.clone()));
         image

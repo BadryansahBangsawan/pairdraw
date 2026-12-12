@@ -361,16 +361,6 @@ fn assert_edit_position(method: &str, node: &V, name: &str, position: &V) -> R<(
     Ok(())
 }
 
-/// Whether every character reads the text's own style (`nodeStyle`): no text or no style runs.
-pub(super) fn reads_own_style(node: &scene_graph::types::SceneNode) -> bool {
-    let empty = |v: V| match v {
-        V::Arr(items) => items.is_empty(),
-        V::Str(t) => t.is_empty(),
-        _ => true,
-    };
-    empty(value::node_field(node, "text")) || empty(value::node_field(node, "styleRuns"))
-}
-
 impl Editor {
     /// Text getters (accessors/text/index.ts) of a text whose characters share its own style.
     pub(super) fn text_get(&mut self, g: &mut Graph, id: &JsString, prop: &str) -> R<V> {

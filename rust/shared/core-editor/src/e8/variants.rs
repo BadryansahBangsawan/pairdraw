@@ -385,3 +385,250 @@ impl Editor {
         self.wrap_node(g, &set)
     }
 }
+
+/// `buildVariantName(values)` (variant-name.ts): `Name=Value, Name=Value` in entry order.
+fn build_variant_name(values: &Record<JsString>) -> JsString {
+    let mut out: Vec<u16> = Vec::new();
+    for (index, (name, value)) in values.0.iter().enumerate() {
+        if index > 0 {
+            out.extend(", ".encode_utf16());
+        }
+        out.extend(name.0.iter().copied());
+        out.push(u16::from(b'='));
+        out.extend(value.0.iter().copied());
+    }
+    JsString(out)
+}
+
+/// `getVariantDefinitions(graph, setId)`: the set's definitions of type `VARIANT`.
+fn variant_definitions(g: &Graph, set: &JsString) -> Vec<ComponentPropertyDefinition> {
+    g.node(set)
+        .and_then(|node| {
+            (kind(node) == "COMPONENT_SET")
+                .then(|| node.component_property_definitions.value().cloned())
+                .flatten()
+        })
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|definition| definition.type_ == ComponentPropertyType::Variant)
+        .collect()
+}
+
+fn variant_values_of(node: &SceneNode) -> Record<JsString> {
+    node.component_property_values
+        .value()
+        .cloned()
+        .unwrap_or_default()
+}
+
+fn lookup_value<'a>(values: &'a Record<JsString>, key: &JsString) -> Option<&'a JsString> {
+    values.0.iter().find(|(k, _)| k == key).map(|(_, v)| v)
+}
+
+/// `getComponentSetVariants(graph, setId)` in the set's child order.
+fn set_variants(g: &Graph, set: &JsString) -> Vec<SceneNode> {
+    g.node(set)
+        .and_then(|node| node.child_ids.value().cloned())
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|id| g.node(&id))
+        .filter(|node| kind(node) == "COMPONENT")
+        .cloned()
+        .collect()
+}
+
+/// `collectVariantOptions(graph, setId)`: the values variants use, by definition name.
+fn collect_options(g: &Graph, set: &JsString) -> Vec<(JsString, Vec<JsString>)> {
+    let definitions = variant_definitions(g, set);
+    let mut options: Vec<(JsString, Vec<JsString>)> = definitions
+        .iter()
+        .map(|definition| (definition.name.clone(), Vec::new()))
+        .collect();
+    for variant in set_variants(g, set) {
+        let values = variant_values_of(&variant);
+        for definition in &definitions {
+            if let Some(value) = lookup_value(&values, &definition.name).filter(|v| !v.0.is_empty())
+                && let Some((_, list)) = options.iter_mut().find(|(n, _)| *n == definition.name)
+                && !list.contains(value)
+            {
+                list.push(value.clone());
+            }
+        }
+    }
+    options
+}
+
+/// `refreshVariantOptions(graph, setId, { dropUnused: true })`.
+fn refresh_variant_options(g: &mut Graph, set: &JsString) -> R<()> {
+    let Some(node) = g.node(set).cloned() else {
+        return Ok(());
+    };
+    let collected = collect_options(g, set);
+    let fallback = {
+        let fallback_id = g.default_variant(set);
+        fallback_id
+            .and_then(|id| g.node(&id).cloned())
+            .map(|variant| variant_values_of(&variant))
+    };
+    let definitions: Vec<ComponentPropertyDefinition> = node
+        .component_property_definitions
+        .value()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|definition| {
+            if definition.type_ != ComponentPropertyType::Variant {
+                return definition;
+            }
+            let present: Vec<JsString> = collected
+                .iter()
+                .find(|(n, _)| *n == definition.name)
+                .map(|(_, list)| list.clone())
+                .unwrap_or_default();
+            let kept: Vec<JsString> = definition
+                .variant_options
+                .value()
+                .cloned()
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|value| present.contains(value))
+                .collect();
+            let mut options = kept.clone();
+            for value in &present {
+                if !options.contains(value) {
+                    options.push(value.clone());
+                }
+            }
+            let replacement = fallback
+                .as_ref()
+                .and_then(|values| lookup_value(values, &definition.name))
+                .cloned();
+            let default_value = if options.contains(&definition.default_value) {
+                definition.default_value.clone()
+            } else {
+                replacement
+                    .or_else(|| options.first().cloned())
+                    .unwrap_or_default()
+            };
+            ComponentPropertyDefinition {
+                default_value,
+                variant_options: scene_graph::types::Field::Value(options),
+                ..definition
+            }
+        })
+        .collect();
+    g.update_node(
+        set,
+        patch(vec![NodeField::Componentpropertydefinitions(Slot::Value(
+            definitions,
+        ))]),
+    )?;
+    Ok(())
+}
+
+/// `setVariantValues(graph, setId, variantId, values)` with `updateVariantName`.
+fn set_variant_values(
+    g: &mut Graph,
+    set: &JsString,
+    variant: &JsString,
+    values: Record<JsString>,
+) -> R<()> {
+    g.update_node(
+        variant,
+        patch(vec![NodeField::Componentpropertyvalues(Slot::Value(
+            values,
+        ))]),
+    )?;
+    let Some(updated) = g.node(variant).cloned() else {
+        return Ok(());
+    };
+    let definitions = variant_definitions(g, set);
+    let named: Record<JsString> = Record(
+        definitions
+            .iter()
+            .map(|definition| {
+                (
+                    definition.name.clone(),
+                    lookup_value(&variant_values_of(&updated), &definition.name)
+                        .cloned()
+                        .unwrap_or_default(),
+                )
+            })
+            .collect(),
+    );
+    if !named.0.is_empty() {
+        g.update_node(
+            variant,
+            patch(vec![NodeField::Name(Slot::Value(build_variant_name(
+                &named,
+            )))]),
+        )?;
+    }
+    Ok(())
+}
+
+/// `syncVariantName(graph, node)` (variants.ts:157): a renamed variant takes its values from its
+/// name, and the set's value lists follow.
+pub(super) fn sync_variant_name(g: &mut Graph, node: &SceneNode) -> R<()> {
+    let Some(set) = node.parent_id.value().cloned().flatten() else {
+        return Ok(());
+    };
+    if g.node(&set)
+        .is_none_or(|parent| kind(parent) != "COMPONENT_SET")
+    {
+        return Ok(());
+    }
+    let definitions = variant_definitions(g, &set);
+    let axes: Vec<JsString> = definitions.iter().map(|d| d.name.clone()).collect();
+    let parsed = parse_variant_name(&node.name.value().cloned().unwrap_or_default());
+    if parsed.len() != axes.len()
+        || !axes.iter().all(|axis| {
+            parsed
+                .iter()
+                .find(|(key, _)| **key == axis.0)
+                .is_some_and(|(_, value)| !js_trim(value).is_empty())
+        })
+    {
+        return Ok(());
+    }
+    // `{ ...node.componentPropertyValues, ...parsed }`: existing keys keep their place.
+    let mut values = variant_values_of(node);
+    for (key, value) in &parsed {
+        let key = JsString(key.clone());
+        match values.0.iter_mut().find(|(k, _)| *k == key) {
+            Some(entry) => entry.1 = JsString(value.clone()),
+            None => values.0.push((key, JsString(value.clone()))),
+        }
+    }
+    // A twin holding the new values leaves the set in error; the values stay as they are.
+    let twin = {
+        let mut variants = set_variants(g, &set);
+        variants.sort_by(|a, b| {
+            scene_graph::scene::components::compare_canvas_position(a, b)
+                .partial_cmp(&0.0)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        variants.into_iter().find(|variant| {
+            definitions.iter().all(|definition| {
+                variant_values_of(variant)
+                    .0
+                    .iter()
+                    .find(|(k, _)| *k == definition.name)
+                    .is_some_and(|(_, v)| {
+                        Some(v)
+                            == values
+                                .0
+                                .iter()
+                                .find(|(k, _)| *k == definition.name)
+                                .map(|(_, v)| v)
+                    })
+            })
+        })
+    };
+    if twin.is_some_and(|twin| twin.id.value() != node.id.value()) {
+        return Ok(());
+    }
+    let id = node.id.value().cloned().unwrap_or_default();
+    set_variant_values(g, &set, &id, values)?;
+    refresh_variant_options(g, &set)
+}

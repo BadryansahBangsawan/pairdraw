@@ -5,8 +5,8 @@
 use scene_graph::scene::Graph;
 use scene_graph::types::{JsString, SceneNode};
 
+use super::error;
 use super::value::{self, V, obj, s, units};
-use super::{error, unported};
 use crate::{Editor, R, kind};
 
 /// The members this file answers for.
@@ -143,11 +143,12 @@ impl Editor {
             _ => {
                 let node = self.raw(g, id)?;
                 match kind(&node) {
-                    "CONNECTOR" => match g.connector_sublayers(&node) {
-                        Some(layers) => self.wrap_node(g, &layers.label),
-                        None => Ok(V::Undef),
-                    },
-                    "STICKY" | "SHAPE_WITH_TEXT" => Err(unported("the text of a generated frame")),
+                    "CONNECTOR" | "STICKY" | "SHAPE_WITH_TEXT" => {
+                        match g.generated_frame_text(&node) {
+                            Some(text) => self.wrap_node(g, &text),
+                            None => Ok(V::Undef),
+                        }
+                    }
                     _ => Ok(V::Undef),
                 }
             }

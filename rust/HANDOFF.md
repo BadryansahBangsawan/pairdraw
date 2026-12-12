@@ -27,7 +27,9 @@ Read `MAP.md` first. This file says where the last session stopped.
   | `sg-extra-rs` | 53 more SceneGraph exports | 530 |
   | `arrange-boxes-rs` | ELK arrange (`shared/core-arrange`) | 175 |
 
-- **Recipes.** Gates and records of `core-*`, `fig-*` and `dom-css-*` drivers need
+- **Recipes.** Core-editor crates record and gate with the tsx loader, `raw/load.mjs` and
+  `--conditions=bun` only; the ids hook (`parity/ids/load.mjs`) is for the pen crates, and handing
+  it to a core-editor crate shifts component property ids. Gates and records of `core-*`, `fig-*` and `dom-css-*` drivers need
   `TSX_TSCONFIG_PATH="$PWD/tsconfig.json"` (without it tsx loads a second module graph:
   `ERR_MODULE_NOT_FOUND` or random ids); the pen crates also need
   `--node-arg=--import=$PWD/rust/parity/ids/load.mjs`. Build only in the main tree through
@@ -38,19 +40,22 @@ Read `MAP.md` first. This file says where the last session stopped.
   normalizes recorded absolute paths. E11's pool reads the slice pools, so regenerating its inputs
   after a slice change re-checks the cross-slice differences; each mixed script holds at most one
   deferred read (TS settles several in promise order).
-- **`Unported` left in milestone 2** (headless, no renderer needed): `.fig` write of page
-  backgrounds and canvas guides read from a file, annotation categories, component behaviours and
-  images (`e9/fig_write.rs`); E11 clipboard import and Pairdraw clipboard parse, capture session,
-  `info.diagnostics` (plan: `rust/target/lanes/lane-E11G.md`); E8 variant name sync, paints bound
-  to a variable, noise and texture effects, image and video paints, the text of a generated
-  connector frame, binding a text's characters (E6); E7 redrawing a bound icon; E5 vectorize; E10 network and
-  AI tools, XPath syntax-error text. Each `unported("...")` call in `shared/core-editor` names one;
-  the ones about host values are values the TS types forbid (ADR-029).
+- **`Unported` closed on 2026-12-13** (lanes UNP-A to UNP-D, FIX6): `.fig` write of page
+  backgrounds, canvas guides, annotation categories, component behaviours and images; E8 variant
+  name sync, variable-bound paints, noise/texture effects, image/video paints, sticky and
+  shape-with-text text, text character bindings; E7 bound-icon redraw; E5 vectorize placement;
+  E10 XPath syntax-error text and image URL fetch; E11 capture session and `info` diagnostics.
+  What stays is milestone 3 (shaping, measurement, raster, the font host), values the TS types
+  forbid (ADR-029), E10's AI tools and 7 XPath static-error messages.
+- **In progress (not in the 2026-12-13 commits):** `shared/yoga`, the Yoga port (ADR-035; lanes
+  `lane-YOGA.md`, `lane-YOGA-P3.md`); `shared/parse5`, the parse5 port (ADR-036; `lane-HTML.md`);
+  the MCP `history` transcripts re-recorded against the real app plus the host's `history` handler
+  (`lane-MCPREC.md`, plan in `lane-PLAN-MCPREC.md`).
 - **Open differences no recorded case reaches:** `fig-graph-rs`'s `materializeInstance` on the
   shared empty overrides failed once in the sweep and not in 10 later gates; a duplicate-id
   `select` (E8) did not reproduce in 16 probes; a nested-only unknown key in a pasted clipboard
   record is not detected (E3); a saturated-size auto-layout draw in E10 (seed 668236298) hits the
-  Yoga-vs-taffy class and needs the owner before it joins ADR-033's list; five data shapes in the
+  Yoga-vs-taffy class that ADR-035 removes; five data shapes in the
   design-JSX ops (variable raw literals, alias name in `definedType`, non-iterable `modes`,
   non-array `jsxNodeFields` attributes, non-string collection name); `tool call render` also needs
   the E10 `render` tool, so the milestone 3 renderer lane re-records the E10 tool table.
@@ -615,12 +620,14 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-1. Milestone 2: the `Unported` list in "State on 2026-12-13", then a closing review of M2
-   against `../docs/specs/rust-rewrite.md` and this file.
-2. Owner decisions waiting: the HTML parser differences (ADR-034), the E10 saturated-size layout
-   draw (ADR-033 list), and whether to re-record the MCP `history`/`browser`/`document`
-   transcripts against the real app.
-3. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
+1. Finish the three ports in progress: Yoga (ADR-035, then E2 1040/1040 and the CLI gold cases),
+   parse5 (ADR-036, then E9 and the DOM/CSS crates re-recorded with the excluded HTML inputs back
+   in), MCP `history` against the real app.
+2. Then the closing review of milestone 2 against `../docs/specs/rust-rewrite.md` and this file.
+3. Decisions follow the owner's rule (ADR-035): fidelity first for design and output, fastest for
+   performance; the MCP `document`, `list_documents` and `browser` re-recordings wait for the
+   milestone 4 tab registry and webview.
+4. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
 
 ## Environment notes
 

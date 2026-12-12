@@ -459,3 +459,32 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   parser, and does not validate selectors the way cssom does.
 - Consequences: E9's HTML to layers builds on this DOM. If the owner wants parse5's behaviour for
   the two cases, the fix is a pre-pass in `html-dom`, not a different parser.
+
+## ADR-035: Layout matches Yoga exactly: the pinned Yoga fork is ported to Rust
+
+- Status: Accepted, 2026-12-13 (owner's rule); supersedes ADR-033's accepted Yoga-vs-taffy list
+- Context: E2 kept 36 Yoga-vs-taffy differences the owner had accepted, and E10's held-out draws
+  found another (a saturated auto-layout size). On 2026-12-13 the owner set the rule for every
+  such choice: a decision about design or output fidelity takes the higher-quality option; a
+  decision about performance takes the fastest option. The differences are taffy's architecture
+  (grow arithmetic, stretch timing for multiline items, Yoga's max-content measure pass and cache),
+  not settings (`rust/target/lanes/lane-PLAN-LAYOUT.md`). Taffy is about 25% faster on a 78k-layer
+  kit (open-pencil/open-pencil#1763), but at unequal fidelity.
+- Decision: port the fork the TS pins (`@open-pencil/yoga-layout@3.3.0-grid.3`, commit `d96884e`)
+  line by line into the plain crate `shared/yoga` (ADR-026), with the same f32 operation order;
+  prove it against the TS package through `parity/yoga` and `yoga-rs`, then replace the taffy
+  mapping in `core-editor`'s layout. Speed work may reorder allocation, never arithmetic.
+- Consequences: E2 is expected at 1040/1040 with no accepted list, and the two CLI gold float
+  cases pass; taffy leaves the workspace after the swap.
+
+## ADR-036: HTML parses exactly like parse5: parse5 8.0.1 is ported to Rust
+
+- Status: Accepted, 2026-12-13 (owner's rule, see ADR-035); supersedes ADR-034's parser choice
+- Context: patching html5ever 0.39 to parse5's `<select>` and table-body rules cleared ADR-034's two
+  differences, but a 3177-input differential fuzz then found three more classes (a null run in
+  foreign content, CDATA in a MathML text point, table foster-parenting placement;
+  `rust/target/lanes/lane-HTML.md`). A patched html5ever matches only where the fuzz reaches.
+- Decision: port parse5 8.0.1's tokenizer and tree builder (and the `entities` map it uses) into a
+  plain crate `shared/parse5`, line by line; `html-dom` keeps its parse5-shaped DOM and switches
+  to it once the differential fuzz shows 0 differences. html5ever leaves the workspace.
+- Consequences: the HTML reader is exact by construction; the CSS reader note of ADR-034 stands.

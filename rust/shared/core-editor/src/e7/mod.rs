@@ -57,6 +57,9 @@ pub struct State {
     pub uuids: u64,
     /// `editorCreate`'s `icons`: the icon data the driver's scripts draw by name.
     pub icons: IndexMap<JsString, IconData>,
+    /// The icon frames `loadBoundIcons` redraws: `(frame id, icon name)`, queued until the
+    /// driver's microtask drain as TS's awaited provider is.
+    pub pending_icon_redraws: Vec<(JsString, String)>,
 }
 
 impl Editor {

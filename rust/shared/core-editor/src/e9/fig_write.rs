@@ -10,7 +10,7 @@
 use std::collections::{HashMap, HashSet};
 
 use fig_graph::export::context::{
-    SceneNodeToKiwiContext, SceneNodeToKiwiOptions, parse_guid_or_null,
+    SceneNodeToKiwiContext, SceneNodeToKiwiOptions, bytes_to_hex, hex_to_bytes, parse_guid_or_null,
 };
 use fig_graph::export::scene_node_to_kiwi_with_context;
 use fig_graph::guid::{Guid, guid_to_string, string_to_guid};
@@ -21,12 +21,15 @@ use fig_patch::{FigUnreadVariable, append_fig_record_bytes, fig_record_bytes};
 use indexmap::IndexMap;
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
+use scene_graph::scene::behaviours::{read_behaviour, with_behaviour};
+use scene_graph::scene::extra::rename_behaviour_properties;
 use scene_graph::scene::variables::formula::check::infer_type;
 use scene_graph::scene::variables::formula::tree::{FormulaNode, Literal};
 use scene_graph::scene::variables::model::Operand;
 use scene_graph::scene::variables::{Collection, Mode, VarType, VarValue, Variable};
 use scene_graph::types::{
-    Color, ComponentPropertyDefinition, Field, JsString, NodeType, PluginDataEntry, SceneNode,
+    CanvasGuide, CanvasGuideAxis, Color, ComponentPropertyDefinition, Field, JsString, NodeType,
+    PluginDataEntry, SceneNode,
 };
 
 use super::fig;
@@ -213,6 +216,7 @@ pub(crate) struct Setup<'g> {
     pub(crate) var_id_to_guid: IndexMap<JsString, Guid>,
     pub(crate) mode_id_to_guid: IndexMap<JsString, Guid>,
     pub(crate) property_id_to_guid: IndexMap<JsString, Guid>,
+    pub(crate) plugin_data_overrides: IndexMap<JsString, Vec<PluginDataEntry>>,
     pub(crate) font_digest_map: IndexMap<JsString, Vec<u8>>,
     pub(crate) glyph_blob_map: HashMap<String, usize>,
     pub(crate) blob_index_by_hex: HashMap<String, usize>,
@@ -411,11 +415,6 @@ fn page_node<'g>(g: &'g Graph, id: &JsString) -> R<&'g SceneNode> {
 impl<'g> Setup<'g> {
     /// `prepareFigExport(graph, runtime, options)`.
     pub(crate) fn prepare_with(g: &'g Graph, options: &SetupOptions<'_>) -> R<Self> {
-        if g.nodes()
-            .any(|node| scene_graph::scene::behaviours::read_behaviour(node).is_some())
-        {
-            return Err(unported("component behaviours"));
-        }
         let doc_guid = Guid {
             session_id: 0.0,
             local_id: 0.0,
@@ -430,7 +429,15 @@ impl<'g> Setup<'g> {
             }
         }
         if !g.annotation_categories.is_empty() {
-            return Err(unported("annotation categories"));
+            let items = g
+                .annotation_categories
+                .values()
+                .map(category_to_change)
+                .collect::<R<Vec<_>>>()?;
+            let mut annotations = JsObject::new();
+            annotations.insert("version", JsValue::Number(3.0));
+            annotations.insert("items", JsValue::Array(items));
+            document_nc.insert("annotationCategories", JsValue::Object(annotations));
         }
         document_nc.insert("pluginData", JsValue::Array(fig::document_plugin_data(g)?));
 
@@ -613,6 +620,25 @@ impl<'g> Setup<'g> {
             );
             property_id_to_guid.insert(id.clone(), guid);
         }
+        // `renamedBehaviourPluginData`: behaviours bind property ids, so they follow the ids'
+        // new GUIDs. The document keeps its ids.
+        let mut plugin_data_overrides: IndexMap<JsString, Vec<PluginDataEntry>> = IndexMap::new();
+        for node in g.nodes() {
+            let Some(behaviour) = read_behaviour(node) else {
+                continue;
+            };
+            let renamed = rename_behaviour_properties(&behaviour, |property_id| {
+                match property_id_to_guid.get(&JsString(property_id.encode_utf16().collect())) {
+                    Some(guid) => format!(
+                        "{}:{}",
+                        emit::js::number_to_string(guid.session_id),
+                        emit::js::number_to_string(guid.local_id)
+                    ),
+                    None => property_id.to_owned(),
+                }
+            });
+            plugin_data_overrides.insert(node_id(node), with_behaviour(node, renamed.as_ref())?);
+        }
         // assignOwnLayerGuids
         for node in g.nodes() {
             let id = node_id(node);
@@ -639,6 +665,7 @@ impl<'g> Setup<'g> {
             var_id_to_guid,
             mode_id_to_guid,
             property_id_to_guid,
+            plugin_data_overrides,
             font_digest_map: IndexMap::new(),
             glyph_blob_map: HashMap::new(),
             blob_index_by_hex: HashMap::new(),
@@ -668,11 +695,11 @@ impl<'g> Setup<'g> {
             component_property_definitions_by_id: Some(std::mem::take(&mut self.component_defs)),
             mode_id_to_guid: Some(std::mem::take(&mut self.mode_id_to_guid)),
             property_id_to_guid: Some(std::mem::take(&mut self.property_id_to_guid)),
+            plugin_data_overrides: Some(std::mem::take(&mut self.plugin_data_overrides)),
             collect_slot_content_records: slot_records.is_some(),
             record_owners: self.record_owners.clone(),
             order_keys: order_keys.cloned(),
             write_children,
-            ..SceneNodeToKiwiOptions::default()
         };
         let blobs = std::mem::take(&mut self.blobs);
         let mut ctx = SceneNodeToKiwiContext::new(self.g, blobs, options);
@@ -689,6 +716,7 @@ impl<'g> Setup<'g> {
         self.component_defs = std::mem::take(&mut ctx.component_property_definitions_by_id);
         self.mode_id_to_guid = ctx.mode_id_to_guid.take().unwrap_or_default();
         self.property_id_to_guid = std::mem::take(&mut ctx.property_id_to_guid);
+        self.plugin_data_overrides = ctx.plugin_data_overrides.take().unwrap_or_default();
         if let Some(slots) = slot_records {
             slots.extend(ctx.slot_content_records.take().unwrap_or_default());
         }
@@ -704,6 +732,334 @@ impl<'g> Setup<'g> {
     ) -> R<Vec<JsObject>> {
         self.node_records_with(node, parent, index, Some(slot_records), None, None)
     }
+}
+
+/// `categoryToChange` (`packages/fig/src/node-change/annotations.ts:199`).
+const CATEGORY_PRESETS: [(&str, &str); 5] = [
+    ("ACCESSIBILITY", "Accessibility"),
+    ("BEHAVIOR", "Behavior"),
+    ("CONTENT", "Content"),
+    ("DEVELOPMENT", "Development"),
+    ("INTERACTION", "Interaction"),
+];
+const CATEGORY_COLORS: [(&str, &str); 8] = [
+    ("YELLOW", "yellow"),
+    ("ORANGE", "orange"),
+    ("RED", "red"),
+    ("PINK", "pink"),
+    ("VIOLET", "violet"),
+    ("BLUE", "blue"),
+    ("TEAL", "teal"),
+    ("GREEN", "green"),
+];
+
+fn value_text(value: &JsValue, key: &str) -> Option<String> {
+    match value {
+        JsValue::Object(object) => match object.get(key) {
+            Some(JsValue::String(units)) => Some(String::from_utf16_lossy(units)),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn category_to_change(category: &JsValue) -> R<JsValue> {
+    let id = value_text(category, "id")
+        .ok_or_else(|| "Error: annotation category id is missing".to_owned())?;
+    let label = value_text(category, "label").unwrap_or_default();
+    let is_preset = matches!(
+        category,
+        JsValue::Object(object) if matches!(object.get("isPreset"), Some(JsValue::Bool(true)))
+    );
+    let preset = if is_preset {
+        CATEGORY_PRESETS
+            .iter()
+            .find(|(_, name)| *name == label)
+            .map_or("NONE", |(kiwi, _)| *kiwi)
+    } else {
+        "NONE"
+    };
+    let mut change = JsObject::new();
+    change.insert("id", JsValue::Object(string_to_guid(&id).to_js_object()));
+    change.insert("preset", JsValue::string(preset));
+    if !is_preset {
+        let color = value_text(category, "color").unwrap_or_default();
+        let color = CATEGORY_COLORS
+            .iter()
+            .find(|(_, name)| *name == color)
+            .map_or(JsValue::Undefined, |(kiwi, _)| JsValue::string(kiwi));
+        let mut custom = JsObject::new();
+        custom.insert("color", color);
+        custom.insert("label", JsValue::String(label.encode_utf16().collect()));
+        if let JsValue::Object(object) = category
+            && let Some(custom_color @ JsValue::Object(_)) = object.get("customColor")
+        {
+            custom.insert("customColor", custom_color.clone());
+        }
+        change.insert("custom", JsValue::Object(custom));
+    }
+    Ok(JsValue::Object(change))
+}
+
+/// `importCanvasGuides` (`packages/fig/src/node-change/canvas-guides.ts:20`).
+fn import_canvas_guides(value: Option<&JsValue>) -> Vec<JsValue> {
+    let Some(JsValue::Array(items)) = value else {
+        return Vec::new();
+    };
+    let mut guides = Vec::new();
+    for (index, raw) in items.iter().enumerate() {
+        let JsValue::Object(guide) = raw else {
+            continue;
+        };
+        let Some(JsValue::Number(offset)) = guide.get("offset") else {
+            continue;
+        };
+        if !offset.is_finite() {
+            continue;
+        }
+        let axis = match guide.get("axis") {
+            Some(JsValue::String(units)) => match String::from_utf16_lossy(units).as_str() {
+                "X" => "x",
+                "Y" => "y",
+                _ => continue,
+            },
+            _ => continue,
+        };
+        let fig_guid = match guide.get("guid") {
+            Some(JsValue::Object(guid)) => match (guid.get("sessionID"), guid.get("localID")) {
+                (Some(JsValue::Number(session)), Some(JsValue::Number(local)))
+                    if session.is_finite() && local.is_finite() =>
+                {
+                    Some((*session, *local))
+                }
+                _ => None,
+            },
+            _ => None,
+        };
+        let id = match fig_guid {
+            Some((session, local)) => format!(
+                "fig-guide:{}:{}",
+                emit::js::number_to_string(session),
+                emit::js::number_to_string(local)
+            ),
+            None => format!("guide:{index}"),
+        };
+        let mut out = JsObject::new();
+        out.insert("id", JsValue::String(id.encode_utf16().collect()));
+        out.insert("axis", JsValue::string(axis));
+        out.insert("position", JsValue::Number(*offset));
+        if let Some((session, local)) = fig_guid {
+            let mut guid = JsObject::new();
+            guid.insert("sessionID", JsValue::Number(session));
+            guid.insert("localID", JsValue::Number(local));
+            out.insert("figGuid", JsValue::Object(guid));
+        }
+        guides.push(JsValue::Object(out));
+    }
+    guides
+}
+
+/// The app shape `CanvasGuide` reads and writes as, for the reuse comparison.
+fn guides_to_js(guides: &[CanvasGuide]) -> Vec<JsValue> {
+    guides
+        .iter()
+        .map(|guide| {
+            let mut out = JsObject::new();
+            out.insert("id", JsValue::String(guide.id.0.clone()));
+            out.insert(
+                "axis",
+                JsValue::string(if guide.axis == CanvasGuideAxis::X {
+                    "x"
+                } else {
+                    "y"
+                }),
+            );
+            out.insert("position", JsValue::Number(guide.position));
+            if let Some(fig) = guide.fig_guid.value() {
+                let mut guid = JsObject::new();
+                guid.insert("sessionID", JsValue::Number(fig.session_id));
+                guid.insert("localID", JsValue::Number(fig.local_id));
+                out.insert("figGuid", JsValue::Object(guid));
+            }
+            JsValue::Object(out)
+        })
+        .collect()
+}
+
+fn guides_json(guides: Vec<JsValue>) -> String {
+    js_value::to_marker_json(&JsValue::Array(guides))
+}
+
+/// `nameImagesForFigma` (`packages/fig/src/node-change/images.ts:76`): Figma reads an image only
+/// under the SHA-1 of its bytes, so every reference and the shader plugin data take that name.
+fn figma_image_name(
+    name: &str,
+    images: &IndexMap<JsString, Vec<u8>>,
+    names: &mut IndexMap<String, String>,
+) -> Option<String> {
+    if let Some(known) = names.get(name) {
+        return Some(known.clone());
+    }
+    let key = JsString(name.encode_utf16().collect());
+    let bytes = images.get(&key)?;
+    let hash = sg_images::compute_image_hash(bytes);
+    names.insert(name.to_owned(), hash.clone());
+    Some(hash)
+}
+
+fn rename_image_reference(
+    value: &mut JsValue,
+    images: &IndexMap<JsString, Vec<u8>>,
+    names: &mut IndexMap<String, String>,
+) {
+    let JsValue::Object(object) = value else {
+        return;
+    };
+    let (name, was_bytes) = match object.get("hash") {
+        Some(JsValue::String(units)) => (String::from_utf16_lossy(units), false),
+        Some(JsValue::Bytes(bytes)) => (bytes_to_hex(bytes), true),
+        _ => return,
+    };
+    let Some(renamed) = figma_image_name(&name, images, names) else {
+        return;
+    };
+    if renamed == name {
+        return;
+    }
+    let next = if was_bytes {
+        match hex_to_bytes(&renamed) {
+            Ok(bytes) => JsValue::Bytes(bytes),
+            Err(_) => return,
+        }
+    } else {
+        JsValue::String(renamed.encode_utf16().collect())
+    };
+    object.insert("hash", next);
+}
+
+fn rename_shader_plugin_data(
+    value: &mut JsValue,
+    images: &IndexMap<JsString, Vec<u8>>,
+    names: &mut IndexMap<String, String>,
+) {
+    let JsValue::Object(entry) = value else {
+        return;
+    };
+    let Some(JsValue::String(text)) = entry.get("value") else {
+        return;
+    };
+    let Some(json) = js_json::parse(text) else {
+        return;
+    };
+    let Ok(mut paint) = js_value::from_json(&json) else {
+        return;
+    };
+    let JsValue::Object(paint) = &mut paint else {
+        return;
+    };
+    let Some(JsValue::String(image)) = paint.get("image") else {
+        return;
+    };
+    let name = String::from_utf16_lossy(image);
+    let Some(renamed) = figma_image_name(&name, images, names) else {
+        return;
+    };
+    if renamed == name {
+        return;
+    }
+    paint.insert("image", JsValue::String(renamed.encode_utf16().collect()));
+    entry.insert(
+        "value",
+        JsValue::String(js_json::stringify(&js_value::to_json(&JsValue::Object(
+            paint.clone(),
+        )))),
+    );
+}
+
+const IMAGE_FIELDS: [&str; 3] = ["image", "imageThumbnail", "animatedImage"];
+
+fn walk_image_references(
+    value: &mut JsValue,
+    images: &IndexMap<JsString, Vec<u8>>,
+    names: &mut IndexMap<String, String>,
+) {
+    let plugin_data = match value {
+        JsValue::Object(object) => object.get("pluginID").is_some() && object.get("key").is_some(),
+        _ => false,
+    };
+    if plugin_data {
+        let shader = match value {
+            JsValue::Object(entry) => {
+                let text = |key: &str| match entry.get(key) {
+                    Some(JsValue::String(units)) => Some(String::from_utf16_lossy(units)),
+                    _ => None,
+                };
+                text("pluginID").as_deref() == Some("pairdraw")
+                    && text("key").as_deref() == Some("shader")
+            }
+            _ => false,
+        };
+        if shader {
+            rename_shader_plugin_data(value, images, names);
+        }
+        return;
+    }
+    match value {
+        JsValue::Array(items) => {
+            for item in items {
+                walk_image_references(item, images, names);
+            }
+        }
+        JsValue::Object(object) => {
+            for field in IMAGE_FIELDS {
+                if let Some(image) = object.get_mut(field)
+                    && matches!(image, JsValue::Object(_))
+                    && matches!(image, JsValue::Object(object) if object.get("hash").is_some())
+                {
+                    rename_image_reference(image, images, names);
+                }
+            }
+            for child in object.values_mut() {
+                walk_image_references(child, images, names);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn name_images_for_figma(
+    changes: &mut [JsObject],
+    images: &IndexMap<JsString, Vec<u8>>,
+) -> IndexMap<String, String> {
+    let mut names = IndexMap::new();
+    for change in changes.iter_mut() {
+        let mut value = JsValue::Object(std::mem::replace(change, JsObject::new()));
+        walk_image_references(&mut value, images, &mut names);
+        if let JsValue::Object(object) = value {
+            *change = object;
+        }
+    }
+    names
+}
+
+/// `figImageEntries` (`packages/fig/src/node-change/images.ts:104`).
+fn fig_image_entries(
+    images: &IndexMap<JsString, Vec<u8>>,
+    names: &IndexMap<String, String>,
+) -> Vec<(String, Vec<u8>)> {
+    let mut entries: IndexMap<String, Vec<u8>> = IndexMap::new();
+    for (name, data) in images {
+        let name = String::from_utf16_lossy(&name.0);
+        let final_name = names
+            .get(&name)
+            .cloned()
+            .unwrap_or_else(|| sg_images::compute_image_hash(data));
+        entries.insert(final_name, data.clone());
+    }
+    entries
+        .into_iter()
+        .map(|(name, data)| (format!("images/{name}"), data))
+        .collect()
 }
 
 /// `applyImportedCanvasFields(page, canvasNc)`.
@@ -724,8 +1080,18 @@ fn apply_imported_canvas_fields(page: &SceneNode, nc: &mut JsObject) -> R<()> {
     if raw.get("pageType").is_none() {
         nc.remove("pageType");
     }
-    if page.guides.value().is_some_and(|g| !g.is_empty()) {
-        return Err(unported("canvas guides of a page read from a file"));
+    if let Some(guides) = page.guides.value().filter(|guides| !guides.is_empty()) {
+        let raw_guides = raw.get("guides");
+        let reuse = raw_guides.is_some_and(|raw| {
+            guides_json(import_canvas_guides(Some(raw))) == guides_json(guides_to_js(guides))
+        });
+        nc.insert(
+            "guides",
+            match (reuse, raw_guides) {
+                (true, Some(raw)) => raw.clone(),
+                _ => JsValue::Array(fig_graph::export::generated::export_canvas_guides(guides)),
+            },
+        );
     }
     if let Some(join @ JsValue::String(_)) = raw.get("strokeJoin") {
         nc.insert("strokeJoin", join.clone());
@@ -815,8 +1181,33 @@ pub(crate) fn page_color(page: Option<&SceneNode>) -> R<[f64; 4]> {
         return Ok(color);
     };
     let raw = &source.fig.raw_node_fields;
-    if raw.get("backgroundPaints").is_some() {
-        return Err(unported("a page background read from a file"));
+    if let Some(paints @ JsValue::Array(_)) = raw.get("backgroundPaints") {
+        let marker: serde_json::Value = serde_json::from_str(&js_value::to_marker_json(paints))
+            .map_err(|error| format!("Error: {error}"))?;
+        let fills = fig_paint::convert_fills_with(marker, serde_json::Value::Null)
+            .map_err(|error| format!("TypeError: {error}"))?;
+        let paint = fills.iter().find(|fill| {
+            fill.get("visible").and_then(serde_json::Value::as_bool) == Some(true)
+                && fill.get("type").and_then(serde_json::Value::as_str) == Some("SOLID")
+        });
+        let Some(paint) = paint else {
+            return Ok(color);
+        };
+        let channel = |key: &str| {
+            paint
+                .get("color")
+                .and_then(|color| color.get(key))
+                .and_then(serde_json::Value::as_f64)
+        };
+        let opacity = paint
+            .get("opacity")
+            .and_then(serde_json::Value::as_f64)
+            .unwrap_or(1.0);
+        if let (Some(r), Some(g), Some(b), Some(a)) =
+            (channel("r"), channel("g"), channel("b"), channel("a"))
+        {
+            return Ok([r, g, b, a * opacity]);
+        }
     }
     if let Some(JsValue::Object(c)) = raw.get("backgroundColor") {
         let channel = |key: &str| match c.get(key) {
@@ -952,9 +1343,6 @@ pub(crate) fn write_fig_file_with_archive(
     if needs_shaping(g) && options.headless_thumbnail.is_none() {
         return Err(unported("text the writer shapes with CanvasKit"));
     }
-    if !g.images.is_empty() {
-        return Err(unported("images"));
-    }
     let setup_opts = SetupOptions {
         unread_variables: unread,
         ..SetupOptions::default()
@@ -1035,6 +1423,7 @@ pub(crate) fn write_fig_file_with_archive(
         changes.extend(slot_records);
     }
 
+    let image_names = name_images_for_figma(&mut changes, &g.images);
     let message = node_changes_message(changes, &setup.blobs);
     let mut kiwi_data = encoder.encode("Message", &message)?;
     if !unread.is_empty()
@@ -1066,7 +1455,7 @@ pub(crate) fn write_fig_file_with_archive(
             .as_ref()
             .map_or(&THUMBNAIL_1X1, |thumbnail| &thumbnail.png),
         meta_json: &meta,
-        images: Vec::new(),
+        images: fig_image_entries(&g.images, &image_names),
         fonts: Vec::new(),
         fonts_json: Some("[]"),
         fig_kiwi_version: g.fig_kiwi_version,

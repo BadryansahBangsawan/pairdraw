@@ -19,6 +19,7 @@ pub mod route;
 pub mod scale;
 pub mod shape_text;
 pub mod shapes;
+pub mod vectorize;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -63,6 +64,8 @@ pub enum Act {
     Created(Rc<figjam::CreatedStep>, bool),
     /// A connector's carried ends put back (`recordCarriedEnds`): redo (`true`) or undo.
     Ends(Rc<Vec<connectors::CarriedEnds>>, bool),
+    /// The vector frame `addVectorFrameBeside` added, redo (`true`) or undo (`false`).
+    Vectorize(Rc<RefCell<vectorize::VectorizeStep>>, bool),
 }
 
 /// The slice's state on the editor.
@@ -118,6 +121,7 @@ impl Editor {
             Act::Resize(step, side) => self.run_resize(g, step, *side),
             Act::Boolean(step, redo) => self.run_boolean_step(g, step, *redo),
             Act::BooleanSet(id, operation) => self.apply_boolean_operation(g, id, operation),
+            Act::Vectorize(step, forward) => step.borrow().apply(self, g, *forward),
             Act::Created(step, redo) => self.run_created_step(g, step, *redo),
             Act::Ends(moves, redo) => Self::run_carried_ends(g, moves, *redo),
         }
@@ -405,6 +409,18 @@ pub fn e5_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
             });
             result
         }
+        "editorAddVectorFrameBeside" => with_editor(script, |e| {
+            let node = text(op, "nodeId")?;
+            // `createVectorFrameBeside` looks the layer up before it touches the result.
+            if g.node(&node).is_none() {
+                return Ok("null".to_owned());
+            }
+            let v = vectorize::parse_vectorized(field(op, "vectorized"))?;
+            match vectorize::add_vector_frame_beside(e, g, &node, &v)? {
+                Some(id) => Ok(enc_js(&id)),
+                None => Ok("null".to_owned()),
+            }
+        }),
         "editorCanArrangeNodes" => (|| {
             let ids = id_list(op, "ids")?;
             with_editor(script, |e| {

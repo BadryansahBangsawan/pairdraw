@@ -2082,6 +2082,94 @@ add(
   }),
   get('boundVariables', '0:3')
 )
+// Lane UNP-B. A sticky note's and a shape-with-text's `text`, edited in place.
+add(
+  node('STICKY', P, { text: 'Note' }),
+  node('SHAPE_WITH_TEXT', P, { text: 'Shape' }),
+  call('createNodeFromSvg', ['<svg/>'], P),
+  get('text', '0:3'),
+  get('text', '0:4'),
+  set('characters', 'Edited', '0:5'),
+  get('fills', '0:5'),
+  get('text', '0:6')
+)
+
+// A paint's colour binds to a colour variable, as Figma binds paints set with an alias.
+add(
+  { op: 'createCollection', name: 'Paint' },
+  { op: 'createVariable', name: 'red', type: 'COLOR', collectionId: '0:3', value: { r: 1, g: 0, b: 0, a: 1 } },
+  node('RECTANGLE', P),
+  set('fills', [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, boundVariables: { color: { type: 'VARIABLE_ALIAS', id: '0:4' } } }], '0:5'),
+  get('boundVariables', '0:5'),
+  get('fills', '0:5'),
+  set('strokes', [{ type: 'SOLID', color: { r: 0, g: 1, b: 0 }, boundVariables: { color: { type: 'VARIABLE_ALIAS', id: '0:4' } } }], '0:5'),
+  get('boundVariables', '0:5'),
+  set('fills', [{ type: 'SOLID', color: { r: 0, g: 0, b: 1 } }], '0:5'),
+  get('boundVariables', '0:5')
+)
+
+// Image and video paints carry their media fields.
+const HASH = '0123456789abcdef0123456789abcdef01234567'
+add(
+  node('RECTANGLE', P),
+  set('fills', [{ type: 'IMAGE', imageHash: HASH, scaleMode: 'CROP', scalingFactor: 2, rotation: 15, filters: { exposure: 0.5, saturation: -1 }, opacity: 0.8, visible: true }], '0:3'),
+  get('fills', '0:3'),
+  set('fills', [{ type: 'IMAGE', imageHash: null, scaleMode: 'FILL' }], '0:3'),
+  get('fills', '0:3'),
+  set('fills', [{ type: 'VIDEO', videoHash: HASH, scaleMode: 'TILE', rotation: 90 }], '0:3'),
+  get('fills', '0:3'),
+  set('fills', [{ type: 'VIDEO', videoHash: 'nope', scaleMode: 'FILL' }], '0:3'),
+  set('fills', [{ type: 'IMAGE', imageHash: HASH, scaleMode: 'CROP', filters: { tint: 2 } }], '0:3'),
+  set('fills', [{ type: 'IMAGE', imageHash: HASH, scaleMode: 'NOPE' }], '0:3')
+)
+
+// Noise and texture effects keep their own fields, and only the first texture shows.
+add(
+  node('RECTANGLE', P),
+  set('effects', [
+    { type: 'NOISE', visible: true, noiseSize: 40, color: { r: 0.2, g: 0.3, b: 0.4, a: 1 }, density: 0.5, noiseType: 'MONOTONE' },
+    { type: 'NOISE', visible: false, noiseSize: 120, noiseSizeVector: { x: 30, y: 60 }, color: { r: 1, g: 1, b: 1, a: 1 }, density: 0.2, noiseType: 'DUOTONE', secondaryColor: { r: 0, g: 0, b: 0, a: 1 } },
+    { type: 'NOISE', visible: true, noiseSize: 10, color: { r: 1, g: 0, b: 0, a: 1 }, density: 1, noiseType: 'MULTITONE', opacity: 0.4 },
+    { type: 'TEXTURE', visible: true, radius: 12, noiseSize: 8, noiseSizeVector: { x: 4, y: 9 }, clipToShape: true },
+    { type: 'TEXTURE', visible: false, radius: 3, noiseSize: 8, clipToShape: false }
+  ], '0:3'),
+  get('effects', '0:3'),
+  set('effects', [{ type: 'NOISE', visible: true, noiseSize: 1, color: { r: 0, g: 0, b: 0, a: 0 }, density: 0, noiseType: 'DUOTONE' }], '0:3'),
+  set('effects', [{ type: 'TEXTURE', visible: true, radius: 1, noiseSize: 1, clipToShape: false, extra: 1 }], '0:3')
+)
+
+// A text binds every character, showing the variable's value there.
+add(
+  { op: 'createCollection', name: 'Text' },
+  { op: 'createVariable', name: 'size', type: 'FLOAT', collectionId: '0:3', value: 18 },
+  { op: 'createVariable', name: 'family', type: 'STRING', collectionId: '0:3', value: 'Roboto' },
+  node('TEXT', P, { text: 'Ab', width: 40, height: 14 }),
+  call('setBoundVariable', ['fontSize', '0:4'], '0:5'),
+  get('boundVariables', '0:5'),
+  get('fontSize', '0:5'),
+  call('setBoundVariable', ['fontFamily', '0:5'], '0:5'),
+  get('fontName', '0:5'),
+  call('setBoundVariable', ['paragraphSpacing', '0:4'], '0:5'),
+  get('boundVariables', '0:5'),
+  call('setBoundVariable', ['fontSize', null], '0:5'),
+  get('boundVariables', '0:5')
+)
+
+// A renamed variant takes its values from its name, and the set's value lists follow.
+add(
+  node('COMPONENT', P, { name: 'State=On', width: 20, height: 20 }),
+  node('COMPONENT', P, { name: 'State=Off', width: 20, height: 20 }),
+  call('combineAsVariants', [[ref('0:3'), ref('0:4')], ref(P)]),
+  set('name', 'State=Busy', '0:3'),
+  get('name', '0:3'),
+  get('componentPropertyDefinitions', '0:5'),
+  get('componentPropertyValues', '0:3'),
+  set('name', 'State=Off', '0:3'),
+  get('name', '0:3'),
+  get('componentPropertyValues', '0:3'),
+  set('name', 'Other=One', '0:3'),
+  get('componentPropertyValues', '0:3')
+)
 for (let i = 0; i < GENERATED; i++) scripts.push(generated())
 
 const lines = scripts.map((script) =>

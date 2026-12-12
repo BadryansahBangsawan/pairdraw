@@ -56,6 +56,7 @@
  * operations, text, components and slots editing, clipboard, pages, the viewport actions.
  */
 import { createEditor, type Editor } from '../../../../packages/core/src/editor/create.ts'
+import type { IconData, IconProvider } from '../../../../packages/core/src/icons/types.ts'
 import { resolveEditorProfile } from '../../../../packages/core/src/editor/views/profile.ts'
 import type { SceneGraph } from '../../../../packages/scene-graph/src/graph.ts'
 import { encode, isRecord } from '../../scene-graph/core/codec.ts'
@@ -600,6 +601,34 @@ function iconTableProblem(icons: Record<string, unknown>): string | null {
   return null
 }
 
+/** `editorCreate`'s `icons` as a host `IconProvider`: it answers the names its table holds. */
+function driverIcons(table: Record<string, unknown>): IconProvider {
+  return {
+    async icons(names) {
+      const found = new Map<string, IconData>()
+      for (const name of names) {
+        const icon = table[name]
+        if (icon !== undefined && typeof icon === 'object' && icon !== null) {
+          found.set(name, icon as IconData)
+        }
+      }
+      return found
+    },
+    async previews() {
+      return new Map<string, string>()
+    },
+    async search() {
+      return { icons: [], total: 0, collections: {} }
+    },
+    async collections() {
+      return []
+    },
+    async browse() {
+      return []
+    }
+  }
+}
+
 /** The editor's profile as `resolveEditorProfile` gives it. */
 function resolveProfile(e: Editor) {
   return resolveEditorProfile(e.state)
@@ -622,13 +651,14 @@ function coreEngineOpsWith(sliceOps: SliceOps | undefined): ExtraOps {
         }
         if (problem !== null) throw new InvalidOpError(problem)
       }
-      const editor = createEditor({ graph: g })
+      const iconTable = (op.icons as Record<string, unknown> | undefined) ?? {}
+      const editor = createEditor({ graph: g, icons: driverIcons(iconTable) })
       const created: EditorRun = {
         editor,
         selections: [],
         historyChanges: 0,
         log: [],
-        icons: (op.icons as Record<string, unknown> | undefined) ?? {}
+        icons: iconTable
       }
       editor.onEditorEvent('selection:changed', (selected, previous) => {
         created.selections.push(encode([selected, previous]))

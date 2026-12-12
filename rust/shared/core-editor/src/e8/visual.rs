@@ -1098,8 +1098,8 @@ pub(crate) fn to_figma_paint(paint: &V, variable: Option<V>) -> R<V> {
             ));
             Ok(obj(fields))
         }
-        "IMAGE" => {
-            // `figmaMediaPaint(paint, 'IMAGE', base)`.
+        "IMAGE" | "VIDEO" => {
+            // `figmaMediaPaint(paint, type, base)`.
             let mode = match paint.get("imageScaleMode") {
                 V::Undef | V::Null => s("FILL"),
                 other => other,
@@ -1114,6 +1114,7 @@ pub(crate) fn to_figma_paint(paint: &V, variable: Option<V>) -> R<V> {
             } else {
                 V::Num(1.0)
             };
+            let video = kind.same(&s("VIDEO"));
             let mut fields = base(kind);
             fields.push(("scaleMode", mode));
             fields.push(("scalingFactor", scaling));
@@ -1155,10 +1156,17 @@ pub(crate) fn to_figma_paint(paint: &V, variable: Option<V>) -> R<V> {
             };
             let row = |keys: [&str; 3]| V::Arr(keys.iter().map(|k| t.get(k)).collect());
             fields.push((
-                "imageTransform",
+                if video {
+                    "videoTransform"
+                } else {
+                    "imageTransform"
+                },
                 V::Arr(vec![row(["m00", "m01", "m02"]), row(["m10", "m11", "m12"])]),
             ));
-            fields.push(("imageHash", nullish(paint.get("imageHash"), V::Null)));
+            fields.push((
+                if video { "videoHash" } else { "imageHash" },
+                nullish(paint.get("imageHash"), V::Null),
+            ));
             Ok(obj(fields))
         }
         _ => Err(unported(&format!("reading a {name} paint"))),

@@ -244,15 +244,13 @@ fn convert_image_paint(
     let box_size = |key: &str| node.and_then(|n| number_at(n, key)).unwrap_or(0.0);
     let (width, height) = (box_size("width"), box_size("height"));
     let mode = text_at(paint, "mode").unwrap_or_else(|| "cover".into());
-    let transform = array_at(paint, "transform").and_then(|items| {
+    let transform = array_at(paint, "transform").map(|items| {
         let mut out = [0.0; 6];
         for (slot, item) in out.iter_mut().zip(items) {
-            *slot = match item {
-                JsValue::Number(x) => *x,
-                _ => return None,
-            };
+            // Arithmetic converts a null entry to 0 and anything else as `Number()` does.
+            *slot = js_value::ops::to_number(item).unwrap_or(f64::NAN);
         }
-        Some(out)
+        out
     });
     let crop = transform.and_then(invert_affine);
     let (scale_mode, image_transform) = match crop {
@@ -275,7 +273,7 @@ fn convert_image_paint(
         ("color", super::js::black()),
         ("opacity", n(opacity)),
         ("visible", JsValue::Bool(visible)),
-        ("imageHash", s(&image.hash)),
+        ("imageHash", image.hash.clone()),
         ("imageScaleMode", s(scale_mode)),
     ];
     if let Some(m) = image_transform {
@@ -300,10 +298,7 @@ pub fn image_paint_direct(
         }
         let mut out = [0.0; 6];
         for (slot, item) in out.iter_mut().zip(items) {
-            *slot = match item {
-                JsValue::Number(x) => *x,
-                _ => return None,
-            };
+            *slot = js_value::ops::to_number(item).unwrap_or(f64::NAN);
         }
         Some(out)
     });
@@ -326,7 +321,7 @@ pub fn image_paint_direct(
         ("color", super::js::black()),
         ("opacity", n(opacity)),
         ("visible", JsValue::Bool(true)),
-        ("imageHash", s(&image.hash)),
+        ("imageHash", image.hash.clone()),
         ("imageScaleMode", s(scale_mode)),
     ];
     if let Some(m) = image_transform {
@@ -1474,10 +1469,12 @@ pub fn apply_pen_properties(
         apply_auto_layout(node, layout, pen, width_sizing, height_sizing, ctx);
     }
 
+    let rotation = resolve_number(get(pen, "rotation"), ctx, 0.0);
     let placement = Placement {
         x: number_at(pen, "x").unwrap_or(0.0),
         y: number_at(pen, "y").unwrap_or(0.0),
-        rotation: resolve_number(get(pen, "rotation"), ctx, 0.0),
+        rotation,
+        rotation_is_zero: rotation == 0.0,
         flip_x: resolve_boolean(get(pen, "flipX"), ctx, false),
         flip_y: resolve_boolean(get(pen, "flipY"), ctx, false),
     };

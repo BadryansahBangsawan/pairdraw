@@ -1778,6 +1778,74 @@ for (const args of imageCases) add(...FILL_WORLD, tool('set_image_fill', { id: '
 for (const id of ['0:11', '0:12', '0:3', '0:2', '9:9', '']) add(...FILL_WORLD, tool('set_image_fill', { id, image_data: PNG }), tool('set_image_fill', { id }), tool('get_node', { id }))
 add(...FILL_WORLD, tool('set_image_fill'), tool('set_image_fill', { id: 5, image_data: PNG }), tool('set_image_fill', { id: '0:10', image_data: PNG }), tool('set_image_fill', { id: '0:12', image_data: PNG, scale_mode: 'TILE' }), tool('set_image_fill', { id: '0:10', image_data: PNG }), tool('get_page_tree', {}), { op: 'toolTable', names: ['set_fill', 'set_stroke', 'set_image_fill', 'list_variables', 'get_variable', 'find_variables', 'list_collections', 'get_collection', 'create_collection', 'delete_collection', 'create_variable', 'set_variable', 'delete_variable', 'bind_variable', 'unbind_variable'] })
 for (const name of ['set_fill', 'set_stroke', 'set_image_fill', 'list_variables', 'find_variables', 'create_variable', 'set_variable', 'bind_variable', 'unbind_variable', 'get_collection']) add({ op: 'toolSchema', name })
+// set_image_fill over a URL (`figma.createImageAsync` -> `figma-api/images.ts` `fetchImage`):
+// data URIs are read by the fetch itself, HTTP(S) through the host `ImageFetch`, which the driver
+// installs as `toolsCreate`'s `fetch` table. No case touches the live network.
+const PNG_BYTES = Array.from(Buffer.from(PNG, 'base64'))
+const URL_FETCH = {
+  'https://img.test/one.png': { bytes: PNG_BYTES },
+  'https://img.test/turned.png': { status: 200, bytes: PNG_BYTES, contentLength: PNG_BYTES.length },
+  'https://img.test/missing.png': { status: 404 },
+  'https://img.test/boom.png': { error: 'offline' },
+  'https://img.test/huge.png': { contentLength: 70_000_000 },
+  'https://img.test/huge-body.png': { status: 200 },
+  'https://img.test/svg.png': { bytes: Array.from(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>')) }
+}
+const urlCreates = { op: 'toolsCreate', fetch: URL_FETCH } as Op
+const urlCases: Op[] = [
+  { url: 'data:image/png;base64,' + PNG },
+  { url: 'data:;base64,' + PNG },
+  { url: 'data:image/png;base64,' + PNG, scale_mode: 'STRETCH' },
+  { url: 'data:image/png;base64,' + PNG, scale_mode: 'TILE' },
+  { url: 'data:image/png,' + '%41' },
+  { url: 'data:,' },
+  { url: 'data:' },
+  { url: 'DATA:image/png;base64,' + PNG },
+  { url: 'data:image/png;base64,!!!!' },
+  { url: 'data:image/png;base64,Q' },
+  { url: 'data:image/png;base64,QQ' },
+  { url: 'data:image/png;base64,QQ=' },
+  { url: 'data:image/png;base64,Q Q ==' },
+  { url: 'https://img.test/one.png' },
+  { url: 'https://img.test/turned.png' },
+  { url: 'https://img.test/one.png', scale_mode: 'STRETCH' },
+  { url: 'https://img.test/missing.png' },
+  { url: 'https://img.test/boom.png' },
+  { url: 'https://img.test/huge.png' },
+  { url: 'https://img.test/huge-body.png' },
+  { url: 'https://img.test/svg.png' },
+  { url: 'https://img.test/unknown.png' },
+  { url: 'HTTP://IMG.TEST/one.png' },
+  { url: 'ftp://img.test/one.png' },
+  { url: 'foo' },
+  { url: '//img.test/one.png' },
+  { url: 5 },
+  { url: null }
+]
+for (const args of urlCases)
+  scripts.push([
+    { op: 'editorCreate' },
+    urlCreates,
+    ...FILL_WORLD,
+    tool('set_image_fill', { id: '0:10', ...args }),
+    tool('get_node', { id: '0:10' })
+  ])
+// Without an editor, a tool answers "no editor" before its arguments are read.
+scripts.push([
+  { op: 'straße' },
+  { op: 'toolsCreate', fetch: { a: { contentLength: './x/**/*.json' } } }
+])
+scripts.push([{ op: 'toolsCreate', fetch: { a: 'nope' } }])
+scripts.push([
+  { op: 'editorCreate' },
+  urlCreates,
+  ...FILL_WORLD,
+  tool('set_image_fill', { id: '9:9', url: 'https://img.test/one.png' }),
+  tool('set_image_fill', { id: '0:10', url: 'https://img.test/one.png' }),
+  tool('delete_node', { id: '0:10' }),
+  tool('set_image_fill', { id: '0:10', url: 'https://img.test/one.png' })
+])
+scripts.push([{ op: 'editorCreate' }, { op: 'toolsCreate', fetch: 5 }], [{ op: 'editorCreate' }, { op: 'toolsCreate', fetch: { a: 5 } }], [{ op: 'editorCreate' }, { op: 'toolsCreate', fetch: { a: { status: 'x' } } }], [{ op: 'editorCreate' }, { op: 'toolsCreate', fetch: { a: { bytes: [1, 300] } } }], [{ op: 'editorCreate' }, { op: 'toolsCreate', fetch: { a: { contentLength: 'x' } } }], [{ op: 'editorCreate' }, { op: 'toolsCreate', fetch: { a: { error: 5 } } }])
 
 // 14. Lane E10c, group 3: get_jsx and diff_jsx over the design export (`design-jsx/src/export`).
 // The readers are covered by the design-jsx parity; these scripts reach the assembly: the roots, the
@@ -1949,7 +2017,12 @@ const XP_QUERIES = [
   "//*[@name = 'Quote''s']", '//*[@name = "Quote\'s"]', "//*[@name = concat('Quote', \"'\", 's')]", '//*/text()', '//text()', '//node()', '//TEXT/node()', '//*[node()]', '//*[text()]', '//*[*]',
   '//COMPONENT', '//NOTHING', '//frame', '//Frame',
   // The sources of the errors fontoxpath words itself: the empty selector, a variable, a prefix.
-  '', '$x', '//FRAME[$y]', '//a:b', '//*[@width = true()]', '//*[@width = "true"]', '//*[@visible = true()]', '//*[fn:contains(@name, "a")]'
+  '', '$x', '//FRAME[$y]', '//a:b', '//*[@width = true()]', '//*[@width = "true"]', '//*[@visible = true()]', '//*[fn:contains(@name, "a")]',
+  // Fontoxpath's XPST0003 text: its caret sits at the token the parser wanted, and its expectation
+  // list depends on the position (a statement start, an operand after an operator, end of input).
+  ' ', '//', '//FRAME[', '//FRAME[]', '//FRAME[@', '//FRAME[@x', '//FRAME[foo(', '//FRAME[foo()', '//FRAME[1]]', '//FRAME]', '//*[@x=1]] ',
+  '//FRAME[@x=', '//FRAME[@x=]', '//FRAME[1 + ]', '//FRAME[1 +', '//*[@width =]', '//*[@width !=', "//*[@name = 'x]", '//*[@x == 1]',
+  '(', ')', '(//FRAME', '(//FRAME))', '//FRAME)', '//*[@x = 1 and]', '//*[@x = 1 or]', '//*[string-length(@name) = ]'
 ]
 add(...XP_WORLD, ...XP_QUERIES.map((selector) => tool('query_nodes', { selector })))
 add(...XP_WORLD, ...XP_QUERIES.slice(0, 40).map((selector) => tool('query_nodes', { selector, page: 'Second' })))

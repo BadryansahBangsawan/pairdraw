@@ -179,7 +179,8 @@ fn leave_themes(build: &mut Build, leave: Vec<super::vars::Theme>) {
 
 fn parent_layout_of(g: &Graph, node: &JsValue) -> Result<String, String> {
     Ok(match text_at(node, "parentId") {
-        Some(p) if g.node(&js(&p)).is_some() => layout_mode_of(g, &p)?,
+        // The original guards with `node.parentId &&`, so an empty id names no parent.
+        Some(p) if !p.is_empty() && g.node(&js(&p)).is_some() => layout_mode_of(g, &p)?,
         _ => "NONE".to_owned(),
     })
 }

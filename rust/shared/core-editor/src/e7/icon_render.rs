@@ -41,6 +41,13 @@ pub struct IconData {
     options: Option<JsValue>,
 }
 
+impl IconData {
+    /// Whether the icon draws anything: `loadBoundIcons` skips one with no paths.
+    pub fn has_paths(&self) -> bool {
+        !self.paths.is_empty()
+    }
+}
+
 fn json_text(value: Option<&Json>) -> Option<String> {
     match value {
         Some(Json::Str(units)) => Some(String::from_utf16_lossy(units)),

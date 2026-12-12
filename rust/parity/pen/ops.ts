@@ -112,20 +112,58 @@ function optionalRecord(op: Op, key: string): Record<string, unknown> {
 }
 
 /**
- * A `PenNode` from the script. `type`, `name` and `id` are strings and `width`/`height` a string
- * or number in the reader's types; a null there would make a node the scene graph cannot hold.
+ * A `PenNode` and the layer tree it holds. `type`, `name` and `id` are strings and `width`/
+ * `height` a string or number in the reader's types; a null there makes a node the scene graph
+ * cannot hold (its name is `null`, which the graph's string fields and recording do not carry).
  */
-function penRecord(op: Op): Record<string, unknown> {
-  const pen = optionalRecord(op, 'pen')
+function checkPenTree(pen: Record<string, unknown>, label: string): void {
   for (const key of ['type', 'name', 'id']) {
     if (pen[key] !== undefined && typeof pen[key] !== 'string')
-      throw new InvalidOpError(`"pen.${key}" must be a string`)
+      throw new InvalidOpError(`"${label}.${key}" must be a string`)
   }
   for (const key of ['width', 'height']) {
     const value = pen[key]
     if (value !== undefined && typeof value !== 'string' && typeof value !== 'number')
-      throw new InvalidOpError(`"pen.${key}" must be a string or number`)
+      throw new InvalidOpError(`"${label}.${key}" must be a string or number`)
   }
+  // `typeof stroke === 'object' && 'thickness' in stroke` reads a null stroke as the object it
+  // tests for, then throws from the `in`; no scene paint comes of it.
+  if (pen.stroke === null) throw new InvalidOpError(`"${label}.stroke" must be an object`)
+  const children = pen.children
+  if (children === undefined) return
+  if (!Array.isArray(children)) throw new InvalidOpError(`"${label}.children" must be an array`)
+  children.forEach((child, index) => {
+    if (!isRecord(child))
+      throw new InvalidOpError(`"${label}.children[${index}]" must be an object`)
+    checkPenTree(child, `${label}.children[${index}]`)
+  })
+}
+
+/**
+ * A `.pen` document the importer reads: every merging path iterates its layers, so a misspelled
+ * `children` (an unknown key) would crash the original with a bare TypeError instead.
+ */
+function documentRecord(op: Op): Record<string, unknown> {
+  const doc = optionalRecord(op, 'doc')
+  checkDocumentTree(doc, 'doc')
+  return doc
+}
+
+/** A document's layer list, each layer one a scene node can hold. */
+function checkDocumentTree(doc: Record<string, unknown>, label: string): void {
+  const children = doc.children
+  if (!Array.isArray(children)) throw new InvalidOpError(`"${label}.children" must be an array`)
+  children.forEach((child, index) => {
+    if (!isRecord(child))
+      throw new InvalidOpError(`"${label}.children[${index}]" must be an object`)
+    checkPenTree(child, `${label}.children[${index}]`)
+  })
+}
+
+/** A `PenNode` from the script, its layer tree checked. */
+function penRecord(op: Op): Record<string, unknown> {
+  const pen = optionalRecord(op, 'pen')
+  checkPenTree(pen, 'pen')
   return pen
 }
 
@@ -171,6 +209,9 @@ function parseImports(raw: unknown): PenImports {
     if (!isRecord(entry) || typeof entry.path !== 'string' || !isRecord(entry.doc))
       throw new InvalidOpError('"imports" values must be {path, doc}')
     map.set(alias, { path: entry.path, doc: entry.doc as PenDocument })
+  }
+  for (const [alias, entry] of map) {
+    checkDocumentTree(entry.doc as unknown as Record<string, unknown>, `imports.${alias}.doc`)
   }
   return map
 }
@@ -356,26 +397,29 @@ function penOpsForRun(): ExtraOps {
         return encode(stringifyPenDocument(doc))
       }
       case 'penAssets': {
-        const doc = optionalRecord(op, 'doc') as PenDocument
+        const doc = documentRecord(op) as PenDocument
         return encode(penAssets(doc))
       }
       case 'withImports': {
-        const doc = optionalRecord(op, 'doc') as PenDocument
-        return encode(withImports(doc, parseImports(op.imports)))
+        const imports = parseImports(op.imports)
+        // With nothing imported the original returns the document unchanged, layers unread.
+        const doc = (imports.size > 0 ? documentRecord(op) : optionalRecord(op, 'doc')) as PenDocument
+        return encode(withImports(doc, imports))
       }
       case 'importedDocument': {
         const alias = text(op, 'alias')
         const path = text(op, 'path')
-        const doc = optionalRecord(op, 'doc') as PenDocument
+        const doc = documentRecord(op) as PenDocument
         return encode(importedDocument(alias, path, doc, parseImports(op.imports)))
       }
       case 'withUsedImports': {
-        const doc = optionalRecord(op, 'doc') as PenDocument
-        return encode(withUsedImports(doc, parseImports(op.imports)))
+        const imports = parseImports(op.imports)
+        const doc = (imports.size > 0 ? documentRecord(op) : optionalRecord(op, 'doc')) as PenDocument
+        return encode(withUsedImports(doc, imports))
       }
       case 'createLibraryRoots': {
         const b = ensureBuild(graph)
-        const doc = optionalRecord(op, 'doc') as PenDocument
+        const doc = documentRecord(op) as PenDocument
         const imp = parseImports(op.imports)
         const cbName = typeof op.createCallback === 'string' ? op.createCallback : 'createSceneNode'
         const cb =
@@ -580,7 +624,11 @@ function penOpsForRun(): ExtraOps {
       case 'createPenSlot': {
         const b = ensureBuild(graph)
         if (isRecord(op.components)) {
-          for (const [k, v] of Object.entries(op.components)) b.components.set(k, v as PenNode)
+          for (const [k, v] of Object.entries(op.components)) {
+            if (!isRecord(v)) throw new InvalidOpError(`"components.${k}" must be an object`)
+            checkPenTree(v, `components.${k}`)
+            b.components.set(k, v as PenNode)
+          }
         }
         const node = requireNode(graph, text(op, 'nodeId'))
         createPenSlot(node, penRecord(op) as PenNode, b)
@@ -612,11 +660,19 @@ function penOpsForRun(): ExtraOps {
       case 'createSceneNode': {
         const b = ensureBuild(graph)
         if (isRecord(op.components)) {
-          for (const [k, v] of Object.entries(op.components)) b.components.set(k, v as PenNode)
+          for (const [k, v] of Object.entries(op.components)) {
+            if (!isRecord(v)) throw new InvalidOpError(`"components.${k}" must be an object`)
+            checkPenTree(v, `components.${k}`)
+            b.components.set(k, v as PenNode)
+          }
         }
         if (op.icons !== undefined) b.icons = namedIconSource(op.icons)
         if (op.fonts !== undefined) b.fonts = parseFonts(op.fonts)
-        return encode(createSceneNode(penRecord(op) as PenNode, text(op, 'parentId'), b))
+        const pen = penRecord(op)
+        // A node the graph cannot name is not scene state the original can hold either: its id
+        // is `undefined` there, and the recorded port's keys are strings.
+        if (typeof pen.id !== 'string') throw new InvalidOpError('"pen.id" must be a string')
+        return encode(createSceneNode(pen as PenNode, text(op, 'parentId'), b))
       }
       case 'inAncestorThemes': {
         const b = ensureBuild(graph)

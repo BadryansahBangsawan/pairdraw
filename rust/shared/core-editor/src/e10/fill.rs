@@ -534,6 +534,190 @@ fn base64_bytes(text: &[u16]) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
+/// The largest width or height Figma takes an image at (`figma-api/images.ts` `MAX_IMAGE_SIDE`).
+const MAX_IMAGE_SIDE: f64 = 4096.0;
+
+/// The most bytes `createImageAsync` reads from a response (`MAX_IMAGE_FETCH_BYTES`).
+const MAX_IMAGE_FETCH_BYTES: f64 = 64.0 * 1024.0 * 1024.0;
+
+/// `new URL(src).protocol`, or None when no absolute URL parses: the scheme lowercased with its
+/// colon, a HTTP(S) URL also needing `//` and a host.
+fn protocol(src: &str) -> Option<String> {
+    // The URL parser trims leading and trailing C0 controls and spaces.
+    let trimmed = src.trim_matches(|c: char| c <= ' ');
+    let mut end = 0;
+    for (index, character) in trimmed.char_indices() {
+        if index == 0 {
+            if !character.is_ascii_alphabetic() {
+                return None;
+            }
+        } else if !(character.is_ascii_alphanumeric() || matches!(character, '+' | '-' | '.')) {
+            break;
+        }
+        end = index + character.len_utf8();
+    }
+    if end == 0 || !trimmed[end..].starts_with(':') {
+        return None;
+    }
+    let scheme = trimmed[..end].to_ascii_lowercase();
+    if matches!(scheme.as_str(), "http" | "https") {
+        let after = trimmed[end + 1..].strip_prefix("//")?;
+        let authority = after.split(['/', '?', '#', '\\']).next().unwrap_or("");
+        if authority.is_empty() {
+            return None;
+        }
+    }
+    Some(format!("{scheme}:"))
+}
+
+fn hex_value(byte: u8) -> Option<u8> {
+    Some(match byte {
+        b'0'..=b'9' => byte - b'0',
+        b'a'..=b'f' => byte - b'a' + 10,
+        b'A'..=b'F' => byte - b'A' + 10,
+        _ => return None,
+    })
+}
+
+/// The URL standard's percent-decoding: `%XX` becomes its byte, anything else stays.
+fn percent_decode(data: &str) -> Vec<u8> {
+    let bytes = data.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%'
+            && index + 2 < bytes.len()
+            && let (Some(high), Some(low)) =
+                (hex_value(bytes[index + 1]), hex_value(bytes[index + 2]))
+        {
+            out.push(high * 16 + low);
+            index += 3;
+            continue;
+        }
+        out.push(bytes[index]);
+        index += 1;
+    }
+    out
+}
+
+/// Node's `atob` accepts a data URL body: whitespace already removed here; padding may be left
+/// out, one redundant `=` after a full group is dropped, and otherwise padded input must span
+/// whole four-character groups (`QQ=` fails, `QQA=` and `iVBORw0KGgo=` pass).
+fn forgiving_base64(data: &[u8]) -> Option<Vec<u8>> {
+    let mut end = data.len();
+    while end > 0 && data[end - 1] == b'=' {
+        end -= 1;
+    }
+    let pad = data.len() - end;
+    if pad == 1 && end > 0 && end.is_multiple_of(4) {
+        // `iVBORw0KGgo=`: the `=` after a whole group is ignored.
+    } else if pad > 0 && !data.len().is_multiple_of(4) {
+        return None;
+    }
+    if end % 4 == 1 {
+        return None;
+    }
+    let mut sextets = Vec::with_capacity(end);
+    for byte in &data[..end] {
+        sextets.push(match *byte {
+            b'A'..=b'Z' => byte - b'A',
+            b'a'..=b'z' => byte - b'a' + 26,
+            b'0'..=b'9' => byte - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            _ => return None,
+        });
+    }
+    let mut out = Vec::new();
+    for chunk in sextets.chunks(4) {
+        let mut bits = 0_u32;
+        for (index, value) in chunk.iter().enumerate() {
+            bits |= u32::from(*value) << (18 - 6 * index);
+        }
+        let bytes = [(bits >> 16) as u8, (bits >> 8) as u8, bits as u8];
+        out.extend_from_slice(&bytes[..chunk.len() - 1]);
+    }
+    Some(out)
+}
+
+/// The bytes a `data:` URI holds: percent-decoded, then base64-decoded when it says so.
+fn data_url_bytes(src: &str) -> Option<Vec<u8>> {
+    let colon = src.find(':')?;
+    let body = &src[colon + 1..];
+    // Node's fetch rejects a data URL with no comma, as an unreadable body.
+    let (meta, data) = body.split_once(',')?;
+    let base64 = meta
+        .rsplit(';')
+        .next()
+        .is_some_and(|last| last.eq_ignore_ascii_case("base64"));
+    let decoded = percent_decode(data);
+    if !base64 {
+        return Some(decoded);
+    }
+    let kept: Vec<u8> = decoded
+        .into_iter()
+        .filter(|byte| !matches!(*byte, b'\t' | b'\n' | 0x0c | b'\r' | b' '))
+        .collect();
+    forgiving_base64(&kept)
+}
+
+/// `imageProblem(data)` (`figma-api/images.ts`): why Figma refuses `data`, or None when it takes it.
+fn image_problem(data: &[u8]) -> Option<&'static str> {
+    let Some((mime, width, height)) = sg_images::image_header(data) else {
+        return Some("Image type is unsupported");
+    };
+    if !matches!(mime, "image/png" | "image/jpeg" | "image/gif") {
+        return Some("Image type is unsupported");
+    }
+    if width == 0.0 || height == 0.0 {
+        return Some("Image type is unsupported");
+    }
+    if width > MAX_IMAGE_SIDE || height > MAX_IMAGE_SIDE {
+        return Some("Image is too large");
+    }
+    None
+}
+
+/// `fetchImage(graph, src, fetch)`'s bytes: data URIs are read here, HTTP(S) URLs come from the
+/// host's `ImageFetch` (`createFigmaAPI({ fetch })`), which the driver installs as `toolsCreate`'s
+/// `fetch` table (`e10::State::image_fetch`). The message is the tool's `error`.
+fn fetch_image(host: &mut Host<'_>, source: &[u16]) -> Result<Vec<u8>, String> {
+    const REFUSED: &str =
+        "createImageAsync requires an absolute URL (http:// or https://) or a data URI";
+    let text = String::from_utf16_lossy(source);
+    let src = text.as_str();
+    let scheme = protocol(src).ok_or_else(|| REFUSED.to_owned())?;
+    if scheme == "data:" {
+        return data_url_bytes(src).ok_or_else(|| "Unable to fetch image: fetch failed".to_owned());
+    }
+    if scheme != "http:" && scheme != "https:" {
+        return Err(REFUSED.to_owned());
+    }
+    let key = JsString(source.to_vec());
+    let reply = with_editor(host.script, |e| Ok(e.e10.image_fetch.get(&key).cloned()))?;
+    let Some(reply) = reply else {
+        return Err("Unable to fetch image: fetch failed".to_owned());
+    };
+    if let Some(error) = &reply.error {
+        return Err(format!("Unable to fetch image: {error}"));
+    }
+    let status = reply.status.unwrap_or(200.0);
+    if !(200.0..300.0).contains(&status) {
+        return Err(format!(
+            "Unable to fetch image. Response status: {}",
+            js_json::number_to_string(status)
+        ));
+    }
+    if reply
+        .content_length
+        .is_some_and(|length| length > MAX_IMAGE_FETCH_BYTES)
+        || (reply.bytes.len() as f64) > MAX_IMAGE_FETCH_BYTES
+    {
+        return Err("Image is too large".to_owned());
+    }
+    Ok(reply.bytes)
+}
+
 pub fn set_image_fill(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let id = JsString(args::text(input, "id").unwrap_or_default());
     if host.node_by_id(&id)?.is_none() {
@@ -544,16 +728,27 @@ pub fn set_image_fill(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     if image_data.is_some() == url.is_some() {
         return Ok(error_value("Provide either image_data or url"));
     }
-    if url.is_some() {
-        return Err(crate::e8::unported("fetching an image URL (the network)"));
-    }
-    let data = image_data.unwrap_or_default();
-    if data.is_empty() || !base64_valid(&data) {
-        return Ok(error_value("image_data is not valid Base64"));
-    }
-    let bytes = base64_bytes(&data)?;
-    let hash = sg_images::compute_image_hash(&bytes);
-    host.g.set_image(JsString::from(hash.as_str()), bytes);
+    let hash = if let Some(url) = url {
+        let bytes = match fetch_image(host, &url) {
+            Ok(bytes) => bytes,
+            Err(message) => return Ok(error_value(&message)),
+        };
+        if let Some(problem) = image_problem(&bytes) {
+            return Ok(error_value(problem));
+        }
+        let hash = sg_images::compute_image_hash(&bytes);
+        host.g.set_image(JsString::from(hash.as_str()), bytes);
+        hash
+    } else {
+        let data = image_data.unwrap_or_default();
+        if data.is_empty() || !base64_valid(&data) {
+            return Ok(error_value("image_data is not valid Base64"));
+        }
+        let bytes = base64_bytes(&data)?;
+        let hash = sg_images::compute_image_hash(&bytes);
+        host.g.set_image(JsString::from(hash.as_str()), bytes);
+        hash
+    };
     let Some(node) = host.node_by_id(&id)? else {
         return Ok(not_found(&id));
     };

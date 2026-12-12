@@ -2412,6 +2412,78 @@ function iconHand(): Op[][] {
     // Argument errors and unknown names.
     [createWithIcons(), { op: 'editorPlaceIcon', name: 'test:nope', parentId: P, size: 24, ...rgb(1, 0, 0) }, ...END],
     [createWithIcons(), { op: 'editorPlaceIcon', name: 'test:box', size: 24, ...rgb(1, 0, 0) }, ...END],
+    // Redrawing a bound icon (`loadBoundIcons`, editor/icons.ts:187): the variable's name swaps
+    // the frame; an unknown, unchanged or invalid name leaves it and still asks for a render.
+    [
+      createWithIcons(),
+      collection('c1', 'Theme', [['m1', 'Light']]),
+      variable('v1', 'c1', 'STRING', { m1: 'test:box' }),
+      node('FRAME', P, { width: 24, height: 24, pluginData: [iconData('lucide:home')] }),
+      bind('0:3', 'iconName', 'v1'),
+      { op: 'editorRefreshVariables', variables: ['v1'] },
+      ...read('0:3'),
+      { op: 'editorEvents' },
+      ...END
+    ],
+    [
+      createWithIcons(),
+      collection('c1', 'Theme', [['m1', 'Light']]),
+      variable('v1', 'c1', 'STRING', { m1: 'nope:missing' }),
+      node('FRAME', P, { width: 24, height: 24, pluginData: [iconData('lucide:home')] }),
+      bind('0:3', 'iconName', 'v1'),
+      { op: 'editorRefreshVariables', variables: ['v1'] },
+      ...read('0:3'),
+      { op: 'editorEvents' },
+      ...END
+    ],
+    [
+      createWithIcons(),
+      collection('c1', 'Theme', [['m1', 'Light']]),
+      variable('v1', 'c1', 'STRING', { m1: 'lucide:home' }),
+      node('FRAME', P, { width: 24, height: 24, pluginData: [iconData('lucide:home')] }),
+      bind('0:3', 'iconName', 'v1'),
+      { op: 'editorRefreshVariables', variables: ['v1'] },
+      ...read('0:3'),
+      ...END
+    ],
+    [
+      createWithIcons(),
+      collection('c1', 'Theme', [['m1', 'Light']]),
+      variable('v1', 'c1', 'STRING', { m1: 'Not A Name' }),
+      node('FRAME', P, { width: 24, height: 24, pluginData: [iconData('lucide:home')] }),
+      bind('0:3', 'iconName', 'v1'),
+      { op: 'editorRefreshVariables', variables: ['v1'] },
+      ...read('0:3'),
+      ...END
+    ],
+    [
+      createWithIcons(),
+      collection('c1', 'Theme', [['m1', 'Light']]),
+      variable('v1', 'c1', 'STRING', { m1: 'test:box' }),
+      node('FRAME', P, { width: 24, height: 24, pluginData: [iconData('lucide:home')] }),
+      bind('0:3', 'iconName', 'v1'),
+      { op: 'editorUpdateVariableValue', id: 'v1', modeId: 'm1', value: 'test:outline' },
+      ...read('0:3'),
+      { op: 'editorEvents' },
+      ...END
+    ],
+    [
+      createWithIcons(),
+      collection('c1', 'Theme', [['m1', 'Light']]),
+      variable('v1', 'c1', 'STRING', { m1: 'test:two' }),
+      node('FRAME', P, { width: 24, height: 24, pluginData: [iconData('lucide:home')] }),
+      bind('0:3', 'iconName', 'v1'),
+      { op: 'editorRefreshVariables', subtrees: ['0:3'] },
+      ...read('0:3'),
+      ...END
+    ],
+    [
+      createWithIcons(),
+      node('FRAME', P, { width: 24, height: 24, pluginData: [iconData('lucide:home')] }),
+      { op: 'editorRefreshVariables' },
+      ...read('0:3'),
+      ...END
+    ],
     [createWithIcons(), swap('9:9', 'test:box'), ...END],
     // The icon name is read before the other arguments, as the TS op does.
     [createWithIcons(), { op: 'editorPlaceIcon', name: 'test:nope', size: 24, ...rgb(1, 0, 0) }, ...END],

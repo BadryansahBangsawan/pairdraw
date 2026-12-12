@@ -37,6 +37,52 @@ interface ToolsRun {
   log: unknown[][]
 }
 
+/** One canned answer of `toolsCreate`'s `fetch`, as the image fetcher returns it. */
+type FetchReply = {
+  status?: number
+  bytes?: number[]
+  contentLength?: number
+  error?: string
+}
+
+/** `toolsCreate`'s `fetch` table as a host `ImageFetch`: unknown URLs reject as a dead network. */
+function fakeImageFetch(table: Record<string, unknown>) {
+  return async (input: string): Promise<Response> => {
+    const reply = table[input]
+    if (!isRecord(reply)) throw new TypeError('fetch failed')
+    const entry = reply as FetchReply
+    if (entry.error !== undefined) throw new Error(entry.error)
+    const headers: Record<string, string> = {}
+    if (entry.contentLength !== undefined) headers['content-length'] = String(entry.contentLength)
+    return new Response(Uint8Array.from(entry.bytes ?? []), {
+      status: entry.status ?? 200,
+      headers
+    })
+  }
+}
+
+/** The `fetch` table of `toolsCreate`, checked against what {@link fakeImageFetch} reads. */
+function fetchTable(value: unknown): Record<string, unknown> {
+  if (!isRecord(value)) throw new InvalidOpError('"fetch" must be an object')
+  for (const [url, reply] of Object.entries(value)) {
+    if (!isRecord(reply)) throw new InvalidOpError(`"fetch.${url}" must be an object`)
+    const entry = reply as FetchReply
+    if (entry.status !== undefined && typeof entry.status !== 'number')
+      throw new InvalidOpError(`"fetch.${url}.status" must be a number`)
+    if (
+      entry.bytes !== undefined &&
+      (!Array.isArray(entry.bytes) ||
+        !entry.bytes.every((byte) => Number.isInteger(byte) && byte >= 0 && byte <= 255))
+    )
+      throw new InvalidOpError(`"fetch.${url}.bytes" must be a list of bytes`)
+    if (entry.contentLength !== undefined && typeof entry.contentLength !== 'number')
+      throw new InvalidOpError(`"fetch.${url}.contentLength" must be a number`)
+    if (entry.error !== undefined && typeof entry.error !== 'string')
+      throw new InvalidOpError(`"fetch.${url}.error" must be a string`)
+  }
+  return value
+}
+
 const hosts = new WeakMap<SceneGraph, ToolsRun>()
 
 function hostOf(graph: SceneGraph): ToolsRun {
@@ -137,11 +183,14 @@ const e10Ops: SliceOps = (name, op: Op, run) => {
       const viewport = op.viewport === undefined ? undefined : op.viewport
       if (viewport !== undefined && !isViewport(viewport))
         throw new InvalidOpError('"viewport" must be {center: {x, y}, zoom}')
+      const fetch =
+        op.fetch === undefined ? undefined : fakeImageFetch(fetchTable(op.fetch))
       const log: unknown[][] = []
       const api = new FigmaAPI(run.graph, {
         pageId,
         selection,
         viewport,
+        fetch,
         onPageChange: (id) => {
           log.push(['page', id])
         },

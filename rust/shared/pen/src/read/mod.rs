@@ -32,13 +32,16 @@ pub struct Placement {
     pub x: f64,
     pub y: f64,
     pub rotation: f64,
+    /// Whether the document gave exactly `0`, which `placement.rotation === 0` tests: a null
+    /// rotation converts to 0 for the matrix yet still counts as turned.
+    pub rotation_is_zero: bool,
     pub flip_x: bool,
     pub flip_y: bool,
 }
 
 impl Placement {
     pub fn is_plain(&self) -> bool {
-        self.rotation == 0.0 && !self.flip_x && !self.flip_y
+        self.rotation_is_zero && !self.flip_x && !self.flip_y
     }
 }
 
@@ -299,7 +302,13 @@ fn create_in_theme(
         )
     };
     let mut node = load(g, &created)?;
-    let parent_layout = layout_mode_of(g, parent_id)?;
+    // `(node.parentId && …) || 'NONE'`: the layer's own parent id, empty naming no parent.
+    let parent_layout = match text_at(&node, "parentId") {
+        Some(pid) if !pid.is_empty() && g.node(&crate::read::js::key(&pid)).is_some() => {
+            layout_mode_of(g, &pid)?
+        }
+        _ => "NONE".to_owned(),
+    };
     apply_properties(g, &mut node, fields, &parent_layout, build)?;
     if let Some(component) = instance_of {
         set(
@@ -570,7 +579,9 @@ fn groups_in_flow(g: &Graph, group_ids: &[String]) -> Result<bool, String> {
         let Some(parent_id) = text_at(&load(g, id)?, "parentId") else {
             continue;
         };
-        if g.node(&crate::read::js::key(parent_id.as_str())).is_some()
+        // `group.parentId ?` in the original: an empty id names no parent.
+        if !parent_id.is_empty()
+            && g.node(&crate::read::js::key(parent_id.as_str())).is_some()
             && layout_mode_of(g, &parent_id)? != "NONE"
         {
             return Ok(true);
@@ -613,7 +624,9 @@ fn place(g: &mut Graph, id: &str, placement: Placement, offset: (f64, f64)) -> R
     let node = load(g, id)?;
     let parent = text_at(&node, "parentId");
     let in_flow = match parent {
-        Some(parent) if g.node(&crate::read::js::key(parent.as_str())).is_some() => {
+        Some(parent)
+            if !parent.is_empty() && g.node(&crate::read::js::key(parent.as_str())).is_some() =>
+        {
             layout_mode_of(g, &parent)? != "NONE"
                 && text_at(&node, "layoutPositioning").as_deref() != Some("ABSOLUTE")
         }

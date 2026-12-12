@@ -215,10 +215,11 @@ fn point_list(op: Op<'_>) -> R<Vec<Vector>> {
 pub fn bend_op(script: &mut Script, g: &mut Graph, op: Op<'_>) -> R<String> {
     let _ = script;
     let id = text(op, "connectorId")?;
-    let points = point_list(op)?;
+    // The layer is named before the points are read, as `bendConnectorThrough` orders them.
     let Some(node) = g.node(&id).cloned() else {
         return Err(invalid("\"connectorId\" must name a layer"));
     };
+    let points = point_list(op)?;
     bend_connector_through(g, &node, &points)?;
     Ok(UNDEFINED.to_owned())
 }

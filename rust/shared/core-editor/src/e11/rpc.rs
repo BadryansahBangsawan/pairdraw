@@ -5,10 +5,10 @@
 //! `query` runs slice E10's XPath evaluator over the pages asked for. `tokens --format dtcg`
 //! writes the design-token files of `design_tokens::export` (the same port the CLI uses); a
 //! document with formula tokens or text/effect style tokens still declines there as `Unported`,
-//! as that port documents. The script's graph is never read from a `.fig`, so `info` has no
-//! reader diagnostics.
+//! as that port documents. `info` counts the reader diagnostics the driver registered for the
+//! graph (`registerReaderSession`), so a graph built by ops reports none.
 
-use js_json::number_to_string;
+use js_json::{Json, number_to_string};
 use scene_graph::scene::Graph;
 use scene_graph::scene::variables::VarValue;
 use scene_graph::types::{JsString, SceneNode};
@@ -237,6 +237,7 @@ fn put(map: &mut Vec<(Vec<u16>, V)>, key: Vec<u16>, value: V) {
 }
 
 fn info(g: &Graph) -> V {
+    let diagnostics = normalized_diagnostics(g);
     let pages = pages_of(g);
     let mut total = 0usize;
     let mut types: Vec<(Vec<u16>, V)> = Vec::new();
@@ -268,9 +269,206 @@ fn info(g: &Graph) -> V {
         ("types", V::Obj(types)),
         ("fonts", V::Arr(fonts.into_iter().map(V::Str).collect())),
         ("pageCounts", V::Obj(page_counts)),
-        ("diagnostics", V::Arr(Vec::new())),
-        ("diagnosticComponents", V::Arr(Vec::new())),
+        ("diagnostics", reader_diagnostic_counts(&diagnostics)),
+        (
+            "diagnosticComponents",
+            reader_diagnostic_components(g, &diagnostics),
+        ),
     ])
+}
+
+// --- reader diagnostics (`kiwi/fig/session/document-state.ts`) -----------------------------------
+
+/// `readerDiagnostics(graph)`: a missing-target property report whose path names layers the file
+/// holds is stale saved state, not a part the reader lost.
+fn normalized_diagnostics(g: &Graph) -> Vec<Json> {
+    super::registered_reader_diagnostics()
+        .iter()
+        .map(|entry| {
+            if json_text(entry.get("kind")).as_deref() != Some("property") {
+                return entry.clone();
+            }
+            let Some(diagnostic) = entry.get("diagnostic") else {
+                return entry.clone();
+            };
+            if json_text(diagnostic.get("reason")).as_deref() != Some("missing-target") {
+                return entry.clone();
+            }
+            let Some(Json::Arr(path)) = diagnostic.get("path") else {
+                return entry.clone();
+            };
+            if path.is_empty() || !path.iter().all(|guid| guid_node(g, guid).is_some()) {
+                return entry.clone();
+            }
+            let mut copy = entry.clone();
+            let Json::Obj(entries) = &mut copy else {
+                return copy;
+            };
+            let Some((_, Json::Obj(fields))) = entries
+                .iter_mut()
+                .find(|(key, _)| is_key(key, "diagnostic"))
+            else {
+                return copy;
+            };
+            let Some((_, reason)) = fields.iter_mut().find(|(key, _)| is_key(key, "reason")) else {
+                return copy;
+            };
+            *reason = Json::Str("stale-target".encode_utf16().collect());
+            copy
+        })
+        .collect()
+}
+
+/// `readerDiagnosticCounts(graph)`: the diagnostics counted by kind, sorted by kind.
+fn reader_diagnostic_counts(diagnostics: &[Json]) -> V {
+    let mut counts: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+    for entry in diagnostics {
+        if let Some(kind) = json_text(entry.get("kind")) {
+            *counts.entry(kind).or_default() += 1;
+        }
+    }
+    V::Arr(
+        counts
+            .into_iter()
+            .map(|(kind, n)| object(vec![("kind", s(&kind)), ("count", count(n))]))
+            .collect(),
+    )
+}
+
+/// One `ReaderDiagnosticComponent` being grouped.
+struct DiagnosticGroup {
+    id: Option<String>,
+    name: String,
+    count: usize,
+    reasons: Vec<String>,
+}
+
+/// `readerDiagnosticComponents(graph)`: the diagnostics grouped under the component whose records
+/// were skipped, stale-target ones left out, largest first.
+fn reader_diagnostic_components(g: &Graph, diagnostics: &[Json]) -> V {
+    let mut groups: Vec<(String, DiagnosticGroup)> = Vec::new();
+    for entry in diagnostics {
+        let diagnostic = entry.get("diagnostic");
+        let reason_field = diagnostic.and_then(|d| json_text(d.get("reason")));
+        if reason_field.as_deref() == Some("stale-target") {
+            continue;
+        }
+        let component_id = diagnostic.and_then(|d| {
+            json_text(d.get("mainComponentId")).or_else(|| json_text(d.get("componentId")))
+        });
+        let component = component_id
+            .as_deref()
+            .and_then(|id| g.node(&JsString::from(id)));
+        let parent = component
+            .and_then(|node| node.parent_id.value().and_then(|p| p.clone()))
+            .and_then(|id| g.node(&id));
+        let node = match (component, parent) {
+            (Some(component), Some(parent))
+                if kind(component) == "COMPONENT" && kind(parent) == "COMPONENT_SET" =>
+            {
+                Some(parent)
+            }
+            (component, _) => component,
+        };
+        let id = node
+            .and_then(|node| node.id.value().cloned())
+            .map(|id| String::from_utf16_lossy(&id.0))
+            .or_else(|| component_id.clone());
+        let name = node
+            .and_then(|node| node.name.value().cloned())
+            .map(|name| String::from_utf16_lossy(&name.0))
+            .or_else(|| component_id.clone())
+            .unwrap_or_else(|| "Unknown component".to_owned());
+        let key = id.clone().unwrap_or_else(|| name.clone());
+        let absent = matches!(
+            diagnostic.and_then(|d| d.get("targetAbsent")),
+            Some(Json::Bool(true))
+        ) || diagnostic.and_then(|d| match d.get("path") {
+            Some(Json::Arr(path)) => Some(path.iter().any(|guid| guid_node(g, guid).is_none())),
+            _ => None,
+        }) == Some(true);
+        let library_key = |node: Option<&SceneNode>| {
+            node.and_then(|node| node.source_library_key.value().and_then(|k| k.clone()))
+                .is_some_and(|key| !key.0.is_empty())
+        };
+        let reason = if absent && (library_key(node) || library_key(component)) {
+            "library-not-loaded".to_owned()
+        } else if reason_field.as_deref() == Some("ambiguous-target") {
+            "ambiguous-target".to_owned()
+        } else {
+            "missing-target".to_owned()
+        };
+        match groups.iter_mut().find(|(group_key, _)| *group_key == key) {
+            Some((_, group)) => {
+                group.count += 1;
+                if !group.reasons.contains(&reason) {
+                    group.reasons.push(reason);
+                }
+            }
+            None => groups.push((
+                key,
+                DiagnosticGroup {
+                    id,
+                    name,
+                    count: 1,
+                    reasons: vec![reason],
+                },
+            )),
+        }
+    }
+    let mut groups: Vec<DiagnosticGroup> = groups.into_iter().map(|(_, group)| group).collect();
+    groups.sort_by(|left, right| {
+        right
+            .count
+            .cmp(&left.count)
+            .then_with(|| left.name.cmp(&right.name))
+    });
+    V::Arr(
+        groups
+            .into_iter()
+            .map(|group| {
+                let id = group.id.map_or(V::Null, |id| s(&id));
+                let reasons = group.reasons.into_iter().map(|reason| s(&reason)).collect();
+                object(vec![
+                    ("id", id),
+                    ("name", s(&group.name)),
+                    ("count", count(group.count)),
+                    ("reasons", V::Arr(reasons)),
+                ])
+            })
+            .collect(),
+    )
+}
+
+fn is_key(key: &[u16], name: &str) -> bool {
+    key == name.encode_utf16().collect::<Vec<u16>>().as_slice()
+}
+
+fn json_text(value: Option<&Json>) -> Option<String> {
+    match value {
+        Some(Json::Str(units)) => Some(String::from_utf16_lossy(units)),
+        _ => None,
+    }
+}
+
+/// The node a GUID path entry names (`${sessionID}:${localID}`).
+fn guid_node<'a>(g: &'a Graph, guid: &Json) -> Option<&'a SceneNode> {
+    let text = |value: Option<&Json>| match value {
+        Some(Json::Num(n)) => Some(number_text(*n)),
+        Some(Json::Str(units)) => Some(String::from_utf16_lossy(units)),
+        _ => None,
+    };
+    let id = format!(
+        "{}:{}",
+        text(guid.get("sessionID"))?,
+        text(guid.get("localID"))?
+    );
+    g.node(&JsString::from(id.as_str()))
+}
+
+/// `String(number)`: a number as the driver's ids spell it.
+fn number_text(n: f64) -> String {
+    js_json::number_to_string(n)
 }
 
 /// A `js-out` value as a driver value.

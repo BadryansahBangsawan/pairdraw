@@ -567,6 +567,10 @@ function withCountedRandomValues<T>(run: () => T): T {
 }
 
 export function runEditorE4Script(script: string): string {
+  // `createComponentPropertyId` counts per script under the ids hook (`parity/ids/load.mjs`),
+  // like the E3, E9, E10 and E11 drivers: start it again so both sides mint the same ids.
+  const reset: unknown = Reflect.get(globalThis, Symbol.for('pairdraw.ids.reset'))
+  if (typeof reset === 'function') reset(4)
   return withCountedRandomValues(() => runEditorScriptWith(script, e4Ops))
 }
 

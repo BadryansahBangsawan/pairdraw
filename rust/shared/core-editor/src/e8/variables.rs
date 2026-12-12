@@ -302,24 +302,57 @@ impl Editor {
                     }
                     assert_node_editable(g, id)?;
                     if is_text_field {
-                        if !super::text::reads_own_style(&node)
-                            || !value::node_field(&node, "text").same(&V::Str(Vec::new()))
-                        {
-                            return Err(unported("binding the characters of a text (slice E6)"));
+                        let length = match value::node_field(&node, "text") {
+                            V::Str(text) => text.len(),
+                            _ => 0,
+                        };
+                        if length == 0 {
+                            // `setEmptyTextBinding`: the layer keeps only some text fields.
+                            if !["fontFamily", "fontSize", "letterSpacing", "lineHeight"]
+                                .contains(&field.as_str())
+                            {
+                                return Err(error(format!(
+                                    "in setBoundVariable: Pairdraw binds {field} only on text that has characters"
+                                )));
+                            }
+                            match &bound {
+                                Some(variable) => g.bind_variable(id, &field, variable)?,
+                                None => g.unbind_variable(id, &field)?,
+                            }
+                            e.reconcile_variable_layouts(g, &Scope::Subtrees(vec![id.clone()]))?;
+                            return Ok(V::Undef);
                         }
-                        // `setEmptyTextBinding`: the layer keeps only some text fields.
-                        if !["fontFamily", "fontSize", "letterSpacing", "lineHeight"]
-                            .contains(&field.as_str())
+                        // A text binds every character, as setting the field on the whole text
+                        // does (`setRangeBoundVariable(0, text.length, ...)`).
+                        let (runs, paragraph) = super::range::bind_text_range(
+                            g,
+                            &node,
+                            0.0,
+                            length as f64,
+                            &field,
+                            bound.as_ref(),
+                        )?;
+                        g.update_node(
+                            id,
+                            crate::patch(vec![scene_graph::types::NodeField::Styleruns(
+                                scene_graph::types::Slot::Value(runs),
+                            )]),
+                        )?;
+                        e.request_render();
+                        if paragraph.is_some()
+                            && ["paragraphSpacing", "paragraphIndent"].contains(&field.as_str())
                         {
-                            return Err(error(format!(
-                                "in setBoundVariable: Pairdraw binds {field} only on text that has characters"
+                            // `setRangeParagraphSpacing` checks the font after writing the runs.
+                            let method = if field == "paragraphSpacing" {
+                                "setRangeParagraphSpacing"
+                            } else {
+                                "setRangeParagraphIndent"
+                            };
+                            return Err(super::error(super::text::unloaded_text_font(
+                                method,
+                                &value::node_object(&node),
                             )));
                         }
-                        match &bound {
-                            Some(variable) => g.bind_variable(id, &field, variable)?,
-                            None => g.unbind_variable(id, &field)?,
-                        }
-                        e.reconcile_variable_layouts(g, &Scope::Subtrees(vec![id.clone()]))?;
                         return Ok(V::Undef);
                     }
                     e.set_layer_binding(g, id, &field, bound.as_ref())?;

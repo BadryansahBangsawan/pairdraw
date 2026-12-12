@@ -40,9 +40,11 @@ mod xpath;
 pub use fill::set_image_fill;
 pub(crate) use xpath::query_ids;
 
+use indexmap::IndexMap;
 use js_json::Json;
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
+use scene_graph::types::JsString;
 use sg_script::encode::UNDEFINED;
 use sg_script::read::{field, invalid, text, text_list};
 use sg_script::{Op, Script};
@@ -61,6 +63,76 @@ pub struct State {
     pub reaction_ids: u64,
     /// The `crypto.getRandomValues` calls this script made, as the driver numbers them.
     pub random_ids: u64,
+    /// `toolsCreate`'s `fetch`: the host `ImageFetch` answers the driver canned, by URL.
+    pub image_fetch: IndexMap<JsString, FetchReply>,
+}
+
+/// One canned answer of `toolsCreate`'s `fetch` (`figma-api/images.ts` `ImageFetch`).
+#[derive(Clone, Debug, Default)]
+pub struct FetchReply {
+    pub status: Option<f64>,
+    pub bytes: Vec<u8>,
+    pub content_length: Option<f64>,
+    pub error: Option<String>,
+}
+
+/// `toolsCreate`'s `fetch` table: `{ "<url>": { status?, bytes?, contentLength?, error? } }`.
+fn parse_fetch(value: Option<&Json>) -> R<IndexMap<JsString, FetchReply>> {
+    let mut table = IndexMap::new();
+    let value = match value {
+        None => return Ok(table),
+        Some(Json::Obj(entries)) => entries,
+        Some(_) => return Err(invalid("\"fetch\" must be an object")),
+    };
+    for (url_key, reply) in value {
+        let url = String::from_utf16_lossy(url_key);
+        let Json::Obj(fields) = reply else {
+            return Err(invalid(format!("\"fetch.{url}\" must be an object")));
+        };
+        let mut fetched = FetchReply::default();
+        for (key, value) in fields {
+            let key = String::from_utf16_lossy(key);
+            match (key.as_str(), value) {
+                ("status", Json::Num(n)) => fetched.status = Some(*n),
+                ("status", _) => {
+                    return Err(invalid(format!("\"fetch.{url}.status\" must be a number")));
+                }
+                ("bytes", Json::Arr(items)) => {
+                    for item in items {
+                        let Json::Num(n) = item else {
+                            return Err(invalid(format!(
+                                "\"fetch.{url}.bytes\" must be a list of bytes"
+                            )));
+                        };
+                        if *n < 0.0 || *n > 255.0 || n.fract() != 0.0 {
+                            return Err(invalid(format!(
+                                "\"fetch.{url}.bytes\" must be a list of bytes"
+                            )));
+                        }
+                        fetched.bytes.push(*n as u8);
+                    }
+                }
+                ("bytes", _) => {
+                    return Err(invalid(format!(
+                        "\"fetch.{url}.bytes\" must be a list of bytes"
+                    )));
+                }
+                ("contentLength", Json::Num(n)) => fetched.content_length = Some(*n),
+                ("contentLength", _) => {
+                    return Err(invalid(format!(
+                        "\"fetch.{url}.contentLength\" must be a number"
+                    )));
+                }
+                ("error", Json::Str(text)) => fetched.error = Some(String::from_utf16_lossy(text)),
+                ("error", _) => {
+                    return Err(invalid(format!("\"fetch.{url}.error\" must be a string")));
+                }
+                _ => {}
+            }
+        }
+        table.insert(JsString(url_key.clone()), fetched);
+    }
+    Ok(table)
 }
 
 /// The instant `new Date()` reads for the next scripts, so a parity run with the driver's fixed
@@ -72,7 +144,16 @@ pub fn set_now(millis: Option<i64>) {
 /// The E10 driver operations (`rust/parity/core-engine/e10.ts`).
 pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
     match name {
-        "toolsCreate" => crate::e8::ops(script, g, "figmaCreate", op),
+        // `run = editorOf(graph)` comes before the slice's own work in the driver, so a script
+        // without an editor answers "no editor" before the fetch table is read.
+        "toolsCreate" => Some((|| {
+            with_editor(script, |e| {
+                e.e10.image_fetch = parse_fetch(field(op, "fetch"))?;
+                Ok(())
+            })?;
+            crate::e8::ops(script, g, "figmaCreate", op)
+                .unwrap_or_else(|| Err(invalid("figmaCreate")))
+        })()),
         "toolEvents" => Some(
             with_editor(script, |e| Ok(e.e8.api.is_some()))
                 .ok()

@@ -53,6 +53,12 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
     match name {
         "e11State" => return Some(state(script, g, op)),
         "phaseTimer" => return Some(phase_timer(op)),
+        "captureReset" => return Some(capture_reset(op)),
+        "captureBegin" => return Some(capture_begin(op)),
+        "captureEnd" => return Some(capture_end(op)),
+        "captureState" => return Some(capture_state()),
+        "frameCapture" => return Some(frame_capture(op)),
+        "readerSession" => return Some(reader_session(op)),
         "rpc" => {
             let result = rpc_op(g, op);
             // Only the async commands await; the driver takes a plain value as it is.
@@ -86,6 +92,11 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
 /// within the same drain.
 fn drain_microtasks(script: &mut Script, g: &mut Graph) {
     crate::driver::settle(script, g);
+    // `loadBoundIcons` redraws queued by a refresh land here, where TS's awaits let them.
+    let _ = crate::driver::with_editor(script, |e| {
+        e.drain_icon_redraws(g);
+        Ok(())
+    });
     let flush = |script: &mut Script| {
         let _ = crate::driver::with_editor(script, |e| {
             if e.view.batch_render_pending {
@@ -139,6 +150,110 @@ fn state(script: &mut Script, g: &mut Graph, op: Op<'_>) -> R<String> {
     let digest = Sha256::digest(text.as_bytes());
     let hex: String = digest.iter().take(8).map(|b| format!("{b:02x}")).collect();
     Ok(format!("{{\"hash\":\"{hex}\",\"nodes\":{}}}", nodes.len()))
+}
+
+// --- capture session -----------------------------------------------------------------------------
+
+/// `createCaptureSession(frameStart)`: a fresh session the later ops use.
+fn capture_reset(op: Op<'_>) -> R<String> {
+    let frame_start = num(op, "frameStart")?;
+    CAPTURE.with(|c| *c.borrow_mut() = Some(profiler::create_capture_session(frame_start)));
+    Ok("null".to_owned())
+}
+
+/// `stack.begin(nodeId, name, type, culled)` at the driver's clock `now`.
+fn capture_begin(op: Op<'_>) -> R<String> {
+    let node_id = String::from_utf16_lossy(&text(op, "nodeId")?.0);
+    let name = String::from_utf16_lossy(&text(op, "name")?.0);
+    let kind = String::from_utf16_lossy(&text(op, "type")?.0);
+    let culled = optional_bool(op, "culled")?.unwrap_or(false);
+    let now = num(op, "now")?;
+    CAPTURE.with(|c| {
+        let mut slot = c.borrow_mut();
+        let session = slot.as_mut().ok_or_else(|| invalid("captureReset first"))?;
+        session.stack.begin(node_id, name, kind, culled, now);
+        Ok("null".to_owned())
+    })
+}
+
+/// `stack.end(drawCallsDelta)` at the driver's clock `now`; an empty stack does nothing.
+fn capture_end(op: Op<'_>) -> R<String> {
+    let draw_calls = num(op, "drawCalls")?;
+    let now = num(op, "now")?;
+    CAPTURE.with(|c| {
+        let mut slot = c.borrow_mut();
+        let session = slot.as_mut().ok_or_else(|| invalid("captureReset first"))?;
+        session.stack.end(draw_calls, now);
+        Ok("null".to_owned())
+    })
+}
+
+/// `stack.getRootProfiles()`.
+fn capture_state() -> R<String> {
+    CAPTURE.with(|c| {
+        let slot = c.borrow();
+        let session = slot.as_ref().ok_or_else(|| invalid("captureReset first"))?;
+        let roots: Vec<String> = session
+            .stack
+            .root_profiles()
+            .iter()
+            .map(profiler::NodeProfile::to_json)
+            .collect();
+        Ok(format!("[{}]", roots.join(",")))
+    })
+}
+
+/// `createFrameCapture(session, stats, gpuTimer, now)` (`stats` is its fields as an object).
+fn frame_capture(op: Op<'_>) -> R<String> {
+    let now = num(op, "now")?;
+    let gpu_time = num(op, "gpuTimeMs")?;
+    let stats = field(op, "stats").ok_or_else(|| invalid("\"stats\" must be an object"))?;
+    let number = |key: &str| -> R<f64> {
+        match stats.get(key) {
+            Some(Json::Num(n)) => Ok(*n),
+            _ => Err(invalid(format!("\"stats.{key}\" must be a number"))),
+        }
+    };
+    let string = |key: &str| -> String {
+        match stats.get(key) {
+            Some(Json::Str(u)) => String::from_utf16_lossy(u),
+            _ => String::new(),
+        }
+    };
+    let flag = |key: &str| -> bool { matches!(stats.get(key), Some(Json::Bool(true))) };
+    let stats = profiler::FrameStats {
+        cpu_time: number("cpuTime")?,
+        total_nodes: number("totalNodes")?,
+        culled_nodes: number("culledNodes")?,
+        draw_calls: number("drawCalls")?,
+        scene_picture_cache_hit: flag("scenePictureCacheHit"),
+        scene_picture_mode: string("scenePictureMode"),
+        scene_picture_miss_reason: string("scenePictureMissReason"),
+        scene_picture_draw_time: number("scenePictureDrawTime")?,
+        scene_picture_record_time: number("scenePictureRecordTime")?,
+        flush_time: number("flushTime")?,
+    };
+    CAPTURE.with(|c| {
+        let slot = c.borrow();
+        let session = slot.as_ref().ok_or_else(|| invalid("captureReset first"))?;
+        Ok(profiler::create_frame_capture(
+            session, &stats, gpu_time, now,
+        ))
+    })
+}
+
+// --- reader session ------------------------------------------------------------------------------
+
+/// `registerReaderSession(bytes, session, diagnostics)` as the driver registers it: the
+/// diagnostics `info` counts for this graph.
+fn reader_session(op: Op<'_>) -> R<String> {
+    let diagnostics = match field(op, "diagnostics") {
+        None | Some(Json::Null) => Vec::new(),
+        Some(Json::Arr(items)) => items.clone(),
+        Some(_) => return Err(invalid("\"diagnostics\" must be a list")),
+    };
+    READER_DIAGNOSTICS.with(|d| *d.borrow_mut() = Some(diagnostics));
+    Ok("null".to_owned())
 }
 
 // --- profiler ------------------------------------------------------------------------------------
@@ -282,11 +397,24 @@ thread_local! {
     /// The script's cache, as the TS driver keeps one per graph. It cannot live in the script's
     /// slice state: `Script` holds one value there, the E1 driver's editor slot.
     static CACHE: RefCell<Option<Cache>> = const { RefCell::new(None) };
+    /// The script's capture session (`createCaptureSession`), started by `captureReset`.
+    static CAPTURE: RefCell<Option<profiler::CaptureSession>> = const { RefCell::new(None) };
+    /// The reader diagnostics the driver registered for the script's graph
+    /// (`registerReaderSession`); `info` counts them. A graph built by ops has none.
+    static READER_DIAGNOSTICS: RefCell<Option<Vec<Json>>> = const { RefCell::new(None) };
 }
 
-/// Forgets the cache of the last script; the driver calls it before each script.
+/// Forgets the cache and the capture session of the last script; the driver calls it before each
+/// script.
 pub fn reset_script_state() {
     CACHE.with(|c| c.borrow_mut().take());
+    CAPTURE.with(|c| c.borrow_mut().take());
+    READER_DIAGNOSTICS.with(|d| d.borrow_mut().take());
+}
+
+/// The reader diagnostics registered for this script, in order (`readerDiagnostics` order).
+pub(crate) fn registered_reader_diagnostics() -> Vec<Json> {
+    READER_DIAGNOSTICS.with(|d| d.borrow().clone().unwrap_or_default())
 }
 
 /// `textList(op, key)`, keeping every UTF-16 unit.

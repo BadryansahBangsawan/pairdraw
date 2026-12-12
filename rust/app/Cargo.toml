@@ -12,12 +12,17 @@ path = "src/main.rs"
 
 [dependencies]
 core-editor = { path = "../shared/core-editor" }
+core-diff-documents = { path = "../shared/core-diff-documents" }
 core-font-readiness = { path = "../shared/core-font-readiness" }
 core-token-stylesheet = { path = "../shared/core-token-stylesheet" }
 core-overlaps-graph = { path = "../shared/core-overlaps-graph" }
 core-svg-export = { path = "../shared/core-svg-export" }
 design-tokens = { path = "../shared/design-tokens" }
 dom-css-import = { path = "../shared/dom-css-import" }
+core-html-import = { path = "../shared/core-html-import" }
+dom-css-code-import = { path = "../shared/dom-css-code-import" }
+dom-css-jsx-source = { path = "../shared/dom-css-jsx-source" }
+js-sandbox = { path = "../shared/js-sandbox" }
 dom-css-project = { path = "../shared/dom-css-project" }
 dom-css-bundle = { path = "../shared/dom-css-bundle" }
 dom-css-html = { path = "../shared/dom-css-html" }

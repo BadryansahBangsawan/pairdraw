@@ -572,6 +572,7 @@ dependencies = [
  "serde_json",
  "sg-color",
  "sg-css",
+ "sg-parse-path",
  "sg-shaders",
  "sg-vector-network",
  "valibot",

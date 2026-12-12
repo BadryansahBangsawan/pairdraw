@@ -347,8 +347,7 @@ fn text_scale_entry(
     (entry.key(), value)
 }
 
-fn style_override_json_key(style: &CharacterStyleOverride) -> JsString {
-    // Stable JSON key for deduplicating identical CharacterStyleOverrides in `styleRuns`.
+pub fn style_override_to_js(style: &CharacterStyleOverride) -> JsObject {
     let mut obj = JsObject::new();
     if let Some(v) = style.font_family.value() {
         obj.insert("fontFamily", JsValue::String(v.0.clone()));
@@ -483,7 +482,12 @@ fn style_override_json_key(style: &CharacterStyleOverride) -> JsString {
         }
         obj.insert("variableBindingScales", JsValue::Object(bs));
     }
-    crate::export::context::js_stringify(&JsValue::Object(obj))
+    obj
+}
+
+fn style_override_json_key(style: &CharacterStyleOverride) -> JsString {
+    // Stable JSON key for deduplicating identical CharacterStyleOverrides in `styleRuns`.
+    crate::export::context::js_stringify(&JsValue::Object(style_override_to_js(style)))
 }
 
 fn collect_text_style_overrides(
@@ -522,6 +526,11 @@ fn collect_text_style_overrides(
         }
     }
     (char_ids, style_map.into_values().collect())
+}
+
+/// `textStyleOverrides(node)` (`packages/fig/src/node-change/text/data-export.ts:96`).
+pub fn text_style_overrides(node: &SceneNode) -> Vec<(usize, CharacterStyleOverride)> {
+    collect_text_style_overrides(node).1
 }
 
 fn text_style_override_to_kiwi(

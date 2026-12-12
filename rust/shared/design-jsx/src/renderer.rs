@@ -319,9 +319,56 @@ fn color_object(color: &Color) -> JsObject {
     object
 }
 
+/// The driver-facing `resolveForLayer(graph, variableId, parentId, modes)`.
+pub fn resolve_for_layer_api(
+    graph: &Graph,
+    variable_id: &JsString,
+    parent_id: &JsString,
+    modes: Option<JsValue>,
+) -> Option<JsValue> {
+    let layer = LayerContext {
+        parent_id: parent_id.clone(),
+        modes,
+    };
+    resolve_for_layer(graph, variable_id, &layer)
+}
+
+/// The driver-facing `bindVariableProp(graph, target, bindings, key, field, layer)`.
+pub fn bind_variable_prop_api(
+    graph: &Graph,
+    props: &mut JsObject,
+    bindings: &mut Vec<(String, String)>,
+    key: &str,
+    field: &str,
+    parent_id: &JsString,
+    modes: Option<JsValue>,
+) -> Result<(), String> {
+    let layer = LayerContext {
+        parent_id: parent_id.clone(),
+        modes,
+    };
+    bind_variable_prop(graph, props, bindings, key, field, &layer)
+}
+
+/// The driver-facing `prepareScalarBindings(graph, props, bindings, isText, layer)`.
+pub fn prepare_scalar_bindings_api(
+    graph: &Graph,
+    props: &mut JsObject,
+    bindings: &mut Vec<(String, String)>,
+    is_text: bool,
+    parent_id: &JsString,
+    modes: Option<JsValue>,
+) -> Result<(), String> {
+    let layer = LayerContext {
+        parent_id: parent_id.clone(),
+        modes,
+    };
+    prepare_scalar_bindings(graph, props, bindings, is_text, &layer)
+}
+
 /// `resolveForLayer(graph, id, parentId, modes)`: the value in the layer's pinned or inherited
 /// modes; `None` when it cannot be resolved.
-fn resolve_for_layer(
+pub fn resolve_for_layer(
     graph: &Graph,
     variable_id: &JsString,
     layer: &LayerContext,
@@ -350,7 +397,7 @@ fn property_name(handle: &crate::design_vars::VariableHandle) -> String {
 }
 
 /// `bindVariableProp(graph, target, bindings, key, field, layer)`.
-fn bind_variable_prop(
+pub fn bind_variable_prop(
     graph: &Graph,
     props: &mut JsObject,
     bindings: &mut Vec<(String, String)>,
@@ -376,7 +423,7 @@ fn bind_variable_prop(
     Ok(())
 }
 
-fn prepare_scalar_bindings(
+pub fn prepare_scalar_bindings(
     graph: &Graph,
     props: &mut JsObject,
     bindings: &mut Vec<(String, String)>,

@@ -15,9 +15,14 @@ import {
   behaviourControls,
   type ControlModel
 } from '../../../packages/dom-css/src/behaviours/controls.ts'
+import { BUTTON_RESET, INPUT_RESET } from '../../../packages/dom-css/src/behaviours/reset.ts'
+import { inputValue } from '../../../packages/dom-css/src/export/components/fields.ts'
+import { isGroup } from '../../../packages/dom-css/src/export/components/groups.ts'
+import { slotProps } from '../../../packages/dom-css/src/export/components/properties.ts'
 import { layerKind } from '../../../packages/dom-css/src/behaviours/states/layers.ts'
 import { ownerVariants } from '../../../packages/dom-css/src/behaviours/states/model.ts'
 import { applyParagraphs } from '../../../packages/dom-css/src/import/text.ts'
+import { backgroundPaint } from '../../../packages/dom-css/src/import/background-pictures.ts'
 import { applyStacking } from '../../../packages/dom-css/src/import/stacking.ts'
 import { variantConditions } from '../../../packages/dom-css/src/behaviours/states/conditions.ts'
 import { drawsAsMain } from '../../../packages/dom-css/src/export/components/drawn.ts'
@@ -416,6 +421,14 @@ const domCssOps: ExtraOps = (name, op, run) => {
           ])
         )
       )
+    case 'backgroundPaint': {
+      const style = styleOf(op)
+      if (typeof op.width !== 'number' || !Number.isFinite(op.width))
+        throw new InvalidOpError('"width" must be a number')
+      if (typeof op.height !== 'number' || !Number.isFinite(op.height))
+        throw new InvalidOpError('"height" must be a number')
+      return encode(backgroundPaint(graph, style, { width: op.width, height: op.height }))
+    }
     case 'applyStacking': {
       const parent = requireNode(graph, text(op, 'id'))
       const style = styleOf(op)
@@ -426,6 +439,43 @@ const domCssOps: ExtraOps = (name, op, run) => {
       })
       applyStacking(graph, parent, style, parts)
       return encode(undefined)
+    }
+    case 'buttonReset':
+      return encode(BUTTON_RESET)
+    case 'inputReset':
+      return encode(INPUT_RESET)
+    case 'inputValue':
+      return encode(inputValue(text(op, 'kind') as never))
+    case 'isGroup':
+      return encode(isGroup(text(op, 'kind')))
+    case 'slotProps': {
+      const set = requireNode(graph, text(op, 'id'))
+      const strList = (raw: unknown, key: string, defaultEmpty: boolean): string[] => {
+        if (raw === undefined && defaultEmpty) return []
+        if (!Array.isArray(raw) || raw.some((item) => typeof item !== 'string'))
+          throw new InvalidOpError(`"${key}" must be a list of strings`)
+        return raw as string[]
+      }
+      const elementKeys = strList(op.elements, 'elements', false)
+      const taken = new Set(strList(op.taken, 'taken', true))
+      const partKeys = new Set(strList(op.parts, 'parts', true))
+      const elements: StateElement[] = elementKeys.map((key) => ({
+        type: 'element',
+        key,
+        name: '',
+        tagName: 'div',
+        attrs: {},
+        base: {},
+        rules: [],
+        children: []
+      }))
+      const parts = new Map<StateElement, string>()
+      for (const el of elements) if (partKeys.has(el.key)) parts.set(el, 'part')
+      const out = slotProps(graph, set, elements, taken, parts)
+      return encode({
+        slots: out.slots,
+        slotOf: [...out.slotOf].map(([el, prop]) => [el.key, prop])
+      })
     }
     default:
       return instanceOps(name, op, run) ?? variableOps(name, op, run)

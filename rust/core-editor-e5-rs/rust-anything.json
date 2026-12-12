@@ -18,8 +18,8 @@
           "rest": false
         }
       ],
-      "returns": "string",
-      "is_async": false,
+      "returns": "Promise<string>",
+      "is_async": true,
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false

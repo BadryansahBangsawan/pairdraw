@@ -361,6 +361,7 @@ dependencies = [
  "serde_json",
  "sg-color",
  "sg-css",
+ "sg-parse-path",
  "sg-shaders",
  "sg-vector-network",
  "valibot",
@@ -522,6 +523,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "sg-parse-path"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "serde_json",
+ "svgpath",
+]
+
+[[package]]
 name = "sg-shaders"
 version = "0.1.0"
 dependencies = [
@@ -562,6 +572,17 @@ name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
+
+[[package]]
+name = "svgpath"
+version = "2.6.0"
+dependencies = [
+ "ferrigura-jsmath",
+ "js-json",
+ "js-object",
+ "js-value",
+ "regex",
+]
 
 [[package]]
 name = "syn"

@@ -1960,6 +1960,54 @@ hand(
   ...END
 )
 
+// The document node's own edits: an undo keeps its live comments and the `pluginData` mark that
+// follows them (`restoreLayer`'s root case, document-change.ts:127).
+hand(
+  {
+    op: 'updateNode',
+    id: '0:1',
+    changes: {
+      pluginData: [{ pluginID: 'pairdraw', key: 'comments', value: '{"threads":[]}' }]
+    }
+  },
+  get('0:1'),
+  {
+    op: 'updateNode',
+    id: '0:1',
+    changes: {
+      pluginData: [{ pluginID: 'pairdraw', key: 'comments', value: '{"threads":[{"id":"t1"}]}' }]
+    }
+  },
+  get('0:1'),
+  { op: 'undoAction' },
+  get('0:1'),
+  { op: 'redoAction' },
+  get('0:1'),
+  { op: 'updateNode', id: '0:1', changes: { name: 'Doc' } },
+  { op: 'undoAction' },
+  get('0:1'),
+  { op: 'redoAction' },
+  get('0:1'),
+  {
+    op: 'updateNode',
+    id: '0:1',
+    changes: {
+      source: {
+        format: null,
+        id: null,
+        orderKey: null,
+        editedFields: ['pluginData'],
+        fig: { rawNodeFields: {} }
+      }
+    }
+  },
+  { op: 'updateNode', id: '0:1', changes: { name: 'Again' } },
+  { op: 'undoAction' },
+  get('0:1'),
+  { op: 'redoAction' },
+  get('0:1')
+)
+
 const lines = [...HAND, ...generated(SEED)].map((ops) =>
   JSON.stringify({ fn: 'runEditorE4Script', args: [JSON.stringify(ops)] })
 )

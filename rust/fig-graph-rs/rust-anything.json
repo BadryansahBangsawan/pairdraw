@@ -9,7 +9,7 @@
     {
       "name": "runFigScript",
       "file": "graph.ts",
-      "line": 938,
+      "line": 979,
       "params": [
         {
           "name": "script",

@@ -1,0 +1,1403 @@
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::mpsc;
+use std::thread;
+
+use core_editor::e9::read_pen_document;
+use core_editor::e10::table::tools;
+use core_editor::e11::run_op;
+use core_editor::layout::{State as LayoutState, compute_all_layouts};
+use fig_kiwi::canvas::parse_fig_buffer;
+use fig_session::{Archive, Populate, Session};
+use js_value::{JsObject, JsValue};
+use pairdraw_mcp_server::{ToolCallReply, ToolCallRequest, ToolHost};
+use scene_graph::scene::checkpoint::{GraphCheckpoint, capture_graph_checkpoint};
+use scene_graph::scene::{Delivery, Flags, Graph, NodeEvent};
+use serde_json::{Map, Value};
+use sg_script::{Op, Script, run_graph_script_with};
+use tokio::sync::oneshot;
+
+use crate::convert::{js_value_to_json, json_value_to_js, v_to_json};
+use crate::dump::dump_graph_state;
+use crate::schemas::{consolidated_schema, core_entries, find_core_tool, validate_args};
+
+/// Initial document to load into the `EditorToolHost`.
+#[derive(Clone, Debug)]
+pub enum DocumentSource {
+    Empty,
+    Pen { path: String, text: String },
+    Fig { path: String, bytes: Vec<u8> },
+}
+
+impl DocumentSource {
+    /// Whether the oracle's `.fig` reader leaves the production id counter at its start.
+    fn is_fig(&self) -> bool {
+        matches!(self, Self::Fig { .. })
+    }
+
+    pub fn from_path(path: &Path) -> Result<Self, String> {
+        let path_str = path.to_string_lossy().into_owned();
+        if path_str.ends_with(".pen") {
+            let text = std::fs::read_to_string(path)
+                .map_err(|e| format!("Failed to read {path_str}: {e}"))?;
+            Ok(Self::Pen {
+                path: path_str,
+                text,
+            })
+        } else if path_str.ends_with(".fig") {
+            let bytes =
+                std::fs::read(path).map_err(|e| format!("Failed to read {path_str}: {e}"))?;
+            Ok(Self::Fig {
+                path: path_str,
+                bytes,
+            })
+        } else {
+            Err(format!("Unsupported fixture extension: {path_str}"))
+        }
+    }
+}
+
+enum HostMsg {
+    Call(ToolCallRequest, oneshot::Sender<ToolCallReply>),
+    Dump(oneshot::Sender<Value>),
+    Shutdown,
+}
+
+struct ActorInit {
+    source: Option<DocumentSource>,
+    checkpoint: Option<std::rc::Rc<GraphCheckpoint>>,
+    /// A `.fig` checkpoint replaces every node, so the counter restarts after the restore.
+    post_restore_reset: bool,
+    rx: mpsc::Receiver<HostMsg>,
+    ready_tx: mpsc::Sender<Result<(), String>>,
+}
+
+/// The host graph's node events since the last emulated layout flush, with their scopes.
+type LayoutEvents = Rc<RefCell<Vec<(NodeEvent, Flags)>>>;
+
+thread_local! {
+    static PENDING_INIT: RefCell<Option<ActorInit>> = const { RefCell::new(None) };
+    static LAYOUT_EVENTS: RefCell<Option<LayoutEvents>> = const { RefCell::new(None) };
+}
+
+/// A fresh graph whose ids are the production allocator's, delivering node events here.
+fn host_graph() -> Result<Graph, String> {
+    let events: LayoutEvents = Rc::new(RefCell::new(Vec::new()));
+    let sink_events = Rc::clone(&events);
+    let ids: scene_graph::scene::IdGen =
+        Rc::new(RefCell::new(|_: &Graph| pen::read::ids::generate_id()));
+    let sink: scene_graph::scene::Sink = Box::new(move |delivery: &Delivery, flags: Flags| {
+        if let Delivery::Node(event) = delivery {
+            sink_events.borrow_mut().push((event.clone(), flags));
+        }
+        Ok(())
+    });
+    let graph = Graph::with_sink(ids, sink, Rc::new(RefCell::new(Vec::new())))
+        .map_err(|e| format!("{e:?}"))?;
+    LAYOUT_EVENTS.with(|cell| *cell.borrow_mut() = Some(events));
+    Ok(graph)
+}
+
+/// `flushPendingLayout` over the events the graph delivered: lays out the auto-layout frames the
+/// edits touched. The E8 pending recorder reads the script graph's sink, which the host graph is
+/// not, so the host feeds the same impact to the public E2 op.
+fn flush_pending_layout_events(script: &mut Script, g: &mut Graph) {
+    let events = LAYOUT_EVENTS.with(|cell| {
+        cell.borrow_mut()
+            .as_ref()
+            .map(|events| std::mem::take(&mut *events.borrow_mut()))
+            .unwrap_or_default()
+    });
+    if events.is_empty() {
+        return;
+    }
+    let mut ids: Vec<scene_graph::types::JsString> = Vec::new();
+    let push = |id: scene_graph::types::JsString, ids: &mut Vec<scene_graph::types::JsString>| {
+        if !ids.contains(&id) {
+            ids.push(id);
+        }
+    };
+    for (event, flags) in events {
+        if flags.layout || flags.derived_layout {
+            continue;
+        }
+        match event {
+            NodeEvent::Updated(id, _)
+            | NodeEvent::PreviewUpdated(id, _)
+            | NodeEvent::Reordered(id, ..) => push(id, &mut ids),
+            NodeEvent::Created(node) => {
+                if let Some(id) = node.id.value().cloned() {
+                    push(id, &mut ids);
+                }
+            }
+            NodeEvent::Deleted(id, parent) => {
+                push(id, &mut ids);
+                if let Some(Some(parent)) = parent.value() {
+                    push(parent.clone(), &mut ids);
+                }
+            }
+            NodeEvent::Reparented(id, old, new) => {
+                push(id, &mut ids);
+                if let Some(Some(parent)) = old.value() {
+                    push(parent.clone(), &mut ids);
+                }
+                push(new, &mut ids);
+            }
+        }
+    }
+    let mut with_parents: Vec<scene_graph::types::JsString> = Vec::new();
+    for id in &ids {
+        if !with_parents.contains(id) {
+            with_parents.push(id.clone());
+        }
+        if let Some(parent) = g
+            .node(id)
+            .and_then(|node| node.parent_id.value().cloned().flatten())
+            && !with_parents.contains(&parent)
+        {
+            with_parents.push(parent);
+        }
+    }
+    let op: Vec<(Vec<u16>, js_json::Json)> = vec![(
+        "ids".encode_utf16().collect(),
+        js_json::Json::Arr(
+            with_parents
+                .iter()
+                .map(|id| js_json::Json::Str(id.0.clone()))
+                .collect(),
+        ),
+    )];
+    let _ = run_op(script, g, "runLayoutForParents", &op);
+}
+
+/// `syncEditedComponents(impact.changedNodeIds + previousParentIds)`: the oracle's post-tool
+/// drain. The host sink schedules no component sync, so find the edited components here, sync
+/// their instances and lay out the pages they sit on (layout's publish marks the fields it writes).
+fn flush_component_sync_from_events(script: &mut Script, g: &mut Graph) {
+    let events = LAYOUT_EVENTS.with(|cell| {
+        cell.borrow_mut()
+            .as_ref()
+            .map(|events| events.borrow().clone())
+            .unwrap_or_default()
+    });
+    if events.is_empty() {
+        return;
+    }
+    let mut ids: Vec<scene_graph::types::JsString> = Vec::new();
+    let push = |id: scene_graph::types::JsString, ids: &mut Vec<scene_graph::types::JsString>| {
+        if !ids.contains(&id) {
+            ids.push(id);
+        }
+    };
+    for (event, flags) in &events {
+        if flags.layout || flags.derived_layout || flags.imported_state {
+            continue;
+        }
+        match event {
+            NodeEvent::Updated(id, _)
+            | NodeEvent::PreviewUpdated(id, _)
+            | NodeEvent::Reordered(id, ..) => push(id.clone(), &mut ids),
+            NodeEvent::Created(node) => {
+                if let Some(id) = node.id.value().cloned() {
+                    push(id, &mut ids);
+                }
+            }
+            NodeEvent::Deleted(id, parent) => {
+                push(id.clone(), &mut ids);
+                if let Some(Some(parent)) = parent.value() {
+                    push(parent.clone(), &mut ids);
+                }
+            }
+            NodeEvent::Reparented(id, old, _) => {
+                push(id.clone(), &mut ids);
+                if let Some(Some(old)) = old.value() {
+                    push(old.clone(), &mut ids);
+                }
+            }
+        }
+    }
+    let mut components: Vec<scene_graph::types::JsString> = Vec::new();
+    for id in &ids {
+        if let Ok(Some(component)) = g.closest(id, &mut |_, node| {
+            Ok(matches!(
+                node.type_.value(),
+                Some(scene_graph::types::NodeType::Component)
+            ))
+        }) && !components.contains(&component)
+        {
+            components.push(component);
+        }
+    }
+    if components.is_empty() {
+        return;
+    }
+    // Consume the events the sync is responsible for.
+    LAYOUT_EVENTS.with(|cell| {
+        if let Some(events) = cell.borrow().as_ref() {
+            events.borrow_mut().clear();
+        }
+    });
+    components.sort_by_key(|id| {
+        let mut depth = 0;
+        let mut current = g
+            .node(id)
+            .and_then(|n| n.parent_id.value().cloned().flatten());
+        while let Some(parent) = current {
+            depth += 1;
+            current = g
+                .node(&parent)
+                .and_then(|n| n.parent_id.value().cloned().flatten());
+        }
+        depth
+    });
+    if g.sync_instances_together(&components).is_err() {
+        return;
+    }
+    let mut seeds = components.clone();
+    for component in &components {
+        seeds.extend(g.get_instances(component));
+    }
+    let mut pages: Vec<scene_graph::types::JsString> = Vec::new();
+    for seed in seeds {
+        if let Ok(Some(page)) = g.closest(&seed, &mut |_, node| {
+            Ok(matches!(
+                node.type_.value(),
+                Some(scene_graph::types::NodeType::Canvas)
+            ))
+        }) && !pages.contains(&page)
+        {
+            pages.push(page);
+        }
+    }
+    let parents: Vec<scene_graph::types::JsString> = components
+        .iter()
+        .filter_map(|component| {
+            let parent = g
+                .node(component)
+                .and_then(|node| node.parent_id.value().cloned().flatten())?;
+            let auto_layout = g
+                .node(&parent)
+                .map(|node| node.layout_mode.value().map(|mode| mode.as_str()))
+                != Some(Some("NONE"));
+            auto_layout.then_some(parent)
+        })
+        .collect();
+    let _ = core_editor::driver::with_editor(script, |editor| {
+        for page in &pages {
+            core_editor::layout::compute_all_layouts(&mut editor.layout, g, Some(page))?;
+        }
+        for parent in &parents {
+            core_editor::layout::compute_all_layouts(&mut editor.layout, g, Some(parent))?;
+        }
+        Ok(())
+    });
+}
+
+fn host_ops(
+    script: &mut Script,
+    _runner_graph: &mut Graph,
+    name: &str,
+    _op: Op<'_>,
+) -> Option<Result<String, String>> {
+    if name != "mcpHost" {
+        return None;
+    }
+    let Some(init) = PENDING_INIT.with(|cell| cell.borrow_mut().take()) else {
+        return Some(Err("mcpHost already consumed".to_owned()));
+    };
+    // The oracle resets the id session before it loads a fixture (`record.ts`), so every id the
+    // read, `editorCreate` and a tool call draw is the production allocator's `2:N` (oracle ids).
+    pen::read::reset_script_state(2);
+    core_editor::e9::reset_files();
+    core_editor::e11::reset_script_state();
+    fig_session::reset_generated_ids();
+    // The oracle pins `new Date()` to its recording epoch (`record.ts` FIXED_EPOCH_MS), so a token
+    // sync writes the recorded `syncedAt`.
+    core_editor::e10::set_now(Some(1_796_947_200_000));
+    // The recorder's `crypto.getRandomValues` starts from 0 (`record.ts`), so a token link's id
+    // must come from the same generator.
+    core_editor::e10::set_random_seed(Some(0));
+    // The host graph's sink does not run the script's fresh-read layout flush; let E8's
+    // component creation lay the component out at those points itself.
+    core_editor::e8::set_host_layout_flush(true);
+    let mut graph = match host_graph() {
+        Ok(graph) => graph,
+        Err(err) => {
+            let _ = init.ready_tx.send(Err(err.clone()));
+            return Some(Err(err));
+        }
+    };
+    let post_restore_reset = init.post_restore_reset;
+    let init_res = if let Some(cp) = init.checkpoint {
+        init_from_checkpoint(script, &mut graph, &cp).inspect(|()| {
+            if post_restore_reset {
+                pen::read::reset_script_state(2);
+            }
+        })
+    } else {
+        init_editor(
+            script,
+            &mut graph,
+            init.source.unwrap_or(DocumentSource::Empty),
+        )
+    };
+    if let Err(err) = init_res {
+        let _ = init.ready_tx.send(Err(err.clone()));
+        return Some(Err(err));
+    }
+    LAYOUT_EVENTS.with(|cell| {
+        if let Some(events) = cell.borrow().as_ref() {
+            events.borrow_mut().clear();
+        }
+    });
+    let _ = init.ready_tx.send(Ok(()));
+    while let Ok(msg) = init.rx.recv() {
+        match msg {
+            HostMsg::Call(req, reply_tx) => {
+                if req.is_cancelled() {
+                    let _ = reply_tx.send(ToolCallReply::err("Request cancelled"));
+                    continue;
+                }
+                let reply = handle_request(script, &mut graph, &req);
+                let _ = reply_tx.send(reply);
+            }
+            HostMsg::Dump(dump_tx) => {
+                let dump = dump_graph_state(script, &mut graph);
+                let _ = dump_tx.send(dump);
+            }
+            HostMsg::Shutdown => break,
+        }
+    }
+    Some(Ok("null".to_owned()))
+}
+
+/// `ToolHost` backed by the Rust `core-editor` (E10/E11) running on an actor thread.
+pub struct EditorToolHost {
+    tx: mpsc::Sender<HostMsg>,
+    handle: Option<thread::JoinHandle<()>>,
+}
+
+impl EditorToolHost {
+    pub fn new(source: DocumentSource) -> Result<Self, String> {
+        let (tx, rx) = mpsc::channel::<HostMsg>();
+        let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
+
+        let handle = thread::spawn(move || {
+            let post_restore_reset = source.is_fig();
+            PENDING_INIT.with(|cell| {
+                *cell.borrow_mut() = Some(ActorInit {
+                    source: Some(source),
+                    checkpoint: None,
+                    post_restore_reset,
+                    rx,
+                    ready_tx,
+                });
+            });
+            let _ = run_graph_script_with(r#"[{"op":"mcpHost"}]"#, host_ops);
+        });
+
+        match ready_rx.recv() {
+            Ok(Ok(())) => Ok(Self {
+                tx,
+                handle: Some(handle),
+            }),
+            Ok(Err(err)) => {
+                let _ = handle.join();
+                Err(err)
+            }
+            Err(_) => {
+                let _ = handle.join();
+                Err("EditorToolHost actor thread exited before ready".to_owned())
+            }
+        }
+    }
+
+    pub async fn dump_state(&self) -> Result<Value, String> {
+        let (tx, rx) = oneshot::channel();
+        self.tx
+            .send(HostMsg::Dump(tx))
+            .map_err(|_| "EditorToolHost disconnected".to_owned())?;
+        rx.await
+            .map_err(|_| "EditorToolHost disconnected".to_owned())
+    }
+}
+
+impl Drop for EditorToolHost {
+    fn drop(&mut self) {
+        let _ = self.tx.send(HostMsg::Shutdown);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+    }
+}
+
+impl ToolHost for EditorToolHost {
+    fn dispatch(&self, request: ToolCallRequest, reply: oneshot::Sender<ToolCallReply>) {
+        if let Err(mpsc::SendError(HostMsg::Call(_, reply))) =
+            self.tx.send(HostMsg::Call(request, reply))
+        {
+            let _ = reply.send(ToolCallReply::err("EditorToolHost disconnected"));
+        }
+    }
+}
+
+enum RunnerMsg {
+    StartSession {
+        file: Option<PathBuf>,
+        session_tx: mpsc::Sender<Result<mpsc::Sender<HostMsg>, String>>,
+    },
+    Shutdown,
+}
+
+/// Reusable single-thread runner that caches parsed fixture checkpoints for fast replay.
+pub struct CachedEditorRunner {
+    tx: mpsc::Sender<RunnerMsg>,
+    handle: Option<thread::JoinHandle<()>>,
+}
+
+impl CachedEditorRunner {
+    pub fn new() -> Self {
+        let (tx, rx) = mpsc::channel::<RunnerMsg>();
+        let handle = thread::spawn(move || {
+            let mut cache: HashMap<PathBuf, std::rc::Rc<GraphCheckpoint>> = HashMap::new();
+            while let Ok(msg) = rx.recv() {
+                match msg {
+                    RunnerMsg::StartSession { file, session_tx } => {
+                        // A `.pen` read draws ids that are later overridden by the document's own
+                        // node ids; a checkpoint does not keep those gaps, so the read is repeated
+                        // per session. A `.fig` graph's ids come from the archive, and restoring
+                        // its checkpoint keeps them.
+                        let mut source = Some(DocumentSource::Empty);
+                        let mut checkpoint = None;
+                        if let Some(path) = file {
+                            if path.extension().and_then(|ext| ext.to_str()) == Some("fig") {
+                                source = None;
+                                let cached = if let Some(cached) = cache.get(&path) {
+                                    std::rc::Rc::clone(cached)
+                                } else {
+                                    match load_checkpoint(&path) {
+                                        Ok(loaded) => {
+                                            let rc = std::rc::Rc::new(loaded);
+                                            cache.insert(path, std::rc::Rc::clone(&rc));
+                                            rc
+                                        }
+                                        Err(err) => {
+                                            let _ = session_tx.send(Err(err));
+                                            continue;
+                                        }
+                                    }
+                                };
+                                checkpoint = Some(cached);
+                            } else {
+                                match DocumentSource::from_path(&path) {
+                                    Ok(loaded) => source = Some(loaded),
+                                    Err(err) => {
+                                        let _ = session_tx.send(Err(err));
+                                        continue;
+                                    }
+                                }
+                            }
+                        }
+                        let (host_tx, host_rx) = mpsc::channel::<HostMsg>();
+                        let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
+                        PENDING_INIT.with(|cell| {
+                            *cell.borrow_mut() = Some(ActorInit {
+                                source,
+                                post_restore_reset: checkpoint.is_some(),
+                                checkpoint,
+                                rx: host_rx,
+                                ready_tx,
+                            });
+                        });
+                        let session_tx_clone = session_tx.clone();
+                        let host_tx_clone = host_tx.clone();
+                        let notify = thread::spawn(move || match ready_rx.recv() {
+                            Ok(Ok(())) => {
+                                let _ = session_tx_clone.send(Ok(host_tx_clone));
+                            }
+                            Ok(Err(err)) => {
+                                let _ = session_tx_clone.send(Err(err));
+                            }
+                            Err(_) => {
+                                let _ = session_tx_clone
+                                    .send(Err("session failed before ready".to_owned()));
+                            }
+                        });
+                        let _ = run_graph_script_with(r#"[{"op":"mcpHost"}]"#, host_ops);
+                        let _ = notify.join();
+                    }
+                    RunnerMsg::Shutdown => break,
+                }
+            }
+        });
+        Self {
+            tx,
+            handle: Some(handle),
+        }
+    }
+
+    pub fn start_session(&self, file: Option<PathBuf>) -> Result<EditorSessionHost, String> {
+        let (session_tx, session_rx) = mpsc::channel();
+        self.tx
+            .send(RunnerMsg::StartSession { file, session_tx })
+            .map_err(|_| "CachedEditorRunner disconnected".to_owned())?;
+        let host_tx = session_rx
+            .recv()
+            .map_err(|_| "CachedEditorRunner disconnected".to_owned())??;
+        Ok(EditorSessionHost { tx: host_tx })
+    }
+}
+
+impl Default for CachedEditorRunner {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Drop for CachedEditorRunner {
+    fn drop(&mut self) {
+        let _ = self.tx.send(RunnerMsg::Shutdown);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+    }
+}
+
+pub struct EditorSessionHost {
+    tx: mpsc::Sender<HostMsg>,
+}
+
+impl EditorSessionHost {
+    pub async fn dump_state(&self) -> Result<Value, String> {
+        let (tx, rx) = oneshot::channel();
+        self.tx
+            .send(HostMsg::Dump(tx))
+            .map_err(|_| "EditorSessionHost disconnected".to_owned())?;
+        rx.await
+            .map_err(|_| "EditorSessionHost disconnected".to_owned())
+    }
+}
+
+impl Drop for EditorSessionHost {
+    fn drop(&mut self) {
+        let _ = self.tx.send(HostMsg::Shutdown);
+    }
+}
+
+impl ToolHost for EditorSessionHost {
+    fn dispatch(&self, request: ToolCallRequest, reply: oneshot::Sender<ToolCallReply>) {
+        if let Err(mpsc::SendError(HostMsg::Call(_, reply))) =
+            self.tx.send(HostMsg::Call(request, reply))
+        {
+            let _ = reply.send(ToolCallReply::err("EditorSessionHost disconnected"));
+        }
+    }
+}
+
+fn load_checkpoint(path: &Path) -> Result<GraphCheckpoint, String> {
+    let source = DocumentSource::from_path(path)?;
+    pen::read::reset_script_state(2);
+    let mut g = core_editor::e9::fresh_pen_graph().map_err(|e| format!("{e:?}"))?;
+    match source {
+        DocumentSource::Empty => {}
+        DocumentSource::Pen { path, text } => {
+            let mut read_asset = |_: &str| None;
+            let mut open_import = |_: &str| None;
+            read_pen_document(&mut g, Some(path), &text, &mut read_asset, &mut open_import)?;
+            let mut layout_state = LayoutState::default();
+            g.apply_derived_layout_during(|graph| {
+                compute_all_layouts(&mut layout_state, graph, None)
+            })?;
+        }
+        DocumentSource::Fig { bytes, .. } => {
+            fig_session::reset_generated_ids();
+            let archive = archive_of(&bytes)?;
+            let mut session = Session::open(archive, Populate::All)?;
+            let mut layout_state = LayoutState::default();
+            let _ = session.graph.apply_derived_layout_during(|graph| {
+                compute_all_layouts(&mut layout_state, graph, None)
+            });
+            return Ok(capture_graph_checkpoint(&session.graph));
+        }
+    }
+    Ok(capture_graph_checkpoint(&g))
+}
+
+fn init_from_checkpoint(
+    script: &mut Script,
+    g: &mut Graph,
+    cp: &GraphCheckpoint,
+) -> Result<(), String> {
+    cp.restore(g).map_err(|e| format!("{e:?}"))?;
+
+    let empty_op: Op<'_> = &[];
+    run_op(script, g, "editorCreate", empty_op)
+        .ok_or_else(|| "editorCreate not handled".to_owned())??;
+    run_op(script, g, "toolsCreate", empty_op)
+        .ok_or_else(|| "toolsCreate not handled".to_owned())??;
+    Ok(())
+}
+
+fn archive_of(bytes: &[u8]) -> Result<Archive, String> {
+    let parsed = parse_fig_buffer(bytes, None)?;
+    let mut records = Vec::new();
+    for record in &parsed.canvas.node_changes {
+        let encoded = pen::encode(&record.to_js());
+        let mut reader = serde_json::Deserializer::from_str(&encoded);
+        reader.disable_recursion_limit();
+        let val =
+            <Value as serde::Deserialize>::deserialize(&mut reader).map_err(|e| e.to_string())?;
+        reader.end().map_err(|e| e.to_string())?;
+        records.push(val);
+    }
+    let blobs = parsed
+        .canvas
+        .blobs
+        .iter()
+        .map(|blob| serde_json::json!({ "$bytes": blob }))
+        .collect();
+    Ok(Archive {
+        records,
+        blobs,
+        images: parsed.images,
+        fig_kiwi_version: f64::from(parsed.canvas.fig_kiwi_version),
+        fig_schema_deflated: parsed.canvas.fig_schema_deflated,
+        kind: parsed.canvas.kind.name().to_owned(),
+    })
+}
+
+fn init_editor(script: &mut Script, g: &mut Graph, source: DocumentSource) -> Result<(), String> {
+    match source {
+        DocumentSource::Empty => {}
+        DocumentSource::Pen { path, text } => {
+            let mut read_asset = |_: &str| None;
+            let mut open_import = |_: &str| None;
+            read_pen_document(g, Some(path), &text, &mut read_asset, &mut open_import)?;
+            let mut layout_state = LayoutState::default();
+            g.apply_derived_layout_during(|graph| {
+                compute_all_layouts(&mut layout_state, graph, None)
+            })?;
+        }
+        DocumentSource::Fig { bytes, .. } => {
+            let archive = archive_of(&bytes)?;
+            let session = Session::open(archive, Populate::All)?;
+            let checkpoint = capture_graph_checkpoint(&session.graph);
+            checkpoint.restore(g).map_err(|e| format!("{e:?}"))?;
+            let mut layout_state = LayoutState::default();
+            g.apply_derived_layout_during(|graph| {
+                compute_all_layouts(&mut layout_state, graph, None)
+            })?;
+        }
+    }
+
+    let empty_op: Op<'_> = &[];
+    run_op(script, g, "editorCreate", empty_op)
+        .ok_or_else(|| "editorCreate not handled".to_owned())??;
+    run_op(script, g, "toolsCreate", empty_op)
+        .ok_or_else(|| "toolsCreate not handled".to_owned())??;
+    Ok(())
+}
+
+fn handle_request(script: &mut Script, g: &mut Graph, req: &ToolCallRequest) -> ToolCallReply {
+    if req.command == "list_documents" {
+        return ToolCallReply::err("Unported: list_documents");
+    }
+    if req.command != "tool" {
+        return ToolCallReply::err(format!("Unported: {}", req.command));
+    }
+
+    let Some(tool_name) = req.args.get("name").and_then(Value::as_str) else {
+        return ToolCallReply::err("Missing tool name in RPC request");
+    };
+
+    let mut raw_args_map = req
+        .args
+        .get("args")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    if let Some(doc_id) = req.args.get("document_id") {
+        raw_args_map.insert("document_id".to_owned(), doc_id.clone());
+    }
+    if let Some(page_id) = req.args.get("page_id") {
+        raw_args_map.insert("page_id".to_owned(), page_id.clone());
+    }
+
+    if tool_name == "design_memory" {
+        return run_design_memory(g, &raw_args_map);
+    }
+    if tool_name == "set_image_fill" {
+        return run_set_image_fill(script, g, &raw_args_map);
+    }
+    if tool_name == "import" {
+        return run_import(script, g, &raw_args_map);
+    }
+
+    let tools_list = tools();
+    let Some(schema) = consolidated_schema(&tools_list, tool_name) else {
+        return ToolCallReply::err(format!("Unported: {tool_name}"));
+    };
+
+    let js_args = json_value_to_js(&Value::Object(raw_args_map));
+    let validated = match validate_args(tool_name, &schema, js_args) {
+        Ok(v) => v,
+        Err(msg) => return ToolCallReply::err(msg),
+    };
+
+    let rest = split_automation_target(&validated);
+
+    match tool_name {
+        "get_style" | "get_page_tree" | "find_nodes" | "describe" | "batch_update"
+        | "delete_node" | "reparent_node" | "set_layout" | "set_reactions" => {
+            execute_core_step(script, g, tool_name, &rest)
+        }
+        "update_node" => run_update_node(script, g, &tools_list, &rest),
+        "set_appearance" => run_set_appearance(script, g, &rest),
+        "get_node" => {
+            let view = get_str(&rest, "view").unwrap_or_else(|| "node".to_owned());
+            let old_tool = match view.as_str() {
+                "node" => "get_node",
+                "bounds" => "node_bounds",
+                "ancestors" => "node_ancestors",
+                "children" => "node_children",
+                "reactions" => "get_reactions",
+                "behaviour" => return run_get_behaviour(g, &rest),
+                other => return ToolCallReply::err(format!("Unknown get_node view: {other}")),
+            };
+            let payload = omit_keys_and_undefined(&rest, &["view"]);
+            action_core_dispatch(script, g, &tools_list, "get_node", old_tool, payload)
+        }
+        "get_code" => {
+            let format = get_str(&rest, "format").unwrap_or_default();
+            let old_tool = match format.as_str() {
+                "jsx" => "get_jsx",
+                "css" => "get_css",
+                other => return ToolCallReply::err(format!("Unknown get_code format: {other}")),
+            };
+            let payload = omit_keys_and_undefined(&rest, &["format"]);
+            action_core_dispatch(script, g, &tools_list, "get_code", old_tool, payload)
+        }
+        "selection" => {
+            let action = get_str(&rest, "action").unwrap_or_default();
+            let old_tool = match action.as_str() {
+                "get" => "get_selection",
+                "set" => "select_nodes",
+                other => return ToolCallReply::err(format!("Unknown selection action: {other}")),
+            };
+            let payload = omit_keys_and_undefined(&rest, &["action"]);
+            action_core_dispatch(script, g, &tools_list, "selection", old_tool, payload)
+        }
+        "page" => {
+            let action = get_str(&rest, "action").unwrap_or_default();
+            let old_tool = match action.as_str() {
+                "list" => "list_pages",
+                "create" => "create_page",
+                "switch" => "switch_page",
+                "bounds" => "page_bounds",
+                other => return ToolCallReply::err(format!("Unknown page action: {other}")),
+            };
+            let payload = omit_keys_and_undefined(&rest, &["action"]);
+            action_core_dispatch(script, g, &tools_list, "page", old_tool, payload)
+        }
+        "combine" => {
+            let op_name = get_str(&rest, "op").unwrap_or_default();
+            let old_tool = match op_name.as_str() {
+                "union" => "boolean_union",
+                "subtract" => "boolean_subtract",
+                "intersect" => "boolean_intersect",
+                "exclude" => "boolean_exclude",
+                "flatten" => "flatten_nodes",
+                other => return ToolCallReply::err(format!("Unknown combine op: {other}")),
+            };
+            let payload = omit_keys_and_undefined(&rest, &["op"]);
+            action_core_dispatch(script, g, &tools_list, "combine", old_tool, payload)
+        }
+        "component" => {
+            let action = get_str(&rest, "action").unwrap_or_default();
+            let old_tool = match action.as_str() {
+                "create" => "node_to_component",
+                "instance" => "create_instance",
+                other => return ToolCallReply::err(format!("Unknown component action: {other}")),
+            };
+            let payload = omit_keys_and_undefined(&rest, &["action"]);
+            action_core_dispatch(script, g, &tools_list, "component", old_tool, payload)
+        }
+        "analyze" => {
+            let kind = get_str(&rest, "kind").unwrap_or_default();
+            let old_tool = match kind.as_str() {
+                "colors" => "analyze_colors",
+                "typography" => "analyze_typography",
+                other => return ToolCallReply::err(format!("Unknown analyze kind: {other}")),
+            };
+            let payload = omit_keys_and_undefined(&rest, &["kind"]);
+            action_core_dispatch(script, g, &tools_list, "analyze", old_tool, payload)
+        }
+        "lint" => {
+            let fix = matches!(get_entry(&rest, "fix"), Some(JsValue::Bool(true)));
+            let old_tool = if fix { "lint_fix" } else { "lint" };
+            let payload = omit_keys_and_undefined(&rest, &["fix"]);
+            action_core_dispatch(script, g, &tools_list, "lint", old_tool, payload)
+        }
+        "viewport" => {
+            let action = get_str(&rest, "action").unwrap_or_default();
+            let old_tool = match action.as_str() {
+                "zoom_to_fit" => "viewport_zoom_to_fit",
+                other => return ToolCallReply::err(format!("Unknown viewport action: {other}")),
+            };
+            let payload = omit_keys_and_undefined(&rest, &["action"]);
+            action_core_dispatch(script, g, &tools_list, "viewport", old_tool, payload)
+        }
+        "tokens" => {
+            let action = get_str(&rest, "action").unwrap_or_default();
+            let old_tool = match action.as_str() {
+                "sync" => "sync_tokens",
+                other => return ToolCallReply::err(format!("Unknown tokens action: {other}")),
+            };
+            let payload = omit_keys_and_undefined(&rest, &["action"]);
+            action_core_dispatch(script, g, &tools_list, "tokens", old_tool, payload)
+        }
+        "variables" => {
+            let action = get_str(&rest, "action").unwrap_or_default();
+            let old_tool = match action.as_str() {
+                "list" => "list_variables",
+                "create" => "create_variable",
+                "set" => "set_variable",
+                "bind" => "bind_variable",
+                "list_collections" => "list_collections",
+                "create_collection" => "create_collection",
+                other => return ToolCallReply::err(format!("Unknown variables action: {other}")),
+            };
+            let payload = omit_keys_and_undefined(&rest, &["action"]);
+            action_core_dispatch(script, g, &tools_list, "variables", old_tool, payload)
+        }
+        _ => ToolCallReply::err(format!("Unported: {tool_name}")),
+    }
+}
+
+fn split_automation_target(val: &JsValue) -> JsValue {
+    omit_keys_and_undefined(val, &["document_id", "page_id"])
+}
+
+fn omit_keys_and_undefined(val: &JsValue, exclude: &[&str]) -> JsValue {
+    let JsValue::Object(obj) = val else {
+        return JsValue::Object(JsObject::new());
+    };
+    let mut out = JsObject::new();
+    for (k, v) in obj.iter() {
+        if matches!(v, JsValue::Undefined) {
+            continue;
+        }
+        let key_str = String::from_utf16_lossy(k);
+        if exclude.contains(&key_str.as_str()) {
+            continue;
+        }
+        out.insert(k, v.clone());
+    }
+    JsValue::Object(out)
+}
+
+fn get_entry<'a>(val: &'a JsValue, key: &str) -> Option<&'a JsValue> {
+    let JsValue::Object(obj) = val else {
+        return None;
+    };
+    obj.get(key).filter(|v| !matches!(v, JsValue::Undefined))
+}
+
+fn get_str(val: &JsValue, key: &str) -> Option<String> {
+    match get_entry(val, key)? {
+        JsValue::String(u) => Some(String::from_utf16_lossy(u)),
+        _ => None,
+    }
+}
+
+fn action_core_dispatch(
+    script: &mut Script,
+    g: &mut Graph,
+    tools_list: &[core_editor::e10::table::Tool],
+    consolidated_name: &str,
+    old_tool_name: &str,
+    payload: JsValue,
+) -> ToolCallReply {
+    let Some(idx) = find_core_tool(tools_list, old_tool_name) else {
+        return ToolCallReply::err(format!("Unported: {old_tool_name}"));
+    };
+    let validated = match validate_args(consolidated_name, &tools_list[idx].input, payload) {
+        Ok(v) => v,
+        Err(msg) => return ToolCallReply::err(msg),
+    };
+    execute_core_step(script, g, old_tool_name, &validated)
+}
+
+/// A tool result through the post-steps every `editDocument` call gets: drain the pending layout,
+/// then the component sync. `error` results become tool errors as `execute_core_step` does.
+fn tool_reply(
+    script: &mut Script,
+    g: &mut Graph,
+    result: core_editor::R<core_editor::e8::value::V>,
+) -> ToolCallReply {
+    match result {
+        Ok(v) => {
+            let _ = run_op(script, g, "flushComponentSync", &[]);
+            flush_component_sync_from_events(script, g);
+            let json_val = v_to_json(&v);
+            if let Some(err_str) = json_val.get("error").and_then(Value::as_str) {
+                return ToolCallReply::err(err_str.to_owned());
+            }
+            ToolCallReply::ok(json_val)
+        }
+        Err(err) => {
+            if err.starts_with("Unported") {
+                return ToolCallReply::err(err);
+            }
+            let cleaned = err.strip_prefix("Error: ").unwrap_or(&err);
+            ToolCallReply::err(cleaned.to_owned())
+        }
+    }
+}
+
+/// `design_memory` (`tools/design-memory`): get, check or record. The recorder's fixtures have no
+/// design memory, so the no-memory answers are the recorded ones; a document with one reports the
+/// checking/recording as unported until slice E7 exposes it.
+fn run_design_memory(g: &mut Graph, args: &serde_json::Map<String, Value>) -> ToolCallReply {
+    let action = args
+        .get("action")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if action == "record" && args.get("text").and_then(Value::as_str).is_none() {
+        return ToolCallReply::err(
+            "Invalid arguments for design_memory:\n× Missing required argument \"text\"\n  → at text",
+        );
+    }
+    let memory = g.read_design_memory();
+    match action {
+        "get" => {
+            let mut out = Map::new();
+            out.insert(
+                "design_memory".to_owned(),
+                memory.as_ref().map_or(Value::Null, js_value_to_json),
+            );
+            ToolCallReply::ok(Value::Object(out))
+        }
+        "check" | "record" if memory.is_none() => ToolCallReply::err(
+            "This document has no design memory; the person creates one in the Design panel with nothing selected.",
+        ),
+        other => ToolCallReply::err(format!("Unported: design_memory {other} (slice E7)")),
+    }
+}
+
+/// A component property's name by id, from the owner's definitions.
+fn property_name(
+    owner: &scene_graph::types::SceneNode,
+    property_id: Option<&JsValue>,
+) -> Option<String> {
+    let id = match property_id {
+        Some(JsValue::String(units)) => String::from_utf16_lossy(units),
+        _ => return None,
+    };
+    owner
+        .component_property_definitions
+        .value()
+        .and_then(|definitions| {
+            definitions.iter().find_map(|definition| {
+                (String::from_utf16_lossy(&definition.id.0) == id)
+                    .then(|| String::from_utf16_lossy(&definition.name.0))
+            })
+        })
+}
+
+fn get_entry_js<'a>(value: &'a JsValue, key: &str) -> Option<&'a JsValue> {
+    match value {
+        JsValue::Object(object) => object
+            .iter()
+            .find_map(|(k, v)| (String::from_utf16_lossy(k) == key).then_some(v)),
+        _ => None,
+    }
+}
+
+fn object_entries(value: Option<&JsValue>) -> Vec<(String, &JsValue)> {
+    match value {
+        Some(JsValue::Object(object)) => object
+            .iter()
+            .map(|(k, v)| (String::from_utf16_lossy(k), v))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// `behaviourToSpec(graph, owner, behaviour)` (`scene-graph/src/behaviours/spec.ts:233`): the
+/// stored behaviour with properties by name, which is what the handle's JSON carries.
+fn behaviour_to_spec(owner: &scene_graph::types::SceneNode, behaviour: &JsValue) -> Value {
+    let mut out = Map::new();
+    if let Some(kind) = get_entry_js(behaviour, "kind") {
+        out.insert("kind".to_owned(), js_value_to_json(kind));
+    }
+    let mut values = Map::new();
+    for (value_id, binding) in object_entries(get_entry_js(behaviour, "booleans")) {
+        let Some(name) = property_name(owner, get_entry_js(binding, "propertyId")) else {
+            continue;
+        };
+        let on = get_entry_js(binding, "on");
+        let off = get_entry_js(binding, "off");
+        if on.is_some() || off.is_some() {
+            let mut entry = Map::new();
+            entry.insert("property".to_owned(), Value::String(name));
+            if let Some(on) = on {
+                entry.insert("on".to_owned(), js_value_to_json(on));
+            }
+            if let Some(off) = off {
+                entry.insert("off".to_owned(), js_value_to_json(off));
+            }
+            values.insert(value_id, Value::Object(entry));
+        } else {
+            values.insert(value_id, Value::String(name));
+        }
+    }
+    for (value_id, binding) in object_entries(get_entry_js(behaviour, "texts")) {
+        if let Some(name) = property_name(owner, get_entry_js(binding, "propertyId")) {
+            values.insert(value_id, Value::String(name));
+        }
+    }
+    if !values.is_empty() {
+        out.insert("values".to_owned(), Value::Object(values));
+    }
+    let numbers = object_entries(get_entry_js(behaviour, "numbers"));
+    if !numbers.is_empty() {
+        let mut entries = Map::new();
+        for (id, setting) in numbers {
+            entries.insert(id, js_value_to_json(setting));
+        }
+        out.insert("numbers".to_owned(), Value::Object(entries));
+    }
+    let mut parts = Map::new();
+    for (part_id, property_id) in object_entries(get_entry_js(behaviour, "parts")) {
+        if let Some(name) = property_name(owner, Some(property_id)) {
+            parts.insert(part_id, Value::String(name));
+        }
+    }
+    if !parts.is_empty() {
+        out.insert("parts".to_owned(), Value::Object(parts));
+    }
+    if let Some(states) = get_entry_js(behaviour, "states")
+        && let Some(name) = property_name(owner, get_entry_js(states, "propertyId"))
+    {
+        let mut entry = Map::new();
+        for (key, value) in object_entries(Some(states)) {
+            if key != "propertyId" {
+                entry.insert(key, js_value_to_json(value));
+            }
+        }
+        entry.insert("property".to_owned(), Value::String(name));
+        out.insert("states".to_owned(), Value::Object(entry));
+    }
+    Value::Object(out)
+}
+
+/// `getBehaviour(graph, ref)` (`pairdraw-api/behaviours.ts:150`): the owner's behaviour as
+/// `{id, ...spec, missing}`.
+fn run_get_behaviour(g: &Graph, rest: &JsValue) -> ToolCallReply {
+    let Some(id) = get_str(rest, "id") else {
+        return ToolCallReply::err("Missing id");
+    };
+    let key = scene_graph::types::JsString(id.encode_utf16().collect());
+    let Some(node) = g.node(&key) else {
+        return ToolCallReply::err(format!("Node \"{id}\" not found"));
+    };
+    let node_type = node.type_.value().cloned();
+    let owner = match node_type {
+        Some(scene_graph::types::NodeType::ComponentSet) => node.clone(),
+        Some(scene_graph::types::NodeType::Component) => {
+            let parent = node
+                .parent_id
+                .value()
+                .cloned()
+                .flatten()
+                .and_then(|parent| g.node(&parent).cloned());
+            match parent {
+                Some(parent)
+                    if matches!(
+                        parent.type_.value(),
+                        Some(scene_graph::types::NodeType::ComponentSet)
+                    ) =>
+                {
+                    parent
+                }
+                _ => node.clone(),
+            }
+        }
+        _ => {
+            return ToolCallReply::err(format!(
+                "{} is not a main component or component set",
+                node.name
+                    .value()
+                    .map(|name| String::from_utf16_lossy(&name.0))
+                    .unwrap_or_default()
+            ));
+        }
+    };
+    let owner_id = owner.id.value().cloned().unwrap_or_default();
+    let Some(behaviour) = scene_graph::scene::behaviours::read_behaviour(&owner) else {
+        return ToolCallReply::ok(Value::Null);
+    };
+    let Value::Object(spec) = behaviour_to_spec(&owner, &behaviour) else {
+        return ToolCallReply::err("InvalidOp: unreadable behaviour");
+    };
+    let mut out = Map::new();
+    out.insert(
+        "id".to_owned(),
+        Value::String(String::from_utf16_lossy(&owner_id.0)),
+    );
+    out.extend(spec);
+    let missing = g.missing_bindings(&owner, &behaviour);
+    out.insert(
+        "missing".to_owned(),
+        Value::Array(
+            missing
+                .into_iter()
+                .map(|id| Value::String(id.to_owned()))
+                .collect(),
+        ),
+    );
+    ToolCallReply::ok(Value::Object(out))
+}
+
+/// `figma[node][prop]` through E8's getter, as a JSON value./// `figma[node][prop]` through E8's getter, as a JSON value.
+fn figma_node_get(script: &mut Script, g: &mut Graph, node: &str, prop: &str) -> Option<Value> {
+    let op: Vec<(Vec<u16>, js_json::Json)> = vec![
+        (
+            "node".encode_utf16().collect(),
+            js_json::Json::Str(node.encode_utf16().collect()),
+        ),
+        (
+            "prop".encode_utf16().collect(),
+            js_json::Json::Str(prop.encode_utf16().collect()),
+        ),
+    ];
+    let raw = run_op(script, g, "figmaGet", &op)?.ok()?;
+    serde_json::from_str::<Value>(&raw).ok()
+}
+
+/// `import` with format `svg`: E9's `svgImport` creates the layers; the reply is the created
+/// root's `{ id, name, type }`. The code format waits for HTML-to-layers (milestone 3).
+fn run_import(
+    script: &mut Script,
+    g: &mut Graph,
+    args: &serde_json::Map<String, Value>,
+) -> ToolCallReply {
+    let format = args
+        .get("format")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if format != "svg" {
+        return ToolCallReply::err(format!("Unported: import {format}"));
+    }
+    let source = args
+        .get("source")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    flush_pending_layout_events(script, g);
+    let mut op: Vec<(Vec<u16>, js_json::Json)> = vec![(
+        "source".encode_utf16().collect(),
+        js_json::Json::Str(source.encode_utf16().collect()),
+    )];
+    for (from, to) in [
+        ("name", "name"),
+        ("color", "defaultColor"),
+        ("parent_id", "parentId"),
+    ] {
+        if let Some(text) = args.get(from).and_then(Value::as_str) {
+            op.push((
+                to.encode_utf16().collect(),
+                js_json::Json::Str(text.encode_utf16().collect()),
+            ));
+        }
+    }
+    for key in ["x", "y"] {
+        if let Some(number) = args.get(key).and_then(Value::as_f64) {
+            op.push((key.encode_utf16().collect(), js_json::Json::Num(number)));
+        }
+    }
+    let Some(result) = run_op(script, g, "svgImport", &op) else {
+        return ToolCallReply::err("Unported: svgImport");
+    };
+    match result {
+        Ok(raw) => {
+            let created = serde_json::from_str::<Value>(&raw).unwrap_or(Value::Null);
+            let Value::String(id) = created else {
+                return ToolCallReply::err("No supported SVG elements found in the markup");
+            };
+            let name = figma_node_get(script, g, &id, "name").unwrap_or(Value::Null);
+            let type_ = figma_node_get(script, g, &id, "type").unwrap_or(Value::Null);
+            let mut out = Map::new();
+            out.insert("id".to_owned(), Value::String(id));
+            out.insert("name".to_owned(), name);
+            out.insert("type".to_owned(), type_);
+            ToolCallReply::ok(Value::Object(out))
+        }
+        Err(err) => {
+            let cleaned = err.strip_prefix("Error: ").unwrap_or(&err);
+            ToolCallReply::err(cleaned.to_owned())
+        }
+    }
+}
+
+/// `set_image_fill`: implemented in E10 (`fill.rs`) but not in the registry, so the host calls it
+/// directly. The MCP layer already validated the arguments against the manifest schema.
+fn run_set_image_fill(
+    script: &mut Script,
+    g: &mut Graph,
+    args: &serde_json::Map<String, Value>,
+) -> ToolCallReply {
+    flush_pending_layout_events(script, g);
+    let value = JsValue::Object({
+        let mut obj = JsObject::new();
+        for (key, value) in args {
+            obj.insert(key, json_value_to_js(value));
+        }
+        obj
+    });
+    let result =
+        core_editor::e10::set_image_fill(&mut core_editor::e10::Host { script, g }, &value);
+    tool_reply(script, g, result)
+}
+
+fn execute_core_step(
+    script: &mut Script,
+    g: &mut Graph,
+    old_tool_name: &str,
+    args: &JsValue,
+) -> ToolCallReply {
+    // Every TS tool starts with a geometry read (`figma.getNodeById`), which flushes the edits
+    // the previous step left pending; do the same before this step.
+    flush_pending_layout_events(script, g);
+    match core_editor::e10::execute_tool_raw(script, g, old_tool_name, args) {
+        Ok(v) => {
+            // The oracle wraps every core tool in `editDocument` (shim.ts:392-410); its async
+            // drain runs the component sync the edit queued, which `flushComponentSync` is.
+            let _ = run_op(script, g, "flushComponentSync", &[]);
+            flush_component_sync_from_events(script, g);
+            let json_val = v_to_json(&v);
+            if let Some(err_str) = json_val.get("error").and_then(Value::as_str) {
+                return ToolCallReply::err(err_str.to_owned());
+            }
+            ToolCallReply::ok(json_val)
+        }
+        Err(err) => {
+            if err.starts_with("Unported") {
+                return ToolCallReply::err(err);
+            }
+            let cleaned = err.strip_prefix("Error: ").unwrap_or(&err);
+            ToolCallReply::err(cleaned.to_owned())
+        }
+    }
+}
+
+fn run_composition(script: &mut Script, g: &mut Graph, steps: &[(&str, JsValue)]) -> ToolCallReply {
+    if steps.len() == 1 {
+        return execute_core_step(script, g, steps[0].0, &steps[0].1);
+    }
+    let checkpoint = capture_graph_checkpoint(g);
+    let mut last_reply = ToolCallReply::ok(Value::Object(Map::new()));
+    for (old_tool, args) in steps {
+        let reply = execute_core_step(script, g, old_tool, args);
+        if !reply.ok {
+            let _ = checkpoint.restore(g);
+            return reply;
+        }
+        last_reply = reply;
+    }
+    last_reply
+}
+
+fn run_update_node(
+    script: &mut Script,
+    g: &mut Graph,
+    tools_list: &[core_editor::e10::table::Tool],
+    rest: &JsValue,
+) -> ToolCallReply {
+    let Some(id_val) = get_entry(rest, "id") else {
+        return ToolCallReply::err("Missing id");
+    };
+    let core_keys: HashSet<&str> = core_entries(tools_list, "update_node", &["id"])
+        .into_iter()
+        .map(|(k, _)| k)
+        .collect();
+    let child_keys: HashSet<&str> = core_entries(tools_list, "set_layout_child", &["id"])
+        .into_iter()
+        .map(|(k, _)| k)
+        .collect();
+
+    let mut core_args = JsObject::new();
+    core_args.insert("id", id_val.clone());
+    let mut has_core = false;
+
+    let mut child_args = JsObject::new();
+    child_args.insert("id", id_val.clone());
+    let mut has_child = false;
+
+    if let JsValue::Object(obj) = rest {
+        for (k, v) in obj.iter() {
+            if matches!(v, JsValue::Undefined) {
+                continue;
+            }
+            let k_str = String::from_utf16_lossy(k);
+            if core_keys.contains(k_str.as_str()) {
+                core_args.insert(k, v.clone());
+                has_core = true;
+            }
+            if child_keys.contains(k_str.as_str()) {
+                child_args.insert(k, v.clone());
+                has_child = true;
+            }
+        }
+    }
+
+    let radius_val = get_entry(rest, "radius");
+    let mut steps: Vec<(&str, JsValue)> = Vec::new();
+    if has_core || (!has_child && radius_val.is_none()) {
+        steps.push(("update_node", JsValue::Object(core_args)));
+    }
+    if has_child {
+        steps.push(("set_layout_child", JsValue::Object(child_args)));
+    }
+    if let Some(JsValue::Object(rad_obj)) = radius_val {
+        let mut rad_args = JsObject::new();
+        rad_args.insert("id", id_val.clone());
+        for (k, v) in rad_obj.iter() {
+            if !matches!(v, JsValue::Undefined) {
+                rad_args.insert(k, v.clone());
+            }
+        }
+        steps.push(("set_radius", JsValue::Object(rad_args)));
+    }
+
+    run_composition(script, g, &steps)
+}
+
+fn run_set_appearance(script: &mut Script, g: &mut Graph, rest: &JsValue) -> ToolCallReply {
+    let Some(id_val) = get_entry(rest, "id") else {
+        return ToolCallReply::err("Missing id");
+    };
+    let mut steps: Vec<(&str, JsValue)> = Vec::new();
+    for (field, old_tool) in [
+        ("fill", "set_fill"),
+        ("stroke", "set_stroke"),
+        ("effect", "set_effects"),
+    ] {
+        if let Some(JsValue::Object(sub_obj)) = get_entry(rest, field) {
+            let mut sub_args = JsObject::new();
+            sub_args.insert("id", id_val.clone());
+            for (k, v) in sub_obj.iter() {
+                if !matches!(v, JsValue::Undefined) {
+                    sub_args.insert(k, v.clone());
+                }
+            }
+            steps.push((old_tool, JsValue::Object(sub_args)));
+        }
+    }
+    if steps.is_empty() {
+        return ToolCallReply::err("At least one of fill, stroke, or effect must be provided");
+    }
+    run_composition(script, g, &steps)
+}

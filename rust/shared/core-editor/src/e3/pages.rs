@@ -14,7 +14,7 @@ use sg_script::encode::{enc_js, enc_num};
 use super::Act as E3Act;
 use super::delete::{DeletedEntry, restore_deleted_entries, snapshot_subtree};
 use crate::view::Place;
-use crate::{Act, Editor, R, child_ids, index_of, kind, unported};
+use crate::{Act, Editor, R, child_ids, index_of, kind};
 
 /// `CANVAS_BG_COLOR` (constants.ts:37), also the light theme's page background.
 const CANVAS_BG_COLOR: Color = Color {
@@ -51,16 +51,7 @@ fn raw_field<'a>(raw: &'a Record<JsValue>, key: &str) -> Option<&'a JsValue> {
     raw.0.iter().find(|(k, _)| *k == *key).map(|(_, v)| v)
 }
 
-/// A number member, `?? fallback`.
-fn number_or(object: &JsObject, key: &str, fallback: f64) -> R<f64> {
-    match object.get(key) {
-        None | Some(JsValue::Undefined | JsValue::Null) => Ok(fallback),
-        Some(JsValue::Number(n)) => Ok(*n),
-        Some(_) => Err(unported("a page background member that is not a number")),
-    }
-}
-
-/// `isColor(value)` (page-backgrounds.ts:8): its `r`, `g`, `b`, `a`.
+/// `isColor(value)` (page-backgrounds.ts:8): its `r`, `g`, `b`, `a` numbers.
 fn as_color(value: Option<&JsValue>) -> Option<Color> {
     let Some(JsValue::Object(object)) = value else {
         return None;
@@ -77,59 +68,70 @@ fn as_color(value: Option<&JsValue>) -> Option<Color> {
     })
 }
 
+/// A saved colour as the marker JSON `convertFills` and the fallback read.
+fn marker(value: &JsValue) -> R<serde_json::Value> {
+    serde_json::from_str(&js_value::to_marker_json(value))
+        .map_err(|error| format!("Error: {error}"))
+}
+
+/// `getPageBackgrounds(page)` (page-backgrounds.ts:28): the page's paints through
+/// `convertFills`, or one visible solid paint of its saved colour.
+pub(super) fn page_backgrounds(page: Option<&SceneNode>) -> R<Vec<serde_json::Value>> {
+    let Some(raw) = page.and_then(raw_fields) else {
+        return Ok(fallback_background(None));
+    };
+    match raw_field(raw, "backgroundPaints") {
+        Some(paints @ JsValue::Array(_)) => {
+            fig_paint::convert_fills_with(marker(paints)?, serde_json::Value::Null)
+                .map_err(|error| format!("TypeError: {error}"))
+        }
+        _ => Ok(fallback_background(raw_field(raw, "backgroundColor"))),
+    }
+}
+
+/// `fallbackBackground(page)`: one visible solid paint of the saved colour.
+fn fallback_background(raw_color: Option<&JsValue>) -> Vec<serde_json::Value> {
+    let color = as_color(raw_color).unwrap_or(CANVAS_BG_COLOR);
+    vec![serde_json::json!({
+        "type": "SOLID",
+        "color": { "r": color.r, "g": color.g, "b": color.b, "a": color.a },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+    })]
+}
+
 /// `getPageColor(page)` (page-backgrounds.ts:32): the first visible solid background, its alpha
 /// times its opacity.
 pub(super) fn page_color(page: Option<&SceneNode>) -> R<Color> {
-    let Some(raw) = page.and_then(raw_fields) else {
+    let fills = page_backgrounds(page)?;
+    let paint = fills.iter().find(|fill| {
+        fill.get("visible").and_then(serde_json::Value::as_bool) == Some(true)
+            && fill.get("type").and_then(serde_json::Value::as_str) == Some("SOLID")
+    });
+    let Some(paint) = paint else {
         return Ok(CANVAS_BG_COLOR);
     };
-    let Some(JsValue::Array(paints)) = raw_field(raw, "backgroundPaints") else {
-        // `fallbackBackground(page)`: one visible solid paint.
-        return Ok(as_color(raw_field(raw, "backgroundColor")).unwrap_or(CANVAS_BG_COLOR));
+    let number = |key: &str, fallback: f64| {
+        paint
+            .get(key)
+            .and_then(serde_json::Value::as_f64)
+            .unwrap_or(fallback)
     };
-    for paint in paints {
-        let JsValue::Object(paint) = paint else {
-            return Err(unported("a page background paint that is not an object"));
-        };
-        if paint.contains_key("colorVar") {
-            return Err(unported("a page background bound to a variable"));
-        }
-        let visible = match paint.get("visible") {
-            None | Some(JsValue::Undefined | JsValue::Null) => true,
-            Some(JsValue::Bool(b)) => *b,
-            Some(_) => {
-                return Err(unported(
-                    "a page background visibility that is not a boolean",
-                ));
-            }
-        };
-        let solid =
-            matches!(paint.get("type"), Some(JsValue::String(t)) if *t == js_value::units("SOLID"));
-        if !visible || !solid {
-            continue;
-        }
-        let color = match paint.get("color") {
-            None | Some(JsValue::Undefined | JsValue::Null) => Color {
-                r: 0.0,
-                g: 0.0,
-                b: 0.0,
-                a: 1.0,
-            },
-            Some(JsValue::Object(c)) => Color {
-                r: number_or(c, "r", 0.0)?,
-                g: number_or(c, "g", 0.0)?,
-                b: number_or(c, "b", 0.0)?,
-                a: number_or(c, "a", 1.0)?,
-            },
-            Some(_) => return Err(unported("a page background colour that is not an object")),
-        };
-        let opacity = number_or(paint, "opacity", 1.0)?;
-        return Ok(Color {
-            a: color.a * opacity,
-            ..color
-        });
-    }
-    Ok(CANVAS_BG_COLOR)
+    let color = paint.get("color").and_then(serde_json::Value::as_object);
+    let channel = |key: &str, fallback: f64| {
+        color
+            .and_then(|color| color.get(key))
+            .and_then(serde_json::Value::as_f64)
+            .unwrap_or(fallback)
+    };
+    let opacity = number("opacity", 1.0);
+    Ok(Color {
+        r: channel("r", 0.0),
+        g: channel("g", 0.0),
+        b: channel("b", 0.0),
+        a: channel("a", 1.0) * opacity,
+    })
 }
 
 fn color_value(color: &Color) -> JsValue {

@@ -767,3 +767,26 @@ figLines.push(
     { op: 'figRecordPages', file: 'f', ids: ['a'] }
   ])
 )
+
+// Regression (E9m, seed 363389414): figReadArchiveParts -> damaged figParseBuffer ->
+// figParseBuffer(headers: true) must decode wholeHashes via the same @pairdraw/kiwi/schema-runtime
+// module instance as parseFigBuffer (even in symlinked clean worktree copies).
+coverage.push('driver: headers wholeHashes after damaged parse')
+figLines.push(
+  JSON.stringify([
+    { op: 'editorCreate' },
+    {
+      op: 'figReadArchiveParts',
+      data: 'ZmlnLWtpd2llAAAAZAAAAE2MQQqFMBBDM9PPd+Gt1I0LxStMcVCxVqEqeHtbBHGVhCTv1669lqP4QcHGy6LIQYIMvLljmHwlu4DJdJ9knqqu0nbWKwqf4o70NY2GIInG/kUHgMi61Qb8iYtoItJeeywyohseAAAADcLBDQAQAMDAtjE063gbzggkZ04SF/U57HT3QOAB'
+    },
+    {
+      op: 'figParseBuffer',
+      data: 'ZmlnLWtpd2llAAAAZAAAAE2MZQqFMBBDM9PPd+Gt1I0LxStMcVCxVqEqeHtbBHGVhCTv1669lqP4QcHGy6LIQYIMvLljmHwlu4DJdJ9knqqu0nbWKwqf4o70NY2GIInG/kUHgMi61Qb8iYtoItJeeywyohseAAAADcLBDQAQAMDAtjE063gbzggkZ04SF/U57HT3QOAB'
+    },
+    {
+      op: 'figParseBuffer',
+      headers: true,
+      data: 'ZmlnLWtpd2llAAAAZAAAAE2MQQqFMBBDM9PPd+Gt1I0LxStMcVCxVqEqeHtbBHGVhCTv1669lqP4QcHGy6LIQYIMvLljmHwlu4DJdJ9knqqu0nbWKwqf4o70NY2GIInG/kUHgMi61Qb8iYtoItJeeywyohseAAAADcLBDQAQAMDAtjE063gbzggkZ04SF/U57HT3QOAB'
+    }
+  ])
+)

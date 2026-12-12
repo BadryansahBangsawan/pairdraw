@@ -44,6 +44,18 @@ pub(crate) const THUMBNAIL_1X1: [u8; 70] = [
     0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 ];
 
+/// The placeholder PNG with its IHDR size changed to the headless render's size, so the archive
+/// records the same thumbnail dimensions a CanvasKit render would (pixels stay untouched).
+#[must_use]
+pub fn png_with_size(width: u32, height: u32) -> Vec<u8> {
+    let mut bytes = THUMBNAIL_1X1.to_vec();
+    bytes[16..20].copy_from_slice(&width.to_be_bytes());
+    bytes[20..24].copy_from_slice(&height.to_be_bytes());
+    let crc = fig_kiwi::zip::crc32(&bytes[12..29]);
+    bytes[29..33].copy_from_slice(&crc.to_be_bytes());
+    bytes
+}
+
 fn unported(what: &str) -> String {
     format!("Unported: {what} (slice E9 .fig write)")
 }
@@ -824,8 +836,13 @@ fn number_text(value: f64) -> Vec<u16> {
     js_value::ops::to_js_string(&JsValue::Number(value)).unwrap_or_default()
 }
 
-/// `figArchiveMetaJSON(meta)` for the placeholder thumbnail.
-pub(crate) fn meta_json(file_name: &str, color: [f64; 4]) -> String {
+/// The same meta with a thumbnail's pixel size and page rectangle.
+pub(crate) fn meta_json_sized(
+    file_name: &str,
+    color: [f64; 4],
+    size: [f64; 2],
+    region: [f64; 4],
+) -> String {
     let fround = |v: f64| f64::from(v as f32);
     let mut text: Vec<u16> = "{\"client_meta\":{\"background_color\":{"
         .encode_utf16()
@@ -837,7 +854,7 @@ pub(crate) fn meta_json(file_name: &str, color: [f64; 4]) -> String {
         text.extend(format!("\"{key}\":").encode_utf16());
         text.extend(number_text(fround(color[i])));
     }
-    text.extend("},\"thumbnail_size\":{\"width\":1,\"height\":1},\"render_coordinates\":{\"x\":0,\"y\":0,\"width\":0,\"height\":0}},\"file_name\":".encode_utf16());
+    text.extend(format!("}},\"thumbnail_size\":{{\"width\":{},\"height\":{}}},\"render_coordinates\":{{\"x\":{},\"y\":{},\"width\":{},\"height\":{}}}}},\"file_name\":", size[0], size[1], region[0], region[1], region[2], region[3]).encode_utf16());
     text.extend(js_json::stringify(&js_json::Json::Str(
         file_name.encode_utf16().collect(),
     )));
@@ -903,10 +920,21 @@ fn iso_from_millis(millis: i64) -> String {
     )
 }
 
+/// The thumbnail a headless write carries when no CanvasKit renderer draws one: the meta size
+/// and page rectangle, plus PNG bytes whose header names the rendered size (pixels are not
+/// compared; `fig-dump` reads the size only).
+pub struct HeadlessThumbnail {
+    pub png: Vec<u8>,
+    pub size: [f64; 2],
+    pub region: [f64; 4],
+}
+
 /// What `exportFigFile` options carry in this driver.
 pub struct Options {
     pub document_name: Option<JsString>,
     pub thumbnail_page_id: Option<JsString>,
+    /// A headless thumbnail; `None` writes the 1x1 placeholder and refuses unshaped text.
+    pub headless_thumbnail: Option<HeadlessThumbnail>,
 }
 
 /// `exportFigFile(graph, options)` for a graph with no archive: `(bytes, extension)`.
@@ -921,7 +949,7 @@ pub(crate) fn write_fig_file_with_archive(
     unread: &[FigUnreadVariable],
     original_archive: Option<&[u8]>,
 ) -> R<(Vec<u8>, &'static str)> {
-    if needs_shaping(g) {
+    if needs_shaping(g) && options.headless_thumbnail.is_none() {
         return Err(unported("text the writer shapes with CanvasKit"));
     }
     if !g.images.is_empty() {
@@ -1033,7 +1061,10 @@ pub(crate) fn write_fig_file_with_archive(
     let bytes = write_fig_archive(&ArchiveInput {
         schema_deflated: &schema_deflated,
         kiwi_data: &kiwi_data,
-        thumbnail_png: &THUMBNAIL_1X1,
+        thumbnail_png: options
+            .headless_thumbnail
+            .as_ref()
+            .map_or(&THUMBNAIL_1X1, |thumbnail| &thumbnail.png),
         meta_json: &meta,
         images: Vec::new(),
         fonts: Vec::new(),
@@ -1067,7 +1098,13 @@ pub(crate) fn fig_extras_meta(g: &Graph, options: &Options) -> R<(String, i32, b
         .as_ref()
         .filter(|name| !name.0.is_empty())
         .map_or_else(|| UNTITLED_FILE_NAME.to_owned(), |name| name.to_string());
-    let meta = meta_json(&name, color);
+    let (size, region) = options
+        .headless_thumbnail
+        .as_ref()
+        .map_or(([1.0, 1.0], [0.0, 0.0, 0.0, 0.0]), |thumbnail| {
+            (thumbnail.size, thumbnail.region)
+        });
+    let meta = meta_json_sized(&name, color, size, region);
     let board = g.document_kind.to_string() == "board";
     let level = fig::compression_level(g) as i32;
     Ok((meta, level, board))

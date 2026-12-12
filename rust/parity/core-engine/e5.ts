@@ -69,6 +69,8 @@
  * Read the result with the E1 readouts and `editorGetNode`.
  */
 import type { SceneNode } from '../../../packages/scene-graph/src/types.ts'
+import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
+import type { ArrangeLayersOptions } from '../../../packages/core/src/layout/arrange/layers.ts'
 import { applySampledColor } from '../../../packages/core/src/editor/eyedropper.ts'
 import { documentColors } from '../../../packages/core/src/editor/document-colors.ts'
 import { editedGradient, editedGradientLayout } from '../../../packages/core/src/editor/gradient-edit.ts'
@@ -646,7 +648,7 @@ function pointList(value: unknown): { x: number; y: number }[] {
 }
 
 /** `crypto.randomUUID` as a counter: the n-th call returns n as the last twelve digits. */
-function withCountedUuids<T>(run: () => T): T {
+async function withCountedUuids<T>(run: () => Promise<T>): Promise<T> {
   const original = Object.getOwnPropertyDescriptor(globalThis.crypto, 'randomUUID')
   let count = 0
   const counted = () => {
@@ -659,17 +661,70 @@ function withCountedUuids<T>(run: () => T): T {
     writable: true
   })
   try {
-    return run()
+    return await run()
   } finally {
     if (original) Object.defineProperty(globalThis.crypto, 'randomUUID', original)
     else Reflect.deleteProperty(globalThis.crypto, 'randomUUID')
   }
 }
 
-export function runEditorE5Script(script: string): string {
+interface GrabbedRun {
+  graph: SceneGraph
+  results: string[]
+  runOne(op: unknown, rethrow: boolean): void
+  output(): string
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+}
+
+interface ArrangeOp {
+  op: 'editorArrangeNodes'
+  ids: string[]
+  options: ArrangeLayersOptions
+}
+
+export async function runEditorE5Script(script: string): Promise<string> {
   session = null
   try {
-    return withCountedUuids(() => runEditorScriptWith(script, e5Ops))
+    return await withCountedUuids(async () => {
+      let grabbed: GrabbedRun | null = null
+      runEditorScriptWith('[{"op":"__grab"}]', (name, op, run) => {
+        if (name === '__grab' && grabbed === null) {
+          grabbed = run as unknown as GrabbedRun
+          return 'null'
+        }
+        return e5Ops(name, op, run)
+      })
+      let items: unknown
+      try {
+        items = JSON.parse(script)
+      } catch {
+        // The script is not JSON: the runner's own refusal, as before.
+        return runEditorScriptWith(script, e5Ops)
+      }
+      if (!Array.isArray(items)) return runEditorScriptWith(script, e5Ops)
+      if (!grabbed) return '{"error":"failed to initialize script run"}'
+      const run: GrabbedRun = grabbed
+      run.results.splice(0)
+      for (const item of items) {
+        if (item.op !== 'editorArrangeNodes') {
+          run.runOne(item, false)
+          continue
+        }
+        const op = item as ArrangeOp
+        try {
+          // `arrangeNodes` awaits ELK before it records its step; the port's sandbox runs it
+          // synchronously, so the results line up op by op.
+          const moved = await editorOf(run.graph).editor.arrangeNodes(op.ids, op.options)
+          run.results.push(`{"ok":${encode(moved)}}`)
+        } catch (error) {
+          run.results.push(`{"error":${JSON.stringify(errorText(error))}}`)
+        }
+      }
+      return run.output()
+    })
   } finally {
     session = null
   }

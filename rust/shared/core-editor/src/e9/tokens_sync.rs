@@ -935,7 +935,32 @@ fn without_variables(plan: Plan, dropped: &[String]) -> Plan {
     next
 }
 
+thread_local! {
+    /// The byte source a host seeds (`set_random_seed`): the MCP recorder makes
+    /// `crypto.getRandomValues` deterministic, so a token link's id must come from the same
+    /// generator. `None` keeps the driver's counter, which the E10 recordings pin.
+    static RANDOM_STATE: std::cell::RefCell<Option<u32>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Seeds `crypto.getRandomValues` as the MCP recorder does: the LCG from `record.ts`, starting at
+/// `seed`, one step per byte. `None` restores the counter ids the E10 driver records.
+pub fn set_random_seed(seed: Option<u32>) {
+    RANDOM_STATE.with(|state| *state.borrow_mut() = seed);
+}
+
 fn random_hex12(count: u64) -> String {
+    if let Some(bytes) = RANDOM_STATE.with(|state| {
+        state.borrow_mut().as_mut().map(|state| {
+            let mut bytes = [0u8; 12];
+            for slot in &mut bytes {
+                *state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                *slot = ((*state >> 16) & 0xff) as u8;
+            }
+            bytes
+        })
+    }) {
+        return bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    }
     let mut bytes = [0u8; 12];
     for (i, slot) in bytes.iter_mut().rev().enumerate() {
         *slot = if i < 8 {
@@ -1005,13 +1030,6 @@ fn snapshot_of(previous: Option<&JsValue>) -> JsValue {
         .unwrap_or_else(|| JsValue::Object(JsObject::new()))
 }
 
-fn names_of(previous: Option<&JsValue>) -> JsValue {
-    previous
-        .and_then(|base| member(base, "names").cloned())
-        .filter(|value| matches!(value, JsValue::Object(_)))
-        .unwrap_or_else(|| JsValue::Object(JsObject::new()))
-}
-
 fn object_value(value: &JsValue) -> Option<&JsObject> {
     match value {
         JsValue::Object(object) => Some(object),
@@ -1035,8 +1053,10 @@ pub fn token_snapshot(
     for bundle in bundles {
         plans.push(sync_plan(graph, bundle)?);
     }
-    let mut snapshot = snapshot_of(previous);
-    let mut names = names_of(previous);
+    // `tokenSnapshot` rebuilds both from the plans: a mode the new code no longer sets is gone,
+    // rather than carried over from the previous sync.
+    let mut snapshot = JsValue::Object(JsObject::new());
+    let mut names = JsValue::Object(JsObject::new());
     // What the code's plans hold for the variables they match, files adding up.
     for plan in &plans {
         for collection in &plan.collections {

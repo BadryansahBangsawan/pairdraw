@@ -309,7 +309,7 @@ pub fn capture_snapshot(g: &Graph, selected: &[SceneNode]) -> R<ClipboardSnapsho
 }
 
 /// `collectSubtrees(graph, rootIds)` (history/subtree.ts:5).
-fn collect_subtrees(g: &Graph, roots: &[JsString]) -> Vec<SceneNode> {
+pub(super) fn collect_subtrees(g: &Graph, roots: &[JsString]) -> Vec<SceneNode> {
     fn walk(g: &Graph, id: &JsString, out: &mut Vec<SceneNode>) {
         let Some(node) = g.node(id) else { return };
         out.push(node.clone());

@@ -2585,6 +2585,9 @@ add(tool('sync_tokens', { files: [FT('app.css', SPACE8)] }), tool('sync_tokens',
 add(tool('sync_tokens', { files: [FT('app.css', SPACE8)] }), tool('sync_tokens', { files: [FT('app.css', SPACE24)] }))
 add(tool('sync_tokens', { files: [FT('app.css', SPACE8)] }), tool('token_drift', { files: [FT('app.css', SPACE24)] }), tool('sync_tokens', { files: [FT('app.css', SPACE24)] }))
 add(tool('sync_tokens', { files: [FT('app.css', SPACE_DARK)] }), tool('sync_tokens', { files: [FT('app.css', SPACE_DARK)], conflicts: 'canvas' }))
+// The held-out flake input: the first sync's selector (`:r-ot`) is not a mode the second
+// file's `:root` sets, so the rebuilt snapshot must drop that mode.
+add(tool('sync_tokens', { files: [FT('app.css', ':r-ot { --space-pad: 8px }\n.dark { --space-pad: 12px }')] }), tool('sync_tokens', { files: [FT('app.css', SPACE_DARK)], conflicts: 'canvas' }))
 add(...VARS, tool('sync_tokens', { files: [FT('app.css', ':root { --space-pad: 24px }\n.dark { --space-pad: 32px }')] }))
 add(...VARS, tool('sync_tokens', { files: [FT('app.css', ':root { --space-pad: 24px }\n.dark { --space-pad: 32px }')], conflicts: 'code' }))
 add(...VARS, tool('sync_tokens', { files: [FT('app.css', ':root { --space-pad: 24px }\n.dark { --space-pad: 32px }')], conflicts: 'canvas' }))

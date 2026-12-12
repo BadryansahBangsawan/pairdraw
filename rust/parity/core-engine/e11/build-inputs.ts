@@ -241,11 +241,20 @@ const STYLE_MINTING = (op: Op) =>
  *   Rust graph rebuilds from the variables.
  */
 const OTHER_SLICES_OPEN = (op: Op) =>
+  // Deferred pastes: their placeholder is settled by E3's own runner, which the mixed runner
+  // does not call (E3's `plain`, `styled` and `.fig` pastes are covered by E3's hand scripts).
+  op.op === 'pasteFromHTML' ||
+  op.op === 'pastePlainText' ||
+  op.op === 'pasteSnapshot' ||
+  op.op === 'pasteStyledHTML' ||
   op.op === 'editorFlattenSelected' ||
   op.op === 'editorBooleanOperationSelected' ||
   (op.op === 'ioWriteDocument' && op.format === 'fig') ||
   (op.op === 'duplicateNode' && (op.id === '0:2' || op.id === '0:1')) ||
   op.op === 'ioExtractExportGraph' ||
+  // The token stylesheet refuses a mode with a condition of its own (`core-token-stylesheet`),
+  // while the app's `tokens` command prints the spread; that crate is gated elsewhere.
+  op.op === 'editorSetModeCondition' ||
   op.op === 'addCollection'
 
 /**
@@ -444,6 +453,26 @@ const rpcHand: Op[] = [
   ].map((args) => ({ op: 'rpc', command: 'analyze_overlaps', args }))
 ]
 hand.push(rpcHand)
+
+// The `query` command: pages by name and id, limits, and the evaluator's refusals.
+hand.push([
+  ...base('tools'),
+  { op: 'createNode', type: 'FRAME', parent: '0:2', overrides: { name: 'Board', width: 100, height: 60 } },
+  ...[
+    { selector: '//FRAME' },
+    { selector: '//RECTANGLE' },
+    { selector: '//RECTANGLE', limit: 2 },
+    { selector: '//TEXT', limit: 0 },
+    { selector: '//RECTANGLE', page: 'Page 1' },
+    { selector: '//RECTANGLE', page_id: '0:2' },
+    { selector: '//RECTANGLE', page: 'Missing' },
+    { selector: '//RECTANGLE', page_id: '0:1' },
+    { selector: '//[' },
+    { selector: '' },
+    {}
+  ].map((args) => ({ op: 'rpc', command: 'query', args })),
+  { op: 'e11State' }
+])
 
 // RPC readers on a document with masks, independent corners, long text, and a formula variable.
 hand.push([

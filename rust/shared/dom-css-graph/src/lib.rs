@@ -7,6 +7,7 @@
 
 mod behaviour;
 pub mod border;
+pub mod components;
 mod controls;
 mod drawn;
 mod encode;
@@ -357,6 +358,45 @@ pub fn dom_css_ops(
             Ok(encode(&controls::behaviour_controls(g, &root)?))
         })(),
         "applyStacking" => apply_stacking_op(g, op),
+        "buttonReset" => Ok(encode(&JsValue::Object(components::reset_object(
+            &components::BUTTON_RESET,
+        )))),
+        "inputReset" => Ok(encode(&JsValue::Object(components::reset_object(
+            &components::INPUT_RESET,
+        )))),
+        "inputValue" => (|| {
+            let kind = sg_script::read::text(op, "kind")?.to_string();
+            Ok(encode(
+                &components::input_value(&kind).map_or(JsValue::Undefined, JsValue::string),
+            ))
+        })(),
+        "isGroup" => (|| {
+            let kind = sg_script::read::text(op, "kind")?.to_string();
+            Ok(encode(&JsValue::Bool(components::is_group(&kind))))
+        })(),
+        "slotProps" => (|| {
+            let set = read::node(g, op, "id")?;
+            let string_list = |key: &str, default_empty: bool| -> R<Vec<String>> {
+                match field(op, key) {
+                    None if default_empty => Ok(Vec::new()),
+                    Some(Json::Arr(items)) => items
+                        .iter()
+                        .map(|item| match item {
+                            Json::Str(s) => Ok(units_text(s)),
+                            _ => Err(invalid(format!("\"{key}\" must be a list of strings"))),
+                        })
+                        .collect(),
+                    _ => Err(invalid(format!("\"{key}\" must be a list of strings"))),
+                }
+            };
+            let elements = string_list("elements", false)?;
+            let mut taken: std::collections::HashSet<String> =
+                string_list("taken", true)?.into_iter().collect();
+            let parts: std::collections::HashSet<String> =
+                string_list("parts", true)?.into_iter().collect();
+            let out = components::slot_props(g, set, &elements, &mut taken, &parts);
+            Ok(encode(&out.to_js()))
+        })(),
         _ => return None,
     })
 }

@@ -985,6 +985,25 @@ hand(
   { op: 'editorConnectorEndpointDrag', x: 1, y: 1 },
   { op: 'editorConnectorEndpointCommit' }
 )
+// An end dropped on the layer its other end joins: FigJam deletes the connector, one undo step.
+hand(
+  ...TWO,
+  ...draw(50, 30, 350, 230),
+  { op: 'editorConnectorEndpointBegin', connectorId: '0:6', end: 'end' },
+  { op: 'editorConnectorEndpointDrag', x: 50, y: 30 },
+  get('0:6'),
+  { op: 'editorConnectorEndpointCommit' },
+  get('0:6'),
+  get('0:3'),
+  UNDO,
+  get('0:6'),
+  REDO,
+  get('0:6'),
+  { op: 'editorConnectorEndpointBegin', connectorId: '0:6', end: 'start' },
+  { op: 'editorConnectorEndpointDrag', x: 350, y: 230 },
+  { op: 'editorConnectorEndpointCommit' },
+  get('0:6')
+)
 hand(
   ...TWO,
   ...draw(50, 30, 350, 230),
@@ -2220,9 +2239,155 @@ function generatedPen(seed: number): Op[][] {
   return scripts
 }
 
+// Arranging layers (`layout/arrange/`): ELK layouts through the shared sandbox, the line layouts,
+// refusals, and undo.
+hand(
+  ...T(
+    rect(P, 0, 0, 40, 20),
+    rect(P, 100, 120, 60, 30),
+    rect(P, 220, 40, 30, 50),
+    {
+      op: 'editorArrangeNodes',
+      ids: ['0:3', '0:4', '0:5'],
+      options: { layout: 'spread' }
+    },
+    get('0:3'),
+    get('0:4'),
+    get('0:5'),
+    { op: 'editorState' },
+    UNDO,
+    get('0:3'),
+    get('0:4'),
+    get('0:5'),
+    { op: 'editorState' },
+    REDO,
+    get('0:3')
+  )
+)
+hand(
+  ...T(
+    ...TWO,
+    ...draw(50, 30, 350, 230),
+    {
+      op: 'editorArrangeNodes',
+      ids: ['0:3', '0:4'],
+      options: { layout: 'flow', direction: 'LR', spacing: 80 }
+    },
+    get('0:3'),
+    get('0:4'),
+    get('0:6'),
+    { op: 'editorState' }
+  )
+)
+hand(
+  ...T(
+    { op: 'editorArrangeNodes', ids: [], options: { layout: 'row' } },
+    { op: 'editorArrangeNodes', ids: ['0:3'], options: { layout: 'row' } },
+    { op: 'editorArrangeNodes', ids: ['0:3', '0:4'], options: { layout: 'grid' } }
+  )
+)
+/** Seeded arrangements: every layout, both line and ELK paths, sections, nested parents,
+ * rotated parents, connectors, and refusals. */
+function generatedArrange(seed: number): Op[][] {
+  const random = mulberry32(seed)
+  const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]
+  const int = (n: number): number => Math.floor(random() * (n + 1))
+  const layouts = ['grid', 'row', 'column', 'flow', 'spread', 'pack', 'compact', 'tree', 'radial', 'network']
+  const directions = ['TB', 'BT', 'LR', 'RL']
+  const scripts: Op[][] = []
+  for (let s = 0; s < 120; s++) {
+    const ops: Op[] = [{ op: 'editorCreate' }]
+    let next = 3
+    const top: { id: string; x: number; y: number; w: number; h: number }[] = []
+    const nested: string[] = []
+    const sections: string[][] = []
+    for (let i = 0; i < 2 + int(3); i++) {
+      const id = `0:${next++}`
+      const x = int(400)
+      const y = int(300)
+      if (random() < 0.4) {
+        const w = 60 + int(140)
+        const h = 50 + int(120)
+        const rotation = random() < 0.25 ? int(350) : undefined
+        ops.push(frame(P, x, y, w, h, rotation === undefined ? {} : { rotation }))
+        top.push({ id, x, y, w, h })
+        for (let j = 0; j < 1 + int(2); j++) {
+          const child = `0:${next++}`
+          nested.push(child)
+          ops.push(rect(id, int(80), int(60), 20 + int(40), 15 + int(25)))
+        }
+      } else {
+        const w = 30 + int(120)
+        const h = 20 + int(80)
+        ops.push(rect(P, x, y, w, h))
+        top.push({ id, x, y, w, h })
+      }
+    }
+    if (random() < 0.4) {
+      const section = `0:${next++}`
+      ops.push(node('SECTION', P, { x: int(200), y: int(200), width: 240, height: 180 }))
+      top.push({ id: section, x: 0, y: 0, w: 240, h: 180 })
+      const children: string[] = []
+      for (let j = 0; j < 2; j++) {
+        const child = `0:${next++}`
+        nested.push(child)
+        children.push(child)
+        ops.push(rect(section, 10 + j * 60, int(60), 40 + int(40), 30 + int(30)))
+      }
+      sections.push([section, ...children])
+    }
+    for (let j = 0; j < int(3); j++) {
+      if (top.length < 2) break
+      const a = top[int(top.length - 1)]
+      const b = top[int(top.length - 1)]
+      if (a.id === b.id) continue
+      const centre = (layer: { x: number; y: number; w: number; h: number }): [number, number] => [
+        layer.x + layer.w / 2,
+        layer.y + layer.h / 2
+      ]
+      ops.push({ op: 'editorConnectorBegin', x: centre(a)[0], y: centre(a)[1], centre: true })
+      ops.push({ op: 'editorConnectorDrag', x: centre(b)[0], y: centre(b)[1], centre: true })
+      ops.push({ op: 'editorConnectorRelease', x: centre(b)[0], y: centre(b)[1], moved: true, centre: true })
+    }
+    const targets = [...new Set(top.map((layer) => layer.id))]
+    const uniqueTargets = [...new Set(targets)]
+    const refusal = random() < 0.2 && nested.length > 0 && top.length > 0
+    const arrangeIds = [
+      ...new Set(
+        refusal
+          ? [top[0].id, nested[0]]
+          : uniqueTargets.slice(0, 1 + int(Math.max(0, uniqueTargets.length - 1)))
+      )
+    ]
+    ops.push({
+      op: 'editorArrangeNodes',
+      ids: arrangeIds,
+      options: {
+        layout: pick(layouts),
+        direction: random() < 0.6 ? pick(directions) : undefined,
+        spacing: random() < 0.6 ? 10 + int(90) : undefined,
+        columns: random() < 0.4 ? 1 + int(4) : undefined
+      }
+    })
+    if (random() < 0.3 && top.length > 1) {
+      ops.push({
+        op: 'editorArrangeNodes',
+        ids: top.map((layer) => layer.id),
+        options: { layout: pick(['row', 'column', 'grid']), columns: 1 + int(3) }
+      })
+    }
+    ops.push(UNDO)
+    for (const id of arrangeIds) ops.push(get(id))
+    ops.push(REDO)
+    ops.push(...END)
+    scripts.push(ops)
+  }
+  return scripts
+}
+
 const lines = [...HAND, ...generated(SEED), ...generatedFigjam(SEED + 1),
   ...generatedConnectors(SEED + 2),
-  ...generatedPen(SEED + 3)].map((ops) =>
+  ...generatedPen(SEED + 3), ...generatedArrange(SEED + 4)].map((ops) =>
   JSON.stringify({ fn: 'runEditorE5Script', args: [JSON.stringify(ops)] })
 )
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

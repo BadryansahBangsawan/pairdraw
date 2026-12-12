@@ -4025,5 +4025,102 @@ for (let seed = 1; seed <= 260; seed++) scripts.push(materializeScript(seed * 10
 
 scripts.push(...interpScripts())
 
+// =========================================================================
+// Small audit exports: figFontEntries, symbolDataOf, derivedSymbolDataOf,
+// textStyleOverrides, variableMetadataNodeChange
+// =========================================================================
+scripts.push([
+  {
+    op: 'figFontEntries',
+    fonts: [
+      { family: 'Inter', style: 'Regular', data: { $bytes: [0x00, 0x01, 0x00, 0x00, 0xaa] } },
+      { family: 'True', style: 'Italic', data: { $bytes: [0x74, 0x72, 0x75, 0x65] } },
+      { family: 'BadShort', style: 'Regular', data: { $bytes: [1, 2, 3] } },
+      { family: 'Open', style: 'Bold', data: { $bytes: [0x4f, 0x54, 0x54, 0x4f, 0x01] } },
+      { family: 'Web1', style: 'Regular', data: { $bytes: [0x77, 0x4f, 0x46, 0x46] } },
+      { family: 'Web2', style: 'Medium', data: { $bytes: [0x77, 0x4f, 0x46, 0x32, 0x09] } },
+      { family: 'Unknown', style: 'Regular', data: { $bytes: [0xde, 0xad, 0xbe, 0xef] } }
+    ]
+  },
+  { op: 'figFontEntries', fonts: [] },
+  { op: 'figFontEntries', fonts: 'bad' },
+  { op: 'figFontEntries', fonts: [{ family: 'A', style: 'B', data: 'notbytes' }] }
+])
+scripts.push([
+  { op: 'symbolDataOf', record: { symbolData: { symbolID: { sessionID: 1, localID: 2 }, uniformScaleFactor: 2 } } },
+  { op: 'symbolDataOf', record: { name: 'NoSymbol' } },
+  { op: 'symbolDataOf', record: 5 },
+  { op: 'derivedSymbolDataOf', record: { derivedSymbolData: [{ guidPath: { guids: [{ sessionID: 0, localID: 3 }] } }] } },
+  { op: 'derivedSymbolDataOf', record: { name: 'Empty' } },
+  { op: 'derivedSymbolDataOf', record: null }
+])
+scripts.push([
+  {
+    op: 'createNode',
+    type: 'TEXT',
+    parent: '0:1',
+    overrides: {
+      text: 'Hello World!',
+      styleRuns: [
+        { start: 0, length: 5, style: { fontWeight: 700, italic: true } },
+        { start: 6, length: 5, style: { fontWeight: 700, italic: true } },
+        { start: 11, length: 1, style: { fontSize: 20 } }
+      ]
+    }
+  },
+  { op: 'createNode', type: 'TEXT', parent: '0:1', overrides: { text: 'Plain' } },
+  { op: 'textStyleOverrides', id: '0:3' },
+  { op: 'textStyleOverrides', id: '0:4' },
+  { op: 'textStyleOverrides', id: '9:9' }
+])
+scripts.push([
+  {
+    op: 'addCollection',
+    collection: {
+      id: 'c:1',
+      name: 'Tokens',
+      modes: [{ modeId: 'm:1', name: 'Light' }],
+      defaultModeId: 'm:1',
+      variableIds: []
+    }
+  },
+  {
+    op: 'addVariable',
+    variable: {
+      id: 'v:1',
+      name: 'Brand',
+      type: 'COLOR',
+      collectionId: 'c:1',
+      valuesByMode: { 'm:1': { r: 1, g: 0, b: 0, a: 1 } },
+      description: 'Primary brand',
+      hiddenFromPublishing: true,
+      scopes: ['ALL_FILLS', 'STROKE_COLOR'],
+      codeSyntax: { WEB: 'var(--brand)', ANDROID: '' },
+      unit: 'px',
+      expressions: { 'm:1': { raw: 'calc(1rem)', resolved: 16 } },
+      pluginData: [
+        { pluginId: 'other', key: 'k', value: 'v' },
+        { pluginId: 'pairdraw', key: 'token', value: 'stale' }
+      ]
+    }
+  },
+  {
+    op: 'addVariable',
+    variable: {
+      id: 'v:2',
+      name: 'Simple',
+      type: 'FLOAT',
+      collectionId: 'c:1',
+      valuesByMode: { 'm:1': 4 },
+      description: '',
+      hiddenFromPublishing: false
+    }
+  },
+  { op: 'variableMetadataNodeChange', id: 'v:1', modes: { 'm:1': '10:1' } },
+  { op: 'variableMetadataNodeChange', id: 'v:2' },
+  { op: 'variableMetadataNodeChange', id: 'v:missing' },
+  { op: 'variableMetadataNodeChange', id: 'v:1', modes: 'bad' }
+])
+
 writeFileSync(OUT, `${scripts.map(line).join('\n')}\n`)
 console.log(`Wrote ${scripts.length} scripts to ${OUT}`)

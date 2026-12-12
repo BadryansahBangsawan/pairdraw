@@ -88,8 +88,19 @@ fn variable_unit(variable: &Variable) -> String {
     if variable.type_ != VarType::Float {
         return "none".into();
     }
-    if let Some(unit) = rest(variable, "unit").and_then(units) {
-        return unit;
+    if let Some(unit) = rest(variable, "unit") {
+        // `if (variable.unit) return variable.unit`: JavaScript truthiness, and a unit that is
+        // not a code unit string still counts as a unit for the token type.
+        match unit {
+            JsValue::String(units) => {
+                if !units.is_empty() {
+                    return String::from_utf16_lossy(units);
+                }
+            }
+            JsValue::Undefined | JsValue::Null | JsValue::Bool(false) => {}
+            JsValue::Number(number) if *number == 0.0 || number.is_nan() => {}
+            _ => return "none".into(),
+        }
     }
     let scopes: Vec<String> = match rest(variable, "scopes") {
         Some(JsValue::Array(items)) => items.iter().filter_map(units).collect(),
@@ -240,7 +251,7 @@ fn token_segment(segment: &str) -> String {
 fn token_path(name: &str) -> Vec<String> {
     let mut segments: Vec<String> = name
         .split('/')
-        .map(str::trim)
+        .map(|segment| segment.trim_matches(js_value::ops::is_js_space))
         .filter(|segment| !segment.is_empty())
         .map(token_segment)
         .collect();

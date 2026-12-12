@@ -6,7 +6,9 @@
  * the same TypeScript modules as the vendored bundle.
  *
  * The script is `{"source": string, "seed"?: number}`; `seed` freezes `crypto.getRandomValues` so
- * a shader helper's image id is reproducible. The result is `{"ok": {"tree": TreeNode,
+ * a shader helper's image id is reproducible, and a missing seed uses the recording's fixture
+ * seed (ADR-024: the driver never renders from an unpinned RNG, or a held-out draw that drops
+ * the key would compare a random id). The result is `{"ok": {"tree": TreeNode,
  * "warnings": string[]}}` or `{"error": message}` with the message the original throws. An invalid
  * script is `{"error": "invalid script"}` on both sides. The graph-dependent prop warnings
  * (`unsupportedPropWarnings`) are not part of this driver: they need a scene graph.
@@ -20,6 +22,9 @@ import * as v from 'valibot'
 import * as React from '../../../packages/design-jsx/src/mini-react.ts'
 import { buildComponent } from '../../../packages/design-jsx/src/render.ts'
 import { resolveToTree } from '../../../packages/design-jsx/src/tree.ts'
+
+/** The seed every script uses unless it names one; the builder writes it too. */
+const DEFAULT_SEED = 20261212
 
 const scriptSchema = v.pipe(
   v.string(),
@@ -49,15 +54,14 @@ function seededGetRandomValues(seed: number): (view: ArrayBufferView) => void {
 export function runRenderScript(script: string): string {
   const parsed = v.safeParse(scriptSchema, script)
   if (!parsed.success) return JSON.stringify({ error: 'invalid script' })
-  const { source, seed } = parsed.output
+  const { source } = parsed.output
+  const seed = parsed.output.seed ?? DEFAULT_SEED
   const original = globalThis.crypto.getRandomValues
-  if (seed !== undefined) {
-    const fill = seededGetRandomValues(seed)
-    globalThis.crypto.getRandomValues = ((view: ArrayBufferView) => {
-      if (view) fill(view)
-      return view
-    }) as Crypto['getRandomValues']
-  }
+  const fill = seededGetRandomValues(seed)
+  globalThis.crypto.getRandomValues = ((view: ArrayBufferView) => {
+    if (view) fill(view)
+    return view
+  }) as Crypto['getRandomValues']
   const warnings: string[] = []
   try {
     const Component = buildComponent(source, warnings)

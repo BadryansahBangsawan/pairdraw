@@ -1585,4 +1585,120 @@ for (let round = 0; round < 260; round++) {
   script(ops)
 }
 
+
+// ---- backgroundPaint: the color, gradients, tiles and pictures a background declares ----
+const PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+script([{ op: 'backgroundPaint', style: { 'background-color': '#ff0000' }, width: 100, height: 50 }])
+script([{ op: 'backgroundPaint', style: {}, width: 100, height: 50 }])
+script([
+  {
+    op: 'backgroundPaint',
+    style: { 'background-image': 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)' },
+    width: 100,
+    height: 50
+  }
+])
+script([
+  {
+    op: 'backgroundPaint',
+    style: {
+      'background-color': 'rgba(0, 255, 0, 0.5)',
+      'background-image': 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)'
+    },
+    width: 120.5,
+    height: 33.25
+  }
+])
+script([
+  {
+    op: 'backgroundPaint',
+    style: {
+      'background-image': `url(data:image/png;base64,${PNG})`,
+      'background-repeat': 'no-repeat',
+      'background-position': 'center',
+      'background-size': '20px 10px'
+    },
+    width: 100,
+    height: 50
+  }
+])
+script([
+  {
+    op: 'backgroundPaint',
+    style: {
+      'background-color': '#123456',
+      'background-image': `url(data:image/png;base64,${PNG}), linear-gradient(180deg, #fff 0%, #000 100%)`,
+      'background-repeat': 'repeat, no-repeat',
+      'background-size': 'auto, 10px 10px'
+    },
+    width: 80,
+    height: 40
+  }
+])
+script([{ op: 'backgroundPaint', style: { 'background-color': 'not-a-color' }, width: 10, height: 10 }])
+script([{ op: 'backgroundPaint', style: { 'background-color': '#fff' }, width: '100', height: 10 }])
+script([{ op: 'backgroundPaint', style: { 'background-color': '#fff' }, width: 100 }])
+script([{ op: 'backgroundPaint', style: null, width: 10, height: 10 }])
+
+// ---- component export helpers (BUTTON_RESET, INPUT_RESET, inputValue, isGroup, slotProps) ----
+script([{ op: 'buttonReset' }, { op: 'inputReset' }])
+script([
+  { op: 'inputValue', kind: 'textField' },
+  { op: 'inputValue', kind: 'textarea' },
+  { op: 'inputValue', kind: 'numberField' },
+  { op: 'inputValue', kind: 'button' },
+  { op: 'inputValue', kind: '' },
+  { op: 'inputValue', kind: 7 }
+])
+script([
+  { op: 'isGroup', kind: 'radioGroup' },
+  { op: 'isGroup', kind: 'toggleGroup' },
+  { op: 'isGroup', kind: 'accordion' },
+  { op: 'isGroup', kind: 'tabs' },
+  { op: 'isGroup', kind: 'toString' },
+  { op: 'isGroup', kind: null }
+])
+script([
+  frame(PAGE, {
+    name: 'Card',
+    componentPropertyDefinitions: [
+      { id: 'slot:1', name: 'Header Slot', type: 'SLOT', defaultValue: '' },
+      { id: 'slot:2', name: '123', type: 'SLOT', defaultValue: '' },
+      { id: 'slot:3', name: 'Unused Slot', type: 'SLOT', defaultValue: '' },
+      { id: 'slot:4', name: 'Header Slot', type: 'SLOT', defaultValue: '' },
+      { id: 'txt:1', name: 'Title', type: 'TEXT', defaultValue: 'Hi' }
+    ]
+  }, 'COMPONENT'),
+  frame('0:3', {
+    name: 'Head',
+    componentPropertyReferences: [{ field: 'SLOT_CONTENT', propertyId: 'slot:1' }]
+  }),
+  frame('0:3', {
+    name: 'Body',
+    componentPropertyReferences: [{ field: 'SLOT_CONTENT', propertyId: 'slot:2' }]
+  }),
+  frame('0:3', {
+    name: 'Thumb',
+    componentPropertyReferences: [{ field: 'SLOT_CONTENT', propertyId: 'slot:4' }]
+  }),
+  {
+    op: 'slotProps',
+    id: '0:3',
+    elements: ['0\0Head', '1\0Body', '2\0Thumb', '99\0Missing'],
+    taken: ['headerSlot'],
+    parts: ['2\0Thumb']
+  },
+  {
+    op: 'slotProps',
+    id: '0:3',
+    elements: ['0', '1', '2'],
+    taken: [],
+    parts: []
+  },
+  { op: 'slotProps', id: '0:3', elements: 'bad' },
+  { op: 'slotProps', id: '0:3', elements: [], taken: [1] },
+  { op: 'applyStacking', id: '0:2', style: {}, parts: [5] }
+])
+
 process.stdout.write(`${rows.join('\n')}\n`)

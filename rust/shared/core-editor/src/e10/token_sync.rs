@@ -173,6 +173,11 @@ pub fn token_drift(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     Ok(V::Obj(fields))
 }
 
+/// Seeds the token link's `crypto.getRandomValues` (see `e9::tokens_sync::set_random_seed`).
+pub fn set_random_seed(seed: Option<u32>) {
+    crate::e9::tokens_sync::set_random_seed(seed);
+}
+
 /// `sync_tokens` (`tools/codegen/token-sync.ts`).
 pub fn sync_tokens(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let files = args::raw(input, "files")

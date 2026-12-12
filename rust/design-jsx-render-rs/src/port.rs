@@ -28,8 +28,10 @@ pub fn run_render_script(script: String) -> Result<String, String> {
     let Some(source) = parsed.get("source").and_then(string_of) else {
         return Ok(json_to_string(&error_object("invalid script")));
     };
+    // The driver pins every render with the fixture seed (ADR-024); a script that names none
+    // renders with it rather than from an unpinned RNG.
     let seed = match parsed.get("seed") {
-        None => None,
+        None => Some(20261212.0),
         Some(Json::Num(seed)) => Some(*seed),
         Some(_) => return Ok(json_to_string(&error_object("invalid script"))),
     };

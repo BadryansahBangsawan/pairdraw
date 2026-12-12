@@ -235,6 +235,7 @@ fn apply_fixes(host: &mut Host<'_>, requests: &[(JsString, Json)]) -> R<f64> {
     let mut updates: Vec<(JsString, NodePatch)> = Vec::new();
     let mut conversions: Vec<JsString> = Vec::new();
     let mut deletions: Vec<JsString> = Vec::new();
+    let mut components: Vec<JsString> = Vec::new();
     let mut applied = 0.0;
     for (id, fix) in requests {
         let Json::Obj(entries) = fix else { continue };
@@ -267,6 +268,15 @@ fn apply_fixes(host: &mut Host<'_>, requests: &[(JsString, Json)]) -> R<f64> {
                 }
                 let op: Vec<(Vec<u16>, Json)> = vec![(units("changes"), Json::Obj(kept))];
                 let patch = node_fields(&op, "changes")?;
+                // The graph's own component sync follows an edit: the instance that inherits the
+                // changed field takes it, as `editDocument`'s drain does.
+                if let Some(component) = host
+                    .g
+                    .closest(id, &mut |_, node| Ok(crate::kind(node) == "COMPONENT"))?
+                    && !components.contains(&component)
+                {
+                    components.push(component);
+                }
                 match updates.iter_mut().find(|(u, _)| u == id) {
                     Some(entry) => entry.1 = entry.1.spread(&patch),
                     None => updates.push((id.clone(), patch)),
@@ -305,6 +315,34 @@ fn apply_fixes(host: &mut Host<'_>, requests: &[(JsString, Json)]) -> R<f64> {
         .collect();
     for id in roots {
         host.g.delete_node(&id)?;
+    }
+    if !components.is_empty() {
+        components.sort_by_key(|id| ancestors(host.g, id).len());
+        host.g.sync_instances_together(&components)?;
+        // `flushComponentSync` lays out the pages its sync changed; do the same so the instances
+        // take the component's new size before the tool returns.
+        let mut seeds = components.clone();
+        for component in &components {
+            seeds.extend(host.g.get_instances(component));
+        }
+        let mut pages: Vec<JsString> = Vec::new();
+        for seed in seeds {
+            if let Some(page) = host
+                .g
+                .closest(&seed, &mut |_, node| Ok(crate::kind(node) == "CANVAS"))?
+                && !pages.contains(&page)
+            {
+                pages.push(page);
+            }
+        }
+        let script = &mut *host.script;
+        let g = &mut *host.g;
+        crate::driver::with_editor(script, |editor| {
+            for page in &pages {
+                crate::layout::compute_all_layouts(&mut editor.layout, g, Some(page))?;
+            }
+            Ok(())
+        })?;
     }
     Ok(applied)
 }

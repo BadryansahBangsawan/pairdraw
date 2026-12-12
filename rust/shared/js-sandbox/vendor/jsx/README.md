@@ -1,23 +1,28 @@
-# Vendored Design JSX render bundle
+# Vendored Design JSX transform bundle
 
-The sandbox runs only the transform and the evaluation runtime, never Pairdraw's renderer: the JSX
-is transformed by `packages/design-jsx/src/transform.ts` (sucrase/acorn) and evaluated with
-`mini-react.ts`, `tree.ts`'s `resolveToTree` and `helpers.ts`'s design helpers. The element
-bindings and Reka aliases `buildComponent` needs are read from the installed sources when the
-bundle is built and baked in as literals, so `elements.ts`, its schemas and the own-layer renderers
-(and `render.ts`, `renderer.ts`) are not in the bundle. The bundle transitively contains `sucrase` 3.35.1 and `acorn` 8.18.0 exactly as
-installed under `packages/design-jsx/node_modules` and pinned by `bun.lock`:
+The QuickJS sandbox runs only the third-party transform: sucrase 3.35.1 and acorn 8.18.0 exactly
+as installed under `packages/design-jsx/node_modules` and pinned by `bun.lock`. The bundle exposes
+them as `globalThis.__sucrase = { transform, parse }`; nothing from `packages/design-jsx` or
+`packages/scene-graph` is bundled.
 
-- `__sucrase_transform` — sucrase's `transform` (its `dist/index.js`);
-- `__acorn_parse` — acorn's `parse` (its `dist/acorn.js`).
+Everything else is Rust in `rust/shared/js-sandbox/src`:
 
-`design-jsx-render.js.txt` is that bundle, and it exposes the modules as `globalThis.__design`.
-`build.rs`-free: `refresh-jsx.sh` rebuilds it from the worktree, refuses any sucrase or acorn
-version other than the pinned ones, copies the unmodified licenses and prints the checksum. The
-bundled copy was made with esbuild 0.27.7 and has sha256:
+- `design_jsx.rs` — the transform adapter (expression/fragment/statements attempts, line offsets
+  and error wording), HTML-comment stripping, the component's evaluation source, the host
+  `h`/`fragment`, and the element-tree resolution (`resolveToTree`'s function components, depth
+  guard, fragment inlining and text normalization);
+- `jsx_helpers.rs` — the 23 authoring helpers (`solid`, `gradient`, `dropShadow`, `noise`,
+  `defineVars`, `property`, `ref`, …) as host functions, over `sg-color`/`sg-shaders`;
+- `jsx_baked.rs` — the element bindings, Reka aliases and helper names read from the installed
+  sources when the bundle is built.
+
+`design-jsx-render.js.txt` is the 725,170-byte bundle (esbuild 0.27.7) and has sha256:
 
 ```
-a9fbe85d0fd4737675fed1746f00f13d41e0bceab711466e7c96b7c1a092d496
+4b3864a2c745a742277d01ee0c236814a2a79aed8ea34cca3c5f471503b0ddae
 ```
 
-The `.js.txt` suffix keeps editors, linters and format checks away from a generated 907 KB file.
+`refresh-jsx.sh` rebuilds it from the worktree, refuses any sucrase or acorn version other than
+the pinned ones, regenerates `src/jsx_baked.rs`, copies the unmodified licenses and prints the
+checksum. The `.js.txt` suffix keeps editors, linters and format checks away from the generated
+file.

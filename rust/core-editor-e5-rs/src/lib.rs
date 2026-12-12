@@ -29,9 +29,9 @@ fn run<T>(f: impl FnOnce() -> Result<T, String>) -> napi::Result<T> {
     }
 }
 
-/// `runEditorE5Script`.
+/// `runEditorE5Script`: async because the driver awaits an arrangement before the next op.
 #[napi(js_name = "runEditorE5Script")]
-pub fn run_editor_e5_script(script: String) -> napi::Result<String> {
+pub async fn run_editor_e5_script(script: String) -> napi::Result<String> {
     run(move || {
         let out = port::run_editor_e5_script(script)?;
         Ok(out)

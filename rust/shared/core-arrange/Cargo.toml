@@ -1,0 +1,22 @@
+[package]
+name = "core-arrange"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "ELK box arrangements (`layout/arrange/boxes.ts`) run in the shared QuickJS sandbox"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+js-json = { path = "../js-json" }
+js-sandbox = { path = "../js-sandbox" }
+ferrigura-jsmath = "=0.11.0"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

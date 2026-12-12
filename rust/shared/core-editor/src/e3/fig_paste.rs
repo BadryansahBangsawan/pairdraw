@@ -551,6 +551,30 @@ fn strip_undefined_geometry(props: &mut NodePatch) {
     }
 }
 
+/// `missingImageHashes(nodeIds)` (`clipboard.ts:515`): the IMAGE fill hashes among the layers
+/// that this document has no bytes for, in the order the layers are walked.
+fn missing_image_hashes(g: &Graph, ids: &[JsString]) -> Vec<JsString> {
+    let mut missing: Vec<JsString> = Vec::new();
+    for node in super::clipboard::collect_subtrees(g, ids) {
+        let Some(fills) = node.fills.value() else {
+            continue;
+        };
+        for fill in fills {
+            if fill.type_ != scene_graph::types::FillType::Image {
+                continue;
+            }
+            let Some(hash) = fill.image_hash.value().filter(|hash| !hash.0.is_empty()) else {
+                continue;
+            };
+            if g.images.contains_key(hash) || missing.contains(hash) {
+                continue;
+            }
+            missing.push(hash.clone());
+        }
+    }
+    missing
+}
+
 /// `prepareClipboardImport` (`fig-import.ts:12`): the fragment's roots with Figma's status drop.
 fn prepare_clipboard_import(
     payload: &Payload,
@@ -642,6 +666,18 @@ impl crate::Editor {
             self.emit_e3(
                 "clipboard:pattern-sources-missing",
                 &[format!(r#"{{"total":{total},"missing":{missing}}}"#)],
+            );
+        }
+        // `hydrateFigmaClipboardImages` with no host resolver: the pasted layers' image hashes
+        // this document lacks are reported, and no bytes arrive.
+        let missing_images = missing_image_hashes(g, &created);
+        if !missing_images.is_empty() {
+            let count = missing_images.len();
+            self.emit_e3(
+                "clipboard:images-missing",
+                &[format!(
+                    r#"{{"total":{count},"missing":{count},"fetchAttempted":false}}"#
+                )],
             );
         }
         Ok(created)

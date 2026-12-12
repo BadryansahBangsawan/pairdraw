@@ -1,0 +1,16 @@
+[package]
+name = "dom-css-code-import"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Rust half of readCodeDocument: the JSX reader's tree as a DesignDocument, the Tailwind stylesheet input, and the report"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+dom-css-import = { path = "../dom-css-import" }
+dom-css-jsx-source = { path = "../dom-css-jsx-source" }
+indexmap = "2"
+serde_json = { version = "1", features = ["preserve_order"] }

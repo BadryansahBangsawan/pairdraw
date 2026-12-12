@@ -37,9 +37,9 @@ fn id_of(node: &SceneNode) -> JsString {
 }
 
 /// What an element written its own way holds: its props, and the text it writes as children.
-struct OwnElement {
-    props: Vec<JsValue>,
-    text: Vec<u16>,
+pub struct OwnElement {
+    pub props: Vec<JsValue>,
+    pub text: Vec<u16>,
 }
 
 /// `textNamedName(node)`: none while the layer still follows its text, its name once renamed.
@@ -75,7 +75,7 @@ fn text_units(value: JsValue) -> Vec<u16> {
 }
 
 /// `ownElement(graph, node, scope)`: `None` for a layer that is not a generated frame.
-fn own_element(
+pub fn own_element(
     graph: &Graph,
     node: &SceneNode,
     scope: Option<&Scope>,
@@ -147,6 +147,7 @@ impl Export<'_> {
         node: &SceneNode,
         depth: f64,
         outer: &RekaExport,
+        layer_ids: &mut Vec<Option<JsString>>,
     ) -> Result<Vec<Value>, String> {
         let graph = self.graph;
         // A slice is an export region, not a layer the design exports draw.
@@ -154,18 +155,9 @@ impl Export<'_> {
             return Ok(Vec::new());
         }
         let reka = outer.merged(reka_export(graph, node).as_ref());
-        let children = |child_depth: f64| -> Result<Vec<Value>, String> {
-            let mut out = Vec::new();
-            for id in graph.get_children(&id_of(node)) {
-                if let Some(child) = graph.node(&id) {
-                    out.extend(self.node_to_jsx(child, child_depth, &reka)?);
-                }
-            }
-            Ok(out)
-        };
         let id = id_of(node);
         if reka.flatten.contains(&id) {
-            return children(depth);
+            return self.children_of(node, depth, &reka, layer_ids);
         }
         let attributes = |props: Vec<JsValue>| -> Result<Value, String> {
             let mut out = Vec::new();
@@ -176,6 +168,7 @@ impl Export<'_> {
         };
         // An icon is written by name; its paths are the icon set's to draw again.
         if let Some(icon) = icon_props(graph, node, &mut locale_order)? {
+            layer_ids.push(Some(id.clone()));
             return Ok(vec![jsx::element(
                 "Icon",
                 attributes(self.with_ref(node, icon)?)?,
@@ -191,6 +184,7 @@ impl Export<'_> {
                 None => return Ok(Vec::new()),
             },
         };
+        layer_ids.push(Some(id.clone()));
         if let Some(own) = own_element(graph, node, self.scope.as_ref(), &self.profile)? {
             let content = if own.text.is_empty() {
                 Vec::new()
@@ -239,6 +233,9 @@ impl Export<'_> {
         if kind(node) == "TEXT" {
             let (content, inline) = text_children(node, depth, &self.profile)?;
             let content = content.iter().map(syntax).collect::<Result<Vec<_>, _>>()?;
+            for _ in 0..element_count(&content) {
+                layer_ids.push(None);
+            }
             return Ok(vec![jsx::element(
                 &tag,
                 attributes,
@@ -260,31 +257,224 @@ impl Export<'_> {
         Ok(vec![jsx::element(
             &tag,
             attributes,
-            Value::Array(children(depth + 1.0)?),
+            Value::Array(self.children_of(node, depth + 1.0, &reka, layer_ids)?),
             depth,
             None,
         )?])
     }
+
+    fn children_of(
+        &self,
+        node: &SceneNode,
+        child_depth: f64,
+        reka: &RekaExport,
+        layer_ids: &mut Vec<Option<JsString>>,
+    ) -> Result<Vec<Value>, String> {
+        let mut out = Vec::new();
+        for id in self.graph.get_children(&id_of(node)) {
+            if let Some(child) = self.graph.node(&id) {
+                out.extend(self.node_to_jsx(child, child_depth, reka, layer_ids)?);
+            }
+        }
+        Ok(out)
+    }
+}
+
+fn element_count(nodes: &[Value]) -> usize {
+    let mut count = 0;
+    for node in nodes {
+        if node.get("type").and_then(Value::as_str) != Some("JSXElement") {
+            continue;
+        }
+        count += 1;
+        if let Some(children) = node.get("children").and_then(Value::as_array) {
+            count += element_count(children);
+        }
+    }
+    count
+}
+
+/// A JSX attribute as the export prints it: its name and its source, such as `w={320}`.
+pub struct JSXAttributeSource {
+    pub name: String,
+    pub source: String,
+}
+
+/// Printed values break lines only between tokens, never inside a string, so joining is lossless.
+fn one_line(source: &str) -> String {
+    source
+        .split('\n')
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// `sceneNodeAttributes(nodeId, graph)`: the attributes `sceneNodeToJSX` prints for one layer.
+pub fn scene_node_attributes(
+    graph: &Graph,
+    id: &JsString,
+) -> Result<Option<Vec<JSXAttributeSource>>, String> {
+    let Some(node) = graph.node(id) else {
+        return Ok(None);
+    };
+    if element_tag(kind(node)).is_none() {
+        return Ok(None);
+    }
+    let profile = String::from_utf16_lossy(&graph.document_color_space.0);
+    let own = own_element(graph, node, None, &profile)?;
+    let props = match &own {
+        Some(own) => own.props.clone(),
+        None => {
+            let variables = VariableExport::new(graph, std::slice::from_ref(id), true)?;
+            collect_props(node, graph, &variables)?
+        }
+    };
+    let mut props = props;
+    if kind(node) == "TEXT" {
+        props.push(prop(
+            "text",
+            JsValue::String(node.text.value().cloned().unwrap_or_default().0),
+        ));
+    }
+    if let Some(own) = &own
+        && !own.text.is_empty()
+    {
+        props.push(prop("text", JsValue::String(own.text.clone())));
+    }
+    let mut out = Vec::with_capacity(props.len());
+    for entry in props {
+        let name = match &entry {
+            JsValue::Array(parts) => match parts.first() {
+                Some(JsValue::String(units)) => String::from_utf16_lossy(units),
+                _ => String::new(),
+            },
+            _ => String::new(),
+        };
+        let source = emit::print::print_jsx(&prop_attribute(&entry)?)?;
+        out.push(JSXAttributeSource {
+            name,
+            source: one_line(&source),
+        });
+    }
+    Ok(Some(out))
+}
+
+/// One layer as Design JSX writes it, so an editor can patch the code a person has edited.
+pub struct DesignJSXElement {
+    pub tag: String,
+    pub attributes: Vec<(String, String)>,
+    pub text: Option<String>,
+    pub child_ids: Vec<JsString>,
+}
+
+fn content_between(tag: &str, children: &[Value], inline: bool) -> Result<Option<String>, String> {
+    if children.is_empty() {
+        return Ok(None);
+    }
+    let printed = emit::print::print_jsx(&jsx::element(
+        tag,
+        Value::Array(Vec::new()),
+        Value::Array(children.to_vec()),
+        0.0,
+        Some(inline),
+    )?)?;
+    let start = tag.len() + 2;
+    let end = printed
+        .rfind(&format!("</{tag}>"))
+        .ok_or_else(|| "Error: printed element has no closing tag".to_owned())?;
+    if start > end {
+        return Ok(None);
+    }
+    Ok(Some(printed[start..end].to_owned()))
+}
+
+/// `designJSXElement(nodeId, graph)`.
+pub fn design_jsx_element(
+    graph: &Graph,
+    id: &JsString,
+) -> Result<Option<DesignJSXElement>, String> {
+    let Some(node) = graph.node(id) else {
+        return Ok(None);
+    };
+    let Some(tag) = element_tag(kind(node)) else {
+        return Ok(None);
+    };
+    let Some(printed) = scene_node_attributes(graph, id)? else {
+        return Ok(None);
+    };
+    let profile = String::from_utf16_lossy(&graph.document_color_space.0);
+    let own = own_element(graph, node, None, &profile)?;
+    let has_content = kind(node) == "TEXT" || own.is_some();
+    let attributes: Vec<(String, String)> = printed
+        .into_iter()
+        .filter(|attribute| !has_content || attribute.name != "text")
+        .map(|attribute| (attribute.name, attribute.source))
+        .collect();
+    if kind(node) == "TEXT" {
+        let (children, inline) = text_children(node, 0.0, &profile)?;
+        let children: Vec<Value> = children.iter().map(syntax).collect::<Result<_, String>>()?;
+        return Ok(Some(DesignJSXElement {
+            tag: tag.to_owned(),
+            attributes,
+            text: content_between(tag, &children, inline)?,
+            child_ids: Vec::new(),
+        }));
+    }
+    if let Some(own) = &own {
+        let children = if own.text.is_empty() {
+            Vec::new()
+        } else {
+            vec![jsx::text(text_of(&own.text)?)]
+        };
+        return Ok(Some(DesignJSXElement {
+            tag: tag.to_owned(),
+            attributes,
+            text: content_between(tag, &children, true)?,
+            child_ids: Vec::new(),
+        }));
+    }
+    let child_ids = graph
+        .get_children(&id_of(node))
+        .into_iter()
+        .filter_map(|child| graph.node(&child))
+        .filter(|child| element_tag(kind(child)).is_some())
+        .map(|child| child.id.value().cloned().unwrap_or_default())
+        .collect();
+    Ok(Some(DesignJSXElement {
+        tag: tag.to_owned(),
+        attributes,
+        text: None,
+        child_ids,
+    }))
 }
 
 /// `selectionToJSX(nodeIds, graph)`: the layers as JSX with the declarations they use before it.
 ///
 /// # Errors
 /// A reader's or printer's error, or a value JSX cannot write.
-pub fn selection_to_jsx(graph: &Graph, node_ids: &[JsString]) -> Result<String, String> {
+pub fn selection_to_jsx_with_layers(
+    graph: &Graph,
+    node_ids: &[JsString],
+    declare: bool,
+) -> Result<(String, Vec<Option<JsString>>), String> {
     let profile = String::from_utf16_lossy(&graph.document_color_space.0);
-    let scope_value = connector_export_scope(graph, node_ids, true);
+    let scope_value = connector_export_scope(graph, node_ids, declare);
     let export = Export {
         graph,
         scope: Scope::read(&scope_value)?,
-        variables: VariableExport::new(graph, node_ids, true)?,
+        variables: VariableExport::new(graph, node_ids, declare)?,
         profile,
     };
     let none = RekaExport::default();
+    let mut layer_ids: Vec<Option<JsString>> = Vec::new();
     let mut roots: Vec<String> = Vec::new();
     for id in node_ids {
         let Some(node) = graph.node(id) else { continue };
-        let first = export.node_to_jsx(node, 0.0, &none)?.into_iter().next();
+        let first = export
+            .node_to_jsx(node, 0.0, &none, &mut layer_ids)?
+            .into_iter()
+            .next();
         let printed = match first {
             Some(syntax) => emit::print::print_jsx(&syntax)?,
             None => String::new(),
@@ -317,7 +507,7 @@ pub fn selection_to_jsx(graph: &Graph, node_ids: &[JsString]) -> Result<String, 
         .collect::<Vec<_>>()
         .join("\n\n");
     if declarations.is_empty() || elements.is_empty() {
-        return Ok(elements);
+        return Ok((elements, layer_ids));
     }
     // Statements end with `return` and the JSX; several roots return as siblings in a fragment.
     let returned = if roots.len() > 1 {
@@ -325,7 +515,12 @@ pub fn selection_to_jsx(graph: &Graph, node_ids: &[JsString]) -> Result<String, 
     } else {
         elements
     };
-    Ok(format!("{declarations}\n\nreturn {returned}"))
+    Ok((format!("{declarations}\n\nreturn {returned}"), layer_ids))
+}
+
+/// `selectionToJSX(nodeIds, graph)`.
+pub fn selection_to_jsx(graph: &Graph, node_ids: &[JsString]) -> Result<String, String> {
+    Ok(selection_to_jsx_with_layers(graph, node_ids, true)?.0)
 }
 
 /// `sceneNodeToJSX(nodeId, graph)`.

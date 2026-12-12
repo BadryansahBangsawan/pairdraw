@@ -1,0 +1,15 @@
+{
+  "unit": "extra.ts",
+  "files": 3116,
+  "fingerprint": "4e903f636c291160",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 528,
+  "cases_hash": "df55705b19cbbc7b",
+  "generated": 528,
+  "dropped": 0,
+  "inapplicable": 0
+}

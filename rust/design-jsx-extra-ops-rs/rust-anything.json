@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/design-jsx",
+  "unit": "extra-ops.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "design-jsx-extra-ops-rs",
+  "exports": [
+    {
+      "name": "runExtraOpsScript",
+      "file": "extra-ops.ts",
+      "line": 129,
+      "params": [
+        {
+          "name": "script",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

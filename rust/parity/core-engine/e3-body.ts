@@ -65,7 +65,12 @@ import {
 import { editorOf, runEditorScriptWith, type SliceOps } from './editor/ops.ts'
 
 /** The events `e3Events` reports. */
-const WATCHED = ['page:leaving', 'page:changed', 'clipboard:pattern-sources-missing'] as const
+const WATCHED = [
+  'page:leaving',
+  'page:changed',
+  'clipboard:pattern-sources-missing',
+  'clipboard:images-missing'
+] as const
 
 const COMPRESSIONS = ['fast', 'smaller', 'smallest'] as const
 
@@ -363,16 +368,16 @@ const e3Ops = (state: PasteState): SliceOps => (name, op, run) => {
         }
         const added = [...graph.nodes.keys()].filter((id) => !before.has(id))
         const fresh = new Set(added)
-        return encode({
-          roots: added.filter((id) => {
-            const parent = graph.getNode(id)?.parentId
-            return parent === null || parent === undefined || !fresh.has(parent)
-          }),
-          after: {
-            selected: e.getSelectedNodes().map((node) => node.id),
-            children: graph.getNode(e.state.currentPageId)?.childIds ?? []
-          }
+        const roots = added.filter((id) => {
+          const parent = graph.getNode(id)?.parentId
+          return parent === null || parent === undefined || !fresh.has(parent)
         })
+        const selected = e.getSelectedNodes().map((node) => node.id)
+        const children = graph.getNode(e.state.currentPageId)?.childIds ?? []
+        // The paste ends with the host's image hydration; the events it reports are drained
+        // here, as the op runs last and no later `e3Events` could read them.
+        const events = sliceOf(graph).log.splice(0)
+        return `{"roots":${encode(roots)},"after":{"selected":${encode(selected)},"children":${encode(children)},"events":[${events.join(',')}]}}`
       })
     }
     case 'pastePlainText': {

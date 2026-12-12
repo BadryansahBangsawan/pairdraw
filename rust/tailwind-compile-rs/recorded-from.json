@@ -1,0 +1,15 @@
+{
+  "unit": "tailwind-compile.ts",
+  "files": 2,
+  "fingerprint": "4d11b997d7a8935d",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 229,
+  "cases_hash": "8588c62726a89006",
+  "generated": 229,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -10,6 +10,7 @@ mod fig_io;
 mod fig_open;
 mod fig_patch;
 pub(crate) mod fig_write;
+pub use fig_write::{HeadlessThumbnail, png_with_size};
 mod html;
 mod layout;
 mod pen_io;
@@ -34,6 +35,16 @@ pub fn write_document_bytes(
     format: &str,
     document_name: Option<&str>,
 ) -> R<(Vec<u8>, Vec<String>)> {
+    write_document_bytes_with_thumbnail(g, format, document_name, None)
+}
+
+/// `writeDocument` with a headless thumbnail (see [`fig_write::HeadlessThumbnail`]).
+pub fn write_document_bytes_with_thumbnail(
+    g: &mut Graph,
+    format: &str,
+    document_name: Option<&str>,
+    headless_thumbnail: Option<fig_write::HeadlessThumbnail>,
+) -> R<(Vec<u8>, Vec<String>)> {
     match format {
         "fig" => {
             let (bytes, _) = fig_write::export_fig_file(
@@ -42,6 +53,7 @@ pub fn write_document_bytes(
                     document_name: document_name
                         .map(|name| JsString(name.encode_utf16().collect())),
                     thumbnail_page_id: None,
+                    headless_thumbnail,
                 },
             )?;
             Ok((bytes, Vec::new()))
@@ -712,6 +724,7 @@ fn fig_write_result(g: &Graph, op: Op<'_>) -> R<String> {
     let options = fig_write::Options {
         document_name: optional_text(op, "documentName")?,
         thumbnail_page_id: optional_text(op, "thumbnailPageId")?,
+        headless_thumbnail: None,
     };
     let write = |graph: &Graph| fig_write::export_fig_file(graph, &options);
     let written = match optional_text(op, "opened")? {

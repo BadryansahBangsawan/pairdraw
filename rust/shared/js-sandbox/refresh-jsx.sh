@@ -1,11 +1,12 @@
 #!/bin/sh
 # Re-copies the QuickJS bundle the Design JSX sandbox runs, built from the installed packages.
 #
-# The bundle is esbuild's IIFE copy of the design-jsx modules the `render` path needs — transform,
-# element bindings, helpers, mini-react, tree resolution and `buildComponent` from render.ts —
-# which transitively bundles sucrase 3.35.1 and acorn 8.18.0 exactly as installed. Both versions
-# are pinned here and must match `bun.lock` and `packages/design-jsx/node_modules`; a mismatch
-# refuses. esbuild is the repository's own dev dependency. Licenses are copied unmodified.
+# The bundle is esbuild's IIFE copy of sucrase 3.35.1 and acorn 8.18.0 only, exposed as
+# `globalThis.__sucrase = { transform, parse }`; the transform adapter, buildComponent, host
+# h/fragment, tree resolution and the authoring helpers are Rust in this crate. Both versions are
+# pinned here and must match `bun.lock` and `packages/design-jsx/node_modules`; a mismatch refuses.
+# esbuild is the repository's own dev dependency. Licenses are copied unmodified. The same run
+# regenerates `src/jsx_baked.rs` with the element bindings, Reka aliases and helper names.
 set -eu
 
 PINNED_SUCRASE=3.35.1
@@ -65,42 +66,16 @@ fi
 
 # The entry names the source files by absolute path, so esbuild bundles the worktree's modules
 # and their `bun` condition subpath imports; the JSON escaping keeps the apostrophes in the
-# worktree path intact. The scanner is the copy `render.ts` uses for HTML comments.
-node -e '
-  const fs = require("fs")
-  const [entry, root, tmp] = process.argv.slice(1)
-  const src = root + "/packages/design-jsx/src"
-  const baked = JSON.parse(fs.readFileSync(tmp + "/baked.json", "utf8"))
-  const scanner = fs.readFileSync(root + "/rust/shared/js-sandbox/vendor/jsx/sandbox-scan.ts.txt", "utf8")
-  const lines = [
-    "import { transformDesignJSXExpression, transformDesignJSXProgram } from " + JSON.stringify(src + "/transform.ts"),
-    "import { designJSXHelpers } from " + JSON.stringify(src + "/helpers.ts"),
-    "import * as React from " + JSON.stringify(src + "/mini-react.ts"),
-    "import { resolveToTree } from " + JSON.stringify(src + "/tree.ts"),
-    "const ELEMENT_BINDINGS = " + JSON.stringify(baked.elementBindings),
-    "const REKA_ALIASES = " + JSON.stringify(baked.reka),
-    "const HELPER_BINDINGS = " + JSON.stringify(baked.helpers),
-    scanner,
-    "function buildComponent(jsxString: string, warnings: string[] = []) {",
-    "  const trimmed = stripHTMLComments(jsxString).trim()",
-    "  const aliases = `",
-    "    const __h = React.createElement",
-    "    const __fragment = \"\"",
-    "    ${ELEMENT_BINDINGS}",
-    "    const svg = \"svg\"",
-    "    ${REKA_ALIASES}",
-    "    ${HELPER_BINDINGS}",
-    "  `",
-    "  const body = transformDesignJSXExpression(trimmed)",
-    "  return new Function(\"React\", \"__helpers\", `${aliases}\\nreturn function __render() {\\n${body}\\n}`)(React, designJSXHelpers(warnings))",
-    "}",
-    "globalThis.__design = { buildComponent, transformDesignJSXExpression, transformDesignJSXProgram, React, resolveToTree }"
-  ]
-  fs.writeFileSync(entry, lines.join("\n") + "\n")
-' "$TMP/entry.ts" "$ROOT" "$TMP"
+# worktree path intact. Only sucrase/acorn and the authoring helpers the render still runs in JS
+# stay in the bundle; the transform adapter, buildComponent, h/fragment and tree resolution live
+# in Rust. The same script writes the baked element/helper aliases as Rust constants.
+node "$HERE/vendor/jsx/build-entry.mjs" "$TMP/entry.ts" "$ROOT" "$TMP"
 
 "$ESBUILD" "$TMP/entry.ts" --bundle --format=iife --platform=browser --conditions=bun \
-  --outfile="$TMP/bundle.js" --log-level=warning
+  --outfile="$TMP/bundle.js" --metafile="$TMP/bundle.meta.json" --log-level=warning
+if [ -n "${META_OUT:-}" ]; then
+  cp "$TMP/bundle.meta.json" "$META_OUT"
+fi
 
 mkdir -p "$HERE/vendor/jsx"
 cp "$TMP/bundle.js" "$HERE/vendor/jsx/design-jsx-render.js.txt"

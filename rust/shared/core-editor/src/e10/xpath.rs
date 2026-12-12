@@ -1403,6 +1403,16 @@ fn round_half_up(value: f64) -> f64 {
 }
 
 fn parse(selector: &str) -> Q<Expr> {
+    match parse_inner(selector) {
+        Ok(expr) => Ok(expr),
+        Err(Failure::Other(reason)) if reason == unported("syntax") => {
+            Err(syntax_failure(selector))
+        }
+        Err(other) => Err(other),
+    }
+}
+
+fn parse_inner(selector: &str) -> Q<Expr> {
     let tokens = lex(selector)?;
     if tokens.is_empty() {
         return out_of_subset("syntax");
@@ -1413,6 +1423,53 @@ fn parse(selector: &str) -> Q<Expr> {
         return out_of_subset("syntax");
     }
     Ok(expr)
+}
+
+/// Whether `selector` parses whole, used to find the furthest complete prefix of a syntax error.
+fn complete(selector: &str) -> bool {
+    let Ok(tokens) = lex(selector) else {
+        return false;
+    };
+    if tokens.is_empty() {
+        return false;
+    }
+    let mut parser = Parser { tokens, at: 0 };
+    match parser.expression() {
+        Ok(_) => parser.at == parser.tokens.len(),
+        Err(_) => false,
+    }
+}
+
+/// fontoxpath's syntax-error text: the source line with a caret at the furthest complete prefix,
+/// then the parser's expected end of input and its position.
+fn syntax_failure(selector: &str) -> Failure {
+    let chars: Vec<char> = selector.chars().collect();
+    let mut best = 0;
+    for index in 1..=chars.len() {
+        let prefix: String = chars[..index].iter().collect();
+        if complete(&prefix) {
+            best = index;
+        }
+    }
+    let mut line = 1;
+    let mut line_start = 0;
+    for (index, character) in chars[..best].iter().enumerate() {
+        if *character == '\n' {
+            line += 1;
+            line_start = index + 1;
+        }
+    }
+    let line_text: String = chars[line_start..]
+        .iter()
+        .take_while(|character| **character != '\n')
+        .collect();
+    let column = best - line_start + 1;
+    let label = format!("{line}: ");
+    let spaces = " ".repeat(label.chars().count() + column - 1);
+    Failure::Query(format!(
+        "{label}{line_text}\n{spaces}^\n\nError: XPST0003: Failed to parse script. Expected end of input\n  at <>:{line}:{column} - {line}:{}",
+        column + 1
+    ))
 }
 
 /// `evaluateXPathToNodes(selector, document)`: the nodes, in document order.
@@ -1484,6 +1541,18 @@ fn query(graph: &Graph, selector: &str, page_name: &[u16], limit: f64) -> Q<Vec<
         }
     }
     Ok(results)
+}
+
+/// The evaluator for the RPC's `query` command: node ids, or the error text the app would throw.
+pub(crate) fn query_ids(
+    g: &Graph,
+    selector: &str,
+    page_name: &[u16],
+    limit: f64,
+) -> Result<Vec<JsString>, String> {
+    query(g, selector, page_name, limit).map_err(|failure| match failure {
+        Failure::Query(message) | Failure::Other(message) => message,
+    })
 }
 
 pub fn query_nodes(host: &mut Host<'_>, input: &JsValue) -> R<V> {

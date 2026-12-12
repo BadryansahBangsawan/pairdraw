@@ -12,6 +12,11 @@ crate-type = ["rlib"]
 [dependencies]
 rquickjs = { version = "=0.15.0", default-features = false, features = ["std"] }
 ferrigura-jsmath = "=0.11.0"
+js-json = { path = "../js-json" }
+js-value = { path = "../js-value" }
+sg-color = { path = "../sg-color" }
+sg-shaders = { path = "../sg-shaders" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 
 [dev-dependencies]
 js-json = { path = "../js-json" }

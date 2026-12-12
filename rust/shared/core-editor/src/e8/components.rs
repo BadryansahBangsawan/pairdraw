@@ -239,6 +239,57 @@ fn assert_component_source_scope(g: &Graph, id: &JsString, method: &str) -> R<()
 
 impl Editor {
     /// `graph.reparentNode` through the read-freshening graph: its `isDescendant` reads fresh.
+    /// The host's fresh-read layout flush: lays the component out and marks the geometry the
+    /// layout changed, as the oracle's `updateNode` does inside `componentFromNode`.
+    fn flush_component_layout(&mut self, g: &mut Graph, component: &JsString) -> R<()> {
+        let before = g.node(component).map(|node| {
+            [
+                node.x.value().copied().unwrap_or(f64::NAN),
+                node.y.value().copied().unwrap_or(f64::NAN),
+                node.width.value().copied().unwrap_or(f64::NAN),
+                node.height.value().copied().unwrap_or(f64::NAN),
+            ]
+        });
+        crate::layout::compute_all_layouts(&mut self.layout, g, Some(component))?;
+        let Some(node) = g.node(component) else {
+            return Ok(());
+        };
+        let after = [
+            node.x.value().copied().unwrap_or(f64::NAN),
+            node.y.value().copied().unwrap_or(f64::NAN),
+            node.width.value().copied().unwrap_or(f64::NAN),
+            node.height.value().copied().unwrap_or(f64::NAN),
+        ];
+        let names = ["x", "y", "width", "height"];
+        let changed: Vec<String> = match before {
+            Some(before) => names
+                .iter()
+                .zip(before.iter().zip(after.iter()))
+                .filter(|(_, (before, after))| {
+                    !(before.is_nan() && after.is_nan()) && before != after
+                })
+                .map(|(name, _)| (*name).to_owned())
+                .collect(),
+            None => Vec::new(),
+        };
+        if !changed.is_empty() {
+            g.mark_edited_fields(component, &changed)?;
+        }
+        // The impact's parents: an auto-layout parent reflows and writes the component's x/y,
+        // which the layout publish marks, as the oracle's fresh read does. The final page layout
+        // after the tool (host post-step) settles the values again.
+        if let Some(parent) = g
+            .node(component)
+            .and_then(|node| node.parent_id.value().cloned().flatten())
+            && g.node(&parent)
+                .map(|node| node.layout_mode.value().map(|mode| mode.as_str()))
+                != Some(Some("NONE"))
+        {
+            crate::layout::compute_all_layouts(&mut self.layout, g, Some(&parent))?;
+        }
+        Ok(())
+    }
+
     fn fresh_reparent(&mut self, g: &mut Graph, id: &JsString, parent: &JsString) -> R<()> {
         let reads = g
             .node(id)
@@ -332,11 +383,23 @@ impl Editor {
                 None => props.0.push(component_type),
             }
             let component = g.create_node("COMPONENT", &parent, &props)?;
+            // `componentFromNode` reads through the fresh-read proxy at each structural call, and
+            // every read flushes the pending layout of the edits so far. The host graph is not
+            // the script graph, so lay the component out at those points here.
             for child in crate::child_ids(&raw) {
+                if crate::e8::host_layout_flush() {
+                    self.flush_component_layout(g, &component)?;
+                }
                 self.fresh_reparent(g, child, &component)?;
             }
             if index >= 0.0 {
+                if crate::e8::host_layout_flush() {
+                    self.flush_component_layout(g, &component)?;
+                }
                 self.fresh_insert(g, &component, &parent, index)?;
+            }
+            if crate::e8::host_layout_flush() {
+                self.flush_component_layout(g, &component)?;
             }
             g.delete_node(&id)?;
             component

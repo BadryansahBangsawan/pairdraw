@@ -1,0 +1,229 @@
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"flex\",\"min-h-svh\",\"flex-col\",\"items-center\",\"justify-center\",\"gap-6\",\"bg-muted\",\"p-6\",\"md:p-10\",\"flex\",\"w-full\",\"max-w-sm\",\"flex-col\",\"gap-6\",\"flex\",\"items-center\",\"gap-2\",\"self-center\",\"font-medium\",\"flex\",\"size-6\",\"items-center\",\"justify-center\",\"rounded-md\",\"bg-primary\",\"text-primary-foreground\",\"size-4\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"flex\",\"min-h-svh\",\"flex-col\",\"items-center\",\"justify-center\",\"gap-6\",\"bg-muted\",\"p-6\",\"md:p-10\",\"flex\",\"w-full\",\"max-w-sm\",\"flex-col\",\"gap-6\",\"flex\",\"items-center\",\"gap-2\",\"self-center\",\"font-medium\",\"flex\",\"size-6\",\"items-center\",\"justify-center\",\"rounded-md\",\"bg-primary\",\"text-primary-foreground\",\"size-4\",\"flex\",\"min-h-svh\",\"flex-col\",\"items-center\",\"justify-center\",\"gap-6\",\"bg-muted\",\"p-6\",\"md:p-10\",\"flex\",\"w-full\",\"max-w-sm\",\"flex-col\",\"gap-6\",\"flex\",\"items-center\",\"gap-2\",\"self-center\",\"font-medium\",\"flex\",\"size-6\",\"items-center\",\"justify-center\",\"rounded-md\",\"bg-primary\",\"text-primary-foreground\",\"size-4\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"flex\",\"min-h-svh\",\"flex-col\",\"items-center\",\"justify-center\",\"gap-6\",\"bg-muted\",\"p-6\",\"md:p-10\",\"flex\",\"w-full\",\"max-w-sm\",\"flex-col\",\"gap-6\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"relative\",\"flex\",\"h-[640px]\",\"w-[1024px]\",\"flex-col\",\"items-start\",\"justify-start\",\"gap-8\",\"overflow-hidden\",\"bg-[#FFFFFF]\",\"px-16\",\"py-24\",\"flex\",\"flex-row\",\"items-center\",\"justify-start\",\"gap-3\",\"rounded-full\",\"border\",\"border-[#E5E5E5]\",\"bg-[#FAFAFA]\",\"px-4\",\"py-2\",\"h-2\",\"w-2\",\"rounded-full\",\"bg-[#22C55E]\",\"text-[13px]\",\"font-medium\",\"leading-[16px]\",\"text-[#404040]\",\"w-[720px]\",\"text-[56px]\",\"font-semibold\",\"leading-[64px]\",\"tracking-[-1.5px]\",\"text-[#0A0A0A]\",\"w-[560px]\",\"text-[18px]\",\"leading-[28px]\",\"text-[#525252]\",\"flex\",\"flex-row\",\"items-center\",\"justify-start\",\"gap-4\",\"flex\",\"h-12\",\"w-40\",\"items-center\",\"justify-center\",\"rounded-[10px]\",\"bg-[#4F46E5]\",\"text-[15px]\",\"font-medium\",\"text-[#FFFFFF]\",\"flex\",\"h-12\",\"w-32\",\"items-center\",\"justify-center\",\"rounded-[10px]\",\"border\",\"border-[#D4D4D4]\",\"bg-transparent\",\"text-[15px]\",\"font-medium\",\"text-[#0A0A0A]\",\"absolute\",\"bottom-8\",\"right-8\",\"h-[120px]\",\"w-[160px]\",\"rounded-[16px]\",\"bg-[#F5F5F5]\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"relative\",\"flex\",\"h-[640px]\",\"w-[1024px]\",\"flex-col\",\"items-start\",\"justify-start\",\"gap-8\",\"overflow-hidden\",\"bg-[#FFFFFF]\",\"px-16\",\"py-24\",\"flex\",\"flex-row\",\"items-center\",\"justify-start\",\"gap-3\",\"rounded-full\",\"border\",\"border-[#E5E5E5]\",\"bg-[#FAFAFA]\",\"px-4\",\"py-2\",\"h-2\",\"w-2\",\"rounded-full\",\"bg-[#22C55E]\",\"text-[13px]\",\"font-medium\",\"leading-[16px]\",\"text-[#404040]\",\"w-[720px]\",\"text-[56px]\",\"font-semibold\",\"leading-[64px]\",\"tracking-[-1.5px]\",\"text-[#0A0A0A]\",\"w-[560px]\",\"text-[18px]\",\"leading-[28px]\",\"text-[#525252]\",\"flex\",\"flex-row\",\"items-center\",\"justify-start\",\"gap-4\",\"flex\",\"h-12\",\"w-40\",\"items-center\",\"justify-center\",\"rounded-[10px]\",\"bg-[#4F46E5]\",\"text-[15px]\",\"font-medium\",\"text-[#FFFFFF]\",\"flex\",\"h-12\",\"w-32\",\"items-center\",\"justify-center\",\"rounded-[10px]\",\"border\",\"border-[#D4D4D4]\",\"bg-transparent\",\"text-[15px]\",\"font-medium\",\"text-[#0A0A0A]\",\"absolute\",\"bottom-8\",\"right-8\",\"h-[120px]\",\"w-[160px]\",\"rounded-[16px]\",\"bg-[#F5F5F5]\",\"relative\",\"flex\",\"h-[640px]\",\"w-[1024px]\",\"flex-col\",\"items-start\",\"justify-start\",\"gap-8\",\"overflow-hidden\",\"bg-[#FFFFFF]\",\"px-16\",\"py-24\",\"flex\",\"flex-row\",\"items-center\",\"justify-start\",\"gap-3\",\"rounded-full\",\"border\",\"border-[#E5E5E5]\",\"bg-[#FAFAFA]\",\"px-4\",\"py-2\",\"h-2\",\"w-2\",\"rounded-full\",\"bg-[#22C55E]\",\"text-[13px]\",\"font-medium\",\"leading-[16px]\",\"text-[#404040]\",\"w-[720px]\",\"text-[56px]\",\"font-semibold\",\"leading-[64px]\",\"tracking-[-1.5px]\",\"text-[#0A0A0A]\",\"w-[560px]\",\"text-[18px]\",\"leading-[28px]\",\"text-[#525252]\",\"flex\",\"flex-row\",\"items-center\",\"justify-start\",\"gap-4\",\"flex\",\"h-12\",\"w-40\",\"items-center\",\"justify-center\",\"rounded-[10px]\",\"bg-[#4F46E5]\",\"text-[15px]\",\"font-medium\",\"text-[#FFFFFF]\",\"flex\",\"h-12\",\"w-32\",\"items-center\",\"justify-center\",\"rounded-[10px]\",\"border\",\"border-[#D4D4D4]\",\"bg-transparent\",\"text-[15px]\",\"font-medium\",\"text-[#0A0A0A]\",\"absolute\",\"bottom-8\",\"right-8\",\"h-[120px]\",\"w-[160px]\",\"rounded-[16px]\",\"bg-[#F5F5F5]\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"relative\",\"flex\",\"h-[640px]\",\"w-[1024px]\",\"flex-col\",\"items-start\",\"justify-start\",\"gap-8\",\"overflow-hidden\",\"bg-[#FFFFFF]\",\"px-16\",\"py-24\",\"flex\",\"flex-row\",\"items-center\",\"justify-start\",\"gap-3\",\"rounded-full\",\"border\",\"border-[#E5E5E5]\",\"bg-[#FAFAFA]\",\"px-4\",\"py-2\",\"h-2\",\"w-2\",\"rounded-full\",\"bg-[#22C55E]\",\"text-[13px]\",\"font-medium\",\"leading-[16px]\",\"text-[#404040]\",\"w-[720px]\",\"text-[56px]\",\"font-semibold\",\"leading-[64px]\",\"tracking-[-1.5px]\",\"text-[#0A0A0A]\",\"w-[560px]\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"flex p-4 gap-2\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"w-[1024px]\",\"dark:bg-black\",\"before:block\",\"w-[1024px]\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"flex-col\",\"flex-col\",\"rounded-[10px]\",\"text-primary-foreground\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"py-2\",\"w-[560px]\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"gap-3\",\"h-[640px]\",\"text-[13px]\",\"bg-[#4F46E5]\",\"m-2\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-black\",\"border-[#E5E5E5]\",\"rounded-md\",\"text-[#404040]\",\"w-[560px]\",\"m-2\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"px-16\",\"text-primary-foreground\",\"rounded-[16px]\",\"unknown-utility\",\"h-[120px]\",\"inline-flex\",\"px-16\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-black\",\"relative\",\"leading-[64px]\",\"rounded-md\",\"bg-[#4F46E5]\",\"text-[56px]\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"gap-2\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"flex-row\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-[56px]\",\"tracking-[-1.5px]\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"py-2\",\"justify-center\",\"flex-row\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"rounded-full\",\"justify-start\",\"opacity-100\",\"h-[640px]\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"w-full\",\"w-full\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bottom-8\",\"text-[#0A0A0A]\",\"justify-start\",\"overflow-hidden\",\"rounded-md\",\"bottom-8\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-white\",\"bg-[#22C55E]\",\"flex-row\",\"tracking-[-1.5px]\",\"opacity-50\",\"hover:bg-slate-50\",\"hover:bg-slate-50\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"px-16\",\"leading-[64px]\",\"leading-[16px]\",\"rounded-md\",\"bottom-8\",\"bg-primary\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"rounded-full\",\"rounded-[16px]\",\"md:flex-row\",\"gap-8\",\"size-6\",\"absolute\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"gap-2\",\"rounded-[10px]\",\"hover:bg-slate-50\",\"bg-[#FAFAFA]\",\"bg-[#4F46E5]\",\"text-\",\"sm:text-lg\",\"gap-2\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"p-6\",\"text-[#0A0A0A]\",\"text-[#404040]\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"p-4\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"flex\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-sm\",\"size-6\",\"py-24\",\"h-12\",\"absolute\",\"w-[160px]\",\"-mt-2\",\"text-sm\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"self-center\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-[#4F46E5]\",\"overflow-hidden\",\"h-[120px]\",\"rounded-[16px]\",\"bg-primary\",\"after:content-['x']\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"absolute\",\"tracking-[-1.5px]\",\"items-center\",\"w-[1024px]\",\"important\",\"flex-col\",\"text-sm\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"[color:red]\",\"inline-flex\",\"size-6\",\"bg-black\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"unknown-utility\",\"inline-flex\",\"gap-2\",\"opacity-100\",\"leading-[64px]\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"gap-2\",\"bg-[#22C55E]\",\"leading-[16px]\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-white\",\"flex\",\"p-4\",\"inline-flex\",\"leading-[64px]\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-[#0A0A0A]\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"justify-between\",\"w-[560px]\",\"bg-[#4F46E5]\",\"bg-black\",\"gap-2\",\"bg-[#4F46E5]\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"md:p-10\",\"bottom-8\",\"border-[#D4D4D4]\",\"size-6\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-white\",\"text-[#0A0A0A]\",\"gap-3\",\"text-white\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"flex\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"gap-6\",\"p-6\",\"font-medium\",\"p-4\",\"relative\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"leading-[16px]\",\"p-6\",\"w-full\",\"leading-[16px]\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"w-[560px]\",\"justify-start\",\"h-[120px]\",\"justify-between\",\"min-h-svh\",\"unknown-utility\",\"w-[560px]\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bottom-8\",\"p-4\",\"flex-col\",\"opacity-50\",\"size-6\",\"min-h-svh\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-\",\"relative\",\"border\",\"gap-6\",\"unknown-utility\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"justify-start\",\"justify-start\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"px-4\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-primary-foreground\",\"bg-primary\",\"rounded-[10px]\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"leading-[16px]\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-\",\"before:content-[\\\"*\\\"]\",\"w-[160px]\",\"tracking-[-1.5px]\",\"rounded-md\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"p-4\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"opacity-100\",\"p-6\",\"before:content-[\\\"*\\\"]\",\"before:content-[\\\"*\\\"]\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"rounded-full\",\"font-semibold\",\"m-2\",\"size-6\",\"rounded-full\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-white\",\"items-start\",\"md:p-10\",\"bg-primary\",\"p-6\",\"gap-6\",\"text-sm\",\"bg-white\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"p-4\",\"bg-transparent\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"w-[160px]\",\"py-2\",\"rounded-[16px]\",\"w-[1024px]\",\"font-medium\",\"sm:text-lg\",\"right-8\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"border-[#D4D4D4]\",\"p-4\",\"m-2\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"leading-[16px]\",\"unknown-utility\",\"p-4\",\"hover:bg-slate-50\",\"focus:outline-none\",\"p-4\",\"h-[120px]\",\"leading-[16px]\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"gap-3\",\"leading-[64px]\",\"flex\",\"rounded-[10px]\",\"md:p-10\",\"bg-[#FAFAFA]\",\"w-[560px]\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"sm:text-lg\",\"w-[160px]\",\"py-2\",\"bg-primary\",\"text-[56px]\",\"items-center\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-white\",\"bg-black\",\"rounded-[10px]\",\"important\",\"gap-8\",\"rounded-[10px]\",\"py-2\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-primary\",\"py-2\",\"bg-white\",\"flex\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-primary-foreground\",\"border-[#E5E5E5]\",\"relative\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bottom-8\",\"bg-primary\",\"m-2\",\"mx-auto\",\"gap-8\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"unknown-utility\",\"after:content-['x']\",\"gap-6\",\"gap-2\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"focus:outline-none\",\"bg-black\",\"gap-8\",\"flex-col\",\"bg-black\",\"text-\",\"focus:outline-none\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-sm\",\"justify-between\",\"text-[#404040]\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"after:content-['x']\",\"items-start\",\"focus:outline-none\",\"text-\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-[13px]\",\"text-[13px]\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"tracking-[-1.5px]\",\"w-[720px]\",\"h-[120px]\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"dark:bg-black\",\"flex-col\",\"max-w-sm\",\"py-24\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"border-[#D4D4D4]\",\"w-[160px]\",\"size-6\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"leading-[16px]\",\"overflow-hidden\",\"leading-[64px]\",\"sm:text-lg\",\"text-[13px]\",\"bottom-8\",\"leading-[16px]\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"rounded-[16px]\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"py-24\",\"p-4\",\"opacity-50\",\"text-sm\",\"py-24\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-white\",\"text-[56px]\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"md:p-10\",\"bg-[#FFFFFF]\",\"font-semibold\",\"w-[1024px]\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"h-[640px]\",\"opacity-100\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"size-6\",\"flex-col\",\"dark:bg-black\",\"max-w-sm\",\"dark:bg-black\",\"text-[13px]\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"self-center\",\"md:flex-row\",\"bottom-8\",\"relative\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"w-full\",\"text-white\",\"overflow-hidden\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"border-[#E5E5E5]\",\"inline-flex\",\"relative\",\"tracking-[-1.5px]\",\"bg-[#22C55E]\",\"opacity-100\",\"self-center\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bottom-8\",\"md:flex-row\",\"m-2\",\"py-24\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"px-16\",\"after:content-['x']\",\"w-[160px]\",\"bg-[#FAFAFA]\",\"text-[56px]\",\"px-16\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-primary-foreground\",\"text-[13px]\",\"relative\",\"bg-[#4F46E5]\",\"[color:red]\",\"text-primary-foreground\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"gap-3\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"w-[720px]\",\"bg-[#FAFAFA]\",\"py-2\",\"size-6\",\"px-4\",\"before:block\",\"p-4\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"items-center\",\"justify-between\",\"items-center\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"py-2\",\"flex-row\",\"bg-primary\",\"w-[560px]\",\"border\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"focus:outline-none\",\"flex\",\"text-\",\"[color:red]\",\"min-h-svh\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"flex\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"w-[560px]\",\"-mt-2\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"unknown-utility\",\"bg-[#22C55E]\",\"size-6\",\"text-[#0A0A0A]\",\"bg-primary\",\"gap-8\",\"focus:outline-none\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"before:block\",\"px-16\",\"sm:text-lg\",\"bg-[#FFFFFF]\",\"text-[#0A0A0A]\",\"items-start\",\"w-[1024px]\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"gap-6\",\"border-[#D4D4D4]\",\"dark:bg-black\",\"opacity-50\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"justify-center\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"justify-start\",\"flex-col\",\"w-full\",\"justify-start\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"w-[160px]\",\"bg-[#FAFAFA]\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"important\",\"w-[560px]\",\"dark:bg-black\",\"important\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"overflow-hidden\",\"text-[13px]\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-[#404040]\",\"sm:text-lg\",\"h-[640px]\",\"w-[560px]\",\"text-[13px]\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"py-24\",\"justify-between\",\"border-[#E5E5E5]\",\"m-2\",\"opacity-100\",\"overflow-hidden\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"py-2\",\"gap-8\",\"before:block\",\"gap-2\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"md:flex-row\",\"gap-2\",\"text-white\",\"max-w-sm\",\"w-[160px]\",\"text-primary-foreground\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-primary\",\"p-4\",\"gap-6\",\"before:block\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"md:p-10\",\"opacity-100\",\"[color:red]\",\"text-primary-foreground\",\"inline-flex\",\"mx-auto\",\"text-[#404040]\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-[#4F46E5]\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"w-[160px]\",\"items-center\",\"sm:text-lg\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"border-[#E5E5E5]\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"flex-row\",\"-mt-2\",\"justify-between\",\"w-[1024px]\",\"flex-row\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"overflow-hidden\",\"min-h-svh\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-primary\",\"gap-3\",\"bg-muted\",\"gap-2\",\"gap-8\",\"rounded-[10px]\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-white\",\"text-\",\"h-[120px]\",\"font-medium\",\"dark:bg-black\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"min-h-svh\",\"right-8\",\"leading-[64px]\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"before:content-[\\\"*\\\"]\",\"border-[#D4D4D4]\",\"max-w-sm\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"p-4\",\"md:flex-row\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"border-[#E5E5E5]\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"opacity-50\",\"rounded-md\",\"absolute\",\"px-16\",\"justify-center\",\"self-center\",\"gap-3\",\"opacity-50\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"rounded-[16px]\",\"self-center\",\"md:flex-row\",\"bg-[#FFFFFF]\",\"bg-transparent\",\"px-16\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"py-2\",\"dark:bg-black\",\"flex-col\",\"md:flex-row\",\"bottom-8\",\"bg-white\",\"text-white\",\"py-2\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"before:block\",\"h-12\",\"text-[13px]\",\"before:content-[\\\"*\\\"]\",\"important\",\"bg-black\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"mx-auto\",\"tracking-[-1.5px]\",\"self-center\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"tracking-[-1.5px]\",\"bg-white\",\"gap-6\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-muted\",\"leading-[16px]\",\"tracking-[-1.5px]\",\"items-center\",\"bg-muted\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"rounded-full\",\"h-[640px]\",\"bg-[#FFFFFF]\",\"py-24\",\"-mt-2\",\"text-[#0A0A0A]\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"items-start\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"py-2\",\"bg-[#22C55E]\",\"leading-[16px]\",\"border-[#D4D4D4]\",\"self-center\",\"text-primary-foreground\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"overflow-hidden\",\"-mt-2\",\"border\",\"bg-muted\",\"bg-[#FFFFFF]\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"m-2\",\"bg-[#4F46E5]\",\"[color:red]\",\"bg-[#FAFAFA]\",\"w-full\",\"self-center\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"min-h-svh\",\"gap-3\",\"gap-8\",\"min-h-svh\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"rounded-[16px]\",\"border-[#D4D4D4]\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"before:content-[\\\"*\\\"]\",\"-mt-2\",\"opacity-50\",\"bg-[#FFFFFF]\",\"md:flex-row\",\"text-white\",\"w-full\",\"before:content-[\\\"*\\\"]\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-transparent\",\"px-16\",\"font-medium\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"tracking-[-1.5px]\",\"bg-transparent\",\"w-[720px]\",\"bottom-8\",\"flex\",\"bg-[#FAFAFA]\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"font-semibold\",\"h-12\",\"bg-[#FAFAFA]\",\"gap-6\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"md:p-10\",\"gap-2\",\"opacity-50\",\"overflow-hidden\",\"sm:text-lg\",\"mx-auto\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"rounded-[16px]\",\"border-[#D4D4D4]\",\"flex\",\"rounded-[10px]\",\"leading-[16px]\",\"bg-[#FFFFFF]\",\"text-sm\",\"rounded-[16px]\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"unknown-utility\",\"justify-between\",\"py-2\",\"text-[#404040]\",\"[color:red]\",\"relative\",\"border-[#E5E5E5]\",\"unknown-utility\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-[13px]\",\"bg-primary\",\"font-semibold\",\"inline-flex\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"sm:text-lg\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"inline-flex\",\"p-4\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"px-4\",\"unknown-utility\",\"right-8\",\"focus:outline-none\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"min-h-svh\",\"flex\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"flex-col\",\"focus:outline-none\",\"flex-row\",\"p-4\",\"relative\",\"text-sm\",\"self-center\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bottom-8\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"px-4\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-[#22C55E]\",\"px-4\",\"m-2\",\"overflow-hidden\",\"rounded-[16px]\",\"rounded-[10px]\",\"leading-[16px]\",\"bg-[#22C55E]\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"font-semibold\",\"self-center\",\"before:content-[\\\"*\\\"]\",\"gap-8\",\"border-[#E5E5E5]\",\"font-semibold\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-white\",\"sm:text-lg\",\"relative\",\"mx-auto\",\"opacity-50\",\"bg-[#22C55E]\",\"w-[720px]\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"justify-between\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"tracking-[-1.5px]\",\"bg-transparent\",\"focus:outline-none\",\"leading-[64px]\",\"md:p-10\",\"h-[120px]\",\"before:block\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-black\",\"bg-white\",\"before:content-[\\\"*\\\"]\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"font-medium\",\"gap-8\",\"bg-transparent\",\"focus:outline-none\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"justify-start\",\"bg-white\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-white\",\"h-[120px]\",\"before:content-[\\\"*\\\"]\",\"h-[120px]\",\"max-w-sm\",\"mx-auto\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bottom-8\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"w-[160px]\",\"relative\",\"justify-center\",\"py-24\",\"bg-muted\",\"w-[160px]\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"justify-center\",\"h-[120px]\",\"text-[#404040]\",\"justify-center\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"border-[#E5E5E5]\",\"gap-6\",\"-mt-2\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"m-2\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"border-[#E5E5E5]\",\"leading-[16px]\",\"rounded-full\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-black\",\"bg-black\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"flex\",\"border-[#D4D4D4]\",\"h-[640px]\",\"md:p-10\",\"text-primary-foreground\",\"md:flex-row\",\"w-[160px]\",\"flex\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"opacity-50\",\"overflow-hidden\",\"flex\",\"hover:bg-slate-50\",\"h-12\",\"bg-muted\",\"hover:bg-slate-50\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"border\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"size-6\",\"opacity-100\",\"rounded-full\",\"opacity-50\",\"overflow-hidden\",\"text-[56px]\",\"h-12\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"flex\",\"bg-[#FAFAFA]\",\"min-h-svh\",\"bg-[#FFFFFF]\",\"bg-[#FAFAFA]\",\"gap-6\",\"justify-center\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"md:flex-row\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-white\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"max-w-sm\",\"rounded-full\",\"py-2\",\"bottom-8\",\"border-[#E5E5E5]\",\"before:content-[\\\"*\\\"]\",\"before:content-[\\\"*\\\"]\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"w-[560px]\",\"text-[#404040]\",\"focus:outline-none\",\"unknown-utility\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-[#22C55E]\",\"font-semibold\",\"max-w-sm\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"dark:bg-black\",\"[color:red]\",\"h-12\",\"flex-col\",\"px-16\",\"justify-between\",\"bg-primary\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-[#FFFFFF]\",\"bg-transparent\",\"justify-center\",\"font-medium\",\"max-w-sm\",\"bg-[#FFFFFF]\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"[color:red]\",\"rounded-[10px]\",\"text-[13px]\",\"md:flex-row\",\"inline-flex\",\"hover:bg-slate-50\",\"[color:red]\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"text-[#404040]\",\"md:p-10\",\"min-h-svh\",\"mx-auto\",\"bg-primary\",\"bg-[#FAFAFA]\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"opacity-100\",\"py-24\",\"bg-[#22C55E]\",\"md:flex-row\",\"important\",\"py-24\",\"border\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"w-[720px]\",\"gap-3\",\"bg-primary\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bottom-8\",\"bottom-8\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"gap-8\",\"h-[120px]\",\"inline-flex\",\"bg-black\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"md:flex-row\",\"focus:outline-none\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"flex-row\",\"self-center\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"bg-[#4F46E5]\",\"bg-[#FFFFFF]\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"self-center\",\"inline-flex\",\"justify-start\",\"font-medium\",\"border\",\"overflow-hidden\",\"self-center\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"size-6\",\"opacity-50\",\"leading-[16px]\",\"bg-[#4F46E5]\",\"items-center\",\"before:block\",\"size-6\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"leading-[64px]\",\"opacity-50\",\"bg-primary\",\"before:content-[\\\"*\\\"]\",\"rounded-full\",\"px-16\",\"bg-[#22C55E]\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"before:content-[\\\"*\\\"]\",\"hover:bg-slate-50\",\"bg-[#22C55E]\",\"w-[1024px]\",\"before:content-[\\\"*\\\"]\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"h-12\",\"text-[56px]\",\"md:flex-row\",\"before:content-[\\\"*\\\"]\",\"h-12\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"font-semibold\",\"w-full\",\"px-16\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"rounded-md\",\"m-2\",\"text-white\",\"text-primary-foreground\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"leading-[16px]\",\"px-4\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"dark:bg-black\",\"dark:bg-black\"],\"css\":\".card { color: red; }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"font-semibold\",\"before:content-[\\\"*\\\"]\",\"bg-white\",\"before:content-[\\\"*\\\"]\",\"h-12\",\"bg-primary\",\"text-[#0A0A0A]\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"justify-start\",\"leading-[16px]\",\"h-[120px]\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"relative\",\"h-[120px]\",\"absolute\",\"py-24\",\"gap-6\",\"py-24\"],\"css\":\"@import \\\"tailwindcss\\\";\\n.card { color: red }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"rounded-md\",\"bg-muted\",\"mx-auto\"]}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"md:flex-row\"],\"css\":\"/* comment */ body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"self-center\"],\"css\":\"body { margin: 0 }\"}"]}
+{"fn":"runTailwindCompile","args":["{\"classes\":[\"min-h-svh\",\"py-24\",\"bg-transparent\",\"p-6\",\"leading-[64px]\",\"w-full\",\"min-h-svh\"],\"css\":\".card { color: red; }\"}"]}

@@ -147,6 +147,17 @@ function randomPrograms(count: number): string[] {
 
 /** Every branch and error of `transform.ts`, `render.ts` and `buildComponent`'s comment scan. */
 const HAND_CASES = [
+  // Held-out failures found by the gate: report the same message the TS driver does.
+  '<Frame w={10} h={10} bg={shader({ components: [{ type: \'Swirl\' }], structurXVersion: 2 })} />',
+  'const0n = 6\nreturn <Frame w={n}><Rectangle w={3} h={4} /></Frame>',
+  "<Frame bg={designVar('Theme'- 'Page')} p={designVar('Density', 'Page')} />",
+  '<Frame>{a <0b && <Text>yes</Text>}</Frame>',
+  '<Frame-name="F58"><Frame w="hug" gap={3} padding={[0.5, 0.5]}>{[1, 2].map((i) => <Text key={i}>{i}</Text>)}</Frame></Frame>',
+  "<Frame mode={designMode('Twin',-'Mode 1')} />",
+  '<InstanceZof="Button" Variant="Secondary" State="Default" />',
+  '<Button.RooT>ok</Button.Root>',
+  "const space = defineVars('Space', { Base: 4 }, { mode: 'Default' })\nconst roomy = defineMode(space, 'Roomy', { aase: 8 })\nreturn <Frame name=\"Card\" flex=\"col\" mode={roomy} p={space.Base} />",
+
   '<Frame />',
   '<Frame w={1} />',
   '<Frame /><Frame />',

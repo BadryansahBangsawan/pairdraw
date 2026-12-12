@@ -93,8 +93,8 @@ pub fn write(path: &Path, bytes: &[u8]) -> Result<(), FsError> {
 /// `writeFileAtomic(path, data, { symlink: 'follow' })` for a regular file: the bytes go to a
 /// temporary file beside the target, which then replaces it. A failed write names the temporary,
 /// as Node does (`out/.c.fig.<hex>.tmp`); the recording reads the hex as `[..]`.
-pub fn write_file_atomic(path: &Path, bytes: &[u8]) -> Result<(), FsError> {
-    use std::io::Write;
+/// Opens a sibling temporary file `write_file_atomic` writes through before renaming it.
+pub fn open_temporary(path: &Path) -> Result<(std::fs::File, std::path::PathBuf), FsError> {
     let name = path
         .file_name()
         .and_then(|name| name.to_str())
@@ -105,11 +105,27 @@ pub fn write_file_atomic(path: &Path, bytes: &[u8]) -> Result<(), FsError> {
         .map_or(0, |elapsed| elapsed.as_nanos() as u64);
     let temporary = parent.join(format!(".{name}.{random:016x}.tmp"));
     let temporary_text = temporary.to_string_lossy().into_owned();
-    let mut file = std::fs::OpenOptions::new()
+    let file = std::fs::OpenOptions::new()
         .create_new(true)
         .write(true)
         .open(&temporary)
         .map_err(|error| known(&error, "open", &temporary_text))?;
+    Ok((file, temporary))
+}
+
+/// Fails where `writeFileAtomic` would: the target's folder must exist before a document is
+/// encoded, so an unwritable target reports the file error rather than a later writer error.
+pub fn ensure_write_target(path: &Path) -> Result<(), FsError> {
+    let (file, temporary) = open_temporary(path)?;
+    drop(file);
+    let _ = std::fs::remove_file(&temporary);
+    Ok(())
+}
+
+pub fn write_file_atomic(path: &Path, bytes: &[u8]) -> Result<(), FsError> {
+    use std::io::Write;
+    let (mut file, temporary) = open_temporary(path)?;
+    let temporary_text = temporary.to_string_lossy().into_owned();
     if let Err(error) = file.write_all(bytes) {
         let _ = std::fs::remove_file(&temporary);
         return Err(known(&error, "write", &temporary_text));

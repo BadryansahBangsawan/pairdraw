@@ -14,6 +14,9 @@ fn ops(
     op: Op<'_>,
 ) -> Option<Result<String, String>> {
     dom_css_graph::dom_css_ops(script, g, name, op)
+        .or_else(|| {
+            (name == "backgroundPaint").then(|| crate::background::background_paint_op(g, op))
+        })
         .or_else(|| sg_instance_ops::instance_ops(script, g, name, op))
         .or_else(|| sg_variable_ops::variable_ops(script, g, name, op))
 }

@@ -104,6 +104,12 @@ impl<S: Clone> UndoManager<S> {
         self.changes
     }
 
+    /// A `history:changed` reported outside the undo manager, such as a rolled-back failed edit
+    /// (`history/edit.ts` `rollBack`): the count rises as `onChange` would.
+    pub fn note_external_change(&mut self) {
+        self.changes += 1;
+    }
+
     /// A new entry with its own identity.
     pub fn entry(
         &mut self,

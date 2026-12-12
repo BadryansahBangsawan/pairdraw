@@ -34,8 +34,10 @@ function normalizeValue(value: unknown, seen = new WeakSet<object>()): unknown {
     if (Array.isArray(value)) {
       return value.map((item) => normalizeValue(item, seen))
     }
+    // Own keys sorted by UTF-16 code units at every level: the canonical order the E-slice
+    // drivers compare, so the Rust dump can write structs in the same order.
     const out: Record<string, unknown> = {}
-    for (const key of Object.keys(value as Record<string, unknown>)) {
+    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
       const v = (value as Record<string, unknown>)[key]
       if (v !== undefined && typeof v !== 'function') {
         out[key] = normalizeValue(v, seen)

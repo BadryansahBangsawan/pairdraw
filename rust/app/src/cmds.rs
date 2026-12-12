@@ -669,7 +669,7 @@ fn dispatch(ctx: Ctx, out: &mut Out) -> R {
         ["tokens"] => tokens(&ctx, out),
         ["import"] => import(&ctx, out),
         ["check"] => check(&ctx),
-        ["diff", "files"] => diff_files(&ctx),
+        ["diff", "files"] => diff_files(&ctx, out),
         ["diff", "apply"] => {
             let patch = ctx.str("patch").unwrap_or_default();
             if patch != "-" {
@@ -1266,6 +1266,214 @@ fn design_document_json(document: &dom_css_import::DesignDocument) -> Value {
     Value::Object(object)
 }
 
+/// `readCodeDocument` on a JSX/TSX source: the static reader's tree, Tailwind's compiled
+/// stylesheet, the headless CSS runtime, then layers. `import`'s summary carries the report.
+fn thumbnail_frame(
+    graph: &mut scene_graph::scene::Graph,
+    page: &JsString,
+) -> Option<([f64; 2], [f64; 4])> {
+    let content: Vec<JsString> = graph
+        .node(page)?
+        .child_ids
+        .value()?
+        .iter()
+        .filter(|id| graph.node(id).is_none_or(|node| doc::kind(node) != "SLICE"))
+        .cloned()
+        .collect();
+    if content.is_empty() {
+        return None;
+    }
+    let ids: Vec<JsString> = graph
+        .nodes()
+        .filter_map(|node| node.id.value().cloned())
+        .collect();
+    let mut positions = std::collections::HashMap::new();
+    for id in &ids {
+        positions.insert(id.clone(), graph.get_absolute_position(id));
+    }
+    let nodes: std::collections::HashMap<JsString, scene_graph::types::SceneNode> = graph
+        .nodes()
+        .filter_map(|node| node.id.value().cloned().map(|id| (id, node.clone())))
+        .collect();
+    let get_node = |id: &JsString| nodes.get(id);
+    let mut abs = |id: &JsString| positions.get(id).copied().unwrap_or((0.0, 0.0));
+    let bounds = scene_graph::scene::geometry::visual::compute_descendant_visual_bounds(
+        &content, &get_node, &mut abs,
+    )
+    .ok()??;
+    let width = bounds.max_x - bounds.min_x;
+    let height = bounds.max_y - bounds.min_y;
+    if width <= 0.0 || height <= 0.0 {
+        return None;
+    }
+    let scale = (512.0 / width).min(512.0 / height);
+    Some((
+        [
+            (width * scale).round().max(1.0),
+            (height * scale).round().max(1.0),
+        ],
+        [bounds.min_x, bounds.min_y, width, height],
+    ))
+}
+
+fn import_code(
+    ctx: &Ctx,
+    out: &mut Out,
+    path: &str,
+    text: &str,
+    format: &str,
+    page_name: &str,
+    css: Option<&str>,
+) -> R {
+    let tree = dom_css_jsx_source::jsx_source_to_tree(text)
+        .map_err(|error| Error::Decline(format!("code import: {error}")))?;
+    let (candidates, variants_stripped) = dom_css_jsx_source::tailwind_candidates(&tree.children);
+    let (stylesheet, _imports_dropped) = dom_css_code_import::code_stylesheet(&[css.unwrap_or("")]);
+    let compiler_css = dom_css_code_import::tailwind_compiler_css(&stylesheet);
+    let classes =
+        serde_json::to_string(&candidates).map_err(|error| Error::Decline(error.to_string()))?;
+    let sandbox = js_sandbox::Sandbox::new(js_sandbox::Limits::default())
+        .map_err(|error| Error::Decline(format!("tailwind sandbox: {error}")))?;
+    let compiled = sandbox
+        .compile_tailwind(
+            &compiler_css,
+            &classes,
+            Some(std::time::Duration::from_secs(30)),
+        )
+        .map_err(|error| Error::Decline(format!("tailwind: {error}")))?;
+    let document =
+        dom_css_code_import::design_document_from_tree(&tree.children).map_err(Error::Decline)?;
+    let styled = dom_css_import::compute_headless_styles(&document, &compiled);
+    let build_graph = |session: u64| {
+        let counter = std::rc::Rc::new(std::cell::RefCell::new(0u64));
+        let ids: scene_graph::scene::IdGen = std::rc::Rc::new(std::cell::RefCell::new(
+            move |_: &scene_graph::scene::Graph| {
+                let mut next = counter.borrow_mut();
+                *next += 1;
+                format!("{session}:{next}")
+            },
+        ));
+        core_html_import::design_document_to_scene_graph(
+            &styled,
+            &core_html_import::Options {
+                page_name: Some(page_name.to_owned()),
+                available_families: None,
+            },
+            ids,
+        )
+        .map_err(|error| Error::Decline(format!("code layers: {error}")))
+    };
+    let mut graph = build_graph(2_000_000_000)?;
+    let pages = graph.get_pages(false);
+    let thumbnail = pages.first().and_then(|page| {
+        let meta = thumbnail_frame(&mut graph, page)?;
+        let mut laid_out = build_graph(2_000_000_001).ok()?;
+        let laid_pages = laid_out.get_pages(false);
+        core_editor::e9::layout_authored_nodes(&mut laid_out, &laid_pages).ok()?;
+        let shot = laid_pages
+            .first()
+            .and_then(|page| thumbnail_frame(&mut laid_out, page))?;
+        // A frame the layout changes makes the preview size depend on text metrics this port
+        // does not match yet; the guarded writer then leaves the case to the original.
+        if shot.0 != meta.0 {
+            return None;
+        }
+        Some(core_editor::e9::HeadlessThumbnail {
+            png: core_editor::e9::png_with_size(shot.0[0] as u32, shot.0[1] as u32),
+            size: meta.0,
+            region: meta.1,
+        })
+    });
+    let page_names: Vec<Vec<u16>> = pages.iter().map(|page| page.0.clone()).collect();
+    let root = graph.root_id().0.clone();
+    let layers = graph
+        .nodes()
+        .filter(|node| {
+            let Some(id) = node.id.value() else {
+                return false;
+            };
+            id.0 != root && !page_names.contains(&id.0)
+        })
+        .count();
+    let root_elements: usize = pages
+        .iter()
+        .filter_map(|page| graph.node(page))
+        .map(|page| page.child_ids.value().map_or(0, Vec::len))
+        .sum();
+    let output = match ctx.some("output") {
+        Some(output) => resolve_path(Path::new(&output)),
+        None => {
+            let base = Path::new(path)
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .unwrap_or("import");
+            resolve_path(Path::new(&format!("{base}.{format}")))
+        }
+    };
+    if let Some(directory) = output.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fsx::mkdir_recursive(directory).map_err(|error| match error {
+            FsError::Known(message) => plain(message),
+            FsError::Unknown(reason) => Error::Decline(reason),
+        })?;
+    }
+    let report = dom_css_code_import::CodeReport {
+        placeholders: tree.report.placeholders,
+        components_as_frames: tree.report.components_as_frames,
+        dropped_props: tree.report.dropped_props,
+        approximations: tree.report.approximations,
+        images_as_placeholders: tree.report.images_as_placeholders,
+        layers,
+        variants_stripped,
+        tokens_bound: 0,
+        tokens_ambiguous: 0,
+    };
+    if format == "json" {
+        let mut json = crate::jsjson::pretty(&report.to_json());
+        json.push('\n');
+        fsx::write_file_atomic(&output, json.as_bytes()).map_err(|error| match error {
+            FsError::Known(message) => plain(message),
+            FsError::Unknown(reason) => Error::Decline(reason),
+        })?;
+    } else {
+        let (bytes, warnings) = core_editor::e9::write_document_bytes_with_thumbnail(
+            &mut graph, "fig", None, thumbnail,
+        )
+        .map_err(|error| Error::Decline(format!("fig write: {error}")))?;
+        for warning in warnings {
+            out.err_line(&format!("⚠ {warning}"));
+        }
+        fsx::write_file_atomic(&output, &bytes).map_err(|error| match error {
+            FsError::Known(message) => plain(message),
+            FsError::Unknown(reason) => Error::Decline(reason),
+        })?;
+    }
+    let summary = serde_json::json!({
+        "input": path,
+        "output": output.to_string_lossy(),
+        "format": format,
+        "pages": pages.len(),
+        "rootElements": root_elements,
+        "report": report.to_json(),
+    });
+    if ctx.flag("json") {
+        out.json(&summary);
+        return Ok(Outcome::Exit(0));
+    }
+    out.line(&format!("✓ Converted {path} → {}", output.display()));
+    let details = vec![
+        ("input".to_string(), path.to_owned()),
+        ("output".to_string(), output.to_string_lossy().into_owned()),
+        ("format".to_string(), format.to_owned()),
+        ("pages".to_string(), pages.len().to_string()),
+        ("rootElements".to_string(), root_elements.to_string()),
+    ];
+    out.line(&fmt_list(
+        &[("HTML/CSS import".to_string(), details)],
+        false,
+    ));
+    Ok(Outcome::Exit(0))
+}
+
 fn import(ctx: &Ctx, out: &mut Out) -> R {
     let format_arg = ctx.str("format").unwrap_or_default();
     let format = format_arg.to_lowercase();
@@ -1281,12 +1489,6 @@ fn import(ctx: &Ctx, out: &mut Out) -> R {
         .extension()
         .map(|extension| extension.to_string_lossy().to_lowercase())
         .unwrap_or_default();
-    if matches!(extension.as_str(), "jsx" | "tsx") {
-        return decline("code import (design JSX render)");
-    }
-    if ctx.some("tailwind").is_some() || ctx.some("tailwindFile").is_some() {
-        return decline("HTML import: Tailwind styling needs the JS compiler");
-    }
     let mut css_parts = Vec::new();
     if let Some(css) = ctx.some("css") {
         css_parts.push(String::from_utf8_lossy(&read_text(&css)?).into_owned());
@@ -1296,6 +1498,20 @@ fn import(ctx: &Ctx, out: &mut Out) -> R {
     }
     let css_text = (!css_parts.is_empty()).then(|| css_parts.join("\n"));
     let page_name = ctx.str("pageName").unwrap_or_else(|| "DOM/CSS".into());
+    if matches!(extension.as_str(), "jsx" | "tsx") {
+        return import_code(
+            ctx,
+            out,
+            &path,
+            &text,
+            &format,
+            &page_name,
+            css_text.as_deref(),
+        );
+    }
+    if ctx.some("tailwind").is_some() || ctx.some("tailwindFile").is_some() {
+        return decline("HTML import: Tailwind styling needs the JS compiler");
+    }
     let (graph, styled) =
         core_editor::e9::read_html_document(&text, css_text.as_deref(), Some(page_name))
             .map_err(|error| Error::Decline(format!("html import: {error}")))?;
@@ -1375,22 +1591,50 @@ fn check(ctx: &Ctx) -> R {
     decline("check run")
 }
 
-fn diff_files(ctx: &Ctx) -> R {
-    if let Some(depth) = ctx.some("depth") {
-        let n = js_number(&depth);
-        if !(n.is_finite() && n.fract() == 0.0 && n >= 0.0) {
-            return Ok(Outcome::Fail(
-                format!("--depth must be a non-negative integer, got \"{depth}\""),
-                2,
-            ));
+fn diff_files(ctx: &Ctx, out: &mut Out) -> R {
+    let depth = match ctx.some("depth") {
+        Some(depth) => {
+            let n = js_number(&depth);
+            if !(n.is_finite() && n.fract() == 0.0 && n >= 0.0) {
+                return Ok(Outcome::Fail(
+                    format!("--depth must be a non-negative integer, got \"{depth}\""),
+                    2,
+                ));
+            }
+            n
+        }
+        None => f64::INFINITY,
+    };
+    let mut before = open_document(&ctx.str("before").unwrap_or_default())?;
+    before.load_all().map_err(Error::Decline)?;
+    let mut after = open_document(&ctx.str("after").unwrap_or_default())?;
+    after.load_all().map_err(Error::Decline)?;
+    let page = ctx.some("page");
+    let options = core_diff_documents::DiffOptions { page, depth };
+    let result = core_diff_documents::diff_documents(before.graph(), after.graph(), &options)
+        .map_err(|error| Error::Decline(format!("diff: {error}")))?;
+    if let Some(page) = &options.page
+        && result.pages.is_empty()
+    {
+        return Ok(Outcome::Fail(
+            format!("Neither document has a page named \"{page}\""),
+            2,
+        ));
+    }
+    if ctx.flag("json") {
+        out.json(&result.to_json());
+    } else if !result.changed {
+        out.line("✓ Documents match");
+    } else {
+        for page in &result.pages {
+            if let Some(diff) = &page.diff {
+                out.line(diff);
+            } else if page.status != "unchanged" {
+                out.err_line(&format!("Page \"{}\" {}", page.name, page.status));
+            }
         }
     }
-    let before = ctx.str("before").unwrap_or_default();
-    match load_document(&before)? {
-        Outcome::Decline(_) => {}
-        done => return Ok(done),
-    }
-    load_document(&ctx.str("after").unwrap_or_default())
+    Ok(Outcome::Exit(if result.changed { 1 } else { 0 }))
 }
 
 fn libraries_list(ctx: &Ctx, out: &mut Out) -> R {
@@ -2045,8 +2289,18 @@ fn write_document_file(
     out: &mut Out,
 ) -> Result<usize, Error> {
     let (bytes, warnings) =
-        core_editor::e9::write_document_bytes(doc.graph_mut(), format, document_name)
-            .map_err(|error| Error::Decline(format!("{format} write: {error}")))?;
+        match core_editor::e9::write_document_bytes(doc.graph_mut(), format, document_name) {
+            Ok(written) => written,
+            Err(error) => {
+                // The original writes after encoding, so an unwritable target reports its file
+                // error even where this writer has not caught up yet.
+                fsx::ensure_write_target(file).map_err(|target| match target {
+                    FsError::Known(message) => plain(message),
+                    FsError::Unknown(reason) => Error::Decline(reason),
+                })?;
+                return Err(Error::Decline(format!("{format} write: {error}")));
+            }
+        };
     for warning in warnings {
         out.err_line(&format!("⚠ {warning}"));
     }

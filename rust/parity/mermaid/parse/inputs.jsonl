@@ -1,0 +1,331 @@
+{"fn":"runMermaidParse","args":["flowchart TB\nA-->B"]}
+{"fn":"runMermaidParse","args":["graph LR\nA[Start] --> B{Choice}\nB -->|yes| C(End)\nB -->|no| D((Circle))"]}
+{"fn":"runMermaidParse","args":["flowchart TD\nA([Stadium]) --> B[[Subroutine]] --> C[(Cylinder)] --> D[[[?]]]"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA>Odd] --> B(fr) --> C{{Hex}} --> D[/Lean/] --> E[\\Trap\\]"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA-- text -->B\nA-.->C\nA==>D\nA~~~E\nA<-->F\nA o--o G\nA x--x H"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA --> B & C & D\nA & B --> E"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nsubgraph one\nA\nend\nsubgraph two\ndirection LR\nB\nend\nA-->B"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nsubgraph Outer\nsubgraph Inner\nA\nend\nend"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nsubgraph id[Title]\nA\nend"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nsubgraph Some title\nA\nend"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA-->B\nlinkStyle default stroke:#f00\nlinkStyle 0 stroke:#0f0"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA-->B-->C\nlinkStyle 5 stroke:#f00"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nclassDef foo fill:#f9f,stroke:#333\nclass A,B foo\nA-->B"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA-->B\nstyle A fill:#f9f,stroke:#333\nstyle B fill:#bbf"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nclick A href \"https://example.com\"\nclick B \"https://example.com\" \"blank\""]}
+{"fn":"runMermaidParse","args":["flowchart TB\naccTitle: Accessible title\naccDescr: Accessible description\nA-->B"]}
+{"fn":"runMermaidParse","args":["---\ntitle: A title\n---\nflowchart TB\nA-->B"]}
+{"fn":"runMermaidParse","args":["%% a comment\nflowchart TB\nA-->B"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[\"Label <br> line\"] --> B[\"Hello &amp; bye\"]"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[\"**bold**\"]:::note\nclassDef note fill:#ff0"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA --> B\n%%{init: {\"theme\": \"dark\"}}%%\nB --> C"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA@{ shape: circle, label: \"Round\" } --> B@{ shape: rect }"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA@{ shape: nope }"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA-->B\nlinkStyle -1 stroke:#f00"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA -->"]}
+{"fn":"runMermaidParse","args":["not a diagram"]}
+{"fn":"runMermaidParse","args":[""]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA --> B\nA e1@--> C"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA --> B"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA --> B"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nsubgraph A\nsubgraph B\nX\nend\nend\nsubgraph B\nY\nend"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[Label]\nB{Choice}\nC((Circle))\nD>Odd]\nE>Odd]\nC ~~~ A\nE --- C\nsubgraph One[Title]\nA\nB\nend\nclassDef tone stroke:#f00,stroke-width:2px\nclass D tone\nlinkStyle 0 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[Label]\nB>Odd]\nA x--x B\nclassDef tone fill:#f9f,stroke:#333\nclass B tone\nstyle B fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA((Circle))\nA -- text --> A\nA -- text --> A\nA ====> A\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA(Round)\nB{{Hex}}\nA ==> B\nclassDef tone fill:#bbf,color:#fff\nclass A tone"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA{{Hex}}\nB>Odd]\nA ~~~ A\nA ~~~ B\nlinkStyle 5 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA([Stadium])\nB[[Sub]]\nC{Choice}\nA <--> A\nB x--x B\nB -.-> B\nA --> B\nB --> A\nsubgraph One[Title]\ndirection RL\nA\nend\nstyle B fill:#bbf,color:#fff\nlinkStyle 7 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA{Choice}\nB>Odd]\nB -.-> A\nA x--x A\nB x--x A\nB ==> B\nclassDef tone fill:#bbf,color:#fff\nclass A tone\nlinkStyle 7 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[/Lean/]\nB(Round)\nC>Odd]\nD[/Lean/]\nC o--o B\nD ---> B\nA -.-> A\nA ~~~ C\nA ==> D\nB x--x A\nsubgraph One\nA\nB\nC\nD\nend\nlinkStyle 1 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[/Lean/]\nB[[Sub]]\nC(Round)\nD[/Lean/]\nC o--o C\nB -.-> B"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[\\Trap\\]\nB(Round)\nC{Choice}\nD(Round)\nA o--o C\nC --- C\nD ==> D\nC ---> C\nA x--x A\nclassDef tone fill:#f9f,stroke:#333\nclass B tone\nstyle B fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[(Cyl)]\nB[\\Trap\\]\nC{Choice}\nD>Odd]\nA <--> A\nD x--x D\nA ====> D\nsubgraph One\nA\nB\nC\nend\nclassDef tone stroke:#f00,stroke-width:2px\nclass C tone\nlinkStyle 2 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA([Stadium])\nB[[Sub]]\nC[[Sub]]\nD(Round)\nB -.-> A\nB --> C\nsubgraph One\nA\nB\nend\nlinkStyle 6 stroke:#f00,stroke-width:2px\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA{{Hex}}\nB[/Lean/]\nC[[Sub]]\nA -- text --> B\nB ====> B\nA x--x C\nclassDef tone fill:#bbf,color:#fff\nclass C tone\nstyle A stroke:#f00,stroke-width:2px\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[\\Trap\\]\nB((Circle))\nC[/Lean/]\nD((Circle))\nA --- D\nC ---> C\nC x--x B\nsubgraph One[Title]\nA\nB\nC\nD\nend\nclassDef tone fill:#f9f,stroke:#333\nclass A tone\nstyle D fill:#bbf,color:#fff\nlinkStyle 6 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA([Stadium])\nB[/Lean/]\nC>Odd]\nC x--x C\nC -- text --> B\nclassDef tone fill:#bbf,color:#fff\nclass B tone\nlinkStyle 0 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{{Hex}}\nB{Choice}\nC[Label]\nD{{Hex}}\nD <--> D\nB ---> D\nA ~~~ B\nsubgraph One[Title]\nA\nend\nclassDef tone fill:#bbf,color:#fff\nclass C tone\nlinkStyle 1 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA{{Hex}}\nB[Label]\nC[[Sub]]\nD{{Hex}}\nE[\\Trap\\]\nA ====> A\nB o--o B\nsubgraph One\nA\nB\nC\nD\nE\nend\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[(Cyl)]\nA -.-> A\nA ==> A\nA o--o A\nsubgraph One\ndirection RL\nA\nend\nstyle A stroke:#f00,stroke-width:2px\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA([Stadium])\nA -.-> A\nA -.-> A\nA x--x A\nA <--> A\nsubgraph One[Title]\nA\nend"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[/Lean/]\nB([Stadium])\nC([Stadium])\nD([Stadium])\nE([Stadium])\nE -- text --> E\nB x--x E\nstyle D fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[(Cyl)]\nB(Round)\nC((Circle))\nD{{Hex}}\nA --- C\nD ---> A\nB --> D\nsubgraph One[Title]\ndirection LR\nA\nB\nC\nD\nend\nstyle D stroke:#f00,stroke-width:2px\nlinkStyle 2 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[[Sub]]\nB[Label]\nB ~~~ B\nB <--> B\nA --> B\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[/Lean/]\nB[(Cyl)]\nA --- A\nstyle B fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[Label]\nB((Circle))\nC{Choice}\nA -- text --> A\nA ---> C\nsubgraph One\nA\nB\nend\nclassDef tone fill:#bbf,color:#fff\nclass C tone"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[\\Trap\\]\nB[(Cyl)]\nC[[Sub]]\nA x--x C\nA --- B\nsubgraph One\ndirection TB\nA\nB\nend\nstyle C fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA>Odd]\nB((Circle))\nC((Circle))\nB -.-> B\nC ~~~ C\nB --> B\nA --> A\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[[Sub]]\nB[(Cyl)]\nC[Label]\nD([Stadium])\nE(Round)\nA -- text --> D\nC <--> B\nC ~~~ D\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[[Sub]]\nB[[Sub]]\nC[Label]\nB x--x B\nA <--> C\nsubgraph One\nA\nB\nC\nend\nlinkStyle 2 fill:#bbf,color:#fff\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[Label]\nB[(Cyl)]\nC((Circle))\nD((Circle))\nD --- A\nA ====> C"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA([Stadium])\nA --> A\nA ====> A\nsubgraph One\ndirection RL\nA\nend"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[/Lean/]\nB{Choice}\nC[Label]\nD>Odd]\nC -.-> A\nsubgraph One\nA\nend\nlinkStyle 1 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA{Choice}\nB(Round)\nC((Circle))\nD[/Lean/]\nA <--> C\nD o--o C\nC -.-> B\nC o--o D"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA(Round)\nB>Odd]\nA -- text --> B\nB o--o B\nA <--> B\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[Label]\nB>Odd]\nC[(Cyl)]\nD[[Sub]]\nB -.-> D\nD --- A\nstyle A fill:#bbf,color:#fff\nlinkStyle 7 fill:#bbf,color:#fff\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA>Odd]\nA --- A\nA ---> A\nstyle A fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA{{Hex}}\nB(Round)\nC{Choice}\nA ~~~ B\nC o--o C\nA ---> A\nC x--x C\nA ---> C\nsubgraph One[Title]\nA\nend\nstyle C fill:#f9f,stroke:#333\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA((Circle))\nA o--o A\nsubgraph One[Title]\nA\nend\nstyle A fill:#bbf,color:#fff\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[Label]\nB[(Cyl)]\nC[/Lean/]\nD>Odd]\nE(Round)\nC -- text --> D\nC ---> B\nA --> B\nsubgraph One[Title]\nA\nend\nclassDef tone fill:#f9f,stroke:#333\nclass A tone\nstyle E stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[[Sub]]\nB([Stadium])\nA ---> A\nsubgraph One\ndirection LR\nA\nB\nend"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA(Round)\nB>Odd]\nB ====> B\nB o--o A\nB --- A\nclassDef tone fill:#bbf,color:#fff\nclass A tone\nstyle A fill:#bbf,color:#fff\nlinkStyle 7 fill:#bbf,color:#fff\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{Choice}\nB{Choice}\nC[(Cyl)]\nD{{Hex}}\nB ~~~ B\nB ---> A\nC -.-> B\nsubgraph One[Title]\ndirection RL\nA\nB\nend\nstyle D stroke:#f00,stroke-width:2px\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA((Circle))\nA --- A\nA ~~~ A\nlinkStyle 6 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[Label]\nB[(Cyl)]\nC[\\Trap\\]\nD[\\Trap\\]\nE{{Hex}}\nC ~~~ B\nC -.-> B\nA -- text --> E\nA x--x E\nclassDef tone stroke:#f00,stroke-width:2px\nclass D tone\nstyle D stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA{Choice}\nA o--o A\nA o--o A\nA -.-> A\nsubgraph One[Title]\ndirection TB\nA\nend\nclassDef tone stroke:#f00,stroke-width:2px\nclass A tone"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA([Stadium])\nB((Circle))\nC([Stadium])\nD[(Cyl)]\nB o--o A\nsubgraph One[Title]\nA\nB\nend\nlinkStyle 5 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[(Cyl)]\nB((Circle))\nC([Stadium])\nB --> A\nC o--o B\nC x--x C\nA ==> C\nB ====> B\nsubgraph One[Title]\ndirection RL\nA\nB\nend\nclassDef tone fill:#f9f,stroke:#333\nclass B tone\nlinkStyle 0 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA{Choice}\nB>Odd]\nA x--x B\nB ==> B\nA -- text --> B\nclassDef tone stroke:#f00,stroke-width:2px\nclass A tone\nstyle A fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[/Lean/]\nB([Stadium])\nC>Odd]\nD[/Lean/]\nE[Label]\nB ==> D\nA ---> E\nC <--> B\nE <--> C\nB ~~~ A\nE <--> A\nclassDef tone stroke:#f00,stroke-width:2px\nclass E tone\nstyle B stroke:#f00,stroke-width:2px\nlinkStyle 1 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[/Lean/]\nB[Label]\nC[[Sub]]\nD[[Sub]]\nE[\\Trap\\]\nD ~~~ E\nclassDef tone stroke:#f00,stroke-width:2px\nclass C tone\nstyle C fill:#f9f,stroke:#333\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[(Cyl)]\nB((Circle))\nC>Odd]\nA -.-> C\nB --> C\nsubgraph One\nA\nB\nC\nend"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA(Round)\nA <--> A\nA ==> A\nA ~~~ A\nA x--x A\nstyle A stroke:#f00,stroke-width:2px\nlinkStyle 6 fill:#bbf,color:#fff\n%% generated comment\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[(Cyl)]\nB>Odd]\nC((Circle))\nD>Odd]\nE[(Cyl)]\nE -- text --> D\nC o--o A\nsubgraph One\nA\nB\nend\nclassDef tone fill:#bbf,color:#fff\nclass A tone\nstyle C fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA((Circle))\nA <--> A\nsubgraph One[Title]\nA\nend\nlinkStyle 6 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[[Sub]]\nB([Stadium])\nC[(Cyl)]\nD>Odd]\nE[(Cyl)]\nC --- D"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[\\Trap\\]\nB([Stadium])\nC([Stadium])\nB ==> C\nC <--> A\nsubgraph One\ndirection LR\nA\nB\nend\nstyle A fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA(Round)\nB[[Sub]]\nC[(Cyl)]\nD([Stadium])\nB --> B\nB <--> C\nC ---> D"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[Label]\nB((Circle))\nC([Stadium])\nA -.-> B\nclassDef tone fill:#f9f,stroke:#333\nclass A tone\nstyle C fill:#f9f,stroke:#333\nlinkStyle 4 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[Label]\nB[/Lean/]\nB x--x B\nB <--> A\nA --- B\nB x--x A\nclassDef tone fill:#f9f,stroke:#333\nclass B tone\nstyle A fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA>Odd]\nB[Label]\nB ==> A\nA --> B\nclassDef tone fill:#f9f,stroke:#333\nclass B tone"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{{Hex}}\nB[/Lean/]\nC{{Hex}}\nD((Circle))\nE[Label]\nE ====> B\nC ~~~ C\nC <--> E\nclassDef tone fill:#f9f,stroke:#333\nclass B tone\nstyle A fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA>Odd]\nA ====> A\nsubgraph One\nA\nend\nclassDef tone stroke:#f00,stroke-width:2px\nclass A tone"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{Choice}\nB(Round)\nC[[Sub]]\nA ====> C\nC ---> B\nB ====> B\nclassDef tone fill:#f9f,stroke:#333\nclass C tone\nstyle C stroke:#f00,stroke-width:2px\nlinkStyle 5 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[Label]\nB{{Hex}}\nA --- A\nB --- B\nclassDef tone fill:#bbf,color:#fff\nclass B tone\nstyle A fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[/Lean/]\nB(Round)\nC{Choice}\nD[(Cyl)]\nB -- text --> C\nC x--x B\nA <--> A\nstyle A fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[\\Trap\\]\nB[\\Trap\\]\nC(Round)\nA x--x A\nB o--o B\nB --> C\nstyle C fill:#f9f,stroke:#333\nlinkStyle 3 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA((Circle))\nA <--> A\nA --> A\nA <--> A\nA ~~~ A\nA ~~~ A\nA x--x A\nsubgraph One[Title]\nA\nend"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[\\Trap\\]\nA --- A\nA --> A\nA ====> A\nA <--> A\nA --> A\nA o--o A"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[(Cyl)]\nB(Round)\nC[(Cyl)]\nD>Odd]\nE([Stadium])\nA ====> B\nC -- text --> B\nE x--x E\nB --> D\nlinkStyle 1 fill:#bbf,color:#fff\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA((Circle))\nB{{Hex}}\nC[Label]\nC -.-> A\nC ~~~ B\nC o--o C\nclassDef tone stroke:#f00,stroke-width:2px\nclass A tone"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA>Odd]\nB[[Sub]]\nB ==> A\nA ~~~ B\nlinkStyle 3 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA([Stadium])\nA <--> A\nA -.-> A\nA ====> A\nsubgraph One\nA\nend"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[Label]\nB((Circle))\nC{Choice}\nB ---> A\nC ==> B\nsubgraph One[Title]\ndirection RL\nA\nend"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[/Lean/]\nB[\\Trap\\]\nC>Odd]\nD((Circle))\nE[[Sub]]\nB ~~~ A\nC -- text --> A\nE -.-> B\nD ====> E\nclassDef tone stroke:#f00,stroke-width:2px\nclass C tone"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[\\Trap\\]\nA ==> A\nA x--x A\nA o--o A\nsubgraph One[Title]\nA\nend\nclassDef tone fill:#f9f,stroke:#333\nclass A tone\nstyle A stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA(Round)\nB{{Hex}}\nC[Label]\nA ==> B\nA --- C\nsubgraph One\nA\nend\nstyle B fill:#f9f,stroke:#333\nlinkStyle 0 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[/Lean/]\nB((Circle))\nC[(Cyl)]\nD{{Hex}}\nE[\\Trap\\]\nE ---> B\nD -- text --> A"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[Label]\nB((Circle))\nC{{Hex}}\nD>Odd]\nC -.-> D\nB ---> B\nD x--x D\nC -.-> D"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA((Circle))\nB{{Hex}}\nC[[Sub]]\nD((Circle))\nE(Round)\nD x--x A\nclassDef tone fill:#bbf,color:#fff\nclass A tone\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{{Hex}}\nB[[Sub]]\nC>Odd]\nD[/Lean/]\nE{{Hex}}\nB --- D\nlinkStyle 3 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{{Hex}}\nB[\\Trap\\]\nC(Round)\nD[(Cyl)]\nD ====> D\nC ---> B\nC ---> D\nclassDef tone fill:#f9f,stroke:#333\nclass B tone\nlinkStyle 2 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA([Stadium])\nB([Stadium])\nB ---> A\nB -- text --> B\nB --- A\nclassDef tone stroke:#f00,stroke-width:2px\nclass A tone"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA([Stadium])\nB([Stadium])\nC[[Sub]]\nD[Label]\nD --> A\nA ====> A\nsubgraph One\nA\nB\nend\nstyle D stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA((Circle))\nB>Odd]\nC[\\Trap\\]\nD{{Hex}}\nD -.-> A\nD --- A\nB -.-> C\nsubgraph One[Title]\nA\nend\nclassDef tone stroke:#f00,stroke-width:2px\nclass C tone\nstyle C stroke:#f00,stroke-width:2px\nlinkStyle 1 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[[Sub]]\nB>Odd]\nC>Odd]\nD>Odd]\nE[Label]\nE ==> D\nB -.-> A\nstyle B stroke:#f00,stroke-width:2px\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA{{Hex}}\nB(Round)\nB ====> A\nB --- A\nA ====> B\nA -.-> B\nB ====> A\nstyle B fill:#bbf,color:#fff\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA>Odd]\nB[(Cyl)]\nC[/Lean/]\nD>Odd]\nA o--o B\nclassDef tone fill:#f9f,stroke:#333\nclass C tone"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA(Round)\nB([Stadium])\nA ---> B\nA <--> B\nsubgraph One\ndirection TB\nA\nend"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{{Hex}}\nB([Stadium])\nB -- text --> A\nA --- B\nlinkStyle 4 fill:#f9f,stroke:#333\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA(Round)\nB((Circle))\nB o--o B\nB --- A\nsubgraph One[Title]\nA\nB\nend\nlinkStyle 2 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA{Choice}\nA ==> A\nA x--x A\nA --> A\nclassDef tone fill:#f9f,stroke:#333\nclass A tone"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[\\Trap\\]\nB[(Cyl)]\nC[(Cyl)]\nD>Odd]\nB -.-> D\nC ~~~ A\nB --> A\nC -- text --> B\nclassDef tone fill:#bbf,color:#fff\nclass D tone"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{Choice}\nB[[Sub]]\nC[Label]\nB -- text --> A\nB <--> B"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[[Sub]]\nB([Stadium])\nA ~~~ B\nA <--> A\nsubgraph One[Title]\nA\nend\nlinkStyle 4 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[\\Trap\\]\nB[[Sub]]\nC(Round)\nA ====> A\nA --> C"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA(Round)\nB{Choice}\nC[(Cyl)]\nD[/Lean/]\nE[(Cyl)]\nA ~~~ E\nsubgraph One[Title]\nA\nB\nC\nend\nlinkStyle 6 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA(Round)\nB[[Sub]]\nC([Stadium])\nD[\\Trap\\]\nB ==> C\nA ~~~ D\nA ---> A\nC ==> A\nstyle A stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA(Round)\nA <--> A\nA <--> A\nclassDef tone stroke:#f00,stroke-width:2px\nclass A tone"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[(Cyl)]\nB((Circle))\nC[(Cyl)]\nC ---> B\nA --- C\nsubgraph One\ndirection TB\nA\nend\nstyle B fill:#f9f,stroke:#333\nlinkStyle 0 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[\\Trap\\]\nB>Odd]\nC[(Cyl)]\nC -.-> A\nB x--x C\nB o--o B\nC -- text --> B\nsubgraph One\nA\nend\nclassDef tone stroke:#f00,stroke-width:2px\nclass B tone\nlinkStyle 2 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[\\Trap\\]\nB([Stadium])\nC[Label]\nB -- text --> C\nA o--o C\nC -- text --> A"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{{Hex}}\nB((Circle))\nC[[Sub]]\nC o--o C\nsubgraph One\ndirection LR\nA\nB\nC\nend\nclassDef tone stroke:#f00,stroke-width:2px\nclass C tone"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA>Odd]\nB([Stadium])\nC([Stadium])\nD>Odd]\nC -- text --> B\nA <--> C\nA -.-> C\nsubgraph One\nA\nB\nend\nlinkStyle 6 fill:#bbf,color:#fff\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[(Cyl)]\nB{Choice}\nA <--> B\nA ==> B\nB ---> B\nB ==> B\nclassDef tone fill:#f9f,stroke:#333\nclass A tone"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[(Cyl)]\nB{Choice}\nC([Stadium])\nD[Label]\nB ~~~ A\nsubgraph One[Title]\nA\nB\nC\nend\nstyle A stroke:#f00,stroke-width:2px\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[\\Trap\\]\nA --> A\nA <--> A\nA ~~~ A\nsubgraph One\nA\nend\nstyle A fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA([Stadium])\nA <--> A\nA -- text --> A\nsubgraph One\ndirection RL\nA\nend\nstyle A fill:#f9f,stroke:#333\nlinkStyle 1 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA{{Hex}}\nB[/Lean/]\nC[Label]\nD[Label]\nB ~~~ C\nB --- A\nD o--o D\nsubgraph One\ndirection TB\nA\nend\nclassDef tone fill:#f9f,stroke:#333\nclass C tone"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA((Circle))\nB[Label]\nC[Label]\nA -.-> A\nC --- A\nB ====> C\nlinkStyle 0 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[/Lean/]\nB[\\Trap\\]\nC{{Hex}}\nD[Label]\nE{{Hex}}\nD -- text --> B\nA <--> D\nD o--o B\nB ====> C\nE ====> A\nclassDef tone stroke:#f00,stroke-width:2px\nclass E tone\nstyle B stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{Choice}\nB([Stadium])\nC(Round)\nD[Label]\nE{Choice}\nD --> B\nC ==> A\nD <--> B\nA <--> D\nD ==> C\nsubgraph One[Title]\nA\nB\nC\nD\nE\nend"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{{Hex}}\nB([Stadium])\nA x--x B\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA([Stadium])\nA -.-> A\nA x--x A\nA -- text --> A\nA ---> A\nclassDef tone fill:#bbf,color:#fff\nclass A tone\nstyle A stroke:#f00,stroke-width:2px\nlinkStyle 0 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA>Odd]\nB{{Hex}}\nC[/Lean/]\nD[\\Trap\\]\nE[(Cyl)]\nA -- text --> A\nC ====> A\nA -- text --> A\nsubgraph One\ndirection TB\nA\nend\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[Label]\nB(Round)\nC{{Hex}}\nD[/Lean/]\nA ~~~ C\nB ====> A\nD ~~~ C\nstyle D stroke:#f00,stroke-width:2px\nlinkStyle 6 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[/Lean/]\nB[[Sub]]\nC{Choice}\nD((Circle))\nE[(Cyl)]\nD ~~~ E\nC --- D\nclassDef tone stroke:#f00,stroke-width:2px\nclass D tone\nstyle A fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[/Lean/]\nB((Circle))\nC{Choice}\nD>Odd]\nE[(Cyl)]\nC ====> C\nA x--x D\nsubgraph One\nA\nB\nC\nD\nE\nend"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{{Hex}}\nA -- text --> A\nA --> A\nA ==> A\nA -- text --> A\nlinkStyle 7 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA>Odd]\nB{Choice}\nC{Choice}\nD{{Hex}}\nE((Circle))\nD --- E\nD --- E\nC --> D\nclassDef tone stroke:#f00,stroke-width:2px\nclass E tone"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA>Odd]\nA -.-> A\nA ~~~ A\nA --- A\nA ==> A\nsubgraph One[Title]\nA\nend\nstyle A fill:#bbf,color:#fff\nlinkStyle 1 fill:#f9f,stroke:#333\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{Choice}\nB[/Lean/]\nA o--o A\nA --> A\nA ---> B"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA(Round)\nB(Round)\nB -- text --> A\nA o--o B\nclassDef tone fill:#f9f,stroke:#333\nclass A tone\nlinkStyle 7 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{{Hex}}\nB{Choice}\nB -.-> B\nB o--o B\nA -.-> A\nstyle A stroke:#f00,stroke-width:2px\nlinkStyle 7 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[[Sub]]\nB[(Cyl)]\nC[Label]\nD[Label]\nB o--o C\nC --- A\nD o--o A\nC ==> A\nsubgraph One[Title]\nA\nB\nend\nclassDef tone fill:#f9f,stroke:#333\nclass D tone\nstyle A fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA>Odd]\nA --- A\nA ====> A"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[/Lean/]\nB{{Hex}}\nC((Circle))\nA x--x B\nC -- text --> A\nC -.-> B\nA ---> C\nC o--o C\nB -.-> C"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{{Hex}}\nB((Circle))\nC[/Lean/]\nA ==> C\nA o--o C\nC o--o C\nsubgraph One[Title]\nA\nB\nend\nclassDef tone fill:#bbf,color:#fff\nclass B tone\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA(Round)\nB[Label]\nC[(Cyl)]\nA x--x C\nB ====> C\nC -.-> C\nlinkStyle 3 stroke:#f00,stroke-width:2px\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA>Odd]\nB((Circle))\nC[[Sub]]\nC ---> B\nB <--> A\nA ---> A"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA((Circle))\nB((Circle))\nC>Odd]\nB ==> C\nA ~~~ A\nA ==> A\nB o--o A"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[[Sub]]\nB[(Cyl)]\nC[Label]\nB ~~~ B\nA ---> A\nstyle B fill:#bbf,color:#fff\nlinkStyle 1 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA{{Hex}}\nA x--x A\nA -.-> A\nA ---> A\nA --- A\nclassDef tone fill:#bbf,color:#fff\nclass A tone\nstyle A fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA([Stadium])\nA -- text --> A\nA ==> A\nA -.-> A\nA ==> A\nA --> A\nstyle A fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[\\Trap\\]\nB{Choice}\nC>Odd]\nB <--> C\nB ==> B\nC --- B\nclassDef tone fill:#f9f,stroke:#333\nclass A tone"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[[Sub]]\nB(Round)\nC>Odd]\nD>Odd]\nD -- text --> C\nlinkStyle 0 fill:#bbf,color:#fff\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA>Odd]\nB((Circle))\nC{{Hex}}\nD{Choice}\nE(Round)\nE ====> C\nsubgraph One[Title]\nA\nB\nC\nend\nclassDef tone stroke:#f00,stroke-width:2px\nclass E tone\nstyle C fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA(Round)\nB[[Sub]]\nA --> B\nB ====> A\nA ====> B\nB x--x B\nA -.-> B\nclassDef tone stroke:#f00,stroke-width:2px\nclass B tone\nlinkStyle 1 fill:#f9f,stroke:#333\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[Label]\nB>Odd]\nA x--x A\nA ====> B\nA ---> A\nlinkStyle 4 stroke:#f00,stroke-width:2px\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[Label]\nA --> A\nA <--> A\nA -- text --> A\nstyle A fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[Label]\nA -- text --> A\nA --> A\nA --- A\nA -- text --> A\nA -.-> A\nA -.-> A\nsubgraph One[Title]\nA\nend\nclassDef tone fill:#f9f,stroke:#333\nclass A tone\nstyle A stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[\\Trap\\]\nB[/Lean/]\nC[\\Trap\\]\nD{{Hex}}\nE>Odd]\nD -.-> B\nE -- text --> E\nB ====> A\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[Label]\nA <--> A\nA ~~~ A\nA <--> A\nsubgraph One[Title]\nA\nend\nstyle A fill:#f9f,stroke:#333\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA((Circle))\nB((Circle))\nB ==> A\nA x--x B\nsubgraph One\nA\nend\nlinkStyle 0 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[\\Trap\\]\nB([Stadium])\nC[[Sub]]\nB --> B\nA --- C\nC o--o A"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[[Sub]]\nB{Choice}\nC[[Sub]]\nC ====> A\nB x--x A\nA ====> A\nB -- text --> C"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{{Hex}}\nB{Choice}\nC>Odd]\nC -.-> A\nB --> C\nA --- C\nB <--> A\nA ==> B\nsubgraph One[Title]\nA\nend\nstyle A fill:#bbf,color:#fff\nlinkStyle 1 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[/Lean/]\nB>Odd]\nA --> A\nA --- A\nA ~~~ B\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA{Choice}\nB((Circle))\nC[Label]\nC -- text --> A\nC ---> C\nA -.-> A\nsubgraph One[Title]\nA\nB\nend"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[\\Trap\\]\nA ==> A\nA -- text --> A\nclassDef tone stroke:#f00,stroke-width:2px\nclass A tone\nstyle A stroke:#f00,stroke-width:2px\nlinkStyle 1 fill:#f9f,stroke:#333\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA((Circle))\nB[\\Trap\\]\nC(Round)\nD((Circle))\nC ~~~ C\nsubgraph One[Title]\ndirection TB\nA\nB\nend\nclassDef tone fill:#f9f,stroke:#333\nclass D tone\nstyle D fill:#bbf,color:#fff\nlinkStyle 5 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA([Stadium])\nB(Round)\nA <--> B\nA -.-> B\nlinkStyle 2 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA([Stadium])\nB[\\Trap\\]\nC{Choice}\nC -.-> C\nC --- B\nC ---> B"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{Choice}\nB[Label]\nA ---> B\nsubgraph One[Title]\ndirection TB\nA\nB\nend"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[(Cyl)]\nB[Label]\nC[\\Trap\\]\nD>Odd]\nE[/Lean/]\nA ---> B\nsubgraph One\nA\nB\nend\nstyle A stroke:#f00,stroke-width:2px\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{{Hex}}\nB(Round)\nC>Odd]\nD>Odd]\nA --> A\nD ---> A\nB ====> C\nA ~~~ D\nsubgraph One[Title]\nA\nend\nstyle C fill:#bbf,color:#fff\nlinkStyle 7 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[\\Trap\\]\nB(Round)\nB ====> B\nA --- B\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA([Stadium])\nB[Label]\nC[Label]\nD[/Lean/]\nA x--x A\nC o--o B\nsubgraph One\nA\nB\nC\nD\nend\nlinkStyle 7 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[\\Trap\\]\nB((Circle))\nC(Round)\nD(Round)\nE[Label]\nD -.-> A\nC ====> C\nD o--o E\nC ==> B\nclassDef tone fill:#f9f,stroke:#333\nclass C tone\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[\\Trap\\]\nA ==> A\nA ==> A\nsubgraph One\nA\nend\nclassDef tone stroke:#f00,stroke-width:2px\nclass A tone\nstyle A fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[/Lean/]\nB[Label]\nC[Label]\nD(Round)\nA <--> A\nD -.-> D\nB --- D\nC --- C\nsubgraph One[Title]\nA\nB\nC\nD\nend\nstyle D fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[/Lean/]\nB>Odd]\nC{Choice}\nD[Label]\nB <--> D\nA <--> C\nA --> B\nclassDef tone fill:#f9f,stroke:#333\nclass D tone\nlinkStyle 0 fill:#bbf,color:#fff\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA([Stadium])\nB[Label]\nC{Choice}\nA -.-> C\nC ==> A\nA ~~~ A\nlinkStyle 6 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{Choice}\nB{Choice}\nB --> B\nB ====> B\nlinkStyle 6 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[\\Trap\\]\nB>Odd]\nC[/Lean/]\nB ==> A\nC x--x B"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[(Cyl)]\nB{Choice}\nB o--o B\nB ====> B\nA --> B\nclassDef tone fill:#f9f,stroke:#333\nclass B tone\nstyle A fill:#bbf,color:#fff\nlinkStyle 5 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[/Lean/]\nA ~~~ A\nclassDef tone stroke:#f00,stroke-width:2px\nclass A tone\nlinkStyle 4 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[/Lean/]\nB[(Cyl)]\nC((Circle))\nD[(Cyl)]\nC -- text --> C\nB <--> A\nC x--x A"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[Label]\nB{Choice}\nC{{Hex}}\nA ~~~ A\nA -- text --> A\nC ==> C\nstyle C fill:#bbf,color:#fff\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA([Stadium])\nB[Label]\nC[(Cyl)]\nA -.-> B\nB --> A\nA -- text --> C\nA <--> B"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[Label]\nB((Circle))\nC[(Cyl)]\nC ~~~ C\nB ---> B\nsubgraph One\nA\nB\nend"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA(Round)\nB((Circle))\nC[Label]\nD>Odd]\nE[Label]\nE --- D\nB ====> E\nA -- text --> A\nC --> D\nsubgraph One[Title]\nA\nB\nend\n%% generated comment\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[(Cyl)]\nB>Odd]\nC{Choice}\nD[(Cyl)]\nA ====> D\nB ====> A\nB ---> A\nA ====> C\nC ---> A"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA([Stadium])\nB([Stadium])\nA ====> A\nA x--x A\nB --- B\nclassDef tone stroke:#f00,stroke-width:2px\nclass B tone"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[\\Trap\\]\nA x--x A\nA ~~~ A\nclassDef tone stroke:#f00,stroke-width:2px\nclass A tone\nstyle A fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[/Lean/]\nB[[Sub]]\nB ~~~ B\nsubgraph One[Title]\nA\nend\nclassDef tone fill:#bbf,color:#fff\nclass B tone\nstyle A stroke:#f00,stroke-width:2px\nlinkStyle 1 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[/Lean/]\nB[/Lean/]\nA ~~~ A\nA -- text --> A\nsubgraph One[Title]\nA\nend\nclassDef tone stroke:#f00,stroke-width:2px\nclass B tone\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[[Sub]]\nB>Odd]\nB ~~~ B\nB --> B\nA o--o B\nclassDef tone fill:#bbf,color:#fff\nclass B tone\nstyle A stroke:#f00,stroke-width:2px\nlinkStyle 1 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{{Hex}}\nB((Circle))\nC((Circle))\nD{{Hex}}\nE(Round)\nD ==> E\nD ==> C\nA ==> A\nA -.-> B\nclassDef tone stroke:#f00,stroke-width:2px\nclass D tone\nlinkStyle 2 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA>Odd]\nB[\\Trap\\]\nC>Odd]\nD{{Hex}}\nE[/Lean/]\nE --> C\nC o--o C\nE ==> B\nE -.-> E\nA --> A\nsubgraph One[Title]\nA\nB\nC\nend\nstyle A stroke:#f00,stroke-width:2px\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA{{Hex}}\nB>Odd]\nA -- text --> A\nB x--x B\nB ---> A\nB --> A\nlinkStyle 7 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{{Hex}}\nA ---> A\nA -.-> A\nA ==> A\nsubgraph One\nA\nend\nclassDef tone fill:#f9f,stroke:#333\nclass A tone"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA{{Hex}}\nB>Odd]\nC{Choice}\nD(Round)\nE[Label]\nE -.-> B\nB --- C\nsubgraph One\nA\nB\nC\nD\nE\nend\nstyle D fill:#f9f,stroke:#333\nlinkStyle 0 fill:#f9f,stroke:#333\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[\\Trap\\]\nB(Round)\nC>Odd]\nD[/Lean/]\nD ==> A\nD <--> A\nC x--x C\nB ==> A\nD --> D\nD -- text --> B\nstyle A fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[/Lean/]\nB[Label]\nC[/Lean/]\nD[Label]\nE(Round)\nB ~~~ C\nD x--x C\nclassDef tone fill:#f9f,stroke:#333\nclass D tone\nstyle A fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[\\Trap\\]\nB[\\Trap\\]\nB x--x B\nB o--o A\nA ==> A\nlinkStyle 0 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[\\Trap\\]\nB[(Cyl)]\nC([Stadium])\nD([Stadium])\nE([Stadium])\nC x--x E\nA ==> E\nsubgraph One\nA\nend\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA>Odd]\nB{{Hex}}\nC[(Cyl)]\nD>Odd]\nE[/Lean/]\nA -- text --> E\nC --- C\nsubgraph One[Title]\nA\nend\nlinkStyle 3 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[Label]\nB((Circle))\nC[\\Trap\\]\nD(Round)\nE([Stadium])\nB x--x A\nA ~~~ D\nD ==> C\nsubgraph One[Title]\nA\nend\nstyle B fill:#bbf,color:#fff\nlinkStyle 1 stroke:#f00,stroke-width:2px\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{{Hex}}\nA ==> A\nA --> A\nclassDef tone fill:#bbf,color:#fff\nclass A tone\nlinkStyle 6 fill:#f9f,stroke:#333\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[\\Trap\\]\nB{Choice}\nC[[Sub]]\nD{{Hex}}\nE>Odd]\nB x--x A\nC <--> D\nE ~~~ B\nB ~~~ A\nstyle C fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[(Cyl)]\nA <--> A\nA -.-> A\nA o--o A\nA x--x A\nA ====> A\nstyle A fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[(Cyl)]\nB[Label]\nC[Label]\nC -- text --> B\nB ====> C\nsubgraph One[Title]\nA\nend\nclassDef tone fill:#f9f,stroke:#333\nclass A tone"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{Choice}\nB(Round)\nC[/Lean/]\nD[(Cyl)]\nD --> A\nA ---> B\nC o--o B"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{{Hex}}\nB{{Hex}}\nC{{Hex}}\nC x--x A\nC ==> B\nclassDef tone fill:#f9f,stroke:#333\nclass A tone\nlinkStyle 0 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[[Sub]]\nB[[Sub]]\nC{{Hex}}\nD([Stadium])\nE>Odd]\nD -.-> E\nE o--o E\nclassDef tone stroke:#f00,stroke-width:2px\nclass A tone\nstyle A stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA([Stadium])\nB(Round)\nC>Odd]\nD{Choice}\nE(Round)\nB --> E\nC x--x D\nclassDef tone fill:#bbf,color:#fff\nclass B tone\nstyle C fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{{Hex}}\nB[\\Trap\\]\nC{Choice}\nD((Circle))\nD x--x C\nB ---> B\nstyle B stroke:#f00,stroke-width:2px\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA>Odd]\nB[/Lean/]\nC[[Sub]]\nD((Circle))\nE[Label]\nB --> B\nB ====> A\nC <--> B\nsubgraph One[Title]\nA\nB\nC\nD\nE\nend\nlinkStyle 3 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[[Sub]]\nA ---> A\nA x--x A\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA>Odd]\nB>Odd]\nC[(Cyl)]\nA -- text --> C\nA o--o B\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA>Odd]\nB{{Hex}}\nC[\\Trap\\]\nD([Stadium])\nE[/Lean/]\nD -- text --> C\nsubgraph One[Title]\nA\nB\nC\nend\nclassDef tone fill:#f9f,stroke:#333\nclass D tone"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[[Sub]]\nB[(Cyl)]\nC[Label]\nD>Odd]\nE{{Hex}}\nA <--> C\nclassDef tone stroke:#f00,stroke-width:2px\nclass E tone\nstyle B fill:#f9f,stroke:#333\nlinkStyle 0 stroke:#f00,stroke-width:2px\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[[Sub]]\nB[\\Trap\\]\nC[/Lean/]\nD[/Lean/]\nC ====> A\nA --> A\nC --> B\nstyle A stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[Label]\nA --> A\nA ---> A\nA o--o A\nA --> A\nclassDef tone fill:#bbf,color:#fff\nclass A tone\nstyle A stroke:#f00,stroke-width:2px\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[Label]\nB[\\Trap\\]\nC{{Hex}}\nC -.-> B\nB --- C\nC ==> B\nstyle C fill:#bbf,color:#fff\nlinkStyle 0 fill:#f9f,stroke:#333\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[(Cyl)]\nB>Odd]\nC[[Sub]]\nD([Stadium])\nE[Label]\nC ---> B\nC <--> A\nsubgraph One\nA\nB\nend"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[\\Trap\\]\nB([Stadium])\nA -.-> A\nB x--x A\nclassDef tone fill:#bbf,color:#fff\nclass A tone\nlinkStyle 6 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[Label]\nA --> A\nA <--> A\nA -.-> A\nclassDef tone fill:#bbf,color:#fff\nclass A tone\nstyle A stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[\\Trap\\]\nA --- A\nsubgraph One[Title]\ndirection BT\nA\nend"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA>Odd]\nB>Odd]\nC[\\Trap\\]\nC --> A\nA --> C\nB ~~~ C\nlinkStyle 5 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[Label]\nB[[Sub]]\nC{Choice}\nA ---> B\nB ==> A\nC ====> B\nB <--> A\nlinkStyle 7 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{Choice}\nB[\\Trap\\]\nC[/Lean/]\nB --- C\nstyle C stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA(Round)\nB[/Lean/]\nB -.-> A\nB -- text --> A\nsubgraph One[Title]\ndirection BT\nA\nB\nend\nclassDef tone stroke:#f00,stroke-width:2px\nclass A tone\nlinkStyle 3 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{Choice}\nB{Choice}\nA ---> A\nsubgraph One[Title]\nA\nB\nend\nlinkStyle 3 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[(Cyl)]\nB[(Cyl)]\nA x--x A\nB x--x B\nA -.-> A\nB ---> B\nA -.-> A\nsubgraph One[Title]\ndirection LR\nA\nend\nclassDef tone fill:#f9f,stroke:#333\nclass A tone\nstyle A stroke:#f00,stroke-width:2px\nlinkStyle 7 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA([Stadium])\nA <--> A\nA <--> A\nA x--x A\nclassDef tone fill:#f9f,stroke:#333\nclass A tone\nlinkStyle 7 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[(Cyl)]\nB([Stadium])\nC[(Cyl)]\nC ~~~ B\nA --- B\nsubgraph One[Title]\ndirection BT\nA\nend\nstyle C fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA([Stadium])\nB>Odd]\nC[Label]\nD{{Hex}}\nE[/Lean/]\nB -- text --> E\nD <--> C\nA <--> A\nE ====> A\nC <--> D\nclassDef tone stroke:#f00,stroke-width:2px\nclass C tone\nstyle B stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA{{Hex}}\nB[Label]\nC(Round)\nD(Round)\nB ==> A\nC --> A\nA x--x B\nC ====> D\nsubgraph One\nA\nB\nC\nend"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA{Choice}\nA ---> A\nA ---> A\nA ~~~ A\nA -.-> A\nsubgraph One[Title]\nA\nend\nlinkStyle 1 stroke:#f00,stroke-width:2px\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[\\Trap\\]\nB>Odd]\nC[\\Trap\\]\nD([Stadium])\nD --> A\nC ~~~ A\nB --> A"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[\\Trap\\]\nB(Round)\nC[(Cyl)]\nA --- A\nC ---> C\nsubgraph One\nA\nB\nend\nlinkStyle 0 stroke:#f00,stroke-width:2px\n%% generated comment\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[/Lean/]\nB{Choice}\nB <--> B\nB --- B\nB o--o A\nA ---> A\nB -.-> A"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA{Choice}\nB[(Cyl)]\nC[\\Trap\\]\nD[/Lean/]\nE[\\Trap\\]\nA ~~~ D\nC o--o E\nsubgraph One[Title]\nA\nB\nC\nD\nE\nend\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[[Sub]]\nB{Choice}\nC([Stadium])\nD([Stadium])\nE(Round)\nE ==> B\nC -- text --> E\nD ---> B\nA <--> A\nsubgraph One\nA\nB\nC\nD\nend"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA([Stadium])\nB{{Hex}}\nC>Odd]\nD[Label]\nA <--> A\nC -- text --> C\nstyle B fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[/Lean/]\nB[[Sub]]\nC[\\Trap\\]\nD>Odd]\nE>Odd]\nA o--o B\nE ---> C\nA o--o B\nE x--x C\nstyle B stroke:#f00,stroke-width:2px\nlinkStyle 5 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA{Choice}\nB(Round)\nC[Label]\nD[(Cyl)]\nC <--> D\nD --> B\nclassDef tone fill:#bbf,color:#fff\nclass B tone"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA{Choice}\nB[(Cyl)]\nC(Round)\nD[[Sub]]\nE[(Cyl)]\nC ====> B\nA x--x D\nsubgraph One\ndirection BT\nA\nB\nC\nD\nend\nclassDef tone fill:#f9f,stroke:#333\nclass A tone\nlinkStyle 1 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[[Sub]]\nB[(Cyl)]\nA -- text --> B\nB -- text --> A\nB --> A\nstyle A stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[Label]\nB((Circle))\nC((Circle))\nC ====> A\nB <--> B\nA o--o B\nA <--> A\nsubgraph One\nA\nB\nend\nstyle C fill:#bbf,color:#fff\nlinkStyle 2 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA(Round)\nB{{Hex}}\nA x--x A\nA --> B\nA -.-> A\nclassDef tone fill:#f9f,stroke:#333\nclass B tone"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{{Hex}}\nA ====> A\nA ==> A\nA o--o A\nstyle A fill:#f9f,stroke:#333\nlinkStyle 7 fill:#bbf,color:#fff\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA>Odd]\nA ==> A\nA o--o A\nsubgraph One[Title]\ndirection TB\nA\nend\nstyle A fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA>Odd]\nB(Round)\nC>Odd]\nD(Round)\nC ==> B\nB ==> D\nB -.-> D\nC ====> B\nclassDef tone fill:#bbf,color:#fff\nclass B tone\nlinkStyle 3 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA((Circle))\nB{{Hex}}\nC[/Lean/]\nC --- B\nC -.-> A\nA ====> B\nclassDef tone fill:#bbf,color:#fff\nclass C tone\nstyle A fill:#bbf,color:#fff\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA>Odd]\nA ==> A\nA --> A\nA ~~~ A\nA ---> A"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[\\Trap\\]\nA -.-> A\nsubgraph One[Title]\nA\nend\nlinkStyle 6 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[Label]\nB[Label]\nC[(Cyl)]\nD[Label]\nE(Round)\nC --> A\nC --> B\nD --- C\nlinkStyle 5 fill:#f9f,stroke:#333\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[Label]\nB[[Sub]]\nC[/Lean/]\nD(Round)\nA -.-> C\nB ---> B\nB <--> B\nclassDef tone fill:#f9f,stroke:#333\nclass B tone\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[/Lean/]\nB[(Cyl)]\nC[(Cyl)]\nD>Odd]\nB -.-> A\nA ~~~ A\nD --- A"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA>Odd]\nA --- A\nA ==> A\nA ====> A\nstyle A fill:#bbf,color:#fff\nlinkStyle 4 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[Label]\nB[[Sub]]\nC[[Sub]]\nA o--o A\nlinkStyle 2 fill:#bbf,color:#fff\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[Label]\nA ==> A\nA --- A\nA ====> A\nA ====> A\nsubgraph One\nA\nend\nclassDef tone fill:#bbf,color:#fff\nclass A tone\nlinkStyle 2 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[/Lean/]\nB((Circle))\nC[Label]\nD>Odd]\nE((Circle))\nC -- text --> B\nD --- A\nB ====> D\nC ~~~ C\nstyle E fill:#bbf,color:#fff\nlinkStyle 6 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA{{Hex}}\nB[(Cyl)]\nC>Odd]\nD{{Hex}}\nE([Stadium])\nA ~~~ D\nD x--x C\nsubgraph One\ndirection BT\nA\nB\nC\nend"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA(Round)\nB((Circle))\nB ====> B\nB ---> A\nB --> A\nB ====> B\nB ==> B"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[/Lean/]\nB{{Hex}}\nC(Round)\nD{Choice}\nC ====> B\nA x--x C"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{{Hex}}\nB[/Lean/]\nC{Choice}\nD[[Sub]]\nE[[Sub]]\nB <--> C\nC <--> D\nlinkStyle 1 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[Label]\nB[(Cyl)]\nA x--x A\nA ~~~ B\nA --- A\nsubgraph One\nA\nB\nend\nlinkStyle 3 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{Choice}\nB((Circle))\nC([Stadium])\nB ====> C\nC o--o B\nC -.-> B\nC ~~~ B\nA ====> A\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA>Odd]\nA <--> A\nA ---> A\nA ==> A\nA x--x A\nlinkStyle 4 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA{Choice}\nB([Stadium])\nA ==> B\nA ==> A\nlinkStyle 0 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[Label]\nB[\\Trap\\]\nB ==> B\nB -.-> A\nA ~~~ B\nsubgraph One\ndirection LR\nA\nB\nend\nclassDef tone fill:#f9f,stroke:#333\nclass A tone\nstyle B stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA>Odd]\nB{{Hex}}\nC([Stadium])\nB x--x B\nA -.-> B\nC -.-> B"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[\\Trap\\]\nB((Circle))\nC[\\Trap\\]\nD{{Hex}}\nE[[Sub]]\nE o--o D\nsubgraph One[Title]\ndirection BT\nA\nB\nend\nstyle B stroke:#f00,stroke-width:2px\nlinkStyle 1 fill:#bbf,color:#fff\n%% generated comment\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA>Odd]\nB[[Sub]]\nC[/Lean/]\nD[/Lean/]\nC ~~~ B\nC ~~~ C\nB <--> B\nB --- A\nclassDef tone fill:#bbf,color:#fff\nclass A tone\nlinkStyle 3 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[[Sub]]\nB(Round)\nC(Round)\nD[/Lean/]\nE[\\Trap\\]\nC --> D\nD --- A\nstyle E fill:#f9f,stroke:#333\nlinkStyle 7 fill:#f9f,stroke:#333\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA>Odd]\nB[/Lean/]\nC[Label]\nD((Circle))\nE>Odd]\nE -- text --> A\nD ==> C\nC x--x C\nB --- E\nA ---> C\nstyle E fill:#f9f,stroke:#333\nlinkStyle 4 stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[(Cyl)]\nB[\\Trap\\]\nA <--> B\nA ~~~ B\nB ---> B\nsubgraph One\nA\nB\nend\nclassDef tone fill:#bbf,color:#fff\nclass B tone\nlinkStyle 0 fill:#bbf,color:#fff\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[/Lean/]\nB{{Hex}}\nC([Stadium])\nB --- B\nC -.-> B\nC x--x A\nB --> B\nC ---> C"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{Choice}\nA x--x A\nA --> A\nA ==> A\nA o--o A\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA([Stadium])\nB((Circle))\nC{{Hex}}\nD([Stadium])\nC ====> A\nD --> A\nsubgraph One[Title]\ndirection RL\nA\nB\nC\nend\nclassDef tone fill:#bbf,color:#fff\nclass D tone"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[Label]\nA -.-> A\nA --> A\nA ====> A\nstyle A stroke:#f00,stroke-width:2px\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[/Lean/]\nB{{Hex}}\nC[[Sub]]\nD>Odd]\nE[/Lean/]\nA ---> D\nB --- D\nclassDef tone stroke:#f00,stroke-width:2px\nclass D tone\nlinkStyle 0 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[(Cyl)]\nB{Choice}\nC{Choice}\nA o--o A\nA --> A\nclassDef tone fill:#f9f,stroke:#333\nclass B tone"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[Label]\nB[(Cyl)]\nC([Stadium])\nD>Odd]\nE[[Sub]]\nB ====> D\nE -.-> B\nA ~~~ D\nclassDef tone fill:#f9f,stroke:#333\nclass C tone"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA((Circle))\nB{{Hex}}\nC>Odd]\nD(Round)\nE[[Sub]]\nA ==> D\nB ---> D\nA o--o B\nD --- D"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[[Sub]]\nB[[Sub]]\nC((Circle))\nD[(Cyl)]\nC --> C\nsubgraph One[Title]\ndirection BT\nA\nB\nend\nclassDef tone fill:#bbf,color:#fff\nclass D tone\nstyle A fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA>Odd]\nB>Odd]\nC{{Hex}}\nD[[Sub]]\nB -.-> C\nA x--x C\nclassDef tone fill:#f9f,stroke:#333\nclass C tone\nlinkStyle 2 fill:#f9f,stroke:#333\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA>Odd]\nB(Round)\nC{Choice}\nD[[Sub]]\nE[(Cyl)]\nB --> D\nD --- A\nclassDef tone fill:#f9f,stroke:#333\nclass B tone\nlinkStyle 3 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA{{Hex}}\nB[\\Trap\\]\nC>Odd]\nD(Round)\nD <--> D\nA --> D\nB <--> B\nC ====> C\nsubgraph One[Title]\nA\nB\nC\nD\nend\nclassDef tone fill:#f9f,stroke:#333\nclass D tone\nlinkStyle 5 fill:#bbf,color:#fff\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[[Sub]]\nB[/Lean/]\nC>Odd]\nD(Round)\nE{Choice}\nD -.-> D\nsubgraph One[Title]\nA\nB\nC\nD\nend\nstyle A stroke:#f00,stroke-width:2px\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[(Cyl)]\nA --- A\nA o--o A\nA o--o A\nA o--o A\nA o--o A\nA ==> A\nA -- text --> A"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA{Choice}\nB[\\Trap\\]\nC[(Cyl)]\nA ~~~ A\nB -- text --> B\nC -- text --> A\nA --- C\nA x--x B\nA o--o B\nstyle C stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA([Stadium])\nA ====> A\nclassDef tone stroke:#f00,stroke-width:2px\nclass A tone"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA[(Cyl)]\nB[\\Trap\\]\nC>Odd]\nC -- text --> C\nstyle B fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA(Round)\nB(Round)\nC>Odd]\nD>Odd]\nE[Label]\nE o--o B\nD -.-> C\nclassDef tone stroke:#f00,stroke-width:2px\nclass A tone\nstyle C fill:#bbf,color:#fff\nlinkStyle 0 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA(Round)\nB(Round)\nA ==> A\nA -- text --> A\nB <--> A\nA x--x A\nsubgraph One[Title]\nA\nB\nend"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA{{Hex}}\nB>Odd]\nC([Stadium])\nD{Choice}\nE>Odd]\nD x--x A\nC <--> A\nD o--o C\nclassDef tone stroke:#f00,stroke-width:2px\nclass D tone"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA(Round)\nB([Stadium])\nC(Round)\nD[Label]\nA ---> D\nB x--x A\nD --> D\nclassDef tone fill:#f9f,stroke:#333\nclass D tone\nlinkStyle 6 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA(Round)\nB[[Sub]]\nC([Stadium])\nC ====> A\nB ~~~ B\nB --- B\nB -- text --> C\nsubgraph One[Title]\nA\nB\nC\nend\nclassDef tone fill:#f9f,stroke:#333\nclass C tone\nstyle A fill:#bbf,color:#fff\nlinkStyle 2 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[Label]\nB[Label]\nA x--x A\nB --- B\nA <--> B\nsubgraph One[Title]\ndirection RL\nA\nend\nclassDef tone fill:#f9f,stroke:#333\nclass A tone"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA(Round)\nB{{Hex}}\nC([Stadium])\nD[Label]\nA ~~~ B\nC o--o C\nsubgraph One[Title]\nA\nB\nC\nD\nend\nclassDef tone fill:#f9f,stroke:#333\nclass D tone"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA>Odd]\nB[\\Trap\\]\nC>Odd]\nD>Odd]\nE[(Cyl)]\nD -.-> B\nB --> D\nE --> B\nE --> E\nC ====> B\nB <--> E\nclassDef tone fill:#bbf,color:#fff\nclass E tone"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA([Stadium])\nB[[Sub]]\nC[/Lean/]\nD[\\Trap\\]\nC --- C\nB o--o C\nsubgraph One\ndirection LR\nA\nB\nC\nD\nend\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart BT\nA(Round)\nB[[Sub]]\nA x--x A\nA ====> B\nB <--> B\nstyle A stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA((Circle))\nB[Label]\nC{Choice}\nD>Odd]\nC --- B\nB o--o B\nA <--> C\nclassDef tone fill:#bbf,color:#fff\nclass C tone"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[\\Trap\\]\nB[/Lean/]\nC[\\Trap\\]\nA ====> C\nC ---> B\nB ==> C\nC <--> C\nB --- A"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA>Odd]\nB(Round)\nA o--o A\nB --> A\nA --> B\nclassDef tone fill:#f9f,stroke:#333\nclass B tone\nlinkStyle 1 fill:#bbf,color:#fff\nA -->"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[(Cyl)]\nB((Circle))\nC[/Lean/]\nD{{Hex}}\nD <--> D\nB ==> B\nclassDef tone fill:#bbf,color:#fff\nclass B tone\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA((Circle))\nB[[Sub]]\nC[\\Trap\\]\nD((Circle))\nB ---> C\nA --> A\nD o--o B\nclassDef tone fill:#f9f,stroke:#333\nclass B tone\nstyle D fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA[\\Trap\\]\nB([Stadium])\nA ~~~ B\nA --> B\nB ~~~ A\nlinkStyle 0 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA[Label]\nA --> A\nA o--o A\nsubgraph One\nA\nend\nclassDef tone fill:#f9f,stroke:#333\nclass A tone\nlinkStyle 7 fill:#f9f,stroke:#333"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA{Choice}\nB([Stadium])\nC(Round)\nD[[Sub]]\nB -.-> A\nB --> D\nD x--x A\nD -.-> B\nclassDef tone stroke:#f00,stroke-width:2px\nclass B tone"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA(Round)\nB{Choice}\nC[/Lean/]\nD(Round)\nC --> B\nB --- D\nD ~~~ B\nD --- D\nsubgraph One\nA\nend\nclassDef tone fill:#f9f,stroke:#333\nclass D tone\nlinkStyle 0 fill:#f9f,stroke:#333\n%% generated comment"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA(Round)\nB([Stadium])\nA -.-> A\nB x--x B\nA ---> A\nsubgraph One\nA\nend"]}
+{"fn":"runMermaidParse","args":["flowchart LR\nA((Circle))\nB{{Hex}}\nC[\\Trap\\]\nB ====> C\nclassDef tone fill:#f9f,stroke:#333\nclass B tone"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[(Cyl)]\nA ~~~ A\nA o--o A\nA ---> A\nA <--> A\nstyle A fill:#bbf,color:#fff\nlinkStyle 1 fill:#bbf,color:#fff"]}
+{"fn":"runMermaidParse","args":["flowchart TB\nA((Circle))\nB{Choice}\nC(Round)\nD{Choice}\nE[Label]\nD --- D\nA --> E\nA ~~~ A\nstyle D stroke:#f00,stroke-width:2px"]}
+{"fn":"runMermaidParse","args":["flowchart RL\nA[(Cyl)]\nB[/Lean/]\nC(Round)\nD((Circle))\nE{Choice}\nB <--> C"]}

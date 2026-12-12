@@ -3,6 +3,7 @@
 //! operations for them (`rust/parity/core-engine/e5.ts`).
 
 pub mod align;
+mod arrange;
 pub mod boolean;
 pub mod colors;
 pub mod connector_line;
@@ -221,7 +222,7 @@ fn opt_id(id: Option<&JsString>) -> String {
 
 /// The ops that go through `editorOf(graph).editor` in the TS driver, which refuses before it reads
 /// any argument.
-const EDITOR_OPS: [&str; 78] = [
+const EDITOR_OPS: [&str; 79] = [
     "editorSetGradientEdit",
     "editorGradientEdit",
     "editorEditedGradient",
@@ -283,6 +284,7 @@ const EDITOR_OPS: [&str; 78] = [
     "editorAdoptCoveredLayers",
     "editorAlignNodes",
     "editorBeginScale",
+    "editorArrangeNodes",
     "editorCanArrangeNodes",
     "editorCanDistributeNodes",
     "editorCreateFrameFromPreset",
@@ -338,6 +340,45 @@ pub fn e5_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
             with_editor(script, |e| {
                 e.guard("canDistributeNodes")?;
                 Ok(bool_text(e.can_distribute_nodes(g, &ids)))
+            })
+        })(),
+        "editorArrangeNodes" => (|| {
+            let ids = id_list(op, "ids")?;
+            let options = field(op, "options");
+            let text_option =
+                |key: &str| match options.as_ref().and_then(|options| options.get(key)) {
+                    Some(Json::Str(value)) => Some(String::from_utf16_lossy(value)),
+                    _ => None,
+                };
+            let number_option =
+                |key: &str| match options.as_ref().and_then(|options| options.get(key)) {
+                    Some(Json::Num(value)) => Some(*value),
+                    _ => None,
+                };
+            let Some(layout) = text_option("layout").and_then(|text| arrange::Layout::parse(&text))
+            else {
+                return Err(invalid("\"options.layout\" must be a layout name"));
+            };
+            let direction = match text_option("direction") {
+                None => None,
+                Some(text) => match arrange::Direction::parse(&text) {
+                    Some(direction) => Some(direction),
+                    None => return Err(invalid("\"options.direction\" must be TB, BT, LR or RL")),
+                },
+            };
+            let options = arrange::Options {
+                layout,
+                direction,
+                spacing: number_option("spacing"),
+                columns: number_option("columns"),
+            };
+            with_editor(script, |e| {
+                e.guard("arrangeNodes")?;
+                let moved = e.arrange_layers(g, &ids, &options)?;
+                Ok(format!(
+                    r#"{{"layers":{},"groups":{},"connectors":{}}}"#,
+                    moved.layers, moved.groups, moved.connectors
+                ))
             })
         })(),
         "editorCanArrangeNodes" => (|| {

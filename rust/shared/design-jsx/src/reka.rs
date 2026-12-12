@@ -173,14 +173,14 @@ pub fn bind_input(
     value_id: &str,
     property_name: &str,
     ids: &mut PropertyIds,
-) -> Result<(), String> {
+) -> Result<Option<JsString>, String> {
     let existing = scope
         .texts
         .iter()
         .find(|(known, _)| known == value_id)
         .map(|(_, id)| id.clone());
-    let id = match existing {
-        Some(id) => id,
+    let (id, created) = match existing {
+        Some(id) => (id, false),
         None => {
             let id = ids.next_component_property_id()?;
             let owner = graph.node(&scope.owner_id).cloned();
@@ -209,7 +209,7 @@ pub fn bind_input(
                 ))]),
             )?;
             scope.texts.push((value_id.to_owned(), id.clone()));
-            id
+            (id, true)
         }
     };
     let mut references = graph
@@ -218,7 +218,7 @@ pub fn bind_input(
         .unwrap_or_default();
     references.push(ComponentPropertyReference {
         field: ComponentPropertyReferenceField::Text,
-        property_id: id,
+        property_id: id.clone(),
     });
     graph.update_node(
         text,
@@ -226,7 +226,7 @@ pub fn bind_input(
             references,
         ))]),
     )?;
-    Ok(())
+    Ok(created.then_some(id))
 }
 
 fn is_binding(value: Option<&JsValue>) -> bool {

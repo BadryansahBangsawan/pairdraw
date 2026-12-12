@@ -38,6 +38,7 @@ mod viewport;
 mod xpath;
 
 pub use fill::set_image_fill;
+pub(crate) use xpath::query_ids;
 
 use js_json::Json;
 use js_value::{JsObject, JsValue};
@@ -51,6 +52,7 @@ use crate::driver::with_editor;
 use crate::e8::value::{V, encode};
 pub use host::Host;
 use table::{Tool, tools};
+pub use token_sync::set_random_seed;
 
 /// Slice E10's state: the reaction ids `set_reactions` mints, as `generateId()` numbers them
 /// from 1 in each script (`packages/scene-graph/src/ids.ts`, pinned by the driver).

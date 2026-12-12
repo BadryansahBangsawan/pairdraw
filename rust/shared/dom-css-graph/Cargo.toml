@@ -10,6 +10,7 @@ description = "The SceneGraph-taking exports of packages/dom-css as driver ops (
 crate-type = ["rlib"]
 
 [dependencies]
+es-toolkit = { path = "../es-toolkit" }
 js-json = { path = "../js-json" }
 js-value = { path = "../js-value" }
 pairdraw-scene-graph = { path = "../scene-graph" }
@@ -18,6 +19,7 @@ sg-css = { path = "../sg-css" }
 sg-script = { path = "../sg-script" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 svgpath = { path = "../svgpath" }
+unicode-ident = "1"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

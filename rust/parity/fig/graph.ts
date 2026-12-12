@@ -41,7 +41,14 @@ import {
   resolveOccurrencePath
 } from '../../../packages/fig/src/instance-overrides/interpret.ts'
 import type { InterpretInstanceOptions } from '../../../packages/fig/src/instance-overrides/occurrence/types.ts'
-import type { DerivedSymbolOverride } from '../../../packages/fig/src/instance-overrides/types.ts'
+import {
+  derivedSymbolDataOf,
+  symbolDataOf,
+  type DerivedSymbolOverride
+} from '../../../packages/fig/src/instance-overrides/types.ts'
+import { figFontEntries } from '../../../packages/fig/src/fonts.ts'
+import { textStyleOverrides } from '../../../packages/fig/src/node-change/text/data-export.ts'
+import { variableMetadataNodeChange } from '../../../packages/fig/src/node-change/variable/metadata.ts'
 import type { KiwiNodeChange } from '../../../packages/fig/src/node-change/export/context.ts'
 import {
   fillsOwnSizingAxis,
@@ -927,6 +934,40 @@ const figOps: ExtraOps = (name, op, run) => {
           node.id
         ])
       })
+    }
+    case 'figFontEntries': {
+      const raw = op.fonts
+      if (!Array.isArray(raw)) throw new InvalidOpError('"fonts" must be an array')
+      const fonts = raw.map((item, i) => {
+        const obj = decode(item)
+        if (!isRecord(obj)) throw new InvalidOpError(`"fonts[${i}]" must be an object`)
+        if (typeof obj.family !== 'string') throw new InvalidOpError(`"fonts[${i}].family" must be a string`)
+        if (typeof obj.style !== 'string') throw new InvalidOpError(`"fonts[${i}].style" must be a string`)
+        const data = obj.data
+        if (!(data instanceof Uint8Array)) throw new InvalidOpError(`"fonts[${i}].data" must be bytes`)
+        return { family: obj.family, style: obj.style, data }
+      })
+      return encode(figFontEntries(fonts))
+    }
+    case 'symbolDataOf': {
+      const record = plainObject<NodeChange>(op, 'record')
+      return encode(symbolDataOf(record))
+    }
+    case 'derivedSymbolDataOf': {
+      const record = plainObject<NodeChange>(op, 'record')
+      return encode(derivedSymbolDataOf(record))
+    }
+    case 'textStyleOverrides': {
+      const node = nodeOf(run.graph, op, 'id')
+      return encode(textStyleOverrides(node))
+    }
+    case 'variableMetadataNodeChange': {
+      const id = text(op, 'id')
+      const variable = run.graph.variables.get(id)
+      if (!variable) throw new InvalidOpError('no such variable')
+      const modeMap = optionalPlainObject<Record<string, string>>(op, 'modes')
+      const modeKey = (modeId: string) => (modeMap && typeof modeMap[modeId] === 'string' ? modeMap[modeId] : modeId)
+      return encode(variableMetadataNodeChange(variable, modeKey))
     }
 
     default:

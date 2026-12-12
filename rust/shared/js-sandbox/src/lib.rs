@@ -19,15 +19,24 @@
 //! # Ok::<(), js_sandbox::SandboxError>(())
 //! ```
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rquickjs::{Context, Ctx, Function, Object, Promise, Runtime, String as JsString};
 
+/// A host entry's callback: `(name, args_json) -> reply_json`.
+pub type HostCallback = Box<dyn FnMut(&str, &str) -> Result<String, String>>;
+
+mod design_jsx;
 mod harness;
 mod jsx;
+mod jsx_baked;
+mod jsx_helpers;
+mod source_parse;
+mod tailwind;
 
 const ELK_BUNDLE: &str = include_str!("../vendor/elk/elk.bundled.js.txt");
 
@@ -87,6 +96,8 @@ pub struct Sandbox {
     deadline: Arc<AtomicU64>,
     /// Whether the Design JSX bundle is loaded; it loads on the first call that needs it.
     jsx_loaded: Cell<bool>,
+    source_loaded: Cell<bool>,
+    tailwind_loaded: Cell<bool>,
 }
 
 impl Sandbox {
@@ -134,6 +145,8 @@ impl Sandbox {
             context,
             deadline,
             jsx_loaded: Cell::new(false),
+            source_loaded: Cell::new(false),
+            tailwind_loaded: Cell::new(false),
         })
     }
 
@@ -153,70 +166,205 @@ impl Sandbox {
         result
     }
 
-    /// Runs `transformDesignJSXExpression` on the vendored design-jsx modules and returns
-    /// `{"ok": code}` or `{"error": message}` as JSON text.
+    /// Runs the Rust transform adapter and returns `{"ok": code}` or `{"error": message}` as
+    /// JSON text.
     pub fn transform_design_jsx_expression(
         &self,
         source: &str,
         timeout: Option<Duration>,
     ) -> Result<String, SandboxError> {
-        self.jsx_call("__transform_design_jsx_expression", source, None, timeout)
+        self.jsx_run(timeout, |ctx| {
+            match design_jsx::transform_expression(&ctx, source) {
+                Ok(code) => Ok(format!("{{\"ok\":{}}}", quote(&code))),
+                Err(message) => Ok(design_jsx::error_reply(&message)),
+            }
+        })
     }
 
-    /// Runs `transformDesignJSXProgram` and returns `{"ok": {"code", "lineOffset"}}` or
-    /// `{"error": message}` as JSON text.
+    /// Runs the Rust transform adapter's program form and returns
+    /// `{"ok": {"code", "lineOffset"}}` or `{"error": message}` as JSON text.
     pub fn transform_design_jsx_program(
         &self,
         source: &str,
         timeout: Option<Duration>,
     ) -> Result<String, SandboxError> {
-        self.jsx_call("__transform_design_jsx_program", source, None, timeout)
+        self.jsx_run(
+            timeout,
+            |ctx| match design_jsx::transform_design_jsx_program(&ctx, source) {
+                Ok((code, offset)) => Ok(format!(
+                    "{{\"ok\":{{\"code\":{},\"lineOffset\":{offset}}}}}",
+                    quote(&code)
+                )),
+                Err(message) => Ok(design_jsx::error_reply(&message)),
+            },
+        )
     }
 
-    /// Builds a component with `buildComponent`, renders it with mini-react and resolves the
-    /// `TreeNode`; returns `{"ok": {"tree", "warnings"}}` or `{"error": message}` as JSON text.
-    /// `seed` replaces the sandbox's `crypto.getRandomValues`, which a shader helper draws its
-    /// image id from; recordings pass a fixed seed, a real call leaves it to the sandbox.
+    /// Builds the component, evaluates it with the host `h` and resolves the element tree;
+    /// returns `{"ok": {"tree", "warnings"}}` or `{"error": message}` as JSON text. `seed`
+    /// replaces the harness's `crypto.getRandomValues`; a real call leaves it to the sandbox.
     pub fn render_design_jsx(
         &self,
         source: &str,
         seed: Option<f64>,
         timeout: Option<Duration>,
     ) -> Result<String, SandboxError> {
-        self.jsx_call(
-            "__render_design_jsx",
-            source,
-            Some(seed.unwrap_or_else(entropy_seed)),
-            timeout,
-        )
+        let seed = seed.unwrap_or_else(entropy_seed);
+        self.jsx_run(timeout, |ctx| {
+            if let Err(error) = design_jsx::register(&ctx) {
+                return Ok(design_jsx::error_reply(&error));
+            }
+            match design_jsx::render(&ctx, source, Some(seed)) {
+                Ok(reply) => Ok(reply),
+                Err(message) => Ok(design_jsx::error_reply(&clean_engine_error(&message))),
+            }
+        })
     }
 
-    /// Calls one Design JSX entry point with `source` as its JSON string argument.
-    fn jsx_call(
+    /// Transforms a JSX/TSX source with sucrase and parses it with acorn, returning the ESTree
+    /// program as JSON. Only those two third-party tools run here; the reader traversal is Rust.
+    pub fn parse_jsx_source(
         &self,
-        entry: &str,
         source: &str,
-        seed: Option<f64>,
         timeout: Option<Duration>,
     ) -> Result<String, SandboxError> {
-        self.ensure_jsx()?;
+        self.ensure_source_parse()?;
         self.deadline.store(deadline_of(timeout), Ordering::Relaxed);
         let result = self.context.with(|ctx| {
             let input = JsString::from_str(ctx.clone(), source).map_err(engine)?;
-            ctx.globals().set("__jsx_input", input).map_err(engine)?;
-            let call = match seed {
-                Some(seed) => {
-                    ctx.globals().set("__jsx_seed", seed).map_err(engine)?;
-                    format!("{entry}(__jsx_input, __jsx_seed)")
-                }
-                None => format!("{entry}(__jsx_input)"),
-            };
-            ctx.eval::<String, _>(call)
-                .map_err(|error| settle_error(self, format!("{error}: {}", caught_message(&ctx))))
+            ctx.globals()
+                .set("__jsx_source_input", input)
+                .map_err(engine)?;
+            ctx.eval::<String, _>(source_parse::PARSE)
+                .map_err(|error| SandboxError::Engine(format!("{error}: {}", caught_message(&ctx))))
         });
+        self.deadline.store(0, Ordering::Relaxed);
+        if self.expired() {
+            return Err(SandboxError::Timeout);
+        }
+        result
+    }
+
+    /// Compiles Tailwind v4 utilities with the vendored `compile` and returns the CSS text.
+    /// `classes_json` is the JSON list of candidate class names; `css` is the stylesheet text
+    /// (`@import "tailwindcss";` plus any document CSS).
+    pub fn compile_tailwind(
+        &self,
+        css: &str,
+        classes_json: &str,
+        timeout: Option<Duration>,
+    ) -> Result<String, SandboxError> {
+        self.ensure_tailwind()?;
+        self.deadline.store(deadline_of(timeout), Ordering::Relaxed);
+        let result = self.context.with(|ctx| {
+            let css = JsString::from_str(ctx.clone(), css).map_err(engine)?;
+            let classes = JsString::from_str(ctx.clone(), classes_json).map_err(engine)?;
+            ctx.globals().set("__tw_css", css).map_err(engine)?;
+            ctx.globals().set("__tw_classes", classes).map_err(engine)?;
+            let promise: Promise = ctx
+                .eval("__tailwind.compile(__tw_css, JSON.parse(__tw_classes))")
+                .map_err(|error| {
+                    settle_error(self, format!("{error}: {}", caught_message(&ctx)))
+                })?;
+            promise
+                .finish::<String>()
+                .map_err(|error| settle_error(self, error))
+        });
+        self.deadline.store(0, Ordering::Relaxed);
+        if self.expired() {
+            return Err(SandboxError::Timeout);
+        }
+        result
+    }
+
+    /// Loads the vendored Tailwind compiler on first use.
+    fn ensure_tailwind(&self) -> Result<(), SandboxError> {
+        if self.tailwind_loaded.get() {
+            return Ok(());
+        }
+        let result = self.context.with(|ctx| {
+            ctx.eval::<(), _>(tailwind::BUNDLE)
+                .map_err(|error| SandboxError::Engine(format!("{error}: {}", caught_message(&ctx))))
+        });
+        if result.is_ok() {
+            self.tailwind_loaded.set(true);
+        }
+        result
+    }
+
+    /// Runs one Design JSX entry point on the sandbox context, with the call's deadline.
+    fn jsx_run(
+        &self,
+        timeout: Option<Duration>,
+        run: impl FnOnce(Ctx<'_>) -> Result<String, SandboxError>,
+    ) -> Result<String, SandboxError> {
+        self.ensure_jsx()?;
+        self.deadline.store(deadline_of(timeout), Ordering::Relaxed);
+        let result = self.context.with(run);
         self.deadline.store(0, Ordering::Relaxed);
         if result.is_err() && self.expired() {
             return Err(SandboxError::Timeout);
+        }
+        result
+    }
+
+    /// Runs a vendored JS entry point (`globalThis.__host_entry(input)`) whose `__host_call`
+    /// invokes `callback(name, args_json) -> reply_json`. The entry returns JSON text; a callback
+    /// error is remembered and returned as `{"error": message}`, so a Rust builder can word it
+    /// exactly as the original does.
+    pub fn run_host_entry(
+        &self,
+        bundle: &str,
+        input: &str,
+        callback: HostCallback,
+        timeout: Option<Duration>,
+    ) -> Result<String, SandboxError> {
+        self.deadline.store(deadline_of(timeout), Ordering::Relaxed);
+        let cell = Rc::new(RefCell::new(callback));
+        let failure: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
+        let failure_in = Rc::clone(&failure);
+        let result = self.context.with(|ctx| {
+            ctx.eval::<(), _>(bundle).map_err(engine)?;
+            let host = Function::new(ctx.clone(), move |name: String, args: String| {
+                let reply = (cell.borrow_mut())(&name, &args);
+                match reply {
+                    Ok(reply) => reply,
+                    Err(message) => {
+                        *failure_in.borrow_mut() = Some(message);
+                        "null".to_owned()
+                    }
+                }
+            })
+            .map_err(engine)?;
+            ctx.globals().set("__host_call", host).map_err(engine)?;
+            let input = JsString::from_str(ctx.clone(), input).map_err(engine)?;
+            ctx.globals().set("__host_input", input).map_err(engine)?;
+            ctx.eval::<String, _>("__host_entry(__host_input)")
+                .map_err(|error| SandboxError::Engine(format!("{error}: {}", caught_message(&ctx))))
+        });
+        self.deadline.store(0, Ordering::Relaxed);
+        if self.expired() {
+            return Err(SandboxError::Timeout);
+        }
+        if let Some(message) = failure.borrow_mut().take() {
+            let reply = serde_json::json!({ "error": message });
+            return serde_json::to_string(&reply)
+                .map_err(|error| SandboxError::Engine(error.to_string()));
+        }
+        result
+    }
+
+    /// Loads the acorn + sucrase bundle on first use.
+    fn ensure_source_parse(&self) -> Result<(), SandboxError> {
+        if self.source_loaded.get() {
+            return Ok(());
+        }
+        let result = self.context.with(|ctx| {
+            ctx.eval::<(), _>(source_parse::BUNDLE)
+                .map_err(|error| SandboxError::Engine(format!("{error}: {}", caught_message(&ctx))))
+        });
+        if result.is_ok() {
+            self.source_loaded.set(true);
         }
         result
     }
@@ -316,6 +464,20 @@ fn caught_message(ctx: &Ctx<'_>) -> String {
         .as_string()
         .and_then(|text| text.to_string().ok())
         .unwrap_or_else(|| "exception".to_owned())
+}
+
+fn quote(text: &str) -> String {
+    String::from_utf16_lossy(&js_json::stringify(&js_json::Json::Str(
+        text.encode_utf16().collect(),
+    )))
+}
+
+fn clean_engine_error(message: &str) -> String {
+    let message = message.strip_prefix("Error: ").unwrap_or(message);
+    message
+        .strip_prefix("Exception: ")
+        .unwrap_or(message)
+        .to_owned()
 }
 
 fn engine(error: impl std::fmt::Display) -> SandboxError {

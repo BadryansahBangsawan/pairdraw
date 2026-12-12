@@ -22,6 +22,7 @@ pub mod css;
 pub mod defaults;
 pub mod design_memory;
 pub mod draw_order;
+pub mod extra;
 pub mod fields;
 pub mod figjam;
 pub mod geometry;
@@ -1234,6 +1235,13 @@ impl Graph {
             self.mark_source_fields_edited(id, keys, true)?;
         }
         Ok(())
+    }
+
+    /// `markSourceFieldsEdited(id, keys, true)` for a writer that replays a layout outside the
+    /// graph's own edit path (the MCP host's fresh-read flush): marks even while a layout depth
+    /// is open, which `mark_edited` skips.
+    pub fn mark_edited_fields(&mut self, id: &JsString, keys: &[String]) -> GraphResult<()> {
+        self.mark_source_fields_edited(id, keys, true)
     }
 
     /// `takeSourceMarks()` (graph.ts:608).

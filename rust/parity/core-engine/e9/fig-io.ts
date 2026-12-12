@@ -21,8 +21,8 @@ import { inflateSync } from 'fflate'
 
 import { toUint8Array } from 'js-base64'
 
-import { deduplicateNodeChangePluginData } from '../../../../packages/kiwi/src/fig/parse.ts'
-import { decodeWhole } from '../../../../packages/kiwi/src/schema-runtime/index.ts'
+import { deduplicateNodeChangePluginData } from '@pairdraw/kiwi/fig/parse'
+import { decodeWhole } from '@pairdraw/kiwi/schema-runtime'
 import { parseFigBuffer, readFigArchiveParts } from '../../../../packages/fig/src/archive.ts'
 import { figArchiveRecordPages } from '../../../../packages/fig/src/record-patch/record-pages.ts'
 import {

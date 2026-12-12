@@ -1068,6 +1068,53 @@ function generated(seed: number): Op[][] {
   return scripts
 }
 
+// ── page backgrounds (`getPageBackgrounds`/`getPageColor`, `figma-api/page-backgrounds.ts`) ──
+// The page's saved paints go through `convertFills`, as the app's do: a bound colour converts to
+// the default colour, a paint whose `type` is not a string throws, and no paints falls back to
+// the saved `backgroundColor`.
+const pageBackground = (raw: Op, extra: Op[] = []): Op[] => [
+  ...START,
+  {
+    op: 'updateNode',
+    id: P,
+    changes: {
+      source: {
+        format: null,
+        id: null,
+        orderKey: null,
+        editedFields: [],
+        fig: { rawNodeFields: raw }
+      }
+    }
+  },
+  ...extra,
+  { op: 'e3State' },
+  ...END
+]
+const pageBacks: Op[][] = [
+  pageBackground({
+    backgroundPaints: [
+      { type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 0.5, visible: true },
+      { type: 'SOLID', colorVar: { type: 'VARIABLE_ALIAS', id: 'VariableID:1:2' }, opacity: 1, visible: true },
+      { type: 'SOLID', color: { r: 0, g: 0, b: 1, a: 1 }, opacity: 1, visible: true }
+    ]
+  }),
+  pageBackground({
+    backgroundPaints: [
+      { type: 'SOLID', colorVar: { type: 'VARIABLE_ALIAS', id: 'VariableID:1:2' }, opacity: 1, visible: true }
+    ]
+  }),
+  pageBackground({ backgroundPaints: [{ type: 7, opacity: 1, visible: true }] }),
+  pageBackground({ backgroundColor: { r: 0, g: 1, b: 0, a: 1 } }),
+  pageBackground({ backgroundPaints: 'x', backgroundColor: { r: 0, g: 0, b: 1, a: 1 } }),
+  pageBackground({
+    backgroundPaints: [
+      { type: 'GRADIENT_LINEAR', color: { r: 1, g: 1, b: 1, a: 1 }, opacity: 1, visible: true },
+      { type: 'SOLID', color: { r: 0.25, g: 0.5, b: 0.75, a: 0.5 }, opacity: 0.8, visible: true }
+    ]
+  })
+]
+
 // ── pastes of a styled DOM and of plain text (`pasteStyledDocument`, `pastePlainText`) ──
 // The styled DOM is built here with the headless runtime, as a host styles a paste before the
 // editor places it; the driver op takes the document as data.
@@ -1549,10 +1596,88 @@ figPastes.push([
   select('0:3'),
   { op: 'pasteFromHTML', html: replacement(), replaceSelection: true, replaceInInstance: true }
 ])
+// A Figma payload whose layer has an IMAGE fill this document has no bytes for: the paste ends
+// with the host's image hydration, which with no resolver reports the missing hashes.
+figPastes.push([
+  ...START,
+  {
+    op: 'pasteFromHTML',
+    html: clipboardHTML(
+      [
+        DOC,
+        PAGE,
+        {
+          ...frameChange(2, 1),
+          type: 'RECTANGLE',
+          fillPaints: [
+            { type: 'IMAGE', image: { hash: Uint8Array.from([1, 2, 3, 4]) }, visible: true, opacity: 1 }
+          ]
+        } as NodeChange
+      ],
+      []
+    )
+  }
+])
 figPastes.push([...START, { op: 'pasteFromHTML', html: 5 }])
 figPastes.push([...START, { op: 'pasteFromHTML', html: clipboardHTML([DOC, PAGE], []), then: 'later' }])
 
-const lines = [...HAND, ...CLIPBOARD, ...styledPastes, ...plainPastes, ...figPastes, ...pairdrawPastes, ...generated(SEED)].map((ops) =>
+// A page snapshot restores the document's variables too (`restorePageFromSnapshot`, page.ts:61):
+// the variables it saved come back and a layer on another page that binds one takes its value.
+const pageVars: Op[][] = [
+  [
+    ...START,
+    {
+      op: 'addCollection',
+      collection: {
+        id: 'c1',
+        name: 'Theme',
+        modes: [{ modeId: 'm1', name: 'Default' }],
+        defaultModeId: 'm1',
+        variableIds: []
+      }
+    },
+    {
+      op: 'addVariable',
+      variable: {
+        id: 'v1',
+        name: 'Ink',
+        type: 'COLOR',
+        collectionId: 'c1',
+        valuesByMode: { m1: { r: 1, g: 0, b: 0, a: 1 } },
+        description: '',
+        hiddenFromPublishing: false
+      }
+    },
+    frame(0, 0, 100, 100),
+    {
+      op: 'updateNode',
+      id: '0:3',
+      changes: { fills: [{ type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }] }
+    },
+    { op: 'bindVariable', nodeId: '0:3', field: 'fills/0/color', variableId: 'v1' },
+    { op: 'snapshotPage', as: 's' },
+    {
+      op: 'addVariable',
+      variable: {
+        id: 'v1',
+        name: 'Ink',
+        type: 'COLOR',
+        collectionId: 'c1',
+        valuesByMode: { m1: { r: 0, g: 1, b: 0, a: 1 } },
+        description: '',
+        hiddenFromPublishing: false
+      }
+    },
+    nodeOf('0:3'),
+    { op: 'restorePageFromSnapshot', name: 's' },
+    nodeOf('0:3'),
+    { op: 'getActiveModeId', collectionId: 'c1' },
+    { op: 'getVariablesForCollection', collectionId: 'c1' },
+    ...END
+  ]
+]
+
+const lines = [...HAND, ...CLIPBOARD, ...styledPastes, ...plainPastes, ...pageBacks, ...pageVars, ...figPastes, ...pairdrawPastes, ...generated(SEED)].map((ops) =>
   JSON.stringify({ fn: 'runEditorE3Script', args: [JSON.stringify(ops)] })
 )
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

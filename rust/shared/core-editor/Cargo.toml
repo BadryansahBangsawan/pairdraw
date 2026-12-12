@@ -10,6 +10,7 @@ description = "The Core engine's editor on the Rust graph (MAP row 2.1, slice E1
 crate-type = ["rlib"]
 
 [dependencies]
+core-arrange = { path = "../core-arrange" }
 core-design-tokens-css = { path = "../core-design-tokens-css" }
 dom-css-tokens = { path = "../dom-css-tokens" }
 core-text = { path = "../core-text" }
@@ -37,6 +38,7 @@ fig-document = { path = "../fig-document" }
 fig-kiwi = { path = "../fig-kiwi" }
 fig-patch = { path = "../fig-patch" }
 fig-session = { path = "../fig-session" }
+fig-paint = { path = "../fig-paint" }
 kiwi = { path = "../kiwi" }
 sha2 = "0.10"
 valibot = { path = "../valibot" }

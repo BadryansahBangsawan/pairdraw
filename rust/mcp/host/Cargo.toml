@@ -1,0 +1,33 @@
+[package]
+name = "pairdraw-mcp-host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "ToolHost implementation on the Rust core-editor for the Pairdraw MCP server"
+
+[dependencies]
+core-editor = { path = "../../shared/core-editor" }
+fig-kiwi = { path = "../../shared/fig-kiwi" }
+fig-session = { path = "../../shared/fig-session" }
+js-json = { path = "../../shared/js-json" }
+js-value = { path = "../../shared/js-value" }
+pairdraw-mcp-manifest = { path = "../manifest" }
+pairdraw-mcp-server = { path = "../server" }
+pairdraw-pen = { path = "../../shared/pen" }
+pairdraw-scene-graph = { path = "../../shared/scene-graph" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+sg-script = { path = "../../shared/sg-script" }
+sg-variable-ops = { path = "../../shared/sg-variable-ops" }
+sha2 = "0.10"
+tokio = { version = "1", features = ["rt", "sync"] }
+valibot = { path = "../../shared/valibot" }
+
+[dev-dependencies]
+rmcp = { version = "=3.12.1", default-features = false, features = ["server", "transport-io"] }
+tempfile = "3"
+tokio = { version = "1", features = ["io-util", "macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

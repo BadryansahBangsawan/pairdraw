@@ -1,15 +1,15 @@
 {
   "unit": "graph.ts",
-  "files": 2903,
-  "fingerprint": "77dfb14ca88eba62",
+  "files": 2910,
+  "fingerprint": "a67c7e6be23bbed1",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
     "messages": true
   },
-  "cases": 1759,
-  "cases_hash": "7ea3fca609dc3cbc",
-  "generated": 1759,
+  "cases": 2184,
+  "cases_hash": "a1e6ab389b5323cf",
+  "generated": 2184,
   "dropped": 0,
   "inapplicable": 0
 }

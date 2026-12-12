@@ -22,6 +22,9 @@ use crate::renderer::TreeNode;
 pub struct ModeDef {
     pub name: String,
     pub values: Vec<(String, JsValue)>,
+    /// The mode's `values` when it was not an object. The original reads it with `Object.keys`
+    /// and property access, which still work on a string or an array, so it is kept as it is.
+    pub raw_values: Option<JsValue>,
 }
 
 /// A collection definition a handle carries.
@@ -60,14 +63,21 @@ fn definition_of(value: &JsValue) -> Option<Definition> {
     for mode in modes {
         let mode = object_of(mode)?;
         let mode_name = text_of(mode.get("name")?)?;
-        let values = object_of(mode.get("values")?)?;
-        let mut list = Vec::new();
-        for (key, value) in values.iter() {
-            list.push((String::from_utf16_lossy(key), value.clone()));
-        }
+        let raw = mode.get("values").cloned().unwrap_or(JsValue::Undefined);
+        let (values, raw_values) = match raw {
+            JsValue::Object(object) => (
+                object
+                    .iter()
+                    .map(|(key, value)| (String::from_utf16_lossy(key), value.clone()))
+                    .collect(),
+                None,
+            ),
+            other => (Vec::new(), Some(other)),
+        };
         mode_defs.push(ModeDef {
             name: mode_name,
-            values: list,
+            values,
+            raw_values,
         });
     }
     Some(Definition {
@@ -90,14 +100,17 @@ fn definition_json(definition: &Definition) -> Json {
                 (units("name"), text_json(&mode.name)),
                 (
                     units("values"),
-                    Json::Obj(
-                        mode.values
-                            .iter()
-                            .map(|(name, value)| {
-                                (units(name), js_json_value(&js_value::to_json(value)))
-                            })
-                            .collect(),
-                    ),
+                    match &mode.raw_values {
+                        Some(raw) => js_json_value(&js_value::to_json(raw)),
+                        None => Json::Obj(
+                            mode.values
+                                .iter()
+                                .map(|(name, value)| {
+                                    (units(name), js_json_value(&js_value::to_json(value)))
+                                })
+                                .collect(),
+                        ),
+                    },
                 ),
             ])
         })
@@ -183,8 +196,13 @@ fn collect_value(
         }
         visiting.push(fp.clone());
         for mode in &definition.modes {
-            for (_, item) in &mode.values {
-                collect_value(item, found, fingerprints, visiting)?;
+            match &mode.raw_values {
+                Some(raw) => collect_value(raw, found, fingerprints, visiting)?,
+                None => {
+                    for (_, item) in &mode.values {
+                        collect_value(item, found, fingerprints, visiting)?;
+                    }
+                }
             }
         }
         visiting.pop();
@@ -233,12 +251,9 @@ fn defined_type(
         return Err(format!("Variable {name} aliases itself"));
     }
     visiting.push(key);
-    let value = definition.modes[0]
-        .values
-        .iter()
-        .find(|(known, _)| known == name)
-        .map(|(_, value)| value)
+    let value = mode_value(&definition.modes[0], name)?
         .ok_or_else(|| format!("Variable {name} has no value in {}", definition.name))?;
+    let value = &value;
     let result = if let Some(handle) = variable_handle(value)? {
         match &handle.collection {
             Some(crate::design_vars::CollectionRef::Definition(_)) => {
@@ -388,6 +403,70 @@ fn ensure_collection(graph: &mut Graph, definition: &Definition) -> Result<JsStr
     Ok(id)
 }
 
+/// The keys `Object.keys` lists for a mode's `values`, or its error for `null`/`undefined`.
+fn mode_keys(mode: &ModeDef) -> Result<Vec<(String, JsValue)>, String> {
+    match &mode.raw_values {
+        None => Ok(mode.values.clone()),
+        Some(raw) => match raw {
+            JsValue::Null | JsValue::Undefined => {
+                Err("Cannot convert undefined or null to object".to_owned())
+            }
+            JsValue::String(units) => Ok(units
+                .iter()
+                .enumerate()
+                .map(|(index, unit)| (index.to_string(), JsValue::String(vec![*unit])))
+                .collect()),
+            JsValue::Array(items) => Ok(items
+                .iter()
+                .enumerate()
+                .map(|(index, item)| (index.to_string(), item.clone()))
+                .collect()),
+            _ => Ok(Vec::new()),
+        },
+    }
+}
+
+/// `mode.values[name]`: an index or `length` for a string or array, else nothing.
+fn mode_value(mode: &ModeDef, name: &str) -> Result<Option<JsValue>, String> {
+    match &mode.raw_values {
+        None => Ok(mode
+            .values
+            .iter()
+            .find(|(known, _)| known == name)
+            .map(|(_, value)| value.clone())),
+        Some(raw) => match raw {
+            JsValue::Null => Err(format!("Cannot read properties of null (reading '{name}')")),
+            JsValue::Undefined => Err(format!(
+                "Cannot read properties of undefined (reading '{name}')"
+            )),
+            JsValue::String(units) => {
+                if name == "length" {
+                    return Ok(Some(JsValue::Number(units.len() as f64)));
+                }
+                Ok(index_of(name)
+                    .and_then(|index| units.get(index))
+                    .map(|unit| JsValue::String(vec![*unit])))
+            }
+            JsValue::Array(items) => {
+                if name == "length" {
+                    return Ok(Some(JsValue::Number(items.len() as f64)));
+                }
+                Ok(index_of(name).and_then(|index| items.get(index)).cloned())
+            }
+            _ => Ok(None),
+        },
+    }
+}
+
+/// A canonical array index, as `Object.keys` writes one.
+fn index_of(name: &str) -> Option<usize> {
+    let index = name.parse::<usize>().ok()?;
+    (index.to_string() == name).then_some(index)
+}
+
+/// The variables a collection created, with the first mode's entries.
+type CreatedCollection = (Vec<JsString>, Vec<(String, JsValue)>);
+
 /// `applyVariableDefinitions(graph, tree)`.
 ///
 /// # Errors
@@ -399,11 +478,12 @@ pub fn apply_variable_definitions(graph: &mut Graph, tree: &TreeNode) -> Result<
     for definition in &definitions {
         collections.push(ensure_collection(graph, definition)?);
     }
-    let mut created: Vec<Vec<JsString>> = Vec::with_capacity(definitions.len());
+    let mut created: Vec<CreatedCollection> = Vec::with_capacity(definitions.len());
     for (index, definition) in definitions.iter().enumerate() {
         let collection = &collections[index];
+        let entries = mode_keys(&definition.modes[0])?;
         let mut variables = Vec::new();
-        for (name, _) in &definition.modes[0].values {
+        for (name, _) in &entries {
             let type_ = defined_type(graph, definition, name, &mut Vec::new())?;
             let existing = graph
                 .vars()
@@ -431,13 +511,13 @@ pub fn apply_variable_definitions(graph: &mut Graph, tree: &TreeNode) -> Result<
             };
             variables.push(id);
         }
-        created.push(variables);
+        created.push((variables, entries));
     }
     for (index, definition) in definitions.iter().enumerate() {
         let collection = &collections[index];
-        let first = &definition.modes[0];
-        for (variable_index, id) in created[index].iter().enumerate() {
-            let name = &first.values[variable_index].0;
+        let (ids, first_values) = &created[index];
+        for (variable_index, id) in ids.iter().enumerate() {
+            let name = &first_values[variable_index].0;
             let type_ = graph
                 .vars()
                 .variables()
@@ -458,16 +538,16 @@ pub fn apply_variable_definitions(graph: &mut Graph, tree: &TreeNode) -> Result<
                 let Some(mode_id) = mode_id else {
                     continue;
                 };
-                let value = mode
-                    .values
-                    .iter()
-                    .find(|(known, _)| known == name)
-                    .or_else(|| first.values.iter().find(|(known, _)| known == name))
-                    .map(|(_, value)| value);
+                let value = mode_value(mode, name)?.or_else(|| {
+                    first_values
+                        .iter()
+                        .find(|(known, _)| known == name)
+                        .map(|(_, value)| value.clone())
+                });
                 let Some(value) = value else {
                     continue;
                 };
-                let stored = stored_value(graph, type_, name, value)?;
+                let stored = stored_value(graph, type_, name, &value)?;
                 graph.update_variable(id, move |variable| {
                     variable.values_by_mode.insert(mode_id, stored);
                     Ok(())

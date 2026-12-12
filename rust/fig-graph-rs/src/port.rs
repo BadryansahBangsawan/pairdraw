@@ -12,9 +12,11 @@ use fig_graph::component_values::{
     link_component_property_values, resolve_variant_property_values,
 };
 use fig_graph::connector::relink_connector_ends;
+use fig_graph::export::text::{style_override_to_js, text_style_overrides};
 use fig_graph::export::{SceneNodeToKiwiOptions, scene_node_to_kiwi};
 use fig_graph::export_index::build_component_prop_index;
 use fig_graph::fill_sizing::{OwnSizingField, fills_own_sizing_axis};
+use fig_graph::fonts::{FontInput, derived_symbol_data_of, fig_font_entries, symbol_data_of};
 use fig_graph::geometry::{definition_source, instance_export_address, snapshot_instance_geometry};
 use fig_graph::guid::{Guid, string_to_guid};
 use fig_graph::interpret::closure::{arena_from_occ, materialize_component_closure};
@@ -38,6 +40,7 @@ use fig_graph::variable_bindings::{
     override_variable_binding_entry, text_run_variable_entries, variable_alias,
     variable_binding_entry,
 };
+use fig_graph::variable_metadata::variable_metadata_node_change;
 use fig_graph::variable_resources::{
     VariableResourceReporters, VariableResourceReports, holds_only_modelable_values,
     materialize_variable_resources,
@@ -1329,6 +1332,117 @@ fn fig_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
                 );
             }
             Ok(js_value::to_marker_json(&JsValue::Object(out)))
+        })()),
+        "figFontEntries" => Some((|| {
+            let Some(Json::Arr(raw)) = read::field(op, "fonts") else {
+                return Err(read::invalid("\"fonts\" must be an array"));
+            };
+            let mut inputs = Vec::with_capacity(raw.len());
+            for (i, item) in raw.iter().enumerate() {
+                let decoded = js_value::from_json(item)?;
+                let JsValue::Object(obj) = decoded else {
+                    return Err(read::invalid(format!("\"fonts[{i}]\" must be an object")));
+                };
+                let family = match obj.get("family") {
+                    Some(JsValue::String(u)) => units_str(u),
+                    _ => {
+                        return Err(read::invalid(format!(
+                            "\"fonts[{i}].family\" must be a string"
+                        )));
+                    }
+                };
+                let style = match obj.get("style") {
+                    Some(JsValue::String(u)) => units_str(u),
+                    _ => {
+                        return Err(read::invalid(format!(
+                            "\"fonts[{i}].style\" must be a string"
+                        )));
+                    }
+                };
+                let data = match obj.get("data") {
+                    Some(JsValue::Bytes(b)) => b.clone(),
+                    _ => return Err(read::invalid(format!("\"fonts[{i}].data\" must be bytes"))),
+                };
+                inputs.push(FontInput {
+                    family,
+                    style,
+                    data,
+                });
+            }
+            let entries = fig_font_entries(&inputs);
+            let out = JsValue::Array(
+                entries
+                    .into_iter()
+                    .map(|e| {
+                        let mut o = JsObject::new();
+                        o.insert("name", JsValue::string(&e.name));
+                        o.insert("data", JsValue::Bytes(e.data));
+                        o.insert("family", JsValue::string(&e.family));
+                        o.insert("style", JsValue::string(&e.style));
+                        JsValue::Object(o)
+                    })
+                    .collect(),
+            );
+            Ok(js_value::to_marker_json(&out))
+        })()),
+        "symbolDataOf" => Some((|| {
+            let Some(raw) = read::field(op, "record") else {
+                return Err(read::invalid("\"record\" must be an object"));
+            };
+            let JsValue::Object(rec) = js_value::from_json(raw)? else {
+                return Err(read::invalid("\"record\" must be an object"));
+            };
+            let out = symbol_data_of(&rec).cloned().unwrap_or(JsValue::Undefined);
+            Ok(js_value::to_marker_json(&out))
+        })()),
+        "derivedSymbolDataOf" => Some((|| {
+            let Some(raw) = read::field(op, "record") else {
+                return Err(read::invalid("\"record\" must be an object"));
+            };
+            let JsValue::Object(rec) = js_value::from_json(raw)? else {
+                return Err(read::invalid("\"record\" must be an object"));
+            };
+            let out = JsValue::Array(derived_symbol_data_of(&rec));
+            Ok(js_value::to_marker_json(&out))
+        })()),
+        "textStyleOverrides" => Some((|| {
+            let node = node_ref(g, op, "id")?;
+            let overrides = text_style_overrides(node);
+            let out = JsValue::Array(
+                overrides
+                    .into_iter()
+                    .map(|(id, style)| {
+                        let mut o = JsObject::new();
+                        o.insert("id", JsValue::Number(id as f64));
+                        o.insert("style", JsValue::Object(style_override_to_js(&style)));
+                        JsValue::Object(o)
+                    })
+                    .collect(),
+            );
+            Ok(js_value::to_marker_json(&out))
+        })()),
+        "variableMetadataNodeChange" => Some((|| {
+            let id = read::text(op, "id")?;
+            let Some(variable) = g.vars().variables().get(&id) else {
+                return Err(read::invalid("no such variable"));
+            };
+            let mode_map: Option<JsObject> = match read::field(op, "modes") {
+                None | Some(Json::Null) => None,
+                Some(raw) => match js_value::from_json(raw)? {
+                    JsValue::Object(o) => Some(o),
+                    _ => return Err(read::invalid("\"modes\" must be an object")),
+                },
+            };
+            let mode_key = |mode_id: &JsString| -> String {
+                if let Some(map) = &mode_map
+                    && let Some(JsValue::String(u)) = map.get(mode_id.0.as_slice())
+                {
+                    return units_str(u);
+                }
+                mode_id.to_string()
+            };
+            let nc = variable_metadata_node_change(variable, &mode_key);
+            Ok(js_value::to_marker_json(&JsValue::Object(nc)))
         })()),
 
         _ => sg_instance_ops::instance_ops(script, g, name, op)

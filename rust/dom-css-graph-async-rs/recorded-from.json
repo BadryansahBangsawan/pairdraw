@@ -1,0 +1,15 @@
+{
+  "unit": "graph-async.ts",
+  "files": 770,
+  "fingerprint": "e0cc9fb393ec5e6b",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 346,
+  "cases_hash": "e262a0bbb6eaf0ce",
+  "generated": 346,
+  "dropped": 0,
+  "inapplicable": 0
+}

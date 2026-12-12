@@ -1,0 +1,24 @@
+[package]
+name = "mermaid"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Rust port of packages/mermaid: the flowchart grammar's builder, model and label reader (the generated grammar runs in the QuickJS sandbox, ADR-019)"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+html-dom = { path = "../html-dom" }
+indexmap = "2"
+js-sandbox = { path = "../js-sandbox" }
+regex = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

@@ -13,7 +13,7 @@ use scene_graph::types::{JsString, SceneNode};
 use serde_json::{Map, Value};
 
 use crate::e8::value::{V, node_object, units};
-use crate::{R, child_ids, kind, unported};
+use crate::{R, child_ids, kind};
 
 /// The arguments the commands read, as the driver checked them.
 #[derive(Default)]
@@ -47,9 +47,7 @@ pub fn execute(g: &Graph, name: &str, args: &Args) -> R<V> {
         "pages" => Ok(pages(g)),
         "tree" => Ok(tree(g, args)),
         "find" => Ok(find(g, args)),
-        "query" => Err(unported(
-            "the query command (E10's XPath evaluator over a page list)",
-        )),
+        "query" => query_command(g, args),
         "node" => Ok(node(g, args)),
         "variables" => variables(g, args),
         "tokens" => tokens(g, args),
@@ -605,7 +603,8 @@ fn variable_value(g: &Graph, v: &scene_graph::scene::variables::Variable) -> R<V
                 Some(VarValue::Num(n)) => units(&number_to_string(n)),
                 Some(VarValue::Str(t)) => t.0,
                 Some(VarValue::Bool(b)) => units(&b.to_string()),
-                Some(_) => return Err(unported("a variable resolving to an expression")),
+                // A raw expression object: `colorToHex` reads no channels and gives black.
+                Some(_) => units("#000000"),
             };
             if matches!(raw, VarValue::Formula { .. }) {
                 [
@@ -1121,4 +1120,61 @@ fn analyze_overlaps(g: &Graph, args: &Args) -> R<V> {
         type_: t("type"),
     };
     core_overlaps_graph::compute_overlaps(g, &overlap).map(from_out)
+}
+
+/// `queryCommand` (`rpc/read-commands.ts:281`): `queryByXPath` over the pages asked for, as
+/// `{id,name,type,x,y,width,height}` with whole-pixel geometry, or `{error: "XPath error: …"}`.
+fn query_command(g: &Graph, args: &Args) -> R<V> {
+    let selector = args
+        .text("selector")
+        .map(|text| String::from_utf16_lossy(&text.0))
+        .unwrap_or_default();
+    let limit = args.num("limit").unwrap_or(1000.0);
+    // `pageId` takes precedence over `page`; both narrow the search to those pages' names.
+    let page_name: Vec<u16> = match (args.truthy_text("page_id"), args.truthy_text("page")) {
+        (Some(id), _) => match g.node(id).and_then(|node| node.name.value()) {
+            Some(name) => name.0.clone(),
+            // The page is gone: `queryByXPath` finds no page and returns nothing.
+            None => return Ok(V::Arr(Vec::new())),
+        },
+        (None, Some(name)) => name.0.clone(),
+        (None, None) => Vec::new(),
+    };
+    let ids = match crate::e10::query_ids(g, &selector, &page_name, limit) {
+        Ok(ids) => ids,
+        Err(message) => {
+            let mut text = units("XPath error: ");
+            text.extend(message.encode_utf16());
+            return Ok(object(vec![("error", V::Str(text))]));
+        }
+    };
+    let mut results = Vec::new();
+    for id in ids {
+        let Some(node) = g.node(&id) else { continue };
+        results.push(object(vec![
+            ("id", V::Str(id.0.clone())),
+            (
+                "name",
+                V::Str(node.name.value().cloned().unwrap_or_default().0),
+            ),
+            ("type", s(crate::kind(node))),
+            (
+                "x",
+                V::Num(js_round(node.x.value().copied().unwrap_or_default())),
+            ),
+            (
+                "y",
+                V::Num(js_round(node.y.value().copied().unwrap_or_default())),
+            ),
+            (
+                "width",
+                V::Num(js_round(node.width.value().copied().unwrap_or_default())),
+            ),
+            (
+                "height",
+                V::Num(js_round(node.height.value().copied().unwrap_or_default())),
+            ),
+        ]));
+    }
+    Ok(V::Arr(results))
 }

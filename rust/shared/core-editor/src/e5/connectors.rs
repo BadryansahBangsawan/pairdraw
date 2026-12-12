@@ -657,10 +657,13 @@ impl Editor {
                 && Some(&dropped) != current.joined.as_ref()
                 && Some(&dropped) == node_of(connector, !current.end).as_ref()
             {
+                // FigJam deletes a connector whose end is dropped on the layer its other end
+                // joins; the delete is its own undo step.
                 self.cancel_preview(g)?;
-                return Err(crate::unported(
-                    "deleting a connector dropped on the layer its other end joins (deleteNodes)",
-                ));
+                let id = connector.id.value().cloned().unwrap_or_default();
+                self.delete_nodes(g, &[id], None)?;
+                self.request_render();
+                return Ok(());
             }
         }
         if current.is_some() {

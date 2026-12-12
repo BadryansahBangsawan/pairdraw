@@ -564,6 +564,7 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
                         parent.is_none_or(|parent| !fresh.contains(&parent))
                     })
                     .collect();
+                let events = std::mem::take(&mut e.e3.log);
                 let selected: Vec<JsString> =
                     e.selected_nodes(g).iter().map(crate::node_id).collect();
                 let children: Vec<JsString> = g
@@ -572,10 +573,11 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
                     .map(<[JsString]>::to_vec)
                     .unwrap_or_default();
                 Ok(format!(
-                    r#"{{"roots":{},"after":{{"selected":{},"children":{}}}}}"#,
+                    r#"{{"roots":{},"after":{{"selected":{},"children":{},"events":[{}]}}}}"#,
                     ids_json(&roots),
                     ids_json(&selected),
-                    ids_json(&children)
+                    ids_json(&children),
+                    events.join(",")
                 ))
             })
         }

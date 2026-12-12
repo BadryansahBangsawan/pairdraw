@@ -14,12 +14,47 @@ use std::rc::Rc;
 
 use indexmap::IndexMap;
 use scene_graph::scene::Graph;
+use scene_graph::scene::comments::COMMENTS;
 use scene_graph::scene::fields::{FIELD_NAMES, PatchExt, get, to_patch, undefined_field};
+use scene_graph::scene::plugin_data::{is_plugin_data_entry, without_plugin_data};
 use scene_graph::scene::undo::Program;
-use scene_graph::types::{Field, JsString, NodeField, NodePatch, SceneNode};
+use scene_graph::types::{Field, JsString, NodeField, NodePatch, PluginDataEntry, SceneNode, Slot};
 
-use crate::{Act, Editor, R, child_ids, kind, node_id, truthy_parent, unported};
+use crate::{Act, Editor, R, child_ids, kind, node_id, truthy_parent};
 use scene_graph::scene::variations::NODE_KEY_ORDER;
+
+/// `withLiveComments(entries, live)` (`comments/document.ts:43`): the entries' comments replaced
+/// by the live ones, as undo never takes comments back.
+fn with_live_comments(
+    entries: &[PluginDataEntry],
+    live: &[PluginDataEntry],
+) -> Vec<PluginDataEntry> {
+    let mut out = without_plugin_data(Some(entries), &[COMMENTS.key]).unwrap_or_default();
+    out.extend(
+        live.iter()
+            .filter(|entry| is_plugin_data_entry(entry, COMMENTS.key))
+            .cloned(),
+    );
+    out
+}
+
+/// `markedLike(editedFields, live)`: the document's `pluginData` mark follows its live comments.
+fn marked_like(edited: &mut Vec<JsString>, live: &SceneNode) {
+    let key = JsString::from("pluginData");
+    let marked = live
+        .source
+        .value()
+        .is_some_and(|source| source.edited_fields.contains(&key));
+    let includes = edited.contains(&key);
+    if includes == marked {
+        return;
+    }
+    if marked {
+        edited.push(key);
+    } else {
+        edited.retain(|field| *field != key);
+    }
+}
 
 /// `snapshotSubtree(graph, rootId)`: copies of a layer and its layers by id, in walk order.
 #[derive(Clone, Debug, Default)]
@@ -379,11 +414,6 @@ impl Editor {
             Side::After => &change.children_after,
         };
         let root = g.root_id().clone();
-        if change.updated.iter().any(|u| u.id == root) {
-            return Err(unported(
-                "undoing an edit that changed the document node (its comments are never undone)",
-            ));
-        }
         g.preserve_source_metadata_during(|g| -> R<()> {
             for node in restored {
                 let Some(parent) = truthy_parent(node).cloned() else {
@@ -411,18 +441,45 @@ impl Editor {
                 g.delete_node(&node_id(node))?;
             }
             for update in &change.updated {
-                if g.node(&update.id).is_none() {
+                let Some(live) = g.node(&update.id).cloned() else {
                     continue;
-                }
+                };
                 let (fields, absent) = match side {
                     Side::Before => (&update.before, &update.absent_before),
                     Side::After => (&update.after, &update.absent_after),
                 };
-                g.restore_node_properties(&update.id, fields.clone(), absent)?;
+                let mut fields = fields.clone();
+                if update.id == root {
+                    // The document node's comments are never undone, and its `pluginData` mark
+                    // follows them (`restoreLayer`).
+                    for field in &mut fields.0 {
+                        match field {
+                            NodeField::Plugindata(Slot::Value(entries)) => {
+                                *entries = with_live_comments(
+                                    entries,
+                                    live.plugin_data.value().map(Vec::as_slice).unwrap_or(&[]),
+                                );
+                            }
+                            NodeField::Source(Slot::Value(source)) => {
+                                marked_like(&mut source.edited_fields, &live);
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+                g.restore_node_properties(&update.id, fields, absent)?;
             }
             Ok(())
         })?;
         g.clear_abs_pos_cache();
+        Ok(())
+    }
+
+    /// `rollBack(ctx, graph, change)` (`edit.ts:140`): the document goes back as an undo would,
+    /// and the history change the undo manager did not take is reported after it.
+    fn roll_back_change(&mut self, g: &mut Graph, change: &Change) -> R<()> {
+        self.restore_document_change(g, change, Side::Before, true)?;
+        self.undo.note_external_change();
         Ok(())
     }
 
@@ -471,10 +528,13 @@ impl Editor {
         let result = run(self, g);
         let change = recording.finish(g);
         let failed = result.is_err();
-        if failed && rollback_on_throw && !change.is_empty() {
-            return Err(unported(
-                "rolling back a failed edit (it emits history:changed outside the undo manager)",
-            ));
+        if failed
+            && rollback_on_throw
+            && !change.is_empty()
+            && self.roll_back_change(g, &change).is_ok()
+        {
+            // The app puts the document back, settles its history and throws what the edit threw.
+            return result;
         }
         if !change.is_empty() {
             let change = Rc::new(change);

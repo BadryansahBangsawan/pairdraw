@@ -63,10 +63,11 @@ globalThis.__elk_layout = function (text) {
 }
 "#;
 
-/// The Design JSX render path's JavaScript, evaluated after the vendored module bundle. Each
-/// entry point takes one JSON string (the JSX source) and returns one JSON string:
-/// `{"ok": …}` or `{"error": message}`, as `transformDesignJSXExpression` and `buildComponent`
-/// report them. `__design` holds the bundled modules; see `vendor/jsx/README.md`.
+/// The Design JSX render path's JavaScript, evaluated after the sucrase/acorn bundle. It supplies
+/// the environment the user's code needs (TextEncoder, structuredClone, a seeded
+/// `crypto.getRandomValues`) and the JSON bridges the Rust adapter calls for `transform`, the
+/// `returns()` check and the shader image id; the adapter, host `h`/fragment, tree resolution and
+/// helpers live in Rust. See `vendor/jsx/README.md`.
 ///
 /// QuickJS has no `TextEncoder` or `crypto`, and `render` reaches both (a shader's byte-length
 /// check and its image id). The harness supplies a UTF-8 encoder and a seeded `getRandomValues`
@@ -136,17 +137,124 @@ function __jsx_message(error) {
   return String(error)
 }
 
+// V8 names the list an unexpected identifier leaves open; QuickJS only names the identifier.
+// Scan the source's tokens for the identifier inside an unclosed list, skipping strings,
+// templates, comments and regexes, so the wording matches.
+function __jsx_regex_start(previous) {
+  return previous === '' || previous === 'operator' || previous === '(' ||
+    previous === '[' || previous === '{' || previous === ','
+}
+
+function __jsx_missing_closer(code, identifier) {
+  if (!code) return null
+  var close = { '(': 'missing ) after argument list', '[': 'missing ] after element list' }
+  var open = []
+  var previous = ''
+  var index = 0
+  var length = code.length
+  var wordChar = /[A-Za-z0-9_$\u0080-\uffff]/
+  var wordStart = /[A-Za-z_$\u0080-\uffff]/
+  while (index < length) {
+    var char = code[index]
+    var next = code[index + 1]
+    if (char === '/' && next === '/') {
+      index = code.indexOf('\n', index)
+      if (index < 0) break
+      continue
+    }
+    if (char === '/' && next === '*') {
+      index = code.indexOf('*/', index + 2)
+      if (index < 0) break
+      index += 2
+      continue
+    }
+    if (char === '/' && __jsx_regex_start(previous)) {
+      index += 1
+      var inClass = false
+      while (index < length) {
+        var escaped = code[index] === '\\'
+        if (escaped) {
+          index += 2
+          continue
+        }
+        if (code[index] === '[') inClass = true
+        else if (code[index] === ']') inClass = false
+        else if (code[index] === '/' && !inClass) {
+          index += 1
+          break
+        } else if (code[index] === '\n') break
+        index += 1
+      }
+      previous = 'value'
+      continue
+    }
+    if (char === '"' || char === "'" || char === '`') {
+      index += 1
+      while (index < length) {
+        if (code[index] === '\\') {
+          index += 2
+          continue
+        }
+        if (code[index] === char) {
+          index += 1
+          break
+        }
+        index += 1
+      }
+      previous = 'value'
+      continue
+    }
+    if (char === '(' || char === '[' || char === '{') {
+      open.push(char)
+      previous = char
+      index += 1
+      continue
+    }
+    if (char === ')' || char === ']' || char === '}') {
+      open.pop()
+      previous = 'value'
+      index += 1
+      continue
+    }
+    if (wordStart.test(char)) {
+      var start = index
+      while (index < length && wordChar.test(code[index])) index += 1
+      var text = code.slice(start, index)
+      if (text === identifier && open.length > 0) {
+        return close[open[open.length - 1]] || null
+      }
+      previous = /^(return|typeof|case|delete|void|new|in|instanceof|do|else|yield|await)$/.test(text)
+        ? 'operator'
+        : 'value'
+      continue
+    }
+    if (!/\s/.test(char)) previous = 'operator'
+    index += 1
+  }
+  return null
+}
+
 // V8 wording for the engine's own messages, which the driver compares as text.
-function __jsx_v8_message(error, message) {
+function __jsx_v8_message(error, message, code) {
   if (message === 'BigInt are forbidden in JSON.stringify') {
     return 'Do not know how to serialize a BigInt'
   }
   if (error && error.name === 'SyntaxError') {
     // `new Function` syntax errors are the compiler's own words.
     if (message === 'unexpected character') return 'Invalid or unexpected token'
+    if (message === 'invalid assignment left-hand side') {
+      return 'Invalid left-hand side in assignment'
+    }
     if (message === 'unexpected end of file') return 'Unexpected end of input'
     if (message === 'unexpected line terminator in regexp') {
       return 'Invalid regular expression: missing /'
+    }
+    var identifier = /^unexpected identifier '(.*)'$/i.exec(message)
+    if (identifier) {
+      return (
+        __jsx_missing_closer(code, identifier[1]) ||
+        "Unexpected identifier '" + identifier[1] + "'"
+      )
     }
     var token = /^unexpected token in expression: '(.*)'$/.exec(message)
     if (token) return "Unexpected token '" + token[1] + "'"
@@ -161,34 +269,34 @@ function __jsx_error(error) {
   return JSON.stringify({ error: __jsx_v8_message(error, __jsx_message(error)) })
 }
 
-globalThis.__transform_design_jsx_expression = function (source) {
+// The Rust adapter calls these bridges; each answers one JSON string, so no exception crosses the
+// boundary. Only sucrase/acorn and the user's code run in QuickJS.
+globalThis.__jsx_transform = function (code, options) {
   try {
-    return JSON.stringify({ ok: globalThis.__design.transformDesignJSXExpression(source) })
+    return JSON.stringify({ ok: globalThis.__sucrase.transform(code, options).code })
   } catch (error) {
     return __jsx_error(error)
   }
 }
 
-globalThis.__transform_design_jsx_program = function (source) {
-  try {
-    var program = globalThis.__design.transformDesignJSXProgram(source)
-    return JSON.stringify({ ok: { code: program.code, lineOffset: program.lineOffset } })
-  } catch (error) {
-    return __jsx_error(error)
-  }
+globalThis.__jsx_has_return = function (code) {
+  return globalThis.__sucrase
+    .parse(code, { ecmaVersion: "latest", allowReturnOutsideFunction: true })
+    .body.some(function (statement) {
+      return statement.type === "ReturnStatement"
+    })
 }
 
-globalThis.__render_design_jsx = function (source, seed) {
+globalThis.__jsx_seed = function (seed) {
   globalThis.crypto = { getRandomValues: __jsx_seeded_random(seed) }
-  var warnings = []
-  try {
-    var Component = globalThis.__design.buildComponent(source, warnings)
-    var element = globalThis.__design.React.createElement(Component, null)
-    var tree = globalThis.__design.resolveToTree(element)
-    if (!tree) throw new Error('JSX must return a Figma element (Frame, Text, etc)')
-    return JSON.stringify({ ok: { tree: tree, warnings: warnings } })
-  } catch (error) {
-    return __jsx_error(error)
-  }
 }
+
+globalThis.__jsx_random_hex = function (bytes) {
+  var view = new Uint8Array(bytes)
+  globalThis.crypto.getRandomValues(view)
+  var hex = ""
+  for (var i = 0; i < view.length; i++) hex += view[i].toString(16).padStart(2, "0")
+  return hex
+}
+
 "#;

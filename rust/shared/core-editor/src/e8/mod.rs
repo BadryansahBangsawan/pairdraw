@@ -17,6 +17,23 @@ mod overrides;
 mod paints;
 mod sync;
 mod text;
+thread_local! {
+    /// Whether the graph is the MCP host's own graph, which has no script sink to deliver the
+    /// pending-layout events a fresh read would flush. The E8 driver's script graph flushes on its
+    /// own, so component creation must not lay anything out there.
+    static HOST_LAYOUT_FLUSH: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Turns the host's own fresh-read layout emulation on or off (`rust/mcp/host`).
+pub fn set_host_layout_flush(enabled: bool) {
+    HOST_LAYOUT_FLUSH.with(|flag| flag.set(enabled));
+}
+
+/// Whether a fresh read here should lay the component out itself.
+pub(crate) fn host_layout_flush() -> bool {
+    HOST_LAYOUT_FLUSH.with(std::cell::Cell::get)
+}
+
 pub mod value;
 mod variables;
 mod variants;

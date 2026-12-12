@@ -1830,6 +1830,7 @@ pub fn save_patchable(script: &mut Script, op: Op<'_>) -> R<String> {
     let options = WriteOptions {
         document_name: optional_text(op, "documentName")?,
         thumbnail_page_id: optional_text(op, "thumbnailPageId")?,
+        headless_thumbnail: None,
     };
     let mut doc = PATCHABLE
         .with(|list| {

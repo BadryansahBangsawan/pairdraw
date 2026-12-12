@@ -148,8 +148,28 @@ fn same_value_zero_key(n: f64) -> u64 {
     }
 }
 
-/// `miterRatio(network, join, limit)` (geometry.ts:194).
+/// `miterRatio(network, join, limit)` (geometry.ts:194) with the platform libm's
+/// `hypot`/`acos`/`sin`, which is what JavaScriptCore (the runtime the CLI recording runs under)
+/// calls; V8's fdlibm port differs in the last bit.
+fn miter_ratio_platform(
+    network: &VectorNetwork,
+    join: Option<StrokeJoin>,
+    limit: f64,
+) -> GraphResult<f64> {
+    miter_ratio_with(network, join, limit, false)
+}
+
+/// `miterRatio(network, join, limit)` (geometry.ts:194) as V8 (Node) computes it.
 fn miter_ratio(network: &VectorNetwork, join: Option<StrokeJoin>, limit: f64) -> GraphResult<f64> {
+    miter_ratio_with(network, join, limit, true)
+}
+
+fn miter_ratio_with(
+    network: &VectorNetwork,
+    join: Option<StrokeJoin>,
+    limit: f64,
+    v8: bool,
+) -> GraphResult<f64> {
     let mut meeting: Vec<(f64, Vec<usize>)> = Vec::new();
     let mut at: HashMap<u64, usize> = HashMap::new();
     for (index, segment) in network.segments.iter().enumerate() {
@@ -186,12 +206,24 @@ fn miter_ratio(network: &VectorNetwork, join: Option<StrokeJoin>, limit: f64) ->
         }
         let a = leaving(network, indices[0], *vertex)?;
         let b = leaving(network, indices[1], *vertex)?;
-        let lengths = hypot(a.0, a.1) * hypot(b.0, b.1);
+        // JavaScriptCore (the runtime the CLI recording runs under) takes these from the platform
+        // libm, which is also what `f64::hypot`/`f64::acos`/`f64::sin` call: V8's fdlibm port
+        // differs in the last bit and would not match the CLI's recorded bounds.
+        let lengths = if v8 {
+            hypot(a.0, a.1) * hypot(b.0, b.1)
+        } else {
+            a.0.hypot(a.1) * b.0.hypot(b.1)
+        };
         if lengths == 0.0 {
             continue;
         }
-        let angle = acos(js_max(-1.0, js_min(1.0, (a.0 * b.0 + a.1 * b.1) / lengths)));
-        let miter = 1.0 / sin(angle / 2.0);
+        let cos = js_max(-1.0, js_min(1.0, (a.0 * b.0 + a.1 * b.1) / lengths));
+        let angle = if v8 { acos(cos) } else { cos.acos() };
+        let miter = if v8 {
+            1.0 / sin(angle / 2.0)
+        } else {
+            1.0 / (angle / 2.0).sin()
+        };
         if miter <= limit {
             ratio = js_max(ratio, miter);
         }
@@ -216,6 +248,27 @@ pub fn stroke_overflow_with(
     fallback_cap: &Field<StrokeCap>,
     network: Option<&VectorNetwork>,
     shape: &SceneNode,
+) -> GraphResult<f64> {
+    stroke_overflow_with_math(strokes, fallback_cap, network, shape, true)
+}
+
+/// `strokeOverflow` with the libm math JavaScriptCore uses, for the CLI recording's runtime.
+pub fn stroke_overflow_for_cli(node: &SceneNode) -> GraphResult<f64> {
+    stroke_overflow_with_math(
+        items(&node.strokes),
+        &node.stroke_cap,
+        network_of(node),
+        node,
+        false,
+    )
+}
+
+fn stroke_overflow_with_math(
+    strokes: &[Stroke],
+    fallback_cap: &Field<StrokeCap>,
+    network: Option<&VectorNetwork>,
+    shape: &SceneNode,
+    v8: bool,
 ) -> GraphResult<f64> {
     let line = kind_of(shape) == "LINE";
     let enclosed: HashSet<u64> = network
@@ -251,7 +304,11 @@ pub fn stroke_overflow_with(
         let miter = match network {
             Some(n) => {
                 let join = stroke.join.value().or(shape.stroke_join.value()).copied();
-                miter_ratio(n, join, limit)?
+                if v8 {
+                    miter_ratio(n, join, limit)?
+                } else {
+                    miter_ratio_platform(n, join, limit)?
+                }
             }
             None => 1.0,
         };

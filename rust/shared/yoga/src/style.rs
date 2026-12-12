@@ -888,6 +888,7 @@ impl Style {
             .unwrap_or(0.0)
     }
 
+    #[inline]
     pub fn compute_inline_start_margin(
         &self,
         axis: FlexDirection,
@@ -910,6 +911,7 @@ impl Style {
             .unwrap_or(0.0)
     }
 
+    #[inline]
     pub fn compute_inline_end_margin(
         &self,
         axis: FlexDirection,
@@ -930,6 +932,7 @@ impl Style {
         )
     }
 
+    #[inline]
     pub fn compute_inline_start_border(&self, axis: FlexDirection, direction: Direction) -> f32 {
         max_or_defined(
             self.compute_border(crate::enums::inline_start_edge(axis, direction), direction)
@@ -948,6 +951,7 @@ impl Style {
         )
     }
 
+    #[inline]
     pub fn compute_inline_end_border(&self, axis: FlexDirection, direction: Direction) -> f32 {
         max_or_defined(
             self.compute_border(crate::enums::inline_end_edge(axis, direction), direction)
@@ -971,6 +975,7 @@ impl Style {
         )
     }
 
+    #[inline]
     pub fn compute_inline_start_padding(
         &self,
         axis: FlexDirection,
@@ -999,6 +1004,7 @@ impl Style {
         )
     }
 
+    #[inline]
     pub fn compute_inline_end_padding(
         &self,
         axis: FlexDirection,
@@ -1013,6 +1019,7 @@ impl Style {
         )
     }
 
+    #[inline]
     pub fn compute_inline_start_padding_and_border(
         &self,
         axis: FlexDirection,
@@ -1023,6 +1030,7 @@ impl Style {
             + self.compute_inline_start_border(axis, direction)
     }
 
+    #[inline]
     pub fn compute_flex_start_padding_and_border(
         &self,
         axis: FlexDirection,
@@ -1033,6 +1041,7 @@ impl Style {
             + self.compute_flex_start_border(axis, direction)
     }
 
+    #[inline]
     pub fn compute_inline_end_padding_and_border(
         &self,
         axis: FlexDirection,
@@ -1043,6 +1052,7 @@ impl Style {
             + self.compute_inline_end_border(axis, direction)
     }
 
+    #[inline]
     pub fn compute_flex_end_padding_and_border(
         &self,
         axis: FlexDirection,
@@ -1073,11 +1083,13 @@ impl Style {
             + self.compute_inline_end_border(axis, Direction::Ltr)
     }
 
+    #[inline]
     pub fn compute_margin_for_axis(&self, axis: FlexDirection, width_size: f32) -> f32 {
         self.compute_inline_start_margin(axis, Direction::Ltr, width_size)
             + self.compute_inline_end_margin(axis, Direction::Ltr, width_size)
     }
 
+    #[inline]
     pub fn compute_gap_for_axis(&self, axis: FlexDirection, owner_size: f32) -> f32 {
         let gap = if crate::enums::is_row(axis) {
             self.compute_column_gap()
@@ -1198,6 +1210,7 @@ impl Style {
         }
     }
 
+    #[inline]
     fn compute_margin(&self, edge: PhysicalEdge, direction: Direction) -> StyleLength {
         match edge {
             PhysicalEdge::Left => self.compute_left_edge(&self.margin, direction),
@@ -1207,6 +1220,7 @@ impl Style {
         }
     }
 
+    #[inline]
     fn compute_padding(&self, edge: PhysicalEdge, direction: Direction) -> StyleLength {
         match edge {
             PhysicalEdge::Left => self.compute_left_edge(&self.padding, direction),
@@ -1216,6 +1230,7 @@ impl Style {
         }
     }
 
+    #[inline]
     fn compute_border(&self, edge: PhysicalEdge, direction: Direction) -> StyleLength {
         match edge {
             PhysicalEdge::Left => self.compute_left_edge(&self.border, direction),

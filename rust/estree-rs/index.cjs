@@ -64,6 +64,9 @@ const specs = {
   isNode: [[1], 'raw', false],
   child: [[1, 0], 'json', false],
   children: [[1, 0], 'json', false],
+  printModule: [[1], 'raw', false],
+  printExpression: [[1], 'raw', false],
+  fill: [[1, 1], 'json', false],
   identifier: [[0], 'json', false],
   string: [[0], 'json', false],
   number: [[0], 'json', false],
@@ -755,4 +758,26 @@ for (const [name, [isAsync, strings]] of Object.entries(guards)) {
   module.exports[name] = isAsync
     ? { [name]: async function (...a) { check(a); try { return await f(...a) } catch (e) { throw jsError(e) } } }[name]
     : { [name]: function (...a) { check(a); try { return f(...a) } catch (e) { throw jsError(e) } } }[name]
+}
+
+// `fill` raises TypeError where the original does; map the napi error back to its class.
+const fillCall = native.fill
+module.exports.fill = function fill (a0, a1) {
+  try {
+    return decode(fillCall(encode(a0), encode(a1)))
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+
+// `printModule`/`printExpression` raise TypeError where the original does.
+for (const name of ['printModule', 'printExpression']) {
+  const call = native[name]
+  module.exports[name] = function (...a) {
+    try {
+      return call(encode(a[0]))
+    } catch (e) {
+      throw jsError(e)
+    }
+  }
 }

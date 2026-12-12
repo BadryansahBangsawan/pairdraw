@@ -340,9 +340,14 @@ fn aabb(points: &[(f64, f64)]) -> VisualBounds {
 }
 
 /// `computeNodeVisualBounds(node, graph)`.
-fn visual_bounds(node: &SceneNode, g: &Graph) -> R<VisualBounds> {
+fn visual_bounds(node: &SceneNode, g: &Graph, jsc: bool) -> R<VisualBounds> {
     let m = g.world_matrix_of(node);
-    let stroke = stroke_overflow(node).map_err(|e| format!("{e:?}"))?;
+    let stroke = if jsc {
+        scene_graph::scene::geometry::visual::stroke_overflow_for_cli(node)
+    } else {
+        stroke_overflow(node)
+    }
+    .map_err(|e| format!("{e:?}"))?;
     let (w, h) = (num(&node.width), num(&node.height));
     let mut bounds = aabb(&corners(&m, [-stroke, -stroke, w + stroke, h + stroke]));
     let effects = effect_overflow(node.effects.value().map_or(&[], Vec::as_slice));
@@ -465,8 +470,8 @@ fn clip_polygon(subject: Vec<(f64, f64)>, clip: &[(f64, f64)]) -> Option<Vec<(f6
 }
 
 /// `computeNodeBounds(node, graph)`: the bounds and their area.
-fn node_bounds(node: &SceneNode, g: &Graph) -> R<(VisualBounds, f64)> {
-    let visual = visual_bounds(node, g)?;
+fn node_bounds(node: &SceneNode, g: &Graph, jsc: bool) -> R<(VisualBounds, f64)> {
+    let visual = visual_bounds(node, g, jsc)?;
     let clips = clip_chain(g, node);
     if clips.is_empty() {
         return Ok((visual, area(&visual)));
@@ -822,6 +827,16 @@ fn fit_to_budget(items: &[&Item]) -> Vec<V> {
 
 /// `computeOverlaps(graph, args)`.
 pub fn compute_overlaps(g: &Graph, args: &OverlapArgs) -> R<V> {
+    compute_overlaps_with(g, args, false)
+}
+
+/// `computeOverlaps` with the platform math JavaScriptCore uses: the CLI recording runs under
+/// Bun, whose `hypot`/`acos`/`sin` are the libm's where V8's fdlibm port differs in the last bit.
+pub fn compute_overlaps_for_cli(g: &Graph, args: &OverlapArgs) -> R<V> {
+    compute_overlaps_with(g, args, true)
+}
+
+fn compute_overlaps_with(g: &Graph, args: &OverlapArgs, jsc: bool) -> R<V> {
     let scope = parse_one(args.scope.as_ref(), &SCOPES).unwrap_or("all");
     let filters = Filters {
         categories: parse_categories(args.category.as_ref()),
@@ -897,7 +912,7 @@ pub fn compute_overlaps(g: &Graph, args: &OverlapArgs) -> R<V> {
             entries.push((node, b, a));
             continue;
         }
-        let (b, a) = node_bounds(node, g)?;
+        let (b, a) = node_bounds(node, g, jsc)?;
         if a.is_nan() || a <= 0.0 {
             continue;
         }
@@ -921,7 +936,7 @@ pub fn compute_overlaps(g: &Graph, args: &OverlapArgs) -> R<V> {
         let parent_bounds = match cache.get(&parent_id) {
             Some(&(b, _)) => b,
             None => {
-                let (b, a) = node_bounds(parent, g)?;
+                let (b, a) = node_bounds(parent, g, jsc)?;
                 if a.is_nan() || a <= 0.0 {
                     continue;
                 }

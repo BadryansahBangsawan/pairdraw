@@ -725,3 +725,20 @@ for (const [name, [isAsync, strings]] of Object.entries(guards)) {
     ? { [name]: async function (...a) { check(a); try { return await f(...a) } catch (e) { throw jsError(e) } } }[name]
     : { [name]: function (...a) { check(a); try { return f(...a) } catch (e) { throw jsError(e) } } }[name]
 }
+
+// `validateSchema`, `expectFieldNumber`, `expectEnumValue`: JSON path over the native functions.
+const schemaExports = { validateSchema: [1, []], expectFieldNumber: [1, [1, 2]], expectEnumValue: [1, [1, 2]] }
+for (const [name, [structured, strings]] of Object.entries(schemaExports)) {
+  const call = native[name]
+  const wrapper = function (...a) {
+    for (const i of strings) {
+      if (illFormed(a[i])) throw new TypeError(`argument ${i + 1} of ${name} has a lone surrogate, which a Rust String cannot hold`)
+    }
+    try {
+      return decode(call(encode(a[0]), ...a.slice(1)))
+    } catch (e) {
+      throw jsError(e)
+    }
+  }
+  module.exports[name] = { [name]: wrapper }[name]
+}

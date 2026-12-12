@@ -53,6 +53,49 @@ pub fn decode_schema(schema_bytes: serde_json::Value) -> Result<serde_json::Valu
     out(&kiwi::decode_binary_schema(&bytes)?.to_js())
 }
 
+/// Port of `schemaTables` (`decode.ts`): the compiled instruction table as data.
+pub fn schema_tables(
+    schema_bytes: serde_json::Value,
+    headers_value: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let schema = kiwi::decode_binary_schema(&buffer(&arg(&schema_bytes)?)?)?;
+    let header_fields = headers(&arg(&headers_value)?);
+    let tables = Compiled::new(&schema, header_fields.as_ref())?;
+    out(&tables.tables_dump())
+}
+
+/// Port of `pageManifest` (`decode.ts`): `extractFigPageManifest` over a schema's bytes.
+pub fn page_manifest(
+    schema_bytes: serde_json::Value,
+    data: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let schema = kiwi::decode_binary_schema(&buffer(&arg(&schema_bytes)?)?)?;
+    let tables = Compiled::new(&schema, None)?;
+    tables.check_page_manifest()?;
+    let entries = tables.extract_page_manifest(&buffer(&arg(&data)?)?)?;
+    let pages = entries
+        .into_iter()
+        .map(|entry| {
+            let mut object = JsObject::new();
+            object.insert(
+                "sourceId",
+                JsValue::String(entry.source_id.encode_utf16().collect()),
+            );
+            object.insert("name", JsValue::String(entry.name.encode_utf16().collect()));
+            object.insert(
+                "position",
+                match entry.position {
+                    Some(position) => JsValue::String(position.encode_utf16().collect()),
+                    None => JsValue::Null,
+                },
+            );
+            object.insert("internalOnly", JsValue::Bool(entry.internal_only));
+            JsValue::Object(object)
+        })
+        .collect();
+    out(&JsValue::Array(pages))
+}
+
 /// Port of `decodeMessage` (`decode.ts:26`).
 pub fn decode_message(
     schema_bytes: serde_json::Value,

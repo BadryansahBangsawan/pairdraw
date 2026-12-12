@@ -1,7 +1,8 @@
 //! The ESTree node builders of `packages/emit/src/estree.ts`.
 //!
-//! The parser, the esrap printer and `fill` stay in TypeScript. The helpers here do what
-//! JavaScript's property reads, destructuring and `String()` do to a malformed argument.
+//! The parser stays in TypeScript. `fill`, the printer (`print_module`/`print_expression` over
+//! `rust/shared/esrap`) and the helpers here do what JavaScript's property reads, destructuring,
+//! spreading and `String()` do to an argument.
 
 #![forbid(unsafe_code)]
 
@@ -47,6 +48,192 @@ fn property<'a>(node: &'a Value, key: &str) -> Option<&'a Value> {
         Value::Array(items) => is_index(key).and_then(|i| items.get(i)),
         _ => plain_object(node).and_then(|o| o.get(key)),
     }
+}
+
+/// Whether a structured value is truthy as JavaScript reads it, markers included.
+fn js_truthy(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(flag) => *flag,
+        Value::Number(_) => js::as_number(value).is_some_and(|n| n != 0.0 && !n.is_nan()),
+        Value::String(text) => !text.is_empty(),
+        Value::Array(items) => !items.is_empty(),
+        Value::Object(_) => match marker(value) {
+            Some(("$undefined", _)) => false,
+            Some(("$num", inner)) => !matches!(inner.as_str(), Some("NaN") | Some("-0") | None),
+            _ => true,
+        },
+    }
+}
+
+/// `holes[name]`: the hole's value, `undefined` for a name that is not a property.
+fn hole(holes: &Value, name: &Value) -> Result<Value, String> {
+    let Some(key) = js::string_units(name) else {
+        return Ok(js::undefined());
+    };
+    match holes {
+        Value::Array(items) => {
+            let key = String::from_utf16_lossy(&key);
+            let canonical =
+                key == "0" || (!key.starts_with('0') && key.bytes().all(|b| b.is_ascii_digit()));
+            let Some(index) = canonical.then(|| key.parse::<usize>().ok()).flatten() else {
+                return Ok(js::undefined());
+            };
+            Ok(items.get(index).cloned().unwrap_or_else(js::undefined))
+        }
+        _ => {
+            if js::is_undefined(holes) || holes.is_null() {
+                let kind = if holes.is_null() { "null" } else { "undefined" };
+                let name = String::from_utf16_lossy(&key);
+                return Err(format!(
+                    "TypeError: Cannot read properties of {kind} (reading '{name}')"
+                ));
+            }
+            let Some(object) = plain_object(holes) else {
+                return Ok(js::undefined());
+            };
+            let name = String::from_utf16_lossy(&key);
+            Ok(object.get(&name).cloned().unwrap_or_else(js::undefined))
+        }
+    }
+}
+
+/// `holeOf`: the hole a replacement node names.
+fn hole_of(node: &Value, holes: &Value) -> Result<Value, String> {
+    if js::is_undefined(node) || node.is_null() {
+        let kind = if node.is_null() { "null" } else { "undefined" };
+        return Err(format!(
+            "TypeError: Cannot read properties of {kind} (reading 'type')"
+        ));
+    }
+    match property(node, "type").and_then(Value::as_str) {
+        Some("Identifier") => hole(
+            holes,
+            &property(node, "name").cloned().unwrap_or(Value::Null),
+        ),
+        Some("Literal") => hole(
+            holes,
+            &property(node, "value").cloned().unwrap_or(Value::Null),
+        ),
+        Some("TSTypeReference") => {
+            let type_name = property(node, "typeName").cloned().unwrap_or(Value::Null);
+            let name = if node_like(&type_name) {
+                property(&type_name, "name").cloned().unwrap_or(Value::Null)
+            } else {
+                Value::Null
+            };
+            hole(holes, &name)
+        }
+        _ => Ok(js::undefined()),
+    }
+}
+
+/// `{...value}` for a value a malformed template can hold: its own enumerable properties.
+fn spread(value: &Value) -> Vec<(String, Value)> {
+    match value {
+        Value::Object(_) => {
+            if let Some(("$object", inner)) = marker(value)
+                && let Some(object) = inner.as_object()
+            {
+                return object.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+            }
+            plain_object(value)
+                .map(|object| object.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+                .unwrap_or_default()
+        }
+        Value::Array(items) => items
+            .iter()
+            .enumerate()
+            .map(|(index, item)| (index.to_string(), item.clone()))
+            .collect(),
+        Value::String(text) => text
+            .chars()
+            .enumerate()
+            .map(|(index, c)| (index.to_string(), Value::String(c.to_string())))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// `fill` (`estree.ts:57`): the template with every hole replaced. `OMIT` is a JavaScript
+/// symbol, which no structured argument can hold, so no recorded value is omitted.
+pub fn fill(template: &Value, holes: &Value) -> Result<Value, String> {
+    fn replacement(node: &Value, holes: &Value) -> Result<Option<Value>, String> {
+        let value = hole_of(node, holes)?;
+        if !js_truthy(&value) {
+            return Ok(None);
+        }
+        let annotation = property(node, "typeAnnotation")
+            .filter(|value| node_like(value))
+            .cloned();
+        let mut filled = spread(&value);
+        if let Some(annotation) = annotation {
+            let visited = visit(&annotation, holes)?;
+            match filled.iter_mut().find(|(key, _)| key == "typeAnnotation") {
+                Some((_, slot)) => *slot = visited,
+                None => filled.push(("typeAnnotation".into(), visited)),
+            }
+        }
+        Ok(Some(Value::Object(filled.into_iter().collect())))
+    }
+
+    fn visit(node: &Value, holes: &Value) -> Result<Value, String> {
+        if let Some(filled) = replacement(node, holes)? {
+            return Ok(filled);
+        }
+        let mut copy = Map::new();
+        for (key, value) in spread(node) {
+            copy.insert(key, visit_value(&value, holes)?);
+        }
+        Ok(Value::Object(copy))
+    }
+
+    fn visit_value(value: &Value, holes: &Value) -> Result<Value, String> {
+        if let Value::Array(items) = value {
+            return Ok(Value::Array(
+                items
+                    .iter()
+                    .map(|item| {
+                        if node_like(item) {
+                            visit(item, holes)
+                        } else {
+                            Ok(item.clone())
+                        }
+                    })
+                    .collect::<Result<_, _>>()?,
+            ));
+        }
+        if node_like(value) {
+            return visit(value, holes);
+        }
+        Ok(value.clone())
+    }
+
+    visit(template, holes)
+}
+
+fn ts_options() -> esrap::Options {
+    esrap::Options {
+        indent: "  ".into(),
+        quotes: esrap::Quotes::Single,
+    }
+}
+
+/// `printModule` (`estree.ts:98`): esrap's TS printer over the whole program.
+pub fn print_module(program: &Value) -> Result<String, String> {
+    esrap::print(program, esrap::Language::Ts, &ts_options())
+}
+
+/// `printExpression` (`estree.ts:103`): one expression, trimmed, without its statement `;`.
+pub fn print_expression(expression: &Value) -> Result<String, String> {
+    let program = json!({
+        "type": "Program",
+        "sourceType": "module",
+        "body": [{"type": "ExpressionStatement", "expression": expression}],
+    });
+    let code = print_module(&program)?;
+    let code = code.trim();
+    Ok(code.strip_suffix(';').unwrap_or(code).to_string())
 }
 
 /// `isIdentifierName` (`estree.ts:126`): `/^[A-Za-z_$][\w$]*$/.test(name)`, ASCII only as

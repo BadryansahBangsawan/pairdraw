@@ -1,15 +1,15 @@
 {
   "unit": "decode.ts",
-  "files": 9,
-  "fingerprint": "68c805259b4e5e65",
+  "files": 11,
+  "fingerprint": "440657de3ea105a4",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
-    "messages": false
+    "messages": true
   },
-  "cases": 1933,
-  "cases_hash": "fbc146d4229c1526",
-  "generated": 1933,
+  "cases": 2356,
+  "cases_hash": "58b714909daaa20b",
+  "generated": 2356,
   "dropped": 0,
   "inapplicable": 0
 }

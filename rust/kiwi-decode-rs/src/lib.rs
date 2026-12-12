@@ -39,6 +39,17 @@ pub fn decode_schema(schema_bytes: String) -> napi::Result<String> {
     })
 }
 
+/// `pageManifest`.
+#[napi(js_name = "pageManifest")]
+pub fn page_manifest(schema_bytes: String, data: String) -> napi::Result<String> {
+    run(move || {
+        let schema_bytes = crate::js::from_json(&schema_bytes)?;
+        let data = crate::js::from_json(&data)?;
+        let out = port::page_manifest(schema_bytes, data)?;
+        crate::js::to_json(&out)
+    })
+}
+
 /// `decodeMessage`.
 #[napi(js_name = "decodeMessage")]
 pub fn decode_message(
@@ -53,6 +64,17 @@ pub fn decode_message(
         let root_type = crate::js::from_json(&root_type)?;
         let headers_value = crate::js::from_json(&headers_value)?;
         let out = port::decode_message(schema_bytes, message_bytes, root_type, headers_value)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `schemaTables`.
+#[napi(js_name = "schemaTables")]
+pub fn schema_tables(schema_bytes: String, headers_value: String) -> napi::Result<String> {
+    run(move || {
+        let schema_bytes = crate::js::from_json(&schema_bytes)?;
+        let headers_value = crate::js::from_json(&headers_value)?;
+        let out = port::schema_tables(schema_bytes, headers_value)?;
         crate::js::to_json(&out)
     })
 }

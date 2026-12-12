@@ -61,6 +61,9 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
+  printTemplate: [[1], 'raw', false],
+  componentElements: [[1], 'json', false],
+  printComponent: [[1], 'raw', false],
   attribute: [[0, 0], 'json', false],
   bound: [[0, 1], 'json', false],
   model: [[1, 1], 'json', false],
@@ -646,4 +649,26 @@ for (const [name, [isAsync, strings]] of Object.entries(guards)) {
   module.exports[name] = isAsync
     ? { [name]: async function (...a) { check(a); try { return await f(...a) } catch (e) { throw jsError(e) } } }[name]
     : { [name]: function (...a) { check(a); try { return f(...a) } catch (e) { throw jsError(e) } } }[name]
+}
+
+// The printers raise TypeError where the original does; map the napi error to its class.
+for (const name of ['printTemplate', 'printComponent']) {
+  const call = native[name]
+  module.exports[name] = function (...a) {
+    try {
+      return call(encode(a[0]))
+    } catch (e) {
+      throw jsError(e)
+    }
+  }
+}
+{
+  const call = native.componentElements
+  module.exports.componentElements = function (a0) {
+    try {
+      return decode(call(encode(a0)))
+    } catch (e) {
+      throw jsError(e)
+    }
+  }
 }

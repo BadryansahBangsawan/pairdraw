@@ -209,7 +209,8 @@ pub fn distribute_free_space_first_pass(
     available_inner_width: f32,
 ) {
     let mut delta_free_space = 0.0;
-    for current_line_child in flex_line.items_in_flow.clone() {
+    for line_index in 0..flex_line.items_in_flow.len() {
+        let current_line_child = flex_line.items_in_flow[line_index];
         let Some(child) = tree.node(current_line_child) else {
             continue;
         };
@@ -315,7 +316,8 @@ pub fn distribute_free_space_second_pass(
         .map(|n| n.layout().direction())
         .unwrap_or(direction);
 
-    for current_line_child in flex_line.items_in_flow.clone() {
+    for line_index in 0..flex_line.items_in_flow.len() {
+        let current_line_child = flex_line.items_in_flow[line_index];
         let Some(child) = ctx.tree.node(current_line_child) else {
             continue;
         };
@@ -378,22 +380,27 @@ pub fn distribute_free_space_second_pass(
         }
         delta_free_space += updated_main_size - child_flex_basis;
 
-        let child_style = ctx
-            .tree
-            .node(current_line_child)
-            .map(|n| n.style().clone())
-            .unwrap_or_default();
-        let margin_main = child_style.compute_margin_for_axis(main_axis, available_inner_width);
-        let margin_cross = child_style.compute_margin_for_axis(cross_axis, available_inner_width);
+        let (margin_main, margin_cross, child_aspect_ratio, start_auto_cross, end_auto_cross) = {
+            let Some(child_style) = ctx.tree.style(current_line_child) else {
+                continue;
+            };
+            (
+                child_style.compute_margin_for_axis(main_axis, available_inner_width),
+                child_style.compute_margin_for_axis(cross_axis, available_inner_width),
+                child_style.aspect_ratio(),
+                child_style.flex_start_margin_is_auto(cross_axis, direction),
+                child_style.flex_end_margin_is_auto(cross_axis, direction),
+            )
+        };
         let child_main_size = updated_main_size + margin_main;
         let mut child_cross_size;
         let child_cross_sizing_mode;
         let child_main_sizing_mode = SizingMode::StretchFit;
-        if child_style.aspect_ratio().is_defined() {
+        if child_aspect_ratio.is_defined() {
             child_cross_size = if is_main_axis_row {
-                (child_main_size - margin_main) / child_style.aspect_ratio().unwrap()
+                (child_main_size - margin_main) / child_aspect_ratio.unwrap()
             } else {
-                (child_main_size - margin_main) * child_style.aspect_ratio().unwrap()
+                (child_main_size - margin_main) * child_aspect_ratio.unwrap()
             };
             child_cross_sizing_mode = SizingMode::StretchFit;
             child_cross_size += margin_cross;
@@ -407,8 +414,8 @@ pub fn distribute_free_space_second_pass(
             && sizing_mode_cross_dim == SizingMode::StretchFit
             && !(is_node_flex_wrap && main_axis_overflows)
             && resolve_child_alignment(ctx.tree, node, current_line_child) == Align::Stretch
-            && !child_style.flex_start_margin_is_auto(cross_axis, direction)
-            && !child_style.flex_end_margin_is_auto(cross_axis, direction)
+            && !start_auto_cross
+            && !end_auto_cross
         {
             child_cross_size = available_inner_cross_dim;
             child_cross_sizing_mode = SizingMode::StretchFit;
@@ -497,8 +504,8 @@ pub fn distribute_free_space_second_pass(
                     available_inner_cross_dim,
                 )
             }) && resolve_child_alignment(ctx.tree, node, current_line_child) == Align::Stretch
-                && !child_style.flex_start_margin_is_auto(cross_axis, direction)
-                && !child_style.flex_end_margin_is_auto(cross_axis, direction);
+                && !start_auto_cross
+                && !end_auto_cross;
 
         let child_width = if is_main_axis_row {
             child_main_size
@@ -566,37 +573,36 @@ pub fn justify_main_axis(
     available_inner_width: f32,
     perform_layout: bool,
 ) {
-    let Some(style) = ctx.tree.node(node).map(|n| n.style().clone()) else {
-        return;
+    let (
+        leading_padding_and_border_main,
+        trailing_padding_and_border_main,
+        gap,
+        min_defined,
+        resolved_min,
+    ) = {
+        let Some(style) = ctx.tree.style(node) else {
+            return;
+        };
+        (
+            style.compute_flex_start_padding_and_border(main_axis, direction, owner_width),
+            style.compute_flex_end_padding_and_border(main_axis, direction, owner_width),
+            style.compute_gap_for_axis(main_axis, available_inner_main_dim),
+            style
+                .min_dimension(crate::enums::dimension_for(main_axis))
+                .is_defined(),
+            style.resolved_min_dimension(
+                direction,
+                crate::enums::dimension_for(main_axis),
+                main_axis_owner_size,
+                owner_width,
+            ),
+        )
     };
-    let leading_padding_and_border_main =
-        style.compute_flex_start_padding_and_border(main_axis, direction, owner_width);
-    let trailing_padding_and_border_main =
-        style.compute_flex_end_padding_and_border(main_axis, direction, owner_width);
-    let gap = style.compute_gap_for_axis(main_axis, available_inner_main_dim);
 
     if sizing_mode_main_dim == SizingMode::FitContent && flex_line.layout.remaining_free_space > 0.0
     {
-        if style
-            .min_dimension(crate::enums::dimension_for(main_axis))
-            .is_defined()
-            && style
-                .resolved_min_dimension(
-                    direction,
-                    crate::enums::dimension_for(main_axis),
-                    main_axis_owner_size,
-                    owner_width,
-                )
-                .is_defined()
-        {
-            let min_available_main_dim = style
-                .resolved_min_dimension(
-                    direction,
-                    crate::enums::dimension_for(main_axis),
-                    main_axis_owner_size,
-                    owner_width,
-                )
-                .unwrap()
+        if min_defined && resolved_min.is_defined() {
+            let min_available_main_dim = resolved_min.unwrap()
                 - leading_padding_and_border_main
                 - trailing_padding_and_border_main;
             let occupied_space_by_child_nodes =
@@ -610,10 +616,15 @@ pub fn justify_main_axis(
 
     let mut leading_main_dim = 0.0;
     let mut between_main_dim = gap;
+    let justify_content_raw = ctx
+        .tree
+        .style(node)
+        .map(crate::style::Style::justify_content)
+        .unwrap_or_default();
     let justify_content = if flex_line.layout.remaining_free_space >= 0.0 {
-        style.justify_content()
+        justify_content_raw
     } else {
-        fallback_alignment_justify(style.justify_content())
+        fallback_alignment_justify(justify_content_raw)
     };
 
     if flex_line.number_of_auto_margins == 0 {
@@ -648,40 +659,69 @@ pub fn justify_main_axis(
     let mut max_ascent_for_current_line = 0.0;
     let mut max_descent_for_current_line = 0.0;
     let baseline_layout = is_baseline_layout(ctx.tree, node);
-    let items = flex_line.items_in_flow.clone();
-    for (index, child) in items.iter().copied().enumerate() {
-        let Some(child_ref) = ctx.tree.node(child) else {
-            continue;
+    let items_len = flex_line.items_in_flow.len();
+    for index in 0..items_len {
+        let child = flex_line.items_in_flow[index];
+        let (
+            start_auto,
+            end_auto,
+            margin_main,
+            basis,
+            position,
+            height,
+            start_margin_column,
+            margin_column,
+        ) = {
+            let Some(child_ref) = ctx.tree.node(child) else {
+                continue;
+            };
+            let child_style = child_ref.style();
+            let child_layout = child_ref.layout();
+            let (start_margin_column, margin_column) = if baseline_layout {
+                (
+                    child_style.compute_flex_start_margin(
+                        FlexDirection::Column,
+                        direction,
+                        available_inner_width,
+                    ),
+                    child_style
+                        .compute_margin_for_axis(FlexDirection::Column, available_inner_width),
+                )
+            } else {
+                (0.0, 0.0)
+            };
+            (
+                child_style.flex_start_margin_is_auto(main_axis, direction),
+                child_style.flex_end_margin_is_auto(main_axis, direction),
+                child_style.compute_margin_for_axis(main_axis, available_inner_width),
+                child_layout.computed_flex_basis,
+                child_layout.position(crate::enums::flex_start_edge(main_axis)),
+                child_layout.measured_dimension(Dimension::Height),
+                start_margin_column,
+                margin_column,
+            )
         };
-        let child_style = child_ref.style().clone();
-        let child_layout = child_ref.layout().clone();
-        if child_style.flex_start_margin_is_auto(main_axis, direction)
-            && flex_line.layout.remaining_free_space > 0.0
-        {
+        if start_auto && flex_line.layout.remaining_free_space > 0.0 {
             flex_line.layout.main_dim +=
                 flex_line.layout.remaining_free_space / flex_line.number_of_auto_margins as f32;
         }
         if perform_layout {
-            let position = child_layout.position(crate::enums::flex_start_edge(main_axis))
-                + flex_line.layout.main_dim;
+            let new_position = position + flex_line.layout.main_dim;
             if let Some(child_ref) = ctx.tree.node_mut(child) {
-                child_ref.set_layout_position(position, crate::enums::flex_start_edge(main_axis));
+                child_ref
+                    .set_layout_position(new_position, crate::enums::flex_start_edge(main_axis));
             }
         }
-        if index + 1 != items.len() {
+        if index + 1 != items_len {
             flex_line.layout.main_dim += between_main_dim;
         }
-        if child_style.flex_end_margin_is_auto(main_axis, direction)
-            && flex_line.layout.remaining_free_space > 0.0
-        {
+        if end_auto && flex_line.layout.remaining_free_space > 0.0 {
             flex_line.layout.main_dim +=
                 flex_line.layout.remaining_free_space / flex_line.number_of_auto_margins as f32;
         }
         let can_skip_flex = !perform_layout && sizing_mode_cross_dim == SizingMode::StretchFit;
         if can_skip_flex {
-            flex_line.layout.main_dim += child_style
-                .compute_margin_for_axis(main_axis, available_inner_width)
-                + child_layout.computed_flex_basis.unwrap();
+            flex_line.layout.main_dim += margin_main + basis.unwrap();
             flex_line.layout.cross_dim = available_inner_cross_dim;
         } else {
             let dimension_with_margin = ctx
@@ -691,16 +731,8 @@ pub fn justify_main_axis(
                 .unwrap_or(f32::NAN);
             flex_line.layout.main_dim += dimension_with_margin;
             if baseline_layout {
-                let ascent = calculate_baseline(ctx.tree, child)
-                    + child_style.compute_flex_start_margin(
-                        FlexDirection::Column,
-                        direction,
-                        available_inner_width,
-                    );
-                let descent = child_layout.measured_dimension(Dimension::Height)
-                    + child_style
-                        .compute_margin_for_axis(FlexDirection::Column, available_inner_width)
-                    - ascent;
+                let ascent = calculate_baseline(ctx.tree, child) + start_margin_column;
+                let descent = height + margin_column - ascent;
                 max_ascent_for_current_line = max_or_defined(max_ascent_for_current_line, ascent);
                 max_descent_for_current_line =
                     max_or_defined(max_descent_for_current_line, descent);

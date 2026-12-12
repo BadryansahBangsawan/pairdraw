@@ -113,6 +113,96 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "validateSchema",
+      "file": "packages/kiwi/src/schema-runtime/validate.ts",
+      "line": 55,
+      "params": [
+        {
+          "name": "schema",
+          "ts_type": "Schema",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "void",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "expectFieldNumber",
+      "file": "packages/kiwi/src/schema-runtime/validate.ts",
+      "line": 14,
+      "params": [
+        {
+          "name": "schema",
+          "ts_type": "Schema",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "definitionName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fieldName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "expectedValue",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "void",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "expectEnumValue",
+      "file": "packages/kiwi/src/schema-runtime/validate.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "schema",
+          "ts_type": "Schema",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "enumName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "memberName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "expectedValue",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "void",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -124,53 +214,18 @@
       "reason": "class: public field `length`, accessor `offset`, accessor `offset`, accessor `bytes`"
     },
     {
-      "name": "decodeBinarySchema",
-      "file": "packages/kiwi/src/schema-runtime/binary.ts",
-      "line": 7,
-      "reason": "checks `instanceof`: class identity does not survive the bridge"
-    },
-    {
-      "name": "decodeWhole",
-      "file": "packages/kiwi/src/schema-runtime/interpreter.ts",
-      "line": 136,
-      "reason": "checks `instanceof`: class identity does not survive the bridge"
-    },
-    {
-      "name": "compileSchemaTables",
-      "file": "packages/kiwi/src/schema-runtime/interpreter.ts",
-      "line": 241,
-      "reason": "uses `CompiledSchema`, which has function members"
-    },
-    {
       "name": "compileSchemaRuntime",
       "file": "packages/kiwi/src/schema-runtime/interpreter.ts",
       "line": 456,
-      "reason": "takes or returns a function"
+      "reason": "returns functions; its instruction tables are proven by the schemaTables cases (kiwi-decode-rs) and its only other work is attaching the codec closures"
     },
     {
       "name": "error",
       "file": "packages/kiwi/src/schema-runtime/util.ts",
       "line": 5,
       "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
-    },
-    {
-      "name": "expectFieldNumber",
-      "file": "packages/kiwi/src/schema-runtime/validate.ts",
-      "line": 14,
-      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
-    },
-    {
-      "name": "expectEnumValue",
-      "file": "packages/kiwi/src/schema-runtime/validate.ts",
-      "line": 31,
-      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
-    },
-    {
-      "name": "validateSchema",
-      "file": "packages/kiwi/src/schema-runtime/validate.ts",
-      "line": 55,
-      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

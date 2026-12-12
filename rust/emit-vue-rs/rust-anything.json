@@ -179,29 +179,64 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
-    }
-  ],
-  "classes": [],
-  "js_only": [
+    },
     {
       "name": "printTemplate",
       "file": "packages/emit/src/vue.ts",
       "line": 118,
-      "reason": "esrap prints the bound, model, if and spread attribute expressions and interpolations through printExpression, a printer beyond this unit's size limit"
+      "params": [
+        {
+          "name": "root",
+          "ts_type": "VueNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     },
     {
       "name": "componentElements",
       "file": "packages/emit/src/vue.ts",
       "line": 149,
-      "reason": "hasScript runs esrap's printModule on the script, beyond this unit's size limit"
+      "params": [
+        {
+          "name": "component",
+          "ts_type": "VueComponent",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     },
     {
       "name": "printComponent",
       "file": "packages/emit/src/vue.ts",
       "line": 163,
-      "reason": "esrap's TS printer writes the script block through printModule, beyond this unit's size limit"
+      "params": [
+        {
+          "name": "component",
+          "ts_type": "VueComponent",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
+  "classes": [],
+  "js_only": [],
   "messages": true,
   "end_state": "scaffold"
 }

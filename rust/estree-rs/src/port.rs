@@ -1,7 +1,7 @@
 //! The Rust port of the node builders in `packages/emit/src/estree.ts`.
 //!
-//! The parser (`parseModule`, `parseExpression`, `parseType`), the esrap printer
-//! (`printModule`, `printExpression`) and `fill` stay in TypeScript. The builders live once in
+//! The parser (`parseModule`, `parseExpression`, `parseType`) stays in TypeScript. The builders,
+//! `fill` and the printer (`printModule`, `printExpression` over `rust/shared/esrap`) live in
 //! the shared library `rust/shared/emit` (ADR-021/022), which other ports call as their
 //! TypeScript imports `@pairdraw/emit`; this module binds them.
 
@@ -25,6 +25,24 @@ pub fn children(
     key: String,
 ) -> Result<Vec<serde_json::Value>, String> {
     Ok(estree::children(node.as_ref(), &key))
+}
+
+/// Port of `fill` (`packages/emit/src/estree.ts:57`).
+pub fn fill(
+    template: serde_json::Value,
+    holes: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    emit::estree::fill(&template, &holes)
+}
+
+/// Port of `printModule` (`packages/emit/src/estree.ts:98`).
+pub fn print_module(program: serde_json::Value) -> Result<String, String> {
+    emit::estree::print_module(&program)
+}
+
+/// Port of `printExpression` (`packages/emit/src/estree.ts:103`).
+pub fn print_expression(expression: serde_json::Value) -> Result<String, String> {
+    emit::estree::print_expression(&expression)
 }
 
 /// Port of `identifier` (`packages/emit/src/estree.ts:112`).

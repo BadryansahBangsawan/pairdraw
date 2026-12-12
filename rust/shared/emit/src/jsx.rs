@@ -1,8 +1,7 @@
 //! The JSX node builders of `packages/emit/src/jsx.ts`.
 //!
-//! `printJSX` and `printModule` stay in TypeScript: they run esrap's TSX printer. The helpers
-//! here do what JavaScript's `.length`, `.flatMap` and `String.prototype.repeat` do to a
-//! malformed argument.
+//! `printJSX` and `printModule` run `rust/shared/esrap`'s TSX printer; the builders do what
+//! JavaScript's `.length`, `.flatMap` and `String.prototype.repeat` do to a malformed argument.
 
 #![forbid(unsafe_code)]
 
@@ -212,6 +211,53 @@ pub fn fragment(children: Value, depth: f64) -> Result<Value, String> {
         "closingFragment": { "type": "JSXClosingFragment" },
         "children": children
     }))
+}
+
+/// `withoutRawStrings` (`jsx.ts`): a copy without strings' source spelling, so the printer
+/// quotes every string the same way.
+pub fn without_raw_strings(node: &Value) -> Value {
+    let mut copy = match node.as_object() {
+        Some(object) => object.clone(),
+        None => return node.clone(),
+    };
+    if copy.get("type").and_then(Value::as_str) == Some("Literal")
+        && copy.get("value").is_some_and(Value::is_string)
+    {
+        copy.remove("raw");
+    }
+    for (_, value) in copy.iter_mut() {
+        if let Value::Array(items) = value {
+            for item in items.iter_mut() {
+                if crate::estree::is_node(item) {
+                    *item = without_raw_strings(item);
+                }
+            }
+        } else if crate::estree::is_node(value) {
+            *value = without_raw_strings(value);
+        }
+    }
+    Value::Object(copy)
+}
+
+/// `printJSX` (`jsx.ts:printJSX`): esrap's TSX printer with double quotes and two-space indent.
+pub fn print_jsx(node: &Value) -> Result<String, String> {
+    esrap::print(node, esrap::Language::Tsx, &jsx_options())
+}
+
+/// `printModule` (`jsx.ts:printModule`): the TSX printer over a copy without raw strings.
+pub fn print_module(program: &Value) -> Result<String, String> {
+    esrap::print(
+        &without_raw_strings(program),
+        esrap::Language::Tsx,
+        &jsx_options(),
+    )
+}
+
+fn jsx_options() -> esrap::Options {
+    esrap::Options {
+        indent: "  ".into(),
+        quotes: esrap::Quotes::Double,
+    }
 }
 
 #[cfg(test)]

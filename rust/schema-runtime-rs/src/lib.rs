@@ -3,7 +3,8 @@
 
 use napi_derive::napi;
 
-pub use kiwi_text_schema::{js, port};
+pub use kiwi_text_schema::js;
+pub mod port;
 pub mod wire;
 
 #[allow(unused_imports)]
@@ -69,6 +70,46 @@ pub fn quote(text: String) -> napi::Result<String> {
     run(move || {
         let out = port::quote(text)?;
         Ok(out)
+    })
+}
+
+/// `validateSchema`.
+#[napi(js_name = "validateSchema")]
+pub fn validate_schema(schema: String) -> napi::Result<String> {
+    run(move || {
+        let schema = crate::js::from_json(&schema)?;
+        port::validate_schema(schema)?;
+        crate::js::to_json(&crate::js::undefined())
+    })
+}
+
+/// `expectFieldNumber`.
+#[napi(js_name = "expectFieldNumber")]
+pub fn expect_field_number(
+    schema: String,
+    definition_name: String,
+    field_name: String,
+    expected_value: f64,
+) -> napi::Result<String> {
+    run(move || {
+        let schema = crate::js::from_json(&schema)?;
+        port::expect_field_number(schema, definition_name, field_name, expected_value)?;
+        crate::js::to_json(&crate::js::undefined())
+    })
+}
+
+/// `expectEnumValue`.
+#[napi(js_name = "expectEnumValue")]
+pub fn expect_enum_value(
+    schema: String,
+    enum_name: String,
+    member_name: String,
+    expected_value: f64,
+) -> napi::Result<String> {
+    run(move || {
+        let schema = crate::js::from_json(&schema)?;
+        port::expect_enum_value(schema, enum_name, member_name, expected_value)?;
+        crate::js::to_json(&crate::js::undefined())
     })
 }
 

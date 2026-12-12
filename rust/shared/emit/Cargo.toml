@@ -10,6 +10,7 @@ description = "The ESTree and JSX node builders of `@pairdraw/emit`, for ports w
 crate-type = ["rlib"]
 
 [dependencies]
+esrap = { path = "../esrap" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 
 [lints.clippy]

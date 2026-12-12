@@ -16,3 +16,4 @@ pub mod estree;
 pub mod js;
 pub mod jsx;
 pub mod print;
+pub mod vue;

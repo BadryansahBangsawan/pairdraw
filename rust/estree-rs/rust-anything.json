@@ -281,6 +281,68 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "fill",
+      "file": "packages/emit/src/estree.ts",
+      "line": 57,
+      "params": [
+        {
+          "name": "template",
+          "ts_type": "SyntaxNode",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "holes",
+          "ts_type": "Record<string, SyntaxNode | typeof OMIT>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [
+        "T"
+      ],
+      "uses_instanceof": false
+    },
+    {
+      "name": "printModule",
+      "file": "packages/emit/src/estree.ts",
+      "line": 98,
+      "params": [
+        {
+          "name": "program",
+          "ts_type": "SyntaxNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "printExpression",
+      "file": "packages/emit/src/estree.ts",
+      "line": 103,
+      "params": [
+        {
+          "name": "expression",
+          "ts_type": "SyntaxNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -302,24 +364,6 @@
       "file": "packages/emit/src/estree.ts",
       "line": 42,
       "reason": "acorn with @sveltejs/acorn-typescript builds the ESTree; no Rust parser reproduces its node shape and positions (port with the parser wave)"
-    },
-    {
-      "name": "fill",
-      "file": "packages/emit/src/estree.ts",
-      "line": 57,
-      "reason": "uses `OMIT`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "printModule",
-      "file": "packages/emit/src/estree.ts",
-      "line": 98,
-      "reason": "esrap's TS printer formats the output; porting it is a printer of its own, beyond this unit's size limit"
-    },
-    {
-      "name": "printExpression",
-      "file": "packages/emit/src/estree.ts",
-      "line": 103,
-      "reason": "esrap's TS printer formats the output; porting it is a printer of its own, beyond this unit's size limit"
     }
   ],
   "messages": true,

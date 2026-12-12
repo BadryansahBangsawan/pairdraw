@@ -517,7 +517,9 @@ fn analyze_overlaps(ctx: &Ctx, out: &mut Out) -> R {
         rpc::PageArg::Id(id) => args.page_id = Some(js(&id)),
         rpc::PageArg::Name(name) => args.page = Some(js(&name)),
     }
-    let text = core_overlaps_graph::compute_overlaps(doc.graph(), &args)
+    // The CLI recording runs under Bun (JavaScriptCore): its libm math differs from V8's in the
+    // last bit on a mitred stroke, and the gold case holds those bits.
+    let text = core_overlaps_graph::compute_overlaps_for_cli(doc.graph(), &args)
         .map_err(|e| Error::Decline(format!("overlaps: {e}")))?
         .json();
     let value: Value = serde_json::from_str(&text).map_err(|e| Error::Decline(e.to_string()))?;

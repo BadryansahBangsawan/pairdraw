@@ -155,6 +155,13 @@ fn pen_ops(
                 .map(|document| pen::encode(&document)),
         ),
         "readPen" => Some(read_pen(g, op)),
+        "readPenPath" => Some(
+            read::text(op, "path")
+                .and_then(|path| {
+                    pen::read_pen_file(&String::from_utf16_lossy(&path.0)).map_err(|m| m.spelled())
+                })
+                .map(|document| pen::encode(&document)),
+        ),
         "writePen" => Some(write_pen(g)),
         _ => sg_instance_ops::instance_ops(script, g, name, op)
             .or_else(|| sg_variable_ops::variable_ops(script, g, name, op)),

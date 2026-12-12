@@ -30,6 +30,24 @@ fn run<T>(f: impl FnOnce() -> Result<T, String>) -> napi::Result<T> {
     }
 }
 
+/// `printJSX`.
+#[napi(js_name = "printJSX")]
+pub fn print_jsx(node: String) -> napi::Result<String> {
+    run(move || {
+        let node = crate::js::from_json(&node)?;
+        port::print_jsx(node)
+    })
+}
+
+/// `printModule`.
+#[napi(js_name = "printModule")]
+pub fn print_module(program: String) -> napi::Result<String> {
+    run(move || {
+        let program = crate::js::from_json(&program)?;
+        port::print_module(program)
+    })
+}
+
 /// `identifier`.
 #[napi(js_name = "identifier")]
 pub fn identifier(name: String) -> napi::Result<String> {

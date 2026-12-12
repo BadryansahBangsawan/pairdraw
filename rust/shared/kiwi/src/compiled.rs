@@ -8,6 +8,22 @@ use js_value::{JsObject, JsValue};
 use crate::reader::Reader;
 use crate::schema::{Kind, NATIVE, Schema};
 
+fn type_code(ty: Ty) -> f64 {
+    match ty {
+        Ty::Bool => 0.0,
+        Ty::Byte => 1.0,
+        Ty::Int => 2.0,
+        Ty::Uint => 3.0,
+        Ty::Float => 4.0,
+        Ty::Str => 5.0,
+        Ty::Int64 => 6.0,
+        Ty::Uint64 => 7.0,
+        Ty::Enum(_) => 8.0,
+        Ty::Struct(_) => 9.0,
+        Ty::Message(_) => 10.0,
+    }
+}
+
 #[derive(Clone, Copy)]
 enum Ty {
     Bool,
@@ -26,16 +42,20 @@ enum Ty {
 
 struct CompiledField {
     name: String,
+    id: u32,
     is_array: bool,
     ty: Ty,
     kept: bool,
 }
 
 struct CompiledDefinition {
+    name: String,
     kind: Option<Kind>,
     fields: Vec<CompiledField>,
     by_id: HashMap<u32, usize>,
     names: HashMap<u32, String>,
+    /// An enum's members in schema order (`values` in the compiled tables).
+    ordered_values: Vec<(String, u32)>,
     header: bool,
 }
 
@@ -124,6 +144,26 @@ impl Decoded {
     }
 }
 
+/// A page of `extractFigPageManifest`: its identity, name, position and internal flag.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PageManifestEntry {
+    pub source_id: String,
+    pub name: String,
+    pub position: Option<String>,
+    pub internal_only: bool,
+}
+
+/// A `nodeChanges` candidate before the document/parent filter.
+struct PageCandidate {
+    source_id: String,
+    parent_id: Option<String>,
+    position: Option<String>,
+    phase: Option<String>,
+    kind: Option<String>,
+    name: String,
+    internal_only: bool,
+}
+
 /// What [`Compiled::scan_record_heads`] keeps of a record.
 #[derive(Default)]
 pub struct RecordScan {
@@ -162,18 +202,22 @@ impl<'s> Compiled<'s> {
             .iter()
             .map(|definition| {
                 let mut names = HashMap::new();
+                let mut ordered_values = Vec::new();
                 if definition.kind == Some(Kind::Enum) {
                     for field in &definition.fields {
                         names.insert(field.value, field.name.clone());
+                        ordered_values.push((field.name.clone(), field.value));
                     }
                 }
                 let header = definition.kind == Some(Kind::Message)
                     && !matches!(kept(headers, &definition.name), Kept::Absent);
                 CompiledDefinition {
+                    name: definition.name.clone(),
                     kind: definition.kind,
                     fields: Vec::new(),
                     by_id: HashMap::new(),
                     names,
+                    ordered_values,
                     header,
                 }
             })
@@ -221,6 +265,7 @@ impl<'s> Compiled<'s> {
                 target.by_id.insert(field.value, target.fields.len());
                 target.fields.push(CompiledField {
                     name: field.name.clone(),
+                    id: field.value,
                     is_array: field.is_array,
                     ty,
                     kept,
@@ -231,6 +276,93 @@ impl<'s> Compiled<'s> {
             definitions,
             by_name,
         })
+    }
+
+    /// The compiled tables as data, for the `schemaTables` op: the same projection the TS
+    /// driver returns (`decode.ts`), so a case proves the instruction table matches.
+    pub fn tables_dump(&self) -> JsValue {
+        let name_value = |name: &str| JsValue::String(units(name));
+        let definitions = self
+            .definitions
+            .iter()
+            .map(|definition| {
+                let mut object = JsObject::new();
+                object.insert("name", name_value(&definition.name));
+                object.insert(
+                    "kind",
+                    match definition.kind {
+                        Some(Kind::Enum) => name_value("ENUM"),
+                        Some(Kind::Struct) => name_value("STRUCT"),
+                        Some(Kind::Message) => name_value("MESSAGE"),
+                        None => JsValue::Undefined,
+                    },
+                );
+                object.insert("header", JsValue::Bool(definition.header));
+                let fields = definition
+                    .fields
+                    .iter()
+                    .map(|field| {
+                        let mut object = JsObject::new();
+                        object.insert("name", name_value(&field.name));
+                        object.insert("id", JsValue::Number(f64::from(field.id)));
+                        object.insert("isArray", JsValue::Bool(field.is_array));
+                        object.insert("isDeprecated", JsValue::Bool(false));
+                        object.insert("type", JsValue::Number(type_code(field.ty)));
+                        object.insert(
+                            "definition",
+                            match field.ty {
+                                Ty::Enum(target) | Ty::Struct(target) | Ty::Message(target) => {
+                                    name_value(&self.definitions[target].name)
+                                }
+                                _ => JsValue::Null,
+                            },
+                        );
+                        object.insert("kept", JsValue::Bool(field.kept));
+                        JsValue::Object(object)
+                    })
+                    .collect();
+                object.insert("fields", JsValue::Array(fields));
+                let max_id = definition.fields.iter().map(|field| field.id).max();
+                object.insert(
+                    "byId",
+                    JsValue::Array(
+                        (0..max_id.map_or(0, |id| id as usize + 1))
+                            .map(|id| {
+                                definition
+                                    .fields
+                                    .iter()
+                                    .find(|field| field.id == id as u32)
+                                    .map_or(JsValue::Null, |field| name_value(&field.name))
+                            })
+                            .collect(),
+                    ),
+                );
+                let max_value = definition.names.keys().copied().max();
+                object.insert(
+                    "names",
+                    JsValue::Array(
+                        (0..max_value.map_or(0, |value| value as usize + 1))
+                            .map(|value| {
+                                definition
+                                    .names
+                                    .get(&(value as u32))
+                                    .map_or(JsValue::Null, |name| name_value(name))
+                            })
+                            .collect(),
+                    ),
+                );
+                let values = definition
+                    .ordered_values
+                    .iter()
+                    .map(|(name, value)| {
+                        JsValue::Array(vec![name_value(name), JsValue::Number(f64::from(*value))])
+                    })
+                    .collect();
+                object.insert("values", JsValue::Array(values));
+                JsValue::Object(object)
+            })
+            .collect();
+        JsValue::Array(definitions)
     }
 
     /// `definition(name)`: the last definition of that name.
@@ -245,6 +377,184 @@ impl<'s> Compiled<'s> {
     /// `decode(definition, new ByteBuffer(bytes))`.
     pub fn decode(&self, definition: usize, bytes: &[u8]) -> Result<Decoded, String> {
         self.decode_at(definition, &mut Reader::new(bytes), false)
+    }
+
+    /// The two definitions `extractFigPageManifest` looks up before it reads any byte, so a
+    /// missing definition is reported ahead of an argument the scan would not accept.
+    pub fn check_page_manifest(&self) -> Result<(), String> {
+        self.definition(&units("Message"))?;
+        self.definition(&units("NodeChange"))?;
+        Ok(())
+    }
+
+    /// `extractFigPageManifest` (`page-manifest.ts`): a `Message` of `nodeChanges` scanned for
+    /// its document and pages, the page bytes never materialized as objects.
+    pub fn extract_page_manifest(&self, bytes: &[u8]) -> Result<Vec<PageManifestEntry>, String> {
+        let message = self.definition(&units("Message"))?;
+        let node_change = self.definition(&units("NodeChange"))?;
+        if self.definitions[message].kind != Some(Kind::Message)
+            || self.definitions[node_change].kind != Some(Kind::Message)
+        {
+            return Ok(Vec::new());
+        }
+        let mut reader = Reader::new(bytes);
+        let mut candidates: Vec<PageCandidate> = Vec::new();
+        loop {
+            let id = reader.var_uint()?;
+            if id == 0 {
+                break;
+            }
+            let target = &self.definitions[message];
+            let Some(at) = target.by_id.get(&id) else {
+                return Err(format!("Invalid field {id} in Kiwi Message"));
+            };
+            let field = &target.fields[*at];
+            if field.name != "nodeChanges" || !field.is_array {
+                self.skip(field, &mut reader)?;
+                continue;
+            }
+            // `page-manifest.ts` reads the length with plain `readVarUint`, unguarded.
+            for _ in 0..reader.var_uint()? {
+                if let Some(candidate) = self.scan_node_change(&mut reader, node_change)? {
+                    candidates.push(candidate);
+                }
+            }
+            break;
+        }
+        let document = candidates
+            .iter()
+            .find(|candidate| {
+                candidate.kind.as_deref() == Some("DOCUMENT")
+                    && candidate.phase.as_deref() != Some("REMOVED")
+            })
+            .map(|candidate| candidate.source_id.clone());
+        let mut pages: Vec<&PageCandidate> = candidates
+            .iter()
+            .filter(|candidate| {
+                candidate.kind.as_deref() == Some("CANVAS")
+                    && candidate.phase.as_deref() != Some("REMOVED")
+                    && document
+                        .as_ref()
+                        .is_none_or(|document| candidate.parent_id.as_ref() == Some(document))
+            })
+            .collect();
+        pages.sort_by(|a, b| {
+            let left: Vec<u16> = a
+                .position
+                .clone()
+                .unwrap_or_default()
+                .encode_utf16()
+                .collect();
+            let right: Vec<u16> = b
+                .position
+                .clone()
+                .unwrap_or_default()
+                .encode_utf16()
+                .collect();
+            left.cmp(&right)
+        });
+        Ok(pages
+            .into_iter()
+            .map(|candidate| PageManifestEntry {
+                source_id: candidate.source_id.clone(),
+                name: candidate.name.clone(),
+                position: candidate.position.clone(),
+                internal_only: candidate.internal_only,
+            })
+            .collect())
+    }
+
+    fn scan_node_change(
+        &self,
+        reader: &mut Reader,
+        node_change: usize,
+    ) -> Result<Option<PageCandidate>, String> {
+        let mut source_session: Option<u32> = None;
+        let mut source_local: Option<u32> = None;
+        let mut parent_session: Option<u32> = None;
+        let mut parent_local: Option<u32> = None;
+        let mut position_offset: Option<usize> = None;
+        let mut phase: Option<String> = None;
+        let mut kind: Option<String> = None;
+        let mut name: Option<String> = None;
+        let mut internal_only = false;
+        loop {
+            let id = reader.var_uint()?;
+            if id == 0 {
+                break;
+            }
+            let target = &self.definitions[node_change];
+            let Some(at) = target.by_id.get(&id) else {
+                return Err(format!("Invalid field {id} in Kiwi NodeChange"));
+            };
+            let field = &target.fields[*at];
+            match field.name.as_str() {
+                "guid" => {
+                    source_session = Some(reader.var_uint()?);
+                    source_local = Some(reader.var_uint()?);
+                }
+                "parentIndex" => {
+                    parent_session = Some(reader.var_uint()?);
+                    parent_local = Some(reader.var_uint()?);
+                    position_offset = Some(reader.at);
+                    reader.skip_string()?;
+                }
+                "phase" => phase = self.enum_name(reader, field)?,
+                "type" => kind = self.enum_name(reader, field)?,
+                "name" => {
+                    if kind.as_deref() == Some("DOCUMENT") || kind.as_deref() == Some("CANVAS") {
+                        name = Some(reader.string()?);
+                    } else {
+                        reader.skip_string()?;
+                    }
+                }
+                "internalOnly" => internal_only = reader.byte()? != 0,
+                _ => self.skip(field, reader)?,
+            }
+        }
+        let (Some(source_session), Some(source_local)) = (source_session, source_local) else {
+            return Ok(None);
+        };
+        if kind.as_deref() != Some("DOCUMENT") && kind.as_deref() != Some("CANVAS") {
+            return Ok(None);
+        }
+        let position = match position_offset {
+            None => None,
+            Some(offset) => {
+                let end = reader.at;
+                reader.at = offset;
+                let text = reader.string()?;
+                reader.at = end;
+                Some(text)
+            }
+        };
+        let parent_id = match (parent_session, parent_local) {
+            (Some(session), Some(local)) => Some(format!("{session}:{local}")),
+            _ => None,
+        };
+        Ok(Some(PageCandidate {
+            source_id: format!("{source_session}:{source_local}"),
+            parent_id,
+            position,
+            phase,
+            kind,
+            name: name.unwrap_or_else(|| "Page".into()),
+            internal_only,
+        }))
+    }
+
+    fn enum_name(
+        &self,
+        reader: &mut Reader,
+        field: &CompiledField,
+    ) -> Result<Option<String>, String> {
+        let value = reader.var_uint()?;
+        match field.ty {
+            Ty::Enum(target) if self.definitions[target].kind == Some(Kind::Enum) => {
+                Ok(self.definitions[target].names.get(&value).cloned())
+            }
+            _ => Ok(None),
+        }
     }
 
     /// `decodeWhole` of every header `value` holds, depth first in key order.

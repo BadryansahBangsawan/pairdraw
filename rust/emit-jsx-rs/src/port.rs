@@ -1,12 +1,22 @@
 //! The Rust port of the JSX node builders in `packages/emit/src/jsx.ts`.
 //!
-//! `printJSX` and `printModule` stay in TypeScript: they run esrap's TSX printer. The builders
-//! live once in the shared library `rust/shared/emit` (ADR-021/022), which other ports call as
-//! their TypeScript imports `@pairdraw/emit`; this module binds them.
+//! The builders and the printers (`printJSX`, `printModule`) live once in the shared library
+//! `rust/shared/emit` (ADR-021/022), whose printers run `rust/shared/esrap`; this module binds
+//! them.
 
 #![forbid(unsafe_code)]
 
 use emit::jsx;
+
+/// Port of `printJSX` (`packages/emit/src/jsx.ts:124`).
+pub fn print_jsx(node: serde_json::Value) -> Result<String, String> {
+    jsx::print_jsx(&node)
+}
+
+/// Port of `printModule` (`packages/emit/src/jsx.ts:135`).
+pub fn print_module(program: serde_json::Value) -> Result<String, String> {
+    jsx::print_module(&program)
+}
 
 /// Port of `identifier` (`packages/emit/src/jsx.ts:15`).
 pub fn identifier(name: String) -> Result<serde_json::Value, String> {

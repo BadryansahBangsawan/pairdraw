@@ -339,3 +339,21 @@ for (const [name, [isAsync, strings]] of Object.entries(guards)) {
     ? { [name]: async function (...a) { check(a); try { return await f(...a) } catch (e) { throw jsError(e) } } }[name]
     : { [name]: function (...a) { check(a); try { return f(...a) } catch (e) { throw jsError(e) } } }[name]
 }
+
+// `schemaTables`: JSON path over the native function.
+module.exports.schemaTables = function schemaTables (a0, a1) {
+  try {
+    return decode(native.schemaTables(encode(a0), encode(a1)))
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+
+// `pageManifest`: JSON path over the native function.
+module.exports.pageManifest = function pageManifest (a0, a1) {
+  try {
+    return decode(native.pageManifest(encode(a0), encode(a1)))
+  } catch (e) {
+    throw jsError(e)
+  }
+}

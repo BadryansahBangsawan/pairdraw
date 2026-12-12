@@ -59,6 +59,35 @@ pub fn children(node: String, key: String) -> napi::Result<String> {
     })
 }
 
+/// `printModule`.
+#[napi(js_name = "printModule")]
+pub fn print_module(program: String) -> napi::Result<String> {
+    run(move || {
+        let program = crate::js::from_json(&program)?;
+        port::print_module(program)
+    })
+}
+
+/// `printExpression`.
+#[napi(js_name = "printExpression")]
+pub fn print_expression(expression: String) -> napi::Result<String> {
+    run(move || {
+        let expression = crate::js::from_json(&expression)?;
+        port::print_expression(expression)
+    })
+}
+
+/// `fill`.
+#[napi(js_name = "fill")]
+pub fn fill(template: String, holes: String) -> napi::Result<String> {
+    run(move || {
+        let template = crate::js::from_json(&template)?;
+        let holes = crate::js::from_json(&holes)?;
+        let out = port::fill(template, holes)?;
+        crate::js::to_json(&out)
+    })
+}
+
 /// `identifier`.
 #[napi(js_name = "identifier")]
 pub fn identifier(name: String) -> napi::Result<String> {

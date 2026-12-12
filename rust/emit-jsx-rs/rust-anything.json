@@ -239,23 +239,46 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
-    }
-  ],
-  "classes": [],
-  "js_only": [
+    },
     {
       "name": "printJSX",
       "file": "packages/emit/src/jsx.ts",
       "line": 124,
-      "reason": "esrap's TSX printer formats the output; porting it is a printer of its own, beyond this unit's size limit"
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "SyntaxNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     },
     {
       "name": "printModule",
       "file": "packages/emit/src/jsx.ts",
       "line": 144,
-      "reason": "esrap's TSX printer formats the output; porting it is a printer of its own, beyond this unit's size limit"
+      "params": [
+        {
+          "name": "program",
+          "ts_type": "SyntaxNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
+  "classes": [],
+  "js_only": [],
   "messages": true,
   "end_state": "scaffold"
 }

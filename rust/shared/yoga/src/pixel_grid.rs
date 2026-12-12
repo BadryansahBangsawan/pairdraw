@@ -59,7 +59,7 @@ pub fn round_layout_results_to_pixel_grid(
     let node_width = node_ref.layout().dimension(Dimension::Width) as f64;
     let node_height = node_ref.layout().dimension(Dimension::Height) as f64;
     let node_type = node_ref.node_type();
-    let children: Vec<NodeId> = node_ref.children().to_vec();
+    let child_count = node_ref.children().len();
 
     let absolute_node_left = absolute_left + node_left;
     let absolute_node_top = absolute_top + node_top;
@@ -116,7 +116,10 @@ pub fn round_layout_results_to_pixel_grid(
         }
     }
 
-    for child in children {
+    for index in 0..child_count {
+        let Some(child) = tree.children(node).and_then(|c| c.get(index)).copied() else {
+            break;
+        };
         round_layout_results_to_pixel_grid(tree, child, absolute_node_left, absolute_node_top);
     }
 }

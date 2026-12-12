@@ -23,6 +23,7 @@
  * has the full `record` and `gate` commands.
  */
 import { toUint8Array } from 'js-base64'
+import { readFileSync } from 'node:fs'
 
 import { writeDesignMemory } from '../../../packages/scene-graph/src/design-memory/index.ts'
 import type { FontFamilyStyle } from '../../../packages/scene-graph/src/font-style.ts'
@@ -182,6 +183,13 @@ const penOps: ExtraOps = (name, op, run) => {
   switch (name) {
     case 'parsePen':
       return encode(parsePenDocument(text(op, 'text')))
+    case 'readPenPath': {
+      // A native app opens a path, not a `File`: the bytes are read the way `File.text()` reads
+      // them (UTF-8, BOM dropped, invalid sequences replaced), then parsed as `readPenFile` does.
+      const path = text(op, 'path')
+      const document = parsePenDocument(new TextDecoder().decode(readFileSync(path)))
+      return encode(document)
+    }
     case 'readPen': {
       const warnings: [string, string][] = []
       const options = { images: images(op), fonts: fonts(op), imports: imports(op) }

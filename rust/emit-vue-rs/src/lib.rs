@@ -29,6 +29,34 @@ fn run<T>(f: impl FnOnce() -> Result<T, String>) -> napi::Result<T> {
     }
 }
 
+/// `printTemplate`.
+#[napi(js_name = "printTemplate")]
+pub fn print_template(node: String) -> napi::Result<String> {
+    run(move || {
+        let node = crate::js::from_json(&node)?;
+        port::print_template(node)
+    })
+}
+
+/// `componentElements`.
+#[napi(js_name = "componentElements")]
+pub fn component_elements(node: String) -> napi::Result<String> {
+    run(move || {
+        let node = crate::js::from_json(&node)?;
+        let out = port::component_elements(node)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `printComponent`.
+#[napi(js_name = "printComponent")]
+pub fn print_component(node: String) -> napi::Result<String> {
+    run(move || {
+        let node = crate::js::from_json(&node)?;
+        port::print_component(node)
+    })
+}
+
 /// `attribute`.
 #[napi(js_name = "attribute")]
 pub fn attribute(name: String, value: String) -> napi::Result<String> {

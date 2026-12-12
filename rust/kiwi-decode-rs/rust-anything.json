@@ -59,9 +59,58 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "schemaTables",
+      "file": "decode.ts",
+      "line": 28,
+      "params": [
+        {
+          "name": "schemaBytes",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "headers",
+          "ts_type": "Record<string, string[]>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pageManifest",
+      "file": "decode.ts",
+      "line": 81,
+      "params": [
+        {
+          "name": "schemaBytes",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
   "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

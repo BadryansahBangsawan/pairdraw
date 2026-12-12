@@ -1,8 +1,7 @@
-//! The Rust port of the Vue template node builders in `packages/emit/src/vue.ts`.
-//!
-//! `printTemplate`, `printComponent` and `componentElements` stay in TypeScript: they print
-//! expressions and scripts with esrap. The builders run as plain JavaScript, so any value can
-//! reach them; they keep it as given, and a missing optional argument as JavaScript does.
+//! The Rust port of `packages/emit/src/vue.ts`: the template node builders and the printers
+//! (`printTemplate`, `componentElements`, `printComponent`), whose scripts and expressions run
+//! `rust/shared/esrap` through `rust/shared/emit`. The builders keep a value as given, and a
+//! missing optional argument as JavaScript does.
 
 #![forbid(unsafe_code)]
 
@@ -17,6 +16,23 @@ fn or_default(value: Value, fallback: Value) -> Value {
     } else {
         value
     }
+}
+
+/// Port of `printTemplate` (`packages/emit/src/vue.ts:118`).
+pub fn print_template(node: serde_json::Value) -> Result<String, String> {
+    emit::vue::print_template(&node)
+}
+
+/// Port of `componentElements` (`packages/emit/src/vue.ts:149`).
+pub fn component_elements(node: serde_json::Value) -> Result<serde_json::Value, String> {
+    Ok(serde_json::Value::Array(emit::vue::component_elements(
+        &node,
+    )?))
+}
+
+/// Port of `printComponent` (`packages/emit/src/vue.ts:163`).
+pub fn print_component(node: serde_json::Value) -> Result<String, String> {
+    emit::vue::print_component(&node)
 }
 
 /// Port of `attribute` (`packages/emit/src/vue.ts:48`).

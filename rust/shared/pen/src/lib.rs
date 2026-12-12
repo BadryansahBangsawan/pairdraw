@@ -81,6 +81,27 @@ pub fn parse_pen_document(json: &[u16]) -> Result<JsValue, JsString> {
     }
 }
 
+/// `readPenFile(path)` for a native app: the file's text read the way `File.text()` reads it
+/// (UTF-8, BOM dropped, invalid sequences replaced), then `parsePenDocument`.
+pub fn read_pen_file(path: &str) -> Result<JsValue, JsString> {
+    let bytes =
+        std::fs::read(path).map_err(|error| JsString(units(&node_fs_error(&error, path))))?;
+    let text = String::from_utf8_lossy(&bytes);
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    parse_pen_document(&units(text))
+}
+
+/// Node's `readFileSync` error text for the same failure, which the recording compares.
+fn node_fs_error(error: &std::io::Error, path: &str) -> String {
+    use std::io::ErrorKind;
+    match error.kind() {
+        ErrorKind::NotFound => format!("Error: ENOENT: no such file or directory, open '{path}'"),
+        ErrorKind::PermissionDenied => format!("Error: EACCES: permission denied, open '{path}'"),
+        ErrorKind::IsADirectory => "Error: EISDIR: illegal operation on a directory, read".into(),
+        _ => format!("Error: {error}"),
+    }
+}
+
 /// `encode(value)` of the parity codec (`rust/parity/scene-graph/core/codec.ts`).
 pub fn encode(value: &JsValue) -> String {
     let mut out = String::new();

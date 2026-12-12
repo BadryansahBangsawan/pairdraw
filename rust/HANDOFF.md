@@ -48,8 +48,8 @@ Read `MAP.md` first. This file says where the last session stopped.
   What stays is milestone 3 (shaping, measurement, raster, the font host), values the TS types
   forbid (ADR-029), E10's AI tools and 7 XPath static-error messages.
 - **Exact ports landed 2026-12-13:** `shared/yoga` (ADR-035; `yoga-rs` 3456/3456, E2 1040/1040;
-  cold layout 5.40 ms vs taffy's 4.40 ms on a 10k-node tree, a repeated layout ~1,000x faster from
-  the measure cache; lane `lane-YOGA.md`, speed work under way), `shared/parse5` (ADR-036;
+  after the speed work a layout takes 2.72 ms vs taffy's 3.10 ms, with `yoga-rs` 3456/3456 and E2
+  1040/1040 unchanged; a repeated layout ~1,000x faster from the measure cache; lane `lane-YOGA.md`), `shared/parse5` (ADR-036;
   tokenizer fuzz 4018/0, tree fuzz 6011/0, `html-dom` on it, html5ever gone; `lane-HTML.md`), the
   MCP `history` tool on the app's `undo`/`redo` RPC, recorded against the real app
   (`rust/parity/mcp/app-record.ts`: dev server with an isolated env, fixture fulfilment, agent and
@@ -264,8 +264,8 @@ been written, and nothing is wired or enabled.
 
 | Crate | Unit | In Rust | Still TS | Evidence |
 |---|---|---|---|---|
-| `schema-runtime-rs` | `packages/kiwi/src/schema-runtime/` | `parseSchema`, `encodeBinarySchema`, `quote`, `findDefinition`, `findField` | decoder (in Rust through `kiwi-decode-rs`), `validateSchema`, `expect*` | `diff` 1209/1209; `gate` passed with no escape hatch; held-out 270 inputs (seed 479720260) |
-| `kiwi-decode-rs` | `rust/parity/kiwi/decode.ts` (own root, a data-only seam over the unchanged TS decoder) | `decodeSchema`, `decodeMessage` (with `decodeWhole` of each header-decoded part): `ByteBuffer`, `decodeBinarySchema`, the compiled decoder, in `shared/kiwi` | — | 1933/1933; two gate runs passed; `cases.jsonl` and `inputs.jsonl` are `.gz`; `--dyn` wire patch; inputs from `parity/kiwi/build-inputs.ts` plus the kiwi tests' decoder calls caught by `capture-preload.ts` |
+| `schema-runtime-rs` | `packages/kiwi/src/schema-runtime/` | `parseSchema`, `encodeBinarySchema`, `quote`, `findDefinition`, `findField`, `validateSchema`, `expectFieldNumber`, `expectEnumValue` (port in `shared/kiwi-text-schema`; `index.cjs` block hand-written, re-append after a refresh) | decoder (in Rust through `kiwi-decode-rs`); `ByteBuffer`, `compileSchemaRuntime` (returns functions; its tables are proven by `kiwi-decode-rs`), `error` | `diff` 1912/1912; `gate` passed with no escape hatch; held-out 270 inputs (seed 479720260) |
+| `kiwi-decode-rs` | `rust/parity/kiwi/decode.ts` (own root, a data-only seam over the unchanged TS decoder) | `decodeSchema`, `decodeMessage` (with `decodeWhole` of each header-decoded part): `ByteBuffer`, `decodeBinarySchema`, the compiled decoder, in `shared/kiwi`; ops `schemaTables` (compiled tables) and `pageManifest` (`extractFigPageManifest`), hand-written in `index.cjs` | — | 2356/2356; two gate runs passed; `cases.jsonl` and `inputs.jsonl` are `.gz`; `--dyn` wire patch; inputs from `parity/kiwi/build-inputs.ts` plus the kiwi tests' decoder calls caught by `capture-preload.ts` |
 | `order-keys-rs` | `scene-graph/src/order-keys.ts` | `compareOrderKeys`, `fractionalPosition`, `orderKeyBetween`, `hasOrderKeyBetween` | none (`siblingOrderKeys` through `sg-sibling-keys-rs`) | 1757/1757; gate passed; order-key code in `shared/sg-order-keys` |
 | `font-style-rs` | `scene-graph/src/font-style.ts` | 9 exports (`parseFontStyle`, `styleToWeight`, ...) | `FONT_WEIGHT_NAMES` constant | 1825/1825; gate passed; thin napi layer over `shared/sg-font-style` |
 | `variant-name-rs` | `scene-graph/src/variant-name.ts` | `parseVariantName`, `buildVariantName` | none | 411/411; gate passed |
@@ -287,10 +287,10 @@ been written, and nothing is wired or enabled.
 | `paints-rs` | `pen/src/paints.ts` | `mapBlendMode`, `strokeFields` | `convertPaints`, `applyStroke` | 1466/1466; gate passed; open difference below |
 | `style-rs` | `drawio/src/style.ts` | all exports | none | 977/977; gate passed |
 | `embedded-rs` | `drawio/src/embedded.ts` | all but `drawioRoot` | none (`drawioRoot` through `drawio-root-rs`) | 231/231; gate passed |
-| `estree-rs` | `emit/src/estree.ts` | node builders (on `shared/emit`) | acorn parsers, esrap printers, `fill` (`OMIT` symbol) | 2547/2547; gate passed |
-| `emit-jsx-rs` | `emit/src/jsx.ts` | JSX node builders (on `shared/emit`) | `printJSX`, `printModule` (esrap) | 2428/2428; gate passed; recording is `cases.jsonl.gz` (ADR-023) |
+| `estree-rs` | `emit/src/estree.ts` | node builders, `fill`, `printModule`, `printExpression` (on `shared/emit` and `shared/esrap`) | acorn parsers (being ported in `shared/acorn`); `OMIT` is a JS symbol no input can hold | 3187/3187; gate passed |
+| `emit-jsx-rs` | `emit/src/jsx.ts` | JSX node builders, `printJSX`, `printModule` (on `shared/emit` and `shared/esrap`) | — | 2850/2850; gate passed; recording is `cases.jsonl.gz` (ADR-023) |
 | `dom-css-react-rs` | `dom-css/src/export/components/react/` | bridged exports (on `shared/emit`) | `reactComponent`, `NUMBER_STATE`, `reactImport` (acorn/esrap) | 1057/1057; gate passed |
-| `emit-vue-rs` | `emit/src/vue.ts` | helpers | `printTemplate`, `componentElements`, `printComponent` (esrap) | 1755/1755; gate passed |
+| `emit-vue-rs` | `emit/src/vue.ts` | helpers, `printTemplate`, `componentElements`, `printComponent` (on `shared/emit` and `shared/esrap`) | — | 2363/2363; gate passed |
 | `design-jsx-definitions-rs` | `design-jsx/src/definitions.ts` | all exports | none | 604/604; gate passed |
 | `design-jsx-effects-rs` | `design-jsx/src/effects.ts` | all 7 exports (shadows and `noise` on `shared/sg-color`) | none | 1100/1100; gate passed; `?raw` loader and `--conditions=bun`; `--dyn` wire patch |
 | `design-jsx-paints-rs` | `design-jsx/src/paints.ts` | `isShaderFill`, `solid`, `gradient`, `linearGradient`, `radialGradient`, `angularGradient`, `diamondGradient` (recorded with `--messages`) | `shader`, `shaderSource` (their recording holds random image names; ported and proved in `design-jsx-shader-rs`) | 1644/1644; gate passed; shader model from `shared/sg-shaders`; export lines in `rust-anything.json` moved by hand; gate needs `--node-arg=--conditions=bun` |
@@ -444,7 +444,6 @@ Held for the owner, not committed (crates stay in the worktree):
 |---|---|---|
 | `matrix.ts`, `polygon.ts`, `strokes.ts`, `grid-values.ts`, `empty-values.ts`, `naming.ts`, `variant-properties.ts` (scene graph) | not bridgeable now | bridge keeps every export: object default export, `SceneNode`, `Iterable` or function arguments |
 | `primitives/`, `paints/`, `fields/`, `token-sources/`, `scaling/`, `design-memory/` (scene graph) | nothing to port | no function exports, or every export takes `SceneGraph`/`SceneNode` |
-| kiwi `validateSchema`, `expect*` | not bridgeable | bridge keeps them even with `--force` (`instanceof` checks, no return value); the decoder itself is in `kiwi-decode-rs` |
 | fig `document/dependency-closure`, `document/replaced-layers`, `document/bindings/references` (its export returns a function), `instance-overrides/source-children`, `fields`, `occurrence/claims`, `scale/layout`, `style/inherited-text`, `node-change/instance/geometry`, `instance/linkage`, `export/assignments/nested` | not bridgeable now | every export takes `SceneGraph`/`SceneNode`/functions |
 | pen `text`, `imports`, `library`, `icons`, `instances`, `nodes`, `read`; draw.io `xml`, `model`; scene graph `bindings`, `events`, `guides`, `canvas-layout`, `constants` | not bridgeable now | SceneNode, SceneGraph, Valibot `InferOutput`, xmldom `Element`, function arguments, or no functions |
 | scene graph `group-bounds.ts` | kept in TS (owner to confirm) | `groupFitCount` returns a module-level counter; a Rust copy would return 0 and still match every case |
@@ -545,6 +544,9 @@ In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argumen
   script) matches V8 and is used by ancestor-turn, arrow-caps and vector-network; it assumes FMA,
   so x86-64 without FMA is unchecked. `geometry-rs/src/port/trig.rs` is a separate hand port of
   the same functions (libm fallback above |x| > 2^19*pi/2); move it to `ferrigura-jsmath` later. `Math.cbrt` also differs from `f64::cbrt` (23,131 of 200,000 samples); `sg-css-rs` carries fdlibm `cbrt`.
+  The engine differs per path: the editor and MCP recordings run on V8 (fdlibm), the CLI recordings
+  on Bun's JavaScriptCore, which calls the platform libm; a CLI-only result that holds such bits
+  takes the platform-libm variant (`core_overlaps_graph::compute_overlaps_for_cli`).
 - `--pin-clock` pins `Date` and `Math.random`, not `crypto.getRandomValues`.
 - `python3 rust/tools/wire-patch.py rust/<crate> [--dyn]` re-applies the local wire patches after
   `refresh`: the object-marker guard (a `$undefined` result where the wire expects an object) and,
@@ -627,8 +629,8 @@ error paths are covered unit by unit as milestone rows are ported.
 ## Next steps
 
 1. Close milestone 1 completely: lanes M1-A to M1-F from `lane-M1-INV.md`.
-2. The last CLI float case (`analyze-overlaps-gold`) and the MCP history edge cases; the Yoga
-   port's cold speed to at least taffy's.
+2. The MCP history edge cases (lane MCPREC2). Done 2026-12-13: `analyze-overlaps-gold` (CLI
+   path on the platform libm) and the Yoga port's speed (2.72 ms vs taffy's 3.10 ms).
 3. Then the closing review of milestone 2 against `../docs/specs/rust-rewrite.md` and this file.
 4. Decisions follow the owner's rule (ADR-035): fidelity first for design and output, fastest for
    performance; the MCP `document`, `list_documents` and `browser` re-recordings wait for the

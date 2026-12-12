@@ -18,6 +18,34 @@ import {
   decodeBinarySchema,
   decodeWhole
 } from '../../../packages/kiwi/src/schema-runtime/index.ts'
+import { extractFigPageManifest } from '../../../packages/kiwi/src/fig/page-manifest.ts'
+
+/**
+ * `compileSchemaTables` as data: every definition with its kind, fields (id, array/deprecated
+ * flags, type code, referenced definition name, kept flag), `byId` names, enum names and values.
+ * The tables carry functions, so a case compares their data without crossing the closures; this
+ * is the "same instruction table" proof for `compileSchemaRuntime`.
+ */
+export function schemaTables(schemaBytes: Uint8Array, headers?: Record<string, string[]>): unknown {
+  const tables = compileSchema(decodeBinarySchema(schemaBytes), headers).schema
+  return tables.definitions.map((definition) => ({
+    name: definition.name,
+    kind: definition.kind,
+    header: definition.header,
+    fields: definition.fields.map((field) => ({
+      name: field.name,
+      id: field.id,
+      isArray: field.isArray,
+      isDeprecated: field.isDeprecated,
+      type: field.type,
+      definition: field.definition ? field.definition.name : null,
+      kept: field.kept
+    })),
+    byId: Array.from(definition.byId, (field) => (field ? field.name : null)),
+    names: Array.from(definition.names, (name) => (name === undefined ? null : name)),
+    values: [...definition.values]
+  }))
+}
 
 export function decodeSchema(schemaBytes: Uint8Array): unknown {
   return decodeBinarySchema(schemaBytes)
@@ -44,4 +72,13 @@ export function decodeMessage(
   }
   visit(message)
   return { message, wholes }
+}
+
+/**
+ * `extractFigPageManifest` over a schema's bytes: compiles the tables the way the package's
+ * codec does, then scans a `Message` of `nodeChanges` for its document and pages.
+ */
+export function pageManifest(schemaBytes: Uint8Array, data: Uint8Array): unknown {
+  const schema = compileSchema(decodeBinarySchema(schemaBytes)).schema
+  return extractFigPageManifest(schema, data)
 }

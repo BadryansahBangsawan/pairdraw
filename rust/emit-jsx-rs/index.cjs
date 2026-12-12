@@ -61,6 +61,8 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
+  printJSX: [[1], 'raw', false],
+  printModule: [[1], 'raw', false],
   identifier: [[0], 'json', false],
   literal: [[1], 'json', false],
   container: [[1], 'json', false],
@@ -654,4 +656,16 @@ for (const [name, [isAsync, strings]] of Object.entries(guards)) {
   module.exports[name] = isAsync
     ? { [name]: async function (...a) { check(a); try { return await f(...a) } catch (e) { throw jsError(e) } } }[name]
     : { [name]: function (...a) { check(a); try { return f(...a) } catch (e) { throw jsError(e) } } }[name]
+}
+
+// `printJSX`/`printModule` raise TypeError where the original does; map the napi error to its class.
+for (const name of ['printJSX', 'printModule']) {
+  const call = native[name]
+  module.exports[name] = function (...a) {
+    try {
+      return call(encode(a[0]))
+    } catch (e) {
+      throw jsError(e)
+    }
+  }
 }

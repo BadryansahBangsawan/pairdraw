@@ -84,55 +84,62 @@ pub fn set_node_position(
     } else {
         direction
     };
-    let Some(node_ref) = tree.node(node) else {
-        return;
+    // Borrow the style only while deriving the positions; the C++ keeps a `Node*` and does the
+    // same work without copying a `Style`. Cloning it here cost a 528-byte memcpy per node.
+    let positions = {
+        let Some(style) = tree.style(node) else {
+            return;
+        };
+        let main_axis =
+            crate::enums::resolve_direction(style.flex_direction(), direction_respecting_root);
+        let cross_axis =
+            crate::enums::resolve_cross_direction(main_axis, direction_respecting_root);
+        let relative_main = relative_position(
+            style,
+            main_axis,
+            direction_respecting_root,
+            if crate::enums::is_row(main_axis) {
+                owner_width
+            } else {
+                owner_height
+            },
+        );
+        let relative_cross = relative_position(
+            style,
+            cross_axis,
+            direction_respecting_root,
+            if crate::enums::is_row(main_axis) {
+                owner_height
+            } else {
+                owner_width
+            },
+        );
+        let main_start = crate::enums::inline_start_edge(main_axis, direction);
+        let main_end = crate::enums::inline_end_edge(main_axis, direction);
+        let cross_start = crate::enums::inline_start_edge(cross_axis, direction);
+        let cross_end = crate::enums::inline_end_edge(cross_axis, direction);
+        [
+            (
+                style.compute_inline_start_margin(main_axis, direction, owner_width)
+                    + relative_main,
+                main_start,
+            ),
+            (
+                style.compute_inline_end_margin(main_axis, direction, owner_width) + relative_main,
+                main_end,
+            ),
+            (
+                style.compute_inline_start_margin(cross_axis, direction, owner_width)
+                    + relative_cross,
+                cross_start,
+            ),
+            (
+                style.compute_inline_end_margin(cross_axis, direction, owner_width)
+                    + relative_cross,
+                cross_end,
+            ),
+        ]
     };
-    let style = node_ref.style().clone();
-    let main_axis =
-        crate::enums::resolve_direction(style.flex_direction(), direction_respecting_root);
-    let cross_axis = crate::enums::resolve_cross_direction(main_axis, direction_respecting_root);
-    let relative_main = relative_position(
-        &style,
-        main_axis,
-        direction_respecting_root,
-        if crate::enums::is_row(main_axis) {
-            owner_width
-        } else {
-            owner_height
-        },
-    );
-    let relative_cross = relative_position(
-        &style,
-        cross_axis,
-        direction_respecting_root,
-        if crate::enums::is_row(main_axis) {
-            owner_height
-        } else {
-            owner_width
-        },
-    );
-    let main_start = crate::enums::inline_start_edge(main_axis, direction);
-    let main_end = crate::enums::inline_end_edge(main_axis, direction);
-    let cross_start = crate::enums::inline_start_edge(cross_axis, direction);
-    let cross_end = crate::enums::inline_end_edge(cross_axis, direction);
-    let positions = [
-        (
-            style.compute_inline_start_margin(main_axis, direction, owner_width) + relative_main,
-            main_start,
-        ),
-        (
-            style.compute_inline_end_margin(main_axis, direction, owner_width) + relative_main,
-            main_end,
-        ),
-        (
-            style.compute_inline_start_margin(cross_axis, direction, owner_width) + relative_cross,
-            cross_start,
-        ),
-        (
-            style.compute_inline_end_margin(cross_axis, direction, owner_width) + relative_cross,
-            cross_end,
-        ),
-    ];
     if let Some(node_ref) = tree.node_mut(node) {
         for (position, edge) in positions {
             node_ref.set_layout_position(position, edge);
@@ -167,7 +174,11 @@ impl<'t, 'a> Ctx<'t, 'a> {
             node_ref.set_layout_dimension(0.0, Dimension::Height);
             node_ref.set_has_new_layout(true);
         }
-        for child in self.tree.children(node).unwrap_or(&[]).to_vec() {
+        let child_count = self.tree.children(node).map_or(0, <[NodeId]>::len);
+        for index in 0..child_count {
+            let Some(child) = self.tree.children(node).and_then(|c| c.get(index)).copied() else {
+                break;
+            };
             self.zero_out_layout_recursively(child);
         }
     }
@@ -201,10 +212,9 @@ impl<'t, 'a> Ctx<'t, 'a> {
             owner_height
         };
 
-        let child_style = self.tree.node(child).map(|n| n.style().clone());
-        let Some(child_style) = child_style else {
+        if self.tree.node(child).is_none() {
             return;
-        };
+        }
 
         let resolved_flex_basis = self
             .tree
@@ -304,9 +314,16 @@ impl<'t, 'a> Ctx<'t, 'a> {
             let mut child_width_sizing_mode = SizingMode::MaxContent;
             let mut child_height_sizing_mode = SizingMode::MaxContent;
 
-            let margin_row = child_style.compute_margin_for_axis(FlexDirection::Row, owner_width);
-            let margin_column =
-                child_style.compute_margin_for_axis(FlexDirection::Column, owner_width);
+            let (margin_row, margin_column, child_aspect_ratio) = {
+                let Some(child_style) = self.tree.style(child) else {
+                    return;
+                };
+                (
+                    child_style.compute_margin_for_axis(FlexDirection::Row, owner_width),
+                    child_style.compute_margin_for_axis(FlexDirection::Column, owner_width),
+                    child_style.aspect_ratio(),
+                )
+            };
 
             if is_row_style_dim_defined {
                 child_width = self
@@ -379,14 +396,14 @@ impl<'t, 'a> Ctx<'t, 'a> {
                 child_height_sizing_mode = SizingMode::FitContent;
             }
 
-            if child_style.aspect_ratio().is_defined() {
+            if child_aspect_ratio.is_defined() {
                 if !is_main_axis_row && child_width_sizing_mode == SizingMode::StretchFit {
-                    child_height = margin_column
-                        + (child_width - margin_row) / child_style.aspect_ratio().unwrap();
+                    child_height =
+                        margin_column + (child_width - margin_row) / child_aspect_ratio.unwrap();
                     child_height_sizing_mode = SizingMode::StretchFit;
                 } else if is_main_axis_row && child_height_sizing_mode == SizingMode::StretchFit {
-                    child_width = margin_row
-                        + (child_height - margin_column) * child_style.aspect_ratio().unwrap();
+                    child_width =
+                        margin_row + (child_height - margin_column) * child_aspect_ratio.unwrap();
                     child_width_sizing_mode = SizingMode::StretchFit;
                 }
             }
@@ -402,8 +419,8 @@ impl<'t, 'a> Ctx<'t, 'a> {
             {
                 child_width = width;
                 child_width_sizing_mode = SizingMode::StretchFit;
-                if child_style.aspect_ratio().is_defined() {
-                    child_height = (child_width - margin_row) / child_style.aspect_ratio().unwrap();
+                if child_aspect_ratio.is_defined() {
+                    child_height = (child_width - margin_row) / child_aspect_ratio.unwrap();
                     child_height_sizing_mode = SizingMode::StretchFit;
                 }
             }
@@ -419,9 +436,8 @@ impl<'t, 'a> Ctx<'t, 'a> {
             {
                 child_height = height;
                 child_height_sizing_mode = SizingMode::StretchFit;
-                if child_style.aspect_ratio().is_defined() {
-                    child_width =
-                        (child_height - margin_column) * child_style.aspect_ratio().unwrap();
+                if child_aspect_ratio.is_defined() {
+                    child_width = (child_height - margin_column) * child_aspect_ratio.unwrap();
                     child_width_sizing_mode = SizingMode::StretchFit;
                 }
             }
@@ -619,26 +635,42 @@ impl<'t, 'a> Ctx<'t, 'a> {
         owner_width: f32,
         owner_height: f32,
     ) {
-        let Some(layout) = self.tree.node(node).map(|n| n.layout().clone()) else {
-            return;
+        let (
+            padding_left,
+            padding_right,
+            border_left,
+            border_right,
+            padding_top,
+            padding_bottom,
+            border_top,
+            border_bottom,
+        ) = {
+            let Some(node_ref) = self.tree.node(node) else {
+                return;
+            };
+            let layout = node_ref.layout();
+            (
+                layout.padding(PhysicalEdge::Left),
+                layout.padding(PhysicalEdge::Right),
+                layout.border(PhysicalEdge::Left),
+                layout.border(PhysicalEdge::Right),
+                layout.padding(PhysicalEdge::Top),
+                layout.padding(PhysicalEdge::Bottom),
+                layout.border(PhysicalEdge::Top),
+                layout.border(PhysicalEdge::Bottom),
+            )
         };
         let mut width = available_width;
         if width_sizing_mode == SizingMode::MaxContent
             || width_sizing_mode == SizingMode::FitContent
         {
-            width = layout.padding(PhysicalEdge::Left)
-                + layout.padding(PhysicalEdge::Right)
-                + layout.border(PhysicalEdge::Left)
-                + layout.border(PhysicalEdge::Right);
+            width = padding_left + padding_right + border_left + border_right;
         }
         let mut height = available_height;
         if height_sizing_mode == SizingMode::MaxContent
             || height_sizing_mode == SizingMode::FitContent
         {
-            height = layout.padding(PhysicalEdge::Top)
-                + layout.padding(PhysicalEdge::Bottom)
-                + layout.border(PhysicalEdge::Top)
-                + layout.border(PhysicalEdge::Bottom);
+            height = padding_top + padding_bottom + border_top + border_bottom;
         }
         let width = bound_axis(
             self.tree,
@@ -773,11 +805,18 @@ impl<'t, 'a> Ctx<'t, 'a> {
             if let Some(child_ref) = self.tree.node_mut(child) {
                 child_ref.process_dimensions();
             }
-            if self
-                .tree
-                .node(child)
-                .is_some_and(|n| n.style().display() == Display::None)
-            {
+            // One lookup for the three style values this loop reads; the C++ holds the `Node*`.
+            let (child_hidden, child_direction, child_absolute) = {
+                let Some(child_ref) = self.tree.node(child) else {
+                    continue;
+                };
+                (
+                    child_ref.style().display() == Display::None,
+                    child_ref.resolve_direction(direction),
+                    child_ref.style().position_type() == PositionType::Absolute,
+                )
+            };
+            if child_hidden {
                 self.zero_out_layout_recursively(child);
                 if let Some(child_ref) = self.tree.node_mut(child) {
                     child_ref.set_has_new_layout(true);
@@ -786,11 +825,6 @@ impl<'t, 'a> Ctx<'t, 'a> {
                 continue;
             }
             if perform_layout {
-                let child_direction = self
-                    .tree
-                    .node(child)
-                    .map(|n| n.resolve_direction(direction))
-                    .unwrap_or(direction);
                 set_node_position(
                     self.tree,
                     child,
@@ -799,11 +833,7 @@ impl<'t, 'a> Ctx<'t, 'a> {
                     available_inner_height,
                 );
             }
-            if self
-                .tree
-                .node(child)
-                .is_some_and(|n| n.style().position_type() == PositionType::Absolute)
-            {
+            if child_absolute {
                 continue;
             }
             if single_flex_child == Some(child) {
@@ -913,34 +943,50 @@ impl<'t, 'a> Ctx<'t, 'a> {
             PhysicalEdge::Left
         };
 
-        let Some(style) = self.tree.node(node).map(|n| n.style().clone()) else {
-            return;
+        // The C++ keeps a `Node*`; borrow the style to read what steps 2-3 need instead of
+        // copying all 528 bytes once per node visit.
+        let (
+            style_display,
+            style_flex_direction,
+            style_flex_wrap,
+            style_position_type,
+            margin_row_leading,
+            margin_row_trailing,
+            margin_column_leading,
+            margin_column_trailing,
+            border_row_leading,
+            border_row_trailing,
+            border_column_leading,
+            border_column_trailing,
+            padding_row_leading,
+            padding_row_trailing,
+            padding_column_leading,
+            padding_column_trailing,
+        ) = {
+            let Some(style) = self.tree.style(node) else {
+                return;
+            };
+            (
+                style.display(),
+                style.flex_direction(),
+                style.flex_wrap(),
+                style.position_type(),
+                style.compute_inline_start_margin(flex_row_direction, direction, owner_width),
+                style.compute_inline_end_margin(flex_row_direction, direction, owner_width),
+                style.compute_inline_start_margin(flex_column_direction, direction, owner_width),
+                style.compute_inline_end_margin(flex_column_direction, direction, owner_width),
+                style.compute_inline_start_border(flex_row_direction, direction),
+                style.compute_inline_end_border(flex_row_direction, direction),
+                style.compute_inline_start_border(flex_column_direction, direction),
+                style.compute_inline_end_border(flex_column_direction, direction),
+                style.compute_inline_start_padding(flex_row_direction, direction, owner_width),
+                style.compute_inline_end_padding(flex_row_direction, direction, owner_width),
+                style.compute_inline_start_padding(flex_column_direction, direction, owner_width),
+                style.compute_inline_end_padding(flex_column_direction, direction, owner_width),
+            )
         };
-        let margin_row_leading =
-            style.compute_inline_start_margin(flex_row_direction, direction, owner_width);
-        let margin_row_trailing =
-            style.compute_inline_end_margin(flex_row_direction, direction, owner_width);
-        let margin_column_leading =
-            style.compute_inline_start_margin(flex_column_direction, direction, owner_width);
-        let margin_column_trailing =
-            style.compute_inline_end_margin(flex_column_direction, direction, owner_width);
         let margin_axis_row = margin_row_leading + margin_row_trailing;
         let margin_axis_column = margin_column_leading + margin_column_trailing;
-
-        let border_row_leading = style.compute_inline_start_border(flex_row_direction, direction);
-        let border_row_trailing = style.compute_inline_end_border(flex_row_direction, direction);
-        let border_column_leading =
-            style.compute_inline_start_border(flex_column_direction, direction);
-        let border_column_trailing =
-            style.compute_inline_end_border(flex_column_direction, direction);
-        let padding_row_leading =
-            style.compute_inline_start_padding(flex_row_direction, direction, owner_width);
-        let padding_row_trailing =
-            style.compute_inline_end_padding(flex_row_direction, direction, owner_width);
-        let padding_column_leading =
-            style.compute_inline_start_padding(flex_column_direction, direction, owner_width);
-        let padding_column_trailing =
-            style.compute_inline_end_padding(flex_column_direction, direction, owner_width);
         if let Some(node_ref) = self.tree.node_mut(node) {
             node_ref.set_layout_margin(margin_row_leading, start_edge);
             node_ref.set_layout_margin(margin_row_trailing, end_edge);
@@ -1008,7 +1054,7 @@ impl<'t, 'a> Ctx<'t, 'a> {
         // lands, before P6 replaces taffy.
         #[cfg(feature = "grid")]
         {
-            if style.display() == Display::Grid {
+            if style_display == Display::Grid {
                 crate::algorithm::grid::calculate_grid_layout_internal(
                     self.tree,
                     node,
@@ -1027,10 +1073,10 @@ impl<'t, 'a> Ctx<'t, 'a> {
             }
         }
 
-        let main_axis = crate::enums::resolve_direction(style.flex_direction(), direction);
+        let main_axis = crate::enums::resolve_direction(style_flex_direction, direction);
         let cross_axis = crate::enums::resolve_cross_direction(main_axis, direction);
         let is_main_axis_row = crate::enums::is_row(main_axis);
-        let is_node_flex_wrap = style.flex_wrap() != Wrap::NoWrap;
+        let is_node_flex_wrap = style_flex_wrap != Wrap::NoWrap;
 
         let main_axis_owner_size = if is_main_axis_row {
             owner_width
@@ -1046,8 +1092,12 @@ impl<'t, 'a> Ctx<'t, 'a> {
             padding_and_border_for_axis(self.tree, node, main_axis, direction, owner_width);
         let padding_and_border_axis_cross =
             padding_and_border_for_axis(self.tree, node, cross_axis, direction, owner_width);
-        let leading_padding_and_border_cross =
-            style.compute_flex_start_padding_and_border(cross_axis, direction, owner_width);
+        let leading_padding_and_border_cross = {
+            let Some(style) = self.tree.style(node) else {
+                return;
+            };
+            style.compute_flex_start_padding_and_border(cross_axis, direction, owner_width)
+        };
 
         let mut sizing_mode_main_dim = if is_main_axis_row {
             width_sizing_mode
@@ -1113,9 +1163,17 @@ impl<'t, 'a> Ctx<'t, 'a> {
             generation_count,
         );
 
+        let (gap_main, gap_cross) = {
+            let Some(style) = self.tree.style(node) else {
+                return;
+            };
+            (
+                style.compute_gap_for_axis(main_axis, available_inner_main_dim),
+                style.compute_gap_for_axis(cross_axis, available_inner_cross_dim),
+            )
+        };
         if child_count > 1 {
-            total_main_dim += style.compute_gap_for_axis(main_axis, available_inner_main_dim)
-                * (child_count - 1) as f32;
+            total_main_dim += gap_main * (child_count - 1) as f32;
         }
 
         let main_axis_overflows = sizing_mode_main_dim != SizingMode::MaxContent
@@ -1132,7 +1190,7 @@ impl<'t, 'a> Ctx<'t, 'a> {
         let mut start_of_line_index = 0;
         let mut line_count = 0usize;
         let mut total_line_cross_dim = 0.0;
-        let cross_axis_gap = style.compute_gap_for_axis(cross_axis, available_inner_cross_dim);
+        let cross_axis_gap = gap_cross;
         let mut max_line_main_dim = 0.0;
 
         while start_of_line_index < children.len() {
@@ -1160,25 +1218,49 @@ impl<'t, 'a> Ctx<'t, 'a> {
 
             let mut size_based_on_content = false;
             if sizing_mode_main_dim != SizingMode::StretchFit {
-                let Some(style_ref) = self.tree.node(node).map(|n| n.style().clone()) else {
-                    break;
+                let (min_inner_width, max_inner_width, min_inner_height, max_inner_height) = {
+                    let Some(style_ref) = self.tree.style(node) else {
+                        break;
+                    };
+                    (
+                        style_ref
+                            .resolved_min_dimension(
+                                direction,
+                                Dimension::Width,
+                                owner_width,
+                                owner_width,
+                            )
+                            .unwrap()
+                            - padding_and_border_axis_row,
+                        style_ref
+                            .resolved_max_dimension(
+                                direction,
+                                Dimension::Width,
+                                owner_width,
+                                owner_width,
+                            )
+                            .unwrap()
+                            - padding_and_border_axis_row,
+                        style_ref
+                            .resolved_min_dimension(
+                                direction,
+                                Dimension::Height,
+                                owner_height,
+                                owner_width,
+                            )
+                            .unwrap()
+                            - padding_and_border_axis_column,
+                        style_ref
+                            .resolved_max_dimension(
+                                direction,
+                                Dimension::Height,
+                                owner_height,
+                                owner_width,
+                            )
+                            .unwrap()
+                            - padding_and_border_axis_column,
+                    )
                 };
-                let min_inner_width = style_ref
-                    .resolved_min_dimension(direction, Dimension::Width, owner_width, owner_width)
-                    .unwrap()
-                    - padding_and_border_axis_row;
-                let max_inner_width = style_ref
-                    .resolved_max_dimension(direction, Dimension::Width, owner_width, owner_width)
-                    .unwrap()
-                    - padding_and_border_axis_row;
-                let min_inner_height = style_ref
-                    .resolved_min_dimension(direction, Dimension::Height, owner_height, owner_width)
-                    .unwrap()
-                    - padding_and_border_axis_column;
-                let max_inner_height = style_ref
-                    .resolved_max_dimension(direction, Dimension::Height, owner_height, owner_width)
-                    .unwrap()
-                    - padding_and_border_axis_column;
                 let min_inner_main_dim = if is_main_axis_row {
                     min_inner_width
                 } else {
@@ -1299,11 +1381,28 @@ impl<'t, 'a> Ctx<'t, 'a> {
             }
 
             if perform_layout {
-                for child in flex_line.items_in_flow.clone() {
+                let line_items = flex_line.items_in_flow.len();
+                for line_index in 0..line_items {
+                    let child = flex_line.items_in_flow[line_index];
                     let align_item = resolve_child_alignment(self.tree, node, child);
-                    let Some(child_snapshot) = self.tree.node(child).map(|n| {
+                    let (
+                        child_start_auto_cross,
+                        child_end_auto_cross,
+                        child_aspect_ratio,
+                        child_has_definite,
+                        child_measured_main,
+                        cross_with_margin,
+                        margin_cross,
+                        margin_main,
+                    ) = {
+                        let Some(n) = self.tree.node(child) else {
+                            continue;
+                        };
+                        let child_style = n.style();
                         (
-                            n.style().clone(),
+                            child_style.flex_start_margin_is_auto(cross_axis, direction),
+                            child_style.flex_end_margin_is_auto(cross_axis, direction),
+                            child_style.aspect_ratio(),
                             n.has_definite_length(
                                 crate::enums::dimension_for(cross_axis),
                                 available_inner_cross_dim,
@@ -1311,32 +1410,28 @@ impl<'t, 'a> Ctx<'t, 'a> {
                             n.layout()
                                 .measured_dimension(crate::enums::dimension_for(main_axis)),
                             n.dimension_with_margin(cross_axis, available_inner_width),
+                            child_style.compute_margin_for_axis(cross_axis, available_inner_width),
+                            child_style.compute_margin_for_axis(main_axis, available_inner_width),
                         )
-                    }) else {
-                        continue;
                     };
-                    let (child_style, child_has_definite, child_measured_main, cross_with_margin) =
-                        child_snapshot;
                     let mut leading_cross_dim = leading_padding_and_border_cross;
                     if align_item == Align::Stretch
-                        && !child_style.flex_start_margin_is_auto(cross_axis, direction)
-                        && !child_style.flex_end_margin_is_auto(cross_axis, direction)
+                        && !child_start_auto_cross
+                        && !child_end_auto_cross
                     {
                         if !child_has_definite {
                             let mut child_main_size = child_measured_main;
-                            let child_cross_size = if child_style.aspect_ratio().is_defined() {
-                                child_style
-                                    .compute_margin_for_axis(cross_axis, available_inner_width)
+                            let child_cross_size = if child_aspect_ratio.is_defined() {
+                                margin_cross
                                     + if is_main_axis_row {
-                                        child_main_size / child_style.aspect_ratio().unwrap()
+                                        child_main_size / child_aspect_ratio.unwrap()
                                     } else {
-                                        child_main_size * child_style.aspect_ratio().unwrap()
+                                        child_main_size * child_aspect_ratio.unwrap()
                                     }
                             } else {
                                 flex_line.layout.cross_dim
                             };
-                            child_main_size += child_style
-                                .compute_margin_for_axis(main_axis, available_inner_width);
+                            child_main_size += margin_main;
                             let (_child_main_sizing_mode, child_main_size) =
                                 constrain_max_size_for_mode(
                                     self.tree,
@@ -1406,13 +1501,11 @@ impl<'t, 'a> Ctx<'t, 'a> {
                         }
                     } else {
                         let remaining_cross_dim = container_cross_axis - cross_with_margin;
-                        if child_style.flex_start_margin_is_auto(cross_axis, direction)
-                            && child_style.flex_end_margin_is_auto(cross_axis, direction)
-                        {
+                        if child_start_auto_cross && child_end_auto_cross {
                             leading_cross_dim += max_or_defined(0.0, remaining_cross_dim / 2.0);
-                        } else if child_style.flex_end_margin_is_auto(cross_axis, direction) {
+                        } else if child_end_auto_cross {
                             // No-op.
-                        } else if child_style.flex_start_margin_is_auto(cross_axis, direction) {
+                        } else if child_start_auto_cross {
                             leading_cross_dim += max_or_defined(0.0, remaining_cross_dim);
                         } else if align_item == Align::FlexStart {
                             // No-op.
@@ -1494,7 +1587,12 @@ impl<'t, 'a> Ctx<'t, 'a> {
             node_ref.set_layout_measured_dimension(height, Dimension::Height);
         }
 
-        let overflow = style.overflow();
+        let overflow = {
+            let Some(style) = self.tree.style(node) else {
+                return;
+            };
+            style.overflow()
+        };
         if sizing_mode_main_dim == SizingMode::MaxContent
             || (overflow != Overflow::Scroll && sizing_mode_main_dim == SizingMode::FitContent)
         {
@@ -1573,7 +1671,7 @@ impl<'t, 'a> Ctx<'t, 'a> {
             }
         }
 
-        if perform_layout && style.flex_wrap() == Wrap::WrapReverse {
+        if perform_layout && style_flex_wrap == Wrap::WrapReverse {
             let measured = self
                 .tree
                 .node(node)
@@ -1619,7 +1717,7 @@ impl<'t, 'a> Ctx<'t, 'a> {
 
         if perform_layout {
             self.set_trailing_positions(node, main_axis, cross_axis);
-            if style.position_type() != PositionType::Static
+            if style_position_type != PositionType::Static
                 || self
                     .tree
                     .node(node)
@@ -1706,7 +1804,7 @@ impl<'t, 'a> Ctx<'t, 'a> {
         if !(perform_layout && (is_node_flex_wrap || baseline_layout)) {
             return;
         }
-        let Some(style) = self.tree.node(node).map(|n| n.style().clone()) else {
+        let Some(align_content_raw) = self.tree.style(node).map(|s| s.align_content()) else {
             return;
         };
         let mut lead_per_line = 0.0;
@@ -1757,9 +1855,9 @@ impl<'t, 'a> Ctx<'t, 'a> {
         ) - padding_and_border_axis_cross;
         let remaining_align_content_dim = inner_cross_dim - total_line_cross_dim;
         let align_content = if remaining_align_content_dim >= 0.0 {
-            style.align_content()
+            align_content_raw
         } else {
-            crate::algorithm::fallback_alignment_align(style.align_content())
+            crate::algorithm::fallback_alignment_align(align_content_raw)
         };
         match align_content {
             Align::Start | Align::End => {}
@@ -2197,9 +2295,19 @@ pub fn calculate_layout(
     let definite_width = tree
         .node(node)
         .is_some_and(|n| n.has_definite_length(Dimension::Width, owner_width));
-    let style = tree
+    let margin_row = tree
         .node(node)
-        .map(|n| n.style().clone())
+        .map(|n| {
+            n.style()
+                .compute_margin_for_axis(FlexDirection::Row, owner_width)
+        })
+        .unwrap_or_default();
+    let margin_column = tree
+        .node(node)
+        .map(|n| {
+            n.style()
+                .compute_margin_for_axis(FlexDirection::Column, owner_width)
+        })
         .unwrap_or_default();
     let (width, width_sizing_mode) = if definite_width {
         let resolved = tree
@@ -2218,7 +2326,7 @@ pub fn calculate_layout(
                     })
             })
             .unwrap_or(f32::NAN)
-            + style.compute_margin_for_axis(FlexDirection::Row, owner_width);
+            + margin_row;
         (resolved, SizingMode::StretchFit)
     } else if let Some(max) = tree.node(node).and_then(|n| {
         n.style()
@@ -2262,7 +2370,7 @@ pub fn calculate_layout(
                     })
             })
             .unwrap_or(f32::NAN)
-            + style.compute_margin_for_axis(FlexDirection::Column, owner_width);
+            + margin_column;
         (resolved, SizingMode::StretchFit)
     } else if let Some(max) = tree.node(node).and_then(|n| {
         n.style()
@@ -2367,7 +2475,11 @@ pub fn zero_out_layout_recursively(tree: &mut Tree<'_>, node: NodeId) {
         node_ref.set_layout_dimension(0.0, Dimension::Height);
         node_ref.set_has_new_layout(true);
     }
-    for child in tree.children(node).unwrap_or(&[]).to_vec() {
+    let child_count = tree.children(node).map_or(0, <[NodeId]>::len);
+    for index in 0..child_count {
+        let Some(child) = tree.children(node).and_then(|c| c.get(index)).copied() else {
+            break;
+        };
         zero_out_layout_recursively(tree, child);
     }
 }

@@ -19,7 +19,7 @@ Read `MAP.md` first. This file says where the last session stopped.
   | `core-diff-documents-rs` | document diff (`shared/core-diff-documents`) | 30 |
   | `core-design-tokens-export-rs` | DTCG export (`shared/design-tokens/src/export.rs`) | 278 |
   | `design-jsx-transform-rs` | sucrase/acorn transform in the sandbox | 654 |
-  | `design-jsx-render-rs`, `design-jsx-extra-ops-rs`, `design-jsx-render-graph-rs` | render path, helpers, printers, reconcile | 335, 299, 236 |
+  | `design-jsx-render-rs`, `design-jsx-extra-ops-rs`, `design-jsx-render-graph-rs` | render path, helpers, printers, reconcile | 335, 784, 236 |
   | `dom-css-jsx-source-rs` | static JSX source reader (`shared/dom-css-jsx-source`) | 365 |
   | `dom-css-graph-async-rs` | `htmlToSceneGraph`, `tailwindHTMLToSceneGraph`, `designDocumentToSceneGraph` | 346 |
   | `tailwind-compile-rs` | Tailwind v4 compile in the sandbox | 229 |
@@ -61,9 +61,7 @@ Read `MAP.md` first. This file says where the last session stopped.
 - **Open differences no recorded case reaches:** `fig-graph-rs`'s `materializeInstance` on the
   shared empty overrides failed once in the sweep and not in 10 later gates; a duplicate-id
   `select` (E8) did not reproduce in 16 probes; a nested-only unknown key in a pasted clipboard
-  record is not detected (E3); five data shapes in the
-  design-JSX ops (variable raw literals, alias name in `definedType`, non-iterable `modes`,
-  non-array `jsxNodeFields` attributes, non-string collection name); `tool call render` also needs
+  record is not detected (E3); `tool call render` also needs
   the E10 `render` tool, so the milestone 3 renderer lane re-records the E10 tool table.
 - **MCP recordings:** `history`, `browser`, `document` and `list_documents` transcripts hold the
   fake RPC server's answers (`startFakeRPCServer`); they judge the shim, not an engine, and need a
@@ -287,7 +285,7 @@ been written, and nothing is wired or enabled.
 | `paints-rs` | `pen/src/paints.ts` | `mapBlendMode`, `strokeFields` | `convertPaints`, `applyStroke` | 1466/1466; gate passed; open difference below |
 | `style-rs` | `drawio/src/style.ts` | all exports | none | 977/977; gate passed |
 | `embedded-rs` | `drawio/src/embedded.ts` | all but `drawioRoot` | none (`drawioRoot` through `drawio-root-rs`) | 231/231; gate passed |
-| `estree-rs` | `emit/src/estree.ts` | node builders, `fill`, `printModule`, `printExpression` (on `shared/emit` and `shared/esrap`) | acorn parsers (being ported in `shared/acorn`); `OMIT` is a JS symbol no input can hold | 3187/3187; gate passed |
+| `estree-rs` | `emit/src/estree.ts` | node builders, `fill`, `printModule`, `printExpression`, `parseModule`, `parseExpression`, `parseType` (on `shared/emit`, `shared/esrap`, `shared/acorn`; `index.cjs` parse block hand-written) | `OMIT` is a JS symbol no input can hold | 3699/3699; gate passed |
 | `emit-jsx-rs` | `emit/src/jsx.ts` | JSX node builders, `printJSX`, `printModule` (on `shared/emit` and `shared/esrap`) | — | 2850/2850; gate passed; recording is `cases.jsonl.gz` (ADR-023) |
 | `dom-css-react-rs` | `dom-css/src/export/components/react/` | bridged exports (on `shared/emit`) | `reactComponent`, `NUMBER_STATE`, `reactImport` (acorn/esrap) | 1057/1057; gate passed |
 | `emit-vue-rs` | `emit/src/vue.ts` | helpers, `printTemplate`, `componentElements`, `printComponent` (on `shared/emit` and `shared/esrap`) | — | 2363/2363; gate passed |
@@ -295,9 +293,9 @@ been written, and nothing is wired or enabled.
 | `design-jsx-effects-rs` | `design-jsx/src/effects.ts` | all 7 exports (shadows and `noise` on `shared/sg-color`) | none | 1100/1100; gate passed; `?raw` loader and `--conditions=bun`; `--dyn` wire patch |
 | `design-jsx-paints-rs` | `design-jsx/src/paints.ts` | `isShaderFill`, `solid`, `gradient`, `linearGradient`, `radialGradient`, `angularGradient`, `diamondGradient` (recorded with `--messages`) | `shader`, `shaderSource` (their recording holds random image names; ported and proved in `design-jsx-shader-rs`) | 1644/1644; gate passed; shader model from `shared/sg-shaders`; export lines in `rust-anything.json` moved by hand; gate needs `--node-arg=--conditions=bun` |
 | `design-jsx-shader-rs` | `rust/parity/design-jsx/paints.ts` (own root: `seededShader`, `seededShaderSource` seed `crypto.getRandomValues` with splitmix64 for one call, ADR-024) | `shader`, `shaderSource` with the byte source as an argument | — | 539/539 with `--messages`; two gate runs passed; `--dyn` wire patch; `--node-arg=--conditions=bun`; `root` in `rust-anything.json` set by hand; `parse_script_input`/`summarize` duplicated with `design-jsx-paints-rs` until a shared design JSX crate exists; the OS RNG source for the app is still to add (ADR-024) |
-| `design-jsx-tree-rs` | `design-jsx/src/tree.ts` | helpers | `resolveToTree`, `node` (call function components) | 497/497; gate passed; open differences below |
-| `design-jsx-variables-rs` | `design-jsx/src/variables/` | pure helpers | `graph.ts` (SceneGraph), symbol-keyed handles | 31/31; gate passed; held-out tried nothing new |
-| `design-jsx-overrides-rs` | `design-jsx/src/overrides/` | pure helpers and `fillFromValue` | builders that take a `SceneNode` or a callback; `applyEffectOverrides` also needs `parseCSSShadows` (not in `shared/sg-css`) | 446/446; gate passed; `?raw` loader and `--conditions=bun`; `--dyn` wire patch |
+| `design-jsx-tree-rs` | `design-jsx/src/tree.ts` | helpers (Dates print as V8's `Date.prototype.toString`, `shared/js-value/src/date_text.rs`; lone surrogates kept) | `resolveToTree`, `node` (call function components) | 500/500; gate passed |
+| `design-jsx-variables-rs` | `design-jsx/src/variables/` | pure helpers; `isVariableInput` in `shared/design-jsx/src/variable_input.rs` (driver op in `design-jsx-extra-ops-rs`; a handle is a Rust value) | `graph.ts` (SceneGraph, as `design-jsx-graph-rs` ops) | 31/31; gate passed; held-out tried nothing new |
+| `design-jsx-overrides-rs` | `design-jsx/src/overrides/` | pure helpers and `fillFromValue` | builders that take a `SceneNode` or a callback; `applyEffectOverrides` also needs `parseCSSShadows` (not in `shared/sg-css`) | 452/452 (record and diff with `TZ=Asia/Jakarta`: three pre-1900 Date cases); gate passed; `?raw` loader and `--conditions=bun`; `--dyn` wire patch |
 | `design-jsx-props-overrides-rs` | `design-jsx/src/props-overrides.ts` | `normalizeStyleProps` | `applySizeOverrides`, `shapeOverrides`, `propsToOverrides` (`SceneNode`) | 234/234; gate passed; `?raw` loader and `--conditions=bun`; `--dyn` wire patch |
 | `css-rs` | `dom-css/src/runtime/css/` | bridged exports | per bridge | 2041/2041; gate passed |
 | `dom-css-states-rs` | `dom-css/src/behaviours/states/` | bridged exports | per bridge | 783/783; gate passed |
@@ -422,10 +420,10 @@ been written, and nothing is wired or enabled.
 | `sg-formula-rs` | `scene-graph/src/variables/formula/` | `formulaValueType`, `readFormulaToken`, `formulaTokens`, `formulaTokenName` | formula parser, checker and evaluator (`SceneGraph`, variables) | 2248/2248; gate passed |
 | `pen-write-rs` | `pen/src/write.ts` | `penWriteWarningText` | `.pen` writer (`SceneGraph`) | 217/217; gate passed |
 | `design-jsx-connectors-rs` | `design-jsx/src/connectors.ts` | `connectorRefDeclarations` | connector rendering and binding (`SceneNode`) | 211/211; gate passed |
-| `design-jsx-elements-rs` | `design-jsx/src/elements.ts` | `elementNodeType`, `elementTag`, `elementBindings` | `elementProps`, `elementPropsByName` (`--keep`: built from the TS definition and schema tables), `elementSchema`, `elementOwnLayer` | 468/468; gate passed; on `shared/js-object`; object-marker wire patch |
+| `design-jsx-elements-rs` | `design-jsx/src/elements.ts` | `elementNodeType`, `elementTag`, `elementBindings`, `elementProps`, `elementPropsByName`, `elementSchema`, `elementOwnLayer` (tables generated by `parity/design-jsx/build-element-data.ts` into `src/data.rs`) | — | 1344/1344; gate passed; on `shared/js-object`; object-marker wire patch |
 | `design-jsx-behaviours-rs` | `design-jsx/src/behaviours/` | `containerPart`, `namesComponent` | Reka behaviour rendering (functions, `SceneNode`) | 426/426; gate passed; object-marker wire patch |
 | `design-jsx-text-content-rs` | `design-jsx/src/text-content.ts` | `isTextContent` | `textContentFields` | 281/281; gate passed |
-| `design-jsx-streaming-rs` | `design-jsx/src/streaming/` | `readLiteral` | `createStreamingJSXParser` (closures), `projectPreview` (Lezer node) | 510/510; gate passed; identifier and letter classes come from Rust Unicode tables, not V8 or acorn |
+| `design-jsx-streaming-rs` | `design-jsx/src/streaming/` | `readLiteral` | none needed: `createStreamingJSXParser` and `projectPreview` serve only the AI chat preview, dropped by ADR-002 | 510/510; gate passed; identifier and letter classes come from Rust Unicode tables, not V8 or acorn |
 | `core-vector-rs` | `core/src/vector/` | 46 exports (`bendSegment`, `splitSegmentAt`, `removeVertex`, ...) | vector editing that takes a `SceneNode` or the editor | 9400/9400; gate passed; both wire patches; `clippy.toml` allows nine arguments (`evalCubic`, also in the generated bindings) |
 | `core-prototype-rs` | `core/src/prototype/` | 13 exports (`easingAt`, `easingCSS`, `pathChanges`, ...) | `asInstanceEdit` (`--keep`: advances the module-level id counter), flows on the graph | 5698/5698; gate passed; on `shared/scene-graph` (`PrototypeEasingType`); recording and test inputs are `.gz`; gate needs `--node-arg=--conditions=bun` and `--node-arg=--import=$(sh rust/parity/node-tools.sh)` (with only the first, node's strip-only mode refuses a parameter property during held-out) |
 | `core-design-memory-rs` | `core/src/design-memory/` | `isColor` | design memory on the graph | 29/29; gate passed |
@@ -460,8 +458,6 @@ Held for the owner, not committed (crates stay in the worktree):
 Open differences no recorded case reaches: for `Object.prototype` keys such as `constructor`,
 `shared-styles-rs` returns `undefined`, and `layout-rs`/`paints-rs` keyword lookups return a
 string, where TS returns the prototype's value, and `source-metadata-rs` `staleFigmaRawFields(["constructor"])` returns an empty set where TS holds `Object`. No caller passes such keys. `fig-fonts-rs` turns a lone surrogate in a family name into U+FFFD.
-In `design-jsx-tree-rs`, `textLengthJSX` with a `Date` returns an error where TS formats the
-local date, and `plainTextOf` turns lone surrogates into U+FFFD where TS keeps them.
 In `sg-css-rs`, `sg-color-rs` and `sg-color-fit-rs`, 14 of culori's 16 non-standard `color(--…)` profiles (`--hsv`, `--xyb`, `--okhsl`, ...; Jzazbz and Jzczhz are ported) return an error where TS returns a color (about 450-550 more lines in `shared/culori`); `parseOkHCLPayload` rejects `1e999` and lone-surrogate escapes that V8 accepts, and `serializeOkHCLPayload(undefined)` gives `"null"` where TS gives `undefined`; in `read-rs`, a style key holding a lone surrogate becomes U+FFFD, and a budget whose `remaining` is a `Date` gives NaN where TS uses the timestamp (as in `inflate-rs`); `genericFontFamilyClass('constructor')` returns null where TS returns a function; in `sg-layout-rs`, a numeric-string grid count is not Auto where TS compares it as a number.
 In `core-icons-rs`, an SVG clipPath that refers to itself recurses without end in both; TS
 likely throws a `RangeError` where Rust overflows the stack and aborts the process (not run), and

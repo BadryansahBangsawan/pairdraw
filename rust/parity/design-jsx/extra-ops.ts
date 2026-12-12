@@ -38,6 +38,12 @@ import { renderStickyNode } from '../../../packages/design-jsx/src/stickies.ts'
 import { ref } from '../../../packages/design-jsx/src/refs.ts'
 import { placeVectorPaths } from '../../../packages/design-jsx/src/overrides/vector.ts'
 import { bindInput, bindPart, createScope, finishRoot } from '../../../packages/design-jsx/src/behaviours/index.ts'
+import { createCooperativeRender } from '../../../packages/design-jsx/src/cooperative.ts'
+import { emitPadding } from '../../../packages/design-jsx/src/export/helpers.ts'
+import { designJSXHelpers } from '../../../packages/design-jsx/src/helpers.ts'
+import { createDesignJSXRenderer } from '../../../packages/design-jsx/src/render.ts'
+import { isVariableInput } from '../../../packages/design-jsx/src/variables/index.ts'
+import { parseJSXAttributes } from '../../../packages/design-jsx/src/attributes.ts'
 import type { TreeNode } from '../../../packages/design-jsx/src/tree.ts'
 
 const NODE_TYPES = [
@@ -443,6 +449,95 @@ export async function runExtraOpsScript(script: string): Promise<string> {
       }
       case 'renderTree': {
         const rendered = await renderTree(services, graph, revive(op.tree) as TreeNode, {
+          deferLayout: true,
+          ...(op.options as object)
+        })
+        return result(rendered)
+      }
+      case 'emitPadding': {
+        const [pt, pr, pb, pl] = (op.padding as number[]) ?? [0, 0, 0, 0]
+        return result(
+          emitPadding(
+            { pt, pr, pb, pl },
+            (value) => `u${value}`,
+            (y, x) => [`y${y}`, `x${x}`],
+            (edges) => [`pt${edges.pt}`, `pr${edges.pr}`, `pb${edges.pb}`, `pl${edges.pl}`]
+          )
+        )
+      }
+      case 'cooperativeRender': {
+        const steps = (op.steps as Array<[number, boolean]>) ?? []
+        let clock = 0
+        let hidden = false
+        let yielded = 0
+        const render = createCooperativeRender(
+          {
+            now: () => clock,
+            yield: async () => {
+              yielded += 1
+            },
+            isHidden: () => hidden
+          },
+          (turn) => turn()
+        )
+        const due: boolean[] = []
+        for (const [now, isHidden] of steps) {
+          clock = now
+          hidden = isHidden
+          const before = yielded
+          await render.yieldIfDue()
+          due.push(yielded > before)
+        }
+        return result(due)
+      }
+      case 'helperWarnings': {
+        const name = op.helper as string
+        const keys = (op.keys as string[]) ?? []
+        const options = Object.fromEntries(keys.map((key) => [key, 1]))
+        const warnings: string[] = []
+        const helpers = designJSXHelpers(warnings) as unknown as Record<
+          string,
+          (...args: unknown[]) => unknown
+        >
+        const call = helpers[name]
+        if (!call) return JSON.stringify({ error: 'invalid script' })
+        const args: Record<string, unknown[]> = {
+          solid: ['#fff', options],
+          gradient: ['linear', [], options],
+          linearGradient: [[], options],
+          radialGradient: [[], options],
+          angularGradient: [[], options],
+          diamondGradient: [[], options],
+          shader: ['#fff', options],
+          shaderSource: ['', options],
+          dropShadow: [options],
+          innerShadow: [options],
+          layerBlur: [options],
+          backgroundBlur: [options],
+          foregroundBlur: [options],
+          noise: [options],
+          texture: [options],
+          defineVars: ['collection', {}, {}],
+          defineMode: [{}, 'mode', {}],
+          designVar: ['name'],
+          designMode: ['collection', 'mode'],
+          property: ['name'],
+          ref: []
+        }
+        try {
+          call(...(args[name] ?? []))
+        } catch {
+          // The option check runs before the helper, so its warnings are already recorded.
+        }
+        return result(warnings)
+      }
+      case 'parseJSXAttributes':
+        return result(parseJSXAttributes(op.source as string))
+      case 'isVariableInput':
+        return result(isVariableInput(revive(op.value)))
+      case 'designRenderer': {
+        const renderer = createDesignJSXRenderer(services)
+        const rendered = await renderer.renderTree(graph, revive(op.tree) as TreeNode, {
           deferLayout: true,
           ...(op.options as object)
         })

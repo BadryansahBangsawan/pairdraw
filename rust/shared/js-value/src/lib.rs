@@ -21,6 +21,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod date_text;
 pub mod ops;
 
 use js_json::Json;

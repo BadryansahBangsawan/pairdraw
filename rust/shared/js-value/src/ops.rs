@@ -125,10 +125,7 @@ pub fn to_js_string(value: &JsValue) -> Result<Vec<u16>, String> {
                 .join(","),
         ),
         JsValue::Buffer(bytes) => units(&String::from_utf8_lossy(bytes)),
-        JsValue::Date(text) if date_time(text).is_nan() => units("Invalid Date"),
-        JsValue::Date(_) => {
-            return Err("unsupported: String(date) depends on the local time zone".into());
-        }
+        JsValue::Date(text) => units(&crate::date_text::date_text(text)),
         JsValue::Array(items) => {
             let mut out = Vec::new();
             for (i, item) in items.iter().enumerate() {
@@ -164,7 +161,7 @@ pub fn to_number(value: &JsValue) -> Result<f64, String> {
 
 /// The time value of a `Date` marker: milliseconds since 1970 for the `toISOString()` forms
 /// (`2024-01-02T03:04:05.006Z`, `+275760-09-13T00:00:00.000Z`), NaN for `Invalid`.
-fn date_time(text: &str) -> f64 {
+pub(crate) fn date_time(text: &str) -> f64 {
     let (sign, rest, year_len) = match text.as_bytes().first() {
         Some(b'+') => (1, &text[1..], 6),
         Some(b'-') => (-1, &text[1..], 6),

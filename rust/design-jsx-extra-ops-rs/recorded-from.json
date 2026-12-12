@@ -1,15 +1,15 @@
 {
   "unit": "extra-ops.ts",
-  "files": 859,
-  "fingerprint": "25b035adee647fa2",
+  "files": 860,
+  "fingerprint": "334d9cd6c7dc2081",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
     "messages": false
   },
-  "cases": 299,
-  "cases_hash": "72d3ae123ecefc7e",
-  "generated": 299,
+  "cases": 784,
+  "cases_hash": "f8d149d87e66a79b",
+  "generated": 784,
   "dropped": 0,
   "inapplicable": 0
 }

@@ -100,12 +100,6 @@
       "reason": "checks for its values carry Symbol.for('pairdraw.variable'/'pairdraw.variable-mode') keys, which JSON cannot carry across the bridge"
     },
     {
-      "name": "isVariableInput",
-      "file": "packages/design-jsx/src/variables/index.ts",
-      "line": 53,
-      "reason": "accepts variables by their symbol key; its values carry Symbol.for('pairdraw.variable'/'pairdraw.variable-mode') keys, which JSON cannot carry across the bridge"
-    },
-    {
       "name": "designVar",
       "file": "packages/design-jsx/src/variables/index.ts",
       "line": 66,

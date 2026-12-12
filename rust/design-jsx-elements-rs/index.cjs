@@ -62,6 +62,10 @@ const fromUnits = (units) => {
 module.exports = { ...native }
 const specs = {
   elementNodeType: [[0], 'json', false],
+  elementProps: [[0], 'json', false],
+  elementPropsByName: [[0], 'json', false],
+  elementSchema: [[0], 'json', false],
+  elementOwnLayer: [[0], 'json', false],
 }
 const classes = {
 
@@ -313,6 +317,190 @@ return t
 }
 module.exports.elementTag = function elementTag (a0) {
   if (illFormed(a0)) throw new TypeError('argument 1 of elementTag has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `elementProps`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.elementProps
+const call = native.elementPropsWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const a0 = new Array(n0)
+for (let i0 = 0; i0 < n0; i0++) {
+let v0
+v0 = rStr()
+a0[i0] = v0
+}
+t = a0
+}
+return t
+}
+module.exports.elementProps = function elementProps (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of elementProps has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `elementPropsByName`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.elementPropsByName
+const call = native.elementPropsByNameWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+if (rU8() === 0) t = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+v1 = rStr()
+a1[i1] = v1
+}
+t = a1
+}
+}
+}
+return t
+}
+module.exports.elementPropsByName = function elementPropsByName (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of elementPropsByName has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `elementSchema`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.elementSchema
+const call = native.elementSchemaWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.elementSchema = function elementSchema (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of elementSchema has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `elementOwnLayer`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.elementOwnLayer
+const call = native.elementOwnLayerWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rDyn()
+o1["layer"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+t = o1
+}
+}
+}
+return t
+}
+module.exports.elementOwnLayer = function elementOwnLayer (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of elementOwnLayer has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 1 && !busy) {
       busy = true

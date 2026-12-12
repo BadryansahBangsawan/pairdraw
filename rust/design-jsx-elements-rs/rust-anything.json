@@ -52,6 +52,78 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "elementProps",
+      "file": "packages/design-jsx/src/elements.ts",
+      "line": 0,
+      "params": [
+        {
+          "name": "runtimeType",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ReadonlySet<string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "elementPropsByName",
+      "file": "packages/design-jsx/src/elements.ts",
+      "line": 0,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ReadonlySet<string> | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "elementSchema",
+      "file": "packages/design-jsx/src/elements.ts",
+      "line": 0,
+      "params": [
+        {
+          "name": "runtimeType",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ElementPropsSchema | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "elementOwnLayer",
+      "file": "packages/design-jsx/src/elements.ts",
+      "line": 0,
+      "params": [
+        {
+          "name": "runtimeType",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "OwnLayerRenderer | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],

@@ -67,3 +67,66 @@
 {"fn": "elementTag", "args": ["constructor"]}
 {"fn": "elementTag", "args": ["__proto__"]}
 {"fn": "elementBindings", "args": []}
+{"fn": "elementProps", "args": ["svg"]}
+{"fn": "elementProps", "args": ["frame"]}
+{"fn": "elementProps", "args": ["div"]}
+{"fn": "elementProps", "args": ["text-paragraph"]}
+{"fn": "elementProps", "args": ["sticky"]}
+{"fn": "elementProps", "args": ["shape"]}
+{"fn": "elementProps", "args": ["connector"]}
+{"fn": "elementProps", "args": ["text-span"]}
+{"fn": "elementProps", "args": ["nope"]}
+{"fn": "elementProps", "args": ["constructor"]}
+{"fn": "elementPropsByName", "args": ["svg"]}
+{"fn": "elementPropsByName", "args": ["div"]}
+{"fn": "elementPropsByName", "args": ["p"]}
+{"fn": "elementPropsByName", "args": ["Paragraph"]}
+{"fn": "elementPropsByName", "args": ["View"]}
+{"fn": "elementPropsByName", "args": ["Icon"]}
+{"fn": "elementPropsByName", "args": ["Rectangle"]}
+{"fn": "elementPropsByName", "args": ["Sticky"]}
+{"fn": "elementPropsByName", "args": ["Instance"]}
+{"fn": "elementPropsByName", "args": ["Switch.Root"]}
+{"fn": "elementPropsByName", "args": ["Nope"]}
+{"fn": "elementSchema", "args": ["sticky"]}
+{"fn": "elementSchema", "args": ["shape"]}
+{"fn": "elementSchema", "args": ["connector"]}
+{"fn": "elementSchema", "args": ["frame"]}
+{"fn": "elementSchema", "args": ["svg"]}
+{"fn": "elementSchema", "args": ["nope"]}
+{"fn": "elementOwnLayer", "args": ["sticky"]}
+{"fn": "elementOwnLayer", "args": ["shape"]}
+{"fn": "elementOwnLayer", "args": ["connector"]}
+{"fn": "elementOwnLayer", "args": ["frame"]}
+{"fn": "elementOwnLayer", "args": ["nope"]}
+{"fn":"elementBindings","args":[]}
+{"fn":"elementNodeType","args":["frame"]}
+{"fn":"elementNodeType","args":["text"]}
+{"fn":"elementNodeType","args":["rectangle"]}
+{"fn":"elementNodeType","args":["ellipse"]}
+{"fn":"elementNodeType","args":["line"]}
+{"fn":"elementNodeType","args":["star"]}
+{"fn":"elementNodeType","args":["polygon"]}
+{"fn":"elementNodeType","args":["vector"]}
+{"fn":"elementNodeType","args":["group"]}
+{"fn":"elementNodeType","args":["section"]}
+{"fn":"elementNodeType","args":["component"]}
+{"fn":"elementNodeType","args":["component-set"]}
+{"fn":"elementTag","args":["FRAME"]}
+{"fn":"elementTag","args":["COMPONENT_SET"]}
+{"fn":"elementTag","args":["INSTANCE"]}
+{"fn":"elementTag","args":["TEXT"]}
+{"fn":"elementTag","args":["RECTANGLE"]}
+{"fn":"elementTag","args":["ROUNDED_RECTANGLE"]}
+{"fn":"elementTag","args":["ELLIPSE"]}
+{"fn":"elementTag","args":["LINE"]}
+{"fn":"elementTag","args":["STAR"]}
+{"fn":"elementTag","args":["POLYGON"]}
+{"fn":"elementTag","args":["VECTOR"]}
+{"fn":"elementTag","args":["BOOLEAN_OPERATION"]}
+{"fn":"elementTag","args":["GROUP"]}
+{"fn":"elementTag","args":["SECTION"]}
+{"fn":"elementTag","args":["COMPONENT"]}
+{"fn":"elementTag","args":["STICKY"]}
+{"fn":"elementTag","args":["SHAPE_WITH_TEXT"]}
+{"fn":"elementTag","args":["CONNECTOR"]}

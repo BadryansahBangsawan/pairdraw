@@ -63,7 +63,11 @@ fn definition_of(value: &JsValue) -> Option<Definition> {
     let mut mode_defs = Vec::with_capacity(modes.len());
     for mode in modes {
         let mode = object_of(mode)?;
-        let mode_name = text_of(mode.get("name")?)?;
+        // `definition.name`/`definition.modes[0].name` are never checked by the original: a mode
+        // whose `name` is missing is a mode named `undefined`, which `===` finds again when the
+        // collection is ensured. The graph holds names as strings, so it is spelled empty here;
+        // the name reaches no reply (the recorded case checks the whole reply).
+        let mode_name = mode.get("name").and_then(text_of).unwrap_or_default();
         // A missing `values` stays `undefined`: the tree still declares the collection, and
         // `Object.keys(undefined)` is the error the original throws when it reads it.
         mode_defs.push(ModeDef {

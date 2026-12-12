@@ -130,6 +130,33 @@ pub fn collect_padding(node: &SceneNode) -> JsValue {
     ])
 }
 
+/// Padding as `collectPadding` reports it: `{pt, pr, pb, pl}`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PaddingEdges {
+    pub pt: f64,
+    pub pr: f64,
+    pub pb: f64,
+    pub pl: f64,
+}
+
+/// `emitPadding(edges, uniform, symmetric, individual)`: one value when the padding is uniform,
+/// the symmetric pair when it is symmetric, and each edge otherwise.
+pub fn emit_padding<T>(
+    edges: PaddingEdges,
+    uniform: impl FnOnce(f64) -> T,
+    symmetric: impl FnOnce(f64, f64) -> Vec<T>,
+    individual: impl FnOnce(PaddingEdges) -> Vec<T>,
+) -> Vec<T> {
+    let PaddingEdges { pt, pr, pb, pl } = edges;
+    if pt == pr && pr == pb && pb == pl {
+        vec![uniform(pt)]
+    } else if pt == pb && pl == pr {
+        symmetric(pt, pl)
+    } else {
+        individual(edges)
+    }
+}
+
 /// `collectCornerRadii(node)`: `{tl, tr, br, bl}`, or `null` for no radius.
 #[must_use]
 pub fn collect_corner_radii(node: &SceneNode) -> JsValue {

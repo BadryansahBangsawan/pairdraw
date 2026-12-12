@@ -18,16 +18,19 @@ use std::rc::Rc;
 use design_jsx::component_properties::{
     PropertyIds, bind_properties, infer_component_set_properties, lookup_by_name,
 };
+use design_jsx::cooperative::CooperativeRender;
+use design_jsx::design_renderer::DesignJSXRenderer;
 use design_jsx::export::node::{
     design_jsx_element, scene_node_attributes, selection_to_jsx_with_layers,
 };
 use design_jsx::export::node::{scene_node_to_jsx, selection_to_jsx};
 use design_jsx::export::reka::reka_export;
+use design_jsx::helpers::{helper, unsupported_option_warnings};
 use design_jsx::own_layer::{render_connector_node, render_shape_node, render_sticky_node};
 use design_jsx::reconcile::reconcile_rendered_layers;
 use design_jsx::reka::{bind_input, bind_part, create_scope, finish_root};
 use design_jsx::renderer::{
-    NoLayout, RenderOptions, TreeNode, bind_variable_prop_api, element_overrides,
+    NoLayout, RenderOptions, RenderResult, TreeNode, bind_variable_prop_api, element_overrides,
     prepare_scalar_bindings_api, render_tree, resolve_for_layer_api, tree_from_json,
 };
 use design_jsx::variable_defs::apply_variable_definitions;
@@ -441,6 +444,32 @@ fn ok_canonical(graph: &Graph, value: &Json) -> Json {
         graph,
         Json::Str(canonical_text(value).encode_utf16().collect()),
     )
+}
+
+/// A renderer result as `render.ts` reports it.
+fn rendered_tree_json(graph: &Graph, result: &RenderResult) -> Json {
+    let mut entries = vec![
+        ("id".encode_utf16().collect(), text(&result.id)),
+        ("name".encode_utf16().collect(), text(&result.name)),
+        ("type".encode_utf16().collect(), text(&result.node_type)),
+        (
+            "childIds".encode_utf16().collect(),
+            Json::Arr(result.child_ids.iter().map(|id| text(id)).collect()),
+        ),
+    ];
+    if !result.warnings.is_empty() {
+        entries.push((
+            "warnings".encode_utf16().collect(),
+            Json::Arr(
+                result
+                    .warnings
+                    .iter()
+                    .map(|warning| text(warning))
+                    .collect(),
+            ),
+        ));
+    }
+    ok_json(graph, Json::Obj(entries))
 }
 
 fn ok_json(graph: &Graph, value: Json) -> Json {
@@ -891,11 +920,6 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
             let Some(Json::Arr(existing)) = field(&parsed.op, "existing") else {
                 return Ok(encode(&error_json("invalid script")));
             };
-            let Some(Json::Arr(rendered)) = field(&parsed.op, "rendered") else {
-                return Ok(encode(&error_json(
-                    "Cannot read properties of undefined (reading 'map')",
-                )));
-            };
             let mut existing_ids = Vec::new();
             for key in existing {
                 let Some(key) = string_of(Some(key)) else {
@@ -907,6 +931,11 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
                 }
                 existing_ids.push(id);
             }
+            let Some(Json::Arr(rendered)) = field(&parsed.op, "rendered") else {
+                return Ok(encode(&error_json(
+                    "Cannot read properties of undefined (reading 'map')",
+                )));
+            };
             let mut rendered_ids = Vec::new();
             for key in rendered {
                 let Some(key) = string_of(Some(key)) else {
@@ -1051,14 +1080,15 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
             }
         }
         "bindProperties" => {
-            let parent = match op_node(&graph, &ids, &parsed.op, "parent") {
-                Ok(id) => id,
-                Err(error) => return Ok(encode(&error_json(&error))),
-            };
+            // The driver validates the script (its handles included) before any node lookup.
             let node_type = string_of(field(&parsed.op, "nodeType")).unwrap_or_default();
             let props_json = match field(&parsed.op, "props") {
                 Some(value) if valid_property_handles(value) => value,
                 _ => return Ok(encode(&error_json("invalid script"))),
+            };
+            let parent = match op_node(&graph, &ids, &parsed.op, "parent") {
+                Ok(id) => id,
+                Err(error) => return Ok(encode(&error_json(&error))),
             };
             let props = match js_value::from_json(props_json).ok() {
                 Some(JsValue::Object(object)) => JsValue::Object(object),
@@ -1180,12 +1210,20 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
             };
             let empty = Vec::new();
             let attributes = match field(&parsed.op, "attributes") {
-                None => &empty,
+                None | Some(Json::Null) => &empty,
                 Some(Json::Arr(attributes)) => attributes,
-                Some(_) => return Ok(encode(&error_json("invalid script"))),
+                Some(_) => {
+                    return Ok(encode(&error_json("attributes.map is not a function")));
+                }
             };
             let mut sources = Vec::new();
             for attribute in attributes {
+                if matches!(attribute, Json::Null) {
+                    return Ok(encode(&error_json(
+                        "Cannot read properties of null (reading 'source')",
+                    )));
+                }
+                // `.source` of a primitive is undefined, which `join` writes as empty.
                 sources.push(
                     attribute
                         .get("source")
@@ -1297,32 +1335,160 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
                 ..RenderOptions::default()
             };
             match render_tree(&NoLayout, &mut graph, &tree, &options) {
-                Ok(result) => {
-                    let mut entries = vec![
-                        ("id".encode_utf16().collect(), text(&result.id)),
-                        ("name".encode_utf16().collect(), text(&result.name)),
-                        ("type".encode_utf16().collect(), text(&result.node_type)),
-                        (
-                            "childIds".encode_utf16().collect(),
-                            Json::Arr(result.child_ids.iter().map(|id| text(id)).collect()),
-                        ),
-                    ];
-                    if !result.warnings.is_empty() {
-                        entries.push((
-                            "warnings".encode_utf16().collect(),
-                            Json::Arr(
-                                result
-                                    .warnings
-                                    .iter()
-                                    .map(|warning| text(warning))
-                                    .collect(),
-                            ),
-                        ));
-                    }
-                    ok_json(&graph, Json::Obj(entries))
-                }
+                Ok(result) => rendered_tree_json(&graph, &result),
                 Err(error) => error_json(clean_error(&error)),
             }
+        }
+        "designRenderer" => {
+            let tree = match op_tree(&parsed.op) {
+                Ok(tree) => tree,
+                Err(error) => return Ok(encode(&error_json(&error))),
+            };
+            let options = RenderOptions {
+                defer_layout: true,
+                property_seed: parsed.seed.or(Some(20_261_212)),
+                ..RenderOptions::default()
+            };
+            let renderer = DesignJSXRenderer::new(&NoLayout);
+            match renderer.render_tree(&mut graph, &tree, &options) {
+                Ok(result) => rendered_tree_json(&graph, &result),
+                Err(error) => error_json(clean_error(&error)),
+            }
+        }
+        "emitPadding" => {
+            // `op.padding ?? [0, 0, 0, 0]`, destructured: each edge as the JS value it is.
+            let fallback = vec![Json::Num(0.0); 4];
+            let items = match field(&parsed.op, "padding") {
+                None | Some(Json::Null) => &fallback,
+                Some(Json::Arr(items)) if items.len() >= 4 => items,
+                Some(_) => return Ok(encode(&error_json("invalid script"))),
+            };
+            let edges: Vec<js_value::JsValue> = items[..4]
+                .iter()
+                .map(|item| js_value::from_json(item).unwrap_or(js_value::JsValue::Undefined))
+                .collect();
+            let equal =
+                |a: &js_value::JsValue, b: &js_value::JsValue| js_value::ops::strict_equals(a, b);
+            let label = |prefix: &str, value: &js_value::JsValue| -> Json {
+                let mut text: Vec<u16> = prefix.encode_utf16().collect();
+                text.extend(js_value::ops::to_js_string(value).unwrap_or_default());
+                Json::Str(text)
+            };
+            let [pt, pr, pb, pl] = [&edges[0], &edges[1], &edges[2], &edges[3]];
+            let emitted = if equal(pt, pr) && equal(pr, pb) && equal(pb, pl) {
+                vec![label("u", pt)]
+            } else if equal(pt, pb) && equal(pl, pr) {
+                vec![label("y", pt), label("x", pl)]
+            } else {
+                vec![
+                    label("pt", pt),
+                    label("pr", pr),
+                    label("pb", pb),
+                    label("pl", pl),
+                ]
+            };
+            ok_json(&graph, Json::Arr(emitted))
+        }
+        "cooperativeRender" => {
+            let mut render = CooperativeRender::new(0.0);
+            let mut due = Vec::new();
+            if let Some(Json::Arr(steps)) = field(&parsed.op, "steps") {
+                for step in steps {
+                    let Json::Arr(pair) = step else {
+                        return Ok(encode(&error_json("invalid script")));
+                    };
+                    let Some(Json::Num(now)) = pair.first() else {
+                        return Ok(encode(&error_json("invalid script")));
+                    };
+                    let hidden = json_truthy(pair.get(1));
+                    let due_now = render.yield_if_due(*now, hidden);
+                    if due_now {
+                        render.resumed(*now);
+                    }
+                    due.push(Json::Bool(due_now));
+                }
+            }
+            ok_json(&graph, Json::Arr(due))
+        }
+        "helperWarnings" => {
+            let Some(name) = string_of(field(&parsed.op, "helper")) else {
+                return Ok(encode(&error_json("invalid script")));
+            };
+            let Some(spec) = helper(&name) else {
+                return Ok(encode(&error_json("invalid script")));
+            };
+            // `Object.keys` of the options object spells each key with `String()`.
+            let empty = Json::Arr(Vec::new());
+            let Some(Json::Arr(items)) = field(&parsed.op, "keys").or(Some(&empty)) else {
+                return Ok(encode(&error_json("invalid script")));
+            };
+            let keys: Vec<String> = items
+                .iter()
+                .map(|item| {
+                    js_value::from_json(item)
+                        .ok()
+                        .and_then(|value| js_value::ops::to_js_string(&value).ok())
+                        .map(|units| String::from_utf16_lossy(&units))
+                        .unwrap_or_default()
+                })
+                .collect();
+            let passed: Vec<&str> = keys.iter().map(String::as_str).collect();
+            let warnings: Vec<Json> = unsupported_option_warnings(spec, &passed)
+                .iter()
+                .map(|warning| text(warning))
+                .collect();
+            ok_json(&graph, Json::Arr(warnings))
+        }
+        "parseJSXAttributes" => {
+            // The parse runs the pinned real Lezer parser in the QuickJS sandbox (as
+            // `transform.ts` runs sucrase/acorn); see `design_jsx::attributes`.
+            let value = field(&parsed.op, "source")
+                .and_then(|value| js_value::from_json(value).ok())
+                .unwrap_or(js_value::JsValue::Undefined);
+            let spelled = js_value::ops::to_js_string(&value).unwrap_or_default();
+            match design_jsx::attributes::parse_jsx_attributes(&spelled) {
+                Ok(attributes) => {
+                    let items = attributes
+                        .into_iter()
+                        .map(|attribute| {
+                            Json::Obj(vec![
+                                ("name".encode_utf16().collect(), Json::Str(attribute.name)),
+                                (
+                                    "source".encode_utf16().collect(),
+                                    Json::Str(attribute.source),
+                                ),
+                            ])
+                        })
+                        .collect();
+                    ok_json(&graph, Json::Arr(items))
+                }
+                Err(message) => error_json(&message),
+            }
+        }
+        "isVariableInput" => {
+            // The driver revives a `$var` marker into a design-variable handle, which the wire
+            // carries as an object whose name is a string. A `$mode` handle is not a variable
+            // input (`isVariable` checks the variable symbol only).
+            let value = field(&parsed.op, "value")
+                .and_then(|value| js_value::from_json(value).ok())
+                .unwrap_or(js_value::JsValue::Undefined);
+            let handle = match &value {
+                js_value::JsValue::Object(object) => ["$var"].iter().any(|key| {
+                    object
+                        .get(*key)
+                        .is_some_and(|name| matches!(name, js_value::JsValue::String(_)))
+                }),
+                _ => false,
+            };
+            let input = if handle {
+                design_jsx::variable_input::VariableInput::Handle
+            } else {
+                design_jsx::variable_input::VariableInput::Literal(&value)
+            };
+            ok_json(
+                &graph,
+                Json::Bool(design_jsx::variable_input::is_variable_input(input)),
+            )
         }
         _ => error_json("invalid script"),
     };

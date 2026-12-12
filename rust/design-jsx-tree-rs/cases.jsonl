@@ -495,3 +495,6 @@
 {"fn":"isTreeNode","args":[{"type":"text","props":{"children":["Don't  stop"]}}],"ok":false,"post":true}
 {"fn":"isTreeNode","args":[{"type":"frame","props":{"children":[{"type":"text","props":{"children":["Don't"]}}]}}],"ok":false,"post":true}
 {"fn":"isTreeNode","args":[{"type":"text","props":{"children":["Don't"]}}],"ok":false,"post":true}
+{"fn":"plainTextOf","args":[{"type":"frame","props":{},"children":[{"$utf16":[55357]}]}],"ok":{"$utf16":[55357]},"post":true}
+{"fn":"plainTextOf","args":[{"type":"frame","props":{},"children":["a",{"$utf16":[56832]},"b"]}],"ok":{"$utf16":[97,56832,98]},"post":true}
+{"fn":"plainTextOf","args":[{"type":"frame","props":{},"children":["a",{"type":"text","props":{},"children":[]},"b"]}],"ok":"ab","post":true}

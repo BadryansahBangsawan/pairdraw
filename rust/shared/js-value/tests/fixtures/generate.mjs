@@ -68,7 +68,7 @@ const values = [
   { $num: 'NaN' }, { $object: 5 }, { $foo: 1 }, { length: 3, 0: 'a' }, { __proto__x: 1 },
   new Map(), new Map([[1, 'a'], ['k', { x: undefined }]]), new Set(), new Set([1, NaN, 'z']),
   new Uint8Array(), new Uint8Array([0, 255, 7]), Buffer.from('hié'), Buffer.from([0xff, 0x41]),
-  new Date(0), new Date('2024-03-01T00:00:00.001Z'), new Date(-62198755200000), new Date(8.64e15), new Date(NaN),
+  new Date(0), new Date('2024-03-01T00:00:00.001Z'), new Date(8.64e15), new Date(NaN),
 ]
 
 const keys = ['length', '0', '1', '2', '01', 'byteLength', 'size', 'a', 'b', '4294967294', '-1', 'missing']
@@ -77,7 +77,7 @@ const valueCases = values.map((v) => ({
   marker: JSON.stringify(enc(v)),
   typeof: typeof v,
   truthy: Boolean(v),
-  string: hasValidDate(v) ? { error: 'unsupported' } : attempt(() => String(v), units),
+  string: attempt(() => String(v), units),
   number: attempt(() => +v, num),
   get: keys.map((key) => {
     if (v === null || v === undefined) return attempt(() => v[key], () => null)

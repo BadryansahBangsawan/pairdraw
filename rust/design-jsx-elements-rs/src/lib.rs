@@ -50,6 +50,42 @@ pub fn element_tag(r#type: String) -> napi::Result<napi::bindgen_prelude::Either
     })
 }
 
+/// `elementProps`.
+#[napi(js_name = "elementProps")]
+pub fn element_props(runtime_type: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::element_props(runtime_type)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `elementPropsByName`.
+#[napi(js_name = "elementPropsByName")]
+pub fn element_props_by_name(name: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::element_props_by_name(name)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `elementSchema`.
+#[napi(js_name = "elementSchema")]
+pub fn element_schema(runtime_type: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::element_schema(runtime_type)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `elementOwnLayer`.
+#[napi(js_name = "elementOwnLayer")]
+pub fn element_own_layer(runtime_type: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::element_own_layer(runtime_type)?;
+        crate::js::to_json(&out)
+    })
+}
+
 /// `elementBindings`.
 #[napi(js_name = "elementBindings")]
 pub fn element_bindings() -> napi::Result<String> {
@@ -190,6 +226,60 @@ pub fn element_tag_wire() -> napi::Result<f64> {
             }
             None => w.tag(0),
         }
+        Ok(())
+    })
+}
+
+static S_ELEMENT_PROPS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Str16);
+
+/// `elementProps` over the binary wire.
+#[napi(js_name = "elementPropsWire")]
+pub fn element_props_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let runtime_type: String = r.string16()?;
+        let out = &port::element_props(runtime_type)?;
+        wire::write_value(w, out, &S_ELEMENT_PROPS_OUT)?;
+        Ok(())
+    })
+}
+
+static S_ELEMENT_PROPS_BY_NAME_OUT: wire::Schema =
+    wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Str16));
+
+/// `elementPropsByName` over the binary wire.
+#[napi(js_name = "elementPropsByNameWire")]
+pub fn element_props_by_name_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let name: String = r.string16()?;
+        let out = &port::element_props_by_name(name)?;
+        wire::write_value(w, out, &S_ELEMENT_PROPS_BY_NAME_OUT)?;
+        Ok(())
+    })
+}
+
+static S_ELEMENT_SCHEMA_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `elementSchema` over the binary wire.
+#[napi(js_name = "elementSchemaWire")]
+pub fn element_schema_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let runtime_type: String = r.string16()?;
+        let out = &port::element_schema(runtime_type)?;
+        wire::write_value(w, out, &S_ELEMENT_SCHEMA_OUT)?;
+        Ok(())
+    })
+}
+
+static S_ELEMENT_OWN_LAYER_OUT: wire::Schema =
+    wire::Schema::OptJs(&wire::Schema::Obj(&[("layer", wire::Schema::Dyn)]));
+
+/// `elementOwnLayer` over the binary wire.
+#[napi(js_name = "elementOwnLayerWire")]
+pub fn element_own_layer_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let runtime_type: String = r.string16()?;
+        let out = &port::element_own_layer(runtime_type)?;
+        wire::write_value(w, out, &S_ELEMENT_OWN_LAYER_OUT)?;
         Ok(())
     })
 }

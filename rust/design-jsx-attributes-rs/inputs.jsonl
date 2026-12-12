@@ -1,0 +1,23 @@
+{"fn": "runAttributesScript", "args": ["{\"source\": \"w={200} bg=\\\"#FF0000\\\"\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a-b=\\\"x\\\" c\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a={\\\"}\\\"}\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a={\\\"x\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"1a=\\\"x\\\"\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a.b=\\\"x\\\"\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"{...s}\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a={\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a={}}\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"-a\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a=[1,2]\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a=\\\"x\\\"/\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a=<Text>x</Text>\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a={`}`}\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"\\ud83d\\ude00\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a = \\\"x\\\"\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a=  b\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a==\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a=\\\"x\\ny\\\"\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a b\"}"]}
+{"fn": "runAttributesScript", "args": ["{\"source\": \"a\\u00a0b\"}"]}

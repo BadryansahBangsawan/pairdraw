@@ -35,7 +35,7 @@ pub fn plain_text_of(tree: String) -> napi::Result<String> {
     run(move || {
         let tree = crate::js::from_json(&tree)?;
         let out = port::plain_text_of(tree)?;
-        Ok(out)
+        crate::js::to_json(&out)
     })
 }
 
@@ -155,6 +155,7 @@ fn wire_io(
 }
 
 static S_PLAIN_TEXT_OF_0: wire::Schema = wire::Schema::Dyn;
+static S_PLAIN_TEXT_OF_OUT: wire::Schema = wire::Schema::Str16;
 
 /// `plainTextOf` over the binary wire.
 #[napi(js_name = "plainTextOfWire")]
@@ -162,7 +163,7 @@ pub fn plain_text_of_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
         let tree: serde_json::Value = wire::read_value(r, &S_PLAIN_TEXT_OF_0)?;
         let out = &port::plain_text_of(tree)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_PLAIN_TEXT_OF_OUT)?;
         Ok(())
     })
 }

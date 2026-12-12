@@ -55,7 +55,7 @@ fn classify(value: &Value) -> JsValue<'_> {
 }
 
 /// Port of `plainTextOf` (`packages/design-jsx/src/tree.ts:28`).
-pub fn plain_text_of(tree: serde_json::Value) -> Result<String, String> {
+pub fn plain_text_of(tree: serde_json::Value) -> Result<serde_json::Value, String> {
     let children = match classify(&tree) {
         JsValue::Undefined => {
             return Err(
@@ -79,7 +79,7 @@ pub fn plain_text_of(tree: serde_json::Value) -> Result<String, String> {
                     units.extend(s);
                 }
             }
-            Ok(String::from_utf16_lossy(&units))
+            Ok(crate::js::utf16_string(&units))
         }
         (JsValue::Undefined, _) => {
             Err("TypeError: Cannot read properties of undefined (reading 'filter')".into())
@@ -113,7 +113,7 @@ mod tests {
     #[test]
     fn joins_only_the_string_children() {
         let tree = json!({ "type": "t", "props": {}, "children": ["a", { "type": "x" }, 1, "b"] });
-        assert_eq!(plain_text_of(tree).unwrap(), "ab");
+        assert_eq!(plain_text_of(tree).unwrap(), serde_json::Value::from("ab"),);
         assert!(
             plain_text_of(json!(null))
                 .unwrap_err()

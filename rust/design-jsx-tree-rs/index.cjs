@@ -61,7 +61,7 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
-  plainTextOf: [[1], 'raw', false],
+  plainTextOf: [[1], 'json', false],
   isTreeNode: [[1], 'raw', false],
 }
 const classes = {

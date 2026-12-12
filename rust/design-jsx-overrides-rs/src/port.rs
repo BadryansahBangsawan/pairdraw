@@ -260,8 +260,7 @@ pub fn text_length_prop(value: serde_json::Value) -> Result<Option<serde_json::V
     })
 }
 
-/// JavaScript's `String(value)` as UTF-16, or `None` for a `Date`, whose text depends on the
-/// local time zone.
+/// JavaScript's `String(value)` as UTF-16.
 fn to_js_string(value: &Value) -> Option<Vec<u16>> {
     let text = |s: &str| Some(s.encode_utf16().collect());
     let joined = |items: &[Value]| -> Option<Vec<u16>> {
@@ -294,7 +293,16 @@ fn to_js_string(value: &Value) -> Option<Vec<u16>> {
         JsValue::Object(_) => text("[object Object]"),
         JsValue::Map => text("[object Map]"),
         JsValue::Set => text("[object Set]"),
-        JsValue::Date => None,
+        JsValue::Date => {
+            let text = match value {
+                Value::Object(o) => o.get("$date").and_then(|date| date.as_str()),
+                _ => None,
+            };
+            js_value::ops::to_js_string(&js_value::JsValue::Date(
+                text.unwrap_or("Invalid").to_owned(),
+            ))
+            .ok()
+        }
     }
 }
 
@@ -318,10 +326,7 @@ pub fn text_length_jsx(length: serde_json::Value) -> Result<serde_json::Value, S
     if pixels {
         return Ok(value.clone());
     }
-    let mut units = to_js_string(value).ok_or_else(|| {
-        "Error: a Date's text depends on the local time zone, which the port does not read"
-            .to_owned()
-    })?;
+    let mut units = to_js_string(value).unwrap_or_default();
     units.push(u16::from(b'%'));
     Ok(js::utf16_string(&units))
 }

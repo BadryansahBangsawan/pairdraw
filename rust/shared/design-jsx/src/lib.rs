@@ -4,14 +4,18 @@
 //! pairs, a `HelperCall` is `{"$helper", "args"}` and a `Reference` is `{"$ref", "member"?}` as the
 //! parity driver `rust/parity/design-jsx/graph.ts` writes them.
 
+pub mod attributes;
 pub mod component_properties;
 pub mod components;
 pub mod connectors;
+pub mod cooperative;
+pub mod design_renderer;
 pub mod design_vars;
 pub mod elements;
 pub mod enums;
 pub mod export;
 pub mod figjam_text;
+pub mod helpers;
 pub mod order;
 pub mod overrides;
 pub mod overrides_fills;
@@ -28,4 +32,5 @@ pub mod text_content;
 pub mod text_direction;
 pub mod values;
 pub mod variable_defs;
+pub mod variable_input;
 pub mod vector_paths;

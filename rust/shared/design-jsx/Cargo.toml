@@ -17,6 +17,7 @@ icu_properties = "2"
 indexmap = "2"
 js-json = { path = "../js-json" }
 js-object = { path = "../js-object" }
+js-sandbox = { path = "../js-sandbox" }
 js-value = { path = "../js-value" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 sg-color = { path = "../sg-color" }

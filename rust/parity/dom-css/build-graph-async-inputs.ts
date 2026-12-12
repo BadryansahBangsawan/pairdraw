@@ -105,6 +105,48 @@ scripts.push({
   candidates: ['h-10', 'text-white', 'rounded', 'shadow'],
   css: '.card { background: rgba(0, 0, 0, 0.5); padding: 3px; }\n.row { displayé flex; gap: 3px; }'
 })
+// The two ADR-034/036 HTML shapes the html5ever reader could not match (select contents, the
+// table-section tags). parse5 is the tree now (`shared/parse5`), so they are back in the corpus.
+scripts.push(
+  {
+    op: 'html',
+    html: '<select><option>a<option>b<div>c</div><optgroup><option>d</select>'
+  },
+  {
+    op: 'html',
+    html: '<table><tbody><tr><td>a</td></tr><th>b</th></tbody><a>x</a></table>'
+  },
+  {
+    op: 'html',
+    css: 'select { width: 40px } option { height: 10px }',
+    html: '<select><option>a</option><option selected>b</option></select>'
+  }
+)
+// Layout, text and background helpers of `import/{flow,text,background-pictures}.ts`, reached
+// through the HTML op: grid placement, wrapped align-content, flex sizing, inline runs with a
+// link, block paragraphs, and stacked background pictures.
+scripts.push(
+  {
+    op: 'html',
+    html: '<div style="display: grid; grid-template-columns: 40px 1fr; gap: 4px"><div style="grid-column: 2; grid-row: 1 / span 2">a</div><div>b</div></div>'
+  },
+  {
+    op: 'html',
+    html: '<div style="display: flex; flex-wrap: wrap; align-content: space-between; width: 120px"><span>a</span><span>b</span></div>'
+  },
+  {
+    op: 'html',
+    html: '<p style="margin: 4px 0; line-height: 1.5">a <b>bold</b> <a href="https://x.test">link</a> tail</p><pre>  keep  </pre>'
+  },
+  {
+    op: 'html',
+    html: '<div style="background-image: url(a.png), linear-gradient(red, blue); background-size: 10px 20px, cover; background-position: left top, center">x</div>'
+  },
+  {
+    op: 'html',
+    html: '<div style="display: inline; width: 50%; height: 10px">inline</div>'
+  }
+)
 // Invalid scripts.
 scripts.push({}, { op: 'nope' }, { op: 'html' }, { op: 'designDocument', document: {} })
 

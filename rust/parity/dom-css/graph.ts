@@ -16,6 +16,10 @@ import {
   type ControlModel
 } from '../../../packages/dom-css/src/behaviours/controls.ts'
 import { BUTTON_RESET, INPUT_RESET } from '../../../packages/dom-css/src/behaviours/reset.ts'
+import { restLayerOf, stateStyles } from '../../../packages/dom-css/src/behaviours/states/model.ts'
+import { layerClassNames } from '../../../packages/dom-css/src/behaviours/states/names.ts'
+import { stateStylesToTailwind, stateTailwindClasses } from '../../../packages/dom-css/src/behaviours/states/tailwind.ts'
+import type { StateElement } from '../../../packages/dom-css/src/behaviours/states/types.ts'
 import { inputValue } from '../../../packages/dom-css/src/export/components/fields.ts'
 import { isGroup } from '../../../packages/dom-css/src/export/components/groups.ts'
 import { slotProps } from '../../../packages/dom-css/src/export/components/properties.ts'
@@ -268,9 +272,68 @@ function controlView(control: ControlModel): unknown {
   }
 }
 
-const domCssOps: ExtraOps = (name, op, run) => {
+
+/** A merged state element reduced to the fields the Rust port carries. */
+function reducedStateElement(element: StateElement): unknown {
+  return {
+    key: element.key,
+    kind: element.kind ?? null,
+    name: element.name,
+    tagName: element.tagName,
+    attrs: element.attrs,
+    base: element.base,
+    rules: element.rules.map((rule) => ({ conditions: rule.conditions, style: rule.style })),
+    children: element.children.map((child) =>
+      child.type === 'text' ? { text: child.text } : reducedStateElement(child)
+    )
+  }
+}
+
+export const domCssOps: ExtraOps = (name, op, run) => {
   const graph = run.graph
   switch (name) {
+    case 'stateTailwindClasses': {
+      const styles = stateStyles(graph, requireNode(graph, text(op, 'id')))
+      if (!styles) return encode(null)
+      const variables = op.themeVariables
+      if (variables !== undefined && (!Array.isArray(variables) || variables.some((v) => typeof v !== 'string')))
+        throw new Error('"themeVariables" must be a list of strings')
+      const classes = stateTailwindClasses(styles, { themeVariables: variables as string[] | undefined })
+      return encode([...classes].map(([element, name]) => [element.key, name]))
+    }
+    case 'stateStylesToTailwind': {
+      const styles = stateStyles(graph, requireNode(graph, text(op, 'id')))
+      if (!styles) return encode(null)
+      const variables = op.themeVariables
+      if (variables !== undefined && (!Array.isArray(variables) || variables.some((v) => typeof v !== 'string')))
+        throw new Error('"themeVariables" must be a list of strings')
+      return encode(stateStylesToTailwind(styles, { themeVariables: variables as string[] | undefined }))
+    }
+    case 'restLayerOf': {
+      const styles = stateStyles(graph, requireNode(graph, text(op, 'id')))
+      if (!styles) return encode(null)
+      const path = op.path
+      if (!Array.isArray(path) || path.some((step) => !Number.isInteger(step)))
+        throw new Error('"path" must be a list of indexes')
+      let element = styles.root
+      for (const step of path as number[]) {
+        const child = element.children[step]
+        if (!child || child.type !== 'element') throw new Error('path leaves the tree')
+        element = child
+      }
+      return encode(restLayerOf(graph, styles, element) ?? null)
+    }
+    case 'layerClassNames': {
+      const styles = stateStyles(graph, requireNode(graph, text(op, 'id')))
+      if (!styles) return encode(null)
+      return encode([...layerClassNames(styles)].map(([element, name]) => [element.key, name]))
+    }
+    case 'stateStyles': {
+      const styles = stateStyles(graph, requireNode(graph, text(op, 'id')))
+      return encode(
+        styles && { name: styles.name, restId: styles.restId, root: reducedStateElement(styles.root) }
+      )
+    }
     case 'borderWidths':
       return encode(borderWidths(requireNode(graph, text(op, 'id'))))
     case 'textCaseToCSS':

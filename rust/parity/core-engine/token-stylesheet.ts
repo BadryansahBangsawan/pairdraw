@@ -12,6 +12,8 @@
 import * as v from 'valibot'
 
 import { tokensCommand } from '../../../packages/core/src/rpc/variables-command.ts'
+import { tokenValidator } from '../../../packages/dom-css/src/tokens/cssom-validator.ts'
+import { cssExpressionProblem } from '../../../packages/dom-css/src/tokens/expression.ts'
 import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
 import { encode, isRecord } from '../scene-graph/core/codec.ts'
 import { optionalText, runGraphScriptWith } from '../scene-graph/core.ts'
@@ -56,6 +58,35 @@ export async function runTokenStylesheetScript(script: string): Promise<string> 
           type: optionalText(item, 'type')
         }
         run.results.push(`{"ok":${encode(await tokensCommand.execute(run.graph, args))}}`)
+      } catch (error) {
+        run.results.push(`{"error":${JSON.stringify(errorText(error))}}`)
+      }
+    } else if (isRecord(item) && item.op === 'validatorDeclaration') {
+      try {
+        const result = tokenValidator.declaration(optionalText(item, 'name') ?? '', optionalText(item, 'value') ?? '')
+        run.results.push(`{"ok":${encode(result)}}`)
+      } catch (error) {
+        run.results.push(`{"error":${JSON.stringify(errorText(error))}}`)
+      }
+    } else if (isRecord(item) && item.op === 'validatorCondition') {
+      try {
+        const result = tokenValidator.condition(optionalText(item, 'condition') ?? '')
+        run.results.push(`{"ok":${encode(result)}}`)
+      } catch (error) {
+        run.results.push(`{"error":${JSON.stringify(errorText(error))}}`)
+      }
+    } else if (isRecord(item) && item.op === 'cssExpressionProblem') {
+      try {
+        const tokens = Array.isArray(item.tokens) ? new Set(item.tokens as string[]) : new Set<string>()
+        const support = 'support' in item ? () => Boolean(item.support) : undefined
+        const result = cssExpressionProblem(
+          optionalText(item, 'css') ?? '',
+          (optionalText(item, 'unit') ?? 'number') as never,
+          tokens,
+          tokenValidator,
+          support
+        )
+        run.results.push(`{"ok":${encode(result)}}`)
       } catch (error) {
         run.results.push(`{"error":${JSON.stringify(errorText(error))}}`)
       }

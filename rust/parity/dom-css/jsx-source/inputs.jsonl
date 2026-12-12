@@ -18,6 +18,8 @@
 {"fn":"runJsxSource","args":["export default () => { if (unknown) { return <div /> } return <span /> }"]}
 {"fn":"runJsxSource","args":["function Card({ title = \"x\" }) { return <div>{title}</div> } export default Card"]}
 {"fn":"runJsxSource","args":["export default () => <div>{items.map(({ label }) => <p>{label}</p>)}</div>"]}
+{"fn":"runJsxSource","args":["const base = \"p-4\"\nexport default () => <div className={base + \" flex\"}><Child title=\"x\" /></div>"]}
+{"fn":"runJsxSource","args":["export default ({ size = 4 }) => <div className={`p-${size} gap-2`} />"]}
 {"fn":"runJsxSource","args":[""]}
 {"fn":"runJsxSource","args":["this is not code"]}
 {"fn":"runJsxSource","args":["// only a comment"]}

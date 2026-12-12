@@ -15,11 +15,37 @@ pub mod text;
 pub mod tokens;
 pub mod vector;
 
-pub use project::{ProjectOptions, VectorElementRenderer, scene_nodes_to_design_document};
+pub use project::{
+    ProjectOptions, VectorElementRenderer, scene_graph_to_design_document,
+    scene_nodes_to_design_document,
+};
 
 use indexmap::IndexMap;
 use layout::Style;
 use scene_graph::types::JsString;
+
+/// The property prefixes `PAINT_PROPERTY` in `projection.ts` matches.
+const PAINT_PROPERTIES: [&str; 9] = [
+    "background",
+    "backdrop-filter",
+    "border",
+    "box-shadow",
+    "outline",
+    "filter",
+    "color",
+    "fill",
+    "stroke",
+];
+
+/// `paintsSomething(style)`: a paint property that is not a radius.
+pub fn paints_something(style: &Style) -> bool {
+    style.keys().any(|property| {
+        PAINT_PROPERTIES
+            .iter()
+            .any(|prefix| property.starts_with(prefix))
+            && !property.ends_with("radius")
+    })
+}
 
 #[derive(Clone, Debug)]
 pub enum DesignNode {
@@ -57,6 +83,59 @@ pub struct Document {
     pub theme_variables: Vec<String>,
     /// `document.tokens?.stylesheetVariables()`: the tokens the projection references.
     pub stylesheet_variables: Vec<JsString>,
+}
+
+/// `sceneNodesToTailwindJSX`: every projected node printed as Tailwind JSX, blocks separated by a
+/// blank line.
+pub fn scene_nodes_to_tailwind_jsx(
+    graph: &scene_graph::scene::Graph,
+    node_ids: &[JsString],
+    options: &ProjectOptions<'_>,
+) -> Result<String, String> {
+    Ok(scene_nodes_to_tailwind_jsx_with_layers(graph, node_ids, options)?.code)
+}
+
+/// `sceneNodesToTailwindJSXWithLayers`: the code and one layer id per element in pre-order.
+#[derive(Clone, Debug, Default)]
+pub struct TailwindJsxWithLayers {
+    pub code: String,
+    pub layer_ids: Vec<Option<String>>,
+}
+
+pub fn scene_nodes_to_tailwind_jsx_with_layers(
+    graph: &scene_graph::scene::Graph,
+    node_ids: &[JsString],
+    options: &ProjectOptions<'_>,
+) -> Result<TailwindJsxWithLayers, String> {
+    let mut layer_ids = Vec::new();
+    let mut blocks = Vec::new();
+    for id in node_ids {
+        let document = scene_nodes_to_design_document(graph, std::slice::from_ref(id), options)?;
+        let code = dom_css_tailwind_jsx::design_document_to_tailwind_jsx(
+            &to_tailwind_jsx_document(&document),
+        )?;
+        if code.is_empty() {
+            continue;
+        }
+        blocks.push(code);
+        for node in &document.children {
+            collect_layer_ids(node, &mut layer_ids);
+        }
+    }
+    Ok(TailwindJsxWithLayers {
+        code: blocks.join("\n\n"),
+        layer_ids,
+    })
+}
+
+fn collect_layer_ids(node: &DesignNode, layer_ids: &mut Vec<Option<String>>) {
+    let DesignNode::Element(element) = node else {
+        return;
+    };
+    layer_ids.push((!element.source_id.is_empty()).then(|| element.source_id.clone()));
+    for child in &element.children {
+        collect_layer_ids(child, layer_ids);
+    }
 }
 
 /// The document as `rust/shared/dom-css-html` serializes it.

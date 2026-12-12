@@ -218,6 +218,8 @@ const HAND: string[] = [
   'export default () => { if (unknown) { return <div /> } return <span /> }',
   'function Card({ title = "x" }) { return <div>{title}</div> } export default Card',
   'export default () => <div>{items.map(({ label }) => <p>{label}</p>)}</div>',
+  'const base = "p-4"\nexport default () => <div className={base + " flex"}><Child title="x" /></div>',
+  'export default ({ size = 4 }) => <div className={`p-${size} gap-2`} />',
   '',
   'this is not code',
   '// only a comment',

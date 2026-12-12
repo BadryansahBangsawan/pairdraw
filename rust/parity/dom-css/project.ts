@@ -16,9 +16,19 @@
  */
 import { vectorElement } from '../../../packages/core/src/io/formats/html/vectors.ts'
 import {
+  designNodeDraws,
+  paintsSomething,
+  sceneGraphToDesignDocument,
   sceneNodesToDesignDocument,
   type SceneGraphToDesignOptions
 } from '../../../packages/dom-css/src/export/projection.ts'
+import {
+  sceneNodesToTailwindJSX,
+  sceneNodesToTailwindJSXWithLayers
+} from '../../../packages/dom-css/src/export/tailwind-jsx.ts'
+import { layerKind, projectVariant } from '../../../packages/dom-css/src/behaviours/states/layers.ts'
+import { diamondFillToCSS, gradientFillToCSS } from '../../../packages/dom-css/src/export/css.ts'
+import type { StateElement, VariantLayer } from '../../../packages/dom-css/src/behaviours/states/types.ts'
 import type { DesignDocument, DesignElement, DesignNode } from '../../../packages/dom-css/src/types.ts'
 import { encode } from '../scene-graph/core/codec.ts'
 import { variableOps } from '../scene-graph/variables.ts'
@@ -26,6 +36,7 @@ import {
   InvalidOpError,
   optionalBool,
   runGraphScriptWith,
+  text,
   textList,
   type ExtraOps,
   type Op
@@ -64,7 +75,81 @@ function reducedDocument(document: DesignDocument): unknown {
   return { type: 'document', children: document.children.map(reducedNode) }
 }
 
+
+/** A projected variant layer reduced to the fields both sides carry. */
+function reducedLayer(layer: VariantLayer): unknown {
+  return {
+    key: layer.key,
+    kind: layer.kind ?? null,
+    name: layer.name,
+    tagName: layer.element.tagName,
+    attrs: layer.element.attrs,
+    ...(layer.element.inlineStyle === undefined ? {} : { inlineStyle: layer.element.inlineStyle }),
+    children: layer.children.map((child) =>
+      child.type === 'text' ? { text: child.text } : reducedLayer(child)
+    )
+  }
+}
+
+function reducedStateElement(element: StateElement): unknown {
+  return {
+    key: element.key,
+    kind: element.kind ?? null,
+    name: element.name,
+    tagName: element.tagName,
+    attrs: element.attrs,
+    base: element.base,
+    children: element.children.map((child) =>
+      child.type === 'text' ? { text: child.text } : reducedStateElement(child)
+    )
+  }
+}
+
 const projectOps: ExtraOps = (name, op, run) => {
+  if (name === 'layerKind') {
+    return encode(layerKind(run.graph, run.graph.getNode(text(op, 'id'))) ?? null)
+  }
+  if (name === 'projectVariant') {
+    const layer = projectVariant(run.graph, run.graph.getNode(text(op, 'id')))
+    return encode(layer && reducedLayer(layer))
+  }
+  if (name === 'diamondFillToCSS') {
+    return encode(diamondFillToCSS(op.fill as never) ?? null)
+  }
+  if (name === 'gradientFillToCSS') {
+    const width = op.width
+    const height = op.height
+    if (typeof width !== 'number' || !Number.isFinite(width))
+      throw new InvalidOpError('"width" must be a number')
+    if (typeof height !== 'number' || !Number.isFinite(height))
+      throw new InvalidOpError('"height" must be a number')
+    return encode(gradientFillToCSS(op.fill as never, width, height) ?? null)
+  }
+  if (name === 'paintsSomething') {
+    return encode(paintsSomething(op.style as Record<string, string>))
+  }
+  if (name === 'sceneNodesToTailwindJSX' || name === 'sceneNodesToTailwindJSXWithLayers') {
+    const services = {
+      ...(optionalBool(op, 'vectorElement') ? { vectorElement: (graph, node) => vectorElement(graph, node) } : {})
+    }
+    if (name === 'sceneNodesToTailwindJSX')
+      return encode(sceneNodesToTailwindJSX(run.graph, nodeIds(op), services))
+    return encode(sceneNodesToTailwindJSXWithLayers(run.graph, nodeIds(op), services))
+  }
+  if (name === 'designNodeDraws') {
+    return encode(designNodeDraws(op.node as never))
+  }
+  if (name === 'sceneGraphToDesignDocument') {
+    const options: SceneGraphToDesignOptions = {
+      includeSourceIds: optionalBool(op, 'includeSourceIds') ?? true,
+      includeLayerNames: optionalBool(op, 'includeLayerNames') ?? false,
+      tokens: tokensOption(op)
+    }
+    if (typeof op.rootId === 'string') options.rootId = op.rootId
+    if (optionalBool(op, 'vectorElement'))
+      options.vectorElement = (graph, node) => vectorElement(graph, node)
+    return encode(reducedDocument(sceneGraphToDesignDocument(run.graph, options)))
+  }
   if (name !== 'sceneNodesToDesignDocument') return variableOps(name, op, run)
   const tokens = tokensOption(op)
   const options: Omit<SceneGraphToDesignOptions, 'rootId'> = {

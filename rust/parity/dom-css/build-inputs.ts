@@ -654,6 +654,111 @@ script([
   { op: 'uniformLetterSpacing', id: '0:5' }
 ])
 
+// ---- stateTailwindClasses / stateStylesToTailwind (states/tailwind.ts) --------------------
+script([
+  frame(3, { name: 'Card', width: 200, height: 100, fills: [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 0, b: 0, a: 1 } }], strokes: [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 0, g: 0, b: 0, a: 1 }, weight: 1, align: 'INSIDE' }] }),
+  frame(4, { name: 'Label', width: 80, height: 20 }, '0:3'),
+  { op: 'stateTailwindClasses', id: '0:3' }
+])
+script([
+  frame(3, { name: 'Card', width: 200, height: 100, fills: [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 0, b: 0, a: 1 } }] }),
+  frame(4, { name: 'Label', width: 80, height: 20 }, '0:3'),
+  { op: 'stateStylesToTailwind', id: '0:3' }
+])
+script([
+  frame(3, { name: 'Card', width: 200, height: 100, fills: [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 0, b: 0, a: 1 } }] }),
+  { op: 'stateTailwindClasses', id: '0:3', themeVariables: ['--brand'] }
+])
+script([{ op: 'stateStylesToTailwind', id: 'nope' }])
+
+// ---- backgroundPaint arguments -----------------------------------------------------------
+script([{ op: 'backgroundPaint', style: {}, width: 'x', height: 1 }])
+script([{ op: 'backgroundPaint', style: {}, width: 1, height: 'x' }])
+script([{ op: 'backgroundPaint', width: 1, height: 1 }])
+
+// ---- stateStyles with combined variant conditions ----------------------------------------
+const STATE_SET = [variantProperty('state', 'State', ['Rest', 'Hover']), variantProperty('checked', 'Checked', ['Off', 'On'])]
+const stateControl = (values: Record<string, string>, fill: unknown) => [
+  frame(PAGE, {
+    name: 'Button',
+    componentPropertyDefinitions: STATE_SET,
+    pluginData: [store('behaviour', behaviour('button', {
+      booleans: { checked: { propertyId: 'Checked', on: 'On', off: 'Off' } },
+      states: { propertyId: 'State', rest: 'Rest', hover: 'Hover' }
+    }))]
+  }, 'COMPONENT_SET'),
+  frame('0:3', { name: 'Rest=Off', componentPropertyValues: values }, 'COMPONENT'),
+  frame('0:4', { name: 'Face', width: 100, height: 30, fills: [{ type: 'SOLID', visible: true, opacity: 1, color: fill }] }),
+  { op: 'stateStyles', id: '0:3' }
+]
+script(stateControl({ State: 'Rest', Checked: 'Off' }, { r: 1, g: 0, b: 0, a: 1 }))
+script(stateControl({ State: 'Hover', Checked: 'Off' }, { r: 0, g: 0, b: 1, a: 1 }))
+script(stateControl({ State: 'Hover', Checked: 'On' }, { r: 0, g: 1, b: 0, a: 1 }))
+script([
+  frame(PAGE, {
+    name: 'Pair',
+    componentPropertyDefinitions: STATE_SET,
+    pluginData: [store('behaviour', behaviour('button', {
+      booleans: { checked: { propertyId: 'Checked', on: 'On', off: 'Off' } },
+      states: { propertyId: 'State', rest: 'Rest', hover: 'Hover' }
+    }))]
+  }, 'COMPONENT_SET'),
+  frame('0:3', { name: 'Rest=Off', componentPropertyValues: { State: 'Rest', Checked: 'Off' } }, 'COMPONENT'),
+  frame('0:3', { name: 'Hover=Off', componentPropertyValues: { State: 'Hover', Checked: 'Off' } }, 'COMPONENT'),
+  frame('0:3', { name: 'Rest=On', componentPropertyValues: { State: 'Rest', Checked: 'On' } }, 'COMPONENT'),
+  frame('0:3', { name: 'Hover=On', componentPropertyValues: { State: 'Hover', Checked: 'On' } }, 'COMPONENT'),
+  frame('0:3', { name: 'A', width: 10, height: 10, fills: [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 0, b: 0, a: 1 } }] }),
+  frame('0:6', { name: 'B', width: 10, height: 10, fills: [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 0, g: 1, b: 0, a: 1 } }] }),
+  { op: 'stateStyles', id: '0:3' }
+])
+
+// ---- restLayerOf (behaviours/states/model.ts) ---------------------------------------------
+script([
+  frame(3, { name: 'Card', width: 200, height: 100 }, PAGE, 'COMPONENT'),
+  frame(4, { name: 'Label', width: 80, height: 20 }, '0:3'),
+  { op: 'restLayerOf', id: '0:3', path: [0] }
+])
+script([
+  frame(3, { name: 'Card', width: 200, height: 100 }, PAGE, 'COMPONENT'),
+  { op: 'restLayerOf', id: '0:3', path: [] }
+])
+script([{ op: 'restLayerOf', id: 'nope', path: [] }])
+
+// ---- layerClassNames (behaviours/states/names.ts) ----------------------------------------
+script([
+  frame(3, { name: 'Card', width: 200, height: 100 }),
+  frame(4, { name: 'Label', width: 80, height: 20 }, '0:3', 'TEXT'),
+  { op: 'layerClassNames', id: '0:3' }
+])
+script([
+  frame(3, { name: 'Set', width: 200, height: 100 }, PAGE, 'COMPONENT_SET'),
+  frame(4, { name: 'Rest', width: 200, height: 100 }, '0:3', 'COMPONENT'),
+  frame(5, { name: 'Face', width: 200, height: 100 }, '0:4'),
+  frame(6, { name: 'Label', width: 80, height: 20 }, '0:5'),
+  frame(7, { name: 'Label', width: 80, height: 20 }, '0:5'),
+  { op: 'layerClassNames', id: '0:3' }
+])
+script([{ op: 'layerClassNames', id: 'nope' }])
+
+// ---- stateStyles (behaviours/states/model.ts) --------------------------------------------
+script([
+  frame(3, { name: 'Card', width: 200, height: 100 }),
+  frame(4, { name: 'Label', width: 80, height: 20 }, '0:3', 'TEXT'),
+  { op: 'stateStyles', id: '0:3' }
+])
+script([
+  frame(3, { name: 'Button', width: 120, height: 40 }, PAGE, 'COMPONENT'),
+  frame(4, { name: 'Face', width: 120, height: 40 }, '0:3'),
+  { op: 'stateStyles', id: '0:3' }
+])
+script([
+  frame(3, { name: 'Set', width: 200, height: 100 }, PAGE, 'COMPONENT_SET'),
+  frame(4, { name: 'Rest', width: 200, height: 100 }, '0:3', 'COMPONENT'),
+  frame(5, { name: 'Hover', width: 200, height: 100 }, '0:3', 'COMPONENT'),
+  { op: 'stateStyles', id: '0:3' }
+])
+script([{ op: 'stateStyles', id: 'nope' }])
+
 // ---- behaviourControls (behaviours/controls.ts) ----
 /** Builds a graph through ops and tracks the ids `createNode` and `createInstance` hand out. */
 class Fixture {

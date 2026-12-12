@@ -17,7 +17,7 @@ pub(crate) fn member<'v>(value: &'v JsValue, key: &str) -> Option<&'v JsValue> {
 }
 
 /// A string member, as text units; `undefined` and absent are both `None`.
-pub(crate) fn string_member<'v>(value: &'v JsValue, key: &str) -> Option<&'v Vec<u16>> {
+pub fn string_member<'v>(value: &'v JsValue, key: &str) -> Option<&'v Vec<u16>> {
     match member(value, key) {
         Some(JsValue::String(text)) => Some(text),
         _ => None,

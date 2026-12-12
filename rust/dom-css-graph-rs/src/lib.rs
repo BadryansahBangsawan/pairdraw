@@ -4,7 +4,7 @@
 use napi_derive::napi;
 
 pub mod background;
-mod port;
+pub mod port;
 pub mod wire;
 
 #[allow(unused_imports)]

@@ -1,0 +1,30 @@
+[package]
+name = "dom-css-states"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+license = "MIT"
+description = "Rust port of `packages/dom-css/src/behaviours/states/`: variant layers, the merged state tree, its model, class names and CSS/Tailwind sheets"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+twirlwind = { path = "../twirlwind" }
+dom-css-html = { path = "../dom-css-html" }
+dom-css-graph = { path = "../dom-css-graph" }
+dom-css-project = { path = "../dom-css-project" }
+indexmap = "2"
+js-json = { path = "../js-json" }
+js-value = { path = "../js-value" }
+scene-graph = { package = "pairdraw-scene-graph", path = "../scene-graph" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

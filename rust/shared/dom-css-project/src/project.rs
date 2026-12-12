@@ -23,6 +23,8 @@ pub struct ProjectOptions<'a> {
     /// Bound fields as `var(--name)` and mode attributes (`sceneNodesToDesignDocument`'s
     /// `tokens`, which defaults to true in the original).
     pub tokens: bool,
+    /// Hidden layers to project as shown, such as the tab panels a component reveals itself.
+    pub shown: Option<&'a std::collections::HashSet<String>>,
 }
 
 fn unported(what: &str) -> String {
@@ -289,7 +291,11 @@ fn scene_node_to_design_node(
     inherited: &CssModes,
     root: bool,
 ) -> Result<Option<DesignNode>, String> {
-    if node.visible.value() != Some(&true) || node.internal_only.value() == Some(&true) {
+    let shown = options
+        .shown
+        .is_some_and(|shown| shown.contains(&id_of(node)));
+    if (node.visible.value() != Some(&true) && !shown) || node.internal_only.value() == Some(&true)
+    {
         return Ok(None);
     }
     if node.type_.value() == Some(&NodeType::Slice) {
@@ -378,6 +384,35 @@ fn scene_node_to_design_node(
         inline_style: Some(style),
         ..identity()
     }))))
+}
+
+/// `sceneGraphToDesignDocument`: project the children of `root` (the page root when omitted).
+pub fn scene_graph_to_design_document(
+    graph: &Graph,
+    root: Option<&JsString>,
+    options: &ProjectOptions<'_>,
+) -> Result<Document, String> {
+    let tokens = options.tokens.then(|| DesignTokens::new(graph));
+    let modes = tokens
+        .as_ref()
+        .map(DesignTokens::default_modes)
+        .unwrap_or_default();
+    let root_id = root.unwrap_or_else(|| graph.root_id());
+    let children = match graph.node(root_id) {
+        Some(root) => project_children(graph, root, options, tokens.as_ref(), &modes, true)?,
+        None => Vec::new(),
+    };
+    Ok(Document {
+        children,
+        theme_variables: tokens
+            .as_ref()
+            .map(DesignTokens::theme_variables)
+            .unwrap_or_default(),
+        stylesheet_variables: tokens
+            .as_ref()
+            .map(DesignTokens::stylesheet_variables)
+            .unwrap_or_default(),
+    })
 }
 
 /// `sceneNodesToDesignDocument`: project several nodes, including each own box.

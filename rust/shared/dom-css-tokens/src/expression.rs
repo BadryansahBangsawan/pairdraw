@@ -153,6 +153,95 @@ pub fn value_tokens(source: &str) -> Vec<ValueToken> {
     tokens
 }
 
+/// Whether a function in the value is unterminated: `hasUnclosedFunction`.
+pub fn has_unclosed_function(source: &str) -> bool {
+    fn walk(nodes: &[Node]) -> bool {
+        nodes
+            .iter()
+            .any(|node| (node.kind == Kind::Function && node.unclosed) || walk(&node.nodes))
+    }
+    walk(&parse(&units(source)))
+}
+
+/// The CSS property a token unit applies to, or none for a unitless number.
+pub fn unit_property(unit: &str) -> Option<&'static str> {
+    match unit {
+        "px" | "rem" | "%" => Some("width"),
+        "ms" | "s" => Some("transition-duration"),
+        "deg" => Some("rotate"),
+        _ => None,
+    }
+}
+
+/// One reason an expression is not a usable CSS value (`cssExpressionProblem`).
+pub enum ExpressionProblem {
+    Unclosed,
+    Syntax,
+    NegatedReference(String),
+    UnknownToken(String),
+    Invalid(Option<String>),
+}
+
+impl ExpressionProblem {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            ExpressionProblem::Unclosed => "unclosed",
+            ExpressionProblem::Syntax => "syntax",
+            ExpressionProblem::NegatedReference(_) => "negated-reference",
+            ExpressionProblem::UnknownToken(_) => "unknown-token",
+            ExpressionProblem::Invalid(_) => "invalid",
+        }
+    }
+
+    pub fn detail(&self) -> Option<&str> {
+        match self {
+            ExpressionProblem::Unclosed | ExpressionProblem::Syntax => None,
+            ExpressionProblem::NegatedReference(value) | ExpressionProblem::UnknownToken(value) => {
+                Some(value)
+            }
+            ExpressionProblem::Invalid(value) => value.as_deref(),
+        }
+    }
+}
+
+/// `cssExpressionProblem`: why `css` cannot become a declaration for `unit`, if it cannot.
+/// `supported` stands in for the host's `CSS.supports(property, css)`.
+pub fn css_expression_problem(
+    css: &str,
+    unit: &str,
+    tokens: &[String],
+    supported: Option<bool>,
+) -> Option<ExpressionProblem> {
+    if !core_token_stylesheet::validator_declaration("token", css) {
+        return Some(if has_unclosed_function(css) {
+            ExpressionProblem::Unclosed
+        } else {
+            ExpressionProblem::Syntax
+        });
+    }
+    let parsed = value_tokens(css);
+    if let Some(at) = parsed
+        .iter()
+        .position(|token| token.kind == ValueTokenKind::Function && token.text == "-var")
+        && let Some(property) = parsed[at..].iter().find_map(token_property)
+    {
+        return Some(ExpressionProblem::NegatedReference(property));
+    }
+    for token in &parsed {
+        if let Some(property) = token_property(token)
+            && !tokens.iter().any(|known| known == &property)
+        {
+            return Some(ExpressionProblem::UnknownToken(property));
+        }
+    }
+    if supported == Some(false) {
+        return Some(ExpressionProblem::Invalid(
+            unit_property(unit).map(str::to_owned),
+        ));
+    }
+    None
+}
+
 /// `parseCSSName(snippet)`: the custom property a snippet names, without `--`.
 pub fn parse_css_name(snippet: &str) -> Option<String> {
     let text_units = units(snippet);

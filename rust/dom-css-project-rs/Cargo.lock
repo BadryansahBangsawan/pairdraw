@@ -96,6 +96,8 @@ dependencies = [
 name = "core-token-stylesheet"
 version = "0.1.0"
 dependencies = [
+ "dom-css-import",
+ "indexmap",
  "js-json",
  "js-out",
  "js-value",
@@ -206,6 +208,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "dom-css-import"
+version = "0.1.0"
+dependencies = [
+ "html-dom",
+ "indexmap",
+ "js-json",
+ "js-value",
+ "sg-color",
+ "sg-css",
+]
+
+[[package]]
 name = "dom-css-project"
 version = "0.1.0"
 dependencies = [
@@ -231,6 +245,7 @@ name = "dom-css-project-rs"
 version = "0.1.0"
 dependencies = [
  "dom-css-project",
+ "dom-css-states",
  "indexmap",
  "js-json",
  "js-out",
@@ -241,6 +256,21 @@ dependencies = [
  "serde_json",
  "sg-script",
  "sg-variable-ops",
+]
+
+[[package]]
+name = "dom-css-states"
+version = "0.1.0"
+dependencies = [
+ "dom-css-graph",
+ "dom-css-html",
+ "dom-css-project",
+ "indexmap",
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde_json",
+ "twirlwind",
 ]
 
 [[package]]
@@ -268,6 +298,7 @@ dependencies = [
 name = "emit"
 version = "0.1.0"
 dependencies = [
+ "esrap",
  "serde_json",
 ]
 
@@ -282,6 +313,13 @@ name = "es-toolkit"
 version = "1.52.0"
 dependencies = [
  "icu_properties",
+]
+
+[[package]]
+name = "esrap"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
@@ -398,6 +436,13 @@ name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
+
+[[package]]
+name = "html-dom"
+version = "0.1.0"
+dependencies = [
+ "parse5",
+]
 
 [[package]]
 name = "hybrid-array"
@@ -719,6 +764,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "parse5"
+version = "0.1.0"
+
+[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -864,6 +913,7 @@ dependencies = [
  "culori",
  "emit",
  "ferrigura-jsmath",
+ "js-json",
  "serde_json",
 ]
 

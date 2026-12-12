@@ -3259,6 +3259,7 @@ fn export_html(
             include_layer_names: ctx.flag("layer-names"),
             vector_element: Some(&dom_css_project::vector::vector_element),
             tokens: true,
+            shown: None,
         },
     )?;
     if document.children.is_empty() {
@@ -3355,6 +3356,7 @@ fn export_tailwind_jsx(
             include_layer_names: false,
             vector_element: Some(&dom_css_project::vector::vector_element),
             tokens: true,
+            shown: None,
         },
     )?;
     if document.children.is_empty() {

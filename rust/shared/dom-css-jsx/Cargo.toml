@@ -1,0 +1,27 @@
+[package]
+name = "dom-css-jsx"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+license = "MIT"
+description = "Rust port of `packages/dom-css/src/import/jsx/core.ts`: the JSX runtime that builds a design document (attrs, inline styles, children), and its document entry points"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+core-html-import = { path = "../core-html-import" }
+pairdraw-scene-graph = { path = "../scene-graph" }
+dom-css-import = { path = "../dom-css-import" }
+indexmap = "2"
+js-json = { path = "../js-json" }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

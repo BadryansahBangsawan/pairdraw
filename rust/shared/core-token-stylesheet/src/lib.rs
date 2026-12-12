@@ -13,6 +13,7 @@
 
 #![forbid(unsafe_code)]
 
+use indexmap::IndexMap;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
@@ -20,6 +21,9 @@ pub use js_out::V;
 use js_value::JsValue;
 use regex::Regex;
 use scene_graph::scene::Graph;
+use scene_graph::scene::variables::formula::tree::{
+    FormulaFold, FormulaNode, Literal as FormulaLiteral, fold_formula,
+};
 use scene_graph::scene::variables::{Collection, Mode, VarType, VarValue, Variable};
 use scene_graph::types::JsString;
 use unicode_normalization::UnicodeNormalization;
@@ -183,7 +187,7 @@ fn token(variable: &Variable) -> R<Token<'_>> {
     let explicit = match web {
         None | Some(JsValue::Undefined | JsValue::Null) => None,
         Some(value) => match js_str(value)? {
-            Some(snippet) => parse_css_name(&snippet)?,
+            Some(snippet) => parse_css_name(&snippet),
             None => return Err(unported("a WEB code syntax that is not a string")),
         },
     };
@@ -204,28 +208,46 @@ fn token(variable: &Variable) -> R<Token<'_>> {
     })
 }
 
-fn plain_name_char(c: char) -> bool {
-    c.is_alphanumeric() || c == '-' || c == '_'
+/// `validate.name(name)`: a CSS identifier for a custom property, and a declaration with it.
+pub fn validator_name(name: &str) -> bool {
+    let Some(first) = name.chars().next() else {
+        return false;
+    };
+    if !(first.is_ascii_alphanumeric() || first == '_') {
+        return false;
+    }
+    if name
+        .chars()
+        .any(|c| c.is_whitespace() || matches!(c, ',' | '(' | ')' | '"' | '\'' | ':' | '/'))
+    {
+        return false;
+    }
+    validator_declaration(name, "0")
 }
 
-/// `parseCSSName(snippet)` for the snippets that are plainly one word or one `var()`.
-fn parse_css_name(snippet: &str) -> R<Option<String>> {
-    let trimmed = snippet.trim_matches([' ', '\t', '\n', '\r', '\u{c}']);
-    if trimmed.is_empty() {
-        return Ok(None);
+/// `parseCSSName(snippet)`: `var(--brand)`, `var(--brand, red)` and `--brand` all name `brand`.
+fn parse_css_name(snippet: &str) -> Option<String> {
+    let trimmed = trim_js(snippet);
+    if let Some(inner) = trimmed.strip_prefix("var(") {
+        let inner = inner.strip_suffix(')')?;
+        let word = inner
+            .split(|c: char| c.is_whitespace() || c == ',')
+            .find(|word| !word.is_empty())?;
+        return word
+            .strip_prefix("--")
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned);
     }
-    let inner = trimmed
-        .strip_prefix("var(")
-        .and_then(|rest| rest.strip_suffix(')'))
-        .map(|inner| inner.trim_matches([' ', '\t', '\n', '\r', '\u{c}']));
-    let word = inner.unwrap_or(trimmed);
-    if !word.chars().all(plain_name_char) {
-        return Err(unported("a WEB code syntax beyond a plain name"));
+    if trimmed
+        .chars()
+        .any(|c| c.is_whitespace() || matches!(c, ',' | '(' | ')' | '"' | '\''))
+    {
+        return None;
     }
-    Ok(word
+    trimmed
         .strip_prefix("--")
         .filter(|name| !name.is_empty())
-        .map(str::to_owned))
+        .map(str::to_owned)
 }
 
 /// `variableNamespace(variable)`.
@@ -233,8 +255,13 @@ fn variable_namespace(token: &Token<'_>) -> R<Option<&'static str>> {
     if token.variable.type_ == VarType::Color {
         return Ok(Some("color"));
     }
+    namespace_of(&token.name, &token.scopes)
+}
+
+/// `variableNamespace` over the name and scopes, so a formula reference does not need a `Token`.
+fn namespace_of(name: &str, scopes: &[String]) -> R<Option<&'static str>> {
     let mut from_scopes: Vec<Option<&'static str>> = Vec::new();
-    for scope in &token.scopes {
+    for scope in scopes {
         let namespace = scope_namespace(scope);
         if !from_scopes.contains(&namespace) {
             from_scopes.push(namespace);
@@ -243,8 +270,49 @@ fn variable_namespace(token: &Token<'_>) -> R<Option<&'static str>> {
     if let [Some(only)] = from_scopes[..] {
         return Ok(Some(only));
     }
-    let first = token.name.split('/').next().unwrap_or_default();
+    let first = name.split('/').next().unwrap_or_default();
     namespace_word(&token_slug(first)?)
+}
+
+/// `variableUnit(variable)` for a reference target: read without the code-syntax checks a
+/// `Token` also performs, as `formulaToCSS` only asks for the unit.
+fn unit_of_variable(variable: &Variable) -> R<String> {
+    if variable.type_ != VarType::Float {
+        return Ok("none".into());
+    }
+    if let Some(unit) = rest(&variable.rest, "unit")
+        .map(js_str)
+        .transpose()?
+        .flatten()
+    {
+        return Ok(unit);
+    }
+    let mut scopes = Vec::new();
+    if let Some(JsValue::Array(items)) = rest(&variable.rest, "scopes") {
+        for item in items {
+            match (js_str(item)?, item) {
+                (Some(scope), _) if OBJECT_MEMBERS.contains(&scope.as_str()) => {
+                    return Err(unported("a scope named like an Object member"));
+                }
+                (Some(scope), _) => scopes.push(scope),
+                (None, JsValue::Array(_)) => return Err(unported("a scope that is a list")),
+                (None, _) => scopes.push(String::new()),
+            }
+        }
+    }
+    if !scopes.is_empty()
+        && scopes
+            .iter()
+            .all(|scope| UNITLESS_SCOPES.contains(&scope.as_str()))
+    {
+        return Ok("none".into());
+    }
+    let name = text(&variable.name)?;
+    Ok(if namespace_of(&name, &scopes)? == Some("font-weight") {
+        "none".into()
+    } else {
+        "px".into()
+    })
 }
 
 /// `deriveCSSName(variable)`.
@@ -365,58 +433,56 @@ fn token_number_to_css(value: f64, unit: &str) -> String {
 
 // --- the validator (`tokens/validate.ts`) ----------------------------------------------------
 
-fn balanced(value: &str) -> bool {
-    let mut depth = 0i32;
-    let mut quote: Option<char> = None;
-    for c in value.chars() {
-        match quote {
-            Some(q) if c == q => quote = None,
-            Some(_) => {}
-            None => match c {
-                '"' | '\'' => quote = Some(c),
-                '(' => depth += 1,
-                ')' => {
-                    depth -= 1;
-                    if depth < 0 {
-                        return false;
-                    }
-                }
-                _ => {}
-            },
-        }
-    }
-    depth == 0 && quote.is_none()
+/// `validate.declaration(name, value)`: the custom property parses as one declaration, and its
+/// value reads back unchanged. Uses the ported `@acemir/cssom` parse, as the headless validator.
+fn trim_js(text: &str) -> &str {
+    text.trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
 }
 
-/// `validate.declaration(name, value)` where the answer is plain.
-fn declaration_is_valid(name: &str, value: &str, quoted: bool) -> R<bool> {
-    if name.is_empty() || !name.chars().all(plain_name_char) {
-        return Err(unported(format!(
-            "checking the custom property name --{name}"
-        )));
+pub fn validator_declaration(name: &str, value: &str) -> bool {
+    use dom_css_import::cssom::{Rule, parse};
+    let css = format!(":root{{--{name}:{value}}}");
+    let rules = parse(&css);
+    if rules.len() != 1 {
+        return false;
     }
-    if quoted {
-        return if value.chars().any(|c| matches!(c, '\r' | '\u{c}' | '\0')) {
-            Err(unported("checking a string with a CR, FF or NUL"))
-        } else {
-            Ok(true)
-        };
+    let Rule::Style(rule) = &rules[0] else {
+        return false;
+    };
+    if rule.style.declarations.len() != 1 {
+        return false;
     }
-    let trimmed = value.trim_matches([' ', '\t', '\n', '\r', '\u{c}']);
-    let plain = !trimmed.is_empty()
-        && value
-            .chars()
-            .all(|c| c.is_alphanumeric() || " #.,%()+-*/_\"'".contains(c) || (c as u32) >= 0x80)
-        && !value.contains("/*")
-        && !value.chars().any(|c| matches!(c, '\u{80}'..='\u{9f}'))
-        && balanced(value);
-    if plain {
-        Ok(true)
-    } else {
-        Err(unported(format!(
-            "checking the value {value:?} with the CSS parser"
-        )))
+    let declaration = &rule.style.declarations[0];
+    let expected = format!("--{name}");
+    declaration.name == expected
+        && !declaration.important
+        && trim_js(&declaration.value) == trim_js(value)
+        && !rule.selector_text.is_empty()
+}
+
+/// `validate.condition(condition)`: a selector or an `@media`/`@supports`/`@container` prelude
+/// that wraps exactly one rule.
+pub fn validator_condition(condition: &str) -> bool {
+    use dom_css_import::cssom::{Rule, parse};
+    let trimmed = trim_js(condition);
+    if trimmed.starts_with('@') {
+        let query = ["@media", "@supports", "@container"].iter().any(|rule| {
+            trimmed.starts_with(&format!("{rule} ")) || trimmed.starts_with(&format!("{rule}("))
+        });
+        if !query {
+            return false;
+        }
+        let rules = parse(&format!("{trimmed}{{:root{{--t:0}}}}"));
+        return rules.len() == 1 && matches!(&rules[0], Rule::Group(inner) if inner.len() == 1);
     }
+    let rules = parse(&format!("{trimmed}{{--t:0}}"));
+    if rules.len() != 1 {
+        return false;
+    }
+    let Rule::Style(rule) = &rules[0] else {
+        return false;
+    };
+    !rule.selector_text.is_empty() && rule.style.declarations.len() == 1
 }
 
 // --- the stylesheet (`tokens/stylesheet.ts`) -------------------------------------------------
@@ -476,13 +542,8 @@ fn default_mode_condition(collection: &Collection, mode: &Mode) -> R<String> {
             )
         }
         Some(value) => match js_str(value)? {
-            Some(name)
-                if name.starts_with(|c: char| c.is_alphabetic() || c == '_')
-                    && name.chars().all(plain_name_char) =>
-            {
-                name
-            }
-            _ => return Err(unported("checking a mode attribute with the CSS parser")),
+            Some(name) => name,
+            None => return Err(unported("a mode attribute that is not a string")),
         },
     };
     Ok(format!("[{name}=\"{}\"]", mode_slug(collection, mode)?))
@@ -509,6 +570,251 @@ fn color_css(color: &scene_graph::types::Color, profile: &str) -> R<String> {
     sg_color::color_to_document_css(value, Some(profile.to_owned()))
 }
 
+// --- formulas (`tokens/formula.ts`) ---------------------------------------------------------
+
+#[derive(Clone, Debug)]
+enum Term {
+    Literal(f64),
+    Css {
+        text: String,
+        precedence: u8,
+        dimension: bool,
+    },
+}
+
+const ATOM: u8 = 3;
+
+/// `formulaToCSS`: `Ok(Ok(css))` is the calc() text, `Ok(Err(issue))` a value CSS cannot carry,
+/// and `Err` the one fatal error the fold can raise (a formula deeper than the limit).
+fn formula_to_css(
+    node: &FormulaNode,
+    variable: &Variable,
+    variables: &IndexMap<JsString, Variable>,
+    names: &HashMap<JsString, String>,
+) -> R<Result<String, &'static str>> {
+    let unit = unit_of_variable(variable)?;
+    let dimension = unit != "none";
+    let mut context = FormulaContext {
+        variables,
+        names,
+        unit,
+    };
+    let term = match fold_formula(node, &mut context, 0) {
+        Ok(term) => term,
+        Err(error) if error.starts_with("VariableFormulaError:") => return Err(error),
+        Err(issue) => return Ok(Err(issue_static(&issue))),
+    };
+    if let Term::Literal(value) = term {
+        return Ok(Ok(write(Term::Literal(value), dimension, &context)));
+    }
+    let Term::Css {
+        text,
+        dimension: result_dimension,
+        ..
+    } = term
+    else {
+        unreachable!()
+    };
+    if result_dimension != dimension {
+        return Ok(Err(if dimension {
+            "has a formula without a unit"
+        } else {
+            "has a formula with a unit"
+        }));
+    }
+    Ok(Ok(format!("calc({text})")))
+}
+
+/// The unsupported messages are fixed strings in the TS; anything else is unexpected.
+fn issue_static(message: &str) -> &'static str {
+    const MESSAGES: [&str; 10] = [
+        "mixes true/false into a number",
+        "mixes text or a color into a number",
+        "uses logic that CSS has no form for",
+        "refers to a variable that does not exist",
+        "uses a variable that is not a number",
+        "adds a length to a plain number",
+        "divides by a length",
+        "multiplies two lengths",
+        "has a formula without a unit",
+        "has a formula with a unit",
+    ];
+    MESSAGES
+        .iter()
+        .find(|known| **known == message)
+        .copied()
+        .unwrap_or("uses an expression that CSS token export does not support")
+}
+
+struct FormulaContext<'a> {
+    variables: &'a IndexMap<JsString, Variable>,
+    names: &'a HashMap<JsString, String>,
+    unit: String,
+}
+
+impl FormulaFold<Term> for FormulaContext<'_> {
+    fn literal(&mut self, value: &FormulaLiteral) -> Result<Term, String> {
+        match value {
+            FormulaLiteral::Num(value) => Ok(Term::Literal(*value)),
+            FormulaLiteral::Bool(_) => Err("mixes true/false into a number".to_owned()),
+            FormulaLiteral::Str(_) | FormulaLiteral::Color(_) => {
+                Err("mixes text or a color into a number".to_owned())
+            }
+        }
+    }
+
+    fn reference(&mut self, id: &JsString) -> Result<Term, String> {
+        let Some(target) = self.variables.get(id) else {
+            return Err("refers to a variable that does not exist".to_owned());
+        };
+        let Some(name) = self.names.get(id) else {
+            return Err("refers to a variable that does not exist".to_owned());
+        };
+        if target.type_ != VarType::Float {
+            return Err("uses a variable that is not a number".to_owned());
+        }
+        let dimension = unit_of_variable(target)? != "none";
+        Ok(Term::Css {
+            text: format!("var(--{name})"),
+            precedence: ATOM,
+            dimension,
+        })
+    }
+
+    fn operation(&mut self, operator: &JsString, operands: Vec<Term>) -> Result<Term, String> {
+        let operator = String::from_utf16(&operator.0).unwrap_or_default();
+        if operator == "negate" && operands.len() == 1 {
+            let Some(term) = operands.into_iter().next() else {
+                return Err("uses logic that CSS has no form for".to_owned());
+            };
+            return Ok(negate(term, self));
+        }
+        if operands.len() != 2
+            || !matches!(
+                operator.as_str(),
+                "add" | "subtract" | "multiply" | "divide"
+            )
+        {
+            return Err("uses logic that CSS has no form for".to_owned());
+        }
+        let mut operands = operands.into_iter();
+        let (Some(a), Some(b)) = (operands.next(), operands.next()) else {
+            return Err("uses logic that CSS has no form for".to_owned());
+        };
+        if let (Term::Literal(a), Term::Literal(b)) = (&a, &b) {
+            let value = match operator.as_str() {
+                "add" => a + b,
+                "subtract" => a - b,
+                "multiply" => a * b,
+                _ => a / b,
+            };
+            return Ok(Term::Literal(value));
+        }
+        binary(&operator, a, b, self)
+    }
+}
+
+fn negate(term: Term, context: &FormulaContext<'_>) -> Term {
+    if let Term::Literal(value) = term {
+        return Term::Literal(-value);
+    }
+    let Term::Css {
+        text, dimension, ..
+    } = term
+    else {
+        unreachable!()
+    };
+    Term::Css {
+        text: format!(
+            "-1 * {}",
+            grouped(
+                &Term::Css {
+                    text,
+                    precedence: ATOM,
+                    dimension,
+                },
+                false,
+                2,
+                context,
+            )
+        ),
+        precedence: 2,
+        dimension,
+    }
+}
+
+fn binary(operator: &str, a: Term, b: Term, context: &FormulaContext<'_>) -> Result<Term, String> {
+    let (symbol, precedence) = match operator {
+        "add" => ("+", 1),
+        "subtract" => ("-", 1),
+        "multiply" => ("*", 2),
+        _ => ("/", 2),
+    };
+    let right_below = if operator == "subtract" || operator == "divide" {
+        precedence + 1
+    } else {
+        precedence
+    };
+    let a_dimension = matches!(
+        &a,
+        Term::Css {
+            dimension: true,
+            ..
+        }
+    );
+    let b_dimension = matches!(
+        &b,
+        Term::Css {
+            dimension: true,
+            ..
+        }
+    );
+    if precedence == 1
+        && matches!((&a, &b), (Term::Css { .. }, Term::Css { .. }))
+        && a_dimension != b_dimension
+    {
+        return Err("adds a length to a plain number".to_owned());
+    }
+    if operator == "divide" && b_dimension {
+        return Err("divides by a length".to_owned());
+    }
+    if operator == "multiply" && a_dimension && b_dimension {
+        return Err("multiplies two lengths".to_owned());
+    }
+    let dimension = a_dimension || b_dimension;
+    // Addition gives a unit to a literal beside a length; a factor is always plain.
+    let literal_dimension = precedence == 1;
+    let left = grouped(&a, literal_dimension, precedence, context);
+    let right = grouped(&b, literal_dimension, right_below, context);
+    Ok(Term::Css {
+        text: format!("{left} {symbol} {right}"),
+        precedence,
+        dimension,
+    })
+}
+
+fn write(term: Term, dimension: bool, context: &FormulaContext<'_>) -> String {
+    match term {
+        Term::Css { text, .. } => text,
+        Term::Literal(value) => {
+            if dimension {
+                token_number_to_css(value, &context.unit)
+            } else {
+                trim_number(value)
+            }
+        }
+    }
+}
+
+fn grouped(term: &Term, dimension: bool, below: u8, context: &FormulaContext<'_>) -> String {
+    match term {
+        Term::Css {
+            text, precedence, ..
+        } if *precedence < below => format!("({text})"),
+        _ => write(term.clone(), dimension, context),
+    }
+}
+
 enum ModeCss {
     Css(String, bool),
     Issue(&'static str),
@@ -520,6 +826,7 @@ fn mode_value(
     value: Option<&VarValue>,
     mode_id: &JsString,
     names: &HashMap<JsString, String>,
+    variables: &IndexMap<JsString, Variable>,
     profile: &str,
 ) -> R<ModeCss> {
     let variable = token.variable;
@@ -537,8 +844,11 @@ fn mode_value(
     };
     let boolean = ModeCss::Issue("is a boolean, which CSS has no value for");
     match value {
-        VarValue::Formula { .. } if variable.type_ == VarType::Float => {
-            Err(unported("a number formula as calc()"))
+        VarValue::Formula { node, .. } if variable.type_ == VarType::Float => {
+            match formula_to_css(node, variable, variables, names)? {
+                Ok(css) => Ok(ModeCss::Css(css, false)),
+                Err(issue) => Ok(ModeCss::Issue(issue)),
+            }
         }
         VarValue::Formula { .. } | VarValue::Compose { .. } | VarValue::Unsupported { .. } => {
             Ok(if variable.type_ == VarType::Boolean {
@@ -652,13 +962,13 @@ fn build(g: &Graph, tailwind: bool, include: &HashSet<JsString>) -> R<(String, V
             Some(name) => name.clone(),
             None => text(&token.variable.id)?,
         };
-        match mode_value(token, value, mode_id, &names, &profile)? {
+        match mode_value(token, value, mode_id, &names, tables.variables(), &profile)? {
             ModeCss::Issue(issue) => {
                 issues.push(format!("{} {issue}", token.name));
                 Ok(None)
             }
-            ModeCss::Css(css, quoted) => {
-                if declaration_is_valid(&name, &css, quoted)? {
+            ModeCss::Css(css, _quoted) => {
+                if validator_declaration(&name, &css) {
                     Ok(Some(Declaration { name, value: css }))
                 } else {
                     issues.push(format!(
@@ -709,10 +1019,19 @@ fn build(g: &Graph, tailwind: bool, include: &HashSet<JsString>) -> R<(String, V
             if mode.mode_id == collection.default_mode_id {
                 continue;
             }
-            if mode.condition.value().is_some() {
-                return Err(unported("a mode with a condition of its own"));
+            let condition = match mode.condition.value() {
+                Some(text) => String::from_utf16(&text.0)
+                    .map_err(|_| unported("condition text with a lone surrogate"))?,
+                None => default_mode_condition(collection, mode)?,
+            };
+            if !validator_condition(&condition) {
+                issues.push(format!(
+                    "{}: {} has a condition that is not a selector or a @media, @supports or @container query: {condition}",
+                    text(&collection.name)?,
+                    text(&mode.name)?,
+                ));
+                continue;
             }
-            let condition = default_mode_condition(collection, mode)?;
             // `modeDeclarations(collection, mode)`.
             let own = |variable: &Variable| variable.collection_id == collection.id;
             let value_in = |variable: &Variable| -> Option<VarValue> {
@@ -930,16 +1249,23 @@ mod tests {
         assert_eq!(token_number_to_css(24.0, "rem"), "1.5rem");
         assert_eq!(token_number_to_css(0.1 + 0.2, "px"), "0.3px");
         assert_eq!(token_number_to_css(-0.0, "px"), "0");
-        assert_eq!(parse_css_name("var(--brand)")?, Some("brand".into()));
-        assert_eq!(parse_css_name("bg-red-500")?, None);
+        assert_eq!(parse_css_name("var(--brand)"), Some("brand".into()));
+        assert_eq!(parse_css_name("bg-red-500"), None);
         Ok(())
     }
 
     #[test]
-    fn checks_plain_values() {
-        assert_eq!(declaration_is_valid("color-x", "#F4F5F7", false), Ok(true));
-        assert_eq!(declaration_is_valid("x", "\"a;b\"", true), Ok(true));
-        assert!(declaration_is_valid("x", "a;b", false).is_err());
-        assert!(declaration_is_valid("x", "(", false).is_err());
+    fn checks_declarations_and_conditions() {
+        assert!(validator_declaration("color-x", "#F4F5F7"));
+        assert!(validator_declaration("x", "\"a;b\""));
+        assert!(validator_declaration("x", "url(data:image/png;base64,AA)"));
+        assert!(!validator_declaration("x", "a;b"));
+        assert!(!validator_declaration("x", "red !important"));
+        assert!(!validator_declaration("x", "("));
+        assert!(validator_condition("[data-x=\"dark\"]"));
+        assert!(validator_condition("@media (min-width: 10px)"));
+        assert!(!validator_condition("@page x"));
+        assert!(validator_name("brand"));
+        assert!(!validator_name("a b"));
     }
 }

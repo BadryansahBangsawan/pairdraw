@@ -1,0 +1,38 @@
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":\"div\",\"props\":{\"className\":\"p-2\",\"children\":\"x\"}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxs\",\"tag\":\"div\",\"props\":{\"className\":\"p-2\",\"children\":[\"a\",2,false,null,[\"b\"]]}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxDEV\",\"tag\":\"div\",\"props\":{\"className\":\"p-2\",\"children\":\"x\",\"id\":\"root\",\"hidden\":true,\"data-x\":3,\"onClick\":\"ignored\"}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":\"span\",\"props\":{\"children\":[]}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":\"span\",\"props\":{}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":\"div\",\"props\":{\"class\":\"a\",\"className\":\"b\",\"children\":\"x\"}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":\"div\",\"props\":{\"style\":\"color: red; width: 10px\",\"children\":\"x\"}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":\"div\",\"props\":{\"style\":\"color: red; width: 10px;\",\"children\":\"x\"}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":\"div\",\"props\":{\"style\":\"background: url(data:image/png;base64,AA); height: 2px\"}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":\"div\",\"props\":{\"style\":{\"backgroundColor\":\"red\",\"marginTop\":4,\"empty\":\"\",\"nil\":null}}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":\"div\",\"props\":{\"style\":{\"--token\":\"var(--x)\",\"WebkitLineClamp\":2}}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":\"div\",\"props\":{\"style\":{}}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":\"div\",\"props\":{\"children\":[{\"type\":\"element\",\"tagName\":\"b\",\"attrs\":{},\"children\":[{\"type\":\"text\",\"text\":\"y\"}]}]}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":\"div\",\"props\":{\"children\":{\"type\":\"text\",\"text\":\"z\"}}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":{\"$fragment\":true},\"props\":{\"children\":[\"a\",{\"type\":\"text\",\"text\":\"b\"}]}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":{\"$fragment\":true},\"props\":{}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxToDesignDocumentCore\",\"input\":[{\"type\":\"text\",\"text\":\"a\"},\"b\",3]}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxToDesignDocumentCore\",\"input\":null}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxToDesignDocumentCore\",\"input\":{\"type\":\"element\",\"tagName\":\"p\",\"attrs\":{\"id\":\"x\"},\"children\":[]}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":{\"$function\":true},\"props\":{}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":4,\"props\":{}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":\"div\",\"props\":\"x\"}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsx\",\"tag\":\"div\",\"props\":{\"children\":{\"type\":\"other\"}}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxToDesignDocument\",\"input\":{\"tag\":\"div\",\"props\":{\"className\":\"box\",\"children\":[{\"tag\":\"span\",\"props\":{\"children\":\"x\"}}]}},\"cssText\":\"div { color: red; } .box { width: 10px } span { color: blue }\"}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxToDesignDocument\",\"input\":{\"tag\":\"div\",\"props\":{\"className\":\"box\",\"children\":\"x\"}}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxToDesignDocument\",\"input\":{\"tag\":\"div\",\"props\":{\"children\":\"x\"}},\"cssText\":\"\"}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxToDesignDocument\",\"input\":{\"tag\":\"div\",\"props\":{\"style\":{\"color\":\"green\"},\"children\":\"x\"}},\"cssText\":\"div { color: red; width: 20px }\"}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxToDesignDocument\",\"input\":[{\"tag\":\"div\",\"props\":{\"children\":\"a\"}},{\"tag\":\"p\",\"props\":{\"children\":\"b\"}}],\"cssText\":\"p { color: red }\"}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxToDesignDocument\",\"input\":{\"tag\":{\"$fragment\":true},\"props\":{\"children\":[{\"tag\":\"b\",\"props\":{\"children\":\"x\"}}]}},\"cssText\":\"b { font-weight: 700 }\"}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"tailwindJSXToDesignDocument\",\"input\":{\"tag\":\"div\",\"props\":{\"className\":\"p-2 text-red-500\",\"children\":\"x\"}},\"candidates\":\"p-2 text-red-500\"}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"tailwindJSXToDesignDocument\",\"input\":{\"tag\":\"div\",\"props\":{\"className\":\"p-2\",\"children\":\"x\"}},\"candidates\":[\"p-2\",\"m-1\"]}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"tailwindJSXToSceneGraph\",\"input\":{\"tag\":\"div\",\"props\":{\"className\":\"p-2\",\"children\":\"x\"}},\"candidates\":[\"p-2\"]}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"tailwindJSXToDesignDocument\",\"input\":{\"tag\":\"div\",\"props\":{\"className\":\"p-2\",\"children\":\"x\"}},\"candidates\":[\"p-2\"],\"cssText\":\".p-2 { color: blue }\"}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxToDesignDocument\",\"input\":{\"notATag\":true}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxToSceneGraph\",\"input\":[{\"tag\":\"div\",\"props\":{}},{\"props\":{}}]}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxToSceneGraph\",\"input\":{\"tag\":\"div\",\"props\":{\"className\":\"box\",\"children\":[{\"tag\":\"span\",\"props\":{\"children\":\"x\"}}]}},\"cssText\":\"div { color: red; } .box { width: 10px } span { color: blue }\"}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxToSceneGraph\",\"input\":{\"tag\":\"p\",\"props\":{\"children\":\"x\"}}}"]}
+{"fn":"runJsxRuntimeScript","args":["{\"op\":\"jsxToSceneGraph\",\"input\":{\"tag\":\"div\",\"props\":{\"style\":{\"color\":\"green\"},\"children\":\"x\"}},\"cssText\":\"div { color: red; width: 20px }\",\"pageName\":\"Frame\"}"]}

@@ -7,9 +7,8 @@
  *    stylesheet writes, in both formats and under the collection and type filters;
  * 2. generated scripts (seed `SEED`): random collections, modes and tokens, read in random formats.
  *
- * Left out, as the Rust port refuses them (`Unported`): number formulas, the `dtcg` format,
- * modes with a condition of their own, `WEB` code syntax beyond `--name` or `var(--name)`, and
- * values or names the CSS parser would have to judge (`;`, braces, `!`, comments, backslashes).
+ * Number formulas, `WEB` code-syntax forms, mode conditions and values the CSS parser judges are
+ * covered by their own groups. Left out, and refused as `Unported` by the port: the `dtcg` format.
  *
  * Usage: node --import=<tsx loader> rust/parity/core-engine/token-stylesheet/build-inputs.ts
  */
@@ -92,6 +91,69 @@ const HAND: Op[][] = [
     variable('v20', 'c1', 'Calc', 'FLOAT', { m1: 4, m2: 8 }, { expressions: { m1: { css: 'calc(var(--spacing-sm) * 2)' } } }),
     ...READS
   ],
+  // Number formulas (`tokens/formula.ts`): references, literals, precedence, the shapes CSS
+  // cannot type, and a reference that does not exist.
+  [
+    collection('c1', 'Theme', [['m1', 'Light']]),
+    variable('v1', 'c1', 'Space/base', 'FLOAT', { m1: 24 }),
+    variable('v2', 'c1', 'Space/gap', 'FLOAT', { m1: 4 }, { scopes: ['GAP'] }),
+    variable('v3', 'c1', 'Space/open', 'FLOAT', { m1: 1 }),
+    variable('v4', 'c1', 'Space/sum', 'FLOAT', {
+      m1: { expression: 'FORMULA', type: 'FLOAT', value: { operator: 'add', operands: [{ aliasId: 'v1' }, 8] } }
+    }),
+    variable('v5', 'c1', 'Space/scaled', 'FLOAT', {
+      m1: { expression: 'FORMULA', type: 'FLOAT', value: { operator: 'multiply', operands: [{ aliasId: 'v2' }, 2] } }
+    }),
+    variable('v6', 'c1', 'Space/negated', 'FLOAT', {
+      m1: { expression: 'FORMULA', type: 'FLOAT', value: { operator: 'negate', operands: [{ aliasId: 'v2' }] } }
+    }),
+    variable('v7', 'c1', 'Space/nested', 'FLOAT', {
+      m1: {
+        expression: 'FORMULA',
+        type: 'FLOAT',
+        value: {
+          operator: 'subtract',
+          operands: [{ aliasId: 'v1' }, { operator: 'add', operands: [{ aliasId: 'v2' }, 2] }]
+        }
+      }
+    }),
+    variable('v8', 'c1', 'Space/divided', 'FLOAT', {
+      m1: { expression: 'FORMULA', type: 'FLOAT', value: { operator: 'divide', operands: [{ aliasId: 'v1' }, 16] } }
+    }),
+    variable('v9', 'c1', 'Space/literal', 'FLOAT', {
+      m1: { expression: 'FORMULA', type: 'FLOAT', value: { operator: 'add', operands: [2, 3.5] } }
+    }),
+    variable('v10', 'c1', 'Ratio', 'FLOAT', { m1: 0.5 }, { scopes: ['OPACITY'] }),
+    variable('v11', 'c1', 'Broken/product', 'FLOAT', {
+      m1: {
+        expression: 'FORMULA',
+        type: 'FLOAT',
+        value: { operator: 'multiply', operands: [{ aliasId: 'v1' }, { aliasId: 'v2' }] }
+      }
+    }),
+    variable('v12', 'c1', 'Broken/divide', 'FLOAT', {
+      m1: { expression: 'FORMULA', type: 'FLOAT', value: { operator: 'divide', operands: [{ aliasId: 'v1' }, { aliasId: 'v2' }] } }
+    }),
+    variable('v13', 'c1', 'Broken/mixed', 'FLOAT', {
+      m1: { expression: 'FORMULA', type: 'FLOAT', value: { operator: 'add', operands: [{ aliasId: 'v1' }, { aliasId: 'v10' }] } }
+    }),
+    variable('v14', 'c1', 'Broken/logic', 'FLOAT', {
+      m1: { expression: 'FORMULA', type: 'FLOAT', value: { operator: 'equal', operands: [{ aliasId: 'v1' }, 5] } }
+    }),
+    variable('v15', 'c1', 'Broken/missing', 'FLOAT', {
+      m1: { expression: 'FORMULA', type: 'FLOAT', value: { operator: 'add', operands: [{ aliasId: 'nope' }, 1] } }
+    }),
+    variable('v16', 'c1', 'Text/formula', 'STRING', {
+      m1: { expression: 'FORMULA', type: 'STRING', value: { operator: 'add', operands: ['a', 'b'] } }
+    }),
+    variable('v17', 'c1', 'Flag/formula', 'BOOLEAN', {
+      m1: { expression: 'FORMULA', type: 'BOOLEAN', value: { operator: 'equal', operands: [1, 1] } }
+    }),
+    variable('v18', 'c1', 'Space/zero', 'FLOAT', {
+      m1: { expression: 'FORMULA', type: 'FLOAT', value: { operator: 'divide', operands: [{ aliasId: 'v1' }, 0] } }
+    }),
+    ...READS
+  ],
   // Names: WEB code syntax, collisions, namespaces said twice, empty and repeated segments.
   [
     collection('c1', 'Brand', [['m1', 'Default']]),
@@ -125,6 +187,45 @@ const HAND: Op[][] = [
     variable('v5', 'c3', 'Old', 'COLOR', { g1: RED, g2: BLUE }),
     variable('v6', 'c1', 'Removed', 'COLOR', { m1: RED }, { deleted: true }),
     ...READS
+  ],
+  // The CSS parser's judgments: names and values it accepts or refuses, and mode conditions.
+  [
+    collection('c1', 'Theme', [['m1', 'Light'], ['m2', 'Dark'], ['m3', 'Wide']]),
+    variable('v1', 'c1', 'Brand', 'STRING', { m1: 'x' }, { codeSyntax: { WEB: 'var(--brand, red)' } }),
+    variable('v2', 'c1', 'Bad name', 'STRING', { m1: 'y' }, { codeSyntax: { WEB: '--a b' } }),
+    variable('v3', 'c1', 'Url', 'STRING', { m1: 'url(data:image/png;base64,AA)' }),
+    variable('v4', 'c1', 'Important', 'STRING', { m1: 'red !important' }),
+    variable('v5', 'c1', 'Semicolon', 'STRING', { m1: 'a;b' }),
+    variable('v6', 'c1', 'Quoted', 'STRING', { m1: '"a;b"' }),
+    variable('v7', 'c1', 'Data', 'STRING', { m1: '"back\\slash"' }),
+    variable('v8', 'c1', 'Expression', 'FLOAT', { m1: 1 }, { expressions: { m1: { css: 'calc(1px + 2px)' } } }),
+    variable('v9', 'c1', 'Bad expression', 'FLOAT', { m1: 1 }, { expressions: { m1: { css: '1px; color: red' } } }),
+    { op: 'updateCollection', collection: 'c1', changes: { modes: [{ modeId: 'm1', name: 'Light' }, { modeId: 'm2', name: 'Dark', condition: '[data-th="dark"]' }, { modeId: 'm3', name: 'Wide', condition: '@page x' }] } },
+    ...READS
+  ],
+  // The validator and the expression problem, called directly.
+  [
+    { op: 'validatorDeclaration', name: 'a', value: '1px' },
+    { op: 'validatorDeclaration', name: 'a', value: 'a;b' },
+    { op: 'validatorDeclaration', name: 'a', value: '"a;b"' },
+    { op: 'validatorDeclaration', name: 'a', value: 'red !important' },
+    { op: 'validatorDeclaration', name: 'a', value: 'a{b:c}' },
+    { op: 'validatorDeclaration', name: 'a b', value: '1' },
+    { op: 'validatorDeclaration', name: 'a', value: 'url(data:image/png;base64,AA)' },
+    { op: 'validatorCondition', condition: '[data-x="y"]' },
+    { op: 'validatorCondition', condition: '@media (min-width: 10px)' },
+    { op: 'validatorCondition', condition: '@page x' },
+    { op: 'validatorCondition', condition: 'a, b' },
+    { op: 'validatorCondition', condition: 'a{b:c}' },
+    { op: 'cssExpressionProblem', css: 'calc(1px + 2px)', unit: 'px', tokens: [] },
+    { op: 'cssExpressionProblem', css: '1px; color: red', unit: 'px', tokens: [] },
+    { op: 'cssExpressionProblem', css: 'calc(1px', unit: 'px', tokens: [] },
+    { op: 'cssExpressionProblem', css: '-var(--a)', unit: 'px', tokens: ['--a'] },
+    { op: 'cssExpressionProblem', css: 'var(--a)', unit: 'px', tokens: [] },
+    { op: 'cssExpressionProblem', css: 'var(--a)', unit: 'px', tokens: ['--a'] },
+    { op: 'cssExpressionProblem', css: '1px', unit: 'px', tokens: [], support: false },
+    { op: 'cssExpressionProblem', css: '1px', unit: 'px', tokens: [], support: true },
+    { op: 'cssExpressionProblem', css: '1', unit: 'number', tokens: [], support: false }
   ],
   // Edits between reads: a value changes, a variable goes.
   [

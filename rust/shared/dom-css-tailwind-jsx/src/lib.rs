@@ -1,8 +1,8 @@
 //! `packages/dom-css/src/export/tailwind-jsx.ts`: a `DesignDocument` printed as Tailwind JSX, the
 //! JSX AST from `rust/shared/emit` printed by its esrap port (`emit::print::print_jsx`).
 //!
-//! `sceneNodesToTailwindJSX*` stays in TS with the projection it calls: `sceneNodeToDesignDocument`
-//! builds the document from a `SceneGraph`.
+//! `sceneNodesToTailwindJSX*` stays in `rust/shared/dom-css-project`, which projects the graph
+//! and prints the resulting document here.
 
 use dom_css_html::serialize_tailwind_classes;
 use emit::{estree, jsx, print};

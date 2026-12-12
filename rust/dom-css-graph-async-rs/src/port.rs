@@ -228,7 +228,12 @@ fn sandbox_css(candidates: &[String], css: &str) -> Result<String, String> {
         let sandbox = slot.as_ref().ok_or_else(|| "no sandbox".to_owned())?;
         sandbox
             .compile_tailwind(&compiler_css, &classes, Some(Duration::from_secs(60)))
-            .map_err(|error| error.to_string())
+            .map_err(|error| {
+                // The driver returns the JS `Error.message`; `SandboxError` adds its own prefixes.
+                let text = error.to_string();
+                let text = text.strip_prefix("engine: ").unwrap_or(&text);
+                text.strip_prefix("Error: ").unwrap_or(text).to_owned()
+            })
     })
 }
 

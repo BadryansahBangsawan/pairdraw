@@ -38,6 +38,55 @@ const project = (nodeIds: string[], options: Record<string, unknown> = {}) => ({
 const RED = { r: 1, g: 0, b: 0, a: 1 }
 const INK = { r: 0.07, g: 0.09, b: 0.15, a: 1 }
 
+// ---- the rest of `export/projection.ts` --------------------------------------------------
+// `paintsSomething`, `designNodeDraws` and `sceneGraphToDesignDocument` directly.
+script([{ op: 'paintsSomething', style: { background: 'red', borderRadius: '4px' } }])
+script([{ op: 'paintsSomething', style: { borderRadius: '4px', width: '10px' } }])
+script([{ op: 'paintsSomething', style: {} }])
+script([{ op: 'designNodeDraws', node: { type: 'text', text: '   ' } }])
+script([{ op: 'designNodeDraws', node: { type: 'text', text: 'x' } }])
+script([{ op: 'designNodeDraws', node: { type: 'element', tagName: 'div', attrs: {}, computedStyle: { color: 'red' }, children: [] } }])
+script([{ op: 'designNodeDraws', node: { type: 'element', tagName: 'div', attrs: {}, inlineStyle: { borderRadius: '4px' }, children: [{ type: 'text', text: 'a' }] } }])
+script([{ op: 'designNodeDraws', node: { type: 'element', tagName: 'svg', attrs: {}, children: [] } }])
+script([{ op: 'designNodeDraws', node: { type: 'element', tagName: 'div', attrs: {}, shader: { frame: 'url(a)' }, children: [] } }])
+script([frame(3, { name: 'Root', width: 100, height: 50 }), frame(4, { name: 'Child', width: 10, height: 10 }, '0:3'), { op: 'sceneGraphToDesignDocument', tokens: false }])
+script([frame(3, { name: 'Root', width: 100, height: 50 }), { op: 'sceneGraphToDesignDocument', rootId: '0:3', tokens: false }])
+script([frame(3, { name: 'Root' }), { op: 'sceneGraphToDesignDocument', rootId: 'nope', tokens: false }])
+
+// `sceneNodesToTailwindJSX` / `...WithLayers`: projected nodes printed, layer ids in pre-order.
+script([
+  frame(3, { name: 'Card', width: 300, height: 120, fills: [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 0, b: 0, a: 1 } }] }),
+  frame(4, { name: 'Body', width: 120, height: 40 }, '0:3', 'TEXT'),
+  { op: 'sceneNodesToTailwindJSX', nodeIds: ['0:3'] }
+])
+script([
+  frame(3, { name: 'Card', width: '100%', height: 120 }),
+  frame(4, { name: 'Title', width: 80, height: 20 }, '0:3'),
+  { op: 'sceneNodesToTailwindJSXWithLayers', nodeIds: ['0:3'] }
+])
+script([{ op: 'sceneNodesToTailwindJSX', nodeIds: ['nope'] }])
+
+// State layers (`behaviours/states/layers.ts`): a variant projected and keyed, and layerKind.
+script([
+  frame(3, { name: 'Set', width: 200, height: 100 }, PAGE, 'COMPONENT_SET'),
+  frame(4, { name: 'Rest', width: 200, height: 100 }, '0:3', 'COMPONENT'),
+  frame(5, { name: 'Card', width: 200, height: 100 }, '0:4'),
+  frame(6, { name: 'Label', width: 80, height: 20 }, '0:5', 'TEXT'),
+  { op: 'projectVariant', id: '0:4' }
+])
+script([
+  frame(3, { name: 'Set', width: 200, height: 100 }, PAGE, 'COMPONENT_SET'),
+  frame(4, { name: 'Rest', width: 200, height: 100 }, '0:3', 'COMPONENT'),
+  frame(5, { name: 'Card', width: 200, height: 100 }, '0:4'),
+  { op: 'layerKind', id: '0:5' }
+])
+script([
+  frame(3, { name: 'Set', width: 200, height: 100 }, PAGE, 'COMPONENT_SET'),
+  frame(4, { name: 'Rest', width: 200, height: 100 }, '0:3', 'COMPONENT'),
+  { op: 'layerKind', id: '0:3' }
+])
+script([{ op: 'layerKind', id: 'nope' }])
+
 // ---- boxes and paint ------------------------------------------------------------------------
 script([frame(3, { name: 'Card', width: 300, height: 120 }), project(['0:3'])])
 script([

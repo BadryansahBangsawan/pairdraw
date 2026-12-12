@@ -5,7 +5,7 @@
 
 #![forbid(unsafe_code)]
 
-mod behaviour;
+pub mod behaviour;
 pub mod border;
 pub mod components;
 mod controls;

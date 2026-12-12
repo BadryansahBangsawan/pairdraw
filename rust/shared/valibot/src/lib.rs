@@ -50,11 +50,13 @@
 
 mod issue;
 mod run;
+mod vocab;
 
 use std::rc::Rc;
 
 pub use issue::{Issue, IssueInfo, Origin, PathItem, stringify};
 use js_value::JsValue;
+pub use vocab::*;
 
 /// A Valibot schema: built once, checked many times.
 #[derive(Clone)]

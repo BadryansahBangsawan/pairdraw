@@ -6,12 +6,18 @@ use std::sync::Arc;
 use pairdraw_mcp_host::CachedEditorRunner;
 use pairdraw_mcp_manifest::policy::ToolPolicy;
 use pairdraw_mcp_manifest::skill::AgentKind;
-use pairdraw_mcp_server::{HostRpcCaller, PairdrawMcpHandler};
+use pairdraw_mcp_server::{HostRpcCaller, PairdrawMcpHandler, ToolHost};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
 #[derive(Deserialize)]
+struct SeedCall {
+    command: String,
+    args: Value,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
 struct ToolCallSpec {
     tool: String,
     args: Value,
@@ -22,6 +28,9 @@ struct TranscriptCase {
     case: String,
     file: Option<String>,
     calls: Vec<ToolCallSpec>,
+    /// RPC requests the recording sent before the calls (the real app's undo history).
+    #[serde(default)]
+    seed: Vec<SeedCall>,
     replies: Vec<Value>,
     #[serde(rename = "finalDump")]
     final_dump: Value,
@@ -129,6 +138,24 @@ async fn run_case(
         }),
     )
     .await?;
+
+    for seed in &case.seed {
+        let request = pairdraw_mcp_server::ToolCallRequest {
+            command: seed.command.clone(),
+            args: seed.args.clone(),
+            cancelled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        };
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        host.dispatch(request, tx);
+        let reply = rx.await.map_err(|e| e.to_string())?;
+        if !reply.ok {
+            return Err(format!(
+                "seed {} failed: {}",
+                seed.command,
+                reply.error.unwrap_or_default()
+            ));
+        }
+    }
 
     let mut actual_replies = Vec::with_capacity(case.calls.len());
     let mut unported_tool = None;

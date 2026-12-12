@@ -47,15 +47,21 @@ Read `MAP.md` first. This file says where the last session stopped.
   E10 XPath syntax-error text and image URL fetch; E11 capture session and `info` diagnostics.
   What stays is milestone 3 (shaping, measurement, raster, the font host), values the TS types
   forbid (ADR-029), E10's AI tools and 7 XPath static-error messages.
-- **In progress (not in the 2026-12-13 commits):** `shared/yoga`, the Yoga port (ADR-035; lanes
-  `lane-YOGA.md`, `lane-YOGA-P3.md`); `shared/parse5`, the parse5 port (ADR-036; `lane-HTML.md`);
-  the MCP `history` transcripts re-recorded against the real app plus the host's `history` handler
-  (`lane-MCPREC.md`, plan in `lane-PLAN-MCPREC.md`).
+- **Exact ports landed 2026-12-13:** `shared/yoga` (ADR-035; `yoga-rs` 3456/3456, E2 1040/1040;
+  cold layout 5.40 ms vs taffy's 4.40 ms on a 10k-node tree, a repeated layout ~1,000x faster from
+  the measure cache; lane `lane-YOGA.md`, speed work under way), `shared/parse5` (ADR-036;
+  tokenizer fuzz 4018/0, tree fuzz 6011/0, `html-dom` on it, html5ever gone; `lane-HTML.md`), the
+  MCP `history` tool on the app's `undo`/`redo` RPC, recorded against the real app
+  (`rust/parity/mcp/app-record.ts`: dev server with an isolated env, fixture fulfilment, agent and
+  `document_id` injection, session identity normalised, two runs compared with `cmp`; a transcript
+  line may carry `seed` RPC requests that both replays send first).
+- **Milestone 1 closing (owner, 2026-12-13):** every row 1.x item still open is listed in
+  `rust/target/lanes/lane-M1-INV.md` (~294 h) and split into lanes M1-A to M1-F; milestone 2 is
+  called done only after them.
 - **Open differences no recorded case reaches:** `fig-graph-rs`'s `materializeInstance` on the
   shared empty overrides failed once in the sweep and not in 10 later gates; a duplicate-id
   `select` (E8) did not reproduce in 16 probes; a nested-only unknown key in a pasted clipboard
-  record is not detected (E3); a saturated-size auto-layout draw in E10 (seed 668236298) hits the
-  Yoga-vs-taffy class that ADR-035 removes; five data shapes in the
+  record is not detected (E3); five data shapes in the
   design-JSX ops (variable raw literals, alias name in `definedType`, non-iterable `modes`,
   non-array `jsxNodeFields` attributes, non-string collection name); `tool call render` also needs
   the E10 `render` tool, so the milestone 3 renderer lane re-records the E10 tool table.
@@ -620,14 +626,14 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-1. Finish the three ports in progress: Yoga (ADR-035, then E2 1040/1040 and the CLI gold cases),
-   parse5 (ADR-036, then E9 and the DOM/CSS crates re-recorded with the excluded HTML inputs back
-   in), MCP `history` against the real app.
-2. Then the closing review of milestone 2 against `../docs/specs/rust-rewrite.md` and this file.
-3. Decisions follow the owner's rule (ADR-035): fidelity first for design and output, fastest for
+1. Close milestone 1 completely: lanes M1-A to M1-F from `lane-M1-INV.md`.
+2. The last CLI float case (`analyze-overlaps-gold`) and the MCP history edge cases; the Yoga
+   port's cold speed to at least taffy's.
+3. Then the closing review of milestone 2 against `../docs/specs/rust-rewrite.md` and this file.
+4. Decisions follow the owner's rule (ADR-035): fidelity first for design and output, fastest for
    performance; the MCP `document`, `list_documents` and `browser` re-recordings wait for the
    milestone 4 tab registry and webview.
-4. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
+5. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
 
 ## Environment notes
 

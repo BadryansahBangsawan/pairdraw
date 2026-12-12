@@ -4,13 +4,13 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.97"
 publish = false
-description = "parse5's parseFragment and parse on html5ever: the HTML tree the dom-css importer and the draw.io label reader read"
+description = "parse5 8.0.1's parseFragment and parse on the shared parse5 port: the HTML tree the dom-css importer and the draw.io label reader read"
 
 [lib]
 crate-type = ["rlib"]
 
 [dependencies]
-html5ever = "0.39"
+parse5 = { path = "../parse5" }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

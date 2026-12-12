@@ -1,15 +1,17 @@
-//! A Yoga-shaped node tree laid out on taffy 0.16.1 (ADR-012).
+//! A Yoga-shaped node tree laid out on the ported fork (`rust/shared/yoga`).
 //!
 //! The TS builds a Yoga tree with setters (`yoga-helpers.ts`, `flow-edges.ts`, `axis-sizing.ts`,
 //! `grid.ts`); [`YNode`] keeps those setters' values with Yoga's own defaults (`Config.h`,
-//! `Style.h` of the fork at `d96884e7`), so the builders port line by line. [`calculate`] turns the
-//! tree into taffy styles that state every Yoga default explicitly: flex-shrink 0, relative
-//! position, no automatic minimum size for flex items, direction resolved and set on every node,
-//! start-aligned grid tracks, visible overflow, and no pixel rounding (`setPointScaleFactor(0)`).
-//! Yoga stores floats, so values go in and come out as `f32`.
+//! `Style.h` of the fork at `d96884e7`), so the builders port line by line. [`calculate`] builds
+//! a `yoga::Tree` from the same fields and runs the ported fork's `calculate_layout`, so the
+//! numbers are the engine's, not an approximation. Yoga stores floats, so values go in and come
+//! out as `f32`.
 
-use taffy::prelude::*;
-use taffy::{GridTemplateComponent, Overflow, Point};
+use yoga::{
+    Align, Config, Dimension, Direction, Display, Edge, FlexDirection, FloatOptional, GridLine,
+    GridTrackSize, Gutter, Justify, NodeId, PhysicalEdge, PositionType, Style, StyleLength,
+    StyleSizeLength, Tree, Wrap,
+};
 
 /// A Yoga size value.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -64,12 +66,11 @@ pub enum YTrack {
 pub enum YPlace {
     #[default]
     Auto,
-    StartEndSpan(i16, u16),
-    StartSpan(u16),
+    StartEndSpan(i32, i32),
+    StartSpan(i32),
 }
 
-/// Physical edges in Yoga's `Edge` order used here: top, right, bottom, left.
-pub const TOP: usize = 0;
+/// Physical edges in Yoga's `Edge` order used here: right, bottom, left.
 pub const RIGHT: usize = 1;
 pub const BOTTOM: usize = 2;
 pub const LEFT: usize = 3;
@@ -165,301 +166,174 @@ pub fn f(value: f64) -> f32 {
     value as f32
 }
 
-fn dimension(value: Dim, in_grid: bool) -> Dimension {
+/// A grid line or span as the fork's binding receives it: ECMAScript `ToInt32` (`Infinity` and
+/// `-Infinity` become 0, `2^31` becomes `-2^31`), then the int32 the setter stores.
+pub fn placement_line(value: f64) -> i32 {
+    yoga::js_to_int32(value)
+}
+
+fn dimension(value: Dim) -> StyleSizeLength {
     match value {
-        Dim::Undefined | Dim::Auto => Dimension::auto(),
-        Dim::Points(v) => Dimension::length(v),
-        // A grid item fills its cell through the grid's own stretch; elsewhere the keyword.
-        Dim::Stretch if in_grid => Dimension::auto(),
-        Dim::Stretch => Dimension::stretch(),
+        Dim::Undefined | Dim::Auto => StyleSizeLength::auto(),
+        Dim::Points(v) => StyleSizeLength::points(v),
+        Dim::Stretch => StyleSizeLength::of_stretch(),
     }
 }
 
-/// A fixed size held within its min and max, as Yoga's `boundAxisWithinMinAndMax` holds it
-/// (max first, then min) wherever it reads the size, intrinsic sizing included.
-fn bound(value: Dim, min: Option<f32>, max: Option<f32>) -> Dim {
-    let Dim::Points(mut v) = value else {
-        return value;
-    };
-    if let Some(max) = max
-        && v > max
+/// The Yoga style for one `YNode`: the setters `yoga-helpers.ts`/`grid.ts` call, field for field.
+fn style(node: &YNode) -> Style {
+    let mut style = Style::default();
+    style.set_display(match node.display {
+        YDisplay::Flex => Display::Flex,
+        YDisplay::Grid => Display::Grid,
+        YDisplay::None => Display::None,
+    });
+    style.set_direction(match node.rtl {
+        None => Direction::Inherit,
+        Some(true) => Direction::Rtl,
+        Some(false) => Direction::Ltr,
+    });
+    style.set_flex_direction(if node.row {
+        FlexDirection::Row
+    } else {
+        FlexDirection::Column
+    });
+    style.set_flex_wrap(if node.wrap { Wrap::Wrap } else { Wrap::NoWrap });
+    style.set_justify_content(match node.justify {
+        YJustify::FlexStart => Justify::FlexStart,
+        YJustify::Center => Justify::Center,
+        YJustify::FlexEnd => Justify::FlexEnd,
+        YJustify::SpaceBetween => Justify::SpaceBetween,
+        YJustify::SpaceAround => Justify::SpaceAround,
+    });
+    style.set_align_items(y_align(node.align_items));
+    style.set_align_content(y_align(node.align_content));
+    if let Some(align_self) = node.align_self {
+        style.set_align_self(y_align(align_self));
+    }
+    style.set_position_type(if node.absolute {
+        PositionType::Absolute
+    } else {
+        PositionType::Relative
+    });
+    if let Some(left) = node.left {
+        style.set_position(Edge::Left, StyleLength::points(left));
+    }
+    if let Some(top) = node.top {
+        style.set_position(Edge::Top, StyleLength::points(top));
+    }
+    style.set_dimension(Dimension::Width, dimension(node.width));
+    style.set_dimension(Dimension::Height, dimension(node.height));
+    if let Some(min_width) = node.min_width {
+        style.set_min_dimension(Dimension::Width, StyleSizeLength::points(min_width));
+    }
+    if let Some(min_height) = node.min_height {
+        style.set_min_dimension(Dimension::Height, StyleSizeLength::points(min_height));
+    }
+    if let Some(max_width) = node.max_width {
+        style.set_max_dimension(Dimension::Width, StyleSizeLength::points(max_width));
+    }
+    if let Some(max_height) = node.max_height {
+        style.set_max_dimension(Dimension::Height, StyleSizeLength::points(max_height));
+    }
+    style.set_flex_grow(FloatOptional::new(node.grow));
+    style.set_flex_shrink(FloatOptional::new(node.shrink));
+    if let Some(basis) = node.basis {
+        style.set_flex_basis(StyleSizeLength::points(basis));
+    }
+    style.set_gap(Gutter::Column, StyleLength::points(node.gap_column));
+    style.set_gap(Gutter::Row, StyleLength::points(node.gap_row));
+    for (index, edge) in [Edge::Top, Edge::Right, Edge::Bottom, Edge::Left]
+        .into_iter()
+        .enumerate()
     {
-        v = max;
+        style.set_padding(edge, StyleLength::points(node.padding[index]));
+        style.set_border(edge, StyleLength::points(node.border[index]));
+        style.set_margin(edge, StyleLength::points(node.margin[index]));
     }
-    if let Some(min) = min
-        && v < min
-    {
-        v = min;
+    if let Some(ratio) = node.aspect_ratio {
+        style.set_aspect_ratio(FloatOptional::new(ratio));
     }
-    Dim::Points(v)
+    if let Some(columns) = &node.columns {
+        style.set_grid_template_columns(columns.iter().map(track_size).collect());
+    }
+    if let Some(rows) = &node.rows {
+        style.set_grid_template_rows(rows.iter().map(track_size).collect());
+    }
+    let (column_start, column_end) = grid_line(node.column_place);
+    if let Some(start) = column_start {
+        style.set_grid_column_start(start);
+    }
+    if let Some(end) = column_end {
+        style.set_grid_column_end(end);
+    }
+    let (row_start, row_end) = grid_line(node.row_place);
+    if let Some(start) = row_start {
+        style.set_grid_row_start(start);
+    }
+    if let Some(end) = row_end {
+        style.set_grid_row_end(end);
+    }
+    style
 }
 
-/// The smallest border box of an axis. Yoga has no automatic minimum, so it is the node's own
-/// minimum or 0; a grid that sizes an axis to its content sizes its tracks to at least the axis's
-/// padding and border, so it never ends smaller than twice them, as Yoga's grid lays it out.
-fn grid_floor(node: &YNode, grid: bool, size: Dim, min: Option<f32>, sides: [usize; 2]) -> f32 {
-    let min = min.unwrap_or(0.0);
-    if !grid || matches!(size, Dim::Points(_)) {
-        return min;
-    }
-    let edges: f32 = sides
-        .iter()
-        .map(|&side| node.padding[side] + node.border[side])
-        .sum();
-    min.max(2.0 * edges)
-}
-
-fn limit(value: Option<f32>) -> LengthPercentageAuto {
-    value.map_or(LengthPercentageAuto::auto(), LengthPercentageAuto::length)
-}
-
-fn align(value: YAlign, grid: bool) -> AlignItems {
-    match value {
-        YAlign::FlexStart if grid => AlignItems::START,
-        YAlign::FlexStart | YAlign::SpaceBetween => AlignItems::FLEX_START,
-        YAlign::Center => AlignItems::CENTER,
-        YAlign::FlexEnd if grid => AlignItems::END,
-        YAlign::FlexEnd => AlignItems::FLEX_END,
-        YAlign::Stretch => AlignItems::STRETCH,
-        YAlign::Baseline => AlignItems::BASELINE,
-    }
-}
-
-fn align_content(value: YAlign, grid: bool) -> AlignContent {
-    match value {
-        YAlign::FlexStart | YAlign::Baseline if grid => AlignContent::START,
-        YAlign::FlexStart | YAlign::Baseline => AlignContent::FLEX_START,
-        YAlign::Center => AlignContent::CENTER,
-        YAlign::FlexEnd if grid => AlignContent::END,
-        YAlign::FlexEnd => AlignContent::FLEX_END,
-        YAlign::Stretch => AlignContent::STRETCH,
-        YAlign::SpaceBetween => AlignContent::SPACE_BETWEEN,
+fn y_align(align: YAlign) -> Align {
+    match align {
+        YAlign::FlexStart => Align::FlexStart,
+        YAlign::Center => Align::Center,
+        YAlign::FlexEnd => Align::FlexEnd,
+        YAlign::Stretch => Align::Stretch,
+        YAlign::Baseline => Align::Baseline,
+        YAlign::SpaceBetween => Align::SpaceBetween,
     }
 }
 
-fn justify(value: YJustify, grid: bool) -> JustifyContent {
-    match value {
-        YJustify::FlexStart if grid => JustifyContent::START,
-        YJustify::FlexStart => JustifyContent::FLEX_START,
-        YJustify::Center => JustifyContent::CENTER,
-        YJustify::FlexEnd if grid => JustifyContent::END,
-        YJustify::FlexEnd => JustifyContent::FLEX_END,
-        YJustify::SpaceBetween => JustifyContent::SPACE_BETWEEN,
-        YJustify::SpaceAround => JustifyContent::SPACE_AROUND,
+fn track_size(track: &YTrack) -> GridTrackSize {
+    match *track {
+        YTrack::Fr(v) => GridTrackSize::fr(v),
+        YTrack::Points(v) => GridTrackSize::length(v),
+        YTrack::Auto => GridTrackSize::auto(),
     }
 }
 
-fn tracks(list: &[YTrack]) -> Vec<GridTemplateComponent<String>> {
-    list.iter()
-        .map(|track| match *track {
-            YTrack::Fr(v) => GridTemplateComponent::Single(fr(v)),
-            YTrack::Points(v) => GridTemplateComponent::Single(length(v)),
-            YTrack::Auto => GridTemplateComponent::Single(auto()),
-        })
-        .collect()
-}
-
-fn place(value: YPlace) -> Line<GridPlacement> {
-    match value {
-        YPlace::Auto => Line {
-            start: GridPlacement::Auto,
-            end: GridPlacement::Auto,
-        },
-        YPlace::StartEndSpan(start, end) => Line {
-            start: line(start),
-            end: span(end),
-        },
-        YPlace::StartSpan(n) => Line {
-            start: span(n),
-            end: GridPlacement::Auto,
-        },
+/// `applyGridChild`'s line setters: `Auto` sets nothing, `StartEndSpan` sets both lines,
+/// `StartSpan` sets one span.
+fn grid_line(place: YPlace) -> (Option<GridLine>, Option<GridLine>) {
+    match place {
+        YPlace::Auto => (None, None),
+        YPlace::StartEndSpan(start, end) => (
+            Some(GridLine::from_integer(start)),
+            Some(GridLine::span(end)),
+        ),
+        YPlace::StartSpan(span) => (Some(GridLine::span(span)), None),
     }
 }
 
-fn rect<T>(sides: [f32; 4], make: fn(f32) -> T) -> Rect<T> {
-    Rect {
-        left: make(sides[LEFT]),
-        right: make(sides[RIGHT]),
-        top: make(sides[TOP]),
-        bottom: make(sides[BOTTOM]),
+fn set_children(tree: &mut Tree<'_>, id: NodeId, node: &YNode) {
+    for child in &node.children {
+        let child_id = build(tree, child);
+        tree.append_child(id, child_id);
     }
 }
 
-fn style(node: &YNode, rtl: bool, parent_grid: bool) -> Style {
-    // Yoga sizes a node with no children as a leaf, tracks or not: its padding and border.
-    let grid = node.display == YDisplay::Grid && !node.children.is_empty();
-    Style {
-        display: match node.display {
-            YDisplay::None => Display::None,
-            _ if grid => Display::Grid,
-            _ => Display::Flex,
-        },
-        direction: if rtl {
-            taffy::Direction::Rtl
-        } else {
-            taffy::Direction::Ltr
-        },
-        overflow: Point {
-            x: Overflow::Visible,
-            y: Overflow::Visible,
-        },
-        position: if node.absolute {
-            Position::Absolute
-        } else {
-            Position::Relative
-        },
-        inset: Rect {
-            left: limit(node.left),
-            top: limit(node.top),
-            right: LengthPercentageAuto::auto(),
-            bottom: LengthPercentageAuto::auto(),
-        },
-        size: Size {
-            width: dimension(
-                bound(node.width, node.min_width, node.max_width),
-                parent_grid,
-            ),
-            height: dimension(
-                bound(node.height, node.min_height, node.max_height),
-                parent_grid,
-            ),
-        },
-        // Yoga has no automatic minimum size: a flex item may shrink below its content.
-        min_size: Size {
-            width: LengthPercentageAuto::length(grid_floor(
-                node,
-                grid,
-                node.width,
-                node.min_width,
-                [LEFT, RIGHT],
-            )),
-            height: LengthPercentageAuto::length(grid_floor(
-                node,
-                grid,
-                node.height,
-                node.min_height,
-                [TOP, BOTTOM],
-            )),
-        },
-        max_size: Size {
-            width: limit(node.max_width),
-            height: limit(node.max_height),
-        },
-        aspect_ratio: node.aspect_ratio,
-        margin: rect(node.margin, LengthPercentageAuto::length),
-        padding: rect(node.padding, LengthPercentage::length),
-        border: rect(node.border, LengthPercentage::length),
-        align_items: align(node.align_items, grid),
-        justify_items: AlignItems::STRETCH,
-        align_self: node.align_self.map(|a| align(a, parent_grid)),
-        align_content: align_content(node.align_content, grid),
-        justify_content: justify(node.justify, grid),
-        gap: Size {
-            width: LengthPercentage::length(node.gap_column),
-            height: LengthPercentage::length(node.gap_row),
-        },
-        flex_direction: if node.row {
-            FlexDirection::Row
-        } else {
-            FlexDirection::Column
-        },
-        flex_wrap: if node.wrap {
-            FlexWrap::Wrap
-        } else {
-            FlexWrap::NoWrap
-        },
-        flex_basis: node.basis.map_or(Dimension::auto(), Dimension::length),
-        flex_grow: node.grow,
-        flex_shrink: node.shrink,
-        grid_template_columns: node.columns.as_deref().map(tracks).unwrap_or_default(),
-        grid_template_rows: node.rows.as_deref().map(tracks).unwrap_or_default(),
-        grid_column: place(node.column_place),
-        grid_row: place(node.row_place),
-        ..Style::default()
+fn build(tree: &mut Tree<'_>, node: &YNode) -> NodeId {
+    let id = tree.new_node_with_style(style(node));
+    set_children(tree, id, node);
+    id
+}
+
+fn read(tree: &Tree<'_>, id: NodeId, node: &mut YNode) {
+    if let Some(layout) = tree.layout(id) {
+        node.computed_left = f64::from(layout.position(PhysicalEdge::Left));
+        node.computed_top = f64::from(layout.position(PhysicalEdge::Top));
+        node.computed_width = f64::from(layout.measured_dimension(Dimension::Width));
+        node.computed_height = f64::from(layout.measured_dimension(Dimension::Height));
     }
-}
-
-/// The parent a node is built in: whether it is a grid, and whether it is a row.
-#[derive(Clone, Copy, PartialEq)]
-struct Parent {
-    grid: bool,
-    row: bool,
-}
-
-/// `parent` is `None` for the root.
-fn build(
-    tree: &mut TaffyTree<()>,
-    node: &YNode,
-    inherited_rtl: bool,
-    parent: Option<Parent>,
-) -> Result<NodeId, String> {
-    let rtl = node.rtl.unwrap_or(inherited_rtl);
-    let grid = node.display == YDisplay::Grid;
-    let here = Parent {
-        grid,
-        row: node.row,
-    };
-    let children = node
-        .children
-        .iter()
-        .map(|child| build(tree, child, rtl, Some(here)))
-        .collect::<Result<Vec<_>, _>>()?;
-    let in_flow = parent.filter(|p| !p.grid);
-    let mut style = style(node, rtl, parent.is_some_and(|p| p.grid));
-    // Yoga holds a flex basis within the item's min and max on its parent's main axis before it
-    // shares out the free space; CSS clamps only the result. The basis is held here.
-    // A leaf with no size on that axis has its padding and border for a basis.
-    if let Some(p) = in_flow {
-        let (min, max, size, sides) = if p.row {
-            (node.min_width, node.max_width, node.width, [LEFT, RIGHT])
-        } else {
-            (node.min_height, node.max_height, node.height, [TOP, BOTTOM])
-        };
-        let leaf_basis = (matches!(size, Dim::Undefined | Dim::Auto)
-            && node.children.is_empty()
-            && min.is_some())
-        .then(|| {
-            sides
-                .iter()
-                .map(|&side| node.padding[side] + node.border[side])
-                .sum::<f32>()
-        });
-        if let Some(basis) = node.basis.or(leaf_basis)
-            && let Dim::Points(held) = bound(Dim::Points(basis), min, max)
-        {
-            style.flex_basis = Dimension::length(held);
+    if let Some(children) = tree.children(id) {
+        for (child_id, child) in children.iter().zip(node.children.iter_mut()) {
+            read(tree, *child_id, child);
         }
     }
-    // Yoga measures a wrapping flow that hugs its main axis against the space its parent flow
-    // offers there, and a flow that wraps takes all of it: CSS gives that box when the space is
-    // the flow's max size, so a parent flow's inner size there caps it (100%). A parent whose
-    // size there is not definite leaves it uncapped, where Yoga caps it by an ancestor's space.
-    let hugs = |size: Dim| matches!(size, Dim::Undefined | Dim::Auto);
-    if in_flow.is_some() && node.wrap && !node.absolute && node.display == YDisplay::Flex {
-        if node.row && hugs(node.width) && node.max_width.is_none() {
-            style.max_size.width = LengthPercentageAuto::percent(1.0);
-        }
-        if !node.row && hugs(node.height) && node.max_height.is_none() {
-            style.max_size.height = LengthPercentageAuto::percent(1.0);
-        }
-    }
-    tree.new_with_children(style, &children)
-        .map_err(|e| format!("Error: taffy: {e}"))
-}
-
-fn read(tree: &TaffyTree<()>, id: NodeId, node: &mut YNode) -> Result<(), String> {
-    let layout = tree.layout(id).map_err(|e| format!("Error: taffy: {e}"))?;
-    node.computed_left = f64::from(layout.location.x);
-    node.computed_top = f64::from(layout.location.y);
-    node.computed_width = f64::from(layout.size.width);
-    node.computed_height = f64::from(layout.size.height);
-    let ids = tree
-        .children(id)
-        .map_err(|e| format!("Error: taffy: {e}"))?;
-    for (child_id, child) in ids.into_iter().zip(node.children.iter_mut()) {
-        read(tree, child_id, child)?;
-    }
-    Ok(())
 }
 
 /// Yoga's `StyleSizeLength::points` turns NaN and infinity into undefined, and it does not count
@@ -503,16 +377,19 @@ fn undefine_negative_sizes(node: &mut YNode) {
 /// node's computed box.
 pub fn calculate(root: &mut YNode, rtl: bool) -> Result<(), String> {
     undefine_negative_sizes(root);
-    let mut tree: TaffyTree<()> = TaffyTree::new();
-    tree.disable_rounding();
-    let id = build(&mut tree, root, rtl, None)?;
-    tree.compute_layout(
+    // `setPointScaleFactor(0)`: the editor takes Yoga's floats, never a pixel grid.
+    let mut config = Config::default();
+    config.set_point_scale_factor(0.0);
+    let mut tree = Tree::new(config);
+    let id = tree.new_node_with_style(style(root));
+    set_children(&mut tree, id, root);
+    yoga::algorithm::calculate::calculate_layout(
+        &mut tree,
         id,
-        Size {
-            width: AvailableSpace::MaxContent,
-            height: AvailableSpace::MaxContent,
-        },
-    )
-    .map_err(|e| format!("Error: taffy: {e}"))?;
-    read(&tree, id, root)
+        f32::NAN,
+        f32::NAN,
+        if rtl { Direction::Rtl } else { Direction::Ltr },
+    );
+    read(&tree, id, root);
+    Ok(())
 }

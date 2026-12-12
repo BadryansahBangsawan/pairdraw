@@ -426,6 +426,45 @@ impl ServerHandler for PairdrawMcpHandler {
             return Ok(fail_raw_text(&message).into());
         }
 
+        // `history` is the app's undo/redo: the shim sends the action as the command, not a tool.
+        if name == "history" {
+            let action = args
+                .get("action")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let (mut rpc_args, _rest) = Self::split_automation_target(&args);
+            rpc_args.insert("agent".to_owned(), self.agent_object());
+            let cancelled = Arc::new(AtomicBool::new(false));
+            let cancel_flag = Arc::clone(&cancelled);
+            let ct = context.ct.clone();
+            let cancel_watcher = tokio::spawn(async move {
+                ct.cancelled().await;
+                cancel_flag.store(true, Ordering::Relaxed);
+            });
+            let reply_res = self
+                .caller
+                .call_rpc(action, Value::Object(rpc_args), cancelled)
+                .await;
+            cancel_watcher.abort();
+            let reply = match reply_res {
+                Ok(r) => r,
+                Err(msg) => return Ok(fail_message(&msg).into()),
+            };
+            if !reply.ok {
+                let msg = reply.error.as_deref().unwrap_or("Unknown tool error");
+                return Ok(fail_message(msg).into());
+            }
+            let mut body = match reply.result {
+                Some(Value::Object(map)) => map,
+                _ => Map::new(),
+            };
+            if let Some(target) = reply.target {
+                body.insert("target".to_owned(), target);
+            }
+            return Ok(ok_json(&Value::Object(body), Some(name)).into());
+        }
+
         let (target, mut tool_args) = Self::split_automation_target(&args);
         let file_path = if writes_file_output(name) {
             tool_args

@@ -1185,14 +1185,20 @@ fn configure_as_grid(g: &Graph, y: &mut YNode, node: &SceneNode, rtl: bool) -> R
 
 fn grid_placement(y: &mut YNode, pos: &scene_graph::types::GridPosition) {
     if pos.column > 0.0 {
-        y.column_place = YPlace::StartEndSpan(pos.column as i16, pos.column_span as u16);
+        y.column_place = YPlace::StartEndSpan(
+            crate::layout::yoga::placement_line(pos.column),
+            crate::layout::yoga::placement_line(pos.column_span),
+        );
     } else if pos.column_span > 1.0 {
-        y.column_place = YPlace::StartSpan(pos.column_span as u16);
+        y.column_place = YPlace::StartSpan(crate::layout::yoga::placement_line(pos.column_span));
     }
     if pos.row > 0.0 {
-        y.row_place = YPlace::StartEndSpan(pos.row as i16, pos.row_span as u16);
+        y.row_place = YPlace::StartEndSpan(
+            crate::layout::yoga::placement_line(pos.row),
+            crate::layout::yoga::placement_line(pos.row_span),
+        );
     } else if pos.row_span > 1.0 {
-        y.row_place = YPlace::StartSpan(pos.row_span as u16);
+        y.row_place = YPlace::StartSpan(crate::layout::yoga::placement_line(pos.row_span));
     }
 }
 

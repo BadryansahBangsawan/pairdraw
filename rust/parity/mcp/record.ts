@@ -269,7 +269,7 @@ async function inspectFixture(file: string): Promise<FixtureInfo> {
 
 // --- Fake HTTP /rpc server (packages/cli/tests/commands/app.test.ts pattern) ---
 
-interface FakeRPCContext {
+export interface FakeRPCContext {
   requests: { command: string; args: Record<string, unknown> }[]
   sendRPC: RPCSender
   close(): Promise<void>
@@ -372,12 +372,12 @@ async function startFakeRPCServer(mcpRoot: string): Promise<FakeRPCContext> {
 
 // --- Case definition & runner ---
 
-interface ToolCallSpec {
+export interface ToolCallSpec {
   tool: string
   args: Record<string, unknown>
 }
 
-interface CaseSpec {
+export interface CaseSpec {
   case: string
   file: string | null
   calls: ToolCallSpec[]
@@ -386,17 +386,21 @@ interface CaseSpec {
   useMcpRoot?: boolean
   /** Index of the composition call whose rollback should be verified against pre-call state. */
   verifyRollbackAtCall?: number
+  /** RPC requests sent before the calls (a real-app recording seeds its own undo history). */
+  seed?: { command: string; args: Record<string, unknown> }[]
 }
 
-interface TranscriptLine {
+export interface TranscriptLine {
   case: string
   file: string | null
   calls: ToolCallSpec[]
+  /** RPC requests replayed before the calls (real-app undo history seeds). */
+  seed?: { command: string; args: Record<string, unknown> }[]
   replies: unknown[]
   finalDump: unknown
 }
 
-async function runCase(
+export async function runCase(
   spec: CaseSpec,
   mcpRoot: string,
   rpcCtx: FakeRPCContext
@@ -414,6 +418,7 @@ async function runCase(
   }
 
   const rpcStart = rpcCtx.requests.length
+  for (const request of spec.seed ?? []) await rpcCtx.sendRPC(request)
   const server = createConsolidatedServer({
     filesystemEnabled: spec.filesystemEnabled ?? true,
     scope: 'document',
@@ -484,6 +489,7 @@ async function runCase(
     case: spec.case,
     file: spec.file,
     calls: spec.calls,
+    ...(spec.seed ? { seed: spec.seed } : {}),
     replies,
     finalDump
   }
@@ -1629,4 +1635,4 @@ async function main() {
   console.log(`Recorded ${totalCases} cases across ${CONSOLIDATED_TOOLS.length} tools into ${outDir}`)
 }
 
-await main()
+if (import.meta.main) await main()

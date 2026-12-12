@@ -14,7 +14,7 @@
 //! (`selection`), masks, visibility and moves to another page (`layers`), and the parity driver's
 //! operations ([`driver`]), which later slices chain.
 //!
-//! Slice E2 adds auto layout on taffy ([`layout`]) and arrow-key nudges.
+//! Slice E2 adds auto layout on the ported Yoga fork ([`layout`]) and arrow-key nudges.
 //!
 //! Slice E4 adds components, instances, variants, variations, statuses and play ([`e4`]).
 //!

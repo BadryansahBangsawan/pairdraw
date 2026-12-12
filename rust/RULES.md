@@ -4,7 +4,7 @@ Behavior the port must keep exactly, learned from corrections. Every agent promp
 
 - Keep the TypeScript behaviour at 003ed1ce49 exactly, bugs included; a fix comes only after gate passes, in its own commit, with the owner's yes (DECISIONS.md).
 - Never loosen a verdict on your own: no tolerance flags, known-diffs, waivers, attests, bindings or size decisions without the owner's explicit yes for those cases.
-- Layout runs on taffy with Yoga's semantics set explicitly on every node (flexShrink 0, relative position, no automatic min-content minimum, explicit direction propagation, explicit grid alignment, no pixel rounding as setPointScaleFactor(0)); collect every remaining difference per unit for the owner (ADR-012).
+- Layout runs on `rust/shared/yoga`, a line-by-line port of the Yoga fork the TS pins (`@open-pencil/yoga-layout@3.3.0-grid.3`, commit `d96884e`): keep the C++ float operation order; speed work may change allocation, never arithmetic; any change re-diffs `yoga-rs` and E2 (ADR-035).
 - Text shapes and rasterizes through FreeType: typefaces from FontMgr::custom_empty() registered in a TypefaceFontProvider, never the OS font manager, and no system font fallback the TS app does not have (ADR-013).
 - .pen output is JSON as JavaScript's JSON.stringify writes it: JS number formatting (ryu-js, integers without .0, -0 as 0), V8 key order with integer-like keys first, and toFixed rounding as JS does (research/fig-format.md).
 - A .fig save reuses the opened file's own Kiwi schema, and an opened file saved without changes keeps its original bytes (ADR-014).

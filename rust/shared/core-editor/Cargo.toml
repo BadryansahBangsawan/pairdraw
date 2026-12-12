@@ -10,6 +10,7 @@ description = "The Core engine's editor on the Rust graph (MAP row 2.1, slice E1
 crate-type = ["rlib"]
 
 [dependencies]
+yoga = { path = "../yoga" }
 core-arrange = { path = "../core-arrange" }
 core-design-tokens-css = { path = "../core-design-tokens-css" }
 dom-css-tokens = { path = "../dom-css-tokens" }
@@ -18,7 +19,6 @@ core-vector = { path = "../core-vector" }
 pairdraw-fig-graph = { path = "../fig-graph" }
 indexmap = "2"
 js-json = { path = "../js-json" }
-taffy = { version = "=0.16.1", default-features = false, features = ["std", "flexbox", "grid", "taffy_tree", "content_size"] }
 js-value = { path = "../js-value" }
 pairdraw-pen = { path = "../pen" }
 design-tokens = { path = "../design-tokens" }

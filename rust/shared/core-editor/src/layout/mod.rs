@@ -1,11 +1,12 @@
-//! Slice E2 of the Core engine (`MAP.md` row 2.1): auto layout on taffy (ADR-012, ADR-032).
+//! Slice E2 of the Core engine (`MAP.md` row 2.1): auto layout on the ported Yoga fork (ADR-012,
+//! ADR-032, ADR-035).
 //!
 //! Ports `packages/core/src/layout.ts` (`computeLayout`, `computeAllLayouts` and the tree
 //! builders), `layout/{yoga-helpers,flow-edges,axis-sizing,strokes,grid,apply,derived}.ts`,
 //! `layout/mutations.ts` (`runLayoutForNode`, `runLayoutForParents`) and the estimate of
-//! `layout/text-measurement.ts`. The Yoga tree is built as [`yoga::YNode`]s and laid out on
-//! taffy with Yoga's defaults stated explicitly; every case where taffy's numbers differ from
-//! Yoga's is listed for the owner (`rust/target/lanes/lane-E2-layout-diffs.md`).
+//! `layout/text-measurement.ts`. The Yoga tree is built as [`yoga::YNode`]s and laid out by the
+//! ported fork in `rust/shared/yoga`, so the numbers are the engine's own: no approximation and
+//! no accepted-difference list remains.
 //!
 //! Geometry a `.fig` file saved is kept as `derived.ts` decides, with the flow-change marks the
 //! editor's graph events give ([`State::observe_flow_events`]). No text measurer is installed, as

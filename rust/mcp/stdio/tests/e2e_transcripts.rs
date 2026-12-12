@@ -7,11 +7,17 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use pairdraw_mcp_host::{CachedEditorRunner, EditorSessionHost};
-use pairdraw_mcp_server::{ServerConfig, start_server};
+use pairdraw_mcp_server::{ServerConfig, ToolHost, start_server};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::Command;
+
+#[derive(Deserialize)]
+struct SeedCall {
+    command: String,
+    args: Value,
+}
 
 #[derive(Deserialize)]
 struct ToolCallSpec {
@@ -24,6 +30,9 @@ struct TranscriptCase {
     case: String,
     file: Option<String>,
     calls: Vec<ToolCallSpec>,
+    /// RPC requests the recording sent before the calls (the real app's undo history).
+    #[serde(default)]
+    seed: Vec<SeedCall>,
     replies: Vec<Value>,
     #[serde(rename = "finalDump")]
     final_dump: Value,
@@ -161,7 +170,7 @@ async fn run_case(
     mcp_root: PathBuf,
     session: Arc<EditorSessionHost>,
 ) -> Result<Option<String>, String> {
-    let mut cfg = ServerConfig::new(session);
+    let mut cfg = ServerConfig::new(session.clone());
     cfg.socket_path = Some(socket.clone());
     cfg.discovery_path = Some(discovery.clone());
     cfg.with_tcp = false;
@@ -225,6 +234,23 @@ async fn run_case(
         )
         .await?;
 
+        for seed in &case.seed {
+            let request = pairdraw_mcp_server::ToolCallRequest {
+                command: seed.command.clone(),
+                args: seed.args.clone(),
+                cancelled: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            };
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            session.dispatch(request, tx);
+            let reply = rx.await.map_err(|e| e.to_string())?;
+            if !reply.ok {
+                return Err(format!(
+                    "seed {} failed: {}",
+                    seed.command,
+                    reply.error.unwrap_or_default()
+                ));
+            }
+        }
         let mut unported_tool: Option<String> = None;
         for (idx, call) in case.calls.iter().enumerate() {
             send(
@@ -471,7 +497,7 @@ fn e2e_stdio_transcripts() {
     if only.is_none() {
         // The host replay's counts, over the real transports: classification cannot drift.
         assert_eq!(engine_diffs.len(), 30, "known text-metric dump differences");
-        assert_eq!(matched, 681, "matched cases");
-        assert_eq!(unported, 224, "unported cases");
+        assert_eq!(matched, 705, "matched cases");
+        assert_eq!(unported, 202, "unported cases");
     }
 }

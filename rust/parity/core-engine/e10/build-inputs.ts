@@ -1718,6 +1718,20 @@ add(...VAR_WORLD, tool('bind_variable'), tool('bind_variable', {}), tool('bind_v
 // A bound frame inside a main component and its instance, a locked layer, and bound auto layout gaps.
 add(...VAR_WORLD, node('COMPONENT', P, { name: 'Comp', width: 50, height: 50, layoutMode: 'HORIZONTAL' }), tool('create_instance', { component_id: '0:11' }), tool('bind_variable', { node_id: '0:11', field: 'itemSpacing', variable_id: '0:6' }), tool('get_node', { id: '0:12' }), tool('bind_variable', { node_id: '0:12', field: 'itemSpacing', variable_id: '0:6' }), tool('unbind_variable', { node_id: '0:12', field: 'itemSpacing' }), tool('set_variable', { id: '0:6', mode: '0:4', value: '3' }), tool('get_node', { id: '0:12' }))
 add(...VAR_WORLD, { op: 'updateNode', id: '0:9', changes: { locked: true } }, tool('bind_variable', { node_id: '0:9', field: 'opacity', variable_id: '0:6' }), tool('unbind_variable', { node_id: '0:9', field: 'opacity' }))
+// A field name every object inherits is `in` `boundVariables`, so the unbind succeeds without
+// removing anything and only marks the layer edited.
+add(
+  ...VAR_WORLD,
+  tool('bind_variable', { node_id: '0:9', field: 'opacity', variable_id: '0:6' }),
+  tool('unbind_variable', { node_id: '0:9', field: 'toString' }),
+  tool('unbind_variable', { node_id: '0:9', field: 'constructor' }),
+  tool('unbind_variable', { node_id: '0:9', field: '__proto__' }),
+  tool('unbind_variable', { node_id: '0:9', field: 'valueOf' }),
+  tool('get_node', { id: '0:9' }),
+  { op: 'editorState' },
+  { op: 'editorEventLog' }
+)
+add(...VAR_WORLD, tool('unbind_variable', { node_id: '0:10', field: 'hasOwnProperty' }), tool('unbind_variable', { node_id: '0:10', field: 'toLocaleString' }), { op: 'undoAction' }, tool('get_node', { id: '0:10' }))
 
 // 13. Lane E10c, group 2: set_fill, set_stroke and set_image_fill.
 // Ids: Colors 0:3 (mode 0:4), color/brand 0:5, size 0:6, Second 0:7 (mode 0:8), aliasy 0:9, frame 0:10, line 0:11, rect 0:12.
@@ -2022,7 +2036,13 @@ const XP_QUERIES = [
   // list depends on the position (a statement start, an operand after an operator, end of input).
   ' ', '//', '//FRAME[', '//FRAME[]', '//FRAME[@', '//FRAME[@x', '//FRAME[foo(', '//FRAME[foo()', '//FRAME[1]]', '//FRAME]', '//*[@x=1]] ',
   '//FRAME[@x=', '//FRAME[@x=]', '//FRAME[1 + ]', '//FRAME[1 +', '//*[@width =]', '//*[@width !=', "//*[@name = 'x]", '//*[@x == 1]',
-  '(', ')', '(//FRAME', '(//FRAME))', '//FRAME)', '//*[@x = 1 and]', '//*[@x = 1 or]', '//*[string-length(@name) = ]'
+  '(', ')', '(//FRAME', '(//FRAME))', '//FRAME)', '//*[@x = 1 and]', '//*[@x = 1 or]', '//*[string-length(@name) = ]',
+  // Fontoxpath's XPST0017 text: a function called with an arity its registry does not hold, with
+  // the signatures it suggests. `and` is an operator parsed as a function name: no suggestions.
+  '//*[not()]', '//*[count()]', '//*[contains(@name)]', '//*[starts-with(@name)]', '//*[translate(@name)]',
+  '//*[and(@x)]', '//*[substring()]', '//*[concat("a")]', '//*[name(1, 2)]', '//*[boolean()]',
+  // A predicate that is a sequence of numbers is a list of positions.
+  '//FRAME[1,2]', '//TEXT[1,2]', '//TEXT[2,3]', '//*[1,2,3]'
 ]
 add(...XP_WORLD, ...XP_QUERIES.map((selector) => tool('query_nodes', { selector })))
 add(...XP_WORLD, ...XP_QUERIES.slice(0, 40).map((selector) => tool('query_nodes', { selector, page: 'Second' })))

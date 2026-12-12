@@ -149,8 +149,8 @@ pub fn transform_design_jsx_program(
     transform_program(ctx, source, true)
 }
 
-/// `stripHTMLComments`: HTML comments outside JSX tags and strings are removed, frames tracked as
-/// the scanner in `sandbox-scan.ts.txt` does.
+/// `stripHTMLComments` (`packages/design-jsx/src/render.ts:120`): HTML comments outside JSX tags
+/// and strings are removed, frames tracked as that scanner does.
 pub fn strip_html_comments(source: &str) -> String {
     #[derive(Clone, Copy, PartialEq)]
     enum Frame {

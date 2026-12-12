@@ -291,8 +291,26 @@ fn scales_record(node: &SceneNode) -> Record<Slot<f64>> {
 }
 
 /// The keys of a record, as `Object.keys` lists them.
+/// The members every plain object inherits: `key in record` finds them.
+const PROTOTYPE_KEYS: [&str; 12] = [
+    "__defineGetter__",
+    "__defineSetter__",
+    "__lookupGetter__",
+    "__lookupSetter__",
+    "__proto__",
+    "constructor",
+    "hasOwnProperty",
+    "isPrototypeOf",
+    "propertyIsEnumerable",
+    "toLocaleString",
+    "toString",
+    "valueOf",
+];
+
+/// `key in record`, the way the TypeScript tests membership: an own key or a name every plain
+/// object inherits (`toString`, ...).
 fn has_key<T>(record: &Record<T>, key: &str) -> bool {
-    record.0.iter().any(|(k, _)| k == key)
+    record.0.iter().any(|(k, _)| k == key) || PROTOTYPE_KEYS.contains(&key)
 }
 
 fn without<T: Clone>(record: &Record<T>, keys: &[String]) -> Record<T> {

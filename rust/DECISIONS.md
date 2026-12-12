@@ -462,7 +462,7 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 
 ## ADR-035: Layout matches Yoga exactly: the pinned Yoga fork is ported to Rust
 
-- Status: Accepted, 2026-12-13 (owner's rule); supersedes ADR-033's accepted Yoga-vs-taffy list
+- Status: Accepted and done, 2026-12-13 (owner's rule); supersedes ADR-012 and ADR-033's accepted Yoga-vs-taffy list
 - Context: E2 kept 36 Yoga-vs-taffy differences the owner had accepted, and E10's held-out draws
   found another (a saturated auto-layout size). On 2026-12-13 the owner set the rule for every
   such choice: a decision about design or output fidelity takes the higher-quality option; a
@@ -479,7 +479,7 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 
 ## ADR-036: HTML parses exactly like parse5: parse5 8.0.1 is ported to Rust
 
-- Status: Accepted, 2026-12-13 (owner's rule, see ADR-035); supersedes ADR-034's parser choice
+- Status: Accepted and done, 2026-12-13 (owner's rule, see ADR-035); supersedes ADR-034's parser choice
 - Context: patching html5ever 0.39 to parse5's `<select>` and table-body rules cleared ADR-034's two
   differences, but a 3177-input differential fuzz then found three more classes (a null run in
   foreign content, CDATA in a MathML text point, table foster-parenting placement;

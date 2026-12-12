@@ -80,6 +80,81 @@ fn out_of_subset<T>(what: &str) -> Q<T> {
     Err(Failure::Other(unported(what)))
 }
 
+const FN_NS: &str = "Q{http://www.w3.org/2005/xpath-functions}";
+
+/// fontoxpath's `XPST0017` text: a function called with an arity its registry does not hold,
+/// with the signatures it suggests for that name (the lists fontoxpath answers; an unregistered
+/// name suggests nothing).
+fn unknown_arity(name: &str, arity: usize) -> Failure {
+    let signatures: &[&str] = match name {
+        "not" => &["not (item()*)"],
+        "count" => &[
+            "count (item()*)",
+            "round (xs:numeric?)",
+            "round (xs:numeric?, xs:integer)",
+        ],
+        "contains" => &[
+            "Q{http://www.w3.org/2005/xpath-functions/map}contains (map(*), xs:anyAtomicType)",
+            "contains (xs:string?, xs:string?, xs:string?)",
+            "contains (xs:string?, xs:string?)",
+        ],
+        "starts-with" => &[
+            "starts-with (xs:string?, xs:string?)",
+            "starts-with (xs:string?, xs:string?, xs:string)",
+            "ends-with (xs:string?, xs:string?)",
+            "ends-with (xs:string?, xs:string?, xs:string)",
+        ],
+        "translate" => &["translate (xs:string?, xs:string, xs:string)"],
+        "name" => &[
+            "name (node()?)",
+            "name ()",
+            "Q{http://www.w3.org/2001/XMLSchema}Name (xs:anyAtomicType?)",
+        ],
+        "local-name" => &["local-name (node()?)", "local-name ()"],
+        "substring" => &[
+            "substring (xs:string?, xs:double)",
+            "substring (xs:string?, xs:double, xs:double)",
+            "Q{http://www.w3.org/2001/XMLSchema}string (xs:anyAtomicType?)",
+            "string (item()?)",
+            "string ()",
+        ],
+        "concat" => &["concat (xs:anyAtomicType?, xs:anyAtomicType?, ...)"],
+        "boolean" => &[
+            "boolean (item()*)",
+            "Q{http://www.w3.org/2001/XMLSchema}boolean (xs:anyAtomicType?)",
+        ],
+        _ => &[],
+    };
+    let suggestion = match signatures {
+        [] => "No similar functions found.".to_owned(),
+        [only] => format!("Did you mean \"{}\"?", signature_text(only)),
+        [rest @ .., last] => {
+            let listed: Vec<String> = rest
+                .iter()
+                .map(|signature| format!("\"{}\"", signature_text(signature)))
+                .collect();
+            format!(
+                "Did you mean {} or \"{}\"?",
+                listed.join(", "),
+                signature_text(last)
+            )
+        }
+    };
+    let function = format!("{FN_NS}{name}");
+    Failure::Query(format!(
+        "XPST0017: Function {function} with arity of {arity} not registered. {suggestion}"
+    ))
+}
+
+/// A signature the way fontoxpath writes it: the namespace URI in `Q{...}` form, one prefix
+/// shared by every entry of the list.
+fn signature_text(signature: &str) -> String {
+    if signature.starts_with("Q{") {
+        return signature.to_owned();
+    }
+    format!("{FN_NS}{signature}")
+}
+
 // ---------------------------------------------------------------- the tree
 
 #[derive(Clone, PartialEq, Debug)]
@@ -1071,7 +1146,7 @@ impl Eval<'_, '_> {
             if wanted.contains(&count) {
                 Ok(())
             } else {
-                out_of_subset("a function called with another number of arguments")
+                Err(unknown_arity(name, count))
             }
         };
         Ok(match name {
@@ -1163,7 +1238,7 @@ impl Eval<'_, '_> {
             }
             "concat" => {
                 if count < 2 {
-                    return out_of_subset("a function called with another number of arguments");
+                    return Err(unknown_arity(name, count));
                 }
                 let mut text = String::new();
                 for argument in arguments {
@@ -1214,7 +1289,7 @@ impl Eval<'_, '_> {
                     .collect();
                 vec![Item::Str(kept)]
             }
-            _ => return out_of_subset("a function outside the supported list"),
+            _ => return Err(unknown_arity(name, count)),
         })
     }
 
@@ -1308,7 +1383,9 @@ impl Eval<'_, '_> {
                 };
                 let value = self.eval(predicate, &focus)?;
                 let keep = match value.as_slice() {
-                    [Item::Num(n)] => *n == (index + 1) as f64,
+                    // A number is a position test; the sequence `(1, 2)` filters like `(1)`,
+                    // as fontoxpath does.
+                    [Item::Num(n), ..] => *n == (index + 1) as f64,
                     _ => self.truth(&value)?,
                 };
                 if keep {

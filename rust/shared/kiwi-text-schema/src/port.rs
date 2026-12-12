@@ -532,6 +532,278 @@ fn quoted(text: &str) -> String {
     serde_json::to_string(text).unwrap_or_default()
 }
 
+/// `for (const item of value)`: array items, string code points, or the TypeError V8 raises.
+fn iterable(value: &Js, expression: &str) -> Result<Vec<Js>, String> {
+    match value {
+        Js::Arr(items) => Ok(items.clone()),
+        Js::Str(units) => {
+            let mut out = Vec::new();
+            let mut i = 0;
+            while i < units.len() {
+                let first = units[i];
+                if (0xd800..=0xdbff).contains(&first)
+                    && i + 1 < units.len()
+                    && (0xdc00..=0xdfff).contains(&units[i + 1])
+                {
+                    out.push(Js::Str(vec![first, units[i + 1]]));
+                    i += 2;
+                } else {
+                    out.push(Js::Str(vec![first]));
+                    i += 1;
+                }
+            }
+            Ok(out)
+        }
+        _ => Err(format!("TypeError: {expression} is not iterable")),
+    }
+}
+
+/// `Set.has`/`Set.add` equality (SameValueZero): NaN equals NaN, `+0` equals `-0`, strings by
+/// value, objects by identity (distinct JSON values are distinct objects).
+fn same_value_zero(a: &Js, b: &Js) -> bool {
+    match (a, b) {
+        (Js::Num(x), Js::Num(y)) => x == y || (x.is_nan() && y.is_nan()),
+        (Js::Str(x), Js::Str(y)) => x == y,
+        (Js::Bool(x), Js::Bool(y)) => x == y,
+        (Js::Undefined, Js::Undefined) | (Js::Null, Js::Null) => true,
+        _ => false,
+    }
+}
+
+fn hex4(value: u16) -> Vec<u16> {
+    let text = format!("{value:04x}");
+    text.encode_utf16().collect()
+}
+
+/// `JSON.stringify(value)` as a string; `undefined` stays the template's `undefined`.
+fn json_stringify(value: &Js) -> Vec<u16> {
+    match value {
+        Js::Undefined => units("undefined"),
+        Js::Null => units("null"),
+        Js::Bool(b) => units(if *b { "true" } else { "false" }),
+        Js::Num(n) => {
+            if n.is_finite() {
+                units(&js::number_to_string(*n))
+            } else {
+                units("null")
+            }
+        }
+        Js::Str(text) => json_quote_units(text),
+        Js::Arr(items) => {
+            let mut out = units("[");
+            for (i, item) in items.iter().enumerate() {
+                if i > 0 {
+                    out.extend(units(","));
+                }
+                if matches!(item, Js::Undefined) {
+                    out.extend(units("null"));
+                } else {
+                    out.extend(json_stringify(item));
+                }
+            }
+            out.extend(units("]"));
+            out
+        }
+        Js::Obj(entries) => {
+            let mut out = units("{");
+            let mut first = true;
+            for (key, item) in entries {
+                if matches!(item, Js::Undefined) {
+                    continue;
+                }
+                if !first {
+                    out.extend(units(","));
+                }
+                first = false;
+                out.extend(json_quote_units(&units(key)));
+                out.extend(units(":"));
+                out.extend(json_stringify(item));
+            }
+            out.extend(units("}"));
+            out
+        }
+    }
+}
+
+fn json_quote_units(text: &[u16]) -> Vec<u16> {
+    let mut out = units("\"");
+    let mut i = 0;
+    while i < text.len() {
+        let c = text[i];
+        match c {
+            0x22 => out.extend(units("\\\"")),
+            0x5c => out.extend(units("\\\\")),
+            0x08 => out.extend(units("\\b")),
+            0x09 => out.extend(units("\\t")),
+            0x0a => out.extend(units("\\n")),
+            0x0c => out.extend(units("\\f")),
+            0x0d => out.extend(units("\\r")),
+            c if c < 0x20 => {
+                out.extend(units("\\u"));
+                out.extend(hex4(c));
+            }
+            0xd800..=0xdbff
+                if i + 1 < text.len() && (0xdc00..=0xdfff).contains(&text[i + 1]) =>
+            {
+                out.push(c);
+                out.push(text[i + 1]);
+                i += 1;
+            }
+            0xd800..=0xdfff => {
+                out.extend(units("\\u"));
+                out.extend(hex4(c));
+            }
+            c => out.push(c),
+        }
+        i += 1;
+    }
+    out.push(0x22);
+    out
+}
+
+fn display(units: &[u16]) -> String {
+    String::from_utf16_lossy(units)
+}
+
+fn strict_num_equals(value: &Js, expected: f64) -> bool {
+    matches!(value, Js::Num(n) if *n == expected)
+}
+
+fn find_definition_js(schema: &Js, name: &str) -> Result<Option<Js>, String> {
+    let Some(index) = find_definition_index(schema, name)? else {
+        return Ok(None);
+    };
+    let definitions = get(schema, "definitions")?;
+    Ok(Some(get_index(definitions.as_ref(), index)?.into_owned()))
+}
+
+fn find_field_js(schema: &Js, definition_name: &str, field_name: &str) -> Result<Option<Js>, String> {
+    let Some(definition_index) = find_definition_index(schema, definition_name)? else {
+        return Ok(None);
+    };
+    let definitions = get(schema, "definitions")?;
+    let definition = get_index(definitions.as_ref(), definition_index)?;
+    let fields = get(definition.as_ref(), "fields")?;
+    let Some(field_index) = find_by_name(fields.as_ref(), field_name, "findDefinition(...)?.fields")? else {
+        return Ok(None);
+    };
+    let definition = get_index(definitions.as_ref(), definition_index)?;
+    let fields = get(definition.as_ref(), "fields")?;
+    Ok(Some(get_index(fields.as_ref(), field_index)?.into_owned()))
+}
+
+/// Port of `validateSchema` (`packages/kiwi/src/schema-runtime/validate.ts:55`).
+pub fn validate_schema(schema: serde_json::Value) -> Result<(), String> {
+    let js = from_value(&schema);
+    let definitions = get(&js, "definitions")?;
+    for definition in iterable(definitions.as_ref(), "schema.definitions")? {
+        validate_unique_field_names(&definition)?;
+        let kind = get(&definition, "kind")?;
+        if matches!(kind.as_ref(), Js::Str(units) if *units == self::units("ENUM")) {
+            validate_unique_enum_values(&definition)?;
+        }
+    }
+    Ok(())
+}
+
+fn validate_unique_field_names(definition: &Js) -> Result<(), String> {
+    let mut seen: Vec<Js> = Vec::new();
+    let fields = get(definition, "fields")?;
+    for field in iterable(fields.as_ref(), "definition.fields")? {
+        let name = get(&field, "name")?.into_owned();
+        if seen.iter().any(|item| same_value_zero(item, &name)) {
+            let _ = get(&field, "line")?;
+            let _ = get(&field, "column")?;
+            let definition_name = get(definition, "name")?;
+            return Err(format!(
+                "The field {} is defined twice in {}",
+                display(&json_stringify(&name)),
+                display(&json_stringify(definition_name.as_ref())),
+            ));
+        }
+        seen.push(name);
+    }
+    Ok(())
+}
+
+fn validate_unique_enum_values(definition: &Js) -> Result<(), String> {
+    let mut seen: Vec<Js> = Vec::new();
+    let fields = get(definition, "fields")?;
+    for field in iterable(fields.as_ref(), "definition.fields")? {
+        let value = get(&field, "value")?.into_owned();
+        if seen.iter().any(|item| same_value_zero(item, &value)) {
+            let _ = get(&field, "line")?;
+            let _ = get(&field, "column")?;
+            let definition_name = get(definition, "name")?;
+            return Err(format!(
+                "The enum value {} is used twice in {}",
+                display(&to_string16(&value)),
+                display(&json_stringify(definition_name.as_ref())),
+            ));
+        }
+        seen.push(value);
+    }
+    Ok(())
+}
+
+/// Port of `expectFieldNumber` (`packages/kiwi/src/schema-runtime/validate.ts:14`).
+pub fn expect_field_number(
+    schema: serde_json::Value,
+    definition_name: String,
+    field_name: String,
+    expected_value: f64,
+) -> Result<(), String> {
+    let js = from_value(&schema);
+    let field = find_field_js(&js, &definition_name, &field_name)?;
+    let Some(field) = field.filter(truthy) else {
+        return Err(format!("Missing field {definition_name}.{field_name}"));
+    };
+    let value = get(&field, "value")?.into_owned();
+    if !strict_num_equals(&value, expected_value) {
+        return Err(format!(
+            "Expected {definition_name}.{field_name} to use field {}, got {}",
+            js::number_to_string(expected_value),
+            display(&to_string16(&value)),
+        ));
+    }
+    Ok(())
+}
+
+/// Port of `expectEnumValue` (`packages/kiwi/src/schema-runtime/validate.ts:31`).
+pub fn expect_enum_value(
+    schema: serde_json::Value,
+    enum_name: String,
+    member_name: String,
+    expected_value: f64,
+) -> Result<(), String> {
+    let js = from_value(&schema);
+    let definition = find_definition_js(&js, &enum_name)?;
+    let Some(definition) = definition.filter(truthy) else {
+        return Err(format!("Missing enum {enum_name}"));
+    };
+    let kind = get(&definition, "kind")?.into_owned();
+    if !matches!(kind, Js::Str(ref units) if *units == self::units("ENUM")) {
+        return Err(format!(
+            "{enum_name} is a {}, not an enum",
+            display(&to_string16(&kind))
+        ));
+    }
+    let fields = get(&definition, "fields")?;
+    let Some(member_index) = find_by_name(fields.as_ref(), &member_name, "definition.fields")? else {
+        return Err(format!("Missing enum member {enum_name}.{member_name}"));
+    };
+    let field = get_index(fields.as_ref(), member_index)?.into_owned();
+    let value = get(&field, "value")?.into_owned();
+    if !strict_num_equals(&value, expected_value) {
+        return Err(format!(
+            "Expected {enum_name}.{member_name} to use value {}, got {}",
+            js::number_to_string(expected_value),
+            display(&to_string16(&value)),
+        ));
+    }
+    Ok(())
+}
+
 // ---------------------------------------------------------------------------------------------
 // Text schema parser (`parser.ts`)
 

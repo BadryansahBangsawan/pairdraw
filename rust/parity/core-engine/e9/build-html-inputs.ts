@@ -148,12 +148,11 @@ const HAND = [
 for (const html of HAND) parseBoth(html)
 
 // --- seeded random markup --------------------------------------------------------------------------
-// Two inputs html5ever 0.39 parses differently from parse5 8.0.1 stay out of the random pool (open
-// differences in the lane notes): content other than `option`, `optgroup`, `hr` and text inside a
-// `select` (html5ever follows the 2025 spec, parse5 the older one), and a table section tag as
-// the first token of a fragment followed by non-table content and a nested section tag.
+// The pool includes the select contents and table-section tags parse5 parses specially, so the
+// random pool exercises the pre-2025 select modes and the table-body rules.
 const TAGS = [
   'div', 'p', 'span', 'a', 'b', 'i', 'em', 'strong', 'ul', 'ol', 'li', 'table', 'tr', 'td', 'th',
+  'tbody', 'thead', 'tfoot', 'caption', 'colgroup', 'col', 'select', 'option', 'optgroup', 'hr',
   'h1', 'h2', 'section', 'button', 'form', 'input', 'textarea', 'svg', 'g', 'path', 'math', 'mi',
   'template', 'style', 'script', 'title', 'br', 'img', 'dl', 'dt', 'dd', 'nobr', 'font',
   'html', 'head', 'body', 'frameset', 'noscript', 'iframe', 'foreignObject', 'clipPath', 'label', 'pre', 'code'

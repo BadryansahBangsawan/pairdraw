@@ -1,0 +1,8 @@
+[package]
+name = "parse5"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+license = "MIT"
+description = "parse5 8.0.1's HTML tokenizer and tree builder, ported line by line from dist"
+publish = false

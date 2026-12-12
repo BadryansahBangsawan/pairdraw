@@ -477,21 +477,21 @@ pub fn unbind_variable(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let field = args::text(input, "field").unwrap_or_default();
     host.fresh()?;
     let field_text = String::from_utf16_lossy(&field);
+    if host.g.node(&node_id).is_none() {
+        return Ok(not_found(&node_id));
+    }
+    // `"toString" in boundVariables` holds through `Object.prototype`: the TS tool takes the
+    // binding and only the graph records the layer as edited.
+    let prototype = PROTOTYPE_KEYS.iter().any(|k| units(k) == field);
     let Some(node) = host.g.node(&node_id) else {
         return Ok(not_found(&node_id));
     };
-    // `rawNode.boundVariables[field]` reads a name `Object.prototype` has as a bound function,
-    // and the graph then records the layer as edited; that path is not ported.
-    if PROTOTYPE_KEYS.iter().any(|k| units(k) == field) {
-        return Err(crate::e8::unported(
-            "unbinding a name every object inherits (slice E10)",
-        ));
-    }
-    let bound = node
-        .bound_variables
-        .value()
-        .and_then(|b| b.0.iter().find(|(k, _)| k.0 == field))
-        .is_some_and(|(_, id)| !id.0.is_empty());
+    let bound = prototype
+        || node
+            .bound_variables
+            .value()
+            .and_then(|b| b.0.iter().find(|(k, _)| k.0 == field))
+            .is_some_and(|(_, id)| !id.0.is_empty());
     if !bound {
         return Ok(text_error(&[
             &units("No binding found for field \""),
@@ -504,10 +504,10 @@ pub fn unbind_variable(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let g = &mut *host.g;
     with_editor(host.script, |e| {
         let name = g.node(&node_id).map(|n| n.name.clone());
-        let present = g
-            .node(&node_id)
-            .and_then(|n| n.bound_variables.value())
-            .is_some_and(|b| b.0.iter().any(|(k, _)| k.0 == field));
+        let present = prototype
+            || g.node(&node_id)
+                .and_then(|n| n.bound_variables.value())
+                .is_some_and(|b| b.0.iter().any(|(k, _)| k.0 == field));
         if !present {
             let name = name
                 .as_ref()

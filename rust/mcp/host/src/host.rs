@@ -361,6 +361,7 @@ fn host_ops(
         }
     });
     let _ = init.ready_tx.send(Ok(()));
+    let mut history = SessionHistory::default();
     while let Ok(msg) = init.rx.recv() {
         match msg {
             HostMsg::Call(req, reply_tx) => {
@@ -368,7 +369,17 @@ fn host_ops(
                     let _ = reply_tx.send(ToolCallReply::err("Request cancelled"));
                     continue;
                 }
-                let reply = handle_request(script, &mut graph, &req);
+                let write_label = write_call_label(&req);
+                let before = write_label
+                    .as_ref()
+                    .map(|_| scene_graph::scene::checkpoint::capture_graph_checkpoint(&graph));
+                let reply = handle_request(script, &mut graph, &mut history, &req);
+                if let (Some(label), Some(before)) = (write_label, before)
+                    && reply.ok
+                {
+                    history.undo.push((label, before));
+                    history.redo.clear();
+                }
                 let _ = reply_tx.send(reply);
             }
             HostMsg::Dump(dump_tx) => {
@@ -708,7 +719,89 @@ fn init_editor(script: &mut Script, g: &mut Graph, source: DocumentSource) -> Re
     Ok(())
 }
 
-fn handle_request(script: &mut Script, g: &mut Graph, req: &ToolCallRequest) -> ToolCallReply {
+/// One automation edit's undo state: the label the app reports and the document before it.
+#[derive(Default)]
+struct SessionHistory {
+    undo: Vec<(String, GraphCheckpoint)>,
+    redo: Vec<(String, GraphCheckpoint)>,
+}
+
+/// The label a write tool records, matching `atomic-tool.ts` (`Agent: <tool>`).
+fn write_call_label(req: &ToolCallRequest) -> Option<String> {
+    if req.command != "tool" {
+        return None;
+    }
+    let name = req.args.get("name").and_then(Value::as_str)?;
+    // `render` and `import` are the host's own write tools, not rows of the core tool table.
+    if matches!(name, "render" | "import") {
+        return Some(format!("Agent: {name}"));
+    }
+    let tool = tools().into_iter().find(|t| t.name == name)?;
+    (tool.execution.1 == "document").then(|| format!("Agent: {name}"))
+}
+
+/// The session the Rust host replays: one tab. Its whole identity (`documentId`, `documentName`,
+/// `pageId`, `pageName`) is random or location-dependent per real run, so the recording normalises
+/// all four to these constants (`app-record.ts`) and the host reports the same ones.
+fn session_target() -> Value {
+    let mut target = Map::new();
+    target.insert("documentId".to_owned(), Value::String("doc-1".to_owned()));
+    target.insert(
+        "documentName".to_owned(),
+        Value::String("Untitled".to_owned()),
+    );
+    target.insert("pageId".to_owned(), Value::String("0:1".to_owned()));
+    target.insert("pageName".to_owned(), Value::String("Page 1".to_owned()));
+    Value::Object(target)
+}
+
+fn history_step(g: &mut Graph, history: &mut SessionHistory, direction: &str) -> ToolCallReply {
+    let target = session_target();
+    let step = if direction == "undo" {
+        let Some((label, before)) = history.undo.pop() else {
+            let mut out = Map::new();
+            out.insert("applied".to_owned(), Value::Bool(false));
+            out.insert("label".to_owned(), Value::Null);
+            out.insert("target".to_owned(), target);
+            return ToolCallReply::ok(Value::Object(out));
+        };
+        let after = capture_graph_checkpoint(g);
+        if let Err(error) = before.restore(g) {
+            return ToolCallReply::err(format!("{error:?}"));
+        }
+        history.redo.push((label.clone(), after));
+        (label, true)
+    } else {
+        let Some((label, after)) = history.redo.pop() else {
+            let mut out = Map::new();
+            out.insert("applied".to_owned(), Value::Bool(false));
+            out.insert("label".to_owned(), Value::Null);
+            out.insert("target".to_owned(), target);
+            return ToolCallReply::ok(Value::Object(out));
+        };
+        let before = capture_graph_checkpoint(g);
+        if let Err(error) = after.restore(g) {
+            return ToolCallReply::err(format!("{error:?}"));
+        }
+        history.undo.push((label.clone(), before));
+        (label, true)
+    };
+    let mut out = Map::new();
+    out.insert("applied".to_owned(), Value::Bool(step.1));
+    out.insert("label".to_owned(), Value::String(step.0));
+    out.insert("target".to_owned(), target);
+    ToolCallReply::ok(Value::Object(out))
+}
+
+fn handle_request(
+    script: &mut Script,
+    g: &mut Graph,
+    history: &mut SessionHistory,
+    req: &ToolCallRequest,
+) -> ToolCallReply {
+    if req.command == "undo" || req.command == "redo" {
+        return history_step(g, history, &req.command);
+    }
     if req.command == "list_documents" {
         return ToolCallReply::err("Unported: list_documents");
     }

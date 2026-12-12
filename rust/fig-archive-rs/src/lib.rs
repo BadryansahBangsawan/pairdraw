@@ -40,6 +40,93 @@ pub fn fig_archive_meta_json(meta: String) -> napi::Result<String> {
     })
 }
 
+/// `readFigArchiveParts`.
+#[napi(js_name = "readFigArchiveParts")]
+pub fn read_fig_archive_parts(buffer: String) -> napi::Result<String> {
+    run(move || {
+        let buffer = crate::js::from_json(&buffer)?;
+        let out = port::read_fig_archive_parts(buffer)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `parseFigBuffer`.
+#[napi(js_name = "parseFigBuffer")]
+pub fn parse_fig_buffer(
+    buffer: String,
+    _on_pages: String,
+    headers: String,
+) -> napi::Result<String> {
+    run(move || {
+        let buffer = crate::js::from_json(&buffer)?;
+        let _on_pages = crate::js::from_json(&_on_pages)?;
+        let headers = crate::js::from_json(&headers)?;
+        let out = port::parse_fig_buffer(buffer, _on_pages, headers)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `writeFigArchive`.
+#[napi(js_name = "writeFigArchive")]
+pub fn write_fig_archive(input: String) -> napi::Result<String> {
+    run(move || {
+        let input = crate::js::from_json(&input)?;
+        let out = port::write_fig_archive(input)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `compressFigDataSync`.
+#[napi(js_name = "compressFigDataSync")]
+pub fn compress_fig_data_sync(
+    schema_deflated: String,
+    kiwi_data: String,
+    thumbnail_png: String,
+    meta_json: String,
+    image_entries: String,
+    fig_kiwi_version: String,
+    compress: String,
+    kind: String,
+    fonts: String,
+    fonts_json: String,
+) -> napi::Result<String> {
+    run(move || {
+        let schema_deflated = crate::js::from_json(&schema_deflated)?;
+        let kiwi_data = crate::js::from_json(&kiwi_data)?;
+        let thumbnail_png = crate::js::from_json(&thumbnail_png)?;
+        let meta_json = crate::js::from_json(&meta_json)?;
+        let image_entries = crate::js::from_json(&image_entries)?;
+        let fig_kiwi_version = crate::js::from_json(&fig_kiwi_version)?;
+        let compress = crate::js::from_json(&compress)?;
+        let kind = crate::js::from_json(&kind)?;
+        let fonts = crate::js::from_json(&fonts)?;
+        let fonts_json = crate::js::from_json(&fonts_json)?;
+        let out = port::compress_fig_data_sync(
+            schema_deflated,
+            kiwi_data,
+            thumbnail_png,
+            meta_json,
+            image_entries,
+            fig_kiwi_version,
+            compress,
+            kind,
+            fonts,
+            fonts_json,
+        )?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `renameFigArchive`.
+#[napi(js_name = "renameFigArchive")]
+pub fn rename_fig_archive(bytes: String, file_name: String) -> napi::Result<String> {
+    run(move || {
+        let bytes = crate::js::from_json(&bytes)?;
+        let out = port::rename_fig_archive(bytes, file_name)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -154,6 +241,128 @@ pub fn fig_archive_meta_json_wire() -> napi::Result<f64> {
         let meta: serde_json::Value = wire::read_value(r, &S_FIG_ARCHIVE_META_JSON_0)?;
         let out = &port::fig_archive_meta_json(meta)?;
         w.string16(out);
+        Ok(())
+    })
+}
+
+static S_READ_FIG_ARCHIVE_PARTS_0: wire::Schema = wire::Schema::Dyn;
+static S_READ_FIG_ARCHIVE_PARTS_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("schemaDeflated", wire::Schema::Dyn),
+    ("dataRaw", wire::Schema::Dyn),
+    ("figKiwiVersion", wire::Schema::Num),
+    ("kind", wire::Schema::Dyn),
+    ("images", wire::Schema::List(&wire::Schema::Dyn)),
+    ("fonts", wire::Schema::List(&wire::Schema::Dyn)),
+    ("fontsJSON", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("thumbnailPNG", wire::Schema::Dyn),
+    ("metaJSON", wire::Schema::OptJs(&wire::Schema::Str16)),
+]);
+
+/// `readFigArchiveParts` over the binary wire.
+#[napi(js_name = "readFigArchivePartsWire")]
+pub fn read_fig_archive_parts_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let buffer: serde_json::Value = wire::read_value(r, &S_READ_FIG_ARCHIVE_PARTS_0)?;
+        let out = &port::read_fig_archive_parts(buffer)?;
+        wire::write_value(w, out, &S_READ_FIG_ARCHIVE_PARTS_OUT)?;
+        Ok(())
+    })
+}
+
+static S_PARSE_FIG_BUFFER_0: wire::Schema = wire::Schema::Dyn;
+static S_PARSE_FIG_BUFFER_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("nodeChanges", wire::Schema::List(&wire::Schema::Dyn)),
+    ("blobs", wire::Schema::List(&wire::Schema::Dyn)),
+    ("images", wire::Schema::List(&wire::Schema::Dyn)),
+    ("fonts", wire::Schema::List(&wire::Schema::Dyn)),
+    ("fontsJSON", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("figKiwiVersion", wire::Schema::Num),
+    ("figSchemaDeflated", wire::Schema::Dyn),
+    ("kind", wire::Schema::Dyn),
+    ("thumbnailPNG", wire::Schema::Dyn),
+    ("metaJSON", wire::Schema::OptJs(&wire::Schema::Str16)),
+]);
+
+/// `parseFigBuffer` over the binary wire.
+#[napi(js_name = "parseFigBufferWire")]
+pub fn parse_fig_buffer_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let buffer: serde_json::Value = wire::read_value(r, &S_PARSE_FIG_BUFFER_0)?;
+        let _on_pages: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let headers: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let out = &port::parse_fig_buffer(buffer, _on_pages, headers)?;
+        wire::write_value(w, out, &S_PARSE_FIG_BUFFER_OUT)?;
+        Ok(())
+    })
+}
+
+static S_WRITE_FIG_ARCHIVE_0: wire::Schema = wire::Schema::Dyn;
+static S_WRITE_FIG_ARCHIVE_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `writeFigArchive` over the binary wire.
+#[napi(js_name = "writeFigArchiveWire")]
+pub fn write_fig_archive_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let input: serde_json::Value = wire::read_value(r, &S_WRITE_FIG_ARCHIVE_0)?;
+        let out = &port::write_fig_archive(input)?;
+        wire::write_value(w, out, &S_WRITE_FIG_ARCHIVE_OUT)?;
+        Ok(())
+    })
+}
+
+static S_COMPRESS_FIG_DATA_SYNC_0: wire::Schema = wire::Schema::Dyn;
+static S_COMPRESS_FIG_DATA_SYNC_1: wire::Schema = wire::Schema::Dyn;
+static S_COMPRESS_FIG_DATA_SYNC_2: wire::Schema = wire::Schema::Dyn;
+static S_COMPRESS_FIG_DATA_SYNC_3: wire::Schema = wire::Schema::Dyn;
+static S_COMPRESS_FIG_DATA_SYNC_4: wire::Schema = wire::Schema::Dyn;
+static S_COMPRESS_FIG_DATA_SYNC_5: wire::Schema = wire::Schema::Dyn;
+static S_COMPRESS_FIG_DATA_SYNC_6: wire::Schema = wire::Schema::Dyn;
+static S_COMPRESS_FIG_DATA_SYNC_7: wire::Schema = wire::Schema::Dyn;
+static S_COMPRESS_FIG_DATA_SYNC_8: wire::Schema = wire::Schema::Dyn;
+static S_COMPRESS_FIG_DATA_SYNC_9: wire::Schema = wire::Schema::Dyn;
+static S_COMPRESS_FIG_DATA_SYNC_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `compressFigDataSync` over the binary wire.
+#[napi(js_name = "compressFigDataSyncWire")]
+pub fn compress_fig_data_sync_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let schema_deflated: serde_json::Value = wire::read_value(r, &S_COMPRESS_FIG_DATA_SYNC_0)?;
+        let kiwi_data: serde_json::Value = wire::read_value(r, &S_COMPRESS_FIG_DATA_SYNC_1)?;
+        let thumbnail_png: serde_json::Value = wire::read_value(r, &S_COMPRESS_FIG_DATA_SYNC_2)?;
+        let meta_json: serde_json::Value = wire::read_value(r, &S_COMPRESS_FIG_DATA_SYNC_3)?;
+        let image_entries: serde_json::Value = wire::read_value(r, &S_COMPRESS_FIG_DATA_SYNC_4)?;
+        let fig_kiwi_version: serde_json::Value = wire::read_value(r, &S_COMPRESS_FIG_DATA_SYNC_5)?;
+        let compress: serde_json::Value = wire::read_value(r, &S_COMPRESS_FIG_DATA_SYNC_6)?;
+        let kind: serde_json::Value = wire::read_value(r, &S_COMPRESS_FIG_DATA_SYNC_7)?;
+        let fonts: serde_json::Value = wire::read_value(r, &S_COMPRESS_FIG_DATA_SYNC_8)?;
+        let fonts_json: serde_json::Value = wire::read_value(r, &S_COMPRESS_FIG_DATA_SYNC_9)?;
+        let out = &port::compress_fig_data_sync(
+            schema_deflated,
+            kiwi_data,
+            thumbnail_png,
+            meta_json,
+            image_entries,
+            fig_kiwi_version,
+            compress,
+            kind,
+            fonts,
+            fonts_json,
+        )?;
+        wire::write_value(w, out, &S_COMPRESS_FIG_DATA_SYNC_OUT)?;
+        Ok(())
+    })
+}
+
+static S_RENAME_FIG_ARCHIVE_0: wire::Schema = wire::Schema::Dyn;
+
+/// `renameFigArchive` over the binary wire.
+#[napi(js_name = "renameFigArchiveWire")]
+pub fn rename_fig_archive_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let bytes: serde_json::Value = wire::read_value(r, &S_RENAME_FIG_ARCHIVE_0)?;
+        let file_name: String = r.string16()?;
+        let out = &port::rename_fig_archive(bytes, file_name)?;
+        wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);
         Ok(())
     })
 }

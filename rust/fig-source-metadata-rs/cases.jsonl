@@ -1,0 +1,133 @@
+{"fn":"staleFigmaRawFields","args":[["hello","  padded  "]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["key_name-1"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[{"$undefined":true}],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ΣΊΣΥΦΟΣkey_name-1","Hello World","  padded  "]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["abc./x/**/*.json",".leading"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ünïcödé","ünïcödé"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a","aba😀b😀c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["trailing.emoji 👍🏽 mix"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[[]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["﻿bom",".leading"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ΣΊΣΥΦΟΣ","hello world","emoji 👍🏽 mix"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hello world"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["İstanbul","﻿bom"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a..b","  padded  "]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["line1\nline2","é  padded  ","ΣΊΣΥΦΟΣ"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["trailing.","ünïcödésrc/a/b.ts","./x/**/*.jsona..b"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["emoji 👍🏽 mix"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["{name} has {count} items","emoji 👍🏽 mix","straße"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["line1\nline2",".leading","src/a/b.ts﻿bom"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["Hello World","emoji 👍🏽 mix"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["trailing.","abc"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["","key_name-1"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["key_name-1",".leading","ünïcödé"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["﻿bom"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["日本語のテキスト"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ünïcödé"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[[".leading"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["src/a/b.ts"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hello world","emoji 👍🏽 mix","{name} has {count} items"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["b","a","B","é","10","9","a"]],"ok":{"$set":[]},"post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{"source":{}}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{"source":{"a":"b"}}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{"source":true}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[[]],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[true],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{"source":0}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{"source":["a",1]}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{"source":[]}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{"source":"x"}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{"source":{"a":{"b":"c"}}}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[null],"error":"Cannot read properties of null (reading 'source')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{"source":null}],"error":"Cannot read properties of null (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{"a":{"b":"c"}}],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":["x"],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[0],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{"a":"b"}],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[["a",1]],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{}],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{"source":true}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{"source":0}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{"a":{"b":"c"}}],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{"source":{"a":{"b":"c"}}}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{"source":{"a":"b"}}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":["x"],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{"source":"x"}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{"source":["a",1]}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{"source":[]}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[null],"error":"Cannot read properties of null (reading 'source')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{"source":{}}],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[0],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[[]],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{"source":null}],"error":"Cannot read properties of null (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{}],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[true],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[["a",1]],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{"a":"b"}],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"src/a/b.ts"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":null},"key_name-1"],"error":"Cannot read properties of null (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":["a",1]},"é"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":["x","hello world"],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":[]},"a.b.c"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":"x"},"straße"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":[]},".leading"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":"x"},"hello"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[["a",1],"a..b"],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":0},"ab"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":0},".leading"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":{"a":"b"}},"Hello World"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":{}},"a😀b😀c"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":{"a":{"b":"c"}}},"abc﻿bom"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},".leading"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"line1\nline2"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":"x"},"key_name-1"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":{}},"straße"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":"x"},":src/a/b.ts"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":["a",1]},"src/a/b.ts"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":"x"},"ünïcödé"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":{"a":{"b":"c"}}},"{name} has {count} items"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"a":"b"},"hello"],"error":"Cannot read properties of undefined (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":null},"line1\nline2"],"error":"Cannot read properties of null (reading 'editedFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":{"a":{"b":"c"}}},"HELLO"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":"x"},""],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":{"a":"b"}},"straße{name} has {count} items"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":0},"HELLO"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"a:b:cHello World"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":{}},"a"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"héllo wörld"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"👍🏽 thumbs"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"日本語"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},""],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"é"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"İstanbul"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"straße"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"ılık ırmak"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"👨‍👩‍👧 family"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"a b"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"ΣΊΣΥΦΟΣ"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"a😀b"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"﻿bom"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"a²b x½ y①"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"aⅠb Ⅻ"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"a𐐀b 𝐀bc"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":true},"कि ٣٤"],"error":"Cannot read properties of undefined (reading 'rawNodeFields')","error_type":"TypeError","post":true}
+{"fn":"staleFigmaRawFields","args":[[]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fills"]],"ok":{"$set":["fillPaints","backgroundPaints","backgroundColor"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fills","minWidth"]],"ok":{"$set":["fillPaints","backgroundPaints","backgroundColor","minSize"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["unknown"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["text","fontWeight"]],"ok":{"$set":["textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion","semanticWeight"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["strokeCap","dashPattern"]],"ok":{"$set":["strokeGeometry","vectorData"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fills","fills"]],"ok":{"$set":["fillPaints","backgroundPaints","backgroundColor"]},"post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{"source":{"fig":{"rawNodeFields":{"fillPaints":[1],"width":10,"styleIdForFill":"s"},"rawSize":{"width":10,"height":20},"rawTransform":{"x":1,"y":2},"other":5},"editedFields":["fills"]}}],"ok":{"width":10,"styleIdForFill":"s"},"post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{"source":{"fig":{"rawNodeFields":{"fillPaints":[1],"width":10,"styleIdForFill":"s"},"rawSize":{"width":10,"height":20},"rawTransform":{"x":1,"y":2},"other":5},"editedFields":["fills"]}}],"ok":{"rawNodeFields":{"width":10,"styleIdForFill":"s"},"rawSize":{"width":10,"height":20},"rawTransform":{"x":1,"y":2},"other":5},"post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{"source":{"fig":{"rawNodeFields":{"fillPaints":[1],"width":10,"styleIdForFill":"s"},"rawSize":{"width":10,"height":20},"rawTransform":{"x":1,"y":2},"other":5},"editedFields":[]}}],"ok":{"fillPaints":[1],"width":10,"styleIdForFill":"s"},"post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{"source":{"fig":{"rawNodeFields":{"fillPaints":[1],"width":10,"styleIdForFill":"s"},"rawSize":{"width":10,"height":20},"rawTransform":{"x":1,"y":2},"other":5},"editedFields":[]}}],"ok":{"rawNodeFields":{"fillPaints":[1],"width":10,"styleIdForFill":"s"},"rawSize":{"width":10,"height":20},"rawTransform":{"x":1,"y":2},"other":5},"post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{"source":{"fig":{"rawNodeFields":{"fillPaints":[1],"width":10,"styleIdForFill":"s"},"rawSize":{"width":10,"height":20},"rawTransform":{"x":1,"y":2},"other":5},"editedFields":["width","x"]}}],"ok":{"fillPaints":[1],"width":10,"styleIdForFill":"s"},"post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{"source":{"fig":{"rawNodeFields":{"fillPaints":[1],"width":10,"styleIdForFill":"s"},"rawSize":{"width":10,"height":20},"rawTransform":{"x":1,"y":2},"other":5},"editedFields":["width","x"]}}],"ok":{"rawNodeFields":{"fillPaints":[1],"width":10,"styleIdForFill":"s"},"rawSize":null,"rawTransform":null,"other":5},"post":true}
+{"fn":"effectiveFigmaRawNodeFields","args":[{"source":{"fig":{"rawNodeFields":{}}}}],"ok":{},"post":true}
+{"fn":"effectiveFigmaSourcePayload","args":[{"source":{"fig":{"rawNodeFields":{}}}}],"ok":{"rawNodeFields":{},"rawSize":{"$undefined":true},"rawTransform":{"$undefined":true}},"post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":{"fig":{"rawNodeFields":{"fillPaints":[1],"width":10,"styleIdForFill":"s"},"rawSize":{"width":10,"height":20},"rawTransform":{"x":1,"y":2},"other":5},"editedFields":["fills"]}},"fillPaints"],"ok":{"$undefined":true},"post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":{"fig":{"rawNodeFields":{"fillPaints":[1],"width":10,"styleIdForFill":"s"},"rawSize":{"width":10,"height":20},"rawTransform":{"x":1,"y":2},"other":5},"editedFields":["fills"]}},"width"],"ok":10,"post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":{"fig":{"rawNodeFields":{"fillPaints":[1],"width":10,"styleIdForFill":"s"},"rawSize":{"width":10,"height":20},"rawTransform":{"x":1,"y":2},"other":5},"editedFields":["fills"]}},"styleIdForFill"],"ok":"s","post":true}
+{"fn":"readEffectiveFigmaRawField","args":[{"source":{"fig":{"rawNodeFields":{"fillPaints":[1],"width":10,"styleIdForFill":"s"},"rawSize":{"width":10,"height":20},"rawTransform":{"x":1,"y":2},"other":5},"editedFields":["fills"]}},"missing"],"ok":{"$undefined":true},"post":true}

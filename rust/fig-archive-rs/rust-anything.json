@@ -196,5 +196,6 @@
       "reason": "returns Valibot's safeParse result: its issues carry Valibot's kind, type, message and $regexp vocabulary, which the literals guard allows at most two of; port it with a shared Valibot issue vocabulary"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

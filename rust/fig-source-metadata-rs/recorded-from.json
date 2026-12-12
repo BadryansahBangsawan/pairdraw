@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/source-metadata.ts",
+  "files": 1,
+  "fingerprint": "43eaa425314bf96b",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 133,
+  "cases_hash": "a2708799bb849fb0",
+  "generated": 133,
+  "dropped": 0,
+  "inapplicable": 0
+}

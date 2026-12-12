@@ -62,6 +62,11 @@ const fromUnits = (units) => {
 module.exports = { ...native }
 const specs = {
   figArchiveMetaJSON: [[1], 'raw', false],
+  readFigArchiveParts: [[1], 'json', false],
+  parseFigBuffer: [[1, 1, 1], 'json', false],
+  writeFigArchive: [[1], 'json', false],
+  compressFigDataSync: [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 'json', false],
+  renameFigArchive: [[1, 0], 'json', false],
 }
 const classes = {
 
@@ -269,6 +274,401 @@ module.exports.figArchiveMetaJSON = function figArchiveMetaJSON (a0) {
       busy = true
       try {
         if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `readFigArchiveParts`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.readFigArchiveParts
+const call = native.readFigArchivePartsWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+{
+const o0 = {}
+const n0 = rU8()
+for (let j0 = 0; j0 < n0; j0++) {
+switch (rU8()) {
+case 0: {
+let v0
+v0 = rDyn()
+o0["schemaDeflated"] = v0
+break
+}
+case 1: {
+let v0
+v0 = rDyn()
+o0["dataRaw"] = v0
+break
+}
+case 2: {
+let v0
+v0 = rF64()
+o0["figKiwiVersion"] = v0
+break
+}
+case 3: {
+let v0
+v0 = rDyn()
+o0["kind"] = v0
+break
+}
+case 4: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+v1 = rDyn()
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["images"] = v0
+break
+}
+case 5: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+v1 = rDyn()
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["fonts"] = v0
+break
+}
+case 6: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rStr()
+}
+}
+o0["fontsJSON"] = v0
+break
+}
+case 7: {
+let v0
+v0 = rDyn()
+o0["thumbnailPNG"] = v0
+break
+}
+case 8: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rStr()
+}
+}
+o0["metaJSON"] = v0
+break
+}
+default: {
+const k0 = rStr()
+put(o0, k0, rDyn())
+}
+}
+}
+t = o0
+}
+return t
+}
+module.exports.readFigArchiveParts = function readFigArchiveParts (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `parseFigBuffer`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.parseFigBuffer
+const call = native.parseFigBufferWire
+const encode = (a0, a1, a2) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
+return true
+}
+const decode = () => {
+let t
+{
+const o0 = {}
+const n0 = rU8()
+for (let j0 = 0; j0 < n0; j0++) {
+switch (rU8()) {
+case 0: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+v1 = rDyn()
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["nodeChanges"] = v0
+break
+}
+case 1: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+v1 = rDyn()
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["blobs"] = v0
+break
+}
+case 2: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+v1 = rDyn()
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["images"] = v0
+break
+}
+case 3: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+v1 = rDyn()
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["fonts"] = v0
+break
+}
+case 4: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rStr()
+}
+}
+o0["fontsJSON"] = v0
+break
+}
+case 5: {
+let v0
+v0 = rF64()
+o0["figKiwiVersion"] = v0
+break
+}
+case 6: {
+let v0
+v0 = rDyn()
+o0["figSchemaDeflated"] = v0
+break
+}
+case 7: {
+let v0
+v0 = rDyn()
+o0["kind"] = v0
+break
+}
+case 8: {
+let v0
+v0 = rDyn()
+o0["thumbnailPNG"] = v0
+break
+}
+case 9: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rStr()
+}
+}
+o0["metaJSON"] = v0
+break
+}
+default: {
+const k0 = rStr()
+put(o0, k0, rDyn())
+}
+}
+}
+t = o0
+}
+return t
+}
+module.exports.parseFigBuffer = function parseFigBuffer (a0, a1, a2) {
+  try {
+    if (arguments.length <= 3 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `writeFigArchive`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.writeFigArchive
+const call = native.writeFigArchiveWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.writeFigArchive = function writeFigArchive (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `compressFigDataSync`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.compressFigDataSync
+const call = native.compressFigDataSyncWire
+const encode = (a0, a1, a2, a3, a4, a5, a6, a7, a8, a9) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
+if (!wDyn(a3)) return false
+if (!wDyn(a4)) return false
+if (!wDyn(a5)) return false
+if (!wDyn(a6)) return false
+if (!wDyn(a7)) return false
+if (!wDyn(a8)) return false
+if (!wDyn(a9)) return false
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.compressFigDataSync = function compressFigDataSync (a0, a1, a2, a3, a4, a5, a6, a7, a8, a9) {
+  try {
+    if (arguments.length <= 10 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `renameFigArchive`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.renameFigArchive
+const call = native.renameFigArchiveWire
+const encode = (a0, a1) => {
+at = 0
+if (!wDyn(a0)) return false
+if (typeof a1 !== 'string') return false
+wStr(a1)
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.renameFigArchive = function renameFigArchive (a0, a1) {
+  if (illFormed(a1)) throw new TypeError('argument 2 of renameFigArchive has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

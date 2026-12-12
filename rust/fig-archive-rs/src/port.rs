@@ -184,6 +184,683 @@ pub fn fig_archive_meta_json(meta: Value) -> Result<String, String> {
     Ok(String::from_utf16_lossy(&jsjson::stringify(&J::Obj(json))))
 }
 
+/// `ToUint8(v)`: the byte `new Uint8Array` stores for an element.
+fn to_uint8(value: &Value) -> Result<u8, String> {
+    let number = to_number(value)?;
+    if !number.is_finite() {
+        return Ok(0);
+    }
+    Ok(number.trunc().rem_euclid(256.0) as u8)
+}
+
+/// `ToLength(v)` for an array-like length, bounded so a hostile number cannot allocate forever.
+fn to_length(value: &Value) -> usize {
+    match js::as_number(value) {
+        Some(number) if number.is_finite() && number > 0.0 => number.min(1e8) as usize,
+        _ => 0,
+    }
+}
+
+/// `new Uint8Array(value)` over the values a call may pass: bytes, buffers, arrays, array-likes,
+/// strings, numbers (a zero-filled length) and anything else (empty).
+fn bytes_of(value: &Value) -> Result<Vec<u8>, String> {
+    match value {
+        Value::Array(items) => items.iter().map(to_uint8).collect(),
+        Value::Object(map) => {
+            if let Some(Value::Array(items)) = map.get("$bytes").or_else(|| map.get("$buffer")) {
+                return items.iter().map(to_uint8).collect();
+            }
+            if let Some(Value::Array(items)) = map
+                .get("$typed")
+                .and_then(|typed| typed.get("values"))
+                .filter(|values| values.is_array())
+            {
+                return items.iter().map(to_uint8).collect();
+            }
+            Ok(vec![0; map.get("length").map_or(0, to_length)])
+        }
+        Value::Number(_) => Ok(vec![0; to_length(value)]),
+        Value::String(text) => Ok(vec![0; text.len()]),
+        _ => Ok(Vec::new()),
+    }
+}
+
+fn bytes_json(data: &[u8]) -> Value {
+    serde_json::json!({ "$bytes": data })
+}
+
+/// `String(v)` as `TextEncoder.encode` coerces its argument.
+fn js_string(value: &Value) -> String {
+    match jsv::kind(value) {
+        Kind::Str => js::string_units(value)
+            .map(|units| String::from_utf16_lossy(&units))
+            .unwrap_or_default(),
+        Kind::Num => js::number_to_string(js::as_number(value).unwrap_or(f64::NAN)),
+        Kind::Bool => (value.as_bool() == Some(true)).to_string(),
+        Kind::Null => "null".to_owned(),
+        Kind::Undefined => "undefined".to_owned(),
+        Kind::Arr => value
+            .as_array()
+            .map(|items| items.iter().map(js_string).collect::<Vec<_>>().join(","))
+            .unwrap_or_default(),
+        _ => match value.get("$object") {
+            Some(inner) => js_string(inner),
+            None => "[object Object]".to_owned(),
+        },
+    }
+}
+
+fn text_bytes(value: &Value) -> Vec<u8> {
+    js_string(value).into_bytes()
+}
+
+fn string_of(value: &Value) -> String {
+    match js::string_units(value) {
+        Some(units) => String::from_utf16_lossy(&units),
+        None => String::new(),
+    }
+}
+
+fn number_of(value: &Value) -> f64 {
+    js::as_number(value).unwrap_or(f64::NAN)
+}
+
+/// A `js_json` value as the serde value the bindings carry.
+fn json_value(value: &js_json::Json) -> Result<Value, String> {
+    let text: String = js_json::stringify(value)
+        .into_iter()
+        .map(|unit| char::from_u32(u32::from(unit)).unwrap_or('\u{FFFD}'))
+        .collect();
+    serde_json::from_str(&text).map_err(|error| error.to_string())
+}
+
+fn kind_of(value: Option<&Value>) -> Option<fig_kiwi::container::Kind> {
+    if value.is_none_or(js::is_undefined) {
+        return Some(fig_kiwi::container::Kind::Design);
+    }
+    match value.and_then(js::string_units) {
+        Some(units) if String::from_utf16_lossy(&units) == "design" => {
+            Some(fig_kiwi::container::Kind::Design)
+        }
+        Some(units) if String::from_utf16_lossy(&units) == "board" => {
+            Some(fig_kiwi::container::Kind::Board)
+        }
+        _ => None,
+    }
+}
+
+/// Bun's `TypeError` for `for (const … of value)` on a value that has no iterator.
+fn not_iterable(value: &Value) -> String {
+    let described = match jsv::kind(value) {
+        Kind::Bool => format!("boolean {}", value.as_bool() == Some(true)),
+        Kind::Num => format!(
+            "number {}",
+            js::number_to_string(js::as_number(value).unwrap_or(f64::NAN))
+        ),
+        Kind::Null => "null".to_owned(),
+        Kind::Undefined => "undefined".to_owned(),
+        _ => "object".to_owned(),
+    };
+    format!("TypeError: {described} is not iterable (cannot read property Symbol(Symbol.iterator))")
+}
+
+/// Whether `fflate`'s `fltn` stores a value as a file: only `ArrayBuffer` views are files; every
+/// other value becomes a directory, recursively for objects.
+fn is_file(value: &Value) -> bool {
+    value.get("$bytes").is_some() || value.get("$buffer").is_some() || value.get("$typed").is_some()
+}
+
+/// `fltn` for one value: a view is a file, a string recurses over itself until the stack ends,
+/// and every other value becomes a directory named after it. Returns whether a string was
+/// reached, which the original reports as a stack overflow when it later writes the archive.
+fn push_data(entries: &mut ZipEntries, name: &str, value: &Value, overflow: &mut bool) {
+    let value = match value {
+        Value::Array(items) => items.first().unwrap_or(&Value::Null),
+        other => other,
+    };
+    if is_file(value) {
+        entries.push((name.to_owned(), bytes_of(value).unwrap_or_default(), true));
+        return;
+    }
+    if matches!(jsv::kind(value), Kind::Str) {
+        *overflow = true;
+    }
+    let directory = format!("{name}/");
+    entries.push((directory.clone(), Vec::new(), true));
+    if let Some(object) = value.as_object() {
+        for (key, child) in object {
+            push_data(entries, &format!("{directory}{key}"), child, overflow);
+        }
+    }
+}
+
+fn entries_of(value: Option<&Value>) -> Result<(ZipEntries, bool), String> {
+    let Some(value) = value else {
+        return Ok((Vec::new(), false));
+    };
+    if js::is_undefined(value) || value.is_null() {
+        return Ok((Vec::new(), false));
+    }
+    if matches!(jsv::kind(value), Kind::Str) {
+        let text = js::string_units(value)
+            .map(|units| String::from_utf16_lossy(&units))
+            .unwrap_or_default();
+        return Ok((
+            text.chars()
+                .map(|_| ("undefined/".to_owned(), Vec::new(), true))
+                .collect(),
+            false,
+        ));
+    }
+    let Value::Array(items) = value else {
+        return Err(not_iterable(value));
+    };
+    let mut out = Vec::with_capacity(items.len());
+    let mut overflow = false;
+    for item in items {
+        match jsv::kind(item) {
+            Kind::Null => {
+                return Err("TypeError: Cannot read properties of null (reading 'name')".to_owned());
+            }
+            Kind::Undefined => {
+                return Err(
+                    "TypeError: Cannot read properties of undefined (reading 'name')".to_owned(),
+                );
+            }
+            Kind::Obj => {
+                let name = string_of(&jsv::get_value(Some(item), "name")?);
+                let data = jsv::get_value(Some(item), "data")?;
+                push_data(&mut out, &name, &data, &mut overflow);
+            }
+            _ => out.push(("undefined/".to_owned(), Vec::new(), true)),
+        }
+    }
+    Ok((out, overflow))
+}
+
+type ZipEntries = Vec<(String, Vec<u8>, bool)>;
+
+fn entries_json(entries: &[(String, Vec<u8>)]) -> Value {
+    Value::Array(
+        entries
+            .iter()
+            .map(|(name, data)| Value::Array(vec![Value::from(name.as_str()), bytes_json(data)]))
+            .collect(),
+    )
+}
+
+/// JS `ToUint32`, as `DataView.setUint32` converts the canvas version.
+fn to_uint32(number: f64) -> u32 {
+    if !number.is_finite() {
+        return 0;
+    }
+    number.trunc().rem_euclid(4_294_967_296.0) as u32
+}
+
+/// `deflateSync(data)` as `fflate` runs it: anything that is not bytes or an array has no
+/// `length`, so the compressor writes no blocks and returns an empty array.
+fn compress_data(value: &Value) -> Result<Vec<u8>, String> {
+    match jsv::kind(value) {
+        Kind::Null => {
+            return Err("TypeError: Cannot read properties of null (reading 'length')".to_owned());
+        }
+        Kind::Undefined => {
+            return Err(
+                "TypeError: Cannot read properties of undefined (reading 'length')".to_owned(),
+            );
+        }
+        _ => {}
+    }
+    let bytes_like = matches!(jsv::kind(value), Kind::Arr | Kind::Str)
+        || value.get("$bytes").is_some()
+        || value.get("$buffer").is_some()
+        || value.get("$typed").is_some();
+    if !bytes_like {
+        return Ok(Vec::new());
+    }
+    Ok(bytes_of(value).map_or_else(|_| Vec::new(), |bytes| fflate::deflate_sync(&bytes)))
+}
+
+/// `buildFigKiwi` as the original runs under Node: the fflate deflate compressor.
+fn build_fig_kiwi(
+    schema_deflated: &[u8],
+    compressed: &[u8],
+    version: u32,
+    kind: Option<fig_kiwi::container::Kind>,
+) -> Vec<u8> {
+    let header: &[u8] = match kind {
+        Some(fig_kiwi::container::Kind::Design) => b"fig-kiwi",
+        Some(fig_kiwi::container::Kind::Board) => b"fig-jam.",
+        None => &[0u8; 8],
+    };
+    let mut out = Vec::with_capacity(8 + 12 + schema_deflated.len() + compressed.len());
+    out.extend_from_slice(header);
+    out.extend_from_slice(&version.to_le_bytes());
+    out.extend_from_slice(&(schema_deflated.len() as u32).to_le_bytes());
+    out.extend_from_slice(schema_deflated);
+    out.extend_from_slice(&(compressed.len() as u32).to_le_bytes());
+    out.extend_from_slice(compressed);
+    out
+}
+
+/// `zipSync(entries)` with the files in the order the JavaScript object first holds them.
+fn zip_of<'a>(entries: impl IntoIterator<Item = (&'a str, Vec<u8>, bool)>) -> Vec<u8> {
+    let mut files: Vec<fig_kiwi::write::ZipFile> = Vec::new();
+    for (name, data, stored) in entries {
+        match files.iter_mut().find(|file| file.name == name) {
+            Some(file) => {
+                file.data = data;
+                file.stored = stored;
+            }
+            None => files.push(fig_kiwi::write::ZipFile {
+                name: name.to_owned(),
+                data,
+                stored,
+            }),
+        }
+    }
+    let (time, date) = dos_stamp();
+    fig_kiwi::write::write_zip_at(&files, time, date)
+}
+
+/// `(year, month, day)` of a count of days since 1970-01-01 (Howard Hinnant's algorithm).
+fn civil_from_days(days: i64) -> (i64, i64, i64) {
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
+/// The DOS time and date `fflate`'s `zipSync` derives from its clock, from the pinned clock.
+fn dos_stamp() -> (u16, u16) {
+    let seconds = (pinned::now_ms() / 1000.0).floor() as i64;
+    let days = seconds.div_euclid(86_400);
+    let of_day = seconds.rem_euclid(86_400);
+    let (year, month, day) = civil_from_days(days);
+    let time = ((of_day / 3600) as u16) << 11
+        | (((of_day % 3600) / 60) as u16) << 5
+        | ((of_day % 60) as u16) >> 1;
+    let date = (((year - 1980) as u16) << 9) | ((month as u16) << 5) | day as u16;
+    (time, date)
+}
+
+/// `readFigArchiveParts(buffer)`.
+pub fn read_fig_archive_parts(buffer: Value) -> Result<Value, String> {
+    let bytes = bytes_of(&buffer)?;
+    let parts = fig_kiwi::archive::read_fig_archive_parts(&bytes)?;
+    let mut out = serde_json::Map::new();
+    out.insert("schemaDeflated".into(), bytes_json(&parts.schema_deflated));
+    out.insert("dataRaw".into(), bytes_json(&parts.data_raw));
+    out.insert("figKiwiVersion".into(), Value::from(parts.fig_kiwi_version));
+    out.insert("kind".into(), Value::from(parts.kind.name()));
+    out.insert("images".into(), entries_json(&parts.images));
+    out.insert("fonts".into(), entries_json(&parts.fonts));
+    out.insert(
+        "fontsJSON".into(),
+        parts.fonts_json.map_or(Value::Null, Value::from),
+    );
+    out.insert(
+        "thumbnailPNG".into(),
+        parts
+            .thumbnail_png
+            .as_deref()
+            .map_or(Value::Null, bytes_json),
+    );
+    out.insert(
+        "metaJSON".into(),
+        parts.meta_json.map_or(Value::Null, Value::from),
+    );
+    Ok(Value::Object(out))
+}
+
+/// `parseFigBuffer(buffer, onPages, headers)`; a page callback is not callable from Rust.
+pub fn parse_fig_buffer(
+    buffer: Value,
+    _on_pages: Option<Value>,
+    headers: Option<Value>,
+) -> Result<Value, String> {
+    let bytes = bytes_of(&buffer)?;
+    let kept: Option<kiwi::Headers> = match headers.as_ref() {
+        None => None,
+        Some(value) if js::is_undefined(value) || value.is_null() => None,
+        Some(Value::Object(map)) => {
+            let mut list: kiwi::Headers = Vec::new();
+            for (key, names) in map {
+                let value = match names {
+                    Value::Array(names) => {
+                        let mut units = Vec::with_capacity(names.len());
+                        for name in names {
+                            units.push(js::string_units(name).unwrap_or_default());
+                        }
+                        kiwi::HeaderValue::Names(units)
+                    }
+                    Value::String(_) => {
+                        kiwi::HeaderValue::Text(js::string_units(names).unwrap_or_default())
+                    }
+                    _ => continue,
+                };
+                list.push((key.encode_utf16().collect(), value));
+            }
+            Some(list)
+        }
+        Some(_) => None,
+    };
+    let parsed = fig_kiwi::canvas::parse_fig_buffer(&bytes, kept.as_ref())?;
+    let mut out = serde_json::Map::new();
+    out.insert(
+        "nodeChanges".into(),
+        Value::Array(
+            parsed
+                .canvas
+                .node_changes
+                .iter()
+                .map(|record| json_value(&js_value::to_json(&kiwi::Decoded::to_js(record))))
+                .collect::<Result<Vec<_>, String>>()?,
+        ),
+    );
+    out.insert(
+        "blobs".into(),
+        Value::Array(
+            parsed
+                .canvas
+                .blobs
+                .iter()
+                .map(|blob| bytes_json(blob))
+                .collect(),
+        ),
+    );
+    out.insert(
+        "figKiwiVersion".into(),
+        Value::from(parsed.canvas.fig_kiwi_version),
+    );
+    out.insert(
+        "figSchemaDeflated".into(),
+        bytes_json(&parsed.canvas.fig_schema_deflated),
+    );
+    out.insert("kind".into(), Value::from(parsed.canvas.kind.name()));
+    out.insert("images".into(), entries_json(&parsed.images));
+    out.insert("fonts".into(), entries_json(&parsed.fonts));
+    out.insert(
+        "fontsJSON".into(),
+        parsed.fonts_json.map_or(Value::Null, Value::from),
+    );
+    out.insert(
+        "thumbnailPNG".into(),
+        parsed
+            .thumbnail_png
+            .as_deref()
+            .map_or(Value::Null, bytes_json),
+    );
+    out.insert(
+        "metaJSON".into(),
+        parsed.meta_json.map_or(Value::Null, Value::from),
+    );
+    Ok(Value::Object(out))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn archive_bytes(
+    schema_deflated: &[u8],
+    compressed_data: &[u8],
+    thumbnail_entries: &ZipEntries,
+    meta_json: &[u8],
+    images: &ZipEntries,
+    fonts: &ZipEntries,
+    fonts_json: Option<&[u8]>,
+    version: f64,
+    kind: Option<fig_kiwi::container::Kind>,
+) -> Vec<u8> {
+    let canvas = build_fig_kiwi(schema_deflated, compressed_data, to_uint32(version), kind);
+    let mut entries: Vec<(String, Vec<u8>, bool)> = vec![("canvas.fig".to_owned(), canvas, true)];
+    entries.extend(thumbnail_entries.iter().cloned());
+    entries.push(("meta.json".to_owned(), meta_json.to_vec(), false));
+    entries.extend(images.iter().chain(fonts).cloned());
+    if let Some(json) = fonts_json {
+        entries.push(("fonts.json".to_owned(), json.to_vec(), false));
+    }
+    zip_of(
+        entries
+            .iter()
+            .map(|(name, data, stored)| (name.as_str(), data.clone(), *stored)),
+    )
+}
+
+/// `writeFigArchive(input)`.
+pub fn write_fig_archive(input: Value) -> Result<Value, String> {
+    match jsv::kind(&input) {
+        Kind::Null => {
+            return Err(
+                "TypeError: Cannot read properties of null (reading 'schemaDeflated')".to_owned(),
+            );
+        }
+        Kind::Undefined => {
+            return Err(
+                "TypeError: Cannot read properties of undefined (reading 'schemaDeflated')"
+                    .to_owned(),
+            );
+        }
+        Kind::Obj => {
+            if jsv::get(Some(&input), "compress")?.is_some_and(|value| !js::is_undefined(value)) {
+                return Err("TypeError: compress is not a function".to_owned());
+            }
+        }
+        _ => {
+            return Err(
+                "TypeError: Cannot read properties of undefined (reading 'length')".to_owned(),
+            );
+        }
+    }
+    let Some(schema_field) = jsv::get(Some(&input), "schemaDeflated")? else {
+        return Err("TypeError: Cannot read properties of undefined (reading 'length')".to_owned());
+    };
+    let compressed_data = match jsv::get(Some(&input), "kiwiData")? {
+        Some(value) => compress_data(value)?,
+        None => {
+            return Err(
+                "TypeError: Cannot read properties of undefined (reading 'length')".to_owned(),
+            );
+        }
+    };
+    let bytes_like = matches!(jsv::kind(schema_field), Kind::Arr)
+        || schema_field.get("$bytes").is_some()
+        || schema_field.get("$buffer").is_some()
+        || schema_field.get("$typed").is_some();
+    if !bytes_like {
+        match jsv::kind(schema_field) {
+            Kind::Null => {
+                return Err(
+                    "TypeError: Cannot read properties of null (reading 'length')".to_owned(),
+                );
+            }
+            Kind::Undefined => {
+                return Err(
+                    "TypeError: Cannot read properties of undefined (reading 'length')".to_owned(),
+                );
+            }
+            _ => {}
+        }
+        // `Uint8Array.set` throws from the header write when the header has bytes, and the
+        // `DataView` write throws first when an unknown kind made the header empty.
+        return Err(if kind_of(jsv::get(Some(&input), "kind")?).is_some() {
+            "RangeError: offset is out of bounds"
+        } else {
+            "RangeError: Offset is outside the bounds of the DataView"
+        }
+        .to_owned());
+    }
+    let schema = bytes_of(schema_field)?;
+    let thumbnail_field = jsv::get_value(Some(&input), "thumbnailPNG")?;
+    let mut thumbnail_entries: ZipEntries = Vec::new();
+    let mut overflow = false;
+    push_data(
+        &mut thumbnail_entries,
+        "thumbnail.png",
+        &thumbnail_field,
+        &mut overflow,
+    );
+    let meta = match jsv::get(Some(&input), "metaJSON")? {
+        Some(value) => text_bytes(value),
+        None => b"undefined".to_vec(),
+    };
+    let (images, images_overflow) = entries_of(jsv::get(Some(&input), "images")?)?;
+    let (fonts, fonts_overflow) = entries_of(jsv::get(Some(&input), "fonts")?)?;
+    overflow = overflow || images_overflow || fonts_overflow;
+    let fonts_json = jsv::get(Some(&input), "fontsJSON")?;
+    let fonts_json_bytes = match fonts_json {
+        None => None,
+        Some(value) if js::is_undefined(value) => None,
+        Some(value) => Some(text_bytes(value)),
+    };
+    let version = match jsv::get(Some(&input), "figKiwiVersion")? {
+        None => 101.0,
+        Some(value) if js::is_undefined(value) => 101.0,
+        Some(value) => number_of(value),
+    };
+    if overflow {
+        return Err("RangeError: Maximum call stack size exceeded".to_owned());
+    }
+    let kind = kind_of(jsv::get(Some(&input), "kind")?);
+    Ok(bytes_json(&archive_bytes(
+        &schema,
+        &compressed_data,
+        &thumbnail_entries,
+        &meta,
+        &images,
+        &fonts,
+        fonts_json_bytes.as_deref(),
+        version,
+        kind,
+    )))
+}
+
+/// `compressFigDataSync(...)`.
+#[allow(clippy::too_many_arguments)]
+pub fn compress_fig_data_sync(
+    schema_deflated: Value,
+    kiwi_data: Value,
+    thumbnail_png: Value,
+    meta_json: Value,
+    image_entries: Value,
+    fig_kiwi_version: Value,
+    compress: Value,
+    kind: Value,
+    fonts: Value,
+    fonts_json: Value,
+) -> Result<Value, String> {
+    if !js::is_undefined(&compress) {
+        return Err("TypeError: compress is not a function".to_owned());
+    }
+    let kind = kind_of(Some(&kind));
+    let compressed_data = compress_data(&kiwi_data)?;
+    let schema_like = matches!(jsv::kind(&schema_deflated), Kind::Arr | Kind::Str)
+        || schema_deflated.get("$bytes").is_some()
+        || schema_deflated.get("$buffer").is_some()
+        || schema_deflated.get("$typed").is_some();
+    if !schema_like {
+        match jsv::kind(&schema_deflated) {
+            Kind::Null => {
+                return Err(
+                    "TypeError: Cannot read properties of null (reading 'length')".to_owned(),
+                );
+            }
+            Kind::Undefined => {
+                return Err(
+                    "TypeError: Cannot read properties of undefined (reading 'length')".to_owned(),
+                );
+            }
+            _ => {}
+        }
+        return Err(if kind.is_some() {
+            "RangeError: offset is out of bounds"
+        } else {
+            "RangeError: Offset is outside the bounds of the DataView"
+        }
+        .to_owned());
+    }
+    let schema = bytes_of(&schema_deflated)?;
+    let mut thumbnail_entries: ZipEntries = Vec::new();
+    let mut overflow = false;
+    push_data(
+        &mut thumbnail_entries,
+        "thumbnail.png",
+        &thumbnail_png,
+        &mut overflow,
+    );
+    let meta = text_bytes(&meta_json);
+    let (images, images_overflow) = entries_of(Some(&image_entries))?;
+    let (font_entries, fonts_overflow) = entries_of(Some(&fonts))?;
+    overflow = overflow || images_overflow || fonts_overflow;
+    let fonts_json_bytes = if js::is_undefined(&fonts_json) {
+        None
+    } else {
+        Some(text_bytes(&fonts_json))
+    };
+    let version = if js::is_undefined(&fig_kiwi_version) {
+        101.0
+    } else {
+        number_of(&fig_kiwi_version)
+    };
+    if overflow {
+        return Err("RangeError: Maximum call stack size exceeded".to_owned());
+    }
+    Ok(bytes_json(&archive_bytes(
+        &schema,
+        &compressed_data,
+        &thumbnail_entries,
+        &meta,
+        &images,
+        &font_entries,
+        fonts_json_bytes.as_deref(),
+        version,
+        kind,
+    )))
+}
+
+/// `renameFigArchive(bytes, fileName)`.
+pub fn rename_fig_archive(bytes: Value, file_name: String) -> Result<Option<Value>, String> {
+    let data = match &bytes {
+        Value::String(_) => {
+            return Err(
+                "TypeError: The \"list\" argument must be an instance of SharedArrayBuffer, ArrayBuffer or ArrayBufferView."
+                    .to_owned(),
+            );
+        }
+        Value::Null => {
+            return Err("TypeError: Cannot read properties of null (reading 'slice')".to_owned());
+        }
+        Value::Array(_) => {
+            return Err(
+                "TypeError: The \"list\" argument must be an instance of SharedArrayBuffer, ArrayBuffer or ArrayBufferView."
+                    .to_owned(),
+            );
+        }
+        Value::Object(map) if map.contains_key("$undefined") => {
+            return Err(
+                "TypeError: Cannot read properties of undefined (reading 'slice')".to_owned(),
+            );
+        }
+        Value::Object(map)
+            if map.contains_key("$bytes")
+                || map.contains_key("$buffer")
+                || map.contains_key("$typed") =>
+        {
+            bytes_of(&bytes)?
+        }
+        _ => return Err("TypeError: binary.slice is not a function".to_owned()),
+    };
+    let (time, date) = dos_stamp();
+    match fig_patch::archive_extra::rename_fig_archive_at(&data, &file_name, time, date)? {
+        None => Ok(None),
+        Some(renamed) => Ok(Some(bytes_json(&renamed))),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

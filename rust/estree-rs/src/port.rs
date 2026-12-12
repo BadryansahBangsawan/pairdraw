@@ -1,13 +1,48 @@
-//! The Rust port of the node builders in `packages/emit/src/estree.ts`.
+//! The Rust port of `packages/emit/src/estree.ts`.
 //!
-//! The parser (`parseModule`, `parseExpression`, `parseType`) stays in TypeScript. The builders,
-//! `fill` and the printer (`printModule`, `printExpression` over `rust/shared/esrap`) live in
-//! the shared library `rust/shared/emit` (ADR-021/022), which other ports call as their
+//! The parser (`parseModule`, `parseExpression`, `parseType`) is `rust/shared/acorn`; the
+//! builders, `fill` and the printer (`printModule`, `printExpression` over `rust/shared/esrap`)
+//! live in the shared library `rust/shared/emit` (ADR-021/022), which other ports call as their
 //! TypeScript imports `@pairdraw/emit`; this module binds them.
 
 #![forbid(unsafe_code)]
 
 use emit::estree;
+
+/// Port of `parseModule` (`packages/emit/src/estree.ts:30`).
+pub fn parse_module(source: String) -> Result<serde_json::Value, String> {
+    acorn::parser::parse_module(&source)
+}
+
+/// Port of `parseExpression` (`packages/emit/src/estree.ts:36`).
+pub fn parse_expression(source: String) -> Result<serde_json::Value, String> {
+    let program = acorn::parser::parse_module(&format!("({source})"))?;
+    let expression = program
+        .get("body")
+        .and_then(serde_json::Value::as_array)
+        .and_then(|body| body.first())
+        .and_then(|statement| statement.get("expression"))
+        .cloned();
+    match expression {
+        Some(expression) if estree::is_node(&expression) => Ok(expression),
+        _ => Err(format!("Expected an expression: {source}")),
+    }
+}
+
+/// Port of `parseType` (`packages/emit/src/estree.ts:42`).
+pub fn parse_type(source: String) -> Result<serde_json::Value, String> {
+    let program = acorn::parser::parse_module(&format!("type T = {source}"))?;
+    let type_annotation = program
+        .get("body")
+        .and_then(serde_json::Value::as_array)
+        .and_then(|body| body.first())
+        .and_then(|statement| statement.get("typeAnnotation"))
+        .cloned();
+    match type_annotation {
+        Some(type_annotation) if estree::is_node(&type_annotation) => Ok(type_annotation),
+        _ => Err(format!("Expected a type: {source}")),
+    }
+}
 
 /// Port of `isNode` (`packages/emit/src/estree.ts:15`).
 pub fn is_node(value: serde_json::Value) -> Result<bool, String> {

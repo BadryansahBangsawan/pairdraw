@@ -770,6 +770,20 @@ module.exports.fill = function fill (a0, a1) {
   }
 }
 
+// The parsers return the ESTree as JSON; acorn's syntax errors keep their class and message.
+for (const name of ['parseModule', 'parseExpression', 'parseType']) {
+  const call = native[name]
+  module.exports[name] = function (...a) {
+    try {
+      return decode(call(a[0]))
+    } catch (e) {
+      const message = typeof e?.message === 'string' ? e.message : ''
+      if (message.startsWith('Expected an expression: ') || message.startsWith('Expected a type: ')) throw new Error(message)
+      throw new SyntaxError(message)
+    }
+  }
+}
+
 // `printModule`/`printExpression` raise TypeError where the original does.
 for (const name of ['printModule', 'printExpression']) {
   const call = native[name]

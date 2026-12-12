@@ -343,29 +343,64 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
-    }
-  ],
-  "classes": [],
-  "js_only": [
+    },
     {
       "name": "parseModule",
       "file": "packages/emit/src/estree.ts",
       "line": 30,
-      "reason": "acorn with @sveltejs/acorn-typescript builds the ESTree; no Rust parser reproduces its node shape and positions (port with the parser wave)"
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode & { body: SyntaxNode[] }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     },
     {
       "name": "parseExpression",
       "file": "packages/emit/src/estree.ts",
       "line": 36,
-      "reason": "acorn with @sveltejs/acorn-typescript builds the ESTree; no Rust parser reproduces its node shape and positions (port with the parser wave)"
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     },
     {
       "name": "parseType",
       "file": "packages/emit/src/estree.ts",
       "line": 42,
-      "reason": "acorn with @sveltejs/acorn-typescript builds the ESTree; no Rust parser reproduces its node shape and positions (port with the parser wave)"
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
+  "classes": [],
+  "js_only": [],
   "messages": true,
   "end_state": "scaffold"
 }

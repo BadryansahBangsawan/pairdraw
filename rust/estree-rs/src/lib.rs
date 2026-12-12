@@ -29,6 +29,33 @@ fn run<T>(f: impl FnOnce() -> Result<T, String>) -> napi::Result<T> {
     }
 }
 
+/// `parseModule`.
+#[napi(js_name = "parseModule")]
+pub fn parse_module(source: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::parse_module(source)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `parseExpression`.
+#[napi(js_name = "parseExpression")]
+pub fn parse_expression(source: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::parse_expression(source)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `parseType`.
+#[napi(js_name = "parseType")]
+pub fn parse_type(source: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::parse_type(source)?;
+        crate::js::to_json(&out)
+    })
+}
+
 /// `isNode`.
 #[napi(js_name = "isNode")]
 pub fn is_node(value: String) -> napi::Result<bool> {

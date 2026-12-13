@@ -14,7 +14,7 @@ mod pinned;
 
 use serde_json::{Value, json};
 
-use jsv::{J, R, merge, type_error};
+use jsv::{J, R, merge};
 
 fn civil_from_days(z: i64) -> (i64, u32, u32) {
     let z = z + 719_468;
@@ -79,8 +79,19 @@ fn locale_compare(text: &[u16], other: &[u16]) -> f64 {
 }
 
 fn by_created(a: &J, b: &J) -> R<f64> {
-    let J::Str(text) = a.get("createdAt")? else {
-        return Err(type_error());
+    let text = match a.get("createdAt")? {
+        J::Str(text) => text,
+        J::Null => {
+            return Err(
+                "TypeError: Cannot read properties of null (reading 'localeCompare')".into(),
+            );
+        }
+        J::Undef => {
+            return Err(
+                "TypeError: Cannot read properties of undefined (reading 'localeCompare')".into(),
+            );
+        }
+        _ => return Err("TypeError: a.createdAt.localeCompare is not a function".into()),
     };
     let other = b.get("createdAt")?.to_string16();
     Ok(locale_compare(&text, &other))
@@ -134,12 +145,12 @@ pub fn with_live_comments(entries: Value, live: Value) -> Result<Value, String> 
     let (entries, live) = (v(&entries), v(&live));
     out((|| {
         let mut kept = Vec::new();
-        for entry in entries.array()? {
+        for entry in entries.filter_list("entries", false)? {
             if !is_comments_entry(entry)? {
                 kept.push(entry.clone());
             }
         }
-        for entry in live.array()? {
+        for entry in live.filter_list("live", true)? {
             if is_comments_entry(entry)? {
                 kept.push(entry.clone());
             }
@@ -151,7 +162,7 @@ pub fn with_live_comments(entries: Value, live: Value) -> Result<Value, String> 
 /// Port of `commentThreadNumbers` (`packages/scene-graph/src/comments/list.ts:30`).
 pub fn comment_thread_numbers(threads: Value) -> Result<Value, String> {
     let threads = v(&threads);
-    let mut started = threads.array()?.clone();
+    let mut started = threads.to_sorted("threads")?;
     sort_by_created(&mut started)?;
     let mut numbers = JsMap(Vec::new());
     for (index, thread) in started.iter().enumerate() {
@@ -167,7 +178,11 @@ pub fn comment_thread_numbers(threads: Value) -> Result<Value, String> {
 
 fn merge_replies(first: &J, second: &J) -> R<J> {
     let mut by_id = JsMap(Vec::new());
-    for reply in first.iter()?.into_iter().chain(second.iter()?) {
+    for reply in first
+        .iter_named("first")?
+        .into_iter()
+        .chain(second.iter_named("second")?)
+    {
         let id = reply.get("id")?;
         let existing = by_id.get(&id);
         let value = if existing.truthy() {
@@ -189,10 +204,10 @@ pub fn merge_comment_threads(local: Value, remote: Value) -> Result<Value, Strin
     let (local, remote) = (v(&local), v(&remote));
     out((|| {
         let mut by_id = JsMap(Vec::new());
-        for thread in remote.iter()? {
+        for thread in remote.iter_named("remote")? {
             by_id.set(thread.get("id")?, thread);
         }
-        for thread in local.iter()? {
+        for thread in local.iter_named("local")? {
             let id = thread.get("id")?;
             let other = by_id.get(&id);
             if !other.truthy() {
@@ -230,10 +245,10 @@ pub fn merge_comment_threads(local: Value, remote: Value) -> Result<Value, Strin
 pub fn has_newer_comments(local: Value, remote: Value) -> Result<bool, String> {
     let (local, remote) = (v(&local), v(&remote));
     let mut remote_by_id = JsMap(Vec::new());
-    for thread in remote.array()? {
+    for thread in remote.list_method("remote", "map")? {
         remote_by_id.set(thread.get("id")?, thread.clone());
     }
-    for thread in local.array()? {
+    for thread in local.list_method("local", "some")? {
         let other = remote_by_id.get(&thread.get("id")?);
         if !other.truthy() {
             return Ok(true);
@@ -244,10 +259,13 @@ pub fn has_newer_comments(local: Value, remote: Value) -> Result<bool, String> {
             return Ok(true);
         }
         let mut replies = JsMap(Vec::new());
-        for entry in other.get("replies")?.array()? {
+        for entry in other.get("replies")?.list_method("other.replies", "map")? {
             replies.set(entry.get("id")?, entry.clone());
         }
-        for entry in thread.get("replies")?.array()? {
+        for entry in thread
+            .get("replies")?
+            .list_method("thread.replies", "some")?
+        {
             let known = replies.get(&entry.get("id")?);
             if !known.truthy()
                 || (entry.get("deleted")?.truthy() && !known.get("deleted")?.truthy())
@@ -266,7 +284,10 @@ pub fn by_created_at(a: Value, b: Value) -> Result<f64, String> {
 
 fn live(thread: &J) -> R<Vec<J>> {
     let mut kept = Vec::new();
-    for entry in thread.get("replies")?.array()? {
+    for entry in thread
+        .get("replies")?
+        .filter_list("thread.replies", false)?
+    {
         if !entry.get("deleted")?.truthy() {
             kept.push(entry.clone());
         }
@@ -297,7 +318,7 @@ pub fn takes_part_in_thread(thread: Value, author: Value) -> Result<bool, String
 pub fn find_live_comment_thread(threads: Value, id: Value) -> Result<Value, String> {
     let (threads, id) = (v(&threads), v(&id));
     out((|| {
-        for thread in threads.array()? {
+        for thread in threads.list_method("threads", "find")? {
             if jsv::strict_eq(&thread.get("id")?, &id) && !thread.get("deleted")?.truthy() {
                 return Ok(thread.clone());
             }
@@ -310,7 +331,7 @@ pub fn find_live_comment_thread(threads: Value, id: Value) -> Result<Value, Stri
 pub fn reply_to_comment_thread(thread: Value, reply: Value) -> Result<Value, String> {
     let (thread, reply) = (v(&thread), v(&reply));
     out((|| {
-        let mut replies = thread.get("replies")?.iter()?;
+        let mut replies = thread.get("replies")?.iter_named("thread.replies")?;
         replies.push(reply);
         Ok(merge(
             thread.spread(),
@@ -342,7 +363,10 @@ pub fn delete_comment_reply(thread: Value, reply_id: Value) -> Result<Value, Str
     let (thread, reply_id) = (v(&thread), v(&reply_id));
     out((|| {
         let mut replies = Vec::new();
-        for entry in thread.get("replies")?.array()? {
+        for entry in thread
+            .get("replies")?
+            .list_method("thread.replies", "map")?
+        {
             replies.push(if jsv::strict_eq(&entry.get("id")?, &reply_id) {
                 merge(entry.spread(), vec![("deleted".into(), J::Bool(true))])
             } else {

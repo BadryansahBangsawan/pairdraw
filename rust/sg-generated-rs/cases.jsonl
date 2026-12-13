@@ -51,3 +51,10 @@
 {"fn":"layerStrokesAndEffects","args":[0],"ok":true,"post":true}
 {"fn":"layerStrokesAndEffects","args":[true],"ok":true,"post":true}
 {"fn":"layerStrokesAndEffects","args":[[]],"ok":true,"post":true}
+{"fn":"stickyShadows","args":[],"ok":[{"type":"DROP_SHADOW","color":{"r":0,"g":0,"b":0,"a":0.02},"offset":{"x":0,"y":2.5},"radius":2,"spread":0,"visible":true,"blendMode":"NORMAL","showShadowBehindNode":true},{"type":"DROP_SHADOW","color":{"r":0,"g":0,"b":0,"a":0.04},"offset":{"x":0,"y":3},"radius":5,"spread":0,"visible":true,"blendMode":"NORMAL","showShadowBehindNode":true},{"type":"DROP_SHADOW","color":{"r":0,"g":0,"b":0,"a":0.08},"offset":{"x":0,"y":8},"radius":10,"spread":0,"visible":true,"blendMode":"NORMAL","showShadowBehindNode":true}],"post":true}
+{"fn":"layerStrokesAndEffects","args":[{"type":"STICKY"}],"ok":false,"post":true}
+{"fn":"layerStrokesAndEffects","args":[{"type":"SHAPE_WITH_TEXT"}],"ok":true,"post":true}
+{"fn":"layerStrokesAndEffects","args":[{"type":"CONNECTOR"}],"ok":true,"post":true}
+{"fn":"layerStrokesAndEffects","args":[{"type":"FRAME"}],"ok":true,"post":true}
+{"fn":"layerStrokesAndEffects","args":[{"type":"COMPONENT"}],"ok":true,"post":true}
+{"fn":"layerStrokesAndEffects","args":[{"type":"TEXT"}],"ok":true,"post":true}

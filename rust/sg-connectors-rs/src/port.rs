@@ -127,7 +127,10 @@ pub fn drag_curve(handles: Value, delta: Value) -> Result<Value, String> {
 
 /// Port of `simplify` (`packages/scene-graph/src/connectors/elbow.ts:193`).
 pub fn simplify(points: Value) -> Result<Value, String> {
-    out(v(&points).iter().and_then(route::simplify).map(J::Arr))
+    out(v(&points)
+        .iter_named("points")
+        .and_then(route::simplify)
+        .map(J::Arr))
 }
 
 /// Port of `elbowRoute` (`packages/scene-graph/src/connectors/elbow.ts:218`).
@@ -189,7 +192,25 @@ pub fn is_straight(piece: Value) -> Result<Value, String> {
 
 /// Port of `straightPieces` (`packages/scene-graph/src/connectors/pieces.ts:27`).
 pub fn straight_pieces(points: Value) -> Result<Value, String> {
-    out(v(&points).array().map(|items| geo::straight_pieces(items)))
+    out((|| {
+        let points = v(&points);
+        let items = match &points {
+            J::Arr(items) => items.clone(),
+            J::Str(_) => {
+                return Err("TypeError: points.slice(...).map is not a function".into());
+            }
+            J::Null => {
+                return Err("TypeError: Cannot read properties of null (reading 'slice')".into());
+            }
+            J::Undef => {
+                return Err(
+                    "TypeError: Cannot read properties of undefined (reading 'slice')".into(),
+                );
+            }
+            _ => return Err("TypeError: points.slice is not a function".into()),
+        };
+        Ok(geo::straight_pieces(&items))
+    })())
 }
 
 /// Port of `pieceLength` (`packages/scene-graph/src/connectors/pieces.ts:33`).

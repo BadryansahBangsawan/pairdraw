@@ -132,12 +132,15 @@ fn layout(pieces: Vec<J>, plate: J) -> J {
 }
 
 fn place_dragged(pieces: &J, size: &J, position: &J) -> R<J> {
-    let items = pieces.array()?;
+    if !matches!(pieces, J::Arr(_)) {
+        return Err("TypeError: pieces.reduce is not a function".into());
+    }
+    let items = pieces.iter_named("pieces")?;
     let section = position.get("section")?;
     let offset = position.get("offset")?.num();
     let off_axis = position.get("offAxis")?;
     let mut total = 0.0;
-    for piece in items {
+    for piece in &items {
         total += length_of(piece)?;
     }
     let half = total / 2.0;
@@ -146,12 +149,12 @@ fn place_dragged(pieces: &J, size: &J, position: &J) -> R<J> {
     } else {
         -offset
     };
-    let Some(at) = along_route(items, half + signed * half)? else {
+    let Some(at) = along_route(&items, half + signed * half)? else {
         return Ok(J::Null);
     };
     if off_axis.is("NONE") {
         let plate = plate_at(at.point, size)?;
-        return Ok(layout(cut_around(items, at.index, at.t, &plate)?, plate));
+        return Ok(layout(cut_around(&items, at.index, at.t, &plate)?, plate));
     }
     let side = above(at.direction);
     let sign = if off_axis.is("ABOVE") { 1.0 } else { -1.0 };
@@ -173,7 +176,7 @@ struct Nearest {
 pub fn connector_label_position_at(pieces: &J, size: &J, point: &J) -> R<J> {
     let mut best: Option<Nearest> = None;
     let mut before = 0.0;
-    for piece in pieces.iter()? {
+    for piece in pieces.iter_named("pieces")? {
         let length = length_of(&piece)?;
         let samples = if is_straight(&piece)? {
             1
@@ -246,7 +249,12 @@ pub fn place_connector_label(pieces: &J, plate_size: &J, position: Option<J>) ->
     if position.truthy() {
         return place_dragged(pieces, plate_size, &position);
     }
-    let items = pieces.array()?;
+    if !matches!(pieces, J::Arr(_) | J::Str(_)) {
+        return Err(
+            "TypeError: Cannot destructure property 'from' of 'piece' as it is undefined.".into(),
+        );
+    }
+    let items = pieces.iter_named("pieces")?;
     let mut index = 0;
     for n in 1..items.len() {
         if piece_length(&items[n])? > piece_length(&items[index])? + EPSILON {
@@ -260,5 +268,5 @@ pub fn place_connector_label(pieces: &J, plate_size: &J, position: Option<J>) ->
         ("width", plate_size.get("width")?),
         ("height", plate_size.get("height")?),
     ]);
-    Ok(layout(cut_around(items, index, 0.5, &plate)?, plate))
+    Ok(layout(cut_around(&items, index, 0.5, &plate)?, plate))
 }

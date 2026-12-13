@@ -308,19 +308,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "defaultMeshGrid",
-      "file": "packages/scene-graph/src/gradient.ts",
-      "line": 40,
-      "reason": "generated grid sizes such as 2^31 columns build billions of points; the recording passed 80 MB and ended runs"
-    },
-    {
-      "name": "resampleMeshPoints",
-      "file": "packages/scene-graph/src/gradient.ts",
-      "line": 86,
-      "reason": "same unbounded grid sizes as defaultMeshGrid"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

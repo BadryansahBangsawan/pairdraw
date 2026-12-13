@@ -14,8 +14,6 @@ use serde_json::{Value, json};
 
 use crate::js;
 
-const READ_ERROR: &str = "TypeError: Cannot read properties of undefined or null";
-
 /// A JavaScript value read from a structured argument.
 #[derive(Clone, Debug)]
 enum J<'a> {
@@ -45,7 +43,16 @@ fn wrap(value: &Value) -> J<'_> {
 /// `value[key]`.
 fn get<'a>(value: &J<'a>, key: &str) -> Result<J<'a>, String> {
     Ok(match value {
-        J::Undef | J::Null => return Err(READ_ERROR.into()),
+        J::Undef => {
+            return Err(format!(
+                "TypeError: Cannot read properties of undefined (reading '{key}')"
+            ));
+        }
+        J::Null => {
+            return Err(format!(
+                "TypeError: Cannot read properties of null (reading '{key}')"
+            ));
+        }
         J::Obj(Value::Object(o)) => o.get(key).map_or(J::Undef, wrap),
         J::Obj(Value::Array(items)) if key == "length" => J::Num(items.len() as f64),
         J::Obj(Value::Array(items)) => array_index(key)
@@ -207,11 +214,11 @@ fn strict_eq(a: &J<'_>, b: &J<'_>) -> bool {
 }
 
 /// `for (const item of value)`.
-fn iterate<'a>(value: &J<'a>) -> Result<Vec<J<'a>>, String> {
+fn iterate<'a>(value: &J<'a>, name: &str) -> Result<Vec<J<'a>>, String> {
     match value {
         J::Obj(Value::Array(items)) => Ok(items.iter().map(wrap).collect()),
         J::Str(s) => Ok(s.chars().map(|c| J::Str(c.to_string())).collect()),
-        _ => Err("TypeError: value is not iterable".into()),
+        _ => Err(format!("TypeError: {name} is not iterable")),
     }
 }
 
@@ -300,7 +307,7 @@ pub fn path_network(
             [min_x, min_y, max_x - min_x, max_y - min_y]
         }
         other => {
-            let items = iterate(&other)?;
+            let items = iterate(&other, "value")?;
             let at = |i: usize| items.get(i).map_or(f64::NAN, to_number);
             [at(0), at(1), at(2), at(3)]
         }
@@ -383,8 +390,8 @@ pub fn network_to_svg_path(network: serde_json::Value) -> Result<String, String>
     let mut parts = String::new();
     let mut in_region: Vec<J<'_>> = Vec::new();
     let has = |set: &[J<'_>], value: &J<'_>| set.iter().any(|item| equal(item, value, true));
-    for region in iterate(&get(&net, "regions")?)? {
-        for lp in iterate(&get(&region, "loops")?)? {
+    for region in iterate(&get(&net, "regions")?, "network.regions")? {
+        for lp in iterate(&get(&region, "loops")?, "region.loops")? {
             if strict_eq(&get(&lp, "length")?, &J::Num(0.0)) {
                 continue;
             }
@@ -403,7 +410,7 @@ pub fn network_to_svg_path(network: serde_json::Value) -> Result<String, String>
                 }
             };
             parts += &move_to(&index(&get(&net, "vertices")?, &current)?)?;
-            for segment_index in iterate(&lp)? {
+            for segment_index in iterate(&lp, "loop")? {
                 let segment = index(&get(&net, "segments")?, &segment_index)?;
                 let forward = strict_eq(&get(&segment, "start")?, &current);
                 let (command, end) = directed_segment(&net, &segment_index, forward)?;

@@ -96,9 +96,13 @@ fn to_number(value: Option<&Value>) -> f64 {
 /// Port of `faceStyleKey` (`packages/scene-graph/src/font-style.ts:149`).
 pub fn face_style_key(arg0: Value) -> Result<String, String> {
     if arg0.is_null() || js::is_undefined(&arg0) {
-        let what = if arg0.is_null() { "null" } else { "undefined" };
+        let (shown, what) = if arg0.is_null() {
+            ("object null", "null")
+        } else {
+            ("undefined", "undefined")
+        };
         return Err(format!(
-            "TypeError: Cannot destructure property 'fontWeight' of '{what}' as it is {what}."
+            "TypeError: Cannot destructure property 'fontWeight' of '{shown}' as it is {what}."
         ));
     }
     let field = |name: &str| arg0.as_object().and_then(|o| o.get(name));

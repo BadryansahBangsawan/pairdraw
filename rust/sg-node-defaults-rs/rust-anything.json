@@ -61,25 +61,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "defaultStrokeAlign",
-      "file": "packages/scene-graph/src/node-defaults.ts",
-      "line": 42,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "newStrokeGeometry",
-      "file": "packages/scene-graph/src/node-defaults.ts",
-      "line": 51,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "createDefaultNode",
-      "file": "packages/scene-graph/src/node-defaults.ts",
-      "line": 100,
-      "reason": "takes or returns a function"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

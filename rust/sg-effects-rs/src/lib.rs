@@ -54,8 +54,22 @@ pub fn effect_supports_binding(effect: String, field: String) -> napi::Result<bo
 #[napi(js_name = "normalizeEffects")]
 pub fn normalize_effects(effects: String) -> napi::Result<String> {
     run(move || {
-        let effects = crate::js::from_json(&effects)?;
-        let out = port::normalize_effects(effects)?;
+        // `normalizeEffects` spreads `effects`, so a non-iterable argument fails on
+        // `effects.entries`, not while the argument is decoded.
+        let effects: Value = crate::js::from_json(&effects)?;
+        if effects.is_null() {
+            return Err("TypeError: Cannot read properties of null (reading 'entries')".into());
+        }
+        if crate::js::is_undefined(&effects) {
+            return Err("TypeError: Cannot read properties of undefined (reading 'entries')".into());
+        }
+        let Value::Array(items) = effects else {
+            return Err(
+                "TypeError: effects.entries is not a function or its return value is not iterable"
+                    .into(),
+            );
+        };
+        let out = port::normalize_effects(items)?;
         crate::js::to_json(&out)
     })
 }

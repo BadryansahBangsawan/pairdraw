@@ -1,7 +1,7 @@
 //! `pieces.ts`, `sides.ts` and `gaps.ts`: route pieces, the sides a connector attaches by, and
 //! the gaps its ends keep.
 
-use super::jsv::{J, R, hypot, max, min, obj, pt, s, type_error};
+use super::jsv::{J, R, hypot, max, min, obj, pt, s};
 
 pub const EPSILON: f64 = 1e-6;
 const CURVE_BOUND_SAMPLES: usize = 16;
@@ -45,6 +45,20 @@ const PROTOTYPE_KEYS: [&str; 12] = [
     "__lookupSetter__",
 ];
 
+/// `OUTWARD[side]` then `.x`/`.y`: a missing side fails as reading `x` of undefined.
+pub fn outward_read(side: &J) -> R<P> {
+    if let Some(p) = outward(side) {
+        return Ok(p);
+    }
+    if let J::Str(units) = side {
+        let key = String::from_utf16_lossy(units);
+        if PROTOTYPE_KEYS.contains(&key.as_str()) {
+            return Ok((f64::NAN, f64::NAN));
+        }
+    }
+    Err("TypeError: Cannot read properties of undefined (reading 'x')".into())
+}
+
 /// `OUTWARD[side]`, which the caller then reads: a missing side fails as reading its `x`.
 pub fn outward_or_fail(side: &J) -> R<P> {
     if let Some(p) = outward(side) {
@@ -56,7 +70,20 @@ pub fn outward_or_fail(side: &J) -> R<P> {
             return Ok((f64::NAN, f64::NAN));
         }
     }
-    Err(type_error())
+    Err("TypeError: Cannot destructure property 'x' of 'OUTWARD[side]' as it is undefined.".into())
+}
+
+/// `const { <prop> } = piece`, whose failures name `piece`.
+fn destructure_piece(piece: &J, prop: &str) -> R<J> {
+    match piece {
+        J::Undef => Err(format!(
+            "TypeError: Cannot destructure property '{prop}' of 'piece' as it is undefined."
+        )),
+        J::Null => Err(format!(
+            "TypeError: Cannot destructure property '{prop}' of 'piece' as it is null."
+        )),
+        other => other.get(prop),
+    }
 }
 
 /// `a + b`: a string on either side concatenates, as JS `+` does.
@@ -110,7 +137,15 @@ fn is_zero(v: &J) -> bool {
 }
 
 pub fn is_straight(piece: &J) -> R<bool> {
-    let h0 = piece.get("handleFrom")?;
+    let h0 = match piece {
+        J::Null => {
+            return Err(
+                "TypeError: Cannot destructure property 'handleFrom' of 'piece' as it is null."
+                    .into(),
+            );
+        }
+        _ => piece.get("handleFrom")?,
+    };
     let h1 = piece.get("handleTo")?;
     Ok(is_zero(&h0.get("x")?)
         && is_zero(&h0.get("y")?)
@@ -145,9 +180,9 @@ pub fn piece_length(piece: &J) -> R<f64> {
 }
 
 fn controls(piece: &J) -> R<(P, P)> {
-    let a = piece.get("from")?;
+    let a = destructure_piece(piece, "from")?;
     let b = piece.get("to")?;
-    let hf = piece.get("handleFrom")?;
+    let hf = destructure_piece(piece, "handleFrom")?;
     let ht = piece.get("handleTo")?;
     Ok((
         (a.x()? + hf.x()?, a.y()? + hf.y()?),
@@ -156,7 +191,7 @@ fn controls(piece: &J) -> R<(P, P)> {
 }
 
 pub fn point_at(piece: &J, t: f64) -> R<P> {
-    let a = piece.get("from")?;
+    let a = destructure_piece(piece, "from")?;
     let b = piece.get("to")?;
     if is_straight(piece)? {
         let (ax, ay) = xy(&a)?;
@@ -231,7 +266,7 @@ pub fn exit_point(b: &J, from: P, toward: P) -> R<P> {
 pub fn pieces_bounds(pieces: &J) -> R<J> {
     let (mut min_x, mut min_y) = (f64::INFINITY, f64::INFINITY);
     let (mut max_x, mut max_y) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
-    for p in pieces.iter()? {
+    for p in pieces.iter_named("pieces")? {
         let samples = if is_straight(&p)? {
             1
         } else {
@@ -279,8 +314,8 @@ pub fn connector_network(pieces: &J, origin: &J, caps: &J) -> R<J> {
         vertices.push((x, y, None));
         Ok(vertices.len() - 1)
     };
-    for p in pieces.iter()? {
-        let start = vertex_at(&mut vertices, &p.get("from")?)?;
+    for p in pieces.iter_named("pieces")? {
+        let start = vertex_at(&mut vertices, &destructure_piece(&p, "from")?)?;
         let end = vertex_at(&mut vertices, &p.get("to")?)?;
         if start == end {
             continue;
@@ -288,7 +323,10 @@ pub fn connector_network(pieces: &J, origin: &J, caps: &J) -> R<J> {
         segments.push(obj(vec![
             ("start", J::Num(start as f64)),
             ("end", J::Num(end as f64)),
-            ("tangentStart", J::Obj(p.get("handleFrom")?.spread())),
+            (
+                "tangentStart",
+                J::Obj(destructure_piece(&p, "handleFrom")?.spread()),
+            ),
             ("tangentEnd", J::Obj(p.get("handleTo")?.spread())),
         ]));
     }
@@ -315,16 +353,18 @@ pub fn connector_network(pieces: &J, origin: &J, caps: &J) -> R<J> {
 }
 
 pub fn side_midpoint(b: &J, side: &J) -> R<P> {
-    let (x, y) = outward_or_fail(side)?;
+    let (ox, oy) = outward_or_fail(side)?;
     Ok((
-        b.x()? + (b.n("width")? * (x + 1.0)) / 2.0,
-        b.y()? + (b.n("height")? * (y + 1.0)) / 2.0,
+        b.x()? + (b.n("width")? * (ox + 1.0)) / 2.0,
+        b.y()? + (b.n("height")? * (oy + 1.0)) / 2.0,
     ))
 }
 
 /// `sideMidpoint` as the bridge returns it: a string coordinate makes JS `+` concatenate.
 pub fn side_midpoint_out(b: &J, side: &J) -> R<J> {
     let (x, y) = outward_or_fail(side)?;
+    b.get("x")?;
+    b.get("y")?;
     let half_x = (b.n("width")? * (x + 1.0)) / 2.0;
     let half_y = (b.n("height")? * (y + 1.0)) / 2.0;
     Ok(obj(vec![
@@ -443,11 +483,33 @@ fn interpolate(table: Gaps, x: f64) -> f64 {
 }
 
 pub fn connector_end_gap(end: &J, stroke_weight: f64, at: &J) -> R<f64> {
-    let (start, finish) = cap_gaps(&end.get("cap")?.key()).ok_or_else(type_error)?;
+    let cap = end.get("cap")?.key();
+    if PROTOTYPE_KEYS.contains(&cap.as_str()) {
+        return Err(if matches!(at.key().as_str(), "start" | "end") {
+            "TypeError: Cannot read properties of undefined (reading '0')".into()
+        } else {
+            "TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))"
+                .into()
+        });
+    }
+    let (start, finish) = cap_gaps(&cap).ok_or_else(|| {
+        format!(
+            "TypeError: Cannot read properties of undefined (reading '{}')",
+            at.key()
+        )
+    })?;
     let table = match at.key().as_str() {
         "start" => start,
         "end" => finish,
-        _ => return Err(type_error()),
+        _ if PROTOTYPE_KEYS.contains(&at.key().as_str()) => {
+            return Err(
+                "TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))"
+                    .into(),
+            );
+        }
+        _ => {
+            return Err("TypeError: Cannot read properties of undefined (reading '0')".into());
+        }
     };
     let gap = interpolate(table, stroke_weight);
     Ok(if gap > 0.0 {

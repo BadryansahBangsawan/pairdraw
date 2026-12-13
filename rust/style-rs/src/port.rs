@@ -112,6 +112,16 @@ fn get(v: &Value, key: &str) -> Result<Value, String> {
 
 /// Port of `formatStyle` (`packages/drawio/src/style.ts:17`).
 pub fn format_style(arg0: Value) -> Result<String, String> {
+    if nullish(&arg0) {
+        let (shown, what) = if arg0.is_null() {
+            ("object null", "null")
+        } else {
+            ("undefined", "undefined")
+        };
+        return Err(format!(
+            "TypeError: Cannot destructure property 'names' of '{shown}' as it is {what}."
+        ));
+    }
     let (names, values) = (get(&arg0, "names")?, get(&arg0, "values")?);
     if nullish(&values) {
         return Err("TypeError: Cannot convert undefined or null to object".into());

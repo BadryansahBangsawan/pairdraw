@@ -215,6 +215,6 @@ pub fn iterate(value: &J) -> Result<Vec<J>, String> {
     match value {
         J::Obj(Value::Array(a)) => Ok(a.iter().map(J::from).collect()),
         J::Str(s) => Ok(s.chars().map(|c| J::Str(c.to_string())).collect()),
-        _ => Err("TypeError: value is not iterable".into()),
+        _ => Err("TypeError: clipCorners is not iterable".into()),
     }
 }

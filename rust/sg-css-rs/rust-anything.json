@@ -314,25 +314,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "parseCSSShadows",
-      "file": "packages/scene-graph/src/css/shadows.ts",
-      "line": 49,
-      "reason": "uses `ShaderEffect`, which mentions `ShaderUniformValue`, a class or library type"
-    },
-    {
-      "name": "cssLayers",
-      "file": "packages/scene-graph/src/css/values.ts",
-      "line": 53,
-      "reason": "uses `Node`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "cssDimension",
-      "file": "packages/scene-graph/src/css/values.ts",
-      "line": 69,
-      "reason": "uses `Node`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

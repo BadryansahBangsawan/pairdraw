@@ -733,67 +733,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "fitIntoProfile",
-      "file": "packages/scene-graph/src/color/management.ts",
-      "line": 182,
-      "reason": "uses `CuloriColor`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "resolveNodeFillColor",
-      "file": "packages/scene-graph/src/color/management.ts",
-      "line": 241,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "resolveNodeStrokeColor",
-      "file": "packages/scene-graph/src/color/management.ts",
-      "line": 252,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "setNodeFillOkHCL",
-      "file": "packages/scene-graph/src/color/okhcl.ts",
-      "line": 131,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "setNodeStrokeOkHCL",
-      "file": "packages/scene-graph/src/color/okhcl.ts",
-      "line": 153,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "clearNodeFillOkHCL",
-      "file": "packages/scene-graph/src/color/okhcl.ts",
-      "line": 175,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "clearNodeStrokeOkHCL",
-      "file": "packages/scene-graph/src/color/okhcl.ts",
-      "line": 179,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "getNodeOkHCLPayloads",
-      "file": "packages/scene-graph/src/color/okhcl.ts",
-      "line": 183,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "getFillOkHCL",
-      "file": "packages/scene-graph/src/color/okhcl.ts",
-      "line": 187,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "getStrokeOkHCL",
-      "file": "packages/scene-graph/src/color/okhcl.ts",
-      "line": 195,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

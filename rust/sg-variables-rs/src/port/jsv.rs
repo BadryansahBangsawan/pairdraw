@@ -109,7 +109,16 @@ impl J {
     /// `v[key]`.
     pub fn get(&self, key: &str) -> R<J> {
         Ok(match self {
-            J::Undef | J::Null => return Err(type_error()),
+            J::Undef => {
+                return Err(format!(
+                    "TypeError: Cannot read properties of undefined (reading '{key}')"
+                ));
+            }
+            J::Null => {
+                return Err(format!(
+                    "TypeError: Cannot read properties of null (reading '{key}')"
+                ));
+            }
             J::Str(u) if key == "length" => J::Num(u.len() as f64),
             J::Str(u) => array_index(key)
                 .and_then(|i| u.get(i))
@@ -193,14 +202,6 @@ impl J {
                 .map(|(i, c)| (i.to_string(), J::Str(vec![*c])))
                 .collect(),
             _ => Vec::new(),
-        }
-    }
-
-    /// The array a method like `slice` or `forEach` needs; anything else has no such method.
-    pub fn array(&self) -> R<&Vec<J>> {
-        match self {
-            J::Arr(items) => Ok(items),
-            _ => Err(type_error()),
         }
     }
 

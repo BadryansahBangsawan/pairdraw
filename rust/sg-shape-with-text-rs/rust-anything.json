@@ -92,31 +92,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "shapeWithTextLabelBox",
-      "file": "packages/scene-graph/src/shape-with-text/fit.ts",
-      "line": 92,
-      "reason": "uses `SHAPE_WITH_TEXT_TYPES`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "shapeWithTextGrows",
-      "file": "packages/scene-graph/src/shape-with-text/fit.ts",
-      "line": 119,
-      "reason": "uses `SHAPE_WITH_TEXT_TYPES`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "fitShapeWithTextHeight",
-      "file": "packages/scene-graph/src/shape-with-text/fit.ts",
-      "line": 128,
-      "reason": "takes or returns a function"
-    },
-    {
-      "name": "isShapeWithTextType",
-      "file": "packages/scene-graph/src/shape-with-text/kinds.ts",
-      "line": 43,
-      "reason": "uses `SHAPE_WITH_TEXT_TYPES`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

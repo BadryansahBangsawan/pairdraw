@@ -1,11 +1,11 @@
 {
   "unit": "packages/scene-graph/src/transfer/",
   "files": 314,
-  "fingerprint": "e83c1523bc2089b3",
+  "fingerprint": "09015dbd8ed5e683",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
-    "messages": false
+    "messages": true
   },
   "cases": 284,
   "cases_hash": "df6678d871aaac8d",

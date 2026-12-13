@@ -153,8 +153,9 @@ static S_LIST_COMMENT_THREADS_DRIVER_OUT: wire::Schema = wire::Schema::List(&wir
 #[napi(js_name = "listCommentThreadsDriverWire")]
 pub fn list_comment_threads_driver_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
-        let threads: Vec<serde_json::Value> =
+        let items: Vec<serde_json::Value> =
             r.list(|r| wire::read_value(r, S_LIST_COMMENT_THREADS_DRIVER_0.inner()))?;
+        let threads = serde_json::Value::Array(items);
         let options: serde_json::Value = wire::read_value(r, &S_LIST_COMMENT_THREADS_DRIVER_1)?;
         let out = &port::list_comment_threads_driver(threads, options)?;
         w.tag(1);

@@ -325,49 +325,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "readComments",
-      "file": "packages/scene-graph/src/comments/document.ts",
-      "line": 19,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "writeComments",
-      "file": "packages/scene-graph/src/comments/document.ts",
-      "line": 27,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "listCommentThreads",
-      "file": "packages/scene-graph/src/comments/list.ts",
-      "line": 35,
-      "reason": "uses `CommentListOptions`, which mentions `COMMENT_SORTS`, a class or library type"
-    },
-    {
-      "name": "commentAnchor",
-      "file": "packages/scene-graph/src/comments/threads.ts",
-      "line": 60,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "commentPosition",
-      "file": "packages/scene-graph/src/comments/threads.ts",
-      "line": 75,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "createCommentThread",
-      "file": "packages/scene-graph/src/comments/threads.ts",
-      "line": 83,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "editCommentThread",
-      "file": "packages/scene-graph/src/comments/threads.ts",
-      "line": 125,
-      "reason": "takes or returns a function"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

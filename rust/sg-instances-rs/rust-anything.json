@@ -355,37 +355,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "ownInstanceOverrides",
-      "file": "packages/scene-graph/src/instances/overrides.ts",
-      "line": 119,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "remapInstanceOverrideState",
-      "file": "packages/scene-graph/src/instances/overrides.ts",
-      "line": 214,
-      "reason": "uses `InstanceOverrideReferenceMapper`, which has function members"
-    },
-    {
-      "name": "setInstanceOverride",
-      "file": "packages/scene-graph/src/instances/overrides.ts",
-      "line": 283,
-      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
-    },
-    {
-      "name": "clearInstanceOverrides",
-      "file": "packages/scene-graph/src/instances/overrides.ts",
-      "line": 311,
-      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
-    },
-    {
-      "name": "forEachInstanceOverride",
-      "file": "packages/scene-graph/src/instances/overrides.ts",
-      "line": 316,
-      "reason": "takes or returns a function"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

@@ -22,10 +22,6 @@ pub enum J {
     Obj(Vec<(String, J)>),
 }
 
-pub fn type_error() -> String {
-    "TypeError: Cannot read properties of undefined".into()
-}
-
 fn units(s: &str) -> Vec<u16> {
     s.encode_utf16().collect()
 }
@@ -109,7 +105,16 @@ impl J {
     /// `v[key]`.
     pub fn get(&self, key: &str) -> R<J> {
         Ok(match self {
-            J::Undef | J::Null => return Err(type_error()),
+            J::Undef => {
+                return Err(format!(
+                    "TypeError: Cannot read properties of undefined (reading '{key}')"
+                ));
+            }
+            J::Null => {
+                return Err(format!(
+                    "TypeError: Cannot read properties of null (reading '{key}')"
+                ));
+            }
             J::Str(u) if key == "length" => J::Num(u.len() as f64),
             J::Str(u) => array_index(key)
                 .and_then(|i| u.get(i))
@@ -179,7 +184,9 @@ impl J {
     }
 
     /// The values `for (const item of v)` visits: an array's items or a string's code points.
-    pub fn iter(&self) -> R<Vec<J>> {
+    /// `for (const item of value)` on the variable `name`: arrays element by element, strings by
+    /// code point, anything else refused with the name V8 uses.
+    pub fn iter_named(&self, name: &str) -> R<Vec<J>> {
         match self {
             J::Arr(items) => Ok(items.clone()),
             J::Str(u) => Ok(char::decode_utf16(u.iter().copied())
@@ -188,7 +195,7 @@ impl J {
                     Err(e) => J::Str(vec![e.unpaired_surrogate()]),
                 })
                 .collect()),
-            _ => Err(type_error()),
+            _ => Err(format!("TypeError: {name} is not iterable")),
         }
     }
 
@@ -210,11 +217,48 @@ impl J {
         }
     }
 
-    /// The array a method like `slice` or `forEach` needs; anything else has no such method.
-    pub fn array(&self) -> R<&Vec<J>> {
+    /// Any array method on the variable `name`, which V8 names when the call is missing or a
+    /// read of `undefined` or `null`.
+    pub fn list_method(&self, name: &str, method: &str) -> R<Vec<J>> {
+        match self {
+            J::Arr(items) => Ok(items.clone()),
+            J::Null => Err(format!(
+                "TypeError: Cannot read properties of null (reading '{method}')"
+            )),
+            J::Undef => Err(format!(
+                "TypeError: Cannot read properties of undefined (reading '{method}')"
+            )),
+            _ => Err(format!("TypeError: {name}.{method} is not a function")),
+        }
+    }
+
+    /// `value.toSorted(...)` on the variable `name`: a method call on `undefined` or `null`
+    /// reports the read, anything else without `toSorted` reports the call.
+    pub fn to_sorted(&self, name: &str) -> R<Vec<J>> {
+        match self {
+            J::Arr(items) => Ok(items.clone()),
+            J::Null => Err("TypeError: Cannot read properties of null (reading 'toSorted')".into()),
+            J::Undef => {
+                Err("TypeError: Cannot read properties of undefined (reading 'toSorted')".into())
+            }
+            _ => Err(format!("TypeError: {name}.toSorted is not a function")),
+        }
+    }
+
+    /// `value.filter(...)` on the variable `name`: a method call on `undefined` or `null`
+    /// reports the read, anything else without `filter` reports the call; `spread` adds the
+    /// reader V8 names when the filtered result is spread.
+    pub fn filter_list(&self, name: &str, spread: bool) -> R<&Vec<J>> {
         match self {
             J::Arr(items) => Ok(items),
-            _ => Err(type_error()),
+            J::Null => Err("TypeError: Cannot read properties of null (reading 'filter')".into()),
+            J::Undef => {
+                Err("TypeError: Cannot read properties of undefined (reading 'filter')".into())
+            }
+            _ if spread => Err(format!(
+                "TypeError: {name}.filter is not a function or its return value is not iterable"
+            )),
+            _ => Err(format!("TypeError: {name}.filter is not a function")),
         }
     }
 

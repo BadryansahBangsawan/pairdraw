@@ -235,23 +235,22 @@ pub fn guess_on_off(
 fn binding_record(behaviour: &Value, key: &str) -> Result<serde_json::Map<String, Value>, String> {
     let record = match behaviour {
         Value::Object(object) => object.get(key).cloned(),
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {
+        Value::Null => {
             return Err(format!(
-                "TypeError: Cannot read properties of {} (reading '{key}')",
-                if behaviour.is_null() {
-                    "null"
-                } else {
-                    "an invalid value"
-                }
+                "TypeError: Cannot read properties of null (reading '{key}')"
             ));
+        }
+        // A primitive boxes for a property read: the missing record is `undefined`.
+        Value::Bool(_) | Value::Number(_) | Value::String(_) => {
+            return Err("TypeError: Cannot convert undefined or null to object".into());
         }
         Value::Array(_) => None,
     };
     match record {
         Some(Value::Object(record)) => Ok(record),
-        Some(Value::Null) | None => Err(format!(
-            "TypeError: Object.hasOwn called on null or undefined (reading '{key}')"
-        )),
+        Some(Value::Null) | None => {
+            Err("TypeError: Cannot convert undefined or null to object".into())
+        }
         Some(_) => Ok(serde_json::Map::new()),
     }
 }

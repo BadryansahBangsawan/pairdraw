@@ -75,5 +75,6 @@
   ],
   "classes": [],
   "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

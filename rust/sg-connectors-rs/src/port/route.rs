@@ -4,8 +4,8 @@ use std::collections::HashMap;
 
 use super::geo::{
     EPSILON, OUTWARD, P, along, attachment, connector_end_gap, connector_sides, exit_point, jp,
-    opposite, outward_or_fail, piece, side_index, side_midpoint, sides_for, straight_pieces, xy,
-    zero,
+    opposite, outward_or_fail, outward_read, piece, side_index, side_midpoint, sides_for,
+    straight_pieces, xy, zero,
 };
 use super::jsv::{J, R, hypot, max, min, obj, pt, s, sign, slice};
 
@@ -26,7 +26,7 @@ fn strict_eq(a: &J, b: &J) -> bool {
 }
 
 fn gap_towards(b: &J, other: &J, side: &J) -> R<f64> {
-    let (x, y) = outward_or_fail(side)?;
+    let (x, y) = outward_read(side)?;
     Ok(if x > 0.0 {
         other.x()? - (b.x()? + b.n("width")?)
     } else if x < 0.0 {
@@ -353,7 +353,29 @@ pub fn simplify(points: Vec<J>) -> R<Vec<J>> {
 }
 
 pub fn elbow_route(start: &J, end: &J, sides: &J, gaps: &J) -> R<J> {
-    let (start_side, end_side) = sides.pair()?;
+    let (start_side, end_side) = sides.pair_named("sides")?;
+    if !matches!(start, J::Obj(_)) && !matches!(start, J::Null) {
+        return Err("TypeError: Cannot read properties of undefined (reading 'x')".into());
+    }
+    // The ends are read before the grid, as the original reads them, so a bad side fails on
+    // the same line.
+    // The end's joint is read first and destructures a bad side; the start's outward
+    // direction is read, so an unboxed end reports the `x` read.
+    route_side(end, &end_side)?;
+    if matches!(end, J::Obj(_)) && start.get("box")?.truthy() {
+        outward_or_fail(&start_side)?;
+    }
+    let end_outward = if end.get("box")?.truthy() {
+        outward_or_fail(&end_side)?
+    } else {
+        outward_read(&end_side)?
+    };
+    let from = along(
+        &attachment(start, &start_side)?,
+        outward_read(&start_side)?,
+        gaps.at(0)?.num(),
+    )?;
+    let to = along(&attachment(end, &end_side)?, end_outward, gaps.at(1)?.num())?;
     let grid = elbow_grid(start, end, &start_side, &end_side)?;
     let Some((walk, arena)) = cheapest_walk(&grid, &start_side, &end_side)? else {
         return Ok(J::Null);
@@ -374,16 +396,6 @@ pub fn elbow_route(start: &J, end: &J, sides: &J, gaps: &J) -> R<J> {
         state = st.previous.map(|id| arena[id]);
     }
     turns.reverse();
-    let from = along(
-        &attachment(start, &start_side)?,
-        outward_or_fail(&start_side)?,
-        gaps.at(0)?.num(),
-    )?;
-    let to = along(
-        &attachment(end, &end_side)?,
-        outward_or_fail(&end_side)?,
-        gaps.at(1)?.num(),
-    )?;
     let mut points = vec![jp(from)];
     points.extend(turns);
     points.push(jp(to));
@@ -491,7 +503,7 @@ pub fn controlled_elbow_route(start: &J, end: &J, sides: &J, gaps: &J, controls:
         direction: s(from.direction),
         joint: from.joint.clone(),
     };
-    let items = controls.array()?;
+    let items = controls.each_list("controls")?;
     for (index, control) in items.iter().enumerate() {
         let next = items.get(index + 1).cloned().unwrap_or(J::Undef);
         walk.turn_onto(line_of(control)?, control.get("direction")?)?;
@@ -562,7 +574,14 @@ fn control_points(pieces: &[J]) -> R<Vec<J>> {
 }
 
 pub fn elbow_control_points(pieces: &J) -> R<J> {
-    Ok(J::Arr(control_points(pieces.array()?)?))
+    match pieces {
+        J::Arr(items) => Ok(J::Arr(control_points(items)?)),
+        // `pieces.slice(...)` of a string returns a string, which then has no `flatMap`.
+        J::Str(_) => Err("TypeError: pieces.slice(...).flatMap is not a function".into()),
+        J::Null => Err("TypeError: Cannot read properties of null (reading 'slice')".into()),
+        J::Undef => Err("TypeError: Cannot read properties of undefined (reading 'slice')".into()),
+        _ => Err("TypeError: pieces.slice is not a function".into()),
+    }
 }
 
 pub fn elbow_joints(start: &J, end: &J, sides: &J) -> R<J> {
@@ -586,7 +605,7 @@ fn plus_one(index: &J) -> f64 {
 
 pub fn drag_elbow_segment(pieces: &J, joints: &J, index: &J, offset: &J) -> R<J> {
     let (start_joint, end_joint) = joints.pair()?;
-    let items = pieces.array()?;
+    let items = pieces.at_list("pieces")?;
     let len = items.len();
     let at = super::jsv::relative(index.num(), len);
     let p = if at >= 0.0 && at < len as f64 {
@@ -595,7 +614,10 @@ pub fn drag_elbow_segment(pieces: &J, joints: &J, index: &J, offset: &J) -> R<J>
         J::Undef
     };
     if !p.truthy() || index.num() < 0.0 {
-        return Ok(J::Arr(control_points(items)?));
+        if matches!(pieces, J::Str(_)) {
+            return Err("TypeError: pieces.slice(...).flatMap is not a function".into());
+        }
+        return Ok(J::Arr(control_points(&items)?));
     }
     let from = p.get("from")?;
     let to = p.get("to")?;
@@ -612,18 +634,21 @@ pub fn drag_elbow_segment(pieces: &J, joints: &J, index: &J, offset: &J) -> R<J>
     } else {
         obj(vec![("x", J::Num(x)), ("y", offset.clone())])
     };
+    if matches!(pieces, J::Str(_)) {
+        return Err("TypeError: pieces.slice(...).flatMap is not a function".into());
+    }
     let moved = obj(vec![("position", position), ("direction", s(direction))]);
     let joint = |position: J| obj(vec![("position", position), ("direction", s(across))]);
     let mut out = if strict_eq(index, &J::Num(0.0)) {
         vec![joint(start_joint)]
     } else {
-        control_points(&slice(items, 0.0, Some(plus_one(index))))?
+        control_points(&slice(&items, 0.0, Some(plus_one(index))))?
     };
     out.push(moved);
     if strict_eq(index, &J::Num(len as f64 - 1.0)) {
         out.push(joint(end_joint));
     } else {
-        out.extend(control_points(&slice(items, index.num(), None))?);
+        out.extend(control_points(&slice(&items, index.num(), None))?);
     }
     Ok(J::Arr(out))
 }

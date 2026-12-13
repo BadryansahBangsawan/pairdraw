@@ -62,25 +62,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "computeSnap",
-      "file": "packages/scene-graph/src/snap.ts",
-      "line": 43,
-      "reason": "uses `SceneNode`, which mentions `CanvasGuide`, a class or library type"
-    },
-    {
-      "name": "computeSelectionBounds",
-      "file": "packages/scene-graph/src/snap.ts",
-      "line": 133,
-      "reason": "uses `SceneNode`, which mentions `CanvasGuide`, a class or library type"
-    },
-    {
-      "name": "spacingTargets",
-      "file": "packages/scene-graph/src/snap.ts",
-      "line": 206,
-      "reason": "uses `SceneNode`, which mentions `CanvasGuide`, a class or library type"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

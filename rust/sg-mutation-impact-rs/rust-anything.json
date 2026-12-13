@@ -37,19 +37,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "recordSceneMutations",
-      "file": "packages/scene-graph/src/mutation-impact.ts",
-      "line": 31,
-      "reason": "takes or returns a function"
-    },
-    {
-      "name": "collectSceneMutation",
-      "file": "packages/scene-graph/src/mutation-impact.ts",
-      "line": 70,
-      "reason": "takes or returns a function"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

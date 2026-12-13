@@ -224,8 +224,16 @@ static S_FORMULA_OVERLOADS_OUT: wire::Schema = wire::Schema::List(&wire::Schema:
 #[napi(js_name = "formulaOverloadsWire")]
 pub fn formula_overloads_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
-        let operator: String =
-            serde_json::from_value(wire::read_dyn(r)?).map_err(|e| format!("TypeError: {e}"))?;
+        // `formulaOverloads` looks the name up first, so an argument that is not a string fails
+        // on the lookup rather than in the wire decode.
+        let operator = match wire::read_dyn(r)? {
+            Value::String(name) => name,
+            _ => {
+                return Err(
+                    "TypeError: Cannot read properties of undefined (reading 'overloads')".into(),
+                );
+            }
+        };
         let out = &port::formula_overloads(operator)?;
         wire::write_value(w, out, &S_FORMULA_OVERLOADS_OUT)?;
         Ok(())

@@ -98,19 +98,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "makeImageFillLocalMatrix",
-      "file": "packages/scene-graph/src/images.ts",
-      "line": 23,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "coverImageTransform",
-      "file": "packages/scene-graph/src/images.ts",
-      "line": 167,
-      "reason": "uses `MatrixType`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

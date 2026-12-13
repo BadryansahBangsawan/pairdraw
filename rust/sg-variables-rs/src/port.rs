@@ -138,7 +138,7 @@ pub fn list_bindings_after_edit(
     let sources = J::from(&sources);
     let prefix = format!("{}/", J::from(&list).key());
     if bound.nullish() {
-        return Err(jsv::type_error());
+        return Err("TypeError: Cannot convert undefined or null to object".into());
     }
     let mut moved: Vec<(String, J)> = Vec::new();
     let mut set = |key: String, value: J| match moved.iter_mut().find(|(k, _)| *k == key) {
@@ -271,7 +271,16 @@ fn compare_ascending(a: &J, b: &J) -> f64 {
 
 fn listed_order(collection: &J) -> R<Vec<J>> {
     let modes = collection.get("modes")?;
-    let mut items = modes.array()?.clone();
+    let mut items = match &modes {
+        J::Arr(items) => items.clone(),
+        J::Undef => {
+            return Err("TypeError: Cannot read properties of undefined (reading 'slice')".into());
+        }
+        J::Null => {
+            return Err("TypeError: Cannot read properties of null (reading 'slice')".into());
+        }
+        _ => return Err("TypeError: modes.slice is not a function".into()),
+    };
     let mut failed = None;
     let key = |mode: &J| -> R<(J, J)> {
         let position = mode.get("sortPosition")?;

@@ -290,55 +290,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "computeBounds",
-      "file": "packages/scene-graph/src/geometry.ts",
-      "line": 105,
-      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "polygonVertices",
-      "file": "packages/scene-graph/src/geometry.ts",
-      "line": 111,
-      "reason": "generated point counts such as 2^31 make Array.from abort the Node process, so record cannot keep those inputs without --allow-dropped"
-    },
-    {
-      "name": "effectOverflow",
-      "file": "packages/scene-graph/src/geometry.ts",
-      "line": 232,
-      "reason": "uses `ShaderEffect`, which mentions `ShaderUniformValue`, a class or library type"
-    },
-    {
-      "name": "computeAbsoluteBounds",
-      "file": "packages/scene-graph/src/geometry.ts",
-      "line": 258,
-      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "computeVisualBounds",
-      "file": "packages/scene-graph/src/geometry.ts",
-      "line": 267,
-      "reason": "takes or returns a function"
-    },
-    {
-      "name": "nodeVisualBounds",
-      "file": "packages/scene-graph/src/geometry.ts",
-      "line": 564,
-      "reason": "takes or returns a function"
-    },
-    {
-      "name": "textDecorationOverflow",
-      "file": "packages/scene-graph/src/geometry.ts",
-      "line": 607,
-      "reason": "uses `VisualBoundsNode`, which mentions `ShaderUniformValue`, a class or library type"
-    },
-    {
-      "name": "computeDescendantVisualBounds",
-      "file": "packages/scene-graph/src/geometry.ts",
-      "line": 659,
-      "reason": "takes or returns a function"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

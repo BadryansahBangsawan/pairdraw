@@ -22,8 +22,17 @@ pub enum J {
     Obj(Vec<(String, J)>),
 }
 
-pub fn type_error() -> String {
-    "TypeError: Cannot read properties of undefined".into()
+/// The spread of a value with no iterator: V8 names the kind, and its `null` reads as an
+/// `object`.
+fn kind_of(value: &J) -> String {
+    let kind = match value {
+        J::Undef => "undefined".to_owned(),
+        J::Null => "object null".to_owned(),
+        J::Bool(b) => format!("boolean {b}"),
+        J::Num(n) => format!("number {}", crate::js::number_to_string(*n)),
+        _ => "object".to_owned(),
+    };
+    format!("TypeError: {kind} is not iterable (cannot read property Symbol(Symbol.iterator))")
 }
 
 fn units(s: &str) -> Vec<u16> {
@@ -109,7 +118,16 @@ impl J {
     /// `v[key]`.
     pub fn get(&self, key: &str) -> R<J> {
         Ok(match self {
-            J::Undef | J::Null => return Err(type_error()),
+            J::Undef => {
+                return Err(format!(
+                    "TypeError: Cannot read properties of undefined (reading '{key}')"
+                ));
+            }
+            J::Null => {
+                return Err(format!(
+                    "TypeError: Cannot read properties of null (reading '{key}')"
+                ));
+            }
             J::Str(u) if key == "length" => J::Num(u.len() as f64),
             J::Str(u) => array_index(key)
                 .and_then(|i| u.get(i))
@@ -210,7 +228,56 @@ impl J {
                     Err(e) => J::Str(vec![e.unpaired_surrogate()]),
                 })
                 .collect()),
-            _ => Err(type_error()),
+            other => Err(kind_of(other)),
+        }
+    }
+
+    /// `for (const item of value)` on the variable `name`.
+    pub fn iter_named(&self, name: &str) -> R<Vec<J>> {
+        match self {
+            J::Arr(_) | J::Str(_) => self.iter(),
+            _ => Err(format!("TypeError: {name} is not iterable")),
+        }
+    }
+
+    /// A two-element destructure `const [a, b] = value` on the variable `name`.
+    pub fn pair_named(&self, name: &str) -> R<(J, J)> {
+        match self {
+            J::Arr(items) => Ok((
+                items.first().cloned().unwrap_or(J::Undef),
+                items.get(1).cloned().unwrap_or(J::Undef),
+            )),
+            J::Str(_) => {
+                let items = self.iter()?;
+                Ok((
+                    items.first().cloned().unwrap_or(J::Undef),
+                    items.get(1).cloned().unwrap_or(J::Undef),
+                ))
+            }
+            _ => Err(format!("TypeError: {name} is not iterable")),
+        }
+    }
+
+    /// `value.at(...)` on the variable `name`, read as the call V8 names.
+    pub fn at_list(&self, name: &str) -> R<Vec<J>> {
+        match self {
+            J::Arr(items) => Ok(items.clone()),
+            J::Str(_) => self.iter(),
+            J::Null => Err("TypeError: Cannot read properties of null (reading 'at')".into()),
+            J::Undef => Err("TypeError: Cannot read properties of undefined (reading 'at')".into()),
+            _ => Err(format!("TypeError: {name}.at is not a function")),
+        }
+    }
+
+    /// `value.forEach(...)` on the variable `name`, read as the call V8 names.
+    pub fn each_list(&self, name: &str) -> R<Vec<J>> {
+        match self {
+            J::Arr(items) => Ok(items.clone()),
+            J::Null => Err("TypeError: Cannot read properties of null (reading 'forEach')".into()),
+            J::Undef => {
+                Err("TypeError: Cannot read properties of undefined (reading 'forEach')".into())
+            }
+            _ => Err(format!("TypeError: {name}.forEach is not a function")),
         }
     }
 
@@ -238,14 +305,6 @@ impl J {
                 .map(|(i, c)| (i.to_string(), J::Str(vec![*c])))
                 .collect(),
             _ => Vec::new(),
-        }
-    }
-
-    /// The array a method like `slice` or `forEach` needs; anything else has no such method.
-    pub fn array(&self) -> R<&Vec<J>> {
-        match self {
-            J::Arr(items) => Ok(items),
-            _ => Err(type_error()),
         }
     }
 

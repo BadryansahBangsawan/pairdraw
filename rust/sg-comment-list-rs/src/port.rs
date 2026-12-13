@@ -14,19 +14,27 @@ fn type_error(msg: &str) -> String {
     format!("TypeError: {msg}")
 }
 
-fn prop<'a>(obj: &'a Value, key: &str) -> R<&'a Value> {
+fn prop(obj: &Value, key: &str) -> R<Value> {
     match obj {
-        Value::Null => Err(type_error("Cannot read properties of null")),
-        _ if js::is_undefined(obj) => Err(type_error("Cannot read properties of undefined")),
-        Value::Object(map) => Ok(map.get(key).unwrap_or(&Value::Null)),
-        _ => Ok(&Value::Null),
+        Value::Null => Err(type_error(&format!(
+            "Cannot read properties of null (reading '{key}')"
+        ))),
+        _ if js::is_undefined(obj) => Err(type_error(&format!(
+            "Cannot read properties of undefined (reading '{key}')"
+        ))),
+        Value::Object(map) => Ok(map.get(key).cloned().unwrap_or_else(js::undefined)),
+        _ => Ok(js::undefined()),
     }
 }
 
 fn prop_opt<'a>(obj: &'a Value, key: &str) -> R<Option<&'a Value>> {
     match obj {
-        Value::Null => Err(type_error("Cannot read properties of null")),
-        _ if js::is_undefined(obj) => Err(type_error("Cannot read properties of undefined")),
+        Value::Null => Err(type_error(&format!(
+            "Cannot read properties of null (reading '{key}')"
+        ))),
+        _ if js::is_undefined(obj) => Err(type_error(&format!(
+            "Cannot read properties of undefined (reading '{key}')"
+        ))),
         Value::Object(map) => Ok(map.get(key).filter(|v| !js::is_undefined(v))),
         _ => Ok(None),
     }
@@ -66,13 +74,23 @@ fn strict_eq(a: &Value, b: &Value) -> bool {
     }
 }
 
-fn require_str<'a>(v: &'a Value, method: &str) -> R<&'a str> {
+fn require_str<'a>(v: &'a Value, method: &str, path: Option<&str>) -> R<&'a str> {
     if js::is_undefined(v) {
-        return Err(type_error(&format!("{method} called on undefined")));
+        return Err(type_error(&format!(
+            "Cannot read properties of undefined (reading '{method}')"
+        )));
+    }
+    if v.is_null() {
+        return Err(type_error(&format!(
+            "Cannot read properties of null (reading '{method}')"
+        )));
     }
     match v {
         Value::String(s) => Ok(s.as_str()),
-        _ => Err(type_error(&format!("{method} is not a function"))),
+        _ => Err(type_error(&match path {
+            Some(path) => format!("{path}.{method} is not a function"),
+            None => format!("{method} is not a function"),
+        })),
     }
 }
 
@@ -125,14 +143,37 @@ fn locale_compare(a: &str, b: &str) -> f64 {
     }
 }
 
-fn live_replies(thread: &Value) -> R<Vec<&Value>> {
-    let replies = prop_opt(thread, "replies")?.unwrap_or(&Value::Null);
+fn live_replies(thread: &Value) -> R<Vec<Value>> {
+    if thread.is_null() {
+        return Err(type_error(
+            "Cannot read properties of null (reading 'replies')",
+        ));
+    }
+    if js::is_undefined(thread) {
+        return Err(type_error(
+            "Cannot read properties of undefined (reading 'replies')",
+        ));
+    }
+    let replies = match thread {
+        Value::Object(map) => map.get("replies").cloned().unwrap_or_else(js::undefined),
+        _ => js::undefined(),
+    };
+    if replies.is_null() {
+        return Err(type_error(
+            "Cannot read properties of null (reading 'filter')",
+        ));
+    }
+    if js::is_undefined(&replies) {
+        return Err(type_error(
+            "Cannot read properties of undefined (reading 'filter')",
+        ));
+    }
     let Value::Array(items) = replies else {
         return Err(type_error("thread.replies.filter is not a function"));
     };
     let mut out = Vec::with_capacity(items.len());
     for entry in items {
-        let deleted = prop_opt(entry, "deleted")?.is_some_and(is_truthy);
+        let deleted = prop_opt(&entry, "deleted")?.is_some_and(is_truthy);
         if !deleted {
             out.push(entry);
         }
@@ -146,7 +187,7 @@ fn takes_part_in_thread(thread: &Value, author: &str) -> R<bool> {
         return Ok(true);
     }
     for entry in live_replies(thread)? {
-        if prop_opt(entry, "author")?.is_some_and(|a| matches!(a, Value::String(s) if s == author))
+        if prop_opt(&entry, "author")?.is_some_and(|a| matches!(a, Value::String(s) if s == author))
         {
             return Ok(true);
         }
@@ -168,24 +209,24 @@ fn matches_query(thread: &Value, query: &str) -> R<bool> {
         Some(v) => Some(v),
     };
 
-    let mut words: Vec<&str> = vec![
-        require_str(text, "toLocaleLowerCase")?,
-        require_str(author, "toLocaleLowerCase")?,
+    let mut words: Vec<String> = vec![
+        require_str(text, "toLocaleLowerCase", None)?.to_owned(),
+        require_str(author, "toLocaleLowerCase", None)?.to_owned(),
         match node_name {
-            Some(v) => require_str(v, "toLocaleLowerCase")?,
-            None => "",
+            Some(v) => require_str(v, "toLocaleLowerCase", None)?.to_owned(),
+            None => String::new(),
         },
         match page_name {
-            Some(v) => require_str(v, "toLocaleLowerCase")?,
-            None => "",
+            Some(v) => require_str(v, "toLocaleLowerCase", None)?.to_owned(),
+            None => String::new(),
         },
     ];
 
     for entry in live_replies(thread)? {
-        let e_text = prop_opt(entry, "text")?.unwrap_or(&Value::Null);
-        let e_author = prop_opt(entry, "author")?.unwrap_or(&Value::Null);
-        words.push(require_str(e_text, "toLocaleLowerCase")?);
-        words.push(require_str(e_author, "toLocaleLowerCase")?);
+        let e_text = prop_opt(&entry, "text")?.unwrap_or(&Value::Null);
+        let e_author = prop_opt(&entry, "author")?.unwrap_or(&Value::Null);
+        words.push(require_str(e_text, "toLocaleLowerCase", None)?.to_owned());
+        words.push(require_str(e_author, "toLocaleLowerCase", None)?.to_owned());
     }
 
     Ok(words.into_iter().any(|w| w.to_lowercase().contains(query)))
@@ -193,18 +234,31 @@ fn matches_query(thread: &Value, query: &str) -> R<bool> {
 
 /// Port of `listCommentThreadsDriver` (`comments-list.ts:10`).
 pub fn list_comment_threads_driver(
-    threads: Vec<Value>,
+    threads: Value,
     options: Value,
 ) -> Result<Vec<Value>, String> {
     let raw_query = prop(&options, "query")?;
-    let query = js_trim(require_str(raw_query, "trim")?).to_lowercase();
+    let query = js_trim(require_str(&raw_query, "trim", Some("options.query"))?).to_lowercase();
     let raw_author = prop(&options, "author")?;
-    let author = js_trim(require_str(raw_author, "trim")?);
+    let author = js_trim(require_str(&raw_author, "trim", Some("options.author"))?);
 
     let show_resolved = prop_opt(&options, "showResolved")?.is_some_and(is_truthy);
     let only_page = prop_opt(&options, "onlyPage")?.is_some_and(is_truthy);
     let only_mine = prop_opt(&options, "onlyMine")?.is_some_and(is_truthy);
 
+    if threads.is_null() {
+        return Err(type_error(
+            "Cannot read properties of null (reading 'filter')",
+        ));
+    }
+    if js::is_undefined(&threads) {
+        return Err(type_error(
+            "Cannot read properties of undefined (reading 'filter')",
+        ));
+    }
+    let Value::Array(threads) = threads else {
+        return Err(type_error("threads.filter is not a function"));
+    };
     let mut listed = Vec::new();
     for thread in &threads {
         if prop_opt(thread, "deleted")?.is_some_and(is_truthy) {
@@ -245,7 +299,7 @@ pub fn list_comment_threads_driver(
             return 0.0;
         }
         let ca = match prop_opt(a, "createdAt") {
-            Ok(Some(v)) => match require_str(v, "localeCompare") {
+            Ok(Some(v)) => match require_str(v, "localeCompare", None) {
                 Ok(s) => s,
                 Err(e) => {
                     failed = Some(e);

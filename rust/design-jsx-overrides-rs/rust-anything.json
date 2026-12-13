@@ -122,38 +122,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "applyEffectOverrides",
-      "file": "packages/design-jsx/src/overrides/effects.ts",
-      "line": 105,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type; also calls `parseCSSShadows` (not in `shared/sg-css`)"
-    },
-    {
-      "name": "applyStateOverrides",
-      "file": "packages/design-jsx/src/overrides/state.ts",
-      "line": 35,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "applyStrokeOverrides",
-      "file": "packages/design-jsx/src/overrides/strokes.ts",
-      "line": 83,
-      "reason": "parses colours with parseColor from @pairdraw/scene-graph/color (culori), which has no Rust port yet"
-    },
-    {
-      "name": "applyTextDetailOverrides",
-      "file": "packages/design-jsx/src/overrides/text.ts",
-      "line": 76,
-      "reason": "validates the text props with Valibot through parseScriptInput, whose messages come from Valibot, and builds fills through fillFromValue (culori)"
-    },
-    {
-      "name": "placeVectorPaths",
-      "file": "packages/design-jsx/src/overrides/vector.ts",
-      "line": 105,
-      "reason": "takes or returns a function"
-    }
-  ],
+  "js_only": [],
   "messages": true,
   "end_state": "scaffold"
 }

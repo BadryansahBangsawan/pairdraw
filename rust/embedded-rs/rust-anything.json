@@ -26,13 +26,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "drawioRoot",
-      "file": "packages/drawio/src/embedded.ts",
-      "line": 87,
-      "reason": "uses `Element`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

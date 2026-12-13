@@ -31,13 +31,13 @@
       "name": "createStreamingJSXParser",
       "file": "packages/design-jsx/src/streaming/index.ts",
       "line": 17,
-      "reason": "returns closures (append, reset) over a Lezer parser and its fragments"
+      "reason": "ADR-002: only consumer is src/app/ai/preview/controller.ts, the AI chat the Rust app drops"
     },
     {
       "name": "projectPreview",
       "file": "packages/design-jsx/src/streaming/projection.ts",
       "line": 60,
-      "reason": "takes a Lezer SyntaxNode, a class instance with methods"
+      "reason": "ADR-002: only consumer is src/app/ai/preview/controller.ts, the AI chat the Rust app drops"
     }
   ],
   "messages": true,

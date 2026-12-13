@@ -58,9 +58,9 @@ printf '%s\n' \
   | "$ESBUILD" --bundle --format=iife --platform=browser --conditions=bun --loader=js \
       --sourcefile=lezer-entry.mjs --outfile="$TMP/bundle.js" --log-level=warning
 
-mkdir -p "$HERE/vendor/lezer"
-cp "$TMP/bundle.js" "$HERE/vendor/lezer/lezer-jsx.js.txt"
-cp "$JAVASCRIPT/LICENSE" "$HERE/vendor/lezer/javascript.LICENSE"
-cp "$LR/LICENSE" "$HERE/vendor/lezer/lr.LICENSE"
-cp "$COMMON/LICENSE" "$HERE/vendor/lezer/common.LICENSE"
-sha256sum "$HERE/vendor/lezer/lezer-jsx.js.txt"
+mkdir -p "$HERE/../js-sandbox/vendor/lezer"
+cp "$TMP/bundle.js" "$HERE/../js-sandbox/vendor/lezer/lezer-jsx.js.txt"
+cp "$JAVASCRIPT/LICENSE" "$HERE/../js-sandbox/vendor/lezer/javascript.LICENSE"
+cp "$LR/LICENSE" "$HERE/../js-sandbox/vendor/lezer/lr.LICENSE"
+cp "$COMMON/LICENSE" "$HERE/../js-sandbox/vendor/lezer/common.LICENSE"
+sha256sum "$HERE/../js-sandbox/vendor/lezer/lezer-jsx.js.txt"

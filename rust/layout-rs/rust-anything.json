@@ -62,25 +62,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "applyCornerRadius",
-      "file": "packages/pen/src/layout.ts",
-      "line": 21,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "applyPadding",
-      "file": "packages/pen/src/layout.ts",
-      "line": 46,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "parseSize",
-      "file": "packages/pen/src/layout.ts",
-      "line": 92,
-      "reason": "uses `VarContext`, which has function members"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

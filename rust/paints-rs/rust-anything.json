@@ -50,19 +50,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "convertPaints",
-      "file": "packages/pen/src/paints.ts",
-      "line": 284,
-      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "applyStroke",
-      "file": "packages/pen/src/paints.ts",
-      "line": 383,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

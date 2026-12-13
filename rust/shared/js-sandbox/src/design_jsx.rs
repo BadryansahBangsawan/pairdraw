@@ -276,6 +276,17 @@ fn object_type<'js>(object: &Object<'js>) -> Option<Value<'js>> {
     object.get::<_, Value>("type").ok()
 }
 
+/// `resolveToTree(element, depth)`: the Rust walk the render path uses for every element and
+/// component result. Function components run through the QuickJS values here; there is no TS
+/// resolver in the sandbox.
+pub fn resolve_to_tree<'js>(
+    ctx: &Ctx<'js>,
+    value: Value<'js>,
+    depth: u32,
+) -> rquickjs::Result<Value<'js>> {
+    resolve(ctx, value, depth)
+}
+
 /// Resolves one element-like value to a tree node, text, or null. Function components are called
 /// as `resolveToTree` does, with the depth guard.
 fn resolve<'js>(ctx: &Ctx<'js>, value: Value<'js>, depth: u32) -> rquickjs::Result<Value<'js>> {
@@ -424,7 +435,7 @@ pub fn host_h<'js>(
             call_props.set("children", array)?;
         }
         let result: Value = function.call((call_props,))?;
-        return resolve(&ctx, result, 1);
+        return resolve_to_tree(&ctx, result, 1);
     }
     let node = Object::new(ctx.clone())?;
     node.set("type", type_)?;

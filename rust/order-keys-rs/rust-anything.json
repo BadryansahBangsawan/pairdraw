@@ -104,13 +104,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "siblingOrderKeys",
-      "file": "packages/scene-graph/src/order-keys.ts",
-      "line": 122,
-      "reason": "uses `SiblingOrderKeyOptions`, which has function members"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

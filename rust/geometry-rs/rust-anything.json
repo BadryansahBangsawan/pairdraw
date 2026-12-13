@@ -80,13 +80,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "ellipseArc",
-      "file": "packages/pen/src/geometry.ts",
-      "line": 13,
-      "reason": "uses `VarContext`, which has function members"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

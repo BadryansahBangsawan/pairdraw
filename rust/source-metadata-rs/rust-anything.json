@@ -26,25 +26,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "effectiveFigmaRawNodeFields",
-      "file": "packages/fig/src/source-metadata.ts",
-      "line": 112,
-      "reason": "uses `FigmaSourceCarrier`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "effectiveFigmaSourcePayload",
-      "file": "packages/fig/src/source-metadata.ts",
-      "line": 120,
-      "reason": "uses `FigmaSourceCarrier`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "readEffectiveFigmaRawField",
-      "file": "packages/fig/src/source-metadata.ts",
-      "line": 134,
-      "reason": "uses `FigmaSourceCarrier`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

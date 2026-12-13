@@ -26,26 +26,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "applySizeOverrides",
-      "file": "packages/design-jsx/src/props-overrides.ts",
-      "line": 63,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "shapeOverrides",
-      "file": "packages/design-jsx/src/props-overrides.ts",
-      "line": 481,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "propsToOverrides",
-      "file": "packages/design-jsx/src/props-overrides.ts",
-      "line": 501,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    }
-  ],
+  "js_only": [],
   "messages": true,
   "end_state": "scaffold"
 }

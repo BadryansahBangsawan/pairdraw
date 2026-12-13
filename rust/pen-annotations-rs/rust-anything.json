@@ -26,19 +26,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "createAnnotation",
-      "file": "packages/pen/src/annotations.ts",
-      "line": 88,
-      "reason": "uses `Build`, which has function members"
-    },
-    {
-      "name": "applyAnnotation",
-      "file": "packages/pen/src/annotations.ts",
-      "line": 105,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

@@ -206,26 +206,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "ByteBuffer",
-      "file": "packages/kiwi/src/schema-runtime/bb.ts",
-      "line": 14,
-      "reason": "class: public field `length`, accessor `offset`, accessor `offset`, accessor `bytes`"
-    },
-    {
-      "name": "compileSchemaRuntime",
-      "file": "packages/kiwi/src/schema-runtime/interpreter.ts",
-      "line": 456,
-      "reason": "returns functions; its instruction tables are proven by the schemaTables cases (kiwi-decode-rs) and its only other work is attaching the codec closures"
-    },
-    {
-      "name": "error",
-      "file": "packages/kiwi/src/schema-runtime/util.ts",
-      "line": 5,
-      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
-    }
-  ],
+  "js_only": [],
   "messages": true,
   "end_state": "scaffold"
 }

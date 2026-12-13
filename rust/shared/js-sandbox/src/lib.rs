@@ -19,6 +19,8 @@
 //! # Ok::<(), js_sandbox::SandboxError>(())
 //! ```
 
+pub mod lezer;
+
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;

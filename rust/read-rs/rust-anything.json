@@ -32,13 +32,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "readDrawIORoot",
-      "file": "packages/drawio/src/read.ts",
-      "line": 169,
-      "reason": "uses `Element`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

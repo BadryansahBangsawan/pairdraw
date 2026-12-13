@@ -26,25 +26,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "writeIconOrigin",
-      "file": "packages/pen/src/plugin-data.ts",
-      "line": 73,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "readIconOrigin",
-      "file": "packages/pen/src/plugin-data.ts",
-      "line": 84,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "applyPenPluginData",
-      "file": "packages/pen/src/plugin-data.ts",
-      "line": 121,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

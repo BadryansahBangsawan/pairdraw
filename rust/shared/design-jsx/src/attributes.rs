@@ -4,58 +4,15 @@
 //! The TS function reads a Lezer tree, and Lezer's error recovery is the behaviour callers see:
 //! the diff tools refuse an input whose tree has an error node or a spread, and the recorded
 //! recovery spans differ from what a hand scanner produces. So the parse runs on the real
-//! `@lezer/javascript` package, pinned and vendored by `refresh-lezer.sh`, inside the shared
-//! QuickJS sandbox — the same treatment `transform.ts` gives sucrase/acorn. The wrapper string is
+//! `@lezer/javascript` package, pinned and vendored by `refresh-lezer.sh`, inside
+//! `js_sandbox::lezer` — the same treatment `transform.ts` gives sucrase/acorn. The wrapper string is
 //! `attributes.ts`'s own loop, verbatim.
 //!
 //! One wire limit: the sandbox input is a `str`, so a lone surrogate in `source` (which JSON can
 //! carry) becomes U+FFFD. Nothing in the document pipeline produces one; the differential fuzz
 //! skips them.
 
-use std::cell::{Cell, RefCell};
-use std::time::Duration;
-
-use js_sandbox::{Limits, Sandbox};
-
-/// The pinned `@lezer/javascript` 1.5.4 bundle, configured for the JSX dialect and
-/// `SingleExpression` top node exactly as `attributes.ts` configures it.
-const LEZER_BUNDLE: &str = include_str!("../vendor/lezer/lezer-jsx.js.txt");
-
-/// `attributes.ts`'s body over `globalThis.__lezer_jsx`.
-const WRAPPER: &str = r#"
-globalThis.__host_entry = function (source) {
-  try {
-    const element = '<Frame ' + source + ' />'
-    const tree = globalThis.__lezer_jsx.parse(element)
-    const attributes = []
-    const invalid = () => new SyntaxError('Invalid JSX attributes: ' + source)
-    tree.iterate({
-      enter(node) {
-        if (node.type.isError || node.name === 'JSXSpreadAttribute') throw invalid()
-        if (node.name !== 'JSXAttribute') return undefined
-        const key = node.node.firstChild
-        if (key === null || key.name !== 'JSXIdentifier') throw invalid()
-        attributes.push({ name: element.slice(key.from, key.to), source: element.slice(node.from, node.to) })
-        return false
-      }
-    })
-    return JSON.stringify({ ok: attributes })
-  } catch (error) {
-    const message = error && error.message !== undefined ? String(error.message) : String(error)
-    return JSON.stringify({ error: message })
-  }
-}
-"#;
-
-const TIMEOUT: Duration = Duration::from_secs(60);
-
-thread_local! {
-    static SANDBOX: RefCell<Option<Sandbox>> = const { RefCell::new(None) };
-    /// The bundle and wrapper, joined once; the first call evaluates it into the sandbox's context
-    /// and later calls reuse `__host_entry`, so the 200 KB parse is paid once per thread.
-    static ENTRY: String = format!("{LEZER_BUNDLE}\n{WRAPPER}");
-    static LOADED: Cell<bool> = const { Cell::new(false) };
-}
+use js_sandbox::lezer;
 
 /// One attribute as written: the name identifier and the full span, both UTF-16 code units.
 pub struct AttributeSource {
@@ -63,62 +20,16 @@ pub struct AttributeSource {
     pub source: Vec<u16>,
 }
 
-fn with_sandbox<T>(run: impl FnOnce(&Sandbox) -> Result<T, String>) -> Result<T, String> {
-    SANDBOX.with(|cell| {
-        let mut slot = cell.borrow_mut();
-        if slot.is_none() {
-            *slot = Some(Sandbox::new(Limits::default()).map_err(|error| error.to_string())?);
-        }
-        let sandbox = slot.as_ref().ok_or_else(|| "no sandbox".to_owned())?;
-        run(sandbox)
-    })
-}
-
 /// `parseJSXAttributes(source)`: each attribute as written, or the thrown message.
 pub fn parse_jsx_attributes(source: &[u16]) -> Result<Vec<AttributeSource>, String> {
     let text = String::from_utf16_lossy(source);
-    let reply = with_sandbox(|sandbox| {
-        let first = !LOADED.with(Cell::get);
-        let entry = if first {
-            ENTRY.with(|entry| entry.clone())
-        } else {
-            String::new()
-        };
-        let reply = sandbox
-            .run_host_entry(
-                &entry,
-                &text,
-                Box::new(|_, _| Err("no host".to_owned())),
-                Some(TIMEOUT),
-            )
-            .map_err(|error| error.to_string())?;
-        if first {
-            LOADED.with(|loaded| loaded.set(true));
-        }
-        Ok(reply)
-    })?;
-    let parsed: js_json::Json = js_json::parse(&reply.encode_utf16().collect::<Vec<_>>())
-        .ok_or_else(|| "invalid engine reply".to_owned())?;
-    if let Some(js_json::Json::Str(units)) = parsed.get("error") {
-        return Err(String::from_utf16_lossy(units));
-    }
-    let Some(js_json::Json::Arr(attributes)) = parsed.get("ok") else {
-        return Err("invalid engine reply".to_owned());
-    };
-    Ok(attributes
-        .iter()
+    Ok(lezer::parse_jsx_attributes(&text)?
+        .into_iter()
         .map(|attribute| AttributeSource {
-            name: string_units(attribute.get("name")),
-            source: string_units(attribute.get("source")),
+            name: attribute.name.encode_utf16().collect(),
+            source: attribute.source.encode_utf16().collect(),
         })
         .collect())
-}
-
-fn string_units(value: Option<&js_json::Json>) -> Vec<u16> {
-    match value {
-        Some(js_json::Json::Str(units)) => units.clone(),
-        _ => Vec::new(),
-    }
 }
 
 #[cfg(test)]

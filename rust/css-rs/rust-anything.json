@@ -176,13 +176,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "scanCSS",
-      "file": "packages/dom-css/src/runtime/css/scan.ts",
-      "line": 14,
-      "reason": "takes or returns a function"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

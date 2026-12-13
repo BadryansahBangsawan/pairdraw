@@ -44,20 +44,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "resolveToTree",
-      "file": "packages/design-jsx/src/tree.ts",
-      "line": 58,
-      "reason": "calls function components found as element.type (callbacks), which cannot cross the JSON bridge; a port would never reach that path"
-    },
-    {
-      "name": "node",
-      "file": "packages/design-jsx/src/tree.ts",
-      "line": 97,
-      "reason": "resolves children through resolveToTree, which calls function components found as element.type (callbacks), which cannot cross the JSON bridge; a port would never reach that path"
-    }
-  ],
+  "js_only": [],
   "messages": true,
   "end_state": "scaffold"
 }

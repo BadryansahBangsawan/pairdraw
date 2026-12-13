@@ -26,37 +26,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "rangeFontStyle",
-      "file": "packages/scene-graph/src/shared-styles.ts",
-      "line": 77,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "sharedStyleRefKey",
-      "file": "packages/scene-graph/src/shared-styles.ts",
-      "line": 85,
-      "reason": "uses `STYLE_REF_KEYS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "sharedStyleLayers",
-      "file": "packages/scene-graph/src/shared-styles.ts",
-      "line": 94,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "getSharedStyles",
-      "file": "packages/scene-graph/src/shared-styles.ts",
-      "line": 101,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "styleDetachmentChanges",
-      "file": "packages/scene-graph/src/shared-styles.ts",
-      "line": 124,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

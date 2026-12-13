@@ -224,13 +224,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "ancestorTurnOf",
-      "file": "packages/scene-graph/src/ancestor-turn.ts",
-      "line": 98,
-      "reason": "takes or returns a function"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

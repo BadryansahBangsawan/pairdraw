@@ -26,49 +26,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "renderConnectorNode",
-      "file": "packages/design-jsx/src/connectors.ts",
-      "line": 41,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "connectorBindingTarget",
-      "file": "packages/design-jsx/src/connectors.ts",
-      "line": 72,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "layersUnder",
-      "file": "packages/design-jsx/src/connectors.ts",
-      "line": 95,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "resolveConnectorEnds",
-      "file": "packages/design-jsx/src/connectors.ts",
-      "line": 118,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "connectorExportScope",
-      "file": "packages/design-jsx/src/connectors.ts",
-      "line": 199,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "connectorProps",
-      "file": "packages/design-jsx/src/connectors.ts",
-      "line": 256,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "connectorLabel",
-      "file": "packages/design-jsx/src/connectors.ts",
-      "line": 314,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

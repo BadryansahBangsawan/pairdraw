@@ -110,13 +110,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "penAssets",
-      "file": "packages/pen/src/assets.ts",
-      "line": 207,
-      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

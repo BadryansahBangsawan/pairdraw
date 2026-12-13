@@ -26,13 +26,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "textContentFields",
-      "file": "packages/design-jsx/src/text-content.ts",
-      "line": 192,
-      "reason": "takes or returns a function"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

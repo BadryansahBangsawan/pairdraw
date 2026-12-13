@@ -26,19 +26,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "createImageStore",
-      "file": "packages/pen/src/images.ts",
-      "line": 20,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "imagePaint",
-      "file": "packages/pen/src/images.ts",
-      "line": 107,
-      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

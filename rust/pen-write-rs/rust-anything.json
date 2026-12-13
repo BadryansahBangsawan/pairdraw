@@ -26,25 +26,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "penDocumentFromGraph",
-      "file": "packages/pen/src/write.ts",
-      "line": 1035,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "stringifyPenDocument",
-      "file": "packages/pen/src/write.ts",
-      "line": 1161,
-      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "writePenDocument",
-      "file": "packages/pen/src/write.ts",
-      "line": 1165,
-      "reason": "checks `instanceof`: class identity does not survive the bridge"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

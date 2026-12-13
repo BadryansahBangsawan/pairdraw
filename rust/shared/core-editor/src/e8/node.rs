@@ -291,6 +291,31 @@ impl Editor {
         fit_groups_around(g, parent.as_ref())
     }
 
+    /// `setTransform` with a translation Figma reads as `undefined`: `updateNode` drops the
+    /// missing cells, so only the rotation and flips of the matrix are written.
+    pub(super) fn set_orientation(&mut self, g: &mut Graph, id: &JsString, matrix: Mat3) -> R<()> {
+        assert_node_editable(g, id)?;
+        let node = self.raw(g, id)?;
+        self.flush_pending_layout_before(g, &node, false)?;
+        let Some(live) = g.node(id) else {
+            return Ok(());
+        };
+        let to_parent = invert(&g.parent_to_container_matrix(live)).unwrap_or(IDENTITY);
+        let Some(local) =
+            local_transform_from_world(live, &multiply(&to_parent, &matrix), &IDENTITY)
+        else {
+            return Ok(());
+        };
+        let changes = obj(vec![
+            ("rotation", V::Num(local.rotation)),
+            ("flipX", V::Bool(local.flip_x)),
+            ("flipY", V::Bool(local.flip_y)),
+        ]);
+        g.update_node(id, value::to_patch(&changes)?)?;
+        let parent = g.node(id).and_then(truthy_parent).cloned();
+        fit_groups_around(g, parent.as_ref())
+    }
+
     /// `editNode(graph, id, changes, fitOptions)` (accessor-utils.ts).
     pub(super) fn edit_node(g: &mut Graph, id: &JsString, changes: Vec<(Vec<u16>, V)>) -> R<()> {
         assert_node_editable(g, id)?;
@@ -478,18 +503,16 @@ impl Editor {
                             value.js_string()
                         )));
                     }
-                    V::Obj(_) | V::Str(_) | V::Num(_) | V::Bool(_) | V::Node(_) => {
-                        return Err(type_error("nodes.map is not a function"));
-                    }
-                    _ => return Err(unported("selection set to a host value")),
+                    // Any other value has no `map`.
+                    _ => return Err(type_error("nodes.map is not a function")),
                 };
                 let next = items
                     .iter()
                     .map(|item| match item {
                         V::Node(n) => Ok(V::Str(n.0.clone())),
                         V::Undef | V::Null => Err(super::methods::read_internal_id(item)),
-                        V::Obj(_) | V::Arr(_) | V::Str(_) | V::Num(_) | V::Bool(_) => Ok(V::Undef),
-                        _ => Err(unported("selection set to host values")),
+                        // `node[INTERNAL_ID]` is `undefined` for every value but a proxy.
+                        _ => Ok(V::Undef),
                     })
                     .collect::<R<Vec<V>>>()?;
                 let ids = |list: &[V]| -> Vec<V> {

@@ -33,6 +33,11 @@ use crate::driver::with_editor;
 use crate::{Editor, R};
 
 pub use bindings::Scope;
+pub(crate) use design::{
+    EditEntry, Findings, GuardEdit, GuardOptions, MEMORY_CHANGE_REFUSED, Rules, check_design_edit,
+    design_rules, refusal_message, warnings_message,
+};
+pub use design::{describe_design_memory, design_memory_check};
 pub use lint::{LintOptions, lint};
 pub use variables::TokenFields;
 
@@ -173,7 +178,7 @@ fn opt_id(id: Option<&JsString>) -> String {
 }
 
 /// The operations of this slice (`e7Ops` of `e7.ts`).
-const OPS: [&str; 31] = [
+const OPS: [&str; 34] = [
     "editorAddCollection",
     "editorRenameCollection",
     "editorRemoveCollection",
@@ -196,6 +201,7 @@ const OPS: [&str; 31] = [
     "editorVariableCounts",
     "editorSetDesignMemory",
     "editorDesignMemory",
+    "editorDetachIcon",
     "editorSetIconColor",
     "editorPlaceIcon",
     "editorSwapIcon",
@@ -205,6 +211,8 @@ const OPS: [&str; 31] = [
     "editorUpdateSharedStyle",
     "editorUnlinkTokenSource",
     "editorApplyLintFixes",
+    "designMemoryDescribe",
+    "designMemoryCheck",
 ];
 
 /// The fields a `set` lint fix may write (`SET_FIELDS` of `e7.ts`).
@@ -578,6 +586,12 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
                 Ok(scene_graph::types::encode_node(&node))
             }
         }),
+        "editorDetachIcon" => with_editor(script, |e| {
+            e.guard("detachIcon")?;
+            let frame_id = text(op, "frameId")?;
+            e.detach_icon(g, &frame_id)?;
+            undefined()
+        }),
         "editorSetIconColor" => {
             let frame_id = text(op, "frameId")?;
             let color = Color {
@@ -626,6 +640,32 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
                 e.set_design_memory(g, memory, label)?;
                 undefined()
             })
+        }
+        "designMemoryDescribe" => {
+            let limit = match decoded(op, "limit") {
+                Val::Undefined => design::LISTED_VALUES,
+                Val::Num(n) if n > 0.0 => n as usize,
+                Val::Num(_) => 0,
+                _ => return Err(invalid("\"limit\" must be a number")),
+            };
+            if g.read_design_memory().is_none() {
+                return undefined();
+            }
+            design::describe_design_memory(g, limit).map(|value| {
+                let mut out = Vec::new();
+                enc_unknown(&value, &mut out);
+                String::from_utf16_lossy(&out)
+            })
+        }
+        "designMemoryCheck" => {
+            let proposal = unknown_of(decoded(op, "proposal"));
+            design::design_memory_check(g, &proposal)
+                .map_err(invalid)
+                .map(|value| {
+                    let mut out = Vec::new();
+                    enc_unknown(&value, &mut out);
+                    String::from_utf16_lossy(&out)
+                })
         }
         // "editorDesignMemory"
         _ => with_editor(script, |e| {

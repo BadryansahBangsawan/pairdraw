@@ -101,6 +101,11 @@ const specs = {
   boxCorners: [[1, 1], 'json', false],
   rotationAbout: [[1, 1, 1, 1], 'json', false],
   rotateBoxMatrix: [[1, 1], 'json', false],
+  transformVectorPoints: [[1, 1, 1], 'json', false],
+  scalesBox: [[1, 1], 'json', false],
+  scaleBoxMatrix: [[1, 1, 1, 1], 'json', false],
+  deleteVectorParts: [[1, 1, 1], 'json', false],
+  duplicateVectorParts: [[1, 1, 1], 'json', false],
   rebaseVectorNetwork: [[1, 1], 'json', false],
   regionAtPoint: [[1, 1, 1], 'json', false],
   regionVertexIndices: [[1, 1], 'json', false],
@@ -4398,6 +4403,8 @@ module.exports.toggleVertexSmooth = function toggleVertexSmooth (a0, a1) {
 }
 
 // `regenerateFillGeometry`: binary wire; the JSON version handles inputs of other shapes.
+// Local patch: the wire decoder cannot carry the regions (a `commandsBlob` Uint8Array in each),
+// so every call takes the JSON version.
 {
 const json = module.exports.regenerateFillGeometry
 const call = native.regenerateFillGeometryWire
@@ -4406,7 +4413,7 @@ at = 0
 if (!wDyn(a0)) return false
 if (!wDyn(a1)) return false
 if (!wDyn(a2)) return false
-return true
+return false
 }
 const decode = () => {
 let t
@@ -5635,6 +5642,915 @@ module.exports.rotateBoxMatrix = function rotateBoxMatrix (a0, a1) {
       busy = true
       try {
         if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `transformVectorPoints`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.transformVectorPoints
+const call = native.transformVectorPointsWire
+const encode = (a0, a1, a2) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
+return true
+}
+const decode = () => {
+let t
+{
+const o0 = {}
+const n0 = rU8()
+for (let j0 = 0; j0 < n0; j0++) {
+switch (rU8()) {
+case 0: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+{
+const o2 = {}
+const n2 = rU8()
+for (let j2 = 0; j2 < n2; j2++) {
+switch (rU8()) {
+case 0: {
+let v2
+v2 = rF64()
+o2["x"] = v2
+break
+}
+case 1: {
+let v2
+v2 = rF64()
+o2["y"] = v2
+break
+}
+case 2: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rStr()
+}
+}
+o2["strokeCap"] = v2
+break
+}
+case 3: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rStr()
+}
+}
+o2["strokeJoin"] = v2
+break
+}
+case 4: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rF64()
+}
+}
+o2["cornerRadius"] = v2
+break
+}
+case 5: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rStr()
+}
+}
+o2["handleMirroring"] = v2
+break
+}
+default: {
+const k2 = rStr()
+put(o2, k2, rDyn())
+}
+}
+}
+v1 = o2
+}
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["vertices"] = v0
+break
+}
+case 1: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+{
+const o2 = {}
+const n2 = rU8()
+for (let j2 = 0; j2 < n2; j2++) {
+switch (rU8()) {
+case 0: {
+let v2
+v2 = rF64()
+o2["start"] = v2
+break
+}
+case 1: {
+let v2
+v2 = rF64()
+o2["end"] = v2
+break
+}
+case 2: {
+let v2
+{
+const o3 = {}
+const n3 = rU8()
+for (let j3 = 0; j3 < n3; j3++) {
+switch (rU8()) {
+case 0: {
+let v3
+v3 = rDyn()
+o3["x"] = v3
+break
+}
+case 1: {
+let v3
+v3 = rDyn()
+o3["y"] = v3
+break
+}
+default: {
+const k3 = rStr()
+put(o3, k3, rDyn())
+}
+}
+}
+v2 = o3
+}
+o2["tangentStart"] = v2
+break
+}
+case 3: {
+let v2
+{
+const o3 = {}
+const n3 = rU8()
+for (let j3 = 0; j3 < n3; j3++) {
+switch (rU8()) {
+case 0: {
+let v3
+v3 = rDyn()
+o3["x"] = v3
+break
+}
+case 1: {
+let v3
+v3 = rDyn()
+o3["y"] = v3
+break
+}
+default: {
+const k3 = rStr()
+put(o3, k3, rDyn())
+}
+}
+}
+v2 = o3
+}
+o2["tangentEnd"] = v2
+break
+}
+default: {
+const k2 = rStr()
+put(o2, k2, rDyn())
+}
+}
+}
+v1 = o2
+}
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["segments"] = v0
+break
+}
+case 2: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+{
+const o2 = {}
+const n2 = rU8()
+for (let j2 = 0; j2 < n2; j2++) {
+switch (rU8()) {
+case 0: {
+let v2
+v2 = rStr()
+o2["windingRule"] = v2
+break
+}
+case 1: {
+let v2
+if (rU8() === 0) v2 = null
+else {
+const n3 = rU32()
+const a3 = new Array(n3)
+for (let i3 = 0; i3 < n3; i3++) {
+let v3
+if (rU8() === 0) v3 = null
+else {
+const n4 = rU32()
+const a4 = new Array(n4)
+for (let i4 = 0; i4 < n4; i4++) {
+let v4
+v4 = rDyn()
+a4[i4] = v4
+}
+v3 = a4
+}
+a3[i3] = v3
+}
+v2 = a3
+}
+o2["loops"] = v2
+break
+}
+default: {
+const k2 = rStr()
+put(o2, k2, rDyn())
+}
+}
+}
+v1 = o2
+}
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["regions"] = v0
+break
+}
+default: {
+const k0 = rStr()
+put(o0, k0, rDyn())
+}
+}
+}
+t = o0
+}
+return t
+}
+module.exports.transformVectorPoints = function transformVectorPoints (a0, a1, a2) {
+  try {
+    if (arguments.length <= 3 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `scalesBox`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.scalesBox
+const call = native.scalesBoxWire
+const encode = (a0, a1) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+return true
+}
+const decode = () => {
+let t
+t = rU8() === 1
+return t
+}
+module.exports.scalesBox = function scalesBox (a0, a1) {
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `scaleBoxMatrix`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.scaleBoxMatrix
+const call = native.scaleBoxMatrixWire
+const encode = (a0, a1, a2, a3) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
+if (!wDyn(a3)) return false
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const a0 = new Array(n0)
+for (let i0 = 0; i0 < n0; i0++) {
+let v0
+v0 = rF64()
+a0[i0] = v0
+}
+t = a0
+}
+return t
+}
+module.exports.scaleBoxMatrix = function scaleBoxMatrix (a0, a1, a2, a3) {
+  try {
+    if (arguments.length <= 4 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2, a3) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `deleteVectorParts`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.deleteVectorParts
+const call = native.deleteVectorPartsWire
+const encode = (a0, a1, a2) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
+return true
+}
+const decode = () => {
+let t
+{
+const o0 = {}
+const n0 = rU8()
+for (let j0 = 0; j0 < n0; j0++) {
+switch (rU8()) {
+case 0: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+{
+const o2 = {}
+const n2 = rU8()
+for (let j2 = 0; j2 < n2; j2++) {
+switch (rU8()) {
+case 0: {
+let v2
+v2 = rF64()
+o2["x"] = v2
+break
+}
+case 1: {
+let v2
+v2 = rF64()
+o2["y"] = v2
+break
+}
+case 2: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rStr()
+}
+}
+o2["strokeCap"] = v2
+break
+}
+case 3: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rStr()
+}
+}
+o2["strokeJoin"] = v2
+break
+}
+case 4: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rF64()
+}
+}
+o2["cornerRadius"] = v2
+break
+}
+case 5: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rStr()
+}
+}
+o2["handleMirroring"] = v2
+break
+}
+default: {
+const k2 = rStr()
+put(o2, k2, rDyn())
+}
+}
+}
+v1 = o2
+}
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["vertices"] = v0
+break
+}
+case 1: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+{
+const o2 = {}
+const n2 = rU8()
+for (let j2 = 0; j2 < n2; j2++) {
+switch (rU8()) {
+case 0: {
+let v2
+v2 = rF64()
+o2["start"] = v2
+break
+}
+case 1: {
+let v2
+v2 = rF64()
+o2["end"] = v2
+break
+}
+case 2: {
+let v2
+{
+const o3 = {}
+const n3 = rU8()
+for (let j3 = 0; j3 < n3; j3++) {
+switch (rU8()) {
+case 0: {
+let v3
+v3 = rDyn()
+o3["x"] = v3
+break
+}
+case 1: {
+let v3
+v3 = rDyn()
+o3["y"] = v3
+break
+}
+default: {
+const k3 = rStr()
+put(o3, k3, rDyn())
+}
+}
+}
+v2 = o3
+}
+o2["tangentStart"] = v2
+break
+}
+case 3: {
+let v2
+{
+const o3 = {}
+const n3 = rU8()
+for (let j3 = 0; j3 < n3; j3++) {
+switch (rU8()) {
+case 0: {
+let v3
+v3 = rDyn()
+o3["x"] = v3
+break
+}
+case 1: {
+let v3
+v3 = rDyn()
+o3["y"] = v3
+break
+}
+default: {
+const k3 = rStr()
+put(o3, k3, rDyn())
+}
+}
+}
+v2 = o3
+}
+o2["tangentEnd"] = v2
+break
+}
+default: {
+const k2 = rStr()
+put(o2, k2, rDyn())
+}
+}
+}
+v1 = o2
+}
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["segments"] = v0
+break
+}
+case 2: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+{
+const o2 = {}
+const n2 = rU8()
+for (let j2 = 0; j2 < n2; j2++) {
+switch (rU8()) {
+case 0: {
+let v2
+v2 = rStr()
+o2["windingRule"] = v2
+break
+}
+case 1: {
+let v2
+if (rU8() === 0) v2 = null
+else {
+const n3 = rU32()
+const a3 = new Array(n3)
+for (let i3 = 0; i3 < n3; i3++) {
+let v3
+if (rU8() === 0) v3 = null
+else {
+const n4 = rU32()
+const a4 = new Array(n4)
+for (let i4 = 0; i4 < n4; i4++) {
+let v4
+v4 = rDyn()
+a4[i4] = v4
+}
+v3 = a4
+}
+a3[i3] = v3
+}
+v2 = a3
+}
+o2["loops"] = v2
+break
+}
+default: {
+const k2 = rStr()
+put(o2, k2, rDyn())
+}
+}
+}
+v1 = o2
+}
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["regions"] = v0
+break
+}
+default: {
+const k0 = rStr()
+put(o0, k0, rDyn())
+}
+}
+}
+t = o0
+}
+return t
+}
+module.exports.deleteVectorParts = function deleteVectorParts (a0, a1, a2) {
+  try {
+    if (arguments.length <= 3 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `duplicateVectorParts`: binary wire; the JSON version handles inputs of other shapes.
+// Local patch: the result holds three `Map`s, which the wire decoder cannot carry, so every call
+// takes the JSON version.
+{
+const json = module.exports.duplicateVectorParts
+const call = native.duplicateVectorPartsWire
+const encode = (a0, a1, a2) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
+return false
+}
+const decode = () => {
+let t
+{
+const o0 = {}
+const n0 = rU8()
+for (let j0 = 0; j0 < n0; j0++) {
+switch (rU8()) {
+case 0: {
+let v0
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+if (rU8() === 0) v1 = null
+else {
+const n2 = rU32()
+const a2 = new Array(n2)
+for (let i2 = 0; i2 < n2; i2++) {
+let v2
+{
+const o3 = {}
+const n3 = rU8()
+for (let j3 = 0; j3 < n3; j3++) {
+switch (rU8()) {
+case 0: {
+let v3
+v3 = rDyn()
+o3["x"] = v3
+break
+}
+case 1: {
+let v3
+v3 = rDyn()
+o3["y"] = v3
+break
+}
+case 2: {
+let v3
+v3 = rDyn()
+o3["strokeCap"] = v3
+break
+}
+case 3: {
+let v3
+v3 = rDyn()
+o3["strokeJoin"] = v3
+break
+}
+case 4: {
+let v3
+v3 = rDyn()
+o3["cornerRadius"] = v3
+break
+}
+case 5: {
+let v3
+v3 = rDyn()
+o3["handleMirroring"] = v3
+break
+}
+default: {
+const k3 = rStr()
+put(o3, k3, rDyn())
+}
+}
+}
+v2 = o3
+}
+a2[i2] = v2
+}
+v1 = a2
+}
+o1["vertices"] = v1
+break
+}
+case 1: {
+let v1
+if (rU8() === 0) v1 = null
+else {
+const n2 = rU32()
+const a2 = new Array(n2)
+for (let i2 = 0; i2 < n2; i2++) {
+let v2
+{
+const o3 = {}
+const n3 = rU8()
+for (let j3 = 0; j3 < n3; j3++) {
+switch (rU8()) {
+case 0: {
+let v3
+v3 = rDyn()
+o3["start"] = v3
+break
+}
+case 1: {
+let v3
+v3 = rDyn()
+o3["end"] = v3
+break
+}
+case 2: {
+let v3
+v3 = rDyn()
+o3["tangentStart"] = v3
+break
+}
+case 3: {
+let v3
+v3 = rDyn()
+o3["tangentEnd"] = v3
+break
+}
+default: {
+const k3 = rStr()
+put(o3, k3, rDyn())
+}
+}
+}
+v2 = o3
+}
+a2[i2] = v2
+}
+v1 = a2
+}
+o1["segments"] = v1
+break
+}
+case 2: {
+let v1
+if (rU8() === 0) v1 = null
+else {
+const n2 = rU32()
+const a2 = new Array(n2)
+for (let i2 = 0; i2 < n2; i2++) {
+let v2
+{
+const o3 = {}
+const n3 = rU8()
+for (let j3 = 0; j3 < n3; j3++) {
+switch (rU8()) {
+case 0: {
+let v3
+v3 = rDyn()
+o3["windingRule"] = v3
+break
+}
+case 1: {
+let v3
+v3 = rDyn()
+o3["loops"] = v3
+break
+}
+default: {
+const k3 = rStr()
+put(o3, k3, rDyn())
+}
+}
+}
+v2 = o3
+}
+a2[i2] = v2
+}
+v1 = a2
+}
+o1["regions"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+v0 = o1
+}
+o0["network"] = v0
+break
+}
+case 1: {
+let v0
+v0 = rDyn()
+o0["vertices"] = v0
+break
+}
+case 2: {
+let v0
+v0 = rDyn()
+o0["segments"] = v0
+break
+}
+case 3: {
+let v0
+v0 = rDyn()
+o0["regions"] = v0
+break
+}
+default: {
+const k0 = rStr()
+put(o0, k0, rDyn())
+}
+}
+}
+t = o0
+}
+return t
+}
+module.exports.duplicateVectorParts = function duplicateVectorParts (a0, a1, a2) {
+  try {
+    if (arguments.length <= 3 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

@@ -18,4 +18,6 @@ dom-css-jsx-source = { path = "../dom-css-jsx-source" }
 indexmap = "2"
 js-sandbox = { path = "../js-sandbox" }
 pairdraw-scene-graph = { path = "../scene-graph" }
+js-value = { path = "../js-value" }
+svgpath = { path = "../svgpath" }
 serde_json = { version = "1", features = ["preserve_order"] }

@@ -34,6 +34,15 @@ enum Criteria {
     Types(Vec<V>),
 }
 
+/// The front of V8's `new Set(value)` refusal: `typeof`, with a primitive's spelling.
+fn not_iterable_label(value: &V) -> String {
+    match value {
+        V::Num(n) => format!("number {}", js_json::number_to_string(*n)),
+        V::Bool(b) => format!("boolean {b}"),
+        other => other.type_name().to_owned(),
+    }
+}
+
 impl Editor {
     pub(super) fn more_calls(
         &mut self,
@@ -90,6 +99,7 @@ impl Editor {
             }
             "findAllWithCriteria" => {
                 let criteria = args.first().cloned().unwrap_or(V::Undef);
+                // `criteria.types`: a property read, `undefined` for every value but null.
                 let types = match &criteria {
                     V::Undef | V::Null => {
                         return Err(type_error(format!(
@@ -97,29 +107,25 @@ impl Editor {
                             criteria.js_string()
                         )));
                     }
-                    V::Obj(_) => criteria.get("types"),
-                    V::Other(super::value::OtherKind::BigInt(_)) => {
-                        return Err(type_error(
-                            "bigint is not iterable (cannot read property Symbol(Symbol.iterator))",
-                        ));
-                    }
-                    V::Other(super::value::OtherKind::Set(items)) => V::Arr(items.clone()),
-                    V::Other(_) => V::Undef,
-                    _ => V::Undef,
+                    other => other.get("types"),
                 };
                 let criteria = if !types.truthy() {
                     Criteria::All
                 } else {
+                    // `new Set(criteria.types)`: its elements, or V8's refusal.
                     match types {
                         V::Arr(items) => Criteria::Types(items),
-                        // A string is iterable: its characters, none of which is a type.
-                        V::Str(_) => Criteria::Types(Vec::new()),
-                        V::Other(super::value::OtherKind::BigInt(_)) => {
-                            return Err(type_error(
-                                "bigint is not iterable (cannot read property Symbol(Symbol.iterator))",
-                            ));
+                        // A string or a byte array is iterable: elements no layer type is.
+                        V::Str(_) | V::Bytes(_) => Criteria::Types(Vec::new()),
+                        V::Other(super::value::OtherKind::Set(items)) => Criteria::Types(items),
+                        // A Map iterates `[key, value]` pairs, never a type.
+                        V::Other(super::value::OtherKind::Map(_)) => Criteria::Types(Vec::new()),
+                        other => {
+                            return Err(type_error(format!(
+                                "{} is not iterable (cannot read property Symbol(Symbol.iterator))",
+                                not_iterable_label(&other)
+                            )));
                         }
-                        _ => Criteria::All,
                     }
                 };
                 let mut out = Vec::new();
@@ -439,10 +445,8 @@ impl Editor {
                     nodes_arg.js_string()
                 )));
             }
-            V::Obj(_) | V::Str(_) | V::Num(_) | V::Bool(_) | V::Node(_) => {
-                return Err(type_error("nodes.map is not a function"));
-            }
-            _ => return Err(unported("group of a host value")),
+            // `nodes.map`: any value but a list has no `map`.
+            _ => return Err(type_error("nodes.map is not a function")),
         };
         let index = match args.get(2) {
             None | Some(V::Undef) => None,
@@ -501,20 +505,29 @@ impl Editor {
         operation: &str,
         args: &[V],
     ) -> R<V> {
-        let nodes = match args.first() {
-            Some(V::Arr(nodes)) => nodes.clone(),
-            Some(V::Undef) | Some(V::Null) => {
-                return Err(type_error(
-                    "Cannot read properties of undefined (reading 'length')",
-                ));
+        // `nodes.length < 2` runs before the parent is read, then `nodes.map`.
+        let first = args.first().cloned().unwrap_or(V::Undef);
+        match &first {
+            V::Undef | V::Null => {
+                return Err(type_error(format!(
+                    "Cannot read properties of {} (reading 'length')",
+                    first.js_string()
+                )));
             }
-            Some(_) => return Err(type_error("nodes.map is not a function")),
-            None => {
-                return Err(type_error(
-                    "Cannot read properties of undefined (reading 'length')",
-                ));
+            V::Arr(nodes) if nodes.len() < 2 => {
+                return Err(error("Need at least 2 nodes for boolean operation"));
             }
-        };
+            V::Str(units) if units.len() < 2 => {
+                return Err(error("Need at least 2 nodes for boolean operation"));
+            }
+            V::Bytes(bytes) if bytes.len() < 2 => {
+                return Err(error("Need at least 2 nodes for boolean operation"));
+            }
+            V::Obj(_) if matches!(first.get("length"), V::Num(n) if n < 2.0) => {
+                return Err(error("Need at least 2 nodes for boolean operation"));
+            }
+            _ => {}
+        }
         let parent = match args.get(1) {
             Some(V::Node(parent)) => Some(parent.clone()),
             Some(V::Undef) | Some(V::Null) => {
@@ -523,14 +536,15 @@ impl Editor {
             Some(_) => None,
             None => None,
         };
+        let V::Arr(nodes) = &first else {
+            return Err(type_error("nodes.map is not a function"));
+        };
+        let nodes = nodes.clone();
         let index = match args.get(2) {
             None | Some(V::Undef) => None,
             Some(V::Num(n)) => Some(*n),
             Some(_) => None,
         };
-        if nodes.len() < 2 {
-            return Err(error("Need at least 2 nodes for boolean operation"));
-        }
         self.flush_pending_layout(g)?;
         let mut members = Vec::new();
         for node in &nodes {
@@ -578,23 +592,41 @@ impl Editor {
     /// (`flatten.ts:9`): without a renderer there are no outlines to merge, so the first layer's
     /// box stands in. The sources are removed after the vector is in place.
     pub(super) fn figma_flatten(&mut self, g: &mut Graph, args: &[V]) -> R<V> {
-        let nodes = match args.first() {
-            Some(V::Arr(nodes)) => nodes,
-            Some(V::Undef) | Some(V::Null) => {
-                return Err(type_error(
-                    "Cannot read properties of undefined (reading 'length')",
-                ));
-            }
-            Some(other) => {
+        // `nodes.length === 0` runs before the parent is read; then `for (const node of nodes)`.
+        let first = args.first().cloned().unwrap_or(V::Undef);
+        let nodes = match &first {
+            V::Undef | V::Null => {
                 return Err(type_error(format!(
-                    "{} cannot be used as nodes",
-                    other.type_name()
+                    "Cannot read properties of {} (reading 'length')",
+                    first.js_string()
                 )));
             }
-            None => {
-                return Err(type_error(
-                    "Cannot read properties of undefined (reading 'length')",
-                ));
+            V::Arr(nodes) if nodes.is_empty() => {
+                return Err(error("Need at least 1 node to flatten"));
+            }
+            V::Arr(nodes) => nodes,
+            V::Str(units) => {
+                if units.is_empty() {
+                    return Err(error("Need at least 1 node to flatten"));
+                }
+                // Its characters are no layer: `getNode(undefined)` finds nothing.
+                return Err(error("Node not found"));
+            }
+            V::Bytes(bytes) => {
+                if bytes.is_empty() {
+                    return Err(error("Need at least 1 node to flatten"));
+                }
+                return Err(error("Node not found"));
+            }
+            V::Obj(_) => {
+                if matches!(first.get("length"), V::Num(n) if n == 0.0) {
+                    return Err(error("Need at least 1 node to flatten"));
+                }
+                // `for (const node of nodes)` names no iterator symbol, unlike `new Set(value)`.
+                return Err(type_error("nodes is not iterable"));
+            }
+            _ => {
+                return Err(type_error("nodes is not iterable"));
             }
         };
         let parent = match args.get(1) {
@@ -607,9 +639,6 @@ impl Editor {
             Some(V::Num(n)) => Some(*n),
             Some(_) => None,
         };
-        if nodes.is_empty() {
-            return Err(error("Need at least 1 node to flatten"));
-        }
         self.flush_pending_layout(g)?;
         let mut members = Vec::new();
         for node in nodes {
@@ -647,12 +676,12 @@ impl Editor {
         let id = match arg {
             V::Node(id) => id,
             V::Undef | V::Null => return Err(read_internal_id(arg)),
-            V::Obj(_) | V::Arr(_) | V::Str(_) | V::Num(_) | V::Bool(_) => {
-                // `getNode(undefined)` finds nothing, after the read laid out pending edits.
+            // `getNode(undefined)` finds nothing for any value but a proxy, after the read laid
+            // out pending edits.
+            _ => {
                 self.flush_pending_layout(g)?;
                 return Ok(V::Arr(Vec::new()));
             }
-            _ => return Err(unported("ungroup of a host value")),
         };
         self.flush_pending_layout(g)?;
         let parent = g.node(id).and_then(truthy_parent).cloned();

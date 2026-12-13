@@ -1265,27 +1265,165 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
-    }
-  ],
-  "classes": [],
-  "js_only": [
+    },
+    {
+      "name": "transformVectorPoints",
+      "file": "packages/core/src/vector/point-transform.ts",
+      "line": 86,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "points",
+          "ts_type": "Iterable<number>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "matrix",
+          "ts_type": "Mat3",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scalesBox",
+      "file": "packages/core/src/vector/point-transform.ts",
+      "line": 131,
+      "params": [
+        {
+          "name": "box",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "handle",
+          "ts_type": "HandlePosition",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scaleBoxMatrix",
+      "file": "packages/core/src/vector/point-transform.ts",
+      "line": 142,
+      "params": [
+        {
+          "name": "box",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "handle",
+          "ts_type": "HandlePosition",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "offset",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "ScaleBoxOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Mat3",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
     {
       "name": "deleteVectorParts",
       "file": "packages/core/src/vector/bezier.ts",
       "line": 364,
-      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "vectorNetworkToCenterlinePath",
-      "file": "packages/core/src/vector/centerline.ts",
-      "line": 193,
-      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "segmentIndices",
+          "ts_type": "Iterable<number>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vertexIndices",
+          "ts_type": "Iterable<number>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     },
     {
       "name": "duplicateVectorParts",
       "file": "packages/core/src/vector/edit.ts",
       "line": 181,
-      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vertexIndices",
+          "ts_type": "Iterable<number>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "segmentIndices",
+          "ts_type": "Iterable<number>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "VectorDuplicateResult",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "vectorNetworkToCenterlinePath",
+      "file": "packages/core/src/vector/centerline.ts",
+      "line": 193,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     },
     {
       "name": "vectorNetworkToPath",
@@ -1334,24 +1472,6 @@
       "file": "packages/core/src/vector/point-transform.ts",
       "line": 15,
       "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "transformVectorPoints",
-      "file": "packages/core/src/vector/point-transform.ts",
-      "line": 86,
-      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "scalesBox",
-      "file": "packages/core/src/vector/point-transform.ts",
-      "line": 131,
-      "reason": "uses `HandlePosition`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "scaleBoxMatrix",
-      "file": "packages/core/src/vector/point-transform.ts",
-      "line": 142,
-      "reason": "uses `HandlePosition`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     }
   ],
   "messages": true,

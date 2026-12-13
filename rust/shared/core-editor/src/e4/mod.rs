@@ -36,8 +36,8 @@ use crate::driver::with_editor;
 use crate::{Editor, R};
 
 /// The check of the editor's recorder that feeds the open edits (`recordSceneMutations`).
-pub(crate) use record::note_event;
-pub use record::{Change, Side, SubtreeStep};
+pub use record::note_event;
+pub use record::{Change, Recording, Side, SubtreeStep, Update};
 pub(crate) use record::{Subtree, restore_subtree, snapshot_subtree};
 
 /// The editor state a focus op reports back: the selection, page and viewport place.

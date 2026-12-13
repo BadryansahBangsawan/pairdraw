@@ -549,6 +549,11 @@ impl Graph {
         &self.vars
     }
 
+    /// Puts the variable tables back as `tables` had them, for a refused edit's undo.
+    pub fn restore_variables(&mut self, tables: variables::Tables) {
+        self.vars = tables;
+    }
+
     /// `getWorldMatrix(node)` (coordinate.ts:7).
     fn world_matrix(&self, node: &SceneNode) -> Mat3 {
         let mut chain: Vec<&SceneNode> = Vec::new();

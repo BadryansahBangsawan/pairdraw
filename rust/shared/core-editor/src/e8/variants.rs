@@ -11,7 +11,7 @@ use scene_graph::types::{
 
 use super::methods::read_internal_id;
 use super::value::{V, s};
-use super::{error, type_error, unported};
+use super::{error, type_error};
 use crate::text::js_trim;
 use crate::{Editor, R, kind, node_id, patch};
 
@@ -299,8 +299,8 @@ impl Editor {
             match value {
                 V::Node(id) => Ok(Some(id.clone())),
                 V::Undef | V::Null => Err(read_internal_id(value)),
-                V::Obj(_) | V::Arr(_) | V::Str(_) | V::Num(_) | V::Bool(_) => Ok(None),
-                _ => Err(unported("combineAsVariants with host values")),
+                // `node[INTERNAL_ID]`: `undefined` for any value that is not a proxy.
+                _ => Ok(None),
             }
         };
         let nodes = arg(0);

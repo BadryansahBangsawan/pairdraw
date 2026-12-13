@@ -15,6 +15,7 @@ mod create;
 mod css;
 mod describe;
 mod fill;
+pub mod guard;
 mod host;
 mod json;
 mod jsx;
@@ -180,6 +181,11 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
         "toolRun" => Some(run(script, g, op)),
         "toolTable" => Some(table(op)),
         "toolSchema" => Some(schema(op)),
+        "designMemorySet" => Some(with_editor(script, |e| {
+            let memory = field(op, "memory").map(plain);
+            e.set_design_memory(g, memory, None)?;
+            Ok(UNDEFINED.to_owned())
+        })),
         _ => None,
     }
 }
@@ -238,7 +244,13 @@ fn run(script: &mut Script, g: &mut Graph, op: Op<'_>) -> R<String> {
     let tool = find(&name)?;
     let args = field(op, "args").map_or_else(|| JsValue::Object(JsObject::new()), plain);
     let parsed = shape::parse_tool_args(tool.name, &tool.input, args)?;
-    let result = (tool.run)(&mut Host { script, g }, &parsed)?;
+    let result = match field(op, "designMemory") {
+        Some(Json::Str(units)) if String::from_utf16_lossy(units) == "warn" => {
+            guard::run(script, g, &tool, &parsed, guard::Mode::Warn)?
+        }
+        Some(_) => guard::run(script, g, &tool, &parsed, guard::Mode::Refuse)?,
+        None => (tool.run)(&mut Host { script, g }, &parsed)?,
+    };
     // The driver awaits `toolRun`: the microtask after the tool hands over its scheduled instance
     // sync and connector routes before the next operation; layout waits for the next read, as TS's
     // pending layout does.
@@ -278,6 +290,23 @@ pub fn has_tool(name: &str) -> bool {
 /// Converts a `js_json::Json` value into a plain `JsValue` (no markers).
 pub fn json_to_js(json: &Json) -> JsValue {
     plain(json)
+}
+
+/// Runs a ported E10 tool with its edit judged against the document's design memory, as an app's
+/// tool call is: a refused edit is put back before the call answers.
+pub fn execute_tool_guarded(
+    script: &mut Script,
+    g: &mut Graph,
+    name: &str,
+    parsed_args: &JsValue,
+    mode: guard::Mode,
+) -> R<V> {
+    let has_api = with_editor(script, |e| Ok(e.e8.api.is_some())).unwrap_or(false);
+    if !has_api {
+        return Err(invalid("no figma api"));
+    }
+    let tool = find(name)?;
+    guard::run(script, g, &tool, parsed_args, mode)
 }
 
 /// Runs a ported E10 tool with already-validated `JsValue` arguments, returning its `V` result.

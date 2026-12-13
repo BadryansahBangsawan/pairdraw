@@ -11,6 +11,7 @@ mod fsx;
 mod jsjson;
 mod original;
 mod rpc;
+mod shell_terminal;
 mod spec;
 
 use std::ffi::OsString;
@@ -24,18 +25,35 @@ use citty::Error;
 pub struct Out {
     stdout: String,
     stderr: String,
+    /// Write every line through at once: the interactive shell shows its output while it runs.
+    pub stream: bool,
 }
 
 impl Out {
     /// `console.log(text)`.
     pub fn line(&mut self, text: &str) {
+        if self.stream {
+            self.write_stdout(&format!("{text}\n"));
+            return;
+        }
         self.stdout.push_str(text);
         self.stdout.push('\n');
     }
 
     /// `writeStdout(text)`.
     pub fn stdout_raw(&mut self, text: &str) {
+        if self.stream {
+            self.write_stdout(text);
+            return;
+        }
         self.stdout.push_str(text);
+    }
+
+    fn write_stdout(&mut self, text: &str) {
+        use std::io::Write as _;
+        let mut stdout = std::io::stdout();
+        let _ = stdout.write_all(text.as_bytes());
+        let _ = stdout.flush();
     }
 
     /// `printJSON`: two-space JSON and a newline.
@@ -46,6 +64,13 @@ impl Out {
     /// `console.error(fail(message))`.
     /// `console.error(text)`.
     pub fn err_line(&mut self, text: &str) {
+        if self.stream {
+            use std::io::Write as _;
+            let mut stderr = std::io::stderr();
+            let _ = stderr.write_all(format!("{text}\n").as_bytes());
+            let _ = stderr.flush();
+            return;
+        }
         self.stderr.push_str(text);
         self.stderr.push('\n');
     }

@@ -120,6 +120,85 @@ add(...base(), set('selection', 5))
 add(...base(), set('fontName', { family: 'A', style: 'Regular' }, '0:4'))
 add(...base(), set('paragraphSpacing', 'x', '0:4'))
 add(...base(), call('createPage', [{ theme: 'x' }]))
+
+// 1d. Review round: host values the JSON transport carries (`$set`, `$map`, `$date`, `$bigint`)
+// reaching branches that had refused them or read the wrong member.
+const solid = { r: 0, g: 0, b: 0, a: 1 }
+const transform = { m00: 1, m01: 0, m02: 1, m10: 0, m11: 1, m12: 2 }
+add(
+  node('FRAME', P, { name: 'Criteria' }),
+  node('RECTANGLE', P, { name: 'Rect' }),
+  call('findAllWithCriteria', [{ $set: ['RECTANGLE'] }], '0:3'),
+  call('findAllWithCriteria', [{ types: { $set: ['RECTANGLE'] } }], '0:3'),
+  call('findAllWithCriteria', [{ types: 42 }], '0:3'),
+  call('findAllWithCriteria', [{ types: true }], '0:3'),
+  call('findAllWithCriteria', [{ types: {} }], '0:3'),
+  call('findAllWithCriteria', [{ $bigint: '1' }], '0:3'),
+  call('findAllWithCriteria', [{ types: 'FRAME' }], '0:3')
+)
+add(
+  node('FRAME', P, {
+    name: 'Stored paints',
+    fills: [
+      { type: 'PATTERN', color: solid, opacity: 1, visible: true, sourceNodeId: '0:3', patternTileType: 'HEXAGONS', scale: 2, patternSpacing: { x: 3, y: 4 }, horizontalAlignment: 'CENTER' },
+      { type: 'NOISE', color: solid, opacity: 1, visible: true, noiseType: 'MONOTONE', density: 0.5, noiseSize: { x: 2, y: 3 } },
+      { type: 'MESH', color: solid, opacity: 1, visible: true, meshColumns: 1, meshRows: 1, meshPoints: [], gradientTransform: transform },
+      { type: 'CUSTOM', color: solid, opacity: 1, visible: true, customEffectId: 'halftone', imageTransform: transform }
+    ]
+  }),
+  get('fills', '0:3')
+)
+add(
+  node('FRAME', P, { name: 'Paint sets' }),
+  set('fills', { $set: [] }, '0:3'),
+  set('fills', { $bigint: '1' }, '0:3'),
+  set('fills', [{ type: 'GRADIENT_LINEAR', gradientStops: [{ position: 0, color: solid }, { position: 1, color: { r: 1, g: 1, b: 1, a: 1 } }], gradientTransform: { $set: [] } }], '0:3')
+)
+add(
+  node('RECTANGLE', P, { name: 'Transform' }),
+  set('relativeTransform', { $set: [] }, '0:3'),
+  set('relativeTransform', { $bigint: '1' }, '0:3'),
+  set('relativeTransform', [[1, 0, 0], { $set: [] }], '0:3'),
+  set('relativeTransform', [['bad'], [0, 1, 0]], '0:3'),
+  set('relativeTransform', [[1, 0], [0, 1, 0]], '0:3'),
+  set('relativeTransform', [[1, 0, 0], {}], '0:3'),
+  get('relativeTransform', '0:3')
+)
+add(
+  node('RECTANGLE', P, { name: 'Boolean' }),
+  call('flatten', [42]),
+  call('flatten', ['']),
+  call('flatten', [[], 42]),
+  call('flatten', [null]),
+  call('flatten', [{ $set: [] }]),
+  call('union', [[], { $undefined: true }]),
+  call('union', [null, ref('0:2')]),
+  call('union', [42, ref('0:2')]),
+  call('union', [[], ref('0:2')])
+)
+add(
+  node('TEXT', P, { name: 'Spacing' }),
+  set('paragraphSpacing', '', '0:3'),
+  get('paragraphSpacing', '0:3'),
+  set('paragraphSpacing', [], '0:3'),
+  set('paragraphSpacing', [5], '0:3'),
+  set('paragraphSpacing', [1, 2], '0:3'),
+  set('paragraphSpacing', { $date: '1970-01-01T00:00:00.000Z' }, '0:3'),
+  set('paragraphIndent', '', '0:3')
+)
+add(
+  node('FRAME', P, { name: 'Hosts' }),
+  node('RECTANGLE', P, { name: 'Rect' }),
+  node('TEXT', P, { name: 'Words' }),
+  node('ELLIPSE', P, { name: 'Arc' }),
+  set('selection', [{ $set: [] }], '0:2'),
+  set('selection', { $set: [] }, '0:2'),
+  call('group', [{ $set: [] }], '0:2'),
+  call('ungroup', { $set: [] }),
+  call('combineAsVariants', [[{ $set: [] }], ref('0:2')]),
+  set('arcData', { $set: [] }, '0:6'),
+  set('lineHeight', { $set: [] }, '0:5')
+)
 // 2. figma's own members.
 add(
   get('root'),

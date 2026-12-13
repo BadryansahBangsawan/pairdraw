@@ -57,6 +57,10 @@ import {
 import { checkCollection, checkValue, checkVariable } from '../scene-graph/variables/check.ts'
 import type { LintFixRequest } from '../../../packages/core/src/lint/fixes.ts'
 import { createLinter } from '../../../packages/core/src/lint/linter.ts'
+import { checkDesignValues } from '../../../packages/core/src/design-memory/check.ts'
+import { describeDesignMemory } from '../../../packages/core/src/design-memory/describe.ts'
+import { currentDesignRules } from '../../../packages/core/src/design-memory/document.ts'
+import { cachedDesignMemory } from '../../../packages/scene-graph/src/design-memory/model.ts'
 import { editorOf, runEditorScriptWith, type SliceOps } from './editor/ops.ts'
 
 type LintRules = Record<string, string | { severity: string; options?: Record<string, number> }>
@@ -352,6 +356,10 @@ const e7Ops: SliceOps = (name, op, run) => {
       if (!frame) throw new InvalidOpError(`Icon frame "${frameId}" not found`)
       return encodeNode(frame)
     }
+    case 'editorDetachIcon': {
+      editorOf(run.graph).editor.detachIcon(text(op, 'frameId'))
+      return encode(undefined)
+    }
     case 'editorSetIconColor': {
       const frameId = text(op, 'frameId')
       const color = { r: num(op, 'r'), g: num(op, 'g'), b: num(op, 'b'), a: num(op, 'a') }
@@ -360,6 +368,17 @@ const e7Ops: SliceOps = (name, op, run) => {
     }
     case 'editorDesignMemory':
       return encode(editorOf(run.graph).editor.designMemory() ?? undefined)
+    case 'designMemoryDescribe': {
+      const limit = op.limit === undefined ? undefined : num(op, 'limit')
+      return encode(describeDesignMemory(run.graph, limit) ?? undefined)
+    }
+    case 'designMemoryCheck': {
+      const memory = cachedDesignMemory(run.graph)
+      if (!memory)
+        throw new InvalidOpError('This document has no design memory; the person creates one in the Design panel with nothing selected.')
+      const rules = currentDesignRules(run.graph, memory)
+      return encode(checkDesignValues(rules, op.proposal as Parameters<typeof checkDesignValues>[1]))
+    }
     case 'editorCreateStyleFromSelection': {
       const kind = styleKind(op)
       const name = text(op, 'name')

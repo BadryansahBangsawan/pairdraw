@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use sg_script::Script;
 use sha2::{Digest, Sha256};
 
-use crate::convert::{f64_to_json_number, js_value_to_json};
+use crate::convert::f64_to_json_number;
 
 /// The row's `id` field.
 fn id_of(value: &Value) -> &str {
@@ -273,11 +273,6 @@ pub fn dump_graph_state(script: &mut Script, g: &mut Graph) -> Value {
         })
         .collect();
 
-    let design_memory = g
-        .read_design_memory()
-        .as_ref()
-        .map(|value| sort_value(js_value_to_json(value)));
-
     let mut out = Map::new();
     out.insert("rootId".to_owned(), Value::String(root_id));
     out.insert("currentPageId".to_owned(), Value::String(current_page_id));
@@ -290,10 +285,6 @@ pub fn dump_graph_state(script: &mut Script, g: &mut Graph) -> Value {
         Value::Array(variable_collections),
     );
     out.insert("images".to_owned(), Value::Array(images));
-    // `designMemory: undefined` drops from JSON, as `JSON.stringify` drops it in the oracle.
-    if let Some(design_memory) = design_memory {
-        out.insert("designMemory".to_owned(), design_memory);
-    }
     let _ = JsString::default();
     Value::Object(out)
 }

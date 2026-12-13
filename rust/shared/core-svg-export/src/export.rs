@@ -1,5 +1,6 @@
 //! `packages/core/src/io/formats/svg/export.ts` (headless, without CanvasKit callbacks).
 
+use js_value::JsValue;
 use scene_graph::matrix::{IDENTITY, Mat3, invert, multiply};
 use scene_graph::scene::Graph;
 use scene_graph::scene::coordinate::{
@@ -18,8 +19,8 @@ use crate::arrows::{
     open_path_elements, take_network_error, vector_arrow_heads,
 };
 use crate::defs::{
-    RenderColorSpace, SvgExportContext, format_solid_color, resolve_fill, solid_fill_opacity,
-    svg_blend_mode, svg_stroke_cap, svg_stroke_join,
+    RenderColorSpace, SvgExportContext, TintPaint, format_solid_color, resolve_fill,
+    solid_fill_opacity, svg_blend_mode, svg_stroke_cap, svg_stroke_join,
 };
 use crate::effects::create_filter_def;
 use crate::node::{AttrVal, SvgChild, SvgNode, render_svg_node, svg};
@@ -48,6 +49,28 @@ impl Default for SvgExportOptions {
             color_space: RenderColorSpace::Srgb,
             document_color_space: None,
         }
+    }
+}
+
+/// The paint CSS `color` sets, for a tinted icon path (`CURRENT_COLOR`, `svg/export.ts`).
+const CURRENT_COLOR: &str = "currentColor";
+
+/// `ctx.tint` as `vectorElement` passes it: `readIconTint(node)` with its `fill`/`stroke`
+/// paints, for the icon paths and nothing else.
+pub fn icon_tint(node: &SceneNode) -> Vec<TintPaint> {
+    match scene_graph::scene::icons::read_icon_tint(node) {
+        JsValue::Array(items) => items
+            .iter()
+            .filter_map(|item| match item {
+                JsValue::String(units) => match String::from_utf16_lossy(units).as_str() {
+                    "fill" => Some(TintPaint::Fill),
+                    "stroke" => Some(TintPaint::Stroke),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect(),
+        _ => Vec::new(),
     }
 }
 
@@ -1447,10 +1470,34 @@ fn render_node(node: &SceneNode, ctx: &mut SvgExportContext<'_>) -> Option<SvgNo
     } else {
         None
     };
+    let tint = ctx.tint.map_or_else(Vec::new, |tint| tint(node));
     let (fill_color, fill_opacity) = exported_fill(own_fill, node, ctx);
+    let tinted_fill = fill_color.is_some() && tint.contains(&TintPaint::Fill);
+    let fill_color = if tinted_fill {
+        Some(CURRENT_COLOR.to_owned())
+    } else {
+        fill_color
+    };
+    // `currentColor` has no alpha. Display P3 normally bakes solid opacity into the color, which
+    // a tint throws away, so a tinted solid keeps `fill-opacity` in every color space.
+    let fill_opacity = match own_fill {
+        Some(fill) => solid_fill_opacity(fill, ctx.color_space, tinted_fill),
+        None => fill_opacity,
+    };
     let stroke_attrs: Vec<Vec<(String, AttrVal)>> = visible_strokes
         .iter()
-        .map(|s| build_svg_stroke_attrs(s, node, ctx))
+        .map(|s| {
+            let mut attrs = build_svg_stroke_attrs(s, node, ctx);
+            if tint.contains(&TintPaint::Stroke) {
+                match attrs.iter_mut().find(|(key, _)| key == "stroke") {
+                    Some((_, value)) => *value = AttrVal::Str(CURRENT_COLOR.to_owned()),
+                    None => {
+                        attrs.push(("stroke".to_owned(), AttrVal::Str(CURRENT_COLOR.to_owned())))
+                    }
+                }
+            }
+            attrs
+        })
         .collect();
 
     let mut children = build_shape_children(
@@ -1581,6 +1628,8 @@ pub struct SvgElementOptions {
     pub id_prefix: String,
     pub color_space: RenderColorSpace,
     pub document_color_space: Option<String>,
+    /// `tint`: the paints an icon's colour sets, read per layer in the drawing.
+    pub tint: Option<fn(&SceneNode) -> Vec<TintPaint>>,
 }
 
 pub fn render_node_svg_element(
@@ -1617,6 +1666,7 @@ fn render_node_svg_element_inner(
         color_space: options.color_space,
         document_color_space: doc_space,
         id_prefix: Some(options.id_prefix.clone()),
+        tint: options.tint,
     };
     let drawn = render_node(&placed, &mut ctx)?;
     // `Math.max(1, round(width))`: a straight line has no height or width, but its stroke still
@@ -1692,6 +1742,7 @@ fn render_region_svg_inner(
         color_space: options.color_space,
         document_color_space: doc_space,
         id_prefix: None,
+        tint: None,
     };
     let mut content_nodes = Vec::new();
     let child_ids = page.child_ids.value().map_or(&[][..], Vec::as_slice);
@@ -1819,6 +1870,7 @@ fn render_nodes_to_svg_inner(
         color_space: options.color_space,
         document_color_space: doc_space,
         id_prefix: None,
+        tint: None,
     };
     let mut content_nodes = Vec::new();
     for id in node_ids {

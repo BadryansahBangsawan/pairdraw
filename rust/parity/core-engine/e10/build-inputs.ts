@@ -3155,6 +3155,71 @@ const XP_TRACE: string[] = [
 ]
 add(...XP2_WORLD, ...XP_TRACE.map((selector) => tool('query_nodes', { selector })))
 
+// Round 2: the document's design memory around a tool call (`design-memory/guard.ts`,
+// `rust/shared/core-editor/src/e10/guard.rs`): a refused edit is put back and answers with the
+// refusal, a warned one keeps its change and carries the warning, a passing one is plain, and
+// without a memory the guard's field does nothing. `group_nodes` copies its sources' values, so
+// an off-system value on a copied layer is allowed.
+const GUARD_MEMORY: Op = {
+  version: 1,
+  colors: { fromSystem: false, values: [], enforce: 'refuse' },
+  fonts: { fromSystem: false, values: [], enforce: 'refuse' },
+  fontSizes: { fromSystem: false, values: [12], enforce: 'refuse' },
+  spacing: { fromSystem: false, values: [], enforce: 'refuse' },
+  radius: { fromSystem: false, values: [4], enforce: 'refuse' },
+  decisions: [],
+  examples: []
+}
+const guardRun = (mode: string, args: Op): Op => ({
+  op: 'toolRun',
+  name: 'update_node',
+  args,
+  designMemory: mode
+})
+const guardWorld: Op[] = [
+  node('TEXT', P, {
+    text: 'Hi',
+    fontFamily: 'Inter',
+    fontSize: 12,
+    width: 100,
+    height: 20
+  }),
+  { op: 'designMemorySet', memory: GUARD_MEMORY }
+]
+// The text is the first layer after START's `editorCreate`, so its id is 0:3.
+const guardNode = { op: 'editorGetNode', id: '0:3' }
+const offSystem = { id: '0:3', font_size: 13 }
+add(...guardWorld, guardRun('refuse', offSystem), guardNode)
+add(...guardWorld, guardRun('warn', offSystem), guardNode)
+add(...guardWorld, guardRun('refuse', { id: '0:3', font_size: 12 }), guardNode)
+add(...guardWorld, guardRun('other', offSystem), guardNode)
+// No memory at all: the field is ignored and the call runs plainly.
+add(...guardWorld.slice(0, 1), { op: 'designMemorySet' }, guardRun('refuse', offSystem), guardNode)
+// A call that throws is put back whole and answers with the tool's error.
+add(...guardWorld, guardRun('refuse', { id: '9:9', font_size: 13 }), guardNode)
+// A copying call: the off-system value 13 on a copied layer is allowed, as its source vouched.
+add(
+  node('TEXT', P, { text: 'Hi', fontFamily: 'Inter', fontSize: 13, width: 100, height: 20 }),
+  node('FRAME', P, { name: 'Box', width: 50, height: 50 }),
+  { op: 'designMemorySet', memory: GUARD_MEMORY },
+  tool('group_nodes', { ids: ['0:3', '0:4'] }),
+  { op: 'editorGetNode', id: '0:3' }
+)
+// A call that is not copying does not vouch for its target's existing values: the frame's own
+// child has corner radius 24, but setting it on the frame is a new value the memory refuses.
+add(
+  node('FRAME', P, { name: 'Card', width: 200, height: 100, cornerRadius: 0 }),
+  node('RECTANGLE', '0:3', { name: 'Inner', width: 50, height: 50, cornerRadius: 24 }),
+  { op: 'designMemorySet', memory: GUARD_MEMORY },
+  {
+    op: 'toolRun',
+    name: 'update_node',
+    args: { id: '0:3', corner_radius: 24 },
+    designMemory: 'refuse'
+  },
+  { op: 'editorGetNode', id: '0:3' }
+)
+
 const lines = scripts.map((script) =>
   JSON.stringify({ fn: 'runEditorE10Script', args: [JSON.stringify(script)] })
 )

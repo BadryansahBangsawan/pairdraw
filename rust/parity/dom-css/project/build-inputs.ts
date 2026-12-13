@@ -118,10 +118,42 @@ const iconFrame = () =>
   frame(3, {
     width: 20,
     height: 20,
-    pluginData: [{ pluginId: 'pairdraw', key: 'icon', value: { name: 'home', options: {} } }]
+    pluginData: [{ pluginId: 'pairdraw', key: 'icon', value: JSON.stringify({ name: 'lucide:home' }) }]
   })
+const TRIANGLE = {
+  vertices: [
+    { x: 0, y: 0 },
+    { x: 14, y: 0 },
+    { x: 7, y: 14 }
+  ],
+  segments: [
+    { start: 0, end: 1, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+    { start: 1, end: 2, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+    { start: 2, end: 0, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }
+  ],
+  regions: [{ windingRule: 'NONZERO', loops: [[0, 1, 2]] }]
+}
+const tintedPath = (paints: string[], extra: Record<string, unknown> = {}) => ({
+  op: 'createNode',
+  type: 'VECTOR',
+  parent: '0:3',
+  overrides: {
+    x: 3,
+    y: 3,
+    width: 14,
+    height: 14,
+    vectorNetwork: TRIANGLE,
+    fills: [{ type: 'SOLID', color: { r: 0.07, g: 0.09, b: 0.15, a: 1 }, opacity: 0.5, visible: true }],
+    pluginData: [{ pluginId: 'pairdraw', key: 'iconTint', value: JSON.stringify(paints) }],
+    ...extra
+  }
+})
+const STROKE = { type: 'SOLID', color: { r: 0.1, g: 0.2, b: 0.3, a: 1 }, opacity: 1, visible: true, weight: 2, align: 'CENTER' }
 script([iconFrame(), project(['0:3'])])
 script([iconFrame(), project(['0:3'], { vectorElement: true })])
+// An icon's tinted paints draw `currentColor`; the layer keeps `data-icon` and the icon color.
+script([iconFrame(), tintedPath(['fill']), project(['0:3'], { vectorElement: true })])
+script([iconFrame(), tintedPath(['stroke'], { fills: [], strokes: [STROKE] }), project(['0:3'], { vectorElement: true })])
 
 // ---- boxes and paint ------------------------------------------------------------------------
 script([frame(3, { name: 'Card', width: 300, height: 120 }), project(['0:3'])])

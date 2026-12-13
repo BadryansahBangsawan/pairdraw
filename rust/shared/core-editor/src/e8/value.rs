@@ -201,6 +201,19 @@ pub fn decode(value: &Json, revive: bool) -> V {
                         })
                         .collect();
                     if let Some(bytes) = bytes {
+                        // `revive` rebuilds every non-array object from its own keys: a byte
+                        // array's are its indices (`e8.ts` `revive`, not `decode`).
+                        if revive {
+                            return V::Obj(
+                                bytes
+                                    .iter()
+                                    .enumerate()
+                                    .map(|(index, byte)| {
+                                        (units(&index.to_string()), V::Num(*byte as f64))
+                                    })
+                                    .collect(),
+                            );
+                        }
                         return V::Bytes(bytes);
                     }
                 }
@@ -236,15 +249,26 @@ pub fn decode(value: &Json, revive: bool) -> V {
             if let Some(Json::Str(digits)) = marker(entries, "$bigint") {
                 return V::Other(OtherKind::BigInt(String::from_utf16_lossy(digits)));
             }
+            // `revive` (`e8.ts`) rebuilds every non-array object from its own enumerable keys:
+            // a Set, a Map and a Date have none, so the API sees a plain empty object there.
             if let Some(Json::Str(text)) = marker(entries, "$date") {
+                if revive {
+                    return V::Obj(Vec::new());
+                }
                 return V::Other(OtherKind::Date(String::from_utf16_lossy(text)));
             }
             if let Some(Json::Arr(items)) = marker(entries, "$set") {
+                if revive {
+                    return V::Obj(Vec::new());
+                }
                 return V::Other(OtherKind::Set(
                     items.iter().map(|item| decode(item, revive)).collect(),
                 ));
             }
             if let Some(Json::Obj(pairs)) = marker(entries, "$map") {
+                if revive {
+                    return V::Obj(Vec::new());
+                }
                 let mut entries = Vec::new();
                 for (_, pair) in pairs {
                     if let Json::Arr(items) = pair

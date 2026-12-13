@@ -409,3 +409,112 @@ pub fn find_all_handles(a: &[V]) -> R<V> {
     }
     Ok(arr(out))
 }
+
+/// `deleteVectorParts(network, segmentIndices, vertexIndices)` (`bezier.ts:364`): segments and
+/// vertices deleted in one step, with the vertices the deleted segments leave unconnected and the
+/// region loops that lose a segment dropped.
+pub fn delete_vector_parts(a: &[V]) -> R<V> {
+    let (network, segment_indices, vertex_indices) = (arg(a, 0), arg(a, 1), arg(a, 2));
+    match &network {
+        V::Null => {
+            return Err(
+                "TypeError: Cannot destructure property 'vertices' of 'network' as it is null."
+                    .to_owned(),
+            );
+        }
+        V::Undefined => {
+            return Err(
+                "TypeError: Cannot destructure property 'vertices' of 'network' as it is undefined."
+                    .to_owned(),
+            );
+        }
+        _ => {}
+    }
+    let vertices = get(&network, "vertices")?;
+    let segments = get(&network, "segments")?;
+    let regions = get(&network, "regions")?;
+    let mut deleted_vertices = super::transform::set_of(&vertex_indices)?;
+    let mut deleted_segments = super::transform::set_of(&segment_indices)?;
+    let mut entries: Vec<(usize, V)> = Vec::new();
+    for (index, segment) in array(&segments, "entries", "segments")?
+        .into_iter()
+        .enumerate()
+    {
+        if deleted_vertices.has(&get(&segment, "start")?)
+            || deleted_vertices.has(&get(&segment, "end")?)
+        {
+            deleted_segments.add(num(index as f64));
+        }
+        entries.push((index, segment));
+    }
+    let mut connected = VSet::new();
+    for (index, segment) in &entries {
+        if deleted_segments.has(&num(*index as f64)) {
+            continue;
+        }
+        connected.add(get(segment, "start")?);
+        connected.add(get(segment, "end")?);
+    }
+    for index in deleted_segments.items() {
+        let segment = at_method(&segments, &index, "segments")?;
+        if !truthy(&segment) {
+            continue;
+        }
+        for end in ["start", "end"] {
+            let vertex = get(&segment, end)?;
+            if !connected.has(&vertex) {
+                deleted_vertices.add(vertex);
+            }
+        }
+    }
+    let mut vertex_map = Table::<f64>::new();
+    let mut next_vertices = Vec::new();
+    for (index, vertex) in array(&vertices, "entries", "vertices")?
+        .into_iter()
+        .enumerate()
+    {
+        if deleted_vertices.has(&num(index as f64)) {
+            continue;
+        }
+        vertex_map.set(num(index as f64), next_vertices.len() as f64);
+        next_vertices.push(V::Object(spread(&vertex)));
+    }
+    let mut segment_map = Table::<f64>::new();
+    let mut next_segments = Vec::new();
+    for (index, segment) in &entries {
+        let start = vertex_map.get(&get(segment, "start")?);
+        let end = vertex_map.get(&get(segment, "end")?);
+        let (Some(start), Some(end)) = (start, end) else {
+            continue;
+        };
+        if deleted_segments.has(&num(*index as f64)) {
+            continue;
+        }
+        segment_map.set(num(*index as f64), next_segments.len() as f64);
+        next_segments.push(spread_with(
+            segment,
+            vec![("start", num(*start)), ("end", num(*end))],
+        ));
+    }
+    let mut next_regions = Vec::new();
+    for region in iterate(&regions, "regions")? {
+        let mut loops = Vec::new();
+        for lp in array(&get(&region, "loops")?, "flatMap", "region.loops")? {
+            let mapped: Vec<Option<f64>> = array(&lp, "map", "loop")?
+                .iter()
+                .map(|index| segment_map.get(index).copied())
+                .collect();
+            if mapped.iter().all(Option::is_some) {
+                loops.push(arr(mapped.into_iter().flatten().map(num).collect()));
+            }
+        }
+        if !loops.is_empty() {
+            next_regions.push(spread_with(&region, vec![("loops", arr(loops))]));
+        }
+    }
+    Ok(obj(vec![
+        ("vertices", arr(next_vertices)),
+        ("segments", arr(next_segments)),
+        ("regions", arr(next_regions)),
+    ]))
+}

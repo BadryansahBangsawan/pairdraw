@@ -4,8 +4,8 @@
 //! headless editor has none, so after their checks they do nothing (`getRenderer()` is null).
 //!
 //! A layer that can only become a path through its text outline (`TEXT`) needs the font manager's
-//! loaded faces (`getTextOutlineSupport`), which this port does not model: such a layer reports
-//! `Unported`.
+//! loaded faces (`getTextOutlineSupport`, CanvasKit's `FontMgr`): milestone 3, the font host, so
+//! such a layer reports `Unported`.
 
 use std::cell::RefCell;
 use std::rc::Rc;

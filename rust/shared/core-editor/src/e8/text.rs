@@ -9,7 +9,7 @@ use scene_graph::types::{
     NodePatch, SceneNode, Slot,
 };
 
-use super::value::{self, V, obj, s};
+use super::value::{self, OtherKind, V, obj, s};
 use super::{error, unported};
 use crate::{Editor, R};
 use scene_graph::scene::fields::PatchExt;
@@ -212,14 +212,19 @@ fn amount_problem(amount: &V) -> Option<String> {
 /// `lengthObject(method, property, value)`: the value's `unit` and `value`.
 fn length_object(method: &str, property: &str, value: &V) -> R<(V, V)> {
     match value {
-        V::Obj(_) | V::Arr(_) => Ok((value.get("unit"), value.get("value"))),
-        V::Node(_) => Err(unported("a text length read from a node proxy")),
-        V::Undef | V::Null | V::Num(_) | V::Str(_) | V::Bool(_) => Err(invalid(
+        // `typeof value === 'object' && value !== null`: a host object holds neither member.
+        V::Obj(_)
+        | V::Arr(_)
+        | V::Node(_)
+        | V::Bytes(_)
+        | V::Other(OtherKind::Set(_) | OtherKind::Map(_) | OtherKind::Date(_) | OtherKind::Other) => {
+            Ok((value.get("unit"), value.get("value")))
+        }
+        _ => Err(invalid(
             method,
             &format!("Expected object, received {}", received(value)),
             property,
         )),
-        _ => Err(unported("a text length of a host value")),
     }
 }
 
@@ -271,26 +276,19 @@ fn check_line_height(value: &V) -> R<()> {
     }
 }
 
-/// `spacingProblem(value)`: `value >= 0`, for the values whose number JS reads plainly.
+/// `spacingProblem(value)`: `value >= 0`, with the `ToNumber` a relational comparison applies.
 fn spacing_problem(value: &V) -> R<Option<&'static str>> {
-    let n = match value {
-        V::Num(n) => *n,
-        V::Null => 0.0,
-        V::Bool(b) => f64::from(u8::from(*b)),
-        V::Undef => f64::NAN,
-        V::Str(units) => String::from_utf16_lossy(units)
-            .trim()
-            .parse::<f64>()
-            .unwrap_or(f64::NAN),
-        V::Arr(_) | V::Obj(_) | V::Node(_) | V::Other(_) | V::Func | V::Bytes(_) | V::Mixed => {
-            f64::NAN
-        }
-    };
-    Ok(if n >= 0.0 {
-        None
-    } else {
-        Some("Number must be greater than or equal to 0")
-    })
+    // A BigInt compares with a number directly, as `1n >= 0` does.
+    if let V::Other(OtherKind::BigInt(digits)) = value {
+        return Ok(digits
+            .starts_with('-')
+            .then_some("Number must be greater than or equal to 0"));
+    }
+    let n = js_value::from_marker_json(&value::marker_json(value))
+        .ok()
+        .and_then(|js| js_value::ops::to_number(&js).ok())
+        .unwrap_or(f64::NAN);
+    Ok((n.is_nan() || n < 0.0).then_some("Number must be greater than or equal to 0"))
 }
 
 /// The name of the face at `weight` with `font_style` given: `fontStyle ?? faceStyleName(...)`.

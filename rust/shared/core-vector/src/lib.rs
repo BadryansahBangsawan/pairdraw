@@ -386,6 +386,63 @@ pub fn rotate_box_matrix(
     call(&[&center, &angle], transform::rotate_box_matrix)
 }
 
+/// Port of `transformVectorPoints` (`packages/core/src/vector/point-transform.ts:86`).
+pub fn transform_vector_points(
+    network: serde_json::Value,
+    points: serde_json::Value,
+    matrix: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    call(
+        &[&network, &points, &matrix],
+        transform::transform_vector_points,
+    )
+}
+
+/// Port of `scalesBox` (`packages/core/src/vector/point-transform.ts:131`).
+pub fn scales_box(
+    r#box: serde_json::Value,
+    handle: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    call(&[&r#box, &handle], transform::scales_box)
+}
+
+/// Port of `scaleBoxMatrix` (`packages/core/src/vector/point-transform.ts:142`).
+pub fn scale_box_matrix(
+    r#box: serde_json::Value,
+    handle: serde_json::Value,
+    offset: serde_json::Value,
+    options: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    call(
+        &[&r#box, &handle, &offset, &options],
+        transform::scale_box_matrix,
+    )
+}
+
+/// Port of `deleteVectorParts` (`packages/core/src/vector/bezier.ts:364`).
+pub fn delete_vector_parts(
+    network: serde_json::Value,
+    segment_indices: serde_json::Value,
+    vertex_indices: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    call(
+        &[&network, &segment_indices, &vertex_indices],
+        bezier::delete_vector_parts,
+    )
+}
+
+/// Port of `duplicateVectorParts` (`packages/core/src/vector/edit.ts:181`).
+pub fn duplicate_vector_parts(
+    network: serde_json::Value,
+    vertex_indices: serde_json::Value,
+    segment_indices: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    call(
+        &[&network, &vertex_indices, &segment_indices],
+        edit::duplicate_vector_parts,
+    )
+}
+
 /// Port of `rebaseVectorNetwork` (`packages/core/src/vector/rebase.ts:18`).
 pub fn rebase_vector_network(
     network: serde_json::Value,

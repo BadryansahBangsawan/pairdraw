@@ -27,6 +27,12 @@ pub fn message(error: &io::Error, syscall: &str, path: &str) -> Option<String> {
     Some(format!("{code}: {text}, {syscall} '{path}'"))
 }
 
+/// `process.stdin.isTTY`: the shell runs its terminal mode instead of reading a script.
+pub fn stdin_is_terminal() -> bool {
+    use std::io::IsTerminal as _;
+    io::stdin().is_terminal()
+}
+
 pub enum FsError {
     /// The message the original prints.
     Known(String),

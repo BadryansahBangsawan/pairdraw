@@ -2,13 +2,16 @@
 //! prints. A step that needs an engine piece not wired yet returns `Decline`, before anything is
 //! printed, and the front door runs the original instead.
 
+use std::cell::Cell;
 use std::path::Path;
+use std::rc::Rc;
 
 use crate::analyze;
 use crate::citty::{Ctx, Error};
 use crate::doc::{self, Doc};
 use crate::fsx::{self, FsError};
 use crate::rpc;
+use crate::shell_terminal;
 use crate::spec;
 use crate::{Out, Outcome, jsjson};
 use js_value::JsValue;
@@ -2301,8 +2304,41 @@ fn parse_shell_line(line: &str) -> Result<ShellCommand, String> {
     })
 }
 
+/// `completeName` (`commands/shell.ts`): the built-ins with `(` and the tools' names, in the
+/// original's order.
+fn shell_completions() -> Vec<String> {
+    let mut names: Vec<String> = ["help", "tools", "save", "preview", "exit", "quit"]
+        .iter()
+        .map(|name| format!("{name}("))
+        .collect();
+    names.extend(
+        spec::tools()
+            .iter()
+            .filter_map(|tool| tool["name"].as_str().map(str::to_owned)),
+    );
+    names
+}
+
+/// `Shell.leave`: with unsaved changes an interactive shell warns once and refuses; the same ask
+/// again, with no command between, discards them.
+fn shell_leave(unsaved: bool, leave_requested: &Cell<bool>, how: &str) -> bool {
+    if !unsaved || leave_requested.get() {
+        return true;
+    }
+    leave_requested.set(true);
+    let again = if how == "exit()" {
+        "run exit()".to_owned()
+    } else {
+        format!("press {how}")
+    };
+    eprintln!("⚠ Unsaved changes. Run save() first, or {again} again to discard them.");
+    false
+}
+
 /// `pairdraw shell <file>`: one document opened once, tools run line by line from stdin
-/// (`shell/run.ts`). The terminal's interactive prompt is not ported.
+/// (`shell/run.ts`). A terminal gets the original's banner and prompt (`createInterface` with
+/// `terminal: true`), Tab completion over the command and tool names, Ctrl+C on a half-typed
+/// line clearing it and on an empty line leaving, and Ctrl+D ending the input.
 fn shell(ctx: &Ctx, out: &mut Out) -> R {
     preview_scale(ctx)?;
     let file = file_arg(ctx);
@@ -2323,15 +2359,67 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
     if ctx.some("preview-output").is_some() {
         return decline("shell --preview-output (render parity)");
     }
-    let input = String::from_utf8_lossy(&fsx::read_stdin().map_err(|error| match error {
-        FsError::Known(message) => plain(message),
-        FsError::Unknown(reason) => Error::Decline(reason),
-    })?)
-    .into_owned();
+    let interactive = fsx::stdin_is_terminal();
+    let unsaved = Rc::new(Cell::new(false));
+    let leave_requested = Rc::new(Cell::new(false));
+    let lines: Box<dyn Iterator<Item = String>> = if interactive {
+        let label = Path::new(&file)
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or(&file)
+            .to_owned();
+        out.stream = true;
+        // `dim()` from picocolors: no escape codes once NO_COLOR is set.
+        let banner = format!("Opened {label}. Type help() for commands, exit() to leave.");
+        if std::env::var_os("NO_COLOR").is_some() {
+            out.line(&banner);
+        } else {
+            out.line(&format!("\x1b[2m{banner}\x1b[0m"));
+        }
+        let names = Rc::new(shell_completions());
+        let prompt = format!("{label}> ");
+        let unsaved = Rc::clone(&unsaved);
+        let leave_requested = Rc::clone(&leave_requested);
+        Box::new(std::iter::from_fn(move || {
+            loop {
+                match shell_terminal::read_line(&prompt, &names) {
+                    shell_terminal::TerminalInput::Line(line) => return Some(line),
+                    // Ctrl+C on an empty line: rustyline ended the line; ask to leave.
+                    shell_terminal::TerminalInput::Interrupted => {
+                        if shell_leave(unsaved.get(), &leave_requested, "Ctrl+C") {
+                            return None;
+                        }
+                    }
+                    // Ctrl+D on an empty line ends the input; its newline is written.
+                    shell_terminal::TerminalInput::Eof => {
+                        if shell_leave(unsaved.get(), &leave_requested, "Ctrl+D") {
+                            return None;
+                        }
+                    }
+                    shell_terminal::TerminalInput::Error(message) => {
+                        eprintln!("{message}");
+                        return None;
+                    }
+                }
+            }
+        }))
+    } else {
+        let input = String::from_utf8_lossy(&fsx::read_stdin().map_err(|error| match error {
+            FsError::Known(message) => plain(message),
+            FsError::Unknown(reason) => Error::Decline(reason),
+        })?)
+        .into_owned();
+        Box::new(
+            input
+                .lines()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+                .into_iter(),
+        )
+    };
     let mut failures = 0usize;
-    let mut unsaved = false;
-    for line in input.lines() {
-        let command = match parse_shell_line(line) {
+    for line in lines {
+        let command = match parse_shell_line(&line) {
             Ok(command) => command,
             Err(message) => {
                 failures += 1;
@@ -2339,9 +2427,19 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
                 continue;
             }
         };
+        if let ShellCommand::Exit = command {
+            if shell_leave(unsaved.get(), &leave_requested, "exit()") {
+                break;
+            }
+            continue;
+        }
+        // A command between two asks resets the leave request.
+        if !matches!(command, ShellCommand::Empty) {
+            leave_requested.set(false);
+        }
         match command {
             ShellCommand::Empty => {}
-            ShellCommand::Exit => break,
+            ShellCommand::Exit => {}
             ShellCommand::Tools => {
                 tool_list(ctx, out)?;
             }
@@ -2415,7 +2513,7 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
                 }
                 match write_document_file(&mut doc, &target, "fig", None, out) {
                     Ok(_) => {
-                        unsaved = false;
+                        unsaved.set(false);
                         out.err_line(&format!("✓ Saved {}", target.display()));
                     }
                     Err(error) => {
@@ -2453,6 +2551,7 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
                     "op": "toolRun",
                     "name": name,
                     "args": serde_json::Value::Object(args),
+                    "designMemory": "warn",
                 });
                 let results = match rpc::run_tool_ops(&mut doc, &[call]) {
                     Ok(results) => results,
@@ -2481,12 +2580,12 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
                 }
                 let effect = def["effect"].as_str().unwrap_or("");
                 if matches!(effect, "create" | "modify" | "delete") {
-                    unsaved = true;
+                    unsaved.set(true);
                 }
             }
         }
     }
-    if unsaved {
+    if unsaved.get() {
         out.err_line("⚠ Changes were not saved");
     }
     Ok(Outcome::Exit(if failures > 0 { 1 } else { 0 }))
@@ -2831,8 +2930,19 @@ fn write_document_file(
     document_name: Option<&str>,
     out: &mut Out,
 ) -> Result<usize, Error> {
+    write_graph_file(doc.graph_mut(), file, format, document_name, out)
+}
+
+/// [`write_document_file`] for a graph built beside the document, such as an export's subgraph.
+fn write_graph_file(
+    graph: &mut scene_graph::scene::Graph,
+    file: &Path,
+    format: &str,
+    document_name: Option<&str>,
+    out: &mut Out,
+) -> Result<usize, Error> {
     let (bytes, warnings) =
-        match core_editor::e9::write_document_bytes(doc.graph_mut(), format, document_name) {
+        match core_editor::e9::write_document_bytes(graph, format, document_name) {
             Ok(written) => written,
             Err(error) => {
                 // The original writes after encoding, so an unwritable target reports its file
@@ -3075,7 +3185,7 @@ fn export_svg(
 }
 
 /// `export --format fig`: the whole document unless a page or a node names a part of it. A part
-/// is written as the subgraph `exportContent` extracts, which is not ported yet.
+/// is written as the subgraph `extractExportGraph` extracts (`formats.ts:211`).
 fn export_fig(
     ctx: &Ctx,
     file: &str,
@@ -3086,15 +3196,12 @@ fn export_fig(
 ) -> R {
     let node_arg = ctx.some("node");
     let whole_document = page.is_none() && node_arg.is_none();
-    if whole_document {
+    if whole_document || node_arg.is_some() {
         doc.load_all()
             .map_err(|e| Error::Decline(format!("page load: {e}")))?;
     } else if let Some(pid) = page_id {
         doc.load_page(pid)
             .map_err(|e| Error::Decline(format!("page load: {e}")))?;
-    }
-    if !whole_document {
-        return decline("export fig: a page or node scope (the export subgraph)");
     }
     let output = resolve_export_output(file, ctx.some("output"), "fig", None);
     if let Some(parent) = output.parent().filter(|p| !p.as_os_str().is_empty()) {
@@ -3107,7 +3214,22 @@ fn export_fig(
         .file_stem()
         .and_then(|stem| stem.to_str())
         .unwrap_or("Untitled");
-    let size = write_document_file(doc, &output, "fig", Some(name), out)?;
+    let size = if whole_document {
+        write_document_file(doc, &output, "fig", Some(name), out)?
+    } else {
+        let (scope, ids) = if let Some(id) = &node_arg {
+            let id = scene_graph::types::JsString(id.encode_utf16().collect());
+            if doc.graph().node(&id).is_none() {
+                return Err(plain("Nothing to export."));
+            }
+            ("node", vec![id])
+        } else {
+            ("page", vec![page_id.cloned().unwrap_or_default()])
+        };
+        let (mut extracted, _page) = core_editor::extract_export_scope(doc.graph(), scope, &ids)
+            .map_err(|error| Error::Decline(format!("export subgraph: {error}")))?;
+        write_graph_file(&mut extracted, &output, "fig", Some(name), out)?
+    };
     out.line(&format!(
         "✓ Exported {} ({:.1} KB)",
         output.display(),

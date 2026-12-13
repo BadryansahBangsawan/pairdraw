@@ -1,0 +1,497 @@
+{
+ "figKiwiVersion": 106,
+ "kind": "design",
+ "meta": {
+  "client_meta": {
+   "background_color": {
+    "r": 0.11764705926179886,
+    "g": 0.11764705926179886,
+    "b": 0.11764705926179886,
+    "a": 1
+   },
+   "thumbnail_size": {
+    "width": 512,
+    "height": 102
+   },
+   "render_coordinates": {
+    "x": 0,
+    "y": 0,
+    "width": 200,
+    "height": 40
+   }
+  },
+  "file_name": "slots-node",
+  "developer_related_links": []
+ },
+ "nodeChanges": [
+  {
+   "guid": {
+    "sessionID": 0,
+    "localID": 0
+   },
+   "phase": "CREATED",
+   "type": "DOCUMENT",
+   "name": "Document",
+   "visible": true,
+   "opacity": 1,
+   "transform": {
+    "m00": 1,
+    "m01": 0,
+    "m02": 0,
+    "m10": 0,
+    "m11": 1,
+    "m12": 0
+   },
+   "strokeWeight": 0,
+   "strokeAlign": "CENTER",
+   "strokeJoin": "BEVEL",
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "\"0:0\"",
+     "key": "documentId"
+    }
+   ],
+   "documentColorProfile": "SRGB"
+  },
+  {
+   "guid": {
+    "sessionID": 0,
+    "localID": 1
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": 0,
+     "localID": 0
+    },
+    "position": "!"
+   },
+   "type": "CANVAS",
+   "name": "Page 1",
+   "visible": true,
+   "opacity": 1,
+   "transform": {
+    "m00": 1,
+    "m01": 0,
+    "m02": 0,
+    "m10": 0,
+    "m11": 1,
+    "m12": 0
+   },
+   "backgroundOpacity": 1,
+   "strokeWeight": 0,
+   "strokeAlign": "CENTER",
+   "strokeJoin": "BEVEL",
+   "backgroundColor": {
+    "r": 0.11764705926179886,
+    "g": 0.11764705926179886,
+    "b": 0.11764705926179886,
+    "a": 1
+   },
+   "backgroundEnabled": true
+  },
+  {
+   "guid": {
+    "sessionID": 0,
+    "localID": 2
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": 0,
+     "localID": 0
+    },
+    "position": "P"
+   },
+   "type": "CANVAS",
+   "name": "Internal Only Canvas",
+   "visible": true,
+   "opacity": 1,
+   "transform": {
+    "m00": 1,
+    "m01": 0,
+    "m02": 0,
+    "m10": 0,
+    "m11": 1,
+    "m12": 0
+   },
+   "strokeWeight": 1,
+   "strokeAlign": "CENTER",
+   "strokeJoin": "MITER",
+   "internalOnly": true,
+   "pageType": "DESIGN"
+  },
+  {
+   "guid": {
+    "sessionID": S1,
+    "localID": 2
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": 0,
+     "localID": 2
+    },
+    "position": "!"
+   },
+   "type": "VARIABLE_SET",
+   "name": "Exp",
+   "version": "S1:0",
+   "strokeAlign": "CENTER",
+   "strokeJoin": "BEVEL",
+   "variableSetModes": [
+    {
+     "id": {
+      "sessionID": S1,
+      "localID": 0
+     },
+     "name": "Mode 1",
+     "sortPosition": "!"
+    }
+   ]
+  },
+  {
+   "guid": {
+    "sessionID": S1,
+    "localID": 3
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": 0,
+     "localID": 2
+    },
+    "position": "\""
+   },
+   "type": "VARIABLE",
+   "name": "Label",
+   "isPublishable": true,
+   "version": "S1:2",
+   "strokeAlign": "CENTER",
+   "strokeJoin": "BEVEL",
+   "variableSetID": {
+    "guid": {
+     "sessionID": S1,
+     "localID": 2
+    }
+   },
+   "variableResolvedType": "STRING",
+   "variableDataValues": {
+    "entries": [
+     {
+      "modeID": {
+       "sessionID": S1,
+       "localID": 0
+      },
+      "variableData": {
+       "value": {
+        "textValue": "VAR"
+       },
+       "dataType": "STRING",
+       "resolvedDataType": "STRING"
+      }
+     }
+    ]
+   },
+   "variableScopes": [
+    "ALL_SCOPES"
+   ]
+  },
+  {
+   "guid": {
+    "sessionID": S1,
+    "localID": 5
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": 0,
+     "localID": 1
+    },
+    "position": "!"
+   },
+   "type": "SYMBOL",
+   "name": "C",
+   "isSymbolPublishable": true,
+   "sharedSymbolVersion": "S1:3",
+   "visible": true,
+   "opacity": 1,
+   "size": {
+    "x": 200,
+    "y": 40
+   },
+   "transform": {
+    "m00": 1,
+    "m01": 0,
+    "m02": 0,
+    "m10": 0,
+    "m11": 1,
+    "m12": 0
+   },
+   "strokeAlign": "INSIDE",
+   "fillPaints": [
+    {
+     "type": "SOLID",
+     "color": {
+      "r": 1,
+      "g": 1,
+      "b": 1,
+      "a": 1
+     },
+     "opacity": 1,
+     "visible": false,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "frameMaskDisabled": true
+  },
+  {
+   "guid": {
+    "sessionID": S1,
+    "localID": 4
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S1,
+     "localID": 5
+    },
+    "position": "!"
+   },
+   "type": "TEXT",
+   "name": "Label",
+   "fontSize": 12,
+   "textAlignHorizontal": "LEFT",
+   "textAlignVertical": "TOP",
+   "lineHeight": {
+    "value": 100,
+    "units": "PERCENT"
+   },
+   "fontName": {
+    "family": "Inter",
+    "style": "Regular",
+    "postscript": ""
+   },
+   "textData": {
+    "characters": "VAR",
+    "lines": [
+     {
+      "lineType": "PLAIN",
+      "styleId": 0,
+      "indentationLevel": 0,
+      "sourceDirectionality": "AUTO",
+      "listStartOffset": 0,
+      "isFirstLineOfList": false
+     }
+    ]
+   },
+   "derivedTextData": {
+    "layoutSize": {
+     "x": 24,
+     "y": 15
+    },
+    "baselines": [
+     {
+      "position": {
+       "x": 0,
+       "y": 11.863636016845703
+      },
+      "width": 24,
+      "lineY": 0,
+      "lineHeight": 15,
+      "lineAscent": 12.600000381469727,
+      "firstCharacter": 0,
+      "endCharacter": 3
+     }
+    ],
+    "glyphs": [
+     {
+      "commandsBlob": 0,
+      "position": {
+       "x": 0,
+       "y": 11.863636016845703
+      },
+      "fontSize": 12,
+      "firstCharacter": 0,
+      "advance": 0.676S163744735718,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 1,
+      "position": {
+       "x": 7.359375,
+       "y": 11.863636016845703
+      },
+      "fontSize": 12,
+      "firstCharacter": 1,
+      "advance": 0.676S163744735718,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 2,
+      "position": {
+       "x": 15.46875,
+       "y": 11.863636016845703
+      },
+      "fontSize": 12,
+      "firstCharacter": 2,
+      "advance": 0.6392045617103577,
+      "rotation": 0
+     }
+    ],
+    "fontMetaData": [
+     {
+      "key": {
+       "family": "Inter",
+       "style": "Regular",
+       "postscript": ""
+      },
+      "fontLineHeight": 1.2000000476837158,
+      "fontStyle": "NORMAL",
+      "fontWeight": 400
+     }
+    ],
+    "truncationStartIndex": -1,
+    "truncatedHeight": -1,
+    "logicalIndexToCharacterOffsetMap": [
+     0,
+     7.359375,
+     15.46875
+    ],
+    "derivedLines": [
+     {
+      "directionality": "LTR"
+     }
+    ]
+   },
+   "fontVariantCommonLigatures": true,
+   "fontVariantContextualLigatures": true,
+   "letterSpacing": {
+    "value": 0,
+    "units": "PERCENT"
+   },
+   "fontVersion": "",
+   "textUserLayoutVersion": 4,
+   "textExplicitLayoutVersion": 1,
+   "textBidiVersion": 1,
+   "emojiImageSet": "APPLE",
+   "visible": true,
+   "opacity": 1,
+   "size": {
+    "x": 24,
+    "y": 15
+   },
+   "transform": {
+    "m00": 1,
+    "m01": 0,
+    "m02": 0,
+    "m10": 0,
+    "m11": 1,
+    "m12": 0
+   },
+   "strokeAlign": "OUTSIDE",
+   "fillPaints": [
+    {
+     "type": "SOLID",
+     "color": {
+      "r": 0,
+      "g": 0,
+      "b": 0,
+      "a": 1
+     },
+     "opacity": 1,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "textDecorationSkipInk": true,
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "textDirection"
+    },
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    },
+    {
+     "pluginID": "pairdraw",
+     "value": "{\"text\":\"S1:3\"}",
+     "key": "boundVariables"
+    }
+   ],
+   "autoRename": false,
+   "textAutoResize": "WIDTH_AND_HEIGHT",
+   "frameMaskDisabled": true,
+   "variableConsumptionMap": {
+    "entries": [
+     {
+      "variableData": {
+       "value": {
+        "alias": {
+         "guid": {
+          "sessionID": S1,
+          "localID": 3
+         }
+        }
+       },
+       "dataType": "ALIAS",
+       "resolvedDataType": "STRING"
+      },
+      "variableField": "TEXT_DATA"
+     }
+    ]
+   },
+   "parameterConsumptionMap": {
+    "entries": [
+     {
+      "variableData": {
+       "value": {
+        "alias": {
+         "guid": {
+          "sessionID": S1,
+          "localID": 3
+         }
+        }
+       },
+       "dataType": "ALIAS",
+       "resolvedDataType": "STRING"
+      },
+      "variableField": "TEXT_DATA"
+     }
+    ]
+   }
+  }
+ ],
+ "blobs": [
+  {
+   "bytes": 83,
+   "sha256": "da81fe38822267640dfd6a844b80S1be79db67d122faacf8d4943dec1cf0bb0a"
+  },
+  {
+   "bytes": 129,
+   "sha256": "cdb0b466d50eb123128aff46f77b884c90c70912683143a4586392b3cb21e3f9"
+  },
+  {
+   "bytes": 333,
+   "sha256": "51656383S1207fde395f069c67b34d5c947cf5a7a1859fffedf7333f3ab80d56"
+  }
+ ],
+ "images": [],
+ "fonts": [],
+ "fontsJSON": "[]",
+ "thumbnail": {
+  "width": 512,
+  "height": 102
+ }
+}

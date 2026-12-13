@@ -246,6 +246,36 @@ pub fn scale_path_infos(
     Ok(serde_json::Value::Array(out))
 }
 
+/// Port of `buildIconData` (`packages/core/src/icons/svg.ts:336`): an Iconify icon at `size`,
+/// rendered by `iconToSVG`, its paths extracted and scaled into the icon box.
+pub fn build_icon_data(
+    icon: serde_json::Value,
+    prefix: String,
+    icon_name: String,
+    size: f64,
+) -> Result<serde_json::Value, String> {
+    let rendered = core_svg_element::icon_data::iconify_svg(&value(&icon)?)?;
+    let [x, y, width, height] = rendered.view_box;
+    let scale = js_min(size / width, size / height);
+    let offset_x = -x * scale + (size - width * scale) / 2.0;
+    let offset_y = -y * scale + (size - height * scale) / 2.0;
+    let paths = extract_paths(rendered.body)?;
+    let paths = scale_path_infos(
+        serde_json::Value::Array(paths),
+        scale,
+        scale,
+        Some(offset_x),
+        Some(offset_y),
+    )?;
+    Ok(json!({
+        "prefix": prefix,
+        "name": icon_name,
+        "width": js::number(size),
+        "height": js::number(size),
+        "paths": paths,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

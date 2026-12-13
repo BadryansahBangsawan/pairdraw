@@ -24,6 +24,13 @@ impl RenderColorSpace {
     }
 }
 
+/// A paint `readIconTint` marks for the icon's colour (`IconPaint`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum TintPaint {
+    Fill,
+    Stroke,
+}
+
 pub struct SvgExportContext<'g> {
     pub defs: Vec<SvgNode>,
     pub def_id_counter: usize,
@@ -31,6 +38,8 @@ pub struct SvgExportContext<'g> {
     pub color_space: RenderColorSpace,
     pub document_color_space: String,
     pub id_prefix: Option<String>,
+    /// `ctx.tint?.(node) ?? []`: the paints an icon's colour sets, per layer.
+    pub tint: Option<fn(&SceneNode) -> Vec<TintPaint>>,
 }
 
 impl<'g> SvgExportContext<'g> {

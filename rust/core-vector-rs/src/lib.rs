@@ -559,6 +559,83 @@ pub fn rotate_box_matrix(center: String, angle: String) -> napi::Result<String> 
     })
 }
 
+/// `transformVectorPoints`.
+#[napi(js_name = "transformVectorPoints")]
+pub fn transform_vector_points(
+    network: String,
+    points: String,
+    matrix: String,
+) -> napi::Result<String> {
+    run(move || {
+        let network = crate::js::from_json(&network)?;
+        let points = crate::js::from_json(&points)?;
+        let matrix = crate::js::from_json(&matrix)?;
+        let out = port::transform_vector_points(network, points, matrix)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `scalesBox`.
+#[napi(js_name = "scalesBox")]
+pub fn scales_box(r#box: String, handle: String) -> napi::Result<String> {
+    run(move || {
+        let r#box = crate::js::from_json(&r#box)?;
+        let handle = crate::js::from_json(&handle)?;
+        let out = port::scales_box(r#box, handle)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `scaleBoxMatrix`.
+#[napi(js_name = "scaleBoxMatrix")]
+pub fn scale_box_matrix(
+    r#box: String,
+    handle: String,
+    offset: String,
+    options: String,
+) -> napi::Result<String> {
+    run(move || {
+        let r#box = crate::js::from_json(&r#box)?;
+        let handle = crate::js::from_json(&handle)?;
+        let offset = crate::js::from_json(&offset)?;
+        let options = crate::js::from_json(&options)?;
+        let out = port::scale_box_matrix(r#box, handle, offset, options)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `deleteVectorParts`.
+#[napi(js_name = "deleteVectorParts")]
+pub fn delete_vector_parts(
+    network: String,
+    segment_indices: String,
+    vertex_indices: String,
+) -> napi::Result<String> {
+    run(move || {
+        let network = crate::js::from_json(&network)?;
+        let segment_indices = crate::js::from_json(&segment_indices)?;
+        let vertex_indices = crate::js::from_json(&vertex_indices)?;
+        let out = port::delete_vector_parts(network, segment_indices, vertex_indices)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `duplicateVectorParts`.
+#[napi(js_name = "duplicateVectorParts")]
+pub fn duplicate_vector_parts(
+    network: String,
+    vertex_indices: String,
+    segment_indices: String,
+) -> napi::Result<String> {
+    run(move || {
+        let network = crate::js::from_json(&network)?;
+        let vertex_indices = crate::js::from_json(&vertex_indices)?;
+        let segment_indices = crate::js::from_json(&segment_indices)?;
+        let out = port::duplicate_vector_parts(network, vertex_indices, segment_indices)?;
+        crate::js::to_json(&out)
+    })
+}
+
 /// `rebaseVectorNetwork`.
 #[napi(js_name = "rebaseVectorNetwork")]
 pub fn rebase_vector_network(network: String, empty: String) -> napi::Result<String> {
@@ -1963,6 +2040,206 @@ pub fn rotate_box_matrix_wire() -> napi::Result<f64> {
         let angle: serde_json::Value = wire::read_value(r, &S_ROTATE_BOX_MATRIX_1)?;
         let out = &port::rotate_box_matrix(center, angle)?;
         wire::write_value(w, out, &S_ROTATE_BOX_MATRIX_OUT)?;
+        Ok(())
+    })
+}
+
+static S_TRANSFORM_VECTOR_POINTS_0: wire::Schema = wire::Schema::Dyn;
+static S_TRANSFORM_VECTOR_POINTS_1: wire::Schema = wire::Schema::Dyn;
+static S_TRANSFORM_VECTOR_POINTS_2: wire::Schema = wire::Schema::Dyn;
+static S_TRANSFORM_VECTOR_POINTS_OUT: wire::Schema = wire::Schema::Obj(&[
+    (
+        "vertices",
+        wire::Schema::List(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+            ("strokeCap", wire::Schema::OptJs(&wire::Schema::Str16)),
+            ("strokeJoin", wire::Schema::OptJs(&wire::Schema::Str16)),
+            ("cornerRadius", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("handleMirroring", wire::Schema::OptJs(&wire::Schema::Str16)),
+        ])),
+    ),
+    (
+        "segments",
+        wire::Schema::List(&wire::Schema::Obj(&[
+            ("start", wire::Schema::Num),
+            ("end", wire::Schema::Num),
+            (
+                "tangentStart",
+                wire::Schema::Obj(&[("x", wire::Schema::Dyn), ("y", wire::Schema::Dyn)]),
+            ),
+            (
+                "tangentEnd",
+                wire::Schema::Obj(&[("x", wire::Schema::Dyn), ("y", wire::Schema::Dyn)]),
+            ),
+        ])),
+    ),
+    (
+        "regions",
+        wire::Schema::List(&wire::Schema::Obj(&[
+            ("windingRule", wire::Schema::Str16),
+            (
+                "loops",
+                wire::Schema::List(&wire::Schema::List(&wire::Schema::Dyn)),
+            ),
+        ])),
+    ),
+]);
+
+/// `transformVectorPoints` over the binary wire.
+#[napi(js_name = "transformVectorPointsWire")]
+pub fn transform_vector_points_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let network: serde_json::Value = wire::read_value(r, &S_TRANSFORM_VECTOR_POINTS_0)?;
+        let points: serde_json::Value = wire::read_value(r, &S_TRANSFORM_VECTOR_POINTS_1)?;
+        let matrix: serde_json::Value = wire::read_value(r, &S_TRANSFORM_VECTOR_POINTS_2)?;
+        let out = &port::transform_vector_points(network, points, matrix)?;
+        wire::write_value(w, out, &S_TRANSFORM_VECTOR_POINTS_OUT)?;
+        Ok(())
+    })
+}
+
+static S_SCALES_BOX_0: wire::Schema = wire::Schema::Dyn;
+static S_SCALES_BOX_1: wire::Schema = wire::Schema::Dyn;
+static S_SCALES_BOX_OUT: wire::Schema = wire::Schema::Bool;
+
+/// `scalesBox` over the binary wire.
+#[napi(js_name = "scalesBoxWire")]
+pub fn scales_box_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let r#box: serde_json::Value = wire::read_value(r, &S_SCALES_BOX_0)?;
+        let handle: serde_json::Value = wire::read_value(r, &S_SCALES_BOX_1)?;
+        let out = &port::scales_box(r#box, handle)?;
+        wire::write_value(w, out, &S_SCALES_BOX_OUT)?;
+        Ok(())
+    })
+}
+
+static S_SCALE_BOX_MATRIX_0: wire::Schema = wire::Schema::Dyn;
+static S_SCALE_BOX_MATRIX_1: wire::Schema = wire::Schema::Dyn;
+static S_SCALE_BOX_MATRIX_2: wire::Schema = wire::Schema::Dyn;
+static S_SCALE_BOX_MATRIX_3: wire::Schema = wire::Schema::Dyn;
+static S_SCALE_BOX_MATRIX_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Num);
+
+/// `scaleBoxMatrix` over the binary wire.
+#[napi(js_name = "scaleBoxMatrixWire")]
+pub fn scale_box_matrix_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let r#box: serde_json::Value = wire::read_value(r, &S_SCALE_BOX_MATRIX_0)?;
+        let handle: serde_json::Value = wire::read_value(r, &S_SCALE_BOX_MATRIX_1)?;
+        let offset: serde_json::Value = wire::read_value(r, &S_SCALE_BOX_MATRIX_2)?;
+        let options: serde_json::Value = wire::read_value(r, &S_SCALE_BOX_MATRIX_3)?;
+        let out = &port::scale_box_matrix(r#box, handle, offset, options)?;
+        wire::write_value(w, out, &S_SCALE_BOX_MATRIX_OUT)?;
+        Ok(())
+    })
+}
+
+static S_DELETE_VECTOR_PARTS_0: wire::Schema = wire::Schema::Dyn;
+static S_DELETE_VECTOR_PARTS_1: wire::Schema = wire::Schema::Dyn;
+static S_DELETE_VECTOR_PARTS_2: wire::Schema = wire::Schema::Dyn;
+static S_DELETE_VECTOR_PARTS_OUT: wire::Schema = wire::Schema::Obj(&[
+    (
+        "vertices",
+        wire::Schema::List(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+            ("strokeCap", wire::Schema::OptJs(&wire::Schema::Str16)),
+            ("strokeJoin", wire::Schema::OptJs(&wire::Schema::Str16)),
+            ("cornerRadius", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("handleMirroring", wire::Schema::OptJs(&wire::Schema::Str16)),
+        ])),
+    ),
+    (
+        "segments",
+        wire::Schema::List(&wire::Schema::Obj(&[
+            ("start", wire::Schema::Num),
+            ("end", wire::Schema::Num),
+            (
+                "tangentStart",
+                wire::Schema::Obj(&[("x", wire::Schema::Dyn), ("y", wire::Schema::Dyn)]),
+            ),
+            (
+                "tangentEnd",
+                wire::Schema::Obj(&[("x", wire::Schema::Dyn), ("y", wire::Schema::Dyn)]),
+            ),
+        ])),
+    ),
+    (
+        "regions",
+        wire::Schema::List(&wire::Schema::Obj(&[
+            ("windingRule", wire::Schema::Str16),
+            (
+                "loops",
+                wire::Schema::List(&wire::Schema::List(&wire::Schema::Dyn)),
+            ),
+        ])),
+    ),
+]);
+
+/// `deleteVectorParts` over the binary wire.
+#[napi(js_name = "deleteVectorPartsWire")]
+pub fn delete_vector_parts_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let network: serde_json::Value = wire::read_value(r, &S_DELETE_VECTOR_PARTS_0)?;
+        let segment_indices: serde_json::Value = wire::read_value(r, &S_DELETE_VECTOR_PARTS_1)?;
+        let vertex_indices: serde_json::Value = wire::read_value(r, &S_DELETE_VECTOR_PARTS_2)?;
+        let out = &port::delete_vector_parts(network, segment_indices, vertex_indices)?;
+        wire::write_value(w, out, &S_DELETE_VECTOR_PARTS_OUT)?;
+        Ok(())
+    })
+}
+
+static S_DUPLICATE_VECTOR_PARTS_0: wire::Schema = wire::Schema::Dyn;
+static S_DUPLICATE_VECTOR_PARTS_1: wire::Schema = wire::Schema::Dyn;
+static S_DUPLICATE_VECTOR_PARTS_2: wire::Schema = wire::Schema::Dyn;
+static S_DUPLICATE_VECTOR_PARTS_OUT: wire::Schema = wire::Schema::Obj(&[
+    (
+        "network",
+        wire::Schema::Obj(&[
+            (
+                "vertices",
+                wire::Schema::List(&wire::Schema::Obj(&[
+                    ("x", wire::Schema::Dyn),
+                    ("y", wire::Schema::Dyn),
+                    ("strokeCap", wire::Schema::Dyn),
+                    ("strokeJoin", wire::Schema::Dyn),
+                    ("cornerRadius", wire::Schema::Dyn),
+                    ("handleMirroring", wire::Schema::Dyn),
+                ])),
+            ),
+            (
+                "segments",
+                wire::Schema::List(&wire::Schema::Obj(&[
+                    ("start", wire::Schema::Dyn),
+                    ("end", wire::Schema::Dyn),
+                    ("tangentStart", wire::Schema::Dyn),
+                    ("tangentEnd", wire::Schema::Dyn),
+                ])),
+            ),
+            (
+                "regions",
+                wire::Schema::List(&wire::Schema::Obj(&[
+                    ("windingRule", wire::Schema::Dyn),
+                    ("loops", wire::Schema::Dyn),
+                ])),
+            ),
+        ]),
+    ),
+    ("vertices", wire::Schema::Dyn),
+    ("segments", wire::Schema::Dyn),
+    ("regions", wire::Schema::Dyn),
+]);
+
+/// `duplicateVectorParts` over the binary wire.
+#[napi(js_name = "duplicateVectorPartsWire")]
+pub fn duplicate_vector_parts_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let network: serde_json::Value = wire::read_value(r, &S_DUPLICATE_VECTOR_PARTS_0)?;
+        let vertex_indices: serde_json::Value = wire::read_value(r, &S_DUPLICATE_VECTOR_PARTS_1)?;
+        let segment_indices: serde_json::Value = wire::read_value(r, &S_DUPLICATE_VECTOR_PARTS_2)?;
+        let out = &port::duplicate_vector_parts(network, vertex_indices, segment_indices)?;
+        wire::write_value(w, out, &S_DUPLICATE_VECTOR_PARTS_OUT)?;
         Ok(())
     })
 }

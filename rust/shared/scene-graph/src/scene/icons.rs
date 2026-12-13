@@ -10,7 +10,7 @@ use super::defaults::CONTAINER_TYPES;
 use super::plugin_data::schema::{self, Obj, member};
 use super::plugin_data::{fields, read_plugin_data, with_plugin_data};
 use super::polygon::js_round;
-use super::{GraphResult, kind_of};
+use super::{Graph, GraphResult, kind_of};
 use crate::types::{
     Field, JsString, NodeField, NodePatch, PluginDataEntry, SceneNode, Slot, VectorNetwork,
     encode_node_patch,
@@ -99,6 +99,40 @@ pub fn icon_names<'n>(nodes: impl IntoIterator<Item = &'n SceneNode>) -> Vec<JsV
         }
     }
     names
+}
+
+/// `detachIcon(graph, frameId)` (`icons/render.ts:148`): the frame forgets its icon and its
+/// tinted paths their tint, so it is plain artwork; the paths stay as drawn.
+pub fn detach_icon(g: &mut Graph, frame_id: &JsString) -> GraphResult<()> {
+    let Some(frame) = g.node(frame_id) else {
+        return Ok(());
+    };
+    if read_icon(frame).is_none() {
+        return Ok(());
+    }
+    let entries = with_icon(frame, None)?;
+    g.update_node(
+        frame_id,
+        crate::types::NodePatch(vec![crate::types::NodeField::Plugindata(
+            crate::types::Slot::Value(entries),
+        )]),
+    )?;
+    for id in g.get_children(frame_id) {
+        let Some(path) = g.node(&id) else { continue };
+        let tint = read_icon_tint(path);
+        let has_tint = matches!(&tint, JsValue::Array(items) if !items.is_empty());
+        if !has_tint {
+            continue;
+        }
+        let entries = with_icon_tint(path, &[])?;
+        g.update_node(
+            &id,
+            crate::types::NodePatch(vec![crate::types::NodeField::Plugindata(
+                crate::types::Slot::Value(entries),
+            )]),
+        )?;
+    }
+    Ok(())
 }
 
 /// `readIconTint(node)` (model.ts:59).

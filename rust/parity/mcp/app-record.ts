@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
 
 import { chromium, type Browser, type Page } from '@playwright/test'
 
-import { type CaseSpec, type FakeRPCContext, runCase } from './record.ts'
+import { type CaseSpec, type FakeRPCContext, type TranscriptLine, runCase } from './record.ts'
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)))
 const SCRATCH = join(REPO_ROOT, 'rust/target/lanes/lane-MCPREC-scratch')
@@ -101,7 +101,7 @@ async function listDocuments(rawSend: (body: unknown) => Promise<unknown>): Prom
   return reply.result?.documents
 }
 
-async function startAppSession(): Promise<{ session: AppSession; browser: Browser; page: Page; server: ChildProcess; waitForRpc: () => Promise<void> }> {
+async function startAppSession(fixture: string = FIXTURE): Promise<{ session: AppSession; browser: Browser; page: Page; server: ChildProcess; waitForRpc: () => Promise<void> }> {
   // Keep previously recorded outputs in the scratch folder; only the per-run session state resets.
   await rm(join(SCRATCH, 'home'), { recursive: true, force: true })
   await rm(join(SCRATCH, 'mcp.json'), { force: true })
@@ -122,11 +122,17 @@ async function startAppSession(): Promise<{ session: AppSession; browser: Browse
   })
 
   await waitForDevServer(server)
-  const browser = await chromium.launch()
+  // A sandboxed machine cannot start Playwright's bundled browser; `PAIRDRAW_RECORD_CHROMIUM`
+  // names one that runs (`--single-process`), as a lane's local recording may need.
+  const overridden = process.env.PAIRDRAW_RECORD_CHROMIUM
+  const browser = await chromium.launch({
+    ...(overridden ? { executablePath: overridden } : {}),
+    args: overridden ? ['--no-sandbox', '--disable-gpu', '--single-process'] : []
+  })
   const page = await browser.newPage()
   // The dev server has no fixture route; the e2e specs fulfil it from disk the same way.
-  await page.route(`**/__fixtures/${FIXTURE}`, (route) =>
-    route.fulfill({ path: join(REPO_ROOT, 'tests/fixtures', FIXTURE) })
+  await page.route(`**/__fixtures/${fixture}`, (route) =>
+    route.fulfill({ path: join(REPO_ROOT, 'tests/fixtures', fixture) })
   )
   await page.goto(`${APP_URL}/?test`, { waitUntil: 'domcontentloaded' })
   // The tab's modules exist only inside the browser; the recorder loads nothing from Node.
@@ -165,7 +171,7 @@ async function startAppSession(): Promise<{ session: AppSession; browser: Browse
         const response = await fetch(`/__fixtures/${fixture}`)
         if (!response.ok) throw new Error(`fixture ${fixture}: ${response.status}`)
         await tabs.openFileInNewTab(new File([await response.arrayBuffer()], fixture))
-      }, { fixture: FIXTURE, tabsURL: '/src/app/tabs/index.ts' })
+      }, { fixture, tabsURL: '/src/app/tabs/index.ts' })
       break
     } catch (error) {
       if (attempt >= 5) throw error
@@ -186,7 +192,7 @@ async function startAppSession(): Promise<{ session: AppSession; browser: Browse
     return response.json()
   }
   const documents = (await listDocuments(rawSend)) ?? []
-  const fixtureDoc = documents.find((doc) => doc.name === FIXTURE.replace(/\.fig$/, '')) ?? documents[0]
+  const fixtureDoc = documents.find((doc) => doc.name === fixture.replace(/\.fig$/, '')) ?? documents[0]
   if (!fixtureDoc) throw new Error('no document after the fixture opened')
   const realDocId = fixtureDoc.id
   const realPageId = fixtureDoc.current_page_id ?? '0:1'
@@ -414,34 +420,80 @@ async function resetAfterCase(page: Page, spec: CaseSpec): Promise<void> {
   }
 }
 
-async function main(): Promise<void> {
-  const outDir = resolve(argValue('--out', join(SCRATCH, 'out')) as string)
-  const { session, browser, page, server, waitForRpc } = await startAppSession()
-  await mkdir(outDir, { recursive: true })
+/**
+ * The cases the Rust host's ported tools are judged by: the document summary, a design memory
+ * decision and the undo step it records, and the undo label of a consolidated appearance write
+ * (its fields run core tools, and the app labels the step with the core tool that ran).
+ */
+function portCases(kind: 'gold' | 'memory'): CaseSpec[] {
+  if (kind === 'memory')
+    return [
+      {
+        case: 'action_record',
+        file: 'tests/fixtures/pencil-memory.fig',
+        calls: [
+          { tool: 'design_memory', args: { action: 'record', text: 'Cards use 16 px padding.' } }
+        ],
+        useRPC: true
+      },
+      {
+        case: 'action_record_undo',
+        file: 'tests/fixtures/pencil-memory.fig',
+        calls: [
+          { tool: 'design_memory', args: { action: 'record', text: 'Cards use 16 px padding.' } },
+          { tool: 'history', args: { action: 'undo' } }
+        ],
+        useRPC: true
+      }
+    ]
+  return [
+    {
+      case: 'valid_default',
+      file: FIXTURE_FILE,
+      calls: [{ tool: 'list_documents', args: {} }],
+      useRPC: true
+    },
+    {
+      case: 'appearance_fill_undo',
+      file: FIXTURE_FILE,
+      calls: [
+        { tool: 'set_appearance', args: { id: RECT_ID, fill: { color: '#ff0000' } } },
+        { tool: 'history', args: { action: 'undo' } }
+      ],
+      useRPC: true
+    }
+  ]
+}
+
+async function recordSession(
+  fixture: string,
+  build: (page: Page) => CaseSpec[]
+): Promise<string[]> {
+  const { session, browser, page, server, waitForRpc } = await startAppSession(fixture)
   try {
     const record = async (): Promise<string[]> => {
       const lines: string[] = []
-      for (const spec of historyCases(page)) {
-      console.error(`case ${spec.case}`)
-      let line: Awaited<ReturnType<typeof runCase>> | null = null
-      for (let attempt = 1; attempt <= 6; attempt++) {
-        try {
-          const candidate = await runCase(spec, SCRATCH, session.ctx)
-          // A reload or crash mid-case records a reply no app produced.
-          if (JSON.stringify(candidate.replies).includes('Browser disconnected')) {
-            throw new Error('the app disconnected')
+      for (const spec of build(page)) {
+        console.error(`case ${spec.case}`)
+        let line: TranscriptLine | null = null
+        for (let attempt = 1; attempt <= 6; attempt++) {
+          try {
+            const candidate = await runCase(spec, SCRATCH, session.ctx)
+            // A reload or crash mid-case records a reply no app produced.
+            if (JSON.stringify(candidate.replies).includes('Browser disconnected')) {
+              throw new Error('the app disconnected')
+            }
+            line = candidate
+            break
+          } catch (error) {
+            if (attempt === 6) throw error
+            await waitForRpc()
+            await page.waitForTimeout(2_000)
           }
-          line = candidate
-          break
-        } catch (error) {
-          if (attempt === 6) throw error
-          await waitForRpc()
-          await page.waitForTimeout(2_000)
         }
-      }
-      if (!line) throw new Error(`case ${spec.case}: no attempt ran`)
-      await resetAfterCase(page, spec)
-      const normalised = normalise(line, session.identity) as typeof line
+        if (!line) throw new Error(`case ${spec.case}: no attempt ran`)
+        await resetAfterCase(page, spec)
+        const normalised = normalise(line, session.identity) as TranscriptLine
         lines.push(JSON.stringify(normalised))
       }
       return lines
@@ -457,12 +509,35 @@ async function main(): Promise<void> {
       }
       console.error('repeat identical')
     }
-    await writeFile(join(outDir, 'history.jsonl'), `${lines.join('\n')}\n`, 'utf8')
-    console.log(`Recorded ${lines.length} history cases into ${outDir}`)
+    return lines
   } finally {
     await browser.close()
     server.kill('SIGTERM')
+    if (server.exitCode === null) {
+      const exited = Promise.withResolvers<void>()
+      const timer = setTimeout(() => exited.resolve(), 5_000)
+      server.once('exit', () => {
+        clearTimeout(timer)
+        exited.resolve()
+      })
+      await exited.promise
+    }
   }
+}
+
+async function main(): Promise<void> {
+  const outDir = resolve(argValue('--out', join(SCRATCH, 'out')) as string)
+  await mkdir(outDir, { recursive: true })
+  const history = await recordSession(FIXTURE, historyCases)
+  await writeFile(join(outDir, 'history.jsonl'), `${history.join('\n')}\n`, 'utf8')
+  console.log(`Recorded ${history.length} history cases into ${outDir}`)
+  if (process.argv.includes('--history-only')) return
+  const memory = await recordSession('pencil-memory.fig', () => portCases('memory'))
+  await writeFile(join(outDir, 'design_memory-new.jsonl'), `${memory.join('\n')}\n`, 'utf8')
+  console.log(`Recorded ${memory.length} design_memory cases into ${outDir}`)
+  const gold = await recordSession(FIXTURE, () => portCases('gold'))
+  await writeFile(join(outDir, 'gold-new.jsonl'), `${gold.join('\n')}\n`, 'utf8')
+  console.log(`Recorded ${gold.length} port cases into ${outDir}`)
 }
 
 await main()

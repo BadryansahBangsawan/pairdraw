@@ -185,8 +185,8 @@ pub(crate) fn text_auto_resize_changes(node: &SceneNode, changes: &NodePatch) ->
 }
 
 /// `pathTextEditChanges(node, changes)` (path-edit.ts:88). Laying path text out again needs the
-/// font's glyph outlines; a headless editor has none, so TS gives `{}` there, which the Rust port
-/// refuses as `Unported` rather than reach.
+/// font's glyph outlines (`shapeText` in the renderer): milestone 3, the font host; a headless
+/// editor has none, so the Rust port refuses as `Unported` rather than reach.
 pub(crate) fn path_text_edit_changes(node: &SceneNode, changes: &NodePatch) -> R<NodePatch> {
     if kind(node) != "TEXT" {
         return Ok(NodePatch::default());

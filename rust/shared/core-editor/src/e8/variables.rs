@@ -112,7 +112,13 @@ fn assert_bindable_field(field: &V) -> R<String> {
 fn message_text(value: &V) -> R<String> {
     match value {
         V::Str(units) => Ok(JsString(units.clone()).spelled()),
-        V::Node(_) | V::Other(_) | V::Func | V::Mixed => {
+        // `String(value)` of the host objects whose text is deterministic.
+        V::Other(super::value::OtherKind::Set(_)) => Ok("[object Set]".to_owned()),
+        V::Other(super::value::OtherKind::Map(_)) => Ok("[object Map]".to_owned()),
+        V::Other(super::value::OtherKind::BigInt(digits)) => Ok(digits.clone()),
+        V::Bytes(_) => Ok(value.js_string()),
+        // A Date's text is the host's locale and time zone; a function or mixed value is ADR-004.
+        V::Other(_) | V::Node(_) | V::Func | V::Mixed => {
             Err(unported("a message naming a host value"))
         }
         other => Ok(other.js_string()),
@@ -129,8 +135,8 @@ fn collection_id(collection: &V) -> R<V> {
         ))),
         V::Node(id) => Ok(V::Str(id.0.clone())),
         V::Obj(_) => Ok(collection.get("id")),
-        V::Arr(_) | V::Num(_) | V::Bool(_) | V::Bytes(_) => Ok(V::Undef),
-        V::Other(_) | V::Func | V::Mixed => Err(unported("a collection that is a host value")),
+        // `collection.id` is `undefined` for every value without the property.
+        _ => Ok(V::Undef),
     }
 }
 

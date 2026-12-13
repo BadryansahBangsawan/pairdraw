@@ -42,6 +42,7 @@ serde = "1"
 sg-color = { path = "../shared/sg-color" }
 sg-script = { path = "../shared/sg-script" }
 regex = "1"
+rustyline = "19"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 
 [lints.clippy]

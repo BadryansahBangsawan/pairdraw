@@ -1,0 +1,15 @@
+{
+  "unit": "tokens.ts",
+  "files": 788,
+  "fingerprint": "4b0c8fa2d71b8028",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 136,
+  "cases_hash": "f46087701362f121",
+  "generated": 136,
+  "dropped": 0,
+  "inapplicable": 0
+}

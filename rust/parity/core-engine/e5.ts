@@ -49,7 +49,8 @@
  *   `previewAngle`).
  * - Pen and pencil: `editorPenAddVertex`, `editorPenSetDragTangent` (`x`, `y`, optional `keepOpposite`,
  *   `constrainToOpposite`, `oppositeTangent`), `editorPenSetClosingToFirst`/`editorPenSetPendingClose`
- *   (`closing`), `editorPenSetKnotPosition`, `editorPenCommit` (`closed`), `editorPenCancel`;
+ *   (`closing`), `editorPenSetKnotPosition`, `editorPenResume` (`state`: the pen state JSON),
+ *   `editorPenCommit` (`closed`), `editorPenCancel`;
  *   `editorPencilBegin`, `editorPencilAddPoint` (optional `straight`), `editorPencilCommit` (optional
  *   `parentId`), `editorPencilCancel`.
  * - Connectors: `editorConnectorHover`, `editorConnectorBegin`, `editorConnectorDrag` (`x`, `y`,
@@ -464,6 +465,40 @@ const e5Ops: SliceOps = (name, op, run) => {
     case 'editorPenSetKnotPosition':
       editorOf(run.graph).editor.penSetKnotPosition(num(op, 'x'), num(op, 'y'))
       return encode(undefined)
+    case 'editorPenResume': {
+      const state = JSON.parse(text(op, 'state')) as {
+        nodeId: string
+        vertices: Array<{ x: number; y: number }>
+        segments: Array<{
+          start: number
+          end: number
+          tangentStart: { x: number; y: number }
+          tangentEnd: { x: number; y: number }
+        }>
+        path: {
+          network: unknown
+          vertices: number[]
+          segments: Array<{ index: number; reversed: boolean }>
+        }
+      }
+      const node = run.graph.getNode(state.nodeId)
+      if (!node) throw new InvalidOpError('"nodeId" names no layer')
+      const editor = editorOf(run.graph).editor
+      editor.state.penState = {
+        vertices: state.vertices,
+        segments: state.segments,
+        dragTangent: null,
+        oppositeDragTangent: null,
+        closingStartTangent: null,
+        pendingClose: false,
+        closingToFirst: false,
+        resumingNodeId: state.nodeId,
+        resumedPath: state.path,
+        resumedFills: [...node.fills],
+        resumedStrokes: [...node.strokes]
+      }
+      return encode(undefined)
+    }
     case 'editorPenCommit':
       editorOf(run.graph).editor.penCommit(bool(op, 'closed'))
       return encode(undefined)

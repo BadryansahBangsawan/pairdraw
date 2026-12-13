@@ -56,24 +56,6 @@
       "file": "packages/core/src/io/formats/code/read.ts",
       "line": 58,
       "reason": "uses `ReadCodeOptions`, which mentions `DesignTypes`, a class or library type"
-    },
-    {
-      "name": "codeLayerCount",
-      "file": "packages/core/src/io/formats/code/read.ts",
-      "line": 135,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "bindCodeTokens",
-      "file": "packages/core/src/io/formats/code/tokens.ts",
-      "line": 42,
-      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "codeLayerNodes",
-      "file": "packages/core/src/io/formats/code/tokens.ts",
-      "line": 53,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     }
   ],
   "end_state": "scaffold"

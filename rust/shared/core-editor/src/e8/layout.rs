@@ -6,7 +6,7 @@ use scene_graph::types::JsString;
 
 use super::node::{finite_number, js_string};
 use super::value::{self, V, obj, s, units};
-use super::{error, type_error, unported};
+use super::{error, type_error};
 use crate::{Editor, R};
 
 /// `AUTO_LAYOUT_GRID_COUNT` (scene-graph layout/guides.ts).
@@ -45,11 +45,8 @@ pub(super) fn read_member(value: &V, member: &str) -> R<V> {
             "Cannot read properties of {} (reading '{member}')",
             value.js_string()
         ))),
-        V::Obj(_) => Ok(value.get(member)),
-        V::Node(_) | V::Bytes(_) | V::Other(_) | V::Func => {
-            Err(unported("a host object's members"))
-        }
-        _ => Ok(V::Undef),
+        // Every other value reads the property, and a host object holds no grid member.
+        _ => Ok(value.get(member)),
     }
 }
 

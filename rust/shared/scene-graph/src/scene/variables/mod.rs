@@ -41,7 +41,7 @@ pub struct Applied {
 }
 
 /// The variable state a `Graph` owns.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Tables {
     pub(super) variables: IndexMap<JsString, Variable>,
     pub(super) collections: IndexMap<JsString, Collection>,

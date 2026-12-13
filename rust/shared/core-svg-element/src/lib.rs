@@ -12,6 +12,7 @@
 #![forbid(unsafe_code)]
 
 pub mod extract;
+pub mod icon_data;
 mod presentation;
 mod text;
 

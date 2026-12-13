@@ -1,6 +1,6 @@
 //! `alignment.ts`, `alignment/flip-rotate.ts`, `alignment/tidy.ts`: align, distribute, spacing,
 //! tidy, pack, flip and rotate, each with its undo step.
-//! (`alignment/arrange.ts` runs ELK asynchronously and is not ported.)
+//! (`alignment/arrange.ts`'s ELK arrangement is in `arrange.rs`, on `core-arrange`.)
 
 use std::cmp::Ordering;
 use std::rc::Rc;

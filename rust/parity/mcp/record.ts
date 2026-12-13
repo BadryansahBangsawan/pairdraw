@@ -131,6 +131,9 @@ const FIXTURE_PEN = `${FIXTURE_DIR}/pencil_simple.pen`
 const FIXTURE_PEN_VARS = `${FIXTURE_DIR}/pen-variables.pen`
 const FIXTURE_FIG_CIRCLE = `${FIXTURE_DIR}/circle-text.fig`
 const FIXTURE_FIG_DS = `${FIXTURE_DIR}/design-system.fig`
+// `pencil_simple.pen` saved as a `.fig` with a design memory on the document node (font sizes
+// 12 and 32 allowed, enforcing): the guard's refused and passed edits need a file that has one.
+const FIXTURE_FIG_MEMORY = `${FIXTURE_DIR}/pencil-memory.fig`
 const FIXTURE_CSS_TOKENS = `${FIXTURE_DIR}/theme-shadcn-globals.css`
 
 const TINY_PNG_BASE64 =
@@ -523,6 +526,7 @@ function buildCases(
   const penVars = fixtures[FIXTURE_PEN_VARS]!
   const figCircle = fixtures[FIXTURE_FIG_CIRCLE]!
   const figDs = fixtures[FIXTURE_FIG_DS]!
+  const figMemory = fixtures[FIXTURE_FIG_MEMORY]!
 
   const byTool = new Map<string, CaseSpec[]>()
   const add = (tool: string, c: CaseSpec) => {
@@ -976,6 +980,17 @@ function buildCases(
     radius: { bogus: 5 }
   })
   single('update_node', 'err_extra_key', pen.file, { id: pen.frameIds[0], bogus: 1 })
+  // An agent's edit answers to the document's design memory; the recorder runs tools as an agent.
+  // A frame's corner radius keeps text metrics out of the case: only the radius changes.
+  const memoryFrame = figMemory.frameIds[0]!
+  single('update_node', 'design_memory_refused', figMemory.file, {
+    id: memoryFrame,
+    corner_radius: 7
+  })
+  single('update_node', 'design_memory_passed', figMemory.file, {
+    id: memoryFrame,
+    corner_radius: 4
+  })
   for (let i = 0; i < 20; i++) {
     const f = rng.pick([pen, figCircle])
     single('update_node', `rand_${i}`, f.file, {
@@ -1621,7 +1636,13 @@ async function main() {
   await mkdir(outDir, { recursive: true })
 
   const fixtures: Record<string, FixtureInfo> = {}
-  for (const f of [FIXTURE_PEN, FIXTURE_PEN_VARS, FIXTURE_FIG_CIRCLE, FIXTURE_FIG_DS]) {
+  for (const f of [
+    FIXTURE_PEN,
+    FIXTURE_PEN_VARS,
+    FIXTURE_FIG_CIRCLE,
+    FIXTURE_FIG_DS,
+    FIXTURE_FIG_MEMORY
+  ]) {
     fixtures[f] = await inspectFixture(f)
   }
   const cssTokenText = await readFile(resolve(REPO_ROOT, FIXTURE_CSS_TOKENS), 'utf8')

@@ -11,10 +11,13 @@
  */
 import type { ColorProfile } from '../../../packages/scene-graph/src/types.ts'
 import type { RenderColorSpace } from '../../../packages/scene-graph/src/color/index.ts'
+import { readIcon, readIconTint } from '../../../packages/scene-graph/src/icons/index.ts'
 import {
+  renderNodeSVGElement,
   renderNodesToSVG,
   type SVGExportOptions
 } from '../../../packages/core/src/io/formats/svg/export.ts'
+import { renderSVGNode } from '../../../packages/core/src/io/formats/svg/node.ts'
 import { encode } from '../scene-graph/core/codec.ts'
 import {
   optionalBool,
@@ -51,6 +54,25 @@ function svgOptions(op: Op): SVGExportOptions {
 }
 
 const svgOps: ExtraOps = (name, op, run) => {
+  // `vectorElement`'s call (`html/vectors.ts:42-49`): one layer as the inline `<svg>`, with
+  // `readIconTint` for an icon and the document's own color space. Serialized, so attribute
+  // values (`currentColor`, `fill-opacity`) are what the export writes.
+  if (name === 'renderNodeSVGElement') {
+    const nodeId = optionalText(op, 'nodeId') ?? '0:3'
+    const node = run.graph.getNode(nodeId)
+    if (!node) return 'null'
+    const icon = readIcon(node)
+    // Mirrors `vectorElement`: the document's own color space; `colorSpace` overrides it so a
+    // case can reach the display-p3 rule.
+    const space = colorSpaceArg(op, 'colorSpace') ?? run.graph.documentColorSpace
+    const drawn = renderNodeSVGElement(run.graph, node, {
+      idPrefix: optionalText(op, 'idPrefix') ?? 'p-',
+      colorSpace: space,
+      documentColorSpace: space,
+      tint: icon ? readIconTint : undefined
+    })
+    return encode(drawn === null ? null : renderSVGNode(drawn))
+  }
   if (name !== 'renderNodesToSVG') return undefined
   const pageId = optionalText(op, 'pageId') ?? '0:2'
   const nodeIds = op.nodeIds === undefined ? [] : textList(op, 'nodeIds')

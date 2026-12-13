@@ -14,18 +14,37 @@
  *   host's `new FigmaAPI(graph, options)`, with host callbacks that log page, selection and
  *   viewport changes. It needs the script's editor (`editorCreate` first), as the API runs beside it.
  * - `toolRun` (`name`, optional `args`: any JSON value): `tool.loadFonts`, then `tool.execute`.
+ *   With `designMemory`: `refuse`/`warn`, the call's edit is judged by the document's memory as
+ *   `runHeadlessTool` judges it: a refusal is put back and answers with its result, warnings ride
+ *   in `design_memory`, and a call that throws is put back too. Without a memory the field does
+ *   nothing, as the Rust guard runs the tool plainly.
  *   `InvalidOp: unknown tool "<name>"` when no tool has that name.
  * - `toolTable` (optional `names`: tool names): the registry's metadata for those tools (all by
  *   default), in registry order: name, description, execution, exposure, capabilities,
  *   availability, mutates, content.
  * - `toolSchema` (`name`): the tool's input schema as the Valibot object describes itself, type by
  *   type (`describeSchema`).
+ * - `designMemorySet` (`memory`: object or null): `editor.setDesignMemory`, the memory the next
+ *   guarded calls are judged by.
  * - `toolEvents`: the host callbacks' log since the last call, as `[kind, ...args]` lists.
  */
 import * as v from 'valibot'
 
+import {
+  createDesignGuard,
+  DesignMemoryRefusalError
+} from '../../../packages/core/src/design-memory/index.ts'
+import {
+  applyDocumentChange,
+  recordDocumentChange
+} from '../../../packages/core/src/editor/history/document-change.ts'
 import { FigmaAPI } from '../../../packages/core/src/figma-api/index.ts'
 import { ALL_TOOLS } from '../../../packages/core/src/tools/registry/index.ts'
+import type { ToolDef } from '../../../packages/core/src/tools/schema.ts'
+import {
+  cachedDesignMemory,
+  type DesignMemory
+} from '../../../packages/scene-graph/src/design-memory/index.ts'
 import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
 import { encode } from '../scene-graph/core/codec.ts'
 import { InvalidOpError, optionalText, text, textList, type Op } from '../scene-graph/core.ts'
@@ -228,6 +247,13 @@ const e10Ops: SliceOps = (name, op: Op, run) => {
       const host = hostOf(run.graph)
       return encodeResult(host.log.splice(0))
     }
+    case 'designMemorySet': {
+      const raw = op.memory === undefined ? null : op.memory
+      if (raw !== null && (typeof raw !== 'object' || Array.isArray(raw)))
+        throw new InvalidOpError('"memory" must be an object or null')
+      editorOf(run.graph).editor.setDesignMemory(raw as DesignMemory | null)
+      return encode(undefined)
+    }
     default:
       return undefined
   }
@@ -253,8 +279,46 @@ async function toolRun(run: GrabbedRun, op: unknown): Promise<string> {
   const tool = toolNamed(text(o, 'name'))
   const args = o.args === undefined ? {} : o.args
   await tool.loadFonts(api, args as Record<string, unknown>)
-  const result = await tool.execute(api, args as Record<string, unknown>)
+  if (o.designMemory === undefined || !cachedDesignMemory(run.graph)) {
+    const result = await tool.execute(api, args as Record<string, unknown>)
+    return encodeResult(result)
+  }
+  const result = await guardedToolRun(run.graph, api, tool, args, o.designMemory)
   return encodeResult(result)
+}
+
+/**
+ * The call under the document's design memory, as `runHeadlessTool` runs one: its edit is
+ * recorded, a refused one is put back and answers with the refusal, and warnings ride in the
+ * result. A call that throws is put back too, as the app's `rollbackOnThrow` does.
+ */
+async function guardedToolRun(
+  graph: SceneGraph,
+  api: FigmaAPI,
+  tool: ToolDef,
+  args: unknown,
+  mode: unknown
+): Promise<unknown> {
+  const recorder = recordDocumentChange(graph, api.currentPageId)
+  const guard = createDesignGuard(graph, {
+    content: tool.content,
+    args: args as Record<string, unknown>,
+    mode: mode === 'warn' ? 'warn' : 'refuse'
+  })
+  let result: unknown
+  try {
+    result = await tool.execute(api, args as Record<string, unknown>)
+  } catch (error) {
+    applyDocumentChange(graph, recorder.finish(), 'before')
+    throw error
+  }
+  const change = recorder.finish()
+  const refusal = guard.verifyChange(change)
+  if (refusal instanceof DesignMemoryRefusalError) {
+    applyDocumentChange(graph, change, 'before')
+    return refusal.toResult()
+  }
+  return guard.annotate(result)
 }
 
 /**

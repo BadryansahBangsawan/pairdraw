@@ -159,3 +159,192 @@ pub fn rotate_box_matrix(a: &[V]) -> R<V> {
     let px = coord("x")?;
     Ok(rotated(angle, px, coord("y")?))
 }
+
+/// `matrix[i]` as a number.
+fn matrix_at(matrix: &V, i: usize) -> R<f64> {
+    n(&ati(matrix, i)?)
+}
+
+/// `new Set(value)`: its items, or the `TypeError` the constructor throws for a value without an
+/// iterator (a null or undefined value makes an empty set).
+pub(super) fn set_of(value: &V) -> R<VSet> {
+    let message = |kind: &str| {
+        format!("TypeError: {kind} is not iterable (cannot read property Symbol(Symbol.iterator))")
+    };
+    match value {
+        V::Undefined | V::Null => Ok(VSet::new()),
+        V::Object(_) | V::Date(_) => Err(message("object")),
+        V::Number(_) | V::Bool(_) | V::BigInt(_) => {
+            let text = js_value::ops::to_js_string(value)
+                .map(|units| String::from_utf16_lossy(&units))
+                .unwrap_or_default();
+            let kind = match value {
+                V::Bool(_) => "boolean",
+                V::BigInt(_) => return Err(message("bigint")),
+                _ => "number",
+            };
+            Err(message(&format!("{kind} {text}")))
+        }
+        other => Ok(VSet::from_items(iterate(other, "value")?)),
+    }
+}
+
+/// The linear part of `matrix`, applied to a vector: `{x: m0*x + m1*y, y: m3*x + m4*y}`.
+fn linear(matrix: &V, v: &V) -> R<V> {
+    let x = n(&get(v, "x")?)?;
+    let y = n(&get(v, "y")?)?;
+    let (m0, m1, m3, m4) = (
+        matrix_at(matrix, 0)?,
+        matrix_at(matrix, 1)?,
+        matrix_at(matrix, 3)?,
+        matrix_at(matrix, 4)?,
+    );
+    Ok(ptn(m0 * x + m1 * y, m3 * x + m4 * y))
+}
+
+/// `transformVectorPoints(network, points, matrix)` (`point-transform.ts:86`).
+pub fn transform_vector_points(a: &[V]) -> R<V> {
+    let (network, points, matrix) = (arg(a, 0), arg(a, 1), arg(a, 2));
+    let moved = set_of(&points)?;
+    let mut next = super::edit::clone_network(&network)?;
+    for index in moved.items() {
+        let vertices = get(&next, "vertices")?;
+        let vertex = at_method(&vertices, &index, "next.vertices")?;
+        if !truthy(&vertex) {
+            continue;
+        }
+        let mapped = map_points(&matrix, &[get(&vertex, "x")?, get(&vertex, "y")?])?;
+        let mut vertices = vertices;
+        set(
+            &mut vertices,
+            &index,
+            spread_with(&vertex, vec![("x", num(mapped[0])), ("y", num(mapped[1]))]),
+        )?;
+        super::rt::set_key(&mut next, "vertices", vertices)?;
+    }
+    let mut segments = get(&next, "segments")?;
+    for (position, segment) in array(&segments, "entries", "next.segments")?
+        .into_iter()
+        .enumerate()
+    {
+        let mut updated = segment.clone();
+        if moved.has(&get(&segment, "start")?) {
+            let tangent = linear(&matrix, &get(&segment, "tangentStart")?)?;
+            super::rt::set_key(&mut updated, "tangentStart", tangent)?;
+        }
+        if moved.has(&get(&segment, "end")?) {
+            let tangent = linear(&matrix, &get(&segment, "tangentEnd")?)?;
+            super::rt::set_key(&mut updated, "tangentEnd", tangent)?;
+        }
+        set(&mut segments, &num(position as f64), updated)?;
+    }
+    super::rt::set_key(&mut next, "segments", segments)?;
+    Ok(next)
+}
+
+/// `handle.includes(letter)`; a handle that is not a string fails as `.includes` on it does.
+fn handle_has(handle: &V, letter: char) -> R<bool> {
+    match handle {
+        V::String(text) => Ok(text.contains(&(letter as u16))),
+        V::Array(items) => {
+            let needle = s(&letter.to_string());
+            Ok(items.iter().any(|item| same(item, &needle)))
+        }
+        V::Undefined => {
+            Err("TypeError: Cannot read properties of undefined (reading 'includes')".to_owned())
+        }
+        V::Null => Err("TypeError: Cannot read properties of null (reading 'includes')".to_owned()),
+        _ => Err("TypeError: handle.includes is not a function".to_owned()),
+    }
+}
+
+/// `handleSides(handle)` (`point-transform.ts:112`): which way a handle moves its sides.
+fn handle_sides(handle: &V) -> R<(f64, f64)> {
+    let side = |forward: char, back: char| -> R<f64> {
+        if handle_has(handle, forward)? {
+            Ok(1.0)
+        } else if handle_has(handle, back)? {
+            Ok(-1.0)
+        } else {
+            Ok(0.0)
+        }
+    };
+    Ok((side('e', 'w')?, side('s', 'n')?))
+}
+
+/// `FLAT_SIDE` (`point-transform.ts:9`).
+const FLAT_SIDE: f64 = 1e-6;
+
+/// `scalesBox(box, handle)` (`point-transform.ts:131`).
+pub fn scales_box(a: &[V]) -> R<V> {
+    let (r#box, handle) = (arg(a, 0), arg(a, 1));
+    let (x, y) = handle_sides(&handle)?;
+    Ok(V::Bool(
+        (x != 0.0 && n(&get(&r#box, "width")?)? >= FLAT_SIDE)
+            || (y != 0.0 && n(&get(&r#box, "height")?)? >= FLAT_SIDE),
+    ))
+}
+
+/// `axisScale(side, length, offset, fromCenter)` (`point-transform.ts:121`).
+fn axis_scale(side: f64, length: f64, offset: f64, from_center: bool) -> Option<f64> {
+    if side == 0.0 || length < FLAT_SIDE {
+        return None;
+    }
+    Some((length + side * offset * if from_center { 2.0 } else { 1.0 }) / length)
+}
+
+/// `Matrix.scaled(sx, sy, px, py)`.
+fn scaled(sx: f64, sy: f64, px: f64, py: f64) -> V {
+    nums(&[sx, 0.0, px - sx * px, 0.0, sy, py - sy * py, 0.0, 0.0, 1.0])
+}
+
+/// `scaleBoxMatrix(box, handle, offset, options)` (`point-transform.ts:142`).
+pub fn scale_box_matrix(a: &[V]) -> R<V> {
+    let (r#box, handle, offset) = (arg(a, 0), arg(a, 1), arg(a, 2));
+    let options = arg_or(a, 3, obj(vec![]));
+    let nullish = |value: V, fallback: V| match value {
+        V::Undefined | V::Null => fallback,
+        other => other,
+    };
+    let from_center = truthy(&nullish(get(&options, "fromCenter")?, V::Bool(false)));
+    let uniform = truthy(&get(&options, "uniform")?);
+    let (sides_x, sides_y) = handle_sides(&handle)?;
+    let width = n(&get(&r#box, "width")?)?;
+    let height = n(&get(&r#box, "height")?)?;
+    let offset_x = n(&get(&offset, "x")?)?;
+    let offset_y = n(&get(&offset, "y")?)?;
+    let mut sx = axis_scale(sides_x, width, offset_x, from_center);
+    let mut sy = axis_scale(sides_y, height, offset_y, from_center);
+    if uniform {
+        let scale = match (sx, sy) {
+            (Some(x), Some(y)) => {
+                if (x - 1.0).abs() >= (y - 1.0).abs() {
+                    Some(x)
+                } else {
+                    Some(y)
+                }
+            }
+            (x, y) => x.or(y),
+        };
+        sx = scale;
+        sy = scale;
+    }
+    let x = n(&get(&r#box, "x")?)?;
+    let y = n(&get(&r#box, "y")?)?;
+    let center = (x + width / 2.0, y + height / 2.0);
+    let anchor = |side: f64, start: f64, length: f64, middle: f64| {
+        if from_center || side == 0.0 {
+            middle
+        } else if side > 0.0 {
+            start
+        } else {
+            start + length
+        }
+    };
+    Ok(scaled(
+        sx.unwrap_or(1.0),
+        sy.unwrap_or(1.0),
+        anchor(sides_x, x, width, center.0),
+        anchor(sides_y, y, height, center.1),
+    ))
+}

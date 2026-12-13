@@ -55,6 +55,20 @@ const stroke = (align: string, weight: number, extra: Op = {}): Op => ({
   ...extra
 })
 
+const TRIANGLE = {
+  vertices: [
+    { x: 0, y: 0 },
+    { x: 20, y: 0 },
+    { x: 10, y: 18 }
+  ],
+  segments: [
+    { start: 0, end: 1, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+    { start: 1, end: 2, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+    { start: 2, end: 0, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }
+  ],
+  regions: [{ windingRule: 'NONZERO', loops: [[0, 1, 2]] }]
+}
+
 const HAND: Op[][] = [
   // Argument errors.
   [
@@ -63,6 +77,61 @@ const HAND: Op[][] = [
     render([], { xmlDeclaration: 'yes' }),
     render([], { colorSpace: 'lab' }),
     render([], { documentColorSpace: 'lab' })
+  ],
+  // Icon tint (`vectorElement`'s `readIconTint`): the paints the icon's colour sets draw
+  // `currentColor`, a tinted solid keeps `fill-opacity` in display-p3, and a path without the
+  // icon takes its own colors.
+  [
+    node('FRAME', P, {
+      x: 0,
+      y: 0,
+      width: 32,
+      height: 32,
+      pluginData: [{ pluginId: 'pairdraw', key: 'icon', value: JSON.stringify({ name: 'lucide:home' }) }]
+    }),
+    node('VECTOR', '0:3', {
+      x: 6,
+      y: 6,
+      width: 20,
+      height: 18,
+      fills: [solid(0.07, 0.09, 0.15, 1, 0.5)],
+      strokes: [stroke('CENTER', 2)],
+      vectorNetwork: TRIANGLE,
+      pluginData: [{ pluginId: 'pairdraw', key: 'iconTint', value: JSON.stringify(['fill']) }]
+    }),
+    node('VECTOR', '0:3', {
+      x: 6,
+      y: 6,
+      width: 20,
+      height: 18,
+      fills: [solid(0.07, 0.09, 0.15, 1, 0.5)],
+      vectorNetwork: TRIANGLE
+    }),
+    { op: 'renderNodeSVGElement', nodeId: '0:3' },
+    { op: 'renderNodeSVGElement', nodeId: '0:3', colorSpace: 'display-p3' },
+    { op: 'renderNodeSVGElement', nodeId: '0:4' },
+    { op: 'renderNodeSVGElement', nodeId: '0:5' }
+  ],
+  // A stroke tint draws `currentColor` on the stroke only; the fill keeps its own color.
+  [
+    node('FRAME', P, {
+      x: 0,
+      y: 0,
+      width: 32,
+      height: 32,
+      pluginData: [{ pluginId: 'pairdraw', key: 'icon', value: JSON.stringify({ name: 'lucide:link' }) }]
+    }),
+    node('VECTOR', '0:3', {
+      x: 4,
+      y: 4,
+      width: 24,
+      height: 24,
+      fills: [solid(0.8, 0.2, 0.2)],
+      strokes: [stroke('CENTER', 2)],
+      vectorNetwork: TRIANGLE,
+      pluginData: [{ pluginId: 'pairdraw', key: 'iconTint', value: JSON.stringify(['stroke']) }]
+    }),
+    { op: 'renderNodeSVGElement', nodeId: '0:3' }
   ],
   // Empty, hidden, group-only, missing page/node.
   [

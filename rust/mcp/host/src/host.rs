@@ -98,6 +98,9 @@ fn host_graph() -> Result<Graph, String> {
     let sink: scene_graph::scene::Sink = Box::new(move |delivery: &Delivery, flags: Flags| {
         if let Delivery::Node(event) = delivery {
             sink_events.borrow_mut().push((event.clone(), flags));
+            // The script's own sink feeds the open edits' impacts (`recordDocumentChange`); this
+            // graph has the host's sink instead, so the guard's recording needs the same feed.
+            core_editor::e4::note_event(event)?;
         }
         Ok(())
     });
@@ -764,6 +767,17 @@ fn write_call_label(req: &ToolCallRequest) -> Option<String> {
     if matches!(old, "render" | "import") {
         return Some(format!("Agent: {old}"));
     }
+    // The memory write is the app's `record_design_decision` tool.
+    if name == "design_memory"
+        && req
+            .args
+            .get("args")
+            .and_then(|args| args.get("action"))
+            .and_then(Value::as_str)
+            == Some("record")
+    {
+        return Some("Agent: record_design_decision".to_owned());
+    }
     let tool = tools().into_iter().find(|t| t.name == old)?;
     matches!(tool.execution.1, "document" | "properties").then(|| format!("Agent: {old}"))
 }
@@ -773,6 +787,19 @@ fn write_call_label(req: &ToolCallRequest) -> Option<String> {
 fn consolidated_old_tool(name: &str, args: &Value) -> Option<&'static str> {
     let action = args.get("action").and_then(Value::as_str);
     match name {
+        // Its fields each run one core write tool, in this order (`run_set_appearance`).
+        "set_appearance" => {
+            let given = |field: &str| args.get(field).is_some_and(|value| !value.is_null());
+            if given("fill") {
+                Some("set_fill")
+            } else if given("stroke") {
+                Some("set_stroke")
+            } else if given("effect") {
+                Some("set_effects")
+            } else {
+                None
+            }
+        }
         "get_node" => match args.get("view").and_then(Value::as_str) {
             Some("bounds") => Some("node_bounds"),
             Some("ancestors") => Some("node_ancestors"),
@@ -885,8 +912,14 @@ fn history_step(g: &mut Graph, history: &mut SessionHistory, direction: &str) ->
         } else {
             "last undone change"
         };
+        // `label ? ` ("${label}")` : ''`: an empty label is named as no label.
+        let named = if top.is_empty() {
+            String::new()
+        } else {
+            format!(" (\"{top}\")")
+        };
         return ToolCallReply::err(format!(
-            "The {change} (\"{top}\") was made in the editor, not through automation; {direction} it there"
+            "The {change}{named} was made in the editor, not through automation; {direction} it there"
         ));
     }
     let step = if direction == "undo" {
@@ -966,9 +999,9 @@ fn handle_request(
     if tool_name == "render" {
         return run_render(script, g, &raw_args_map);
     }
-    // View and read seeds: the replay session holds one graph, and a seed's reply is not
-    // recorded, so a page switch and page read need no state here.
-    if matches!(tool_name, "switch_page" | "tree") {
+    // A page-tree read seed: its reply is not recorded, and the replay session's graph holds
+    // the state. A page switch runs as the core tool, since later calls read its page.
+    if tool_name == "tree" {
         return ToolCallReply::ok(Value::Null);
     }
 
@@ -1207,9 +1240,8 @@ fn tool_reply(
     }
 }
 
-/// `design_memory` (`tools/design-memory`): get, check or record. The recorder's fixtures have no
-/// design memory, so the no-memory answers are the recorded ones; a document with one reads it,
-/// and check/record still answer `Unported: design_memory ... (slice E7)`.
+/// `design_memory` (`tools/design-memory`): get, check or record. `get` and `check` answer as the
+/// TS tools do (`describeDesignMemory`, `checkDesignValues`); `record` still answers `Unported`.
 fn run_design_memory(g: &mut Graph, args: &serde_json::Map<String, Value>) -> ToolCallReply {
     let action = args
         .get("action")
@@ -1220,21 +1252,131 @@ fn run_design_memory(g: &mut Graph, args: &serde_json::Map<String, Value>) -> To
             "Invalid arguments for design_memory:\n× Missing required argument \"text\"\n  → at text",
         );
     }
-    let memory = g.read_design_memory();
     match action {
-        "get" => {
-            let mut out = Map::new();
-            out.insert(
-                "design_memory".to_owned(),
-                memory.as_ref().map_or(Value::Null, js_value_to_json),
-            );
-            ToolCallReply::ok(Value::Object(out))
-        }
-        "check" | "record" if memory.is_none() => ToolCallReply::err(
+        "get" => match core_editor::e7::describe_design_memory(g, 64) {
+            Ok(value) => {
+                let mut out = Map::new();
+                out.insert("design_memory".to_owned(), js_value_to_json(&value));
+                ToolCallReply::ok(Value::Object(out))
+            }
+            Err(error) => ToolCallReply::err(error),
+        },
+        "check" if g.read_design_memory().is_none() => ToolCallReply::err(
             "This document has no design memory; the person creates one in the Design panel with nothing selected.",
         ),
+        "check" => {
+            let mut proposal = Map::new();
+            for (from, to) in [
+                ("colors", "colors"),
+                ("fonts", "fonts"),
+                ("font_sizes", "fontSizes"),
+                ("spacing", "spacing"),
+                ("radius", "radius"),
+            ] {
+                if let Some(value @ Value::Array(_)) = args.get(from) {
+                    proposal.insert(to.to_owned(), value.clone());
+                }
+            }
+            let proposal = json_value_to_js(&Value::Object(proposal));
+            match core_editor::e7::design_memory_check(g, &proposal) {
+                Ok(value) => {
+                    let mut out = Map::new();
+                    out.insert("verdicts".to_owned(), js_value_to_json(&value));
+                    ToolCallReply::ok(Value::Object(out))
+                }
+                Err(error) => ToolCallReply::err(error),
+            }
+        }
+        "record" => {
+            let text = args.get("text").and_then(Value::as_str).unwrap_or_default();
+            let example = args.get("example_node_id").and_then(Value::as_str);
+            match record_design_decision(g, text, example) {
+                Ok((decisions, examples)) => {
+                    let mut out = Map::new();
+                    out.insert("decisions".to_owned(), Value::from(decisions));
+                    out.insert("examples".to_owned(), Value::from(examples));
+                    ToolCallReply::ok(Value::Object(out))
+                }
+                Err(error) => ToolCallReply::err(error),
+            }
+        }
         other => ToolCallReply::err(format!("Unported: design_memory {other} (slice E7)")),
     }
+}
+
+/// `recordDesignDecision` (`pairdraw-api/design-memory.ts`): a decision, and an optional layer
+/// pinned as an example, written into the document's design memory (`addDesignDecision`,
+/// `pinDesignExample`, `writeDesignMemory`; the decision id comes from `randomHex(8)`).
+fn record_design_decision(
+    g: &mut Graph,
+    text: &str,
+    example: Option<&str>,
+) -> Result<(usize, usize), String> {
+    let no_memory = "This document has no design memory; the person creates one in the Design panel with nothing selected.";
+    let Some(memory) = g.read_design_memory() else {
+        return Err(no_memory.to_owned());
+    };
+    let counted = |memory: &JsValue| -> (usize, usize) {
+        let list = |field: &str| match memory {
+            JsValue::Object(object) => match object.get(field) {
+                Some(JsValue::Array(items)) => items.len(),
+                _ => 0,
+            },
+            _ => 0,
+        };
+        (list("decisions"), list("examples"))
+    };
+    let (decisions_before, _) = counted(&memory);
+    let id = decision_id();
+    let mut memory = scene_graph::scene::extra::add_design_decision(&memory, text, "agent", &id);
+    let (decisions, examples_before) = counted(&memory);
+    if decisions == decisions_before {
+        return Err(if text.trim().is_empty() {
+            "A decision needs text.".to_owned()
+        } else {
+            "The design memory holds as many decisions as it can; ask the person to remove some."
+                .to_owned()
+        });
+    }
+    if let Some(example) = example {
+        // `nodeOf(graph, example).id`: an unknown layer fails before anything is written.
+        if g.node(&JsString::from(example)).is_none() {
+            return Err(format!("No node {example}"));
+        }
+        memory = scene_graph::scene::extra::pin_design_example(&memory, example);
+        let (_, examples) = counted(&memory);
+        if examples == examples_before {
+            return Err(
+                "The design memory holds as many examples as it can; ask the person to unpin some."
+                    .to_owned(),
+            );
+        }
+    }
+    let (decisions, examples) = counted(&memory);
+    g.write_design_memory(Some(&memory))
+        .map_err(|error| format!("{error:?}"))?;
+    Ok((decisions, examples))
+}
+
+/// `randomHex(8)` (`random.ts`): eight entropy bytes, each hex.
+fn decision_id() -> String {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_nanos() as u64);
+    let mut state = nanos
+        ^ COUNTER
+            .fetch_add(1, Ordering::Relaxed)
+            .wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    let mut bytes = [0u8; 8];
+    for slot in &mut bytes {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        *slot = (state >> 33) as u8;
+    }
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// A component property's name by id, from the owner's definitions.
@@ -1846,7 +1988,9 @@ fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
         Ok(read) => read,
         Err(error) => return ToolCallReply::err(strip_error(&error)),
     };
+    let mut report = read.report;
     let source_graph = read.graph;
+    report.layers = dom_css_code_import::tokens::code_layer_count(&source_graph) as usize;
     let Some(page) = source_graph.get_pages(false).first().cloned() else {
         return ToolCallReply::err("The code draws no layers");
     };
@@ -1903,6 +2047,15 @@ fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
     if let Err(error) = scene_graph::scene::transfer::apply_graph_transfer(g, &plan) {
         return ToolCallReply::err(strip_error(&error));
     }
+    {
+        // `bindCodeTokens(codeLayerNodes(graph, ids), graph, report)`: the layers now hold the
+        // document's own variable IDs.
+        let layer_ids = dom_css_code_import::tokens::code_layer_nodes(g, &plan.root_ids);
+        let mut tokens_report = dom_css_code_import::tokens::TokenBindingReport::default();
+        dom_css_code_import::tokens::bind_code_tokens(g, &layer_ids, &mut tokens_report);
+        report.tokens_bound = tokens_report.tokens_bound;
+        report.tokens_ambiguous = tokens_report.tokens_ambiguous;
+    }
     if let Err(error) = core_editor::e9::layout_authored_nodes(g, &plan.root_ids) {
         return ToolCallReply::err(strip_error(&error));
     }
@@ -1938,7 +2091,7 @@ fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
     out.insert("y".to_owned(), Value::from(y));
     out.insert("width".to_owned(), Value::from(bounds.width));
     out.insert("height".to_owned(), Value::from(bounds.height));
-    out.insert("report".to_owned(), read.report.to_json());
+    out.insert("report".to_owned(), report.to_json());
     ToolCallReply::ok(Value::Object(out))
 }
 
@@ -1971,7 +2124,13 @@ fn execute_core_step(
     // Every TS tool starts with a geometry read (`figma.getNodeById`), which flushes the edits
     // the previous step left pending; do the same before this step.
     flush_pending_layout_events(script, g);
-    match core_editor::e10::execute_tool_raw(script, g, old_tool_name, args) {
+    match core_editor::e10::execute_tool_guarded(
+        script,
+        g,
+        old_tool_name,
+        args,
+        core_editor::e10::guard::Mode::Refuse,
+    ) {
         Ok(v) => {
             // The oracle wraps every core tool in `editDocument` (shim.ts:392-410); its async
             // drain runs the component sync the edit queued, which `flushComponentSync` is.
@@ -2104,4 +2263,100 @@ fn run_set_appearance(script: &mut Script, g: &mut Graph, rest: &JsValue) -> Too
         return ToolCallReply::err("At least one of fill, stroke, or effect must be provided");
     }
     run_composition(script, g, &steps)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::AtomicBool;
+
+    use super::*;
+
+    fn request(name: &str, args: Value) -> ToolCallRequest {
+        ToolCallRequest {
+            command: "tool".to_owned(),
+            args: serde_json::json!({ "name": name, "args": args }),
+            cancelled: std::sync::Arc::new(AtomicBool::new(false)),
+        }
+    }
+
+    #[test]
+    fn a_consolidated_write_labels_its_core_tool() {
+        let label = |name: &str, args: Value| write_call_label(&request(name, args));
+        assert_eq!(
+            label(
+                "set_appearance",
+                serde_json::json!({ "id": "0:3", "fill": { "color": "#ff0000" } })
+            ),
+            Some("Agent: set_fill".to_owned())
+        );
+        assert_eq!(
+            label(
+                "set_appearance",
+                serde_json::json!({ "id": "0:3", "stroke": { "color": "#ff0000" } })
+            ),
+            Some("Agent: set_stroke".to_owned())
+        );
+        assert_eq!(
+            label(
+                "set_appearance",
+                serde_json::json!({ "id": "0:3", "effect": {} })
+            ),
+            Some("Agent: set_effects".to_owned())
+        );
+        assert_eq!(
+            label(
+                "design_memory",
+                serde_json::json!({ "action": "record", "text": "x" })
+            ),
+            Some("Agent: record_design_decision".to_owned())
+        );
+        assert_eq!(
+            label("design_memory", serde_json::json!({ "action": "get" })),
+            None
+        );
+    }
+
+    #[test]
+    fn an_editor_step_without_a_label_is_named_alone() {
+        let mut g = core_editor::e9::fresh_pen_graph().expect("graph");
+        let mut history = SessionHistory::default();
+        history
+            .undo
+            .push((String::new(), capture_graph_checkpoint(&g)));
+        let reply = history_step(&mut g, &mut history, "undo");
+        assert!(!reply.ok);
+        assert_eq!(
+            reply.error.as_deref(),
+            Some("The last change was made in the editor, not through automation; undo it there")
+        );
+    }
+
+    #[test]
+    fn a_decision_is_recorded_and_pins_an_example() {
+        let mut g = core_editor::e9::fresh_pen_graph().expect("graph");
+        let memory = js_value::from_marker_json(r#"{"version":1,"colors":{"fromSystem":false,"values":[],"enforce":"refuse"},"fonts":{"fromSystem":false,"values":[],"enforce":"refuse"},"fontSizes":{"fromSystem":false,"values":[],"enforce":"refuse"},"spacing":{"fromSystem":false,"values":[],"enforce":"refuse"},"radius":{"fromSystem":false,"values":[],"enforce":"refuse"},"decisions":[],"examples":[]}"#).expect("memory");
+        g.write_design_memory(Some(&memory)).expect("memory write");
+        let recorded = record_design_decision(&mut g, "Cards use 16 px padding.", Some("0:1"))
+            .expect("record");
+        assert_eq!(recorded, (1, 1));
+        let written = g.read_design_memory().expect("memory");
+        let JsValue::Object(object) = written else {
+            panic!("memory is an object")
+        };
+        let Some(JsValue::Array(decisions)) = object.get("decisions") else {
+            panic!("decisions")
+        };
+        let Some(JsValue::Object(decision)) = decisions.first() else {
+            panic!("a decision")
+        };
+        assert!(matches!(
+            decision.get("text"),
+            Some(JsValue::String(text))
+                if String::from_utf16_lossy(text) == "Cards use 16 px padding."
+        ));
+        assert!(matches!(
+            decision.get("author"),
+            Some(JsValue::String(author)) if String::from_utf16_lossy(author) == "agent"
+        ));
+    }
 }

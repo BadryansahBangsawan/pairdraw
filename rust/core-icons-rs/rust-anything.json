@@ -179,6 +179,42 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "buildIconData",
+      "file": "packages/core/src/icons/svg.ts",
+      "line": 336,
+      "params": [
+        {
+          "name": "icon",
+          "ts_type": "IconifyIcon",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "prefix",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "iconName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "size",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "IconData",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -248,12 +284,6 @@
       "file": "packages/core/src/icons/sets.ts",
       "line": 28,
       "reason": "uses `IconSetsOptions`, which mentions `IconProvider`, a class or library type"
-    },
-    {
-      "name": "buildIconData",
-      "file": "packages/core/src/icons/svg.ts",
-      "line": 336,
-      "reason": "uses `IconifyIcon`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     }
   ],
   "messages": true,

@@ -1140,6 +1140,75 @@ for (const closed of [true, false]) {
 hand({ op: 'editorPenCommit', closed: true }, pv(5, 5), { op: 'editorPenCommit', closed: true }, { op: 'editorState' })
 hand(pv(5, 5), pv(50, 50), { op: 'editorPenCancel' }, { op: 'editorPenCommit', closed: true }, { op: 'editorState' })
 hand(pv(5, 5), pv(50, 50), { op: 'setReadOnly', readOnly: true }, { op: 'editorPenCommit', closed: false }, pv(1, 1), { op: 'setReadOnly', readOnly: false }, { op: 'editorPenCommit', closed: false })
+// A resumed path draws on its layer: `resumedPath` continues the network and commits into the
+// layer in one undo step, or makes a new layer with the resumed style when it cannot.
+const resumedNetwork = {
+  vertices: [{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 50, y: 60 }],
+  segments: [
+    { start: 0, end: 1, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+    { start: 1, end: 2, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }
+  ],
+  regions: []
+}
+const resume = (
+  nodeId: string,
+  vertices: { x: number; y: number }[],
+  segments: { start: number; end: number; tangentStart: { x: number; y: number }; tangentEnd: { x: number; y: number } }[],
+  walked: number[],
+  walkedSegments: { index: number; reversed: boolean }[]
+): Op => ({
+  op: 'editorPenResume',
+  state: JSON.stringify({
+    nodeId,
+    vertices,
+    segments,
+    path: { network: resumedNetwork, vertices: walked, segments: walkedSegments }
+  })
+})
+const point = (x: number, y: number) => ({ x, y })
+const straight = (start: number, end: number) => ({
+  start,
+  end,
+  tangentStart: point(0, 0),
+  tangentEnd: point(0, 0)
+})
+hand(
+  node('VECTOR', P, { name: 'Path', width: 50, height: 60, vectorNetwork: resumedNetwork }),
+  resume('0:3', [point(0, 0)], [], [0], []),
+  pv(0, 60),
+  pv(60, 60),
+  { op: 'editorPenCommit', closed: false },
+  get('0:3'),
+  { op: 'editorState' },
+  UNDO,
+  get('0:3'),
+  REDO,
+  get('0:3'),
+  { op: 'editorEventLog' }
+)
+hand(
+  node('VECTOR', P, { name: 'Path', width: 50, height: 60, vectorNetwork: resumedNetwork }),
+  resume(
+    '0:3',
+    [point(0, 0), point(50, 0), point(50, 60)],
+    [straight(0, 1), straight(1, 2)],
+    [0, 1, 2],
+    [{ index: 0, reversed: false }, { index: 1, reversed: false }]
+  ),
+  { op: 'editorPenCommit', closed: false },
+  get('0:3'),
+  { op: 'editorState' }
+)
+hand(
+  node('RECTANGLE', P, { name: 'Box', width: 20, height: 20, fills: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }] }),
+  resume('0:3', [point(0, 0)], [], [0], []),
+  pv(0, 40),
+  pv(40, 40),
+  { op: 'editorPenCommit', closed: true },
+  get('0:4'),
+  { op: 'editorState' },
+  { op: 'editorEventLog' }
+)
 const stroke = (points: [number, number][], straight = false): Op[] => [
   { op: 'editorPencilBegin', x: points[0][0], y: points[0][1] },
   ...points.slice(1).map(([x, y]): Op => ({ op: 'editorPencilAddPoint', x, y, straight })),
@@ -2295,6 +2364,17 @@ hand(
     { op: 'editorArrangeNodes', ids: [], options: { layout: 'row' } },
     { op: 'editorArrangeNodes', ids: ['0:3'], options: { layout: 'row' } },
     { op: 'editorArrangeNodes', ids: ['0:3', '0:4'], options: { layout: 'grid' } }
+  )
+)
+// `arrangeLayers` reads `options.layout` before its first check
+// (`layout/arrange/layers.ts:229`), so absent options is the driver's `TypeError`. `null` is the
+// same read with the other message.
+hand(
+  ...T(
+    rect(P, 0, 0, 10, 10),
+    { op: 'editorArrangeNodes', ids: ['0:3'] },
+    { op: 'editorArrangeNodes', ids: ['0:3'], options: null },
+    { op: 'editorState' }
   )
 )
 // The moves land as one "Arrange" step, marked on each moved node (`source.editedFields`), and

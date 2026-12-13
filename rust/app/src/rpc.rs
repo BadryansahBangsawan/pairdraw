@@ -602,9 +602,7 @@ fn value_json(value: &core_editor::e8::value::V) -> Value {
                 Value::String(text.clone())
             }
         }
-        V::Other(OtherKind::Set(_) | OtherKind::Map(_)) => {
-            Value::Object(serde_json::Map::new())
-        }
+        V::Other(OtherKind::Set(_) | OtherKind::Map(_)) => Value::Object(serde_json::Map::new()),
         V::Other(OtherKind::BigInt(_) | OtherKind::Other) => Value::Null,
         V::Bool(flag) => Value::Bool(*flag),
         V::Num(number) => serde_json::Number::from_f64(*number).map_or(Value::Null, Value::Number),

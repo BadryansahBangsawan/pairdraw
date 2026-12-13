@@ -4,8 +4,8 @@
 use scene_graph::scene::Graph;
 use scene_graph::types::JsString;
 
+use super::error;
 use super::value::{self, V, obj, s, units};
-use super::{error, type_error};
 use crate::{Editor, R, kind};
 
 const GRADIENT_TYPES: [&str; 4] = [
@@ -286,9 +286,7 @@ fn transform_problem(value: &V) -> R<Option<String>> {
             (!rows.iter().all(row)).then(|| "Expected array of 3 numbers".to_owned())
         }
         V::Null => Some("Expected array, received null".to_owned()),
-        V::Func | V::Other(_) | V::Node(_) | V::Bytes(_) => {
-            Some(format!("Expected array, received {}", value.js_string()))
-        }
+        // `typeof value` is `object` for a host object; a bigint is a bigint.
         other => Some(format!("Expected array, received {}", other.type_name())),
     })
 }
@@ -489,7 +487,8 @@ fn check_paint(paint: &V, index: usize, issues: &mut Issues) -> R<Option<Checked
         return check_media(fields, video, &at, issues).map(Some);
     }
     if !solid && !GRADIENT_TYPES.iter().any(|t| paint.get("type").same(&s(t))) {
-        return Err(type_error("paint.type is not a function"));
+        // `typeProblem` refused every other paint type before the schema ran.
+        return Err(error("a paint type passed the type check without a schema"));
     }
     let mut channels = [f64::NAN; 4];
     let mut stops = Vec::new();
@@ -566,12 +565,6 @@ pub(crate) fn parse_paints(value: &V, method: &str, property: &str) -> R<Vec<V>>
         ))
     };
     let V::Arr(items) = value else {
-        if matches!(value, V::Func | V::Other(_) | V::Node(_) | V::Bytes(_)) {
-            return Err(invalid(format!(
-                "Invalid type: Expected Array but received {}",
-                shown(value)
-            )));
-        }
         return Err(invalid(format!(
             "Expected array, received {}",
             received(value)

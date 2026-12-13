@@ -515,3 +515,15 @@
 {"fn": "extractPathsFromElements", "args": [[]]}
 {"fn": "extractPathsFromElements", "args": [[{"type": "rect", "props": {"width": 10, "height": 10, "rx": 20, "ry": 2}, "children": []}, {"type": "ellipse", "props": {"rx": 3, "ry": 2, "cx": 1}, "children": []}], {"transform": "scale(2)", "opacity": "0.5", "clip-path": "url(#none)"}]}
 {"fn": "extractPathsFromElements", "args": [[{"type": "g", "props": {"id": "top", "opacity": "0.4"}, "children": [{"type": "g", "props": {"opacity": 1}, "children": [{"type": "path", "props": {"d": "M0 0", "id": "leaf"}, "children": []}]}]}], {"id": "root"}]}
+{"fn":"buildIconData","args":[{"body":"<path d=\"M2 2h20v20H2z\" fill=\"currentColor\"/>"},"mdi","home",16]}
+{"fn":"buildIconData","args":[{"body":"<path d=\"M2 2h20v20H2z\" fill=\"currentColor\"/>","width":24,"height":24},"mdi","home",24]}
+{"fn":"buildIconData","args":[{"body":"<path d=\"M2 2h20v20H2z\" fill=\"currentColor\"/>","left":-2,"top":-2,"width":28,"height":28},"mdi","box",32]}
+{"fn":"buildIconData","args":[{"body":"<path d=\"M2 2h20v20H2z\" fill=\"currentColor\"/>","width":20,"height":10,"rotate":1},"mdi","turn",24]}
+{"fn":"buildIconData","args":[{"body":"<path d=\"M2 2h20v20H2z\" fill=\"currentColor\"/>","rotate":2},"mdi","half",16]}
+{"fn":"buildIconData","args":[{"body":"<path d=\"M2 2h20v20H2z\" fill=\"currentColor\"/>","rotate":3},"mdi","quarter",16]}
+{"fn":"buildIconData","args":[{"body":"<path d=\"M2 2h20v20H2z\" fill=\"currentColor\"/>","rotate":-1},"mdi","back",16]}
+{"fn":"buildIconData","args":[{"body":"<path d=\"M2 2h20v20H2z\" fill=\"currentColor\"/>","hFlip":true},"mdi","flip-x",16]}
+{"fn":"buildIconData","args":[{"body":"<path d=\"M2 2h20v20H2z\" fill=\"currentColor\"/>","vFlip":true},"mdi","flip-y",16]}
+{"fn":"buildIconData","args":[{"body":"<path d=\"M2 2h20v20H2z\" fill=\"currentColor\"/>","hFlip":true,"vFlip":true},"mdi","flip-both",16]}
+{"fn":"buildIconData","args":[{"body":"<defs><path id=\"a\" d=\"M0 0h1\"/></defs><use href=\"#a\"/>","rotate":1},"mdi","defs",12]}
+{"fn":"buildIconData","args":[{"body":"<path d=\"M2 2h20v20H2z\" fill=\"currentColor\"/>","width":0,"height":0},"mdi","zero",16]}

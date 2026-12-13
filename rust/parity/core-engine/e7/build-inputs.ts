@@ -2396,6 +2396,10 @@ function iconHand(): Op[][] {
       ...read('0:3'),
       ...END
     ],
+    // Detach forgets the icon and its paths' tint, keeping the paths as drawn.
+    [createWithIcons(), place('test:box'), { op: 'editorDetachIcon', frameId: '0:3' }, ...read('0:3'), ...END],
+    [createWithIcons(), { op: 'editorDetachIcon', frameId: '9:9' }, ...END],
+    [createWithIcons(), { op: 'editorDetachIcon' }, ...END],
     // A network key the typed graph drops: the canonical node check refuses the final graph.
     [
       {
@@ -2492,7 +2496,41 @@ function iconHand(): Op[][] {
   ]
 }
 
-const lines = [...HAND, ...lintHand(), ...iconHand(), ...generated(SEED), ...generatedLint(SEED + 1), ...contrastHand(), ...tokenHand(), ...fixHand(), ...memoryHand()].map((ops) =>
+/** `describeDesignMemory` and `checkDesignValues`, as the MCP `design_memory` tool calls them. */
+function memoryToolHand(): Op[][] {
+  const group = (fromSystem: boolean, values: unknown[], enforce: string): Op => ({ fromSystem, values, enforce })
+  const check = (proposal: Op): Op => ({ op: 'designMemoryCheck', proposal })
+  const set = (memory: Op | null): Op => ({ op: 'editorSetDesignMemory', memory })
+  return [
+    // `designMemoryCheck` before any editor or memory: its first result is the failure.
+    [check({})],
+    [{ op: 'editorDesignMemory' }, { op: 'designMemoryDescribe' }, check({})],
+    [{ op: 'editorDesignMemory' }, check({ colors: ['#FF0000'] })],
+    [{ op: 'editorDesignMemory' }, set(MEMORY), { op: 'designMemoryDescribe' }],
+    [{ op: 'editorDesignMemory' }, set(MEMORY), { op: 'designMemoryDescribe', limit: 1 }],
+    [{ op: 'editorDesignMemory' }, set(MEMORY), { op: 'designMemoryDescribe', limit: 0 }],
+    [{ op: 'editorDesignMemory' }, set(MEMORY), { op: 'designMemoryDescribe', limit: 'x' }],
+    [
+      { op: 'editorDesignMemory' },
+      set(MEMORY),
+      check({
+        colors: ['#FF0000', '#ff0001', '#123456', 'nope', 3],
+        fonts: ['Inter', 'inter', ' Comic Sans '],
+        fontSizes: [12, 13, 0, -2, '16', 'x'],
+        spacing: [4, 4.005, 0, 4.2, -1],
+        radius: [0, 3, '2', 4]
+      })
+    ],
+    [{ op: 'editorDesignMemory' }, set({ ...MEMORY, colors: group(false, [], 'off') }), check({ colors: ['#000000'] })],
+    [{ op: 'editorDesignMemory' }, set({ ...MEMORY, spacing: group(false, [4], 'refuse') }), check({ spacing: [8, 4] })],
+    [{ op: 'editorDesignMemory' }, set({ ...MEMORY, fonts: group(false, ['Inter'], 'refuse') }), check({ fonts: ['Inter', 'Ileri'] })],
+    [{ op: 'editorDesignMemory' }, set(MEMORY), check({ spacing: [4], radius: [4] })],
+    [{ op: 'editorDesignMemory' }, set({ ...MEMORY, examples: [{ nodeId: '0:3' }, { nodeId: '9:9' }, { nodeId: 4 }] }), { op: 'designMemoryDescribe' }],
+    [{ op: 'editorDesignMemory' }, set(MEMORY), check({ colors: [], fonts: [], fontSizes: [], spacing: [], radius: [] })]
+  ]
+}
+
+const lines = [...HAND, ...lintHand(), ...iconHand(), ...generated(SEED), ...generatedLint(SEED + 1), ...contrastHand(), ...tokenHand(), ...fixHand(), ...memoryHand(), ...memoryToolHand()].map((ops) =>
   JSON.stringify({ fn: 'runEditorE7Script', args: [JSON.stringify(ops)] })
 )
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

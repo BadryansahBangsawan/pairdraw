@@ -242,6 +242,8 @@
 {"name": "export-tailwind-jsx-circle", "args": ["export", "rust/parity/fixtures/circle-text.fig", "-f", "tailwind-jsx", "-o", "out/circle-tailwind-jsx.jsx"]}
 {"name": "export-html-circle", "args": ["export", "rust/parity/fixtures/circle-text.fig", "-f", "html", "-o", "out/circle-html.html"]}
 {"name": "export-fig-from-pen", "args": ["export", "rust/parity/fixtures/pencil_simple.pen", "-f", "fig", "-o", "out/simple.fig"]}
+{"name": "export-fig-node", "args": ["export", "rust/parity/fixtures/slots.fig", "--node", "13:5", "-f", "fig", "-o", "out/slots-node.fig"]}
+{"name": "export-fig-page", "args": ["export", "rust/parity/fixtures/design-system.fig", "--page", "Examples", "-f", "fig", "-o", "out/ds-page.fig"]}
 {"name": "export-page", "args": ["export", "rust/parity/fixtures/design-system.fig", "--page", "Examples", "-f", "svg", "-o", "out/examples.svg"]}
 {"name": "export-node-and-page", "args": ["export", "rust/parity/fixtures/slots.fig", "--node", "13:5", "--page", "x"]}
 {"name": "export-html-standalone", "args": ["export", "rust/parity/fixtures/design-system.fig", "-f", "html", "--html", "standalone", "-o", "out/ds.html"]}
@@ -294,3 +296,5 @@
 {"name": "settings-get-no-app", "args": ["settings", "get"]}
 {"name": "undo-no-app", "args": ["undo"]}
 {"name": "non-ascii-path", "args": ["info", "rust/parity/fixtures/ünïcode 👋.fig"]}
+{"name": "export-fig-page", "args": ["export", "rust/parity/fixtures/design-system.fig", "--page", "Examples", "-f", "fig", "-o", "out/page.fig"]}
+{"name": "export-fig-node", "args": ["export", "rust/parity/fixtures/slots.fig", "--node", "13:5", "-f", "fig", "-o", "out/node.fig"]}

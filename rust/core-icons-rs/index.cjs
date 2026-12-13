@@ -61,6 +61,7 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
+  buildIconData: [[1, 0, 0, 0], 'json', false],
   createPathStroke: [[1, 0, 0, 0], 'json', false],
   parseIconName: [[0], 'json', false],
   extractPathsFromElements: [[1, 1], 'json', false],
@@ -75,13 +76,22 @@ const classes = {
 const convert = result => result === 'json' ? decode : result === 'units' ? fromUnits : x => x
 // An omitted structured argument is `undefined`, not a missing value.
 const prepare = (a, structured) => Array.from({ length: Math.max(a.length, structured.length) }, (_, i) => structured[i] ? encode(a[i]) : a[i])
+const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError|DOMException): ([\s\S]*)$/
+const jsError = e => {
+  const message = typeof e?.message === 'string' ? e.message : ''
+  const typed = JS_ERRORS.exec(message)
+  if (typed) return new globalThis[typed[1]](typed[2])
+  if (/Expected$/.test(e?.code)) return Object.assign(new TypeError(message), { code: e.code })
+  if (message.startsWith('Rust panic:')) e.code = 'RUST_PANIC'
+  return e
+}
 // Functions: [structured arguments, result kind, async].
 for (const [name, [structured, result, isAsync]] of Object.entries(specs)) {
   const call = native[name]
   const out = convert(result)
   module.exports[name] = isAsync
-    ? async (...a) => out(await call(...prepare(a, structured)))
-    : (...a) => out(call(...prepare(a, structured)))
+    ? async (...a) => { try { return out(await call(...prepare(a, structured))) } catch (e) { throw jsError(e) } }
+    : (...a) => { try { return out(call(...prepare(a, structured))) } catch (e) { throw jsError(e) } }
 }
 // Classes: a JS class around the native one, converting arguments and results.
 const INNER = Symbol('native')
@@ -1659,15 +1669,6 @@ module.exports.scalePathInfos = function scalePathInfos (a0, a1, a2, a3, a4) {
 }
 const guards = {
 
-}
-const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError|DOMException): ([\s\S]*)$/
-const jsError = e => {
-  const message = typeof e?.message === 'string' ? e.message : ''
-  const typed = JS_ERRORS.exec(message)
-  if (typed) return new globalThis[typed[1]](typed[2])
-  if (/Expected$/.test(e?.code)) return Object.assign(new TypeError(message), { code: e.code })
-  if (message.startsWith('Rust panic:')) e.code = 'RUST_PANIC'
-  return e
 }
 const illFormed = v => typeof v === 'string' ? !v.isWellFormed() : Array.isArray(v) && v.some(illFormed)
 for (const [name, [isAsync, strings]] of Object.entries(guards)) {

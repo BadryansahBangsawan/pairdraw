@@ -7,9 +7,63 @@
     "ignore_key_order": false,
     "messages": true
   },
-  "cases": 3146,
-  "cases_hash": "cce1ab07dd5010be",
-  "generated": 3146,
+  "cases": 4941,
+  "cases_hash": "adb03e31e18d5630",
+  "coverage": {
+    "lines": 1024,
+    "reached": 839,
+    "files": [
+      {
+        "file": "packages/core/src/icons/api.ts",
+        "lines": 91,
+        "reached": 8,
+        "missed": "12-19, 21-37, 39-47, 49-66, 68-79, 81-89, 91-100"
+      },
+      {
+        "file": "packages/core/src/icons/path-style.ts",
+        "lines": 36,
+        "reached": 34,
+        "missed": "39-40"
+      },
+      {
+        "file": "packages/core/src/icons/provider.ts",
+        "lines": 148,
+        "reached": 50,
+        "missed": "58-63, 65-68, 70-73, 75-84, 86-117, 119-120, 122-135, 137-142, 144-150, 152-164"
+      },
+      {
+        "file": "packages/core/src/icons/schema.ts",
+        "lines": 56,
+        "reached": 56,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/icons/svg/presentation.ts",
+        "lines": 143,
+        "reached": 143,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/icons/svg/scope.ts",
+        "lines": 41,
+        "reached": 41,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/icons/svg/text.ts",
+        "lines": 128,
+        "reached": 128,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/icons/svg.ts",
+        "lines": 381,
+        "reached": 379,
+        "missed": "113-114"
+      }
+    ]
+  },
+  "generated": 4941,
   "dropped": 0,
   "inapplicable": 0
 }

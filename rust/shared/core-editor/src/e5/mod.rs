@@ -229,7 +229,7 @@ fn opt_id(id: Option<&JsString>) -> String {
 
 /// The ops that go through `editorOf(graph).editor` in the TS driver, which refuses before it reads
 /// any argument.
-const EDITOR_OPS: [&str; 79] = [
+const EDITOR_OPS: [&str; 80] = [
     "editorSetGradientEdit",
     "editorGradientEdit",
     "editorEditedGradient",
@@ -245,6 +245,7 @@ const EDITOR_OPS: [&str; 79] = [
     "editorPenSetClosingToFirst",
     "editorPenSetPendingClose",
     "editorPenSetKnotPosition",
+    "editorPenResume",
     "editorPenCommit",
     "editorPenCancel",
     "editorPencilBegin",
@@ -351,44 +352,56 @@ pub fn e5_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
         })(),
         "editorArrangeNodes" => {
             let mut run = || -> R<String> {
-                let ids = id_list(op, "ids")?;
-                let options = field(op, "options");
-                let text_option =
-                    |key: &str| match options.as_ref().and_then(|options| options.get(key)) {
+                // The guard runs before the action, then `arrangeLayers` reads `options.layout`
+                // before its first check (`layout/arrange/layers.ts`), so absent `options` is the
+                // driver's TypeError rather than defaults.
+                with_editor(script, |e| {
+                    e.guard("arrangeNodes")?;
+                    let options =
+                        match field(op, "options") {
+                            Some(Json::Null) => {
+                                return Err(
+                                    "TypeError: Cannot read properties of null (reading 'layout')"
+                                        .to_owned(),
+                                );
+                            }
+                            Some(options) => options,
+                            None => return Err(
+                                "TypeError: Cannot read properties of undefined (reading 'layout')"
+                                    .to_owned(),
+                            ),
+                        };
+                    let ids = id_list(op, "ids")?;
+                    let text_option = |key: &str| match options.get(key) {
                         Some(Json::Str(value)) => Some(String::from_utf16_lossy(value)),
                         _ => None,
                     };
-                let number_option =
-                    |key: &str| match options.as_ref().and_then(|options| options.get(key)) {
+                    let number_option = |key: &str| match options.get(key) {
                         Some(Json::Num(value)) => Some(*value),
                         _ => None,
                     };
-                // `ALGORITHMS[input.layout]`: a name ELK does not know is `undefined`, and ELK
-                // runs its default algorithm.
-                let layout = text_option("layout")
-                    .and_then(|text| arrange::Layout::parse(&text))
-                    .unwrap_or(arrange::Layout::Unknown);
-                // `ELK_DIRECTION[input.direction ?? 'TB']`: an unknown direction is `undefined`,
-                // which a flow layout then destructures and throws on (`boxes.ts`); other layouts
-                // drop the option and let ELK default.
-                let direction_field = options
-                    .as_ref()
-                    .and_then(|options| options.get("direction"));
-                let direction =
-                    text_option("direction").and_then(|text| arrange::Direction::parse(&text));
-                let unknown_direction = match direction_field {
-                    None | Some(Json::Null) => false,
-                    Some(_) => direction.is_none(),
-                };
-                let options = arrange::Options {
-                    layout,
-                    direction,
-                    spacing: number_option("spacing"),
-                    columns: number_option("columns"),
-                    invalid_direction: unknown_direction,
-                };
-                with_editor(script, |e| {
-                    e.guard("arrangeNodes")?;
+                    // `ALGORITHMS[input.layout]`: a name ELK does not know is `undefined`, and
+                    // ELK runs its default algorithm.
+                    let layout = text_option("layout")
+                        .and_then(|text| arrange::Layout::parse(&text))
+                        .unwrap_or(arrange::Layout::Unknown);
+                    // `ELK_DIRECTION[input.direction ?? 'TB']`: an unknown direction is
+                    // `undefined`, which a flow layout then destructures and throws on
+                    // (`boxes.ts`); other layouts drop the option and let ELK default.
+                    let direction_field = options.get("direction");
+                    let direction =
+                        text_option("direction").and_then(|text| arrange::Direction::parse(&text));
+                    let unknown_direction = match direction_field {
+                        None | Some(Json::Null) => false,
+                        Some(_) => direction.is_none(),
+                    };
+                    let options = arrange::Options {
+                        layout,
+                        direction,
+                        spacing: number_option("spacing"),
+                        columns: number_option("columns"),
+                        invalid_direction: unknown_direction,
+                    };
                     let moved = e.arrange_layers(g, &ids, &options)?;
                     Ok(format!(
                         r#"{{"layers":{},"groups":{},"connectors":{}}}"#,
@@ -843,6 +856,14 @@ pub fn e5_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
             with_editor(script, |e| {
                 e.guard("penSetKnotPosition")?;
                 e.pen_set_knot_position(x, y);
+                undefined()
+            })
+        })(),
+        "editorPenResume" => (|| {
+            let state = String::from_utf16_lossy(&text(op, "state")?.0);
+            with_editor(script, |e| {
+                e.guard("penResume")?;
+                e.pen_resume(g, &state)?;
                 undefined()
             })
         })(),

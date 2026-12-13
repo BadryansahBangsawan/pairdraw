@@ -8,7 +8,7 @@ use scene_graph::scene::Graph;
 use scene_graph::types::{JsString, SceneNode};
 
 use super::node::{container_transform, finite_number, fit_groups_around, js_string};
-use super::value::{self, V, obj, s, units};
+use super::value::{self, OtherKind, V, obj, s, units};
 use super::{error, unported};
 use crate::{Editor, R, kind, truthy_parent};
 
@@ -596,9 +596,7 @@ impl Editor {
                 self.set_transform(g, id, |m| with_figma_rotation(&m, n))
             }
             "relativeTransform" => {
-                let Some((first, second)) = finite_transform(g, &value)? else {
-                    return Self::edit_node(g, id, vec![(units("relativeTransform"), value)]);
-                };
+                let (first, second) = finite_transform(g, &value)?;
                 let node = self.raw(g, id)?;
                 Self::prepare_followed_field_edit(
                     g,
@@ -606,12 +604,41 @@ impl Editor {
                     "relativeTransform",
                     "relative-transform",
                 )?;
-                self.set_transform(g, id, |_| {
-                    [
-                        first[0], first[1], first[2], second[0], second[1], second[2], 0.0, 0.0,
-                        1.0,
-                    ]
-                })
+                let complete = first.iter().chain(second.iter()).all(Option::is_some);
+                let cell = |value: Option<f64>| value.unwrap_or(0.0);
+                if complete {
+                    self.set_transform(g, id, |_| {
+                        [
+                            cell(first[0]),
+                            cell(first[1]),
+                            cell(first[2]),
+                            cell(second[0]),
+                            cell(second[1]),
+                            cell(second[2]),
+                            0.0,
+                            0.0,
+                            1.0,
+                        ]
+                    })
+                } else {
+                    // A row shorter than three cells leaves a translation undefined: Figma's
+                    // `updateNode` drops it, and only the rotation and flips are written.
+                    self.set_orientation(
+                        g,
+                        id,
+                        [
+                            cell(first[0]),
+                            cell(first[1]),
+                            0.0,
+                            cell(second[0]),
+                            cell(second[1]),
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0,
+                        ],
+                    )
+                }
             }
             _ => self.layout_set(g, id, prop, value),
         }
@@ -1177,6 +1204,61 @@ pub(crate) fn to_figma_paint(paint: &V, variable: Option<V>) -> R<V> {
             ));
             Ok(obj(fields))
         }
+        "PATTERN" => {
+            // `figmaPatternPaint(paint, base)`.
+            let nullish = |value: V, otherwise: V| match value {
+                V::Undef | V::Null => otherwise,
+                other => other,
+            };
+            let mut fields = base(kind);
+            fields.push(("sourceNodeId", nullish(paint.get("sourceNodeId"), s(""))));
+            fields.push((
+                "tileType",
+                nullish(paint.get("patternTileType"), s("RECTANGULAR")),
+            ));
+            fields.push(("scalingFactor", nullish(paint.get("scale"), V::Num(1.0))));
+            let spacing = match paint.get("patternSpacing") {
+                V::Obj(fields) => V::Obj(fields),
+                _ => obj(vec![("x", V::Num(0.0)), ("y", V::Num(0.0))]),
+            };
+            fields.push(("spacing", spacing));
+            fields.push((
+                "horizontalAlignment",
+                nullish(paint.get("horizontalAlignment"), s("START")),
+            ));
+            Ok(obj(fields))
+        }
+        "NOISE" | "CUSTOM" | "MESH" => {
+            // `pairdrawPaint(paint, type)`: the paint itself, with its transforms as rows.
+            let V::Obj(fields) = paint else {
+                return Err(error("a stored paint that is not an object"));
+            };
+            let mut out: Vec<(Vec<u16>, V)> = Vec::new();
+            let column = |key: &str| {
+                fields
+                    .iter()
+                    .find(|(k, _)| *k == units(key))
+                    .map(|(_, v)| v.clone())
+            };
+            let gradient = column("gradientTransform");
+            let image = column("imageTransform");
+            for (key, value) in fields {
+                if *key != units("gradientTransform") && *key != units("imageTransform") {
+                    out.push((key.clone(), value.clone()));
+                }
+            }
+            let rows = |t: &V| {
+                let row = |keys: [&str; 3]| V::Arr(keys.iter().map(|k| t.get(k)).collect());
+                V::Arr(vec![row(["m00", "m01", "m02"]), row(["m10", "m11", "m12"])])
+            };
+            if let Some(t) = gradient.filter(V::truthy) {
+                out.push((units("gradientTransform"), rows(&t)));
+            }
+            if let Some(t) = image.filter(V::truthy) {
+                out.push((units("imageTransform"), rows(&t)));
+            }
+            Ok(V::Obj(out))
+        }
         _ => Err(unported(&format!("reading a {name} paint"))),
     }
 }
@@ -1253,10 +1335,13 @@ pub(super) fn independent_corner_changes(node: &SceneNode) -> R<Vec<(Vec<u16>, V
 /// `parseArcData(value)` (shape.ts).
 fn parse_arc_data(value: &V) -> R<V> {
     match value {
-        V::Obj(_) => {}
-        V::Node(_) | V::Bytes(_) | V::Other(_) => {
-            return Err(unported("arcData set to a host object"));
-        }
+        // `typeof value === 'object' && value !== null && !Array.isArray(value)`: a host object
+        // reads its members as `undefined`, which the field checks then report.
+        V::Obj(_)
+        | V::Node(_)
+        | V::Bytes(_)
+        | V::Other(OtherKind::Set(_) | OtherKind::Map(_) | OtherKind::Date(_) | OtherKind::Other) =>
+            {}
         other => {
             return Err(invalid_value(
                 "set_arcData",
@@ -1286,51 +1371,45 @@ fn parse_arc_data(value: &V) -> R<V> {
     ]))
 }
 
-/// `indexedValues(value, length)` (finite.ts): a list, or an object read at `"0"`, `"1"`, ...
-fn indexed_values(value: &V, length: usize) -> Option<Vec<V>> {
-    match value {
-        V::Arr(items) => Some(items.clone()),
-        V::Obj(_) => Some((0..length).map(|i| value.get(&i.to_string())).collect()),
-        _ => None,
-    }
+/// `isIndexedObject(value)` (finite.ts): `typeof value === 'object' && value !== null`.
+fn is_indexed_object(value: &V) -> bool {
+    matches!(
+        value,
+        V::Obj(_) | V::Arr(_) | V::Node(_) | V::Bytes(_) | V::Other(_)
+    ) && !matches!(value, V::Other(OtherKind::BigInt(_)))
 }
 
-/// `finiteTransform(value)` (finite.ts).
-fn finite_transform(g: &Graph, value: &V) -> R<Option<([f64; 3], [f64; 3])>> {
+/// `indexedValues(value, length)` (finite.ts): a list, or an object read at `"0"`, `"1"`, ...
+fn indexed_values(value: &V, length: usize) -> Option<Vec<V>> {
+    if let V::Arr(items) = value {
+        return Some(items.clone());
+    }
+    is_indexed_object(value).then(|| (0..length).map(|i| value.get(&i.to_string())).collect())
+}
+
+/// The cells `finiteTransform` reads, `None` where TS's array is too short.
+type TransformCells = ([Option<f64>; 3], [Option<f64>; 3]);
+
+/// `finiteTransform(value)` (finite.ts). A row shorter than three cells keeps its missing cells
+/// as `None`: TS passes them to `setTransform` as `undefined`.
+fn finite_transform(g: &Graph, value: &V) -> R<TransformCells> {
     let method = "set_relativeTransform";
     let bad = |problem: String| {
         error(format!(
             "in {method}: Property \"relativeTransform\" failed validation: {problem}"
         ))
     };
-    if matches!(value, V::Node(_) | V::Bytes(_) | V::Other(_)) {
-        return Err(error(format!(
-            "in set_relativeTransform: Property \"relativeTransform\" failed validation: Expected array, received {}",
-            value.js_string()
-        )));
-    }
     let rows = indexed_values(value, 2).ok_or_else(|| bad("Expected an array of 2 rows".into()))?;
-    let mut out = [[0.0; 3]; 2];
+    let mut out = [[Some(0.0); 3]; 2];
     for (index, slot) in out.iter_mut().enumerate() {
         let row = rows.get(index).cloned().unwrap_or(V::Undef);
-        if matches!(row, V::Node(_) | V::Bytes(_) | V::Other(_)) {
-            return Err(error(format!(
-                "in set_relativeTransform: Property \"relativeTransform\" failed validation: Expected array, received {}",
-                row.js_string()
-            )));
-        }
         let cells = indexed_values(&row, 3)
             .ok_or_else(|| bad(format!("Expected an array of 3 at [{index}]")))?;
-        if cells.len() < 3 {
-            return Ok(None);
-        }
+        // `cells.map`: every present cell is validated before the first three are kept.
+        let mut numbers: Vec<f64> = Vec::with_capacity(cells.len().min(3));
         for (cell_index, cell) in cells.iter().enumerate() {
             match cell {
-                V::Num(n) if n.is_finite() => {
-                    if let Some(place) = slot.get_mut(cell_index) {
-                        *place = *n;
-                    }
-                }
+                V::Num(n) if n.is_finite() => numbers.push(*n),
                 other => {
                     return Err(bad(format!(
                         "Expected number, received {} at [{index}][{cell_index}]",
@@ -1339,6 +1418,9 @@ fn finite_transform(g: &Graph, value: &V) -> R<Option<([f64; 3], [f64; 3])>> {
                 }
             }
         }
+        for (cell_index, place) in slot.iter_mut().enumerate() {
+            *place = numbers.get(cell_index).copied();
+        }
     }
-    Ok(Some((out[0], out[1])))
+    Ok((out[0], out[1]))
 }

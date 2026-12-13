@@ -109,6 +109,21 @@ pub fn scale_path_infos(
     })
 }
 
+/// `buildIconData`.
+#[napi(js_name = "buildIconData")]
+pub fn build_icon_data(
+    icon: String,
+    prefix: String,
+    icon_name: String,
+    size: f64,
+) -> napi::Result<String> {
+    run(move || {
+        let icon = crate::js::from_json(&icon)?;
+        let out = port::build_icon_data(icon, prefix, icon_name, size)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (

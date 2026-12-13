@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/slots.fig", "--node", "13:5", "-f", "fig", "-o", "out/slots-node.fig"]
+status.code = 0
+fs.sandbox = true

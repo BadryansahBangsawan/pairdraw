@@ -119,6 +119,28 @@ pub struct Update {
     absent_after: Vec<String>,
 }
 
+impl Update {
+    /// The layer the edit changed.
+    pub fn id(&self) -> &JsString {
+        &self.id
+    }
+
+    /// Its fields as they were.
+    pub fn before(&self) -> &NodePatch {
+        &self.before
+    }
+
+    /// Its fields as they are now.
+    pub fn after(&self) -> &NodePatch {
+        &self.after
+    }
+
+    /// The fields the edit removed.
+    pub fn absent_after(&self) -> &[String] {
+        &self.absent_after
+    }
+}
+
 /// `DocumentChange`: what one edit did to the document.
 #[derive(Debug, Default)]
 pub struct Change {
@@ -131,6 +153,21 @@ pub struct Change {
 }
 
 impl Change {
+    /// The layers the edit created, as they are now.
+    pub fn created(&self) -> &[SceneNode] {
+        &self.created
+    }
+
+    /// The layers the edit deleted, as they were.
+    pub fn deleted(&self) -> &[SceneNode] {
+        &self.deleted
+    }
+
+    /// The layers the edit changed.
+    pub fn updated(&self) -> &[Update] {
+        &self.updated
+    }
+
     /// `isEmptyDocumentChange`.
     fn is_empty(&self) -> bool {
         self.created.is_empty()
@@ -256,7 +293,7 @@ thread_local! {
 }
 
 /// The check of the script's recorder for this slice: feeds the open edits' impacts.
-pub(crate) fn note_event(event: &scene_graph::scene::NodeEvent) -> R<()> {
+pub fn note_event(event: &scene_graph::scene::NodeEvent) -> R<()> {
     use scene_graph::scene::NodeEvent;
     let parent = |p: &scene_graph::scene::ParentArg| {
         p.value().cloned().flatten().filter(|p| !p.0.is_empty())
@@ -318,7 +355,7 @@ impl Recording {
     }
 
     /// `finish()`: what the edit changed.
-    fn finish(self, g: &Graph) -> Change {
+    pub fn finish(self, g: &Graph) -> Change {
         let impact = OPEN
             .with(|open| open.borrow_mut().pop())
             .unwrap_or_default();
@@ -513,6 +550,12 @@ impl Editor {
         }
         self.request_render();
         Ok(())
+    }
+
+    /// Puts a change's layers back as they were before it, for a refused edit: the design guard's
+    /// undo, as `applyDocumentChange(graph, change, 'before')` does without a history step.
+    pub fn revert_document_change(&mut self, g: &mut Graph, change: &Change) -> R<()> {
+        self.restore_document_change(g, change, Side::Before, false)
     }
 
     /// `recordEdit(ctx, { label, rollbackOnThrow, ownStep }, run)`: the edit's changes are one

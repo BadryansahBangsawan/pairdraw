@@ -8,7 +8,7 @@ use js_value::JsValue;
 use scene_graph::scene::Graph;
 use scene_graph::scene::icons::read_icon_tint;
 use scene_graph::scene::undo::Program;
-use scene_graph::types::{Color, Fill, JsString, NodeField, Slot, Stroke};
+use scene_graph::types::{Color, Fill, JsString, NodeField, PluginDataEntry, Slot, Stroke};
 
 use crate::{Editor, R, patch};
 
@@ -25,6 +25,8 @@ pub struct PathPaints {
 pub enum Act {
     /// `apply(state)` (icons.ts:155): puts each path's paints back.
     Paints(Rc<Vec<PathPaints>>),
+    /// `detachIcon`'s step: puts each layer's plugin data back.
+    Detach(Rc<Vec<(JsString, Vec<PluginDataEntry>)>>),
 }
 
 fn tints(path: &scene_graph::types::SceneNode, kind: &str) -> bool {
@@ -88,6 +90,16 @@ impl Editor {
 
     pub(super) fn run_icon_act(&mut self, g: &mut Graph, act: &Act) -> R<()> {
         match act {
+            Act::Detach(state) => {
+                for (id, entries) in state.iter() {
+                    g.update_node(
+                        id,
+                        patch(vec![NodeField::Plugindata(Slot::Value(entries.clone()))]),
+                    )?;
+                }
+                self.request_render();
+                Ok(())
+            }
             Act::Paints(state) => {
                 for path in state.iter() {
                     g.update_node(
@@ -102,6 +114,51 @@ impl Editor {
                 Ok(())
             }
         }
+    }
+
+    /// `detachIconFrame(frameId)` (`editor/icons.ts:126`) over `detachIcon`
+    /// (`icons/render.ts:148`): plain artwork, one undo step named `Detach icon`.
+    pub fn detach_icon(&mut self, g: &mut Graph, frame_id: &JsString) -> R<()> {
+        let Some(frame) = g.node(frame_id) else {
+            return Ok(());
+        };
+        if scene_graph::scene::icons::read_icon(frame).is_none() {
+            return Ok(());
+        }
+        let plugin_entries = |g: &Graph| {
+            let mut entries: Vec<(JsString, Vec<PluginDataEntry>)> = Vec::new();
+            if let Some(frame) = g.node(frame_id)
+                && let Some(data) = frame.plugin_data.value()
+            {
+                entries.push((frame_id.clone(), data.clone()));
+            }
+            for id in g.get_children(frame_id) {
+                if let Some(node) = g.node(&id)
+                    && let Some(data) = node.plugin_data.value()
+                {
+                    entries.push((id, data.clone()));
+                }
+            }
+            entries
+        };
+        let before = plugin_entries(g);
+        scene_graph::scene::icons::detach_icon(g, frame_id)?;
+        let after = plugin_entries(g);
+        let step = |state: Vec<(JsString, Vec<PluginDataEntry>)>| {
+            Program::Run(crate::Act::E7(super::Act::Icon(Act::Detach(Rc::new(
+                state,
+            )))))
+        };
+        let entry = self.undo.entry(
+            JsString::from("Detach icon"),
+            step(after),
+            step(before),
+            None,
+        );
+        let marks = self.undo.uses_marks().then(|| g.take_source_marks());
+        self.undo.record(entry, marks);
+        self.request_render();
+        Ok(())
     }
 
     /// `setIconColor(frameId, color)` (icons.ts:142).

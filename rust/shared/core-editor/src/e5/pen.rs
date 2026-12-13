@@ -1,14 +1,17 @@
 //! `shapes/pen.ts`, `shapes/pencil.ts` and `shapes/vector.ts`: drawing a path with the pen and
 //! freehand strokes with the pencil, each ending as a vector layer.
 //!
-//! Resuming a path (`resumedPath`) is not ported: only the interface sets it, and no editor
-//! action does.
+//! A resumed path (`resumedPath`) continues the layer's network (`continuedNetwork`) and commits
+//! into the layer in one undo step (`commitIntoLayer`).
 
 use ferrigura_jsmath::node::hypot;
-use scene_graph::matrix::invert;
+use scene_graph::matrix::{invert, map_point};
 use scene_graph::scene::Graph;
+use scene_graph::scene::coordinate::node_local_matrix;
 use scene_graph::scene::fields::PatchExt;
-use scene_graph::types::{JsString, NodeField, NodePatch, Slot, decode_node_patch};
+use scene_graph::types::{
+    JsString, NodeField, NodePatch, SceneNode, Slot, decode_node_patch, encode_node,
+};
 use serde_json::{Value, json};
 use sg_script::RecordedEvent;
 
@@ -49,6 +52,25 @@ struct Segment {
     tangent_end: Point,
 }
 
+/// The path a continued pen draws on (`ResumedPath` in `packages/core/src/editor/types.ts`).
+#[derive(Clone, Debug)]
+struct ResumedPath {
+    network: Value,
+    /// Each chain vertex's index in `network`; a point drawn after resuming has none.
+    vertices: Vec<usize>,
+    /// Each chain segment's index in `network`, and whether the chain runs it end to start.
+    segments: Vec<(usize, bool)>,
+}
+
+/// The layer a resumed path came from, with the style a new layer keeps when the commit cannot
+/// join it (`resumingNodeId`, `resumedFills`, `resumedStrokes`).
+#[derive(Clone, Debug)]
+struct ResumedPen {
+    path: ResumedPath,
+    node_id: JsString,
+    style: NodePatch,
+}
+
 /// The path the pen is drawing (`penState`).
 #[derive(Clone, Debug)]
 pub struct PenState {
@@ -59,6 +81,7 @@ pub struct PenState {
     closing_start_tangent: Option<Point>,
     pending_close: bool,
     closing_to_first: bool,
+    resumed: Option<ResumedPen>,
 }
 
 /// The stroke the pencil is drawing (`pencilState`).
@@ -200,6 +223,7 @@ impl Editor {
                 closing_start_tangent: None,
                 pending_close: false,
                 closing_to_first: false,
+                resumed: None,
             });
             self.request_render();
             return;
@@ -302,6 +326,107 @@ impl Editor {
         self.request_render();
     }
 
+    /// The pen a resumed path starts from (`createResumedPenState` in
+    /// `src/app/editor/pen/resume.ts`): the chain, the path it continues and the layer's style.
+    pub fn pen_resume(&mut self, g: &Graph, state: &str) -> R<()> {
+        let state: Value = serde_json::from_str(state).map_err(|_| bad("pen state"))?;
+        let node_id = JsString(
+            state
+                .get("nodeId")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .encode_utf16()
+                .collect(),
+        );
+        let Some(node) = g.node(&node_id) else {
+            return Ok(());
+        };
+        let vertices = state
+            .get("vertices")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default()
+            .iter()
+            .map(|vertex| {
+                Ok(Vertex {
+                    x: number(vertex, "x")?,
+                    y: number(vertex, "y")?,
+                    handle_mirroring: None,
+                })
+            })
+            .collect::<R<Vec<_>>>()?;
+        let segments = state
+            .get("segments")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default()
+            .iter()
+            .map(|segment| {
+                let point = |key: &str| {
+                    let tangent = segment.get(key).cloned().unwrap_or(json!({}));
+                    Ok::<Point, String>((number(&tangent, "x")?, number(&tangent, "y")?))
+                };
+                Ok(Segment {
+                    start: number(segment, "start")? as usize,
+                    end: number(segment, "end")? as usize,
+                    tangent_start: point("tangentStart")?,
+                    tangent_end: point("tangentEnd")?,
+                })
+            })
+            .collect::<R<Vec<_>>>()?;
+        let path = state.get("path").cloned().unwrap_or(json!({}));
+        let path_vertices = path
+            .get("vertices")
+            .and_then(Value::as_array)
+            .map(|list| {
+                list.iter()
+                    .filter_map(Value::as_u64)
+                    .map(|index| index as usize)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let path_segments = path
+            .get("segments")
+            .and_then(Value::as_array)
+            .map(|list| {
+                list.iter()
+                    .filter_map(|segment| {
+                        Some((
+                            segment.get("index")?.as_u64()? as usize,
+                            segment.get("reversed")?.as_bool()?,
+                        ))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let mut style = NodePatch(vec![NodeField::Name(Slot::Value(JsString::from("Vector")))]);
+        style.0.push(NodeField::Fills(Slot::Value(
+            node.fills.value().cloned().unwrap_or_default(),
+        )));
+        style.0.push(NodeField::Strokes(Slot::Value(
+            node.strokes.value().cloned().unwrap_or_default(),
+        )));
+        self.e5.pen = Some(PenState {
+            vertices,
+            segments,
+            drag_tangent: None,
+            opposite_drag_tangent: None,
+            closing_start_tangent: None,
+            pending_close: false,
+            closing_to_first: false,
+            resumed: Some(ResumedPen {
+                path: ResumedPath {
+                    network: path.get("network").cloned().unwrap_or(json!({})),
+                    vertices: path_vertices,
+                    segments: path_segments,
+                },
+                node_id,
+                style,
+            }),
+        });
+        Ok(())
+    }
+
     /// `penCommit(closed)`.
     pub fn pen_commit(&mut self, g: &mut Graph, closed: bool) -> R<()> {
         let Some(mut ps) = self.e5.pen.clone().filter(|p| p.vertices.len() >= 2) else {
@@ -337,18 +462,69 @@ impl Editor {
         } else {
             json!([])
         };
-        let network = json!({
+        let chain = json!({
             "vertices": ps.vertices.iter().map(vertex_json).collect::<Vec<_>>(),
             "segments": ps.segments.iter().map(segment_json).collect::<Vec<_>>(),
             "regions": regions,
         });
-        let style = decode_node_patch(
-            r#"{"name":"Vector","fills":[],"strokes":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"weight":2,"opacity":1,"visible":true,"align":"CENTER"}]}"#,
-        )?;
-        let id = self.create_vector_from_network(g, network, style, None)?;
+        // A continued path writes the layer it came from (`continuedNetwork`) unless that layer
+        // is gone or is not a vector; the new layer then keeps the chain and the resumed style.
+        let continued = match &ps.resumed {
+            Some(resumed) => Some(continued_network(
+                &resumed.path,
+                &ps.vertices,
+                &ps.segments,
+                closed,
+            )?),
+            None => None,
+        };
+        if let (Some(network), Some(resumed)) = (&continued, &ps.resumed)
+            && let Some(node) = g.node(&resumed.node_id).cloned()
+            && kind(&node) == "VECTOR"
+            && self.commit_into_layer(g, &node, network)?
+        {
+            self.finish_path();
+            return Ok(());
+        }
+        let style = match &ps.resumed {
+            Some(resumed) => resumed.style.clone(),
+            None => decode_node_patch(
+                r#"{"name":"Vector","fills":[],"strokes":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"weight":2,"opacity":1,"visible":true,"align":"CENTER"}]}"#,
+            )?,
+        };
+        let id = self.create_vector_from_network(g, chain, style, None)?;
         self.set_selected_ids(vec![id]);
         self.finish_path();
         Ok(())
+    }
+
+    /// `commitIntoLayer(node, network)` (pen.ts:267): the layer keeps its name, place and style
+    /// and takes the new path in one undo step; equal counts mean nothing was drawn.
+    fn commit_into_layer(&mut self, g: &mut Graph, node: &SceneNode, network: &Value) -> R<bool> {
+        let count = |key: &str| {
+            network
+                .get(key)
+                .and_then(Value::as_array)
+                .map_or(0, Vec::len)
+        };
+        let unchanged = node
+            .vector_network
+            .value()
+            .and_then(|before| before.as_ref())
+            .is_some_and(|before| {
+                before.vertices.len() == count("vertices")
+                    && before.segments.len() == count("segments")
+                    && before.regions.len() == count("regions")
+            });
+        let id = node.id.value().cloned().unwrap_or_default();
+        if !unchanged {
+            let Some(changes) = vector_changes_from_page_path(g, node, network)? else {
+                return Ok(false);
+            };
+            self.update_node_with_undo(g, &id, &changes, JsString::from("Edit vector"))?;
+        }
+        self.set_selected_ids(vec![id]);
+        Ok(true)
     }
 
     fn finish_path(&mut self) {
@@ -559,6 +735,136 @@ fn apply_anchor_tangent(ps: &mut PenState, tangent: Point, closing: bool) {
     } else if let Some(last) = ps.segments.last_mut() {
         last.tangent_end = tangent;
     }
+}
+
+/// `continuedNetwork(resumed, vertices, segments, closed)` (pen.ts:64): the resumed layer's
+/// network with the walked vertices and segments replaced and the new ones appended.
+fn continued_network(
+    resumed: &ResumedPath,
+    vertices: &[Vertex],
+    segments: &[Segment],
+    closed: bool,
+) -> R<Value> {
+    let mut network = resumed.network.clone();
+    let mut vertex_index: Vec<usize> = Vec::with_capacity(vertices.len());
+    {
+        let list = network
+            .get_mut("vertices")
+            .and_then(Value::as_array_mut)
+            .ok_or_else(|| bad("vector network"))?;
+        for (i, vertex) in vertices.iter().enumerate() {
+            match resumed.vertices.get(i).copied() {
+                Some(index) if index < list.len() => {
+                    list[index] = vertex_json(vertex);
+                    vertex_index.push(index);
+                }
+                _ => {
+                    list.push(vertex_json(vertex));
+                    vertex_index.push(list.len() - 1);
+                }
+            }
+        }
+    }
+    let mut segment_index: Vec<usize> = Vec::with_capacity(segments.len());
+    {
+        let list = network
+            .get_mut("segments")
+            .and_then(Value::as_array_mut)
+            .ok_or_else(|| bad("vector network"))?;
+        for (i, segment) in segments.iter().enumerate() {
+            let walked = resumed.segments.get(i).copied();
+            match walked {
+                Some((index, reversed)) if index < list.len() => {
+                    let (start, end) = if reversed {
+                        (segment.tangent_end, segment.tangent_start)
+                    } else {
+                        (segment.tangent_start, segment.tangent_end)
+                    };
+                    if let Some(map) = list[index].as_object_mut() {
+                        map.insert(
+                            "tangentStart".to_owned(),
+                            json!({ "x": marked(start.0), "y": marked(start.1) }),
+                        );
+                        map.insert(
+                            "tangentEnd".to_owned(),
+                            json!({ "x": marked(end.0), "y": marked(end.1) }),
+                        );
+                    }
+                    segment_index.push(index);
+                }
+                _ => {
+                    list.push(json!({
+                        "start": vertex_index[segment.start],
+                        "end": vertex_index[segment.end],
+                        "tangentStart": { "x": marked(segment.tangent_start.0), "y": marked(segment.tangent_start.1) },
+                        "tangentEnd": { "x": marked(segment.tangent_end.0), "y": marked(segment.tangent_end.1) },
+                    }));
+                    segment_index.push(list.len() - 1);
+                }
+            }
+        }
+    }
+    if closed && let Some(regions) = network.get_mut("regions").and_then(Value::as_array_mut) {
+        regions.push(json!({ "windingRule": "NONZERO", "loops": [segment_index] }));
+    }
+    Ok(network)
+}
+
+/// `vectorChangesFromPagePath(graph, node, pagePath)` (`vector/placement.ts:19`): the layer's
+/// fields for a network drawn in canvas coordinates.
+fn vector_changes_from_page_path(
+    g: &Graph,
+    node: &SceneNode,
+    page_path: &Value,
+) -> R<Option<NodePatch>> {
+    let Some(inverse) = invert(&g.world_matrix_of(node)) else {
+        return Ok(None);
+    };
+    let local = sg_vector_network::transform_vector_network(inverse.to_vec(), page_path.clone())?;
+    let bounds = core_vector::compute_accurate_bounds(local.clone())?;
+    let (bx, by) = (number(&bounds, "x")?, number(&bounds, "y")?);
+    let (width, height) = (number(&bounds, "width")?, number(&bounds, "height")?);
+    let mut relative = local;
+    let list = relative
+        .get_mut("vertices")
+        .and_then(Value::as_array_mut)
+        .ok_or_else(|| bad("vector network"))?;
+    for vertex in list.iter_mut() {
+        let x = number(vertex, "x")? - bx;
+        let y = number(vertex, "y")? - by;
+        if let Some(map) = vertex.as_object_mut() {
+            map.insert("x".to_owned(), marked(x));
+            map.insert("y".to_owned(), marked(y));
+        }
+    }
+    let center = map_point(
+        &node_local_matrix(node),
+        bx + width / 2.0,
+        by + height / 2.0,
+    );
+    let node_json: Value =
+        serde_json::from_str(&encode_node(node)).map_err(|_| bad("vector network"))?;
+    let fill_geometry = core_vector::regenerate_fill_geometry(
+        relative.clone(),
+        node_json
+            .get("fillGeometry")
+            .cloned()
+            .unwrap_or(Value::Null),
+        node_json.get("cornerRadius").cloned().unwrap_or(json!(0)),
+    )?;
+    let patch = decode_node_patch(
+        &json!({
+            "x": marked(center.0 - width / 2.0),
+            "y": marked(center.1 - height / 2.0),
+            "width": marked(width),
+            "height": marked(height),
+            "vectorNetwork": relative,
+            "fillGeometry": fill_geometry,
+            "strokeGeometry": [],
+        })
+        .to_string(),
+    )?;
+    Ok(Some(patch))
 }
 
 /// `inParentSpace`: a network drawn in canvas coordinates, mapped into the axes of `parent`.

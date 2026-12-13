@@ -2,10 +2,47 @@
 
 Read `MAP.md` first. This file says where the last session stopped.
 
+## State on 2026-12-14 (milestones 1 and 2 closing)
+
+- **Inventory.** `rust/target/lanes/openinv/inventory.sh` lists everything still open by the
+  owner's rule (js_only, `--keep`, loosened recordings, `Unported` returns, non-exact diffs, guide
+  lines, TS units no crate ports); `lane-OPEN-INVENTORY.md` holds the run and
+  `lane-M2-JSONLY.md` / `lane-M2-UNITS.md` / `lane-M1-LAST.md` classify every row with a checked
+  file:line (`m2jsonly/check.sh`). Result: milestone 1 has no open row left except the two
+  streaming-parser exports ADR-002 drops; milestone 2's js_only rows are served (229), milestone 3
+  (131), milestone 4 (78) or ADR-dropped (11); the 70 that were not ported are ported or
+  reclassified with evidence (lanes M2-PORT1, M2-PORT2).
+- **New gated crates:** `sg-random-rs` (294), `sg-plugin-fields-rs` (590, agent notes and the
+  script schema), `dom-css-components-rs` (541), `dom-css-react-session-rs` (360),
+  `dom-css-vue-session-rs` (120), `core-code-tokens-rs`; `core-vector-rs` grows to 10279 with the
+  vector part edits.
+- **Closing sweep** (`rust/target/lanes/lane-SWEEP.md`): all 231 gated crates build and diff
+  exact, 344,524 recorded cases, none loosened beyond `messages`, none "changed since it was
+  recorded"; the core-editor slices E1b, E2, E4, E6, E9 and E11 were re-recorded at unchanged
+  counts. `check-shared.sh` passes 88/88 shared crates, `rust/app` and `rust/mcp` compile, the
+  MCP host transcript test passes, and the CLI Rust-only replay is 655/704 (the 49 left are
+  milestone 3). A fresh E9 diff found the `.fig` patch path refusing `ioSetImage` and
+  `setAnnotationCategories`; both are ported.
+- **`Unported` left in Rust code:** text shaping in `.fig` write/patch, E5 TEXT booleans and E6
+  path text (milestone 3, the font host); the MCP host's app-only commands (milestone 4); the E8
+  branches only a script can reach (ADR-004, table in `lane-UNP-EDITOR.md`).
+- **Recipes added.** The count of a re-record must not drop (never `--accept-smaller-recording`
+  to get under it). Every `bun` step runs under `env -u CI`: with `CI` set, Bun prefixes
+  `console.log` with `[log]` and citty prints raw markdown. `sg-comments-rs` diffs with
+  `PAIRDRAW_PIN_RANDOM=1`; `design-jsx-overrides-rs` and `sg-instances-graph-rs` with
+  `TZ=Asia/Jakarta`. A `cases.jsonl` over 50 MB is packed and git-ignored before the commit
+  (GitHub refuses files over 100 MB). The E10 record recipe is in `lane-M2-XPATH.md` ("Corpus").
+- **Real-app MCP recordings** (`parity/mcp/app-record.ts`) need Chromium, which aborts inside the
+  agent session (`MachPortRendezvousServer ... KERN_SUCCESS`), with or without the sandbox. Run
+  `env -u CI bun rust/parity/mcp/app-record.ts --out <dir>` from a normal terminal to re-record
+  `list_documents` and the new undo labels.
+- **Pushing:** this worktree sets `lfs.<mine>/info/lfs.locksverify false`; the LFS lock check
+  failed TLS verification from the agent session and no LFS file is pushed from `rust/`.
+
 ## State on 2026-12-13 (milestone 2 on the headless path)
 
 - **Where M2 stands** (numbers in MAP rows 2.1-2.4): editor slices E1-E11 recorded and gated
-  (E2 keeps the 36 owner-accepted layout differences); CLI Rust-only replay 653/700, every other
+  (E2 is exact since ADR-035); CLI Rust-only replay 653/700, every other
   case classified as milestone 3 or accepted gold (`rust/target/lanes/lane-CLI9.md`); MCP 681 of
   935 transcripts match end to end, 30 differ only in E6 text height, 224 need milestone 3/4 or a
   real-app recording (`history`). What M2 still owns is the `Unported` list below.

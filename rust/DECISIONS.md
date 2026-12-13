@@ -208,6 +208,10 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   source reader, the Mermaid builder) is Rust now (`design-jsx-render-rs`,
   `dom-css-jsx-source-rs`, `mermaid-parse-rs`); a port that wants first-party TS in the sandbox
   is refused in review.
+- Update 2026-12-14: two more third-party pieces run there. `parseJSXAttributes` uses the pinned
+  `@lezer/javascript` 1.5.4 parser (`shared/js-sandbox/src/lezer.rs`, `vendor/lezer/`); its
+  caller in `shared/design-jsx` stays a thin Rust wrapper. The Tailwind bundle gains a
+  `compileStandalone` entry, glue around the pinned compiler with no first-party logic.
 
 ## ADR-020: Render tolerance is set by the owner after a calibration run
 
@@ -488,3 +492,19 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   plain crate `shared/parse5`, line by line; `html-dom` keeps its parse5-shaped DOM and switches
   to it once the differential fuzz shows 0 differences. html5ever leaves the workspace.
 - Consequences: the HTML reader is exact by construction; the CSS reader note of ADR-034 stands.
+
+## ADR-037: The CLI shell reads lines with rustyline
+
+- Status: Accepted, 2026-12-14 (lead decision under the owner's rule: fidelity takes the closest match)
+- Context: the TS `pairdraw shell` reads lines with Node's `readline` (`createInterface` with a
+  `completer`): Tab completes built-ins and tool names, Ctrl+C clears a half-typed line or leaves on
+  an empty one, Ctrl+D leaves. The Rust CLI had no line editor, so Tab did nothing and Ctrl+C
+  killed the process.
+- Decision: `rust/app` uses `rustyline` 19 (`src/shell_terminal.rs`). It maps onto readline's
+  model directly: a `Completer`, `ReadlineError::Interrupted` for Ctrl+C and `Eof` for Ctrl+D.
+  `reedline` was the alternative; it is built for Nushell's richer editing and adds more than the
+  shell needs.
+- Consequences: a PTY test (`parity/cli/pty-shell.py`) compares the TS and Rust shells on Tab with
+  one and several matches, Ctrl+C mid-line and on an empty line, and Ctrl+D; all five match on the
+  rendered screen. The raw control bytes differ (readline redraws with `ESC[1G ESC[0J`, rustyline
+  with `CR ESC[K`), so the comparison is of what the terminal shows, not the byte stream.

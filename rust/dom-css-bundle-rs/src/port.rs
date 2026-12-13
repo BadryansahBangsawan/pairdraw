@@ -97,6 +97,7 @@ fn project_op(graph: &mut Graph, op: Op<'_>) -> Result<String, String> {
         include_layer_names: optional_bool(op, "includeLayerNames")?.unwrap_or(false),
         vector_element,
         tokens,
+        shown: None,
     };
     let node_ids = text_list(op, "nodeIds")?
         .into_iter()

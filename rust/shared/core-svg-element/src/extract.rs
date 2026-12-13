@@ -49,6 +49,8 @@ struct Traversal<'a> {
     elements_by_id: Vec<(String, NodeId)>,
     next_key: f64,
     texts: Vec<Value>,
+    clip_stack: Vec<NodeId>,
+    overflow: bool,
 }
 
 impl Traversal<'_> {
@@ -95,13 +97,21 @@ fn clip_paths_json(clip_paths: &[Value]) -> Value {
     }
 }
 
+/// A JS string: plain when well formed, the `$utf16` marker when a lone surrogate is inside.
+fn string_json(units: &[u16]) -> Value {
+    match String::from_utf16(units) {
+        Ok(text) => Value::String(text),
+        Err(_) => json!({ "$utf16": units }),
+    }
+}
+
 fn piece_json(piece: &TextPiece) -> Value {
     let runs: Vec<Value> = piece
         .runs
         .iter()
         .map(|run| {
             json!({
-                "text": run.text,
+                "text": string_json(&run.text),
                 "fill": run.fill,
                 "fillOpacity": number(run.fill_opacity),
                 "fontFamily": run.font_family,
@@ -330,6 +340,10 @@ fn collect_clip_path(
     if !target_el.is("clipPath") {
         return None;
     }
+    if t.clip_stack.contains(&target) {
+        t.overflow = true;
+        return None;
+    }
     let units = if target_el.get_attribute("clipPathUnits") == Some("objectBoundingBox") {
         "objectBoundingBox"
     } else {
@@ -351,8 +365,10 @@ fn collect_clip_path(
         use_stack: vec![target],
         referenced: true,
     };
+    t.clip_stack.push(target);
     let mut paths = Vec::new();
     collect_paths(target, &scope, t, &mut paths);
+    t.clip_stack.pop();
     let paths: Vec<Value> = paths
         .iter()
         .map(|path| {
@@ -460,7 +476,7 @@ fn collect_paths(node: NodeId, inherited: &Scope, t: &mut Traversal, result: &mu
 }
 
 /// `collectDocument(root)`: the paths and texts.
-fn collect_document(tree: &Tree, root: NodeId) -> (Vec<Value>, Vec<Value>) {
+fn collect_document(tree: &Tree, root: NodeId) -> (Vec<Value>, Vec<Value>, bool) {
     let mut elements_by_id = Vec::new();
     for node in tree.descendant_elements(root) {
         if let Some(id) = tree
@@ -477,6 +493,8 @@ fn collect_document(tree: &Tree, root: NodeId) -> (Vec<Value>, Vec<Value>) {
         elements_by_id,
         next_key: 0.0,
         texts: Vec::new(),
+        clip_stack: Vec::new(),
+        overflow: false,
     };
     let scope = Scope {
         presentation: DEFAULT_PRESENTATION.clone(),
@@ -488,21 +506,37 @@ fn collect_document(tree: &Tree, root: NodeId) -> (Vec<Value>, Vec<Value>) {
     };
     let mut paths = Vec::new();
     collect_paths(root, &scope, &mut t, &mut paths);
-    (paths, t.texts)
+    (paths, t.texts, t.overflow)
 }
 
 /// `extractSVGContent(svgBody)`.
 pub fn svg_content(svg_body: &str) -> (Vec<Value>, Vec<Value>) {
+    try_svg_content(svg_body).unwrap_or_else(|_| (Vec::new(), Vec::new()))
+}
+
+/// `extractSVGContent` that reports the stack overflow V8 reports for a clip path cycle.
+pub fn try_svg_content(svg_body: &str) -> Result<(Vec<Value>, Vec<Value>), String> {
     match crate::parse_svg_fragment(svg_body) {
-        Some((tree, root)) => collect_document(&tree, root),
-        None => (Vec::new(), Vec::new()),
+        Some((tree, root)) => {
+            let (paths, texts, overflow) = collect_document(&tree, root);
+            if overflow {
+                return Err("RangeError: Maximum call stack size exceeded".into());
+            }
+            Ok((paths, texts))
+        }
+        None => Ok((Vec::new(), Vec::new())),
     }
 }
 
 /// `extractPaths(svgBody)`.
 pub fn shown_paths(svg_body: &str) -> Vec<Value> {
-    let (paths, _) = svg_content(svg_body);
-    paths.into_iter().filter(shown).collect()
+    try_shown_paths(svg_body).unwrap_or_default()
+}
+
+/// `extractPaths` that reports the stack overflow V8 reports for a clip path cycle.
+pub fn try_shown_paths(svg_body: &str) -> Result<Vec<Value>, String> {
+    let (paths, _) = try_svg_content(svg_body)?;
+    Ok(paths.into_iter().filter(shown).collect())
 }
 
 const JSX_ATTRIBUTE_NAMES: [(&str, &str); 6] = [
@@ -561,7 +595,11 @@ fn append_svg_element(tree: &mut Tree, parent: NodeId, input: &JsValue) -> Resul
         JsValue::String(_) => tree.create_element_ns(&name)?,
         // `validateAndExtract` calls `qualifiedName.indexOf`, which an array has.
         JsValue::Array(_) => tree.create_opaque_element(&name)?,
-        _ => return Err("TypeError: qualifiedName.indexOf is not a function".into()),
+        _ => {
+            return Err(
+                "TypeError: Cannot read properties of undefined (reading 'indexOf')".into(),
+            );
+        }
     };
     let props = ops::get(input, "props")?;
     match &props {
@@ -582,7 +620,7 @@ fn append_svg_element(tree: &mut Tree, parent: NodeId, input: &JsValue) -> Resul
                     .iter()
                     .find(|(jsx, _)| *jsx == key)
                     .map_or(key.as_str(), |(_, attr)| attr);
-                tree.set_attribute(element, attribute, String::from_utf16_lossy(&value));
+                tree.set_attribute(element, attribute, &value);
             }
         }
         // A string's or array's index keys name no attribute anything reads.
@@ -594,7 +632,7 @@ fn append_svg_element(tree: &mut Tree, parent: NodeId, input: &JsValue) -> Resul
         && !has_d
         && let JsValue::String(body) = ops::get(&props, "body")?
     {
-        tree.set_attribute(element, "d", String::from_utf16_lossy(&body));
+        tree.set_attribute(element, "d", &body);
     }
     for child in iterate(&ops::get(input, "children")?, "input.children")? {
         if !matches!(child, JsValue::String(_)) {
@@ -614,6 +652,9 @@ pub fn paths_from_elements(elements: &JsValue, root_props: JsValue) -> Result<Ve
     input.insert("props", root_props);
     input.insert("children", elements.clone());
     append_svg_element(&mut tree, root, &JsValue::Object(input))?;
-    let (paths, _) = collect_document(&tree, root);
+    let (paths, _, overflow) = collect_document(&tree, root);
+    if overflow {
+        return Err("RangeError: Maximum call stack size exceeded".into());
+    }
     Ok(paths.into_iter().filter(shown).collect())
 }

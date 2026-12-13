@@ -320,7 +320,6 @@ pub fn format_css_color(
     profile: Option<&str>,
 ) -> Result<String, String> {
     let value = to_js(&color)?;
-    let alpha = ops::get(&value, "a")?;
     let rgb = culori::Color {
         mode: if profile == Some("display-p3") {
             Mode::P3
@@ -332,12 +331,13 @@ pub fn format_css_color(
             channel(&value, "g")?,
             channel(&value, "b")?,
         ],
-        alpha: match alpha {
+        alpha: match ops::get(&value, "a")? {
             JsValue::Number(n) => Some(n),
             JsValue::Null => Some(0.0),
             _ => None,
         },
     };
+    let alpha = ops::get(&value, "a")?;
     let a = alpha_suffix(&alpha)?;
     let r = |v: Option<f64>, digits: usize| round(v, digits);
     let pct = |v: Option<f64>| round(v.map(|v| v * 100.0), 1);

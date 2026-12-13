@@ -6,8 +6,8 @@
 //! ([`parse_svg_fragment`], on the shared `xmldom` mirror) or built the way
 //! `DOMImplementation.createDocument` and `createElementNS` build one ([`Tree::create_element_ns`]).
 //! Only what the walkers read is kept: the qualified and local name, attributes by qualified name,
-//! and child order. Text is kept as Rust text, so a lone surrogate an entity reference makes
-//! (`&#xD800;`) reads as U+FFFD.
+//! and child order. Text and attribute values keep their UTF-16 code units, lone surrogates an
+//! entity reference makes (`&#xD800;`) included, and serialise as the `$utf16` marker.
 
 #![forbid(unsafe_code)]
 
@@ -35,8 +35,9 @@ pub struct Element {
     /// `localName || tagName`; `None` for an element created with a name that is not a string
     /// (an array that converts to a valid name), which equals no tag name.
     pub tag: Option<String>,
-    /// Attributes by qualified name, in `NamedNodeMap` order; names are unique.
-    attributes: Vec<(String, String)>,
+    /// Attributes by qualified name, in `NamedNodeMap` order; names are unique. The Rust text is
+    /// the lossy form `getAttribute` callers read; `units` keeps the UTF-16 value.
+    attributes: Vec<(String, String, Vec<u16>)>,
 }
 
 impl Element {
@@ -44,8 +45,16 @@ impl Element {
     pub fn get_attribute(&self, name: &str) -> Option<&str> {
         self.attributes
             .iter()
-            .find(|(n, _)| n == name)
-            .map(|(_, v)| v.as_str())
+            .find(|(n, _, _)| n == name)
+            .map(|(_, text, _)| text.as_str())
+    }
+
+    /// `getAttribute(name)` with the value's UTF-16 code units kept.
+    pub fn get_attribute_units(&self, name: &str) -> Option<&[u16]> {
+        self.attributes
+            .iter()
+            .find(|(n, _, _)| n == name)
+            .map(|(_, _, units)| units.as_slice())
     }
 
     /// `hasAttribute(name)`.
@@ -62,8 +71,8 @@ impl Element {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Kind {
     Element(Element),
-    /// A text or CDATA node's `nodeValue`.
-    Text(String),
+    /// A text or CDATA node's `nodeValue`, in UTF-16 code units.
+    Text(Vec<u16>),
     /// A comment, processing instruction or doctype.
     Other,
 }
@@ -189,7 +198,7 @@ impl Tree {
     }
 
     /// `element.setAttribute(name, value)`: replaces the value of an attribute of that name.
-    pub fn set_attribute(&mut self, id: NodeId, name: &str, value: String) {
+    pub fn set_attribute(&mut self, id: NodeId, name: &str, value: &[u16]) {
         let Some(Node {
             kind: Kind::Element(element),
             ..
@@ -197,9 +206,15 @@ impl Tree {
         else {
             return;
         };
-        match element.attributes.iter_mut().find(|(n, _)| n == name) {
-            Some((_, old)) => *old = value,
-            None => element.attributes.push((name.to_owned(), value)),
+        let text = String::from_utf16_lossy(value);
+        match element.attributes.iter_mut().find(|(n, _, _)| n == name) {
+            Some((_, old, units)) => {
+                *old = text;
+                *units = value.to_vec();
+            }
+            None => element
+                .attributes
+                .push((name.to_owned(), text, value.to_vec())),
         }
     }
 
@@ -220,7 +235,6 @@ impl Tree {
     }
 
     fn copy_node(&mut self, document: &xmldom::Document, id: xmldom::NodeId) -> NodeId {
-        let lossy = |units: &[u16]| String::from_utf16_lossy(units);
         let kind = match document.node(id).map(|n| &n.kind) {
             Some(xmldom::NodeKind::Element(e)) => Kind::Element(Element {
                 tag: Some(if e.local_name.is_empty() {
@@ -231,10 +245,16 @@ impl Tree {
                 attributes: e
                     .attributes
                     .iter()
-                    .map(|a| (a.name.clone(), lossy(&a.value)))
+                    .map(|a| {
+                        (
+                            a.name.clone(),
+                            String::from_utf16_lossy(&a.value),
+                            a.value.clone(),
+                        )
+                    })
                     .collect(),
             }),
-            Some(xmldom::NodeKind::Text(t) | xmldom::NodeKind::CData(t)) => Kind::Text(lossy(t)),
+            Some(xmldom::NodeKind::Text(t) | xmldom::NodeKind::CData(t)) => Kind::Text(t.clone()),
             _ => Kind::Other,
         };
         let copy = self.push(kind);

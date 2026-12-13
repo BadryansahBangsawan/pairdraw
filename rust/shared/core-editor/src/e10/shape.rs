@@ -635,7 +635,7 @@ fn format_issue(schema: &S, keys: &[Key], issue: &Issue) -> String {
 
 /// `parseToolArgs(name, schema, args)`: the parsed arguments, or the refusal every surface gives.
 pub fn parse_tool_args(name: &str, shape: &S, args: JsValue) -> R<JsValue> {
-    let result = valibot::safe_parse(&shape.schema(), args);
+    let result = valibot::try_safe_parse(&shape.schema(), args)?;
     if result.success {
         return Ok(result.output);
     }
@@ -656,4 +656,18 @@ pub fn parse_tool_args(name: &str, shape: &S, args: JsValue) -> R<JsValue> {
         "Error: Invalid arguments for {name}:\n{}",
         problems.join("\n")
     ))
+}
+
+#[cfg(test)]
+mod min_entries_tests {
+    use super::*;
+
+    #[test]
+    fn min_entries_on_null_reaches_tool_args_as_the_type_error() {
+        let shape = S::Pipe(Box::new(S::Unknown), vec![Item2::Act(Act::MinEntries(1.0))]);
+        assert_eq!(
+            parse_tool_args("probe", &shape, JsValue::Null),
+            Err("TypeError: Cannot convert undefined or null to object".into())
+        );
+    }
 }

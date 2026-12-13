@@ -5,6 +5,7 @@ use napi_derive::napi;
 
 pub mod js;
 pub mod port;
+pub mod unicode;
 pub mod wire;
 
 #[allow(unused_imports)]

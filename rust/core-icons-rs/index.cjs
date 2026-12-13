@@ -1660,7 +1660,7 @@ module.exports.scalePathInfos = function scalePathInfos (a0, a1, a2, a3, a4) {
 const guards = {
 
 }
-const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
+const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError|DOMException): ([\s\S]*)$/
 const jsError = e => {
   const message = typeof e?.message === 'string' ? e.message : ''
   const typed = JS_ERRORS.exec(message)

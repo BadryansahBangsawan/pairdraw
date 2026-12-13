@@ -4,6 +4,7 @@
 use napi_derive::napi;
 
 pub mod port;
+pub mod script_unicode;
 pub mod wire;
 
 #[allow(unused_imports)]

@@ -140,6 +140,8 @@ const cases = {
   min_entries_array: [v.pipe(v.array(num), v.minEntries(1)), []],
   min_entries_string: [v.pipe(v.string(), v.minEntries(3)), 'ab'],
   min_entries_message: [v.pipe(v.object({}), v.minEntries(1, 'need one')), {}],
+  min_entries_null: [v.pipe(v.unknown(), v.minEntries(1)), null],
+  min_entries_undefined: [v.pipe(v.unknown(), v.minEntries(1)), undefined],
   max_length_string: [v.pipe(v.string(), v.maxLength(2)), 'abc'],
   max_length_array: [v.pipe(v.array(num), v.maxLength(1)), [1, 2]],
   max_length_ok: [v.pipe(v.string(), v.nonEmpty(), v.maxLength(3)), 'abc'],
@@ -167,7 +169,14 @@ const cases = {
 }
 
 const out = {}
-for (const [name, [schema, input]] of Object.entries(cases)) out[name] = result(v.safeParse(schema, input))
+const outcome = (schema, input) => {
+  try {
+    return result(v.safeParse(schema, input))
+  } catch (error) {
+    return { thrown: `${error.constructor.name}: ${error.message}` }
+  }
+}
+for (const [name, [schema, input]] of Object.entries(cases)) out[name] = outcome(schema, input)
 const ab = v.object({ a: num, b: num })
 out.abort_early = result(v.safeParse(ab, { a: 'x', b: 'y' }, { abortEarly: true }))
 out.is_false = v.is(ab, { a: 1, b: 'y' })

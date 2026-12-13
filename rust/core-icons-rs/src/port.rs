@@ -78,7 +78,7 @@ pub fn extract_paths_from_elements(
 
 /// Port of `extractSVGContent` (`packages/core/src/icons/svg.ts:317`).
 pub fn extract_svg_content(svg_body: String) -> Result<serde_json::Value, String> {
-    let (paths, texts) = extract::svg_content(&svg_body);
+    let (paths, texts) = extract::try_svg_content(&svg_body)?;
     Ok(json!({ "paths": paths, "texts": texts }))
 }
 
@@ -107,7 +107,7 @@ pub fn is_svg_path_shown(path: serde_json::Value) -> Result<bool, String> {
 
 /// Port of `extractPaths` (`packages/core/src/icons/svg.ts:328`).
 pub fn extract_paths(svg_body: String) -> Result<Vec<serde_json::Value>, String> {
-    Ok(extract::shown_paths(&svg_body))
+    extract::try_shown_paths(&svg_body)
 }
 
 /// `svgpath(d)` for `path.d`: a string parses; `undefined` and `null` throw reading `length`.
@@ -117,7 +117,7 @@ fn svg_path(d: &JsValue) -> Result<SvgPath, String> {
         JsValue::Undefined | JsValue::Null => {
             Err("TypeError: Cannot read properties of undefined (reading 'length')".into())
         }
-        _ => Err("TypeError: path.charCodeAt is not a function".into()),
+        _ => Err("TypeError: Cannot read properties of undefined (reading 'trim')".into()),
     }
 }
 
@@ -185,15 +185,27 @@ fn paint(value: &JsValue) -> Result<Option<String>, String> {
 
 /// Port of `scalePathInfos` (`packages/core/src/icons/svg.ts:379`).
 pub fn scale_path_infos(
-    path_infos: Vec<serde_json::Value>,
+    path_infos: serde_json::Value,
     scale_x: f64,
     scale_y: f64,
     offset_x: Option<f64>,
     offset_y: Option<f64>,
 ) -> Result<serde_json::Value, String> {
     let (offset_x, offset_y) = (offset_x.unwrap_or(0.0), offset_y.unwrap_or(0.0));
+    if path_infos.is_null() {
+        return Err("TypeError: Cannot read properties of null (reading 'map')".into());
+    }
+    if path_infos
+        .as_object()
+        .is_some_and(|object| object.len() == 1 && object.get("$undefined").is_some())
+    {
+        return Err("TypeError: Cannot read properties of undefined (reading 'map')".into());
+    }
+    let Some(path_infos) = path_infos.as_array() else {
+        return Err("TypeError: pathInfos.map is not a function".into());
+    };
     let mut out = Vec::with_capacity(path_infos.len());
-    for raw in &path_infos {
+    for raw in path_infos {
         let path = value(raw)?;
         let mut transformed = svg_path(&ops::get(&path, "d")?)?;
         let transform = applied_transform(&path)?;
@@ -264,11 +276,11 @@ mod tests {
             "strokeCap": "round", "strokeJoin": "miter", "fillRule": "NONZERO",
             "transform": "scale(2)", "elements": []
         });
-        let out = scale_path_infos(vec![path], 0.5, 0.25, None, None).unwrap_or_default();
+        let out = scale_path_infos(json!([path]), 0.5, 0.25, None, None).unwrap_or_default();
         assert_eq!(out[0]["strokeWidth"].as_f64(), Some(1.0));
         assert_eq!(out[0]["fill"], json!("red"));
         assert_eq!(out[0]["strokeCap"], json!("round"));
-        assert!(scale_path_infos(vec![json!({"fill": null})], 1.0, 1.0, None, None).is_err());
+        assert!(scale_path_infos(json!([{"fill": null}]), 1.0, 1.0, None, None).is_err());
     }
 
     #[test]

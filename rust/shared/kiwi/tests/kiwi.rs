@@ -74,3 +74,59 @@ fn decodes_as_the_ts_decoder_does() {
         assert_eq!(actual, case["expected"], "{}", case["name"]);
     }
 }
+
+fn hand_schema(definitions: Vec<kiwi::Definition>) -> kiwi::Schema {
+    kiwi::Schema { definitions }
+}
+
+fn message(name: &str, fields: Vec<kiwi::Field>) -> kiwi::Definition {
+    kiwi::Definition {
+        name: name.into(),
+        kind: Some(kiwi::Kind::Message),
+        fields,
+    }
+}
+
+fn field(name: &str, ty: &str, value: u32) -> kiwi::Field {
+    kiwi::Field {
+        name: name.into(),
+        ty: Some(ty.into()),
+        is_array: false,
+        value,
+    }
+}
+
+#[test]
+fn proto_field_sets_the_prototype_and_adds_no_own_property() {
+    let schema = hand_schema(vec![
+        message("Proto", vec![field("__proto__", "Child", 1)]),
+        message("Child", vec![field("x", "uint", 1)]),
+    ]);
+    let compiled = Compiled::new(&schema, None).unwrap();
+    let root = compiled.definition(&units("Proto")).unwrap();
+    // field 1: Child { x: 7 }, then both ends.
+    let decoded = compiled.decode(root, &[1, 1, 7, 0, 0]).unwrap();
+    assert!(matches!(decoded, kiwi::Decoded::Object { ref entries, .. } if entries.is_empty()));
+    let proto = decoded.prototype().expect("prototype set");
+    let kiwi::Decoded::Object { entries, .. } = proto else {
+        panic!("prototype is an object");
+    };
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].0, units("x"));
+}
+
+#[test]
+fn deep_nesting_reports_the_stack_overflow_error() {
+    let schema = hand_schema(vec![message("Node", vec![field("child", "Node", 1)])]);
+    let compiled = Compiled::new(&schema, None).unwrap();
+    let root = compiled.definition(&units("Node")).unwrap();
+    let mut bytes = vec![1u8; kiwi::MAX_DECODE_DEPTH + 2];
+    bytes.push(0);
+    assert_eq!(
+        match compiled.decode(root, &bytes) {
+            Ok(_) => panic!("expected a depth error"),
+            Err(error) => error,
+        },
+        "RangeError: Maximum call stack size exceeded"
+    );
+}

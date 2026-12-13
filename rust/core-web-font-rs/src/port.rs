@@ -2,8 +2,7 @@
 
 #![forbid(unsafe_code)]
 
-use regex::Regex;
-use std::sync::LazyLock;
+use crate::script_unicode::SCRIPTS;
 
 /// `DEFAULT_WEB_FONT_SUBSETS` (`resolver.ts:63`).
 const DEFAULT_WEB_FONT_SUBSETS: [&str; 7] = [
@@ -18,47 +17,40 @@ const DEFAULT_WEB_FONT_SUBSETS: [&str; 7] = [
 
 /// One script pattern from `#core/text/fallbacks` and the subsets it adds, in source order.
 struct ScriptSubsets {
-    pattern: &'static str,
     subsets: &'static [&'static str],
 }
 
 const SCRIPT_SUBSETS: [ScriptSubsets; 7] = [
     ScriptSubsets {
-        pattern: r"\p{Script=Arabic}",
         subsets: &["arabic"],
     },
     ScriptSubsets {
-        pattern: r"\p{Script=Hebrew}",
         subsets: &["hebrew"],
     },
+    ScriptSubsets { subsets: &["thai"] },
     ScriptSubsets {
-        pattern: r"\p{Script=Thai}",
-        subsets: &["thai"],
-    },
-    ScriptSubsets {
-        pattern: r"\p{Script=Devanagari}",
         subsets: &["devanagari"],
     },
     ScriptSubsets {
-        pattern: r"\p{Script=Hangul}",
         subsets: &["korean"],
     },
     ScriptSubsets {
-        pattern: r"[\p{Script=Hiragana}\p{Script=Katakana}]",
         subsets: &["japanese"],
     },
     ScriptSubsets {
-        pattern: r"\p{Script=Han}",
         subsets: &["chinese-simplified", "chinese-traditional", "japanese"],
     },
 ];
 
-static SCRIPT_PATTERNS: LazyLock<Vec<Regex>> = LazyLock::new(|| {
-    SCRIPT_SUBSETS
-        .iter()
-        .filter_map(|entry| Regex::new(entry.pattern).ok())
-        .collect()
-});
+/// Whether `text` holds a code point of the script set, as V8's `test` does.
+fn matches_script(text: &str, ranges: &[(u32, u32)]) -> bool {
+    text.chars().any(|c| {
+        let cp = u32::from(c);
+        ranges
+            .iter()
+            .any(|(start, end)| (*start..=*end).contains(&cp))
+    })
+}
 
 /// Port of `normalizedCoverageText` (`packages/core/src/text/web-font/resolver.ts:73`):
 /// the distinct code points, sorted by UTF-16 code units as `Array.prototype.sort` does.
@@ -82,8 +74,8 @@ pub fn web_font_subsets_for_text(text: String) -> Result<Vec<String>, String> {
         .iter()
         .map(|s| (*s).to_owned())
         .collect();
-    for (entry, pattern) in SCRIPT_SUBSETS.iter().zip(SCRIPT_PATTERNS.iter()) {
-        if pattern.is_match(&text) {
+    for (entry, ranges) in SCRIPT_SUBSETS.iter().zip(SCRIPTS.iter()) {
+        if matches_script(&text, ranges) {
             for subset in entry.subsets {
                 if !subsets.iter().any(|s| s == subset) {
                     subsets.push((*subset).to_owned());

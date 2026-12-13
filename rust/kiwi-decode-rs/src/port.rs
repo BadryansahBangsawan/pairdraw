@@ -119,7 +119,7 @@ pub fn decode_message(
         }
     };
     let bytes = buffer(&arg(&message_bytes)?)?;
-    let message = tables.decode(definition, &bytes)?;
+    let message = tables.decode_checked(definition, &bytes)?;
     let wholes = tables.wholes(&message, &bytes)?;
     let result = JsObject::from_iter([
         ("message", message.to_js()),

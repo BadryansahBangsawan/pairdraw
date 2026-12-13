@@ -104,13 +104,26 @@ pub enum Decoded {
     Object {
         entries: Vec<(Vec<u16>, Decoded)>,
         header: Option<(usize, usize)>,
+        /// `Object.setPrototypeOf` result of assigning `__proto__`, which adds no own property.
+        proto: Option<Box<Decoded>>,
     },
 }
 
+/// The depth beyond which a decode reports V8's stack overflow instead of recursing.
+pub const MAX_DECODE_DEPTH: usize = 256;
+
 /// `result[key] = value` on a plain object: array-index keys first, ascending; an existing key
 /// keeps its place. `__proto__` sets the prototype instead and adds no own property.
-fn assign(entries: &mut Vec<(Vec<u16>, Decoded)>, key: &str, value: Decoded) {
+fn assign(
+    entries: &mut Vec<(Vec<u16>, Decoded)>,
+    key: &str,
+    value: Decoded,
+    proto: &mut Option<Box<Decoded>>,
+) {
     if key == "__proto__" {
+        if matches!(value, Decoded::Object { .. }) {
+            *proto = Some(Box::new(value));
+        }
         return;
     }
     let key: Vec<u16> = key.encode_utf16().collect();
@@ -129,6 +142,14 @@ fn assign(entries: &mut Vec<(Vec<u16>, Decoded)>, key: &str, value: Decoded) {
 }
 
 impl Decoded {
+    /// The prototype an assigned `__proto__` set, when one did.
+    pub fn prototype(&self) -> Option<&Decoded> {
+        match self {
+            Decoded::Object { proto, .. } => proto.as_deref(),
+            _ => None,
+        }
+    }
+
     pub fn to_js(&self) -> JsValue {
         match self {
             Decoded::Leaf(value) => value.clone(),
@@ -376,7 +397,13 @@ impl<'s> Compiled<'s> {
 
     /// `decode(definition, new ByteBuffer(bytes))`.
     pub fn decode(&self, definition: usize, bytes: &[u8]) -> Result<Decoded, String> {
-        self.decode_at(definition, &mut Reader::new(bytes), false)
+        self.decode_checked(definition, bytes)
+    }
+
+    /// [`Compiled::decode`] with a depth check: nesting past [`MAX_DECODE_DEPTH`] reports the
+    /// `RangeError` V8's stack overflow throws instead of overflowing Rust's stack.
+    pub fn decode_checked(&self, definition: usize, bytes: &[u8]) -> Result<Decoded, String> {
+        self.decode_at(definition, &mut Reader::new(bytes), false, 0)
     }
 
     /// The two definitions `extractFigPageManifest` looks up before it reads any byte, so a
@@ -572,13 +599,15 @@ impl<'s> Compiled<'s> {
                     self.visit(item, bytes, out)?;
                 }
             }
-            Decoded::Object { entries, header } => {
+            Decoded::Object {
+                entries, header, ..
+            } => {
                 if let Some((definition, start)) = *header {
                     let mut bb = Reader {
                         data: bytes,
                         at: start,
                     };
-                    out.push(self.decode_at(definition, &mut bb, true)?);
+                    out.push(self.decode_at(definition, &mut bb, true, 0)?);
                 }
                 for (_, item) in entries {
                     self.visit(item, bytes, out)?;
@@ -646,8 +675,8 @@ impl<'s> Compiled<'s> {
                 field.name.as_str()
             };
             match name {
-                "guid" => scan.guid = Some(self.read(field, bb, false)?),
-                "parentIndex" => scan.parent_index = Some(self.read(field, bb, false)?),
+                "guid" => scan.guid = Some(self.read(field, bb, false, 0)?),
+                "parentIndex" => scan.parent_index = Some(self.read(field, bb, false, 0)?),
                 "type" => {
                     let value = bb.var_uint()?;
                     scan.kind = match field.ty {
@@ -657,24 +686,35 @@ impl<'s> Compiled<'s> {
                         _ => None,
                     };
                 }
-                "symbolData" => scan.symbol_data = Some(self.read(field, bb, false)?),
+                "symbolData" => scan.symbol_data = Some(self.read(field, bb, false, 0)?),
                 _ => self.skip(field, bb)?,
             }
         }
         Ok(scan)
     }
 
-    fn decode_at(&self, index: usize, bb: &mut Reader, whole: bool) -> Result<Decoded, String> {
+    fn decode_at(
+        &self,
+        index: usize,
+        bb: &mut Reader,
+        whole: bool,
+        depth: usize,
+    ) -> Result<Decoded, String> {
+        if depth > MAX_DECODE_DEPTH {
+            return Err("RangeError: Maximum call stack size exceeded".into());
+        }
         let target = &self.definitions[index];
         let mut entries = Vec::new();
+        let mut proto = None;
         if target.kind == Some(Kind::Struct) {
             for field in &target.fields {
-                let value = self.read(field, bb, whole)?;
-                assign(&mut entries, &field.name, value);
+                let value = self.read(field, bb, whole, depth)?;
+                assign(&mut entries, &field.name, value, &mut proto);
             }
             return Ok(Decoded::Object {
                 entries,
                 header: None,
+                proto,
             });
         }
         let as_header = target.header && !whole;
@@ -692,16 +732,26 @@ impl<'s> Compiled<'s> {
             if as_header && !field.kept {
                 self.skip(field, bb)?;
             } else {
-                let value = self.read(field, bb, whole)?;
-                assign(&mut entries, &field.name, value);
+                let value = self.read(field, bb, whole, depth)?;
+                assign(&mut entries, &field.name, value, &mut proto);
             }
         }
-        Ok(Decoded::Object { entries, header })
+        Ok(Decoded::Object {
+            entries,
+            header,
+            proto,
+        })
     }
 
-    fn read(&self, field: &CompiledField, bb: &mut Reader, whole: bool) -> Result<Decoded, String> {
+    fn read(
+        &self,
+        field: &CompiledField,
+        bb: &mut Reader,
+        whole: bool,
+        depth: usize,
+    ) -> Result<Decoded, String> {
         if !field.is_array {
-            return self.read_value(field.ty, bb, whole);
+            return self.read_value(field.ty, bb, whole, depth);
         }
         if matches!(field.ty, Ty::Byte) {
             return Ok(Decoded::Leaf(JsValue::Bytes(bb.byte_array()?.to_vec())));
@@ -709,12 +759,18 @@ impl<'s> Compiled<'s> {
         let length = array_length(bb)?;
         let mut values = Vec::with_capacity(length);
         for _ in 0..length {
-            values.push(self.read_value(field.ty, bb, whole)?);
+            values.push(self.read_value(field.ty, bb, whole, depth)?);
         }
         Ok(Decoded::Array(values))
     }
 
-    fn read_value(&self, ty: Ty, bb: &mut Reader, whole: bool) -> Result<Decoded, String> {
+    fn read_value(
+        &self,
+        ty: Ty,
+        bb: &mut Reader,
+        whole: bool,
+        depth: usize,
+    ) -> Result<Decoded, String> {
         let number = |n: f64| Decoded::Leaf(JsValue::Number(n));
         Ok(match ty {
             Ty::Bool => Decoded::Leaf(JsValue::Bool(bb.byte()? != 0)),
@@ -734,7 +790,7 @@ impl<'s> Compiled<'s> {
                         .map_or(JsValue::Undefined, |name| JsValue::string(name)),
                 )
             }
-            Ty::Struct(d) | Ty::Message(d) => self.decode_at(d, bb, whole)?,
+            Ty::Struct(d) | Ty::Message(d) => self.decode_at(d, bb, whole, depth + 1)?,
         })
     }
 

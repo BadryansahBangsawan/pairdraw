@@ -198,6 +198,306 @@
 {"fn":"normalizedCoverageText","args":["emoji 👍🏽 mixa.b.c"],"ok":" .abceijmox🏽👍","post":true}
 {"fn":"normalizedCoverageText","args":["HELLOa:b:c"],"ok":":EHLOabc","post":true}
 {"fn":"normalizedCoverageText","args":["日本語のテキスト日本語のテキスト"],"ok":"のキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["abtab\tseparated"],"ok":"\tabdeprst","post":true}
+{"fn":"normalizedCoverageText","args":["ünïcödéa😀b😀c"],"ok":"abcdnéïöü😀","post":true}
+{"fn":"normalizedCoverageText","args":["﻿bom.leading"],"ok":".abdegilmno﻿","post":true}
+{"fn":"normalizedCoverageText","args":["a:"],"ok":":a","post":true}
+{"fn":"normalizedCoverageText","args":["ΣΊΣΥΦΟΣemoji 👍🏽 mix"],"ok":" eijmoxΊΟΣΥΦ🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["日本語のテキストstraße"],"ok":"aerstßのキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["hello worldHELLO"],"ok":" EHLOdehlorw","post":true}
+{"fn":"normalizedCoverageText","args":[".leadinghello"],"ok":".adeghilno","post":true}
+{"fn":"normalizedCoverageText","args":["ns:key.pathΣΊΣΥΦΟΣ"],"ok":".:aehknpstyΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["a.b.ckey_name-1"],"ok":"-.1_abcekmny","post":true}
+{"fn":"normalizedCoverageText","args":["é😀"],"ok":"é😀","post":true}
+{"fn":"normalizedCoverageText","args":["key_name-1﻿bom"],"ok":"-1_abekmnoy﻿","post":true}
+{"fn":"normalizedCoverageText","args":["abca:b:c"],"ok":":abc","post":true}
+{"fn":"normalizedCoverageText","args":["straßehello"],"ok":"aehlorstß","post":true}
+{"fn":"normalizedCoverageText","args":["line1\nline2straße"],"ok":"\n12aeilnrstß","post":true}
+{"fn":"normalizedCoverageText","args":["abcHELLO"],"ok":"EHLOabc","post":true}
+{"fn":"normalizedCoverageText","args":["hello worldabc"],"ok":" abcdehlorw","post":true}
+{"fn":"normalizedCoverageText","args":["emoji 👍🏽 mix  padded  "],"ok":" adeijmopx🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["ünïcödéhello world"],"ok":" cdehlnorwéïöü","post":true}
+{"fn":"normalizedCoverageText","args":[":ünïcödé"],"ok":":cdnéïöü","post":true}
+{"fn":"normalizedCoverageText","args":["İstanbula😀b😀c"],"ok":"abclnstuİ😀","post":true}
+{"fn":"normalizedCoverageText","args":["tab\tseparatedline1\nline2"],"ok":"\t\n12abdeilnprst","post":true}
+{"fn":"normalizedCoverageText","args":[":{name} has {count} items"],"ok":" :acehimnostu{}","post":true}
+{"fn":"normalizedCoverageText","args":["ΣΊΣΥΦΟΣ日本語のテキスト"],"ok":"ΊΟΣΥΦのキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["Hello Worldé"],"ok":" HWdeloŕ","post":true}
+{"fn":"normalizedCoverageText","args":[".leadinga😀b😀c"],"ok":".abcdegiln😀","post":true}
+{"fn":"normalizedCoverageText","args":["a..bΣΊΣΥΦΟΣ"],"ok":".abΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["﻿boma.b.c"],"ok":".abcmo﻿","post":true}
+{"fn":"normalizedCoverageText","args":["tab\tseparated  padded  "],"ok":"\t abdeprst","post":true}
+{"fn":"normalizedCoverageText","args":["﻿bom./x/**/*.json"],"ok":"*./bjmnosx﻿","post":true}
+{"fn":"normalizedCoverageText","args":["İstanbulns:key.path"],"ok":".:abehklnpstuyİ","post":true}
+{"fn":"normalizedCoverageText","args":["日本語のテキストa:b:c"],"ok":":abcのキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["emoji 👍🏽 mixtab\tseparated"],"ok":"\t abdeijmoprstx🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["src/a/b.tsns:key.path"],"ok":"./:abcehknprsty","post":true}
+{"fn":"normalizedCoverageText","args":["{name} has {count} itemsa.b.c"],"ok":" .abcehimnostu{}","post":true}
+{"fn":"normalizedCoverageText","args":["key_name-1key_name-1"],"ok":"-1_aekmny","post":true}
+{"fn":"normalizedCoverageText","args":["a:b:cns:key.path"],"ok":".:abcehknpsty","post":true}
+{"fn":"normalizedCoverageText","args":["éabc"],"ok":"abcé","post":true}
+{"fn":"normalizedCoverageText","args":["trailing.a.b.c"],"ok":".abcgilnrt","post":true}
+{"fn":"normalizedCoverageText","args":["emoji 👍🏽 mixa:b:c"],"ok":" :abceijmox🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["😀a:b:c"],"ok":":abc😀","post":true}
+{"fn":"normalizedCoverageText","args":["abc:"],"ok":":abc","post":true}
+{"fn":"normalizedCoverageText","args":["key_name-1abc"],"ok":"-1_abcekmny","post":true}
+{"fn":"normalizedCoverageText","args":["a..ba..b"],"ok":".ab","post":true}
+{"fn":"normalizedCoverageText","args":["emoji 👍🏽 mixns:key.path"],"ok":" .:aehijkmnopstxy🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["ns:key.pathé"],"ok":".:aehknpstý","post":true}
+{"fn":"normalizedCoverageText","args":["hello worldline1\nline2"],"ok":"\n 12dehilnorw","post":true}
+{"fn":"normalizedCoverageText","args":["emoji 👍🏽 mixtrailing."],"ok":" .aegijlmnortx🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["abctab\tseparated"],"ok":"\tabcdeprst","post":true}
+{"fn":"normalizedCoverageText","args":["éstraße"],"ok":"aerstß́","post":true}
+{"fn":"normalizedCoverageText","args":["key_name-1emoji 👍🏽 mix"],"ok":" -1_aeijkmnoxy🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["Hello Worldab"],"ok":" HWabdelor","post":true}
+{"fn":"normalizedCoverageText","args":["a..b😀"],"ok":".ab😀","post":true}
+{"fn":"normalizedCoverageText","args":["a..ba:b:c"],"ok":".:abc","post":true}
+{"fn":"normalizedCoverageText","args":["trailing.abc"],"ok":".abcgilnrt","post":true}
+{"fn":"normalizedCoverageText","args":["hello worlda:b:c"],"ok":" :abcdehlorw","post":true}
+{"fn":"normalizedCoverageText","args":["./x/**/*.jsonline1\nline2"],"ok":"\n*./12eijlnosx","post":true}
+{"fn":"normalizedCoverageText","args":["a😀b😀csrc/a/b.ts"],"ok":"./abcrst😀","post":true}
+{"fn":"normalizedCoverageText","args":["emoji 👍🏽 mixkey_name-1"],"ok":" -1_aeijkmnoxy🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["key_name-1😀"],"ok":"-1_aekmny😀","post":true}
+{"fn":"normalizedCoverageText","args":["hello world.leading"],"ok":" .adeghilnorw","post":true}
+{"fn":"normalizedCoverageText","args":["emoji 👍🏽 mixa..b"],"ok":" .abeijmox🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":[":a:b:c"],"ok":":abc","post":true}
+{"fn":"normalizedCoverageText","args":["Hello World  padded  "],"ok":" HWadelopr","post":true}
+{"fn":"normalizedCoverageText","args":["ünïcödé  padded  "],"ok":" acdenpéïöü","post":true}
+{"fn":"normalizedCoverageText","args":["straßea.b.c"],"ok":".abcerstß","post":true}
+{"fn":"normalizedCoverageText","args":["aΣΊΣΥΦΟΣ"],"ok":"aΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["abtrailing."],"ok":".abgilnrt","post":true}
+{"fn":"normalizedCoverageText","args":["HELLOHELLO"],"ok":"EHLO","post":true}
+{"fn":"normalizedCoverageText","args":["  padded  a"],"ok":" adep","post":true}
+{"fn":"normalizedCoverageText","args":["ΣΊΣΥΦΟΣ:"],"ok":":ΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["ünïcödé日本語のテキスト"],"ok":"cdnéïöüのキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["./x/**/*.jsontrailing."],"ok":"*./agijlnorstx","post":true}
+{"fn":"normalizedCoverageText","args":["emoji 👍🏽 mix{name} has {count} items"],"ok":" acehijmnostux{}🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["a😀b😀c😀"],"ok":"abc😀","post":true}
+{"fn":"normalizedCoverageText","args":["  padded  .leading"],"ok":" .adegilnp","post":true}
+{"fn":"normalizedCoverageText","args":["é:"],"ok":":é","post":true}
+{"fn":"normalizedCoverageText","args":["a.b.cns:key.path"],"ok":".:abcehknpsty","post":true}
+{"fn":"normalizedCoverageText","args":["a..bHello World"],"ok":" .HWabdelor","post":true}
+{"fn":"normalizedCoverageText","args":["éa😀b😀c"],"ok":"abcé😀","post":true}
+{"fn":"normalizedCoverageText","args":["tab\tseparatedünïcödé"],"ok":"\tabcdenprstéïöü","post":true}
+{"fn":"normalizedCoverageText","args":["src/a/b.tsİstanbul"],"ok":"./abclnrstuİ","post":true}
+{"fn":"normalizedCoverageText","args":["trailing.trailing."],"ok":".agilnrt","post":true}
+{"fn":"normalizedCoverageText","args":["Hello Worldtab\tseparated"],"ok":"\t HWabdeloprst","post":true}
+{"fn":"normalizedCoverageText","args":["{name} has {count} itemsHello World"],"ok":" HWacdehilmnorstu{}","post":true}
+{"fn":"normalizedCoverageText","args":["  padded  a😀b😀c"],"ok":" abcdep😀","post":true}
+{"fn":"normalizedCoverageText","args":[":ns:key.path"],"ok":".:aehknpsty","post":true}
+{"fn":"normalizedCoverageText","args":["abc./x/**/*.json"],"ok":"*./abcjnosx","post":true}
+{"fn":"normalizedCoverageText","args":["trailing.😀"],"ok":".agilnrt😀","post":true}
+{"fn":"normalizedCoverageText","args":["hello worldhello"],"ok":" dehlorw","post":true}
+{"fn":"normalizedCoverageText","args":["ünïcödéline1\nline2"],"ok":"\n12cdeilnéïöü","post":true}
+{"fn":"normalizedCoverageText","args":[":ΣΊΣΥΦΟΣ"],"ok":":ΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["a:b:cünïcödé"],"ok":":abcdnéïöü","post":true}
+{"fn":"normalizedCoverageText","args":[":trailing."],"ok":".:agilnrt","post":true}
+{"fn":"normalizedCoverageText","args":[":./x/**/*.json"],"ok":"*./:jnosx","post":true}
+{"fn":"normalizedCoverageText","args":["{name} has {count} itemsemoji 👍🏽 mix"],"ok":" acehijmnostux{}🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["abcemoji 👍🏽 mix"],"ok":" abceijmox🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["éé"],"ok":"é","post":true}
+{"fn":"normalizedCoverageText","args":[":ab"],"ok":":ab","post":true}
+{"fn":"normalizedCoverageText","args":["hello worldstraße"],"ok":" adehlorstwß","post":true}
+{"fn":"normalizedCoverageText","args":[":straße"],"ok":":aerstß","post":true}
+{"fn":"normalizedCoverageText","args":["日本語のテキスト{name} has {count} items"],"ok":" acehimnostu{}のキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["日本語のテキストa..b"],"ok":".abのキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["HELLOHello World"],"ok":" EHLOWdelor","post":true}
+{"fn":"normalizedCoverageText","args":["éünïcödé"],"ok":"cdenéïöǘ","post":true}
+{"fn":"normalizedCoverageText","args":["😀hello world"],"ok":" dehlorw😀","post":true}
+{"fn":"normalizedCoverageText","args":["ésrc/a/b.ts"],"ok":"./abcerst́","post":true}
+{"fn":"normalizedCoverageText","args":["😀a"],"ok":"a😀","post":true}
+{"fn":"normalizedCoverageText","args":["HELLOa😀b😀c"],"ok":"EHLOabc😀","post":true}
+{"fn":"normalizedCoverageText","args":["HELLOabc"],"ok":"EHLOabc","post":true}
+{"fn":"normalizedCoverageText","args":["hello worldkey_name-1"],"ok":" -1_adehklmnorwy","post":true}
+{"fn":"normalizedCoverageText","args":["a..b./x/**/*.json"],"ok":"*./abjnosx","post":true}
+{"fn":"normalizedCoverageText","args":["abkey_name-1"],"ok":"-1_abekmny","post":true}
+{"fn":"normalizedCoverageText","args":["a:b:c  padded  "],"ok":" :abcdep","post":true}
+{"fn":"normalizedCoverageText","args":["İstanbul  padded  "],"ok":" abdelnpstuİ","post":true}
+{"fn":"normalizedCoverageText","args":["a:b:c.leading"],"ok":".:abcdegiln","post":true}
+{"fn":"normalizedCoverageText","args":["日本語のテキストabc"],"ok":"abcのキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["  padded  日本語のテキスト"],"ok":" adepのキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["trailing.ns:key.path"],"ok":".:aeghiklnprsty","post":true}
+{"fn":"normalizedCoverageText","args":["tab\tseparatedsrc/a/b.ts"],"ok":"\t./abcdeprst","post":true}
+{"fn":"normalizedCoverageText","args":["hello worldtrailing."],"ok":" .adeghilnortw","post":true}
+{"fn":"normalizedCoverageText","args":["line1\nline2.leading"],"ok":"\n.12adegiln","post":true}
+{"fn":"normalizedCoverageText","args":["hellosrc/a/b.ts"],"ok":"./abcehlorst","post":true}
+{"fn":"normalizedCoverageText","args":["abca😀b😀c"],"ok":"abc😀","post":true}
+{"fn":"normalizedCoverageText","args":["trailing.tab\tseparated"],"ok":"\t.abdegilnprst","post":true}
+{"fn":"normalizedCoverageText","args":["﻿bom{name} has {count} items"],"ok":" abcehimnostu{}﻿","post":true}
+{"fn":"normalizedCoverageText","args":["helloa😀b😀c"],"ok":"abcehlo😀","post":true}
+{"fn":"normalizedCoverageText","args":["hello worldΣΊΣΥΦΟΣ"],"ok":" dehlorwΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["a😀b😀cabc"],"ok":"abc😀","post":true}
+{"fn":"normalizedCoverageText","args":["line1\nline2:"],"ok":"\n12:eiln","post":true}
+{"fn":"normalizedCoverageText","args":["a:b:c{name} has {count} items"],"ok":" :abcehimnostu{}","post":true}
+{"fn":"normalizedCoverageText","args":["helloa.b.c"],"ok":".abcehlo","post":true}
+{"fn":"normalizedCoverageText","args":["Hello Worldhello world"],"ok":" HWdehlorw","post":true}
+{"fn":"normalizedCoverageText","args":["ünïcödéHello World"],"ok":" HWcdelnoréïöü","post":true}
+{"fn":"normalizedCoverageText","args":["trailing.:"],"ok":".:agilnrt","post":true}
+{"fn":"normalizedCoverageText","args":["hello worlda"],"ok":" adehlorw","post":true}
+{"fn":"normalizedCoverageText","args":["Hello World:"],"ok":" :HWdelor","post":true}
+{"fn":"normalizedCoverageText","args":["{name} has {count} itemshello"],"ok":" acehilmnostu{}","post":true}
+{"fn":"normalizedCoverageText","args":["HELLO﻿bom"],"ok":"EHLObmo﻿","post":true}
+{"fn":"normalizedCoverageText","args":["﻿bomHello World"],"ok":" HWbdelmor﻿","post":true}
+{"fn":"normalizedCoverageText","args":["ab{name} has {count} items"],"ok":" abcehimnostu{}","post":true}
+{"fn":"normalizedCoverageText","args":["abcabc"],"ok":"abc","post":true}
+{"fn":"normalizedCoverageText","args":["😀ns:key.path"],"ok":".:aehknpsty😀","post":true}
+{"fn":"normalizedCoverageText","args":["Hello Worldabc"],"ok":" HWabcdelor","post":true}
+{"fn":"normalizedCoverageText","args":["ΣΊΣΥΦΟΣ{name} has {count} items"],"ok":" acehimnostu{}ΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["abemoji 👍🏽 mix"],"ok":" abeijmox🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["./x/**/*.jsonsrc/a/b.ts"],"ok":"*./abcjnorstx","post":true}
+{"fn":"normalizedCoverageText","args":["hello worlda😀b😀c"],"ok":" abcdehlorw😀","post":true}
+{"fn":"normalizedCoverageText","args":["  padded  a:b:c"],"ok":" :abcdep","post":true}
+{"fn":"normalizedCoverageText","args":["a:b:ca:b:c"],"ok":":abc","post":true}
+{"fn":"normalizedCoverageText","args":["abc  padded  "],"ok":" abcdep","post":true}
+{"fn":"normalizedCoverageText","args":["İstanbul.leading"],"ok":".abdegilnstuİ","post":true}
+{"fn":"normalizedCoverageText","args":["日本語のテキストa.b.c"],"ok":".abcのキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["{name} has {count} itemsa😀b😀c"],"ok":" abcehimnostu{}😀","post":true}
+{"fn":"normalizedCoverageText","args":["éhello"],"ok":"ehló","post":true}
+{"fn":"normalizedCoverageText","args":["hellons:key.path"],"ok":".:aehklnopsty","post":true}
+{"fn":"normalizedCoverageText","args":["trailing.日本語のテキスト"],"ok":".agilnrtのキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["Hello World﻿bom"],"ok":" HWbdelmor﻿","post":true}
+{"fn":"normalizedCoverageText","args":["İstanbula:b:c"],"ok":":abclnstuİ","post":true}
+{"fn":"normalizedCoverageText","args":["hello world{name} has {count} items"],"ok":" acdehilmnorstuw{}","post":true}
+{"fn":"normalizedCoverageText","args":["日本語のテキスト  padded  "],"ok":" adepのキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["emoji 👍🏽 mixa😀b😀c"],"ok":" abceijmox🏽👍😀","post":true}
+{"fn":"normalizedCoverageText","args":["./x/**/*.jsonHello World"],"ok":" *./HWdejlnorsx","post":true}
+{"fn":"normalizedCoverageText","args":["hello worldns:key.path"],"ok":" .:adehklnoprstwy","post":true}
+{"fn":"normalizedCoverageText","args":["a:b:ckey_name-1"],"ok":"-1:_abcekmny","post":true}
+{"fn":"normalizedCoverageText","args":["a:b:cab"],"ok":":abc","post":true}
+{"fn":"normalizedCoverageText","args":[":abc"],"ok":":abc","post":true}
+{"fn":"normalizedCoverageText","args":["src/a/b.tsΣΊΣΥΦΟΣ"],"ok":"./abcrstΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["straßeabc"],"ok":"abcerstß","post":true}
+{"fn":"normalizedCoverageText","args":["tab\tseparateda..b"],"ok":"\t.abdeprst","post":true}
+{"fn":"normalizedCoverageText","args":["ünïcödéemoji 👍🏽 mix"],"ok":" cdeijmnoxéïöü🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["a:b:cΣΊΣΥΦΟΣ"],"ok":":abcΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["ns:key.pathhello world"],"ok":" .:adehklnoprstwy","post":true}
+{"fn":"normalizedCoverageText","args":["trailing.{name} has {count} items"],"ok":" .aceghilmnorstu{}","post":true}
+{"fn":"normalizedCoverageText","args":[":a"],"ok":":a","post":true}
+{"fn":"normalizedCoverageText","args":["  padded  tab\tseparated"],"ok":"\t abdeprst","post":true}
+{"fn":"normalizedCoverageText","args":["./x/**/*.jsonns:key.path"],"ok":"*./:aehjknopstxy","post":true}
+{"fn":"normalizedCoverageText","args":["ünïcödétab\tseparated"],"ok":"\tabcdenprstéïöü","post":true}
+{"fn":"normalizedCoverageText","args":["helloİstanbul"],"ok":"abehlnostuİ","post":true}
+{"fn":"normalizedCoverageText","args":["étrailing."],"ok":".aegilnrt́","post":true}
+{"fn":"normalizedCoverageText","args":["trailing.İstanbul"],"ok":".abgilnrstuİ","post":true}
+{"fn":"normalizedCoverageText","args":["helloa"],"ok":"aehlo","post":true}
+{"fn":"normalizedCoverageText","args":["﻿bomünïcödé"],"ok":"bcdmnoéïöü﻿","post":true}
+{"fn":"normalizedCoverageText","args":[".leadinga.b.c"],"ok":".abcdegiln","post":true}
+{"fn":"normalizedCoverageText","args":["a.b.cemoji 👍🏽 mix"],"ok":" .abceijmox🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["aa..b"],"ok":".ab","post":true}
+{"fn":"normalizedCoverageText","args":["a..b:"],"ok":".:ab","post":true}
+{"fn":"normalizedCoverageText","args":["straßeHello World"],"ok":" HWadelorstß","post":true}
+{"fn":"normalizedCoverageText","args":["日本語のテキストhello world"],"ok":" dehlorwのキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["helloab"],"ok":"abehlo","post":true}
+{"fn":"normalizedCoverageText","args":["./x/**/*.jsontab\tseparated"],"ok":"\t*./abdejnoprstx","post":true}
+{"fn":"normalizedCoverageText","args":["ab:"],"ok":":ab","post":true}
+{"fn":"normalizedCoverageText","args":["a.b.c{name} has {count} items"],"ok":" .abcehimnostu{}","post":true}
+{"fn":"normalizedCoverageText","args":["a:b:cabc"],"ok":":abc","post":true}
+{"fn":"normalizedCoverageText","args":["éHELLO"],"ok":"EHLOé","post":true}
+{"fn":"normalizedCoverageText","args":["abcé"],"ok":"abcé","post":true}
+{"fn":"normalizedCoverageText","args":["abc{name} has {count} items"],"ok":" abcehimnostu{}","post":true}
+{"fn":"normalizedCoverageText","args":["Hello Worldhello"],"ok":" HWdehlor","post":true}
+{"fn":"normalizedCoverageText","args":["  padded  ünïcödé"],"ok":" acdenpéïöü","post":true}
+{"fn":"normalizedCoverageText","args":["  padded  😀"],"ok":" adep😀","post":true}
+{"fn":"normalizedCoverageText","args":["ΣΊΣΥΦΟΣline1\nline2"],"ok":"\n12eilnΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["Hello Worldstraße"],"ok":" HWadelorstß","post":true}
+{"fn":"normalizedCoverageText","args":[".leading﻿bom"],"ok":".abdegilmno﻿","post":true}
+{"fn":"normalizedCoverageText","args":["😀.leading"],"ok":".adegiln😀","post":true}
+{"fn":"normalizedCoverageText","args":["a:b:ca.b.c"],"ok":".:abc","post":true}
+{"fn":"normalizedCoverageText","args":["a.b.c.leading"],"ok":".abcdegiln","post":true}
+{"fn":"normalizedCoverageText","args":["日本語のテキストé"],"ok":"éのキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["hello worldtab\tseparated"],"ok":"\t abdehloprstw","post":true}
+{"fn":"normalizedCoverageText","args":["abhello world"],"ok":" abdehlorw","post":true}
+{"fn":"normalizedCoverageText","args":["ΣΊΣΥΦΟΣİstanbul"],"ok":"ablnstuİΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["ΣΊΣΥΦΟΣkey_name-1"],"ok":"-1_aekmnyΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["日本語のテキストa😀b😀c"],"ok":"abcのキステト日本語😀","post":true}
+{"fn":"normalizedCoverageText","args":["key_name-1src/a/b.ts"],"ok":"-./1_abcekmnrsty","post":true}
+{"fn":"normalizedCoverageText","args":["key_name-1trailing."],"ok":"-.1_aegiklmnrty","post":true}
+{"fn":"normalizedCoverageText","args":["ns:key.pathtrailing."],"ok":".:aeghiklnprsty","post":true}
+{"fn":"normalizedCoverageText","args":["Hello Worldtrailing."],"ok":" .HWadegilnort","post":true}
+{"fn":"normalizedCoverageText","args":["a.b.c日本語のテキスト"],"ok":".abcのキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["straßeİstanbul"],"ok":"abelnrstußİ","post":true}
+{"fn":"normalizedCoverageText","args":["tab\tseparated:"],"ok":"\t:abdeprst","post":true}
+{"fn":"normalizedCoverageText","args":["abca"],"ok":"abc","post":true}
+{"fn":"normalizedCoverageText","args":["a:b:cé"],"ok":":abcé","post":true}
+{"fn":"normalizedCoverageText","args":["tab\tseparatedİstanbul"],"ok":"\tabdelnprstuİ","post":true}
+{"fn":"normalizedCoverageText","args":["😀:"],"ok":":😀","post":true}
+{"fn":"normalizedCoverageText","args":["日本語のテキスト.leading"],"ok":".adegilnのキステト日本語","post":true}
+{"fn":"normalizedCoverageText","args":["ünïcödé./x/**/*.json"],"ok":"*./cdjnosxéïöü","post":true}
+{"fn":"normalizedCoverageText","args":["ΣΊΣΥΦΟΣ😀"],"ok":"ΊΟΣΥΦ😀","post":true}
+{"fn":"normalizedCoverageText","args":["a😀b😀cé"],"ok":"abcé😀","post":true}
+{"fn":"normalizedCoverageText","args":["atab\tseparated"],"ok":"\tabdeprst","post":true}
+{"fn":"normalizedCoverageText","args":["line1\nline2ΣΊΣΥΦΟΣ"],"ok":"\n12eilnΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["./x/**/*.jsonHELLO"],"ok":"*./EHLOjnosx","post":true}
+{"fn":"normalizedCoverageText","args":["line1\nline2ns:key.path"],"ok":"\n.12:aehiklnpsty","post":true}
+{"fn":"normalizedCoverageText","args":["straßeemoji 👍🏽 mix"],"ok":" aeijmorstxß🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["ΣΊΣΥΦΟΣtab\tseparated"],"ok":"\tabdeprstΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["ünïcödé﻿bom"],"ok":"bcdmnoéïöü﻿","post":true}
+{"fn":"normalizedCoverageText","args":["ΣΊΣΥΦΟΣab"],"ok":"abΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["HELLOab"],"ok":"EHLOab","post":true}
+{"fn":"normalizedCoverageText","args":[".leadingabc"],"ok":".abcdegiln","post":true}
+{"fn":"normalizedCoverageText","args":[":a😀b😀c"],"ok":":abc😀","post":true}
+{"fn":"normalizedCoverageText","args":["HELLO:"],"ok":":EHLO","post":true}
+{"fn":"normalizedCoverageText","args":["ünïcödéstraße"],"ok":"acdenrstßéïöü","post":true}
+{"fn":"normalizedCoverageText","args":["atrailing."],"ok":".agilnrt","post":true}
+{"fn":"normalizedCoverageText","args":["ns:key.path:"],"ok":".:aehknpsty","post":true}
+{"fn":"normalizedCoverageText","args":["::"],"ok":":","post":true}
+{"fn":"normalizedCoverageText","args":["é.leading"],"ok":".adegilń","post":true}
+{"fn":"normalizedCoverageText","args":["a..bHELLO"],"ok":".EHLOab","post":true}
+{"fn":"normalizedCoverageText","args":["straße﻿bom"],"ok":"abemorstß﻿","post":true}
+{"fn":"normalizedCoverageText","args":["aé"],"ok":"aé","post":true}
+{"fn":"normalizedCoverageText","args":["abcline1\nline2"],"ok":"\n12abceiln","post":true}
+{"fn":"normalizedCoverageText","args":["a.b.cé"],"ok":".abcé","post":true}
+{"fn":"normalizedCoverageText","args":["straßea😀b😀c"],"ok":"abcerstß😀","post":true}
+{"fn":"normalizedCoverageText","args":["emoji 👍🏽 mix:"],"ok":" :eijmox🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["{name} has {count} items  padded  "],"ok":" acdehimnopstu{}","post":true}
+{"fn":"normalizedCoverageText","args":["  padded  abc"],"ok":" abcdep","post":true}
+{"fn":"normalizedCoverageText","args":["﻿bom:"],"ok":":bmo﻿","post":true}
+{"fn":"normalizedCoverageText","args":["a  padded  "],"ok":" adep","post":true}
+{"fn":"normalizedCoverageText","args":["aba.b.c"],"ok":".abc","post":true}
+{"fn":"normalizedCoverageText","args":["ns:key.patha"],"ok":".:aehknpsty","post":true}
+{"fn":"normalizedCoverageText","args":["ab.leading"],"ok":".abdegiln","post":true}
+{"fn":"normalizedCoverageText","args":["ünïcödéa.b.c"],"ok":".abcdnéïöü","post":true}
+{"fn":"normalizedCoverageText","args":["straßeΣΊΣΥΦΟΣ"],"ok":"aerstßΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["a.b.ca..b"],"ok":".abc","post":true}
+{"fn":"normalizedCoverageText","args":["Hello Worldsrc/a/b.ts"],"ok":" ./HWabcdelorst","post":true}
+{"fn":"normalizedCoverageText","args":["src/a/b.ts./x/**/*.json"],"ok":"*./abcjnorstx","post":true}
+{"fn":"normalizedCoverageText","args":["a😀b😀c./x/**/*.json"],"ok":"*./abcjnosx😀","post":true}
+{"fn":"normalizedCoverageText","args":["a..bhello world"],"ok":" .abdehlorw","post":true}
+{"fn":"normalizedCoverageText","args":["ab😀"],"ok":"ab😀","post":true}
+{"fn":"normalizedCoverageText","args":["Hello Worlda:b:c"],"ok":" :HWabcdelor","post":true}
+{"fn":"normalizedCoverageText","args":["a:b:ca..b"],"ok":".:abc","post":true}
+{"fn":"normalizedCoverageText","args":["src/a/b.ts.leading"],"ok":"./abcdegilnrst","post":true}
+{"fn":"normalizedCoverageText","args":["ünïcödéns:key.path"],"ok":".:acdehknpstyéïöü","post":true}
+{"fn":"normalizedCoverageText","args":["./x/**/*.json  padded  "],"ok":" *./adejnopsx","post":true}
+{"fn":"normalizedCoverageText","args":["ab﻿bom"],"ok":"abmo﻿","post":true}
+{"fn":"normalizedCoverageText","args":["a😀b😀cünïcödé"],"ok":"abcdnéïöü😀","post":true}
+{"fn":"normalizedCoverageText","args":["emoji 👍🏽 mix.leading"],"ok":" .adegijlmnox🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["./x/**/*.jsonabc"],"ok":"*./abcjnosx","post":true}
+{"fn":"normalizedCoverageText","args":["aba😀b😀c"],"ok":"abc😀","post":true}
+{"fn":"normalizedCoverageText","args":["aİstanbul"],"ok":"ablnstuİ","post":true}
+{"fn":"normalizedCoverageText","args":["straßea"],"ok":"aerstß","post":true}
+{"fn":"normalizedCoverageText","args":["trailing.line1\nline2"],"ok":"\n.12aegilnrt","post":true}
+{"fn":"normalizedCoverageText","args":["HELLOΣΊΣΥΦΟΣ"],"ok":"EHLOΊΟΣΥΦ","post":true}
+{"fn":"normalizedCoverageText","args":["HELLOé"],"ok":"EHLOé","post":true}
+{"fn":"normalizedCoverageText","args":["İstanbul:"],"ok":":ablnstuİ","post":true}
+{"fn":"normalizedCoverageText","args":["line1\nline2a..b"],"ok":"\n.12abeiln","post":true}
+{"fn":"normalizedCoverageText","args":["HELLOhello world"],"ok":" EHLOdehlorw","post":true}
+{"fn":"normalizedCoverageText","args":["tab\tseparatedhello"],"ok":"\tabdehloprst","post":true}
+{"fn":"normalizedCoverageText","args":["﻿boma😀b😀c"],"ok":"abcmo😀﻿","post":true}
+{"fn":"normalizedCoverageText","args":["trailing.ab"],"ok":".abgilnrt","post":true}
+{"fn":"normalizedCoverageText","args":["abline1\nline2"],"ok":"\n12abeiln","post":true}
+{"fn":"normalizedCoverageText","args":["emoji 👍🏽 mixHELLO"],"ok":" EHLOeijmox🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["éa:b:c"],"ok":":abcé","post":true}
+{"fn":"normalizedCoverageText","args":["{name} has {count} items./x/**/*.json"],"ok":" *./acehijmnostux{}","post":true}
+{"fn":"normalizedCoverageText","args":["a😀b😀cline1\nline2"],"ok":"\n12abceiln😀","post":true}
+{"fn":"normalizedCoverageText","args":["étab\tseparated"],"ok":"\tabdeprst́","post":true}
+{"fn":"normalizedCoverageText","args":["emoji 👍🏽 mixsrc/a/b.ts"],"ok":" ./abceijmorstx🏽👍","post":true}
+{"fn":"normalizedCoverageText","args":["  padded  hello"],"ok":" adehlop","post":true}
+{"fn":"normalizedCoverageText","args":[".leadingé"],"ok":".adegilń","post":true}
+{"fn":"normalizedCoverageText","args":["hello world:"],"ok":" :dehlorw","post":true}
+{"fn":"normalizedCoverageText","args":[".leadingünïcödé"],"ok":".acdegilnéïöü","post":true}
+{"fn":"normalizedCoverageText","args":["a.b.cünïcödé"],"ok":".abcdnéïöü","post":true}
+{"fn":"normalizedCoverageText","args":["a:b:ca"],"ok":":abc","post":true}
 {"fn":"normalizedCoverageText","args":["héllo wörld"],"ok":" dhlorwéö","post":true}
 {"fn":"normalizedCoverageText","args":["👍🏽 thumbs"],"ok":" bhmstu🏽👍","post":true}
 {"fn":"normalizedCoverageText","args":["日本語"],"ok":"日本語","post":true}
@@ -421,6 +721,306 @@
 {"fn":"webFontSubsetsForText","args":["hello worldhello world"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
 {"fn":"webFontSubsetsForText","args":[".leadingstraße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
 {"fn":"webFontSubsetsForText","args":["İstanbulhello"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["aba.b.c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a..ba😀b😀c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ékey_name-1"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["tab\tseparateda..b"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a😀b😀cHello World"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["./x/**/*.jsonünïcödé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["src/a/b.tsab"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["{name} has {count} itemsa"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a😀b😀cab"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["HELLO﻿bom"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["./x/**/*.jsonΣΊΣΥΦΟΣ"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["İstanbulünïcödé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a:b:c😀"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[".leadinga:b:c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["{name} has {count} itemsa..b"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["emoji 👍🏽 mixünïcödé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a.b.c./x/**/*.json"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["  padded  {name} has {count} items"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[":hello"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["é  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["key_name-1trailing."],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["{name} has {count} itemsHello World"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["日本語のテキストns:key.path"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["﻿bomé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["﻿bomabc"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["hello./x/**/*.json"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["  padded  trailing."],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[".leading  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["./x/**/*.json﻿bom"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a.b.c{name} has {count} items"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a:b:ca😀b😀c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["HELLOünïcödé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ünïcödéHELLO"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["trailing.Hello World"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["hello worlda:b:c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a😀b😀ca😀b😀c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ΣΊΣΥΦΟΣa.b.c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["./x/**/*.json:"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[":é"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["hello world.leading"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["line1\nline2a..b"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ünïcödéé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a.leading"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a😀"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["aa.b.c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ΣΊΣΥΦΟΣ:"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a:b:c  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[".leading日本語のテキスト"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["{name} has {count} itemsΣΊΣΥΦΟΣ"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[":İstanbul"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abca..b"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["emoji 👍🏽 mixline1\nline2"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a:b:c﻿bom"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["emoji 👍🏽 mixHello World"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[".leadinga.b.c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["src/a/b.ts{name} has {count} items"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["Hello World:"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a😀b😀cns:key.path"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["  padded  src/a/b.ts"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a😀b😀c.leading"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[":HELLO"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[":key_name-1"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["emoji 👍🏽 mix./x/**/*.json"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ns:key.pathtrailing."],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["emoji 👍🏽 mixhello world"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["helloemoji 👍🏽 mix"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["key_name-1ab"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a:b:cns:key.path"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["é日本語のテキスト"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["straßea"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["hello world{name} has {count} items"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a..b{name} has {count} items"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["trailing.﻿bom"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["Hello World{name} has {count} items"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["  padded  a:b:c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["straße😀"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[".leadingkey_name-1"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["trailing..leading"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["İstanbulstraße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abc:"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["﻿boma"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["src/a/b.tshello"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["key_name-1straße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["src/a/b.tskey_name-1"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["straßea..b"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["😀😀"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["straßesrc/a/b.ts"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abstraße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ΣΊΣΥΦΟΣ😀"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["key_name-1  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["straße日本語のテキスト"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abc😀"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ns:key.patha..b"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["key_name-1line1\nline2"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ns:key.path  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["straßetab\tseparated"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["line1\nline2straße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["  padded  ΣΊΣΥΦΟΣ"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["İstanbul.leading"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abcline1\nline2"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["hello worlda😀b😀c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a.b.c日本語のテキスト"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abc./x/**/*.json"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["日本語のテキストstraße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["日本語のテキストemoji 👍🏽 mix"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["étab\tseparated"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["./x/**/*.jsona..b"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ünïcödéstraße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["line1\nline2é"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["emoji 👍🏽 mix😀"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["{name} has {count} items  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[".leadingsrc/a/b.ts"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["tab\tseparateda.b.c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["aab"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["éa.b.c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[":abc"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ünïcödé  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["hello worldab"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a.b.c  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a:b:ca..b"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["﻿boma😀b😀c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a..bHELLO"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["hello worldabc"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["src/a/b.tsa😀b😀c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["İstanbulsrc/a/b.ts"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ünïcödé😀"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["  padded    padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ns:key.patha"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abc.leading"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abcΣΊΣΥΦΟΣ"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["line1\nline2:"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[":{name} has {count} items"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["hello world日本語のテキスト"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ΣΊΣΥΦΟΣemoji 👍🏽 mix"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[":a.b.c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["key_name-1hello"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["./x/**/*.jsonkey_name-1"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["{name} has {count} items./x/**/*.json"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["hellosrc/a/b.ts"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["emoji 👍🏽 mixstraße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ünïcödéa..b"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ünïcödéline1\nline2"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["﻿bomstraße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["Hello Worldkey_name-1"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["  padded  a.b.c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["﻿bom  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ns:key.pathΣΊΣΥΦΟΣ"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["key_name-1ΣΊΣΥΦΟΣ"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["./x/**/*.jsonstraße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["éHello World"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a..b  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["key_name-1src/a/b.ts"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["  padded  line1\nline2"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["key_name-1abc"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["aa:b:c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a😀b😀c﻿bom"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["﻿bomİstanbul"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["Hello WorldHello World"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["trailing.ünïcödé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["﻿bom😀"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["line1\nline2ab"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ΣΊΣΥΦΟΣé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abHELLO"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ab﻿bom"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["hello{name} has {count} items"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["straße./x/**/*.json"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a..bns:key.path"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["aİstanbul"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a:"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["trailing.é"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ΣΊΣΥΦΟΣabc"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["日本語のテキストa😀b😀c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["日本語のテキスト日本語のテキスト"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["astraße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a.b.ctab\tseparated"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["trailing.a"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[":ns:key.path"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abcé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ünïcödé./x/**/*.json"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["😀hello world"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ns:key.pathemoji 👍🏽 mix"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["é﻿bom"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["﻿boma..b"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["  padded  HELLO"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abhello"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ünïcödé.leading"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ΣΊΣΥΦΟΣΣΊΣΥΦΟΣ"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[".leading:"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["éemoji 👍🏽 mix"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[":src/a/b.ts"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["日本語のテキスト./x/**/*.json"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["HELLO.leading"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["emoji 👍🏽 mixa.b.c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["  padded  emoji 👍🏽 mix"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a{name} has {count} items"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["./x/**/*.jsontrailing."],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["straße  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["İstanbul./x/**/*.json"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["key_name-1日本語のテキスト"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["éa😀b😀c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a..btab\tseparated"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["tab\tseparated﻿bom"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["﻿bomemoji 👍🏽 mix"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["hello worldsrc/a/b.ts"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["😀ns:key.path"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a:b:cemoji 👍🏽 mix"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["😀.leading"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["aline1\nline2"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["tab\tseparatedHello World"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a😀b😀chello world"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abchello world"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["﻿bomHELLO"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a:b:cİstanbul"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["helloİstanbul"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abc﻿bom"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["İstanbulé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ünïcödéab"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["straßestraße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["hello world  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["😀trailing."],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abcns:key.path"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["{name} has {count} itemsabc"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[":a..b"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["{name} has {count} itemsa😀b😀c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["line1\nline2hello"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[".leading😀"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a.b.ca..b"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["tab\tseparatedé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["key_name-1.leading"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["日本語のテキストΣΊΣΥΦΟΣ"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["src/a/b.ts日本語のテキスト"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["Hello Worlda.b.c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ns:key.pathkey_name-1"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ΣΊΣΥΦΟΣ  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["trailing.{name} has {count} items"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["tab\tseparatedline1\nline2"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a:b:cHello World"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a.b.cstraße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["line1\nline2hello world"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["line1\nline2.leading"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["trailing.hello world"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["{name} has {count} itemsa.b.c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a..bstraße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a..b./x/**/*.json"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["key_name-1hello world"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["İstanbul  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["aé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[":  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ΣΊΣΥΦΟΣstraße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ünïcödétab\tseparated"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a😀b😀cemoji 👍🏽 mix"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["é:"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["{name} has {count} items﻿bom"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["HELLOa:b:c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["  padded  😀"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["key_name-1ns:key.path"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["tab\tseparatedabc"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["HELLOsrc/a/b.ts"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["aünïcödé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["  padded  İstanbul"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ünïcödésrc/a/b.ts"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a..bΣΊΣΥΦΟΣ"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["tab\tseparatedhello world"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a:b:ca"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["src/a/b.tssrc/a/b.ts"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["日本語のテキストHELLO"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":[".leadinga"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["日本語のテキストkey_name-1"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["  padded  a😀b😀c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["﻿bomünïcödé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ns:key.pathtab\tseparated"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["ΣΊΣΥΦΟΣ{name} has {count} items"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["İstanbultab\tseparated"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["éstraße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["Hello Worldemoji 👍🏽 mix"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abcHELLO"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["line1\nline2  padded  "],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["src/a/b.tsns:key.path"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[":straße"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["aba..b"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["Hello Worldİstanbul"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["😀src/a/b.ts"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["key_name-1a"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["abns:key.path"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["日本語のテキストa.b.c"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["src/a/b.ts😀"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["trailing.line1\nline2"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["Hello Worldab"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["日本語のテキストline1\nline2"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["{name} has {count} itemsns:key.path"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["./x/**/*.json{name} has {count} items"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[":ΣΊΣΥΦΟΣ"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["emoji 👍🏽 mixtab\tseparated"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["Hello Worlda..b"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["straßeab"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":["hello日本語のテキスト"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
+{"fn":"webFontSubsetsForText","args":["a.b.cé"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
+{"fn":"webFontSubsetsForText","args":[".leadingΣΊΣΥΦΟΣ"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
 {"fn":"webFontSubsetsForText","args":["héllo wörld"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
 {"fn":"webFontSubsetsForText","args":["👍🏽 thumbs"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
 {"fn":"webFontSubsetsForText","args":["日本語"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","chinese-simplified","chinese-traditional","japanese"],"post":true}
@@ -444,83 +1044,3 @@
 {"fn":"webFontSubsetsForText","args":["one\r\ntwo threefour"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
 {"fn":"webFontSubsetsForText","args":["café café"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
 {"fn":"webFontSubsetsForText","args":["ΣΑΣ σας ς"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["Hello"],"ok":"Helo","post":true}
-{"fn":"webFontSubsetsForText","args":["Hello"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["مرحبا"],"ok":"ابحرم","post":true}
-{"fn":"webFontSubsetsForText","args":["مرحبا"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","arabic"],"post":true}
-{"fn":"normalizedCoverageText","args":["שלום"],"ok":"ולםש","post":true}
-{"fn":"webFontSubsetsForText","args":["שלום"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","hebrew"],"post":true}
-{"fn":"normalizedCoverageText","args":["สวัสดี"],"ok":"ดวสัี","post":true}
-{"fn":"webFontSubsetsForText","args":["สวัสดี"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","thai"],"post":true}
-{"fn":"normalizedCoverageText","args":["नमस्ते"],"ok":"तनमसे्","post":true}
-{"fn":"webFontSubsetsForText","args":["नमस्ते"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","devanagari"],"post":true}
-{"fn":"normalizedCoverageText","args":["안녕하세요"],"ok":"녕세안요하","post":true}
-{"fn":"webFontSubsetsForText","args":["안녕하세요"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","korean"],"post":true}
-{"fn":"normalizedCoverageText","args":["こんにちは"],"ok":"こちにはん","post":true}
-{"fn":"webFontSubsetsForText","args":["こんにちは"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese"],"post":true}
-{"fn":"normalizedCoverageText","args":["カタカナ"],"ok":"カタナ","post":true}
-{"fn":"webFontSubsetsForText","args":["カタカナ"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese"],"post":true}
-{"fn":"normalizedCoverageText","args":["漢字"],"ok":"字漢","post":true}
-{"fn":"webFontSubsetsForText","args":["漢字"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","chinese-simplified","chinese-traditional","japanese"],"post":true}
-{"fn":"normalizedCoverageText","args":["Mixed 漢字 and かな"],"ok":" Madeinxかな字漢","post":true}
-{"fn":"webFontSubsetsForText","args":["Mixed 漢字 and かな"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese","chinese-simplified","chinese-traditional"],"post":true}
-{"fn":"normalizedCoverageText","args":["Привет"],"ok":"Пвеирт","post":true}
-{"fn":"webFontSubsetsForText","args":["Привет"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["Ελληνικά"],"ok":"Εάηικλν","post":true}
-{"fn":"webFontSubsetsForText","args":["Ελληνικά"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["Tiếng Việt"],"ok":" TVgintếệ","post":true}
-{"fn":"webFontSubsetsForText","args":["Tiếng Việt"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["😀👍🏽 emoji"],"ok":" eijmo🏽👍😀","post":true}
-{"fn":"webFontSubsetsForText","args":["😀👍🏽 emoji"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["𠀀𠀁 astral Han"],"ok":" Halnrst𠀀𠀁","post":true}
-{"fn":"webFontSubsetsForText","args":["𠀀𠀁 astral Han"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","chinese-simplified","chinese-traditional","japanese"],"post":true}
-{"fn":"normalizedCoverageText","args":["﻿￿"],"ok":"﻿￿","post":true}
-{"fn":"webFontSubsetsForText","args":["﻿￿"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["aAbB zZ 0123 !@#"],"ok":" !#0123@ABZabz","post":true}
-{"fn":"webFontSubsetsForText","args":["aAbB zZ 0123 !@#"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":[""],"ok":"","post":true}
-{"fn":"webFontSubsetsForText","args":[""],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["ー々〆"],"ok":"々〆ー","post":true}
-{"fn":"webFontSubsetsForText","args":["ー々〆"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","chinese-simplified","chinese-traditional","japanese"],"post":true}
-{"fn":"normalizedCoverageText","args":["ﷲ"],"ok":"ﷲ","post":true}
-{"fn":"webFontSubsetsForText","args":["ﷲ"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","arabic"],"post":true}
-{"fn":"normalizedCoverageText","args":["𐌀 gothic"],"ok":" cghiot𐌀","post":true}
-{"fn":"webFontSubsetsForText","args":["𐌀 gothic"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["ㄅㄆ bopomofo"],"ok":" bfmopㄅㄆ","post":true}
-{"fn":"webFontSubsetsForText","args":["ㄅㄆ bopomofo"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["ㅎㄱ jamo"],"ok":" ajmoㄱㅎ","post":true}
-{"fn":"webFontSubsetsForText","args":["ㅎㄱ jamo"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","korean"],"post":true}
-{"fn":"normalizedCoverageText","args":["҂ cyrillic sign"],"ok":" cgilnrsy҂","post":true}
-{"fn":"webFontSubsetsForText","args":["҂ cyrillic sign"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["،؟ arabic punct"],"ok":" abcinprtu،؟","post":true}
-{"fn":"webFontSubsetsForText","args":["،؟ arabic punct"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["ـ tatweel"],"ok":" aeltwـ","post":true}
-{"fn":"webFontSubsetsForText","args":["ـ tatweel"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["ஹ tamil"],"ok":" ailmtஹ","post":true}
-{"fn":"webFontSubsetsForText","args":["ஹ tamil"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["॑ vedic"],"ok":" cdeiv॑","post":true}
-{"fn":"webFontSubsetsForText","args":["॑ vedic"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["　、。"],"ok":"　、。","post":true}
-{"fn":"webFontSubsetsForText","args":["　、。"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["ｶﾀｶﾅ halfwidth"],"ok":" adfhiltwｶﾀﾅ","post":true}
-{"fn":"webFontSubsetsForText","args":["ｶﾀｶﾅ halfwidth"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese"],"post":true}
-{"fn":"normalizedCoverageText","args":["🇮🇩 flags"],"ok":" afgls🇩🇮","post":true}
-{"fn":"webFontSubsetsForText","args":["🇮🇩 flags"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["é combining"],"ok":" bcegimnó","post":true}
-{"fn":"webFontSubsetsForText","args":["é combining"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["Ⅻ ⅻ"],"ok":" Ⅻⅻ","post":true}
-{"fn":"webFontSubsetsForText","args":["Ⅻ ⅻ"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["ـً"],"ok":"ـً","post":true}
-{"fn":"webFontSubsetsForText","args":["ـً"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["゠・ー"],"ok":"゠・ー","post":true}
-{"fn":"webFontSubsetsForText","args":["゠・ー"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["゙゚"],"ok":"゙゚","post":true}
-{"fn":"webFontSubsetsForText","args":["゙゚"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["𛀁 hentaigana"],"ok":" aeghint𛀁","post":true}
-{"fn":"webFontSubsetsForText","args":["𛀁 hentaigana"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","japanese"],"post":true}
-{"fn":"normalizedCoverageText","args":["⺀ radical"],"ok":" acdilr⺀","post":true}
-{"fn":"webFontSubsetsForText","args":["⺀ radical"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","chinese-simplified","chinese-traditional","japanese"],"post":true}
-{"fn":"normalizedCoverageText","args":["㇀ strokes"],"ok":" ekorst㇀","post":true}
-{"fn":"webFontSubsetsForText","args":["㇀ strokes"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext"],"post":true}
-{"fn":"normalizedCoverageText","args":["豈 compat"],"ok":" acmopt豈","post":true}
-{"fn":"webFontSubsetsForText","args":["豈 compat"],"ok":["latin","latin-ext","vietnamese","cyrillic","cyrillic-ext","greek","greek-ext","chinese-simplified","chinese-traditional","japanese"],"post":true}

@@ -1565,6 +1565,12 @@
    }
   ]
  },
+ "min_entries_null": {
+  "thrown": "TypeError: Cannot convert undefined or null to object"
+ },
+ "min_entries_undefined": {
+  "thrown": "TypeError: Cannot convert undefined or null to object"
+ },
  "max_length_string": {
   "success": false,
   "typed": true,

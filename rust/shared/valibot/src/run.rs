@@ -151,6 +151,9 @@ impl Schema {
     }
 
     pub(crate) fn run(&self, mut dataset: Dataset, config: Config) -> Dataset {
+        if dataset.thrown.is_some() {
+            return dataset;
+        }
         match &self.0.kind {
             Kind::Object(mode, entries) => return self.run_object(*mode, entries, dataset, config),
             Kind::Array(item) => return self.run_array(item, dataset, config),
@@ -576,6 +579,9 @@ fn run_pipe(first: &Schema, rest: &[Item], mut dataset: Dataset, config: Config)
         Item::Action(action) => Step::Action(action),
     }));
     for step in items {
+        if dataset.thrown.is_some() {
+            break;
+        }
         let breaks = match step {
             Step::Schema(_) => true,
             Step::Action(action) => match action.kind_name() {
@@ -664,6 +670,9 @@ impl Action {
     }
 
     fn run(&self, mut dataset: Dataset) -> Dataset {
+        if dataset.thrown.is_some() {
+            return dataset;
+        }
         let number = |n: f64| js_json::number_to_string(n);
         let value = dataset.value.clone();
         let typed = dataset.typed;
@@ -699,6 +708,11 @@ impl Action {
                 issue(&mut dataset, "integer", None, None);
             }
             ActionKind::MinEntries(req) if typed => {
+                if matches!(value, JsValue::Null | JsValue::Undefined) {
+                    dataset.thrown =
+                        Some("TypeError: Cannot convert undefined or null to object".into());
+                    return dataset;
+                }
                 let count = match &value {
                     JsValue::String(text) => text.len(),
                     other => keys_in(other).len(),

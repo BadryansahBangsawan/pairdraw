@@ -40,5 +40,6 @@
       "reason": "takes a Lezer SyntaxNode, a class instance with methods"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

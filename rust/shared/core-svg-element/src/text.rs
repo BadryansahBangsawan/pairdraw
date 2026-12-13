@@ -41,7 +41,8 @@ pub enum Anchor {
 /// `SVGTextRun`: a stretch of text in one style.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextRun {
-    pub text: String,
+    /// UTF-16 code units, lone surrogates included.
+    pub text: Vec<u16>,
     pub fill: Option<String>,
     pub fill_opacity: f64,
     pub font_family: Option<String>,
@@ -98,7 +99,7 @@ fn text_decoration(value: &str) -> Decoration {
 }
 
 /// `textRun(text, presentation)`.
-fn text_run(text: String, presentation: &Presentation) -> TextRun {
+fn text_run(text: Vec<u16>, presentation: &Presentation) -> TextRun {
     let size = parse_float(&presentation.font_size);
     let spacing = parse_float(&presentation.letter_spacing);
     // `/italic|oblique/i` without the `u` flag folds ASCII letters only.
@@ -130,18 +131,26 @@ fn anchor(presentation: &Presentation) -> Anchor {
 }
 
 /// `text.replace(/\s+/g, ' ')`.
-fn collapse_spaces(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
+fn collapse_spaces(text: &[u16]) -> Vec<u16> {
+    let mut out = Vec::with_capacity(text.len());
     let mut in_space = false;
-    for c in text.chars() {
-        if is_js_space(c) {
-            if !in_space {
-                out.push(' ');
+    for c in char::decode_utf16(text.iter().copied()) {
+        match c {
+            Ok(c) if is_js_space(c) => {
+                if !in_space {
+                    out.push(u16::from(b' '));
+                }
+                in_space = true;
             }
-            in_space = true;
-        } else {
-            out.push(c);
-            in_space = false;
+            Ok(c) => {
+                let mut buffer = [0; 2];
+                out.extend_from_slice(c.encode_utf16(&mut buffer));
+                in_space = false;
+            }
+            Err(e) => {
+                out.push(e.unpaired_surrogate());
+                in_space = false;
+            }
         }
     }
     out
@@ -152,16 +161,16 @@ fn collapse_whitespace(mut piece: TextPiece) -> TextPiece {
     let mut after_space = true;
     for run in &mut piece.runs {
         let mut text = collapse_spaces(&run.text);
-        if after_space && text.starts_with(' ') {
+        if after_space && text.first() == Some(&u16::from(b' ')) {
             text.remove(0);
         }
         if !text.is_empty() {
-            after_space = text.ends_with(' ');
+            after_space = text.last() == Some(&u16::from(b' '));
         }
         run.text = text;
     }
     if let Some(last) = piece.runs.iter_mut().rev().find(|run| !run.text.is_empty())
-        && last.text.ends_with(' ')
+        && last.text.last() == Some(&u16::from(b' '))
     {
         last.text.pop();
     }

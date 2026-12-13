@@ -30,3 +30,9 @@
 {"fn":"namesFont","args":["chart-1"]}
 {"fn":"namesFont","args":["color-primary"]}
 {"fn":"namesFont","args":["other"]}
+{"fn":"formatCSSColor","args":[{"r":"0.5","g":0,"b":0,"a":1},"hsl",null]}
+{"fn":"formatCSSColor","args":[{"r":true,"g":0,"b":0,"a":1},"hwb",null]}
+{"fn":"formatCSSColor","args":[{"r":null,"g":0,"b":0,"a":1},"lab",null]}
+{"fn":"formatCSSColor","args":[{"r":{},"g":0,"b":0,"a":1},"lch",null]}
+{"fn":"formatCSSColor","args":[{"r":0,"g":0,"b":0,"a":"0.5"},"rgb",null]}
+{"fn":"formatCSSColor","args":[{"r":[0.5],"g":0,"b":0,"a":1},"oklab",null]}

@@ -78,3 +78,5 @@
 {"fn": "webFontSubsetsForText", "args": ["㇀ strokes"]}
 {"fn": "normalizedCoverageText", "args": ["豈 compat"]}
 {"fn": "webFontSubsetsForText", "args": ["豈 compat"]}
+{"fn": "webFontSubsetsForText", "args": ["\ud81b\udff2"]}
+{"fn": "webFontSubsetsForText", "args": ["\u088f"]}

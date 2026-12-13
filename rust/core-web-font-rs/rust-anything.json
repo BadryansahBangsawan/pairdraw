@@ -70,5 +70,6 @@
       "reason": "class: async or generator method `listFamilies`, async or generator method `fetchFont`"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

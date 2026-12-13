@@ -75,8 +75,8 @@ fn splits_text_where_tspans_move() {
     let scope = presentation_for(element, &DEFAULT_PRESENTATION);
     let pieces = collect_text_pieces(&tree, text, &scope);
     assert_eq!(pieces.len(), 2);
-    assert_eq!(pieces[0].runs[0].text, "a");
+    assert_eq!(pieces[0].runs[0].text, vec![u16::from(b'a')]);
     assert_eq!(pieces[0].runs[0].font_weight, 700.0);
     assert_eq!((pieces[1].y, pieces[1].runs[0].italic), (2.0, true));
-    assert_eq!(pieces[1].runs[0].text, "b");
+    assert_eq!(pieces[1].runs[0].text, vec![u16::from(b'b')]);
 }

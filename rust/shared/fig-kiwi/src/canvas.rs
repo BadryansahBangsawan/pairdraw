@@ -80,9 +80,14 @@ fn clone(value: &Decoded) -> Decoded {
     match value {
         Decoded::Leaf(leaf) => Decoded::Leaf(leaf.clone()),
         Decoded::Array(items) => Decoded::Array(items.iter().map(clone).collect()),
-        Decoded::Object { entries, header } => Decoded::Object {
+        Decoded::Object {
+            entries,
+            header,
+            proto,
+        } => Decoded::Object {
             entries: entries.iter().map(|(k, v)| (k.clone(), clone(v))).collect(),
             header: *header,
+            proto: proto.as_deref().map(|value| Box::new(clone(value))),
         },
     }
 }

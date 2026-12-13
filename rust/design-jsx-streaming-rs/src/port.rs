@@ -26,12 +26,11 @@ fn is_space(u: u16) -> bool {
 }
 
 fn is_id_start(cp: u32) -> bool {
-    cp == 0x24 || cp == 0x5f || char::from_u32(cp).is_some_and(unicode_ident::is_xid_start)
+    cp == 0x24 || cp == 0x5f || crate::unicode::is_id_start(cp)
 }
 
 fn is_id_char(cp: u32) -> bool {
-    matches!(cp, 0x24 | 0x200c | 0x200d)
-        || char::from_u32(cp).is_some_and(unicode_ident::is_xid_continue)
+    matches!(cp, 0x24 | 0x200c | 0x200d) || crate::unicode::is_id_continue(cp)
 }
 
 struct Parser<'a> {

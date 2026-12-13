@@ -231,6 +231,31 @@ row('decodeSchema', [''])
 row('decodeSchema', [[1, 2]])
 row('decodeSchema', [{ x: 1 }])
 row('decodeSchema', [{ $buffer: Array.from(hand) }])
+// `__proto__` as a field name: `result["__proto__"] = value` sets the prototype and adds no
+// own property.
+const protoSchema = binary([
+  definition('Proto', 'MESSAGE', [field('__proto__', 'Child', 1)]),
+  definition('Child', 'MESSAGE', [field('x', 'uint', 1)])
+])
+const protoCodec = compileSchema({
+  package: null,
+  definitions: [
+    definition('Proto', 'MESSAGE', [field('__proto__', 'Child', 1)]),
+    definition('Child', 'MESSAGE', [field('x', 'uint', 1)])
+  ]
+})
+const protoMessage = Object.defineProperty({}, '__proto__', {
+  value: { x: 1 },
+  enumerable: true,
+  writable: true,
+  configurable: true
+})
+messageRow(protoSchema, (protoCodec.encodeProto as (value: unknown) => Uint8Array)(protoMessage), 'Proto')
+// Nesting: shallow succeeds, deep overflows V8's stack, which Rust reports as the same RangeError.
+const deepSchema = binary([definition('Deep', 'MESSAGE', [field('child', 'Deep', 1)])])
+const deepMessage = (depth: number) => Uint8Array.from([...Array(depth).fill(1), 0])
+messageRow(deepSchema, deepMessage(100), 'Deep')
+messageRow(deepSchema, deepMessage(50000), 'Deep')
 
 // Schemas only bytes can spell: bad kinds, bad types, odd names.
 const raw = (fill: (bb: ByteBuffer) => void) => write(fill)

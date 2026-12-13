@@ -22,3 +22,5 @@
 {"fn":"readLiteral","args":["1e999"]}
 {"fn":"readLiteral","args":["{polluted: true}"]}
 {"fn":"readLiteral","args":["[\"not\", \"yet\"]"]}
+{"fn":"readLiteral","args":["{ͺ:1}"]}
+{"fn":"readLiteral","args":["{\\u037A:1}"]}

@@ -164,6 +164,9 @@ pub struct Dataset {
     pub typed: bool,
     pub value: JsValue,
     pub issues: Option<Vec<Issue>>,
+    /// The error `safeParse` itself throws rather than returning, such as `min_entries` on
+    /// `null`.
+    pub thrown: Option<String>,
 }
 
 /// Valibot's `abortEarly` and `abortPipeEarly`; both off by default.
@@ -198,6 +201,21 @@ pub fn safe_parse_with(schema: &Schema, input: JsValue, config: Config) -> SafeP
     }
 }
 
+/// `v.safeParse` with the errors it throws kept: `Err` is what TS would throw, such as
+/// `min_entries` on `null`.
+pub fn try_safe_parse(schema: &Schema, input: JsValue) -> Result<SafeParse, String> {
+    let dataset = schema.run(Dataset::of(input), Config::default());
+    if let Some(error) = dataset.thrown {
+        return Err(error);
+    }
+    Ok(SafeParse {
+        typed: dataset.typed,
+        success: dataset.issues.is_none(),
+        output: dataset.value,
+        issues: dataset.issues,
+    })
+}
+
 /// `v.is(schema, input)`: checks with `abortEarly`.
 pub fn is(schema: &Schema, input: &JsValue) -> bool {
     let config = Config {
@@ -216,6 +234,7 @@ impl Dataset {
             typed: false,
             value,
             issues: None,
+            thrown: None,
         }
     }
 }

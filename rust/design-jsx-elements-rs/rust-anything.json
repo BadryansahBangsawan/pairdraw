@@ -127,31 +127,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "elementProps",
-      "file": "packages/design-jsx/src/elements.ts",
-      "line": 276,
-      "reason": "reads the property-name tables of definitions.ts and the Valibot schema entries of schema.ts, which stay in TS"
-    },
-    {
-      "name": "elementPropsByName",
-      "file": "packages/design-jsx/src/elements.ts",
-      "line": 292,
-      "reason": "returns elementProps, which stays in TS"
-    },
-    {
-      "name": "elementSchema",
-      "file": "packages/design-jsx/src/elements.ts",
-      "line": 299,
-      "reason": "uses `ObjectSchema`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "elementOwnLayer",
-      "file": "packages/design-jsx/src/elements.ts",
-      "line": 304,
-      "reason": "uses `OwnLayerRenderer`, which has function members"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

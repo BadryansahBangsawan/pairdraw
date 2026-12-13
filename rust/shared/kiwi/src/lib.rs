@@ -20,6 +20,6 @@ mod encode;
 mod reader;
 mod schema;
 
-pub use compiled::{Compiled, Decoded, HeaderValue, Headers, RecordScan};
+pub use compiled::{Compiled, Decoded, HeaderValue, Headers, MAX_DECODE_DEPTH, RecordScan};
 pub use encode::Encoder;
 pub use schema::{Definition, Field, Kind, Schema, decode_binary_schema};

@@ -244,6 +244,8 @@ dependencies = [
 name = "core-token-stylesheet"
 version = "0.1.0"
 dependencies = [
+ "dom-css-import",
+ "indexmap",
  "js-json",
  "js-out",
  "js-value",
@@ -460,6 +462,7 @@ dependencies = [
 name = "emit"
 version = "0.1.0"
 dependencies = [
+ "esrap",
  "serde_json",
 ]
 
@@ -474,6 +477,13 @@ name = "es-toolkit"
 version = "1.52.0"
 dependencies = [
  "icu_properties",
+]
+
+[[package]]
+name = "esrap"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
@@ -508,7 +518,11 @@ dependencies = [
 name = "fig-image-walk"
 version = "0.1.0"
 dependencies = [
+ "js-json",
  "js-value",
+ "sg-shaders",
+ "sha1",
+ "valibot",
 ]
 
 [[package]]
@@ -951,6 +965,7 @@ dependencies = [
  "indexmap",
  "js-json",
  "js-object",
+ "js-sandbox",
  "js-value",
  "pairdraw-scene-graph",
  "serde_json",
@@ -966,6 +981,7 @@ dependencies = [
 name = "pairdraw-fig-graph"
 version = "0.1.0"
 dependencies = [
+ "core-text",
  "emit",
  "fig-image-walk",
  "fig-import",
@@ -1209,6 +1225,7 @@ dependencies = [
  "culori",
  "emit",
  "ferrigura-jsmath",
+ "js-json",
  "serde_json",
 ]
 

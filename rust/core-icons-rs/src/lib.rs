@@ -465,7 +465,13 @@ pub fn scale_path_infos_wire() -> napi::Result<f64> {
         let scale_y: f64 = r.f64()?;
         let offset_x: Option<f64> = r.opt_js(|r| r.f64())?;
         let offset_y: Option<f64> = r.opt_js(|r| r.f64())?;
-        let out = &port::scale_path_infos(path_infos, scale_x, scale_y, offset_x, offset_y)?;
+        let out = &port::scale_path_infos(
+            serde_json::Value::Array(path_infos),
+            scale_x,
+            scale_y,
+            offset_x,
+            offset_y,
+        )?;
         wire::write_value(w, out, &S_SCALE_PATH_INFOS_OUT)?;
         Ok(())
     })

@@ -105,6 +105,16 @@ fn cases() -> Vec<(&'static str, Schema, JsValue)> {
         ("string_number", string(), n(5.0)),
         ("boolean_null", boolean(), JsValue::Null),
         ("unknown_undefined", unknown(), JsValue::Undefined),
+        (
+            "min_entries_null",
+            pipe(unknown(), [min_entries(1.0).into()]),
+            JsValue::Null,
+        ),
+        (
+            "min_entries_undefined",
+            pipe(unknown(), [min_entries(1.0).into()]),
+            JsValue::Undefined,
+        ),
         ("stringify_quote", num(), s("a\"b")),
         ("stringify_object", num(), obj(&[])),
         ("stringify_array", num(), arr(&[])),
@@ -572,11 +582,16 @@ fn entries2() -> Schema {
 fn safe_parse_matches_valibot() {
     let expected = expected();
     for (name, schema, input) in cases() {
-        assert_eq!(
-            result(&safe_parse(&schema, input)),
-            expected[name],
-            "case {name}"
-        );
+        let want = &expected[name];
+        if let Some(error) = want.get("thrown").and_then(Value::as_str) {
+            assert_eq!(
+                try_safe_parse(&schema, input),
+                Err(error.to_owned()),
+                "case {name}"
+            );
+        } else {
+            assert_eq!(result(&safe_parse(&schema, input)), *want, "case {name}");
+        }
     }
 }
 

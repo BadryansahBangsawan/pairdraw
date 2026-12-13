@@ -43,7 +43,7 @@ pub fn is_document_font_file_name(name: String) -> napi::Result<bool> {
 #[napi(js_name = "hasFamilyFace")]
 pub fn has_family_face(faces: String, weight: f64, italic: bool) -> napi::Result<String> {
     run(move || {
-        let faces = crate::js::from_json(&faces)?;
+        let faces: serde_json::Value = crate::js::from_json(&faces)?;
         let out = port::has_family_face(faces, weight, italic)?;
         crate::js::to_json(&out)
     })
@@ -136,7 +136,7 @@ pub fn find_local_font(
     style: Option<String>,
 ) -> napi::Result<String> {
     run(move || {
-        let fonts = crate::js::from_json(&fonts)?;
+        let fonts: serde_json::Value = crate::js::from_json(&fonts)?;
         let out = port::find_local_font(fonts, family, style)?;
         crate::js::to_json(&out)
     })
@@ -272,7 +272,7 @@ pub fn has_family_face_wire() -> napi::Result<f64> {
             r.list(|r| wire::read_value(r, S_HAS_FAMILY_FACE_0.inner()))?;
         let weight: f64 = r.f64()?;
         let italic: bool = r.bool()?;
-        let out = &port::has_family_face(faces, weight, italic)?;
+        let out = &port::has_family_face(serde_json::Value::Array(faces), weight, italic)?;
         wire::write_value(w, out, &S_HAS_FAMILY_FACE_OUT)?;
         Ok(())
     })
@@ -291,7 +291,7 @@ pub fn nearest_family_face_wire() -> napi::Result<f64> {
             r.list(|r| wire::read_value(r, S_NEAREST_FAMILY_FACE_0.inner()))?;
         let weight: f64 = r.f64()?;
         let italic: bool = r.bool()?;
-        let out = &port::nearest_family_face(faces, weight, italic)?;
+        let out = &port::nearest_family_face(serde_json::Value::Array(faces), weight, italic)?;
         match out {
             Some(x0) => {
                 w.tag(1);
@@ -416,7 +416,7 @@ pub fn choose_local_font_match_wire() -> napi::Result<f64> {
             r.list(|r| wire::read_value(r, S_CHOOSE_LOCAL_FONT_MATCH_0.inner()))?;
         let family: String = r.string16()?;
         let style: Option<String> = r.opt_js(|r| r.string16())?;
-        let out = &port::choose_local_font_match(fonts, family, style)?;
+        let out = &port::choose_local_font_match(serde_json::Value::Array(fonts), family, style)?;
         wire::write_value(w, out, &S_CHOOSE_LOCAL_FONT_MATCH_OUT)?;
         Ok(())
     })
@@ -435,7 +435,7 @@ pub fn find_local_font_wire() -> napi::Result<f64> {
             r.list(|r| wire::read_value(r, S_FIND_LOCAL_FONT_0.inner()))?;
         let family: String = r.string16()?;
         let style: Option<String> = r.opt_js(|r| r.string16())?;
-        let out = &port::find_local_font(fonts, family, style)?;
+        let out = &port::find_local_font(serde_json::Value::Array(fonts), family, style)?;
         wire::write_value(w, out, &S_FIND_LOCAL_FONT_OUT)?;
         Ok(())
     })

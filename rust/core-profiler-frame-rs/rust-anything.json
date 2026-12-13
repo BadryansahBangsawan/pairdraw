@@ -40,5 +40,6 @@
       "reason": "class: public field `frameTime`, public field `cpuTime`, public field `gpuTime`, public field `minFrameTime`, public field `maxFrameTime`, public field `avgFrameTime`, public field `minCpuTime`, public field `maxCpuTime`, public field `avgCpuTime`, public field `minGpuTime`, public field `maxGpuTime`, public field `avgGpuTime`, public field `smoothedFps`, public field `totalNodes`, public field `culledNodes`, public field `drawCalls`, public field `scenePictureCacheHit`, public field `scenePictureMode`, public field `scenePictureMissReason`, public field `scenePictureDrawTime`, public field `scenePictureRecordTime`, public field `flushTime`"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

@@ -13,13 +13,23 @@ pub fn scene_pixel_color(
     row: f64,
 ) -> Result<serde_json::Value, String> {
     let pixels = js_value::from_marker_json(&pixels.to_string())?;
-    let size = ops::to_number(&ops::get(&pixels, "size")?)?;
+    let size = ops::get(&pixels, "size")?;
+    if matches!(size, js_value::JsValue::BigInt(_)) {
+        return Err(
+            "TypeError: Cannot mix BigInt and other types, use explicit conversions".into(),
+        );
+    }
+    let size = ops::to_number(&size)?;
     let at = (row * size + column) * 4.0;
     let data = ops::get(&pixels, "data")?;
     let channel = |offset: f64| -> Result<JsValue, String> {
-        Ok(JsValue::Number(
-            ops::to_number(&ops::get_at(&data, at + offset)?)? / 255.0,
-        ))
+        let channel = ops::get_at(&data, at + offset)?;
+        if matches!(channel, js_value::JsValue::BigInt(_)) {
+            return Err(
+                "TypeError: Cannot mix BigInt and other types, use explicit conversions".into(),
+            );
+        }
+        Ok(JsValue::Number(ops::to_number(&channel)? / 255.0))
     };
     let color: JsObject = [
         ("r", channel(0.0)?),

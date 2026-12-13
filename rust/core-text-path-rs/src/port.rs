@@ -213,13 +213,17 @@ enum Mapped {
 }
 
 fn mappable(value: &V) -> R<Mapped> {
+    mappable_named(value, "value")
+}
+
+fn mappable_named(value: &V, name: &str) -> R<Mapped> {
     ops::check_readable(value, "map")?;
     match value {
         V::Array(items) => Ok(Mapped::Array(items.clone())),
         V::Bytes(bytes) => Ok(Mapped::Bytes(
             bytes.iter().map(|b| V::Number(f64::from(*b))).collect(),
         )),
-        _ => Err(type_error("value.map is not a function")),
+        _ => Err(type_error(&format!("{name}.map is not a function"))),
     }
 }
 
@@ -354,7 +358,7 @@ struct Placed {
 }
 
 fn placed_glyphs(glyphs: &V, text_length: f64, metrics: &V) -> R<Vec<Placed>> {
-    let items = match mappable(glyphs)? {
+    let items = match mappable_named(glyphs, "glyphs")? {
         Mapped::Array(items) => items,
         Mapped::Bytes(items) if items.is_empty() => return Ok(Vec::new()),
         Mapped::Bytes(_) => return Err(type_error("Cannot read properties of undefined")),
@@ -680,6 +684,16 @@ impl PathPoint {
 }
 
 fn cubic_numbers(curve: &V) -> R<[f64; 8]> {
+    if let V::Undefined | V::Null = curve {
+        let kind = if matches!(curve, V::Undefined) {
+            "undefined"
+        } else {
+            "null"
+        };
+        return Err(format!(
+            "TypeError: Cannot destructure property 'p0' of 'undefined' as it is {kind}."
+        ));
+    }
     ops::check_readable(curve, "p0")?;
     let mut n = [0.0; 8];
     for (i, key) in ["p0", "p1", "p2", "p3"].iter().enumerate() {

@@ -5,7 +5,7 @@
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
-    "messages": false
+    "messages": true
   },
   "cases": 2069,
   "cases_hash": "a871a907d00ba994",

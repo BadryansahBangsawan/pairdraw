@@ -181,6 +181,7 @@ pub fn format_operations_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
         let operations: Vec<serde_json::Value> =
             r.list(|r| wire::read_value(r, S_FORMAT_OPERATIONS_0.inner()))?;
+        let operations = serde_json::Value::Array(operations);
         let out = &port::format_operations(operations)?;
         wire::write_value(w, out, &S_FORMAT_OPERATIONS_OUT)?;
         Ok(())

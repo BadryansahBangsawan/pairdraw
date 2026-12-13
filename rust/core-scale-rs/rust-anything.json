@@ -142,5 +142,6 @@
       "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

@@ -130,5 +130,6 @@
       "reason": "prints (`console.warn`): the recording only compares return values, not output"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

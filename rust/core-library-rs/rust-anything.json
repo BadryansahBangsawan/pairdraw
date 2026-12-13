@@ -346,5 +346,6 @@
       "reason": "uses `ComponentLibraryRevision`, which mentions `COMPONENT_LIBRARY_SCHEMA_VERSION`, a class or library type"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

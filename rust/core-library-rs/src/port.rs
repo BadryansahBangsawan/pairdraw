@@ -149,10 +149,10 @@ pub fn is_valid_library_asset_key(value: String) -> Result<bool, String> {
 /// Port of `libraryAssetIdentityKey` (`packages/core/src/library/identity.ts:20`).
 pub fn library_asset_identity_key(library_id: String, asset_key: String) -> Result<String, String> {
     if !is_valid_library_id(library_id.clone())? {
-        return Err(format!("Error: Invalid library ID: {library_id}"));
+        return Err(format!("Invalid library ID: {library_id}"));
     }
     if !is_valid_library_asset_key(asset_key.clone())? {
-        return Err(format!("Error: Invalid library asset key: {asset_key}"));
+        return Err(format!("Invalid library asset key: {asset_key}"));
     }
     Ok(format!("{library_id}\u{0}{asset_key}"))
 }

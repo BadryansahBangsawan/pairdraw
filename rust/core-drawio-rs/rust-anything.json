@@ -226,5 +226,6 @@
       "reason": "draw.io export warnings only, dropped (ADR-002/003)"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

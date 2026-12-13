@@ -70,31 +70,35 @@ pub fn transform_text_case(
 
 /// `String.fromCodePoint(...points)`.
 fn from_code_points(points: &JsValue) -> Result<Vec<u16>, String> {
-    let items: Vec<JsValue> = match points {
-        JsValue::Array(items) | JsValue::Set(items) => items.clone(),
-        JsValue::String(units) => char::decode_utf16(units.iter().copied())
-            .map(|c| match c {
-                Ok(c) => JsValue::string(&c.to_string()),
-                Err(e) => JsValue::String(vec![e.unpaired_surrogate()]),
-            })
-            .collect(),
-        JsValue::Bytes(bytes) | JsValue::Buffer(bytes) => bytes
-            .iter()
-            .map(|b| JsValue::Number(f64::from(*b)))
-            .collect(),
-        JsValue::Map(entries) => entries
-            .iter()
-            .map(|(k, v)| JsValue::Array(vec![k.clone(), v.clone()]))
-            .collect(),
-        _ => return Err("TypeError: Spread syntax requires an iterable".into()),
-    };
+    let items: Vec<JsValue> =
+        match points {
+            JsValue::Array(items) | JsValue::Set(items) => items.clone(),
+            JsValue::String(units) => char::decode_utf16(units.iter().copied())
+                .map(|c| match c {
+                    Ok(c) => JsValue::string(&c.to_string()),
+                    Err(e) => JsValue::String(vec![e.unpaired_surrogate()]),
+                })
+                .collect(),
+            JsValue::Bytes(bytes) | JsValue::Buffer(bytes) => bytes
+                .iter()
+                .map(|b| JsValue::Number(f64::from(*b)))
+                .collect(),
+            JsValue::Map(entries) => entries
+                .iter()
+                .map(|(k, v)| JsValue::Array(vec![k.clone(), v.clone()]))
+                .collect(),
+            _ => return Err(
+                "TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function"
+                    .into(),
+            ),
+        };
     let mut out = Vec::new();
     for item in &items {
         let n = ops::to_number(item)?;
         if n.fract() != 0.0 || !(0.0..=f64::from(u32::from(char::MAX))).contains(&n) {
             return Err(format!(
                 "RangeError: Invalid code point {}",
-                String::from_utf16_lossy(&ops::to_js_string(item)?)
+                String::from_utf16_lossy(&ops::to_js_string(&js_value::JsValue::Number(n))?)
             ));
         }
         let point = n as u32;

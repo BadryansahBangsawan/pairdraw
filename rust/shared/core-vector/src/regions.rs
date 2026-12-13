@@ -2,13 +2,22 @@
 
 use super::rt::*;
 
+fn loop_items(value: &V, label: &str) -> R<Vec<V>> {
+    match value {
+        V::Array(_) | V::String(_) | V::Set(_) | V::Map(_) | V::Bytes(_) | V::Buffer(_) => {
+            iterate(value, label)
+        }
+        _ => Err(format!("TypeError: {label} is not iterable")),
+    }
+}
+
 pub fn remap(regions: &V, index_map: &V) -> R<V> {
     let mut result = Vec::new();
-    for region in iterate(regions, "regions")? {
+    for region in loop_items(regions, "regions")? {
         let mut new_loops = Vec::new();
-        for lp in iterate(&get(&region, "loops")?, "region.loops")? {
+        for lp in loop_items(&get(&region, "loops")?, "region.loops")? {
             let mut new_loop: Vec<V> = Vec::new();
-            for idx in iterate(&lp, "loop")? {
+            for idx in loop_items(&lp, "loop")? {
                 let mapped = map_get(index_map, &idx, "indexMap")?;
                 if nullish(&mapped) {
                     continue;

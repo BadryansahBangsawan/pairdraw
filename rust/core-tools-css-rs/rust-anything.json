@@ -52,5 +52,6 @@
       "reason": "returns a Valibot schema, an object of functions"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

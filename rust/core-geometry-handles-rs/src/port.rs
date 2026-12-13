@@ -23,6 +23,16 @@ pub fn is_whole_arc(arc: serde_json::Value) -> Result<bool, String> {
 
 /// `const { startingAngle, endingAngle, innerRadius } = arc`.
 fn arc_parts(arc: &V) -> R<[V; 3]> {
+    if let js_value::JsValue::Undefined | js_value::JsValue::Null = arc {
+        let kind = if matches!(arc, js_value::JsValue::Undefined) {
+            "undefined"
+        } else {
+            "null"
+        };
+        return Err(format!(
+            "TypeError: Cannot destructure property 'startingAngle' of 'arc' as it is {kind}."
+        ));
+    }
     ops::check_readable(arc, "startingAngle")?;
     Ok([
         get(arc, "startingAngle")?,
@@ -79,18 +89,32 @@ pub fn arc_with_field(
 
 /// Port of `hitTestShapeHandles` (`packages/core/src/geometry/handles/shape.ts:200`).
 pub fn hit_test_shape_handles(
-    handles: Vec<serde_json::Value>,
+    handles: serde_json::Value,
     screen: serde_json::Value,
 ) -> Result<Option<serde_json::Value>, String> {
+    let handles = arg(&handles)?;
+    let handles = match &handles {
+        js_value::JsValue::Array(items) => items,
+        js_value::JsValue::Undefined | js_value::JsValue::Null => {
+            let kind = if matches!(handles, js_value::JsValue::Undefined) {
+                "undefined"
+            } else {
+                "null"
+            };
+            return Err(format!(
+                "TypeError: Cannot read properties of {kind} (reading 'find')"
+            ));
+        }
+        _ => return Err("TypeError: handles.find is not a function".into()),
+    };
     let screen = arg(&screen)?;
-    for handle in &handles {
-        let handle = arg(handle)?;
+    for handle in handles {
         let sx = num(&screen, "x")?;
-        let point = get(&handle, "point")?;
+        let point = get(handle, "point")?;
         let px = num(&point, "x")?;
         let sy = num(&screen, "y")?;
         if hypot(sx - px, sy - num(&point, "y")?) <= 7.0 {
-            let hit = get(&handle, "handle")?;
+            let hit = get(handle, "handle")?;
             return if ops::nullish(&hit) {
                 Ok(None)
             } else {

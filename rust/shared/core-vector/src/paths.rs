@@ -44,7 +44,14 @@ pub fn chains(segments: &V) -> R<Vec<Vec<f64>>> {
         .filter(|(_, segs)| segs.len() == 1)
         .map(|(v, _)| v.clone())
         .collect();
-    for segment in array(segments, "map", "segments")? {
+    let segments_list = array(segments, "map", "segments").map_err(|error| {
+        if error.ends_with("is not a function") {
+            format!("{error} or its return value is not iterable")
+        } else {
+            error
+        }
+    })?;
+    for segment in segments_list {
         starts.push(get(&segment, "start")?);
     }
     for start in starts {
@@ -76,11 +83,15 @@ pub fn build_chains(a: &[V]) -> R<V> {
 
 pub fn stroke_runs(a: &[V]) -> R<V> {
     let segments = arg(a, 0);
-    let list = match &segments {
-        V::Array(items) => items.clone(),
-        V::Undefined | V::Null => return Err(ops_readable(&segments, "entries")),
-        _ => return Err("TypeError: segments.entries is not a function".into()),
-    };
+    let list =
+        match &segments {
+            V::Array(items) => items.clone(),
+            V::Undefined | V::Null => return Err(ops_readable(&segments, "entries")),
+            _ => return Err(
+                "TypeError: segments.entries is not a function or its return value is not iterable"
+                    .into(),
+            ),
+        };
     let mut incident: Table<Vec<f64>> = Table::new();
     let meet =
         |incident: &mut Table<Vec<f64>>, vertex: V, index: f64| match incident.get_mut(&vertex) {

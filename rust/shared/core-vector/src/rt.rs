@@ -115,15 +115,8 @@ pub fn spread_with(value: &V, fields: Vec<(&str, V)>) -> V {
     V::Object(o)
 }
 
-fn not_iterable(value: &V, label: &str) -> String {
-    let shown = match value {
-        V::Undefined | V::Null => return format!("TypeError: {label} is not iterable"),
-        V::Number(x) => format!("number {}", number(*x)),
-        V::Bool(b) => format!("boolean {b}"),
-        V::BigInt(d) => format!("bigint {d}"),
-        _ => format!("object {label}"),
-    };
-    format!("TypeError: {shown} is not iterable (cannot read property Symbol(Symbol.iterator))")
+fn not_iterable(_value: &V, label: &str) -> String {
+    format!("TypeError: {label} is not iterable")
 }
 
 fn number(x: f64) -> String {

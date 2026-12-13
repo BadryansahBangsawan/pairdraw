@@ -25,11 +25,37 @@ pub fn is_document_font_file_name(name: String) -> Result<bool, String> {
 }
 
 /// Port of `hasFamilyFace` (`packages/core/src/text/font/faces.ts:47`).
-pub fn has_family_face(faces: Vec<Value>, weight: f64, italic: bool) -> Result<Value, String> {
-    for face in &faces {
-        let face = js(face)?;
-        if ops::strict_equals(&ops::get(&face, "weight")?, &JsValue::Number(weight))
-            && ops::get(&face, "italic")? == JsValue::Bool(italic)
+fn list_or_error<'a>(value: &'a Value, method: &str) -> Result<&'a [Value], String> {
+    match value {
+        Value::Array(items) => Ok(items),
+        Value::Null => Err(format!(
+            "TypeError: Cannot read properties of null (reading '{method}')"
+        )),
+        Value::Object(map) if map.get("$undefined").is_some() => Err(format!(
+            "TypeError: Cannot read properties of undefined (reading '{method}')"
+        )),
+        _ => Err(format!("TypeError: fonts.{method} is not a function")),
+    }
+}
+
+pub fn has_family_face(faces: Value, weight: f64, italic: bool) -> Result<Value, String> {
+    let faces = js(&faces)?;
+    let JsValue::Array(faces) = &faces else {
+        if let JsValue::Undefined | JsValue::Null = faces {
+            let kind = if matches!(faces, JsValue::Undefined) {
+                "undefined"
+            } else {
+                "null"
+            };
+            return Err(format!(
+                "TypeError: Cannot read properties of {kind} (reading 'some')"
+            ));
+        }
+        return Err("TypeError: faces.some is not a function".into());
+    };
+    for face in faces {
+        if ops::strict_equals(&ops::get(face, "weight")?, &JsValue::Number(weight))
+            && ops::get(face, "italic")? == JsValue::Bool(italic)
         {
             return Ok(Value::Bool(true));
         }
@@ -60,12 +86,22 @@ fn less_than(a: JsValue, b: JsValue) -> Result<bool, String> {
 
 /// Port of `nearestFamilyFace` (`packages/core/src/text/font/faces.ts:56`).
 pub fn nearest_family_face(
-    faces: Vec<Value>,
+    faces: Value,
     weight: f64,
     italic: bool,
 ) -> Result<Option<Value>, String> {
+    let faces = match &faces {
+        Value::Array(items) => items,
+        Value::Null => {
+            return Err("TypeError: Cannot read properties of null (reading 'filter')".into());
+        }
+        Value::Object(map) if map.get("$undefined").is_some() => {
+            return Err("TypeError: Cannot read properties of undefined (reading 'filter')".into());
+        }
+        _ => return Err("TypeError: faces.filter is not a function".into()),
+    };
     let mut all = Vec::with_capacity(faces.len());
-    for face in &faces {
+    for face in faces {
         all.push((face, js(face)?));
     }
     let mut same_slant = Vec::new();
@@ -336,12 +372,18 @@ fn decode(fonts: &[Value]) -> Result<Vec<JsValue>, String> {
 
 /// Port of `chooseLocalFontMatch` (`packages/core/src/text/font/style.ts:48`).
 pub fn choose_local_font_match(
-    fonts: Vec<Value>,
+    fonts: Value,
     family: String,
     style: Option<String>,
 ) -> Result<Value, String> {
-    let decoded = decode(&fonts)?;
-    Ok(picked(&fonts, choose(&decoded, &family, style.as_deref())?))
+    let method = if style.as_deref().is_some_and(|s| !s.is_empty()) {
+        "find"
+    } else {
+        "filter"
+    };
+    let fonts = list_or_error(&fonts, method)?;
+    let decoded = decode(fonts)?;
+    Ok(picked(fonts, choose(&decoded, &family, style.as_deref())?))
 }
 
 /// The font picked, or `undefined`.
@@ -372,15 +414,21 @@ fn spelling_units(units: &[u16]) -> Vec<u16> {
 
 /// Port of `findLocalFont` (`packages/core/src/text/font/style.ts:104`).
 pub fn find_local_font(
-    fonts: Vec<Value>,
+    fonts: Value,
     family: String,
     style: Option<String>,
 ) -> Result<Value, String> {
-    let decoded = decode(&fonts)?;
+    let method = if style.as_deref().is_some_and(|s| !s.is_empty()) {
+        "find"
+    } else {
+        "filter"
+    };
+    let fonts = list_or_error(&fonts, method)?;
+    let decoded = decode(fonts)?;
     let listed = choose(&decoded, &family, style.as_deref())?;
     let style = match style {
         Some(style) if listed.is_none() && !style.is_empty() => style,
-        _ => return Ok(picked(&fonts, listed)),
+        _ => return Ok(picked(fonts, listed)),
     };
     let normalized = font_style::normalize_font_family(&family);
     let mut families = vec![family.clone()];
@@ -440,9 +488,12 @@ mod tests {
             json!({"weight": 300, "italic": false}),
         ];
         assert_eq!(
-            nearest_family_face(faces.clone(), 400.0, false),
+            nearest_family_face(Value::Array(faces.clone()), 400.0, false),
             Ok(Some(json!({"weight": 300, "italic": false})))
         );
-        assert_eq!(has_family_face(faces, 300.0, false), Ok(Value::Bool(true)));
+        assert_eq!(
+            has_family_face(Value::Array(faces), 300.0, false),
+            Ok(Value::Bool(true))
+        );
     }
 }

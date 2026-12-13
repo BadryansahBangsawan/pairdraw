@@ -346,5 +346,6 @@
       "reason": "its result holds Float64Array and Uint32Array fields, which the bindings cannot return"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

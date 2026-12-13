@@ -255,8 +255,7 @@ static S_HIT_TEST_SHAPE_HANDLES_1: wire::Schema = wire::Schema::Dyn;
 #[napi(js_name = "hitTestShapeHandlesWire")]
 pub fn hit_test_shape_handles_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
-        let handles: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_HIT_TEST_SHAPE_HANDLES_0.inner()))?;
+        let handles: serde_json::Value = wire::read_value(r, &S_HIT_TEST_SHAPE_HANDLES_0)?;
         let screen: serde_json::Value = wire::read_value(r, &S_HIT_TEST_SHAPE_HANDLES_1)?;
         let out = &port::hit_test_shape_handles(handles, screen)?;
         wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);

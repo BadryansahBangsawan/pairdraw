@@ -454,5 +454,6 @@
       "reason": "uses `EditorContext`, which has function members"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

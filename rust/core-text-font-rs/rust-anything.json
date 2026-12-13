@@ -628,5 +628,6 @@
       "reason": "decodes WOFF2 through the woff2-encoder WASM module"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

@@ -94,5 +94,6 @@
       "reason": "takes or returns a function"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

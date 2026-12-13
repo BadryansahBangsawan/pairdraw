@@ -29,7 +29,9 @@ fn prefixed(operation: &JsValue, key: &str, prefix: u16) -> Result<Vec<Vec<u16>>
     let list = ops::get(operation, key)?;
     ops::check_readable(&list, "map")?;
     let JsValue::Array(items) = list else {
-        return Err(format!("TypeError: operation.{key}.map is not a function"));
+        return Err(format!(
+            "TypeError: operation.{key}.map is not a function or its return value is not iterable"
+        ));
     };
     items
         .iter()
@@ -87,8 +89,18 @@ fn format_operation(operation: &JsValue) -> Result<Vec<Vec<u16>>, String> {
         &units(" at "),
         &text(operation, "index")?,
     ])];
-    let JsValue::String(jsx) = ops::get(operation, "jsx")? else {
-        return Err("TypeError: operation.jsx.split is not a function".into());
+    let jsx = ops::get(operation, "jsx")?;
+    let JsValue::String(jsx) = &jsx else {
+        let kind = if matches!(jsx, JsValue::Undefined) {
+            "undefined"
+        } else if matches!(jsx, JsValue::Null) {
+            "null"
+        } else {
+            return Err("TypeError: operation.jsx.split is not a function".into());
+        };
+        return Err(format!(
+            "TypeError: Cannot read properties of {kind} (reading 'split')"
+        ));
     };
     for line in jsx.split(|&u| u == u16::from(b'\n')) {
         let mut body = vec![u16::from(b'+')];
@@ -99,10 +111,24 @@ fn format_operation(operation: &JsValue) -> Result<Vec<Vec<u16>>, String> {
 }
 
 /// Port of `formatOperations` (`packages/core/src/tools/analyze/diff/format.ts:36`).
-pub fn format_operations(operations: Vec<serde_json::Value>) -> Result<serde_json::Value, String> {
+pub fn format_operations(operations: serde_json::Value) -> Result<serde_json::Value, String> {
+    let operations = arg(&operations)?;
+    let JsValue::Array(operations) = &operations else {
+        if let JsValue::Undefined | JsValue::Null = operations {
+            let kind = if matches!(operations, JsValue::Undefined) {
+                "undefined"
+            } else {
+                "null"
+            };
+            return Err(format!(
+                "TypeError: Cannot read properties of {kind} (reading 'flatMap')"
+            ));
+        }
+        return Err("TypeError: operations.flatMap is not a function".into());
+    };
     let mut lines = Vec::new();
-    for operation in &operations {
-        lines.extend(format_operation(&arg(operation)?)?);
+    for operation in operations {
+        lines.extend(format_operation(operation)?);
     }
     out(&JsValue::String(lines.join(&u16::from(b'\n'))))
 }
@@ -229,7 +255,7 @@ pub fn parse_operations(text: String) -> Result<Vec<serde_json::Value>, String> 
         if line.starts_with("@@ ") {
             let Some(operation) = parse_header(line) else {
                 return Err(format!(
-                    "Error: Line {}: unrecognized hunk header: {line}",
+                    "Line {}: unrecognized hunk header: {line}",
                     index + 1
                 ));
             };
@@ -240,10 +266,7 @@ pub fn parse_operations(text: String) -> Result<Vec<serde_json::Value>, String> 
             .last_mut()
             .is_some_and(|current| add_body_line(current, line));
         if !added {
-            return Err(format!(
-                "Error: Line {}: unexpected line: {line}",
-                index + 1
-            ));
+            return Err(format!("Line {}: unexpected line: {line}", index + 1));
         }
     }
     operations.iter().map(out).collect()
@@ -294,7 +317,10 @@ mod tests {
         let operations = parse_operations(patch.into())?;
         assert_eq!(operations.len(), 4);
         assert_eq!(operations[1]["jsx"], serde_json::json!("<A>\n</A>"));
-        assert_eq!(format_operations(operations)?, serde_json::json!(patch));
+        assert_eq!(
+            format_operations(serde_json::Value::Array(operations))?,
+            serde_json::json!(patch)
+        );
         Ok(())
     }
 

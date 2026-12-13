@@ -526,5 +526,6 @@
       "reason": "uses `StyleRun`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

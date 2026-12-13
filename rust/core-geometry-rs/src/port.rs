@@ -288,6 +288,16 @@ pub fn panned_image_transform(
     delta: serde_json::Value,
 ) -> Result<serde_json::Value, String> {
     let (t, delta) = (arg(&t)?, arg(&delta)?);
+    if let V::Undefined | V::Null = delta {
+        let kind = if matches!(delta, V::Undefined) {
+            "undefined"
+        } else {
+            "null"
+        };
+        return Err(format!(
+            "TypeError: Cannot destructure property 'x' of 'delta' as it is {kind}."
+        ));
+    }
     let (mut dx, mut dy) = v::xy(&delta)?;
     if let Some(b) = covering(&t, width, height)? {
         dx = clamp(dx, width - (b.x + b.width), -b.x);
@@ -411,8 +421,9 @@ pub fn resized_crop_rect(
 ) -> Result<serde_json::Value, String> {
     let pointer = arg(&pointer)?;
     let options = v::or_empty(arg(&options)?);
-    let (sx, sy) =
-        handle_sides(&handle).ok_or("TypeError: HANDLE_SIDES[handle] is not iterable")?;
+    let (sx, sy) = handle_sides(&handle).ok_or(
+        "TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))",
+    )?;
     let fraction = |side: f64| -> R<f64> {
         if v::truthy(&options, "fromCenter")? || side == 0.0 {
             return Ok(0.5);
@@ -477,6 +488,12 @@ fn midpoint(a: &V, b: &V) -> R<V> {
 const HANDLES: [&str; 8] = ["nw", "ne", "se", "sw", "n", "e", "s", "w"];
 
 fn crop_handles(frame: &V) -> R<Vec<(&'static str, V)>> {
+    if !matches!(
+        frame,
+        V::Array(_) | V::String(_) | V::Bytes(_) | V::Buffer(_)
+    ) {
+        return Err("TypeError: frame is not iterable".into());
+    }
     let [nw, ne, se, sw] = first_four(frame)?;
     let middles = [
         midpoint(&nw, &ne)?,

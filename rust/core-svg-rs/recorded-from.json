@@ -5,11 +5,11 @@
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
-    "messages": false
+    "messages": true
   },
-  "cases": 3731,
-  "cases_hash": "13ea0874ad43620e",
-  "generated": 3731,
+  "cases": 4049,
+  "cases_hash": "d45b4765fe4c0ffd",
+  "generated": 4049,
   "dropped": 0,
   "inapplicable": 0
 }

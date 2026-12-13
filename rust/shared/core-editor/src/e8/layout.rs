@@ -46,21 +46,22 @@ pub(super) fn read_member(value: &V, member: &str) -> R<V> {
             value.js_string()
         ))),
         V::Obj(_) => Ok(value.get(member)),
-        V::Node(_) | V::Bytes(_) | V::Other | V::Func => Err(unported("a host object's members")),
+        V::Node(_) | V::Bytes(_) | V::Other(_) | V::Func => {
+            Err(unported("a host object's members"))
+        }
         _ => Ok(V::Undef),
     }
 }
 
-/// `updateNode` with fields TS stores as given: a value the node types refuse is not ported,
-/// since the TS graph keeps it as it is.
+/// `updateNode` with fields TS stores as given: the patch check refuses a value the TS driver's
+/// own check refuses (`InvalidField`), and a `layoutGrids` value the TS type forbids is kept in
+/// the raw grid slots the scene graph stores it in.
 pub(super) fn typed_edit(g: &mut Graph, id: &JsString, fields: Vec<(&str, V)>) -> R<()> {
     let kept: Vec<(&str, V)> = fields
         .into_iter()
         .filter(|(_, v)| !matches!(v, V::Undef))
         .collect();
-    if value::to_patch(&obj(kept.clone())).is_err() {
-        return Err(unported("storing a value the node types refuse"));
-    }
+    value::to_patch(&obj(kept.clone()))?;
     Editor::edit_node(
         g,
         id,
@@ -77,8 +78,14 @@ fn is_auto_grid_count(count: &V) -> bool {
     }
 }
 
-/// `figmaLayoutGrid(grid)` (layout.ts).
-fn figma_layout_grid(grid: &V) -> V {
+/// `figmaLayoutGrid(grid)` (layout.ts): reading a member of `null` or `undefined` throws.
+fn figma_layout_grid(grid: &V) -> R<V> {
+    if matches!(grid, V::Undef | V::Null) {
+        return Err(type_error(format!(
+            "Cannot read properties of {} (reading 'visible')",
+            grid.js_string()
+        )));
+    }
     let or = |key: &str, fallback: V| match grid.get(key) {
         V::Undef | V::Null => fallback,
         v => v,
@@ -95,12 +102,12 @@ fn figma_layout_grid(grid: &V) -> V {
     };
     let pattern = grid.get("pattern");
     if pattern.same(&s("GRID")) {
-        return obj(vec![
+        return Ok(obj(vec![
             ("pattern", s("GRID")),
             ("sectionSize", or("sectionSize", V::Num(10.0))),
             ("visible", visible),
             ("color", color),
-        ]);
+        ]));
     }
     let rows = pattern.same(&s("ROWS"))
         || (!pattern.same(&s("COLUMNS")) && grid.get("axis").same(&s("Y")));
@@ -132,7 +139,7 @@ fn figma_layout_grid(grid: &V) -> V {
     fields.push(("offset", or("offset", V::Num(0.0))));
     fields.push(("visible", visible));
     fields.push(("color", color));
-    obj(fields)
+    Ok(obj(fields))
 }
 
 impl Editor {
@@ -164,7 +171,9 @@ impl Editor {
             },
             "constrainProportions" => V::Bool(!matches!(read("targetAspectRatio"), V::Null)),
             "layoutGrids" => match read("layoutGrids") {
-                V::Arr(grids) => V::Arr(grids.iter().map(figma_layout_grid).collect()),
+                V::Arr(grids) => {
+                    V::Arr(grids.iter().map(figma_layout_grid).collect::<R<Vec<V>>>()?)
+                }
                 _ => V::Arr(Vec::new()),
             },
             "explicitVariableModes" => match read("variableModes") {
@@ -307,7 +316,8 @@ impl Editor {
                 let mut out = Vec::new();
                 for grid in grids {
                     let V::Obj(mut fields) = grid else {
-                        return Err(unported("a layout grid that is not an object"));
+                        out.push(grid.clone());
+                        continue;
                     };
                     let count = fields
                         .iter()
@@ -326,6 +336,15 @@ impl Editor {
                     }
                     out.push(V::Obj(fields));
                 }
+                // A grid the TS type forbids is kept as given, as the TS graph keeps it; the
+                // marker is the one the scene graph's raw grid slot decodes.
+                let out: Vec<V> = out
+                    .into_iter()
+                    .map(|grid| match grid {
+                        V::Obj(_) => grid,
+                        other => obj(vec![("$rawGrid", other)]),
+                    })
+                    .collect();
                 typed_edit(g, id, vec![("layoutGrids", V::Arr(out))])
             }
             _ => {

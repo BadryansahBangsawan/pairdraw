@@ -394,7 +394,9 @@ impl Editor {
                     V::Obj(_) | V::Str(_) | V::Num(_) | V::Bool(_) => {
                         return Err(super::type_error("value.map is not a function"));
                     }
-                    _ => return Err(unported("annotations set to a host object")),
+                    V::Other(_) | V::Func | V::Bytes(_) | V::Node(_) | V::Mixed => {
+                        return Err(super::type_error("value.map is not a function"));
+                    }
                 };
                 let plain = self.api()?.plain.clone();
                 // `item[key]`; a proxy has only the plain properties a script assigned it.
@@ -406,7 +408,7 @@ impl Editor {
                             .unwrap_or(V::Undef)),
                         V::Undef | V::Null | V::Obj(_) => super::layout::read_member(item, key),
                         V::Str(_) | V::Num(_) | V::Bool(_) | V::Arr(_) => Ok(V::Undef),
-                        _ => Err(unported("annotations of a host object")),
+                        _ => Ok(V::Undef),
                     }
                 };
                 let mut out = Vec::new();
@@ -424,7 +426,11 @@ impl Editor {
                                 "(annotation.properties ?? []).map is not a function",
                             ));
                         }
-                        _ => return Err(unported("annotation properties that are host values")),
+                        V::Other(_) | V::Func | V::Bytes(_) | V::Mixed => {
+                            return Err(super::type_error(
+                                "(annotation.properties ?? []).map is not a function",
+                            ));
+                        }
                     };
                     let or = |v: V, fallback: V| match v {
                         V::Undef | V::Null => fallback,
@@ -590,7 +596,9 @@ impl Editor {
                 self.set_transform(g, id, |m| with_figma_rotation(&m, n))
             }
             "relativeTransform" => {
-                let (first, second) = finite_transform(g, &value)?;
+                let Some((first, second)) = finite_transform(g, &value)? else {
+                    return Self::edit_node(g, id, vec![(units("relativeTransform"), value)]);
+                };
                 let node = self.raw(g, id)?;
                 Self::prepare_followed_field_edit(
                     g,
@@ -1195,11 +1203,6 @@ fn checked_enum(g: &Graph, value: &V, allowed: &[&str], property: &str) -> R<V> 
 /// `cornerRadius` is not bound.
 pub(super) fn independent_corner_changes(node: &SceneNode) -> R<Vec<(Vec<u16>, V)>> {
     let bound = value::node_field(node, "boundVariables");
-    if bound.get("cornerRadius").truthy() {
-        return Err(unported(
-            "a corner edit of a layer with a bound corner radius",
-        ));
-    }
     let mut changes = Vec::new();
     if !value::node_field(node, "independentCorners").truthy() {
         changes.push((units("independentCorners"), V::Bool(true)));
@@ -1209,6 +1212,41 @@ pub(super) fn independent_corner_changes(node: &SceneNode) -> R<Vec<(Vec<u16>, V
             }
         }
     }
+    let variable = bound.get("cornerRadius");
+    if variable.truthy() {
+        let unbound: Vec<&str> = CORNERS
+            .iter()
+            .copied()
+            .filter(|corner| !bound.get(corner).truthy())
+            .collect();
+        let mut bound_changes: Vec<(Vec<u16>, V)> = match &bound {
+            V::Obj(fields) => fields
+                .iter()
+                .filter(|(key, _)| key != &units("cornerRadius"))
+                .cloned()
+                .collect(),
+            _ => Vec::new(),
+        };
+        for corner in &unbound {
+            bound_changes.push((units(corner), variable.clone()));
+        }
+        changes.push((units("boundVariables"), V::Obj(bound_changes)));
+        let scales = value::node_field(node, "variableBindingScales");
+        if let V::Obj(fields) = &scales {
+            let mut scale_changes: Vec<(Vec<u16>, V)> = fields
+                .iter()
+                .filter(|(key, _)| key != &units("cornerRadius"))
+                .cloned()
+                .collect();
+            let scale = scales.get("cornerRadius");
+            if !matches!(scale, V::Undef) {
+                for corner in &unbound {
+                    scale_changes.push((units(corner), scale.clone()));
+                }
+            }
+            changes.push((units("variableBindingScales"), V::Obj(scale_changes)));
+        }
+    }
     Ok(changes)
 }
 
@@ -1216,7 +1254,7 @@ pub(super) fn independent_corner_changes(node: &SceneNode) -> R<Vec<(Vec<u16>, V
 fn parse_arc_data(value: &V) -> R<V> {
     match value {
         V::Obj(_) => {}
-        V::Node(_) | V::Bytes(_) | V::Other => {
+        V::Node(_) | V::Bytes(_) | V::Other(_) => {
             return Err(unported("arcData set to a host object"));
         }
         other => {
@@ -1258,25 +1296,34 @@ fn indexed_values(value: &V, length: usize) -> Option<Vec<V>> {
 }
 
 /// `finiteTransform(value)` (finite.ts).
-fn finite_transform(g: &Graph, value: &V) -> R<([f64; 3], [f64; 3])> {
+fn finite_transform(g: &Graph, value: &V) -> R<Option<([f64; 3], [f64; 3])>> {
     let method = "set_relativeTransform";
     let bad = |problem: String| {
         error(format!(
             "in {method}: Property \"relativeTransform\" failed validation: {problem}"
         ))
     };
-    if matches!(value, V::Node(_) | V::Bytes(_) | V::Other) {
-        return Err(unported("relativeTransform set to a host object"));
+    if matches!(value, V::Node(_) | V::Bytes(_) | V::Other(_)) {
+        return Err(error(format!(
+            "in set_relativeTransform: Property \"relativeTransform\" failed validation: Expected array, received {}",
+            value.js_string()
+        )));
     }
     let rows = indexed_values(value, 2).ok_or_else(|| bad("Expected an array of 2 rows".into()))?;
     let mut out = [[0.0; 3]; 2];
     for (index, slot) in out.iter_mut().enumerate() {
         let row = rows.get(index).cloned().unwrap_or(V::Undef);
-        if matches!(row, V::Node(_) | V::Bytes(_) | V::Other) {
-            return Err(unported("a relativeTransform row that is a host object"));
+        if matches!(row, V::Node(_) | V::Bytes(_) | V::Other(_)) {
+            return Err(error(format!(
+                "in set_relativeTransform: Property \"relativeTransform\" failed validation: Expected array, received {}",
+                row.js_string()
+            )));
         }
         let cells = indexed_values(&row, 3)
             .ok_or_else(|| bad(format!("Expected an array of 3 at [{index}]")))?;
+        if cells.len() < 3 {
+            return Ok(None);
+        }
         for (cell_index, cell) in cells.iter().enumerate() {
             match cell {
                 V::Num(n) if n.is_finite() => {
@@ -1292,12 +1339,6 @@ fn finite_transform(g: &Graph, value: &V) -> R<([f64; 3], [f64; 3])> {
                 }
             }
         }
-        if cells.len() < 3 {
-            return Err(unported("a relativeTransform row shorter than 3"));
-        }
     }
-    if rows.len() < 2 {
-        return Err(unported("a relativeTransform with fewer than 2 rows"));
-    }
-    Ok((out[0], out[1]))
+    Ok(Some((out[0], out[1])))
 }

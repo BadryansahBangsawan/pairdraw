@@ -8,6 +8,16 @@ use sg_script::encode::{UNDEFINED, enc_num, enc_units};
 
 use crate::R;
 
+/// Which value with no object form an argument is.
+#[derive(Clone, Debug)]
+pub enum OtherKind {
+    BigInt(String),
+    Date(String),
+    Set(Vec<V>),
+    Map(Vec<(V, V)>),
+    Other,
+}
+
 /// A JavaScript value as the driver sees it.
 #[derive(Clone, Debug)]
 pub enum V {
@@ -26,8 +36,8 @@ pub enum V {
     /// A function value.
     Func,
     Bytes(Vec<u8>),
-    /// A `Map`, `Set`, `BigInt` or `Date` argument, which no ported member takes.
-    Other,
+    /// A `Map`, `Set`, `BigInt` or `Date` argument.
+    Other(OtherKind),
 }
 
 pub fn units(text: &str) -> Vec<u16> {
@@ -122,7 +132,8 @@ impl V {
             V::Mixed => "Symbol(mixed)".into(),
             V::Func => "function".into(),
             V::Bytes(b) => b.iter().map(u8::to_string).collect::<Vec<_>>().join(","),
-            V::Obj(_) | V::Node(_) | V::Other => "[object Object]".into(),
+            V::Other(OtherKind::BigInt(digits)) => digits.clone(),
+            V::Obj(_) | V::Node(_) | V::Other(_) => "[object Object]".into(),
         }
     }
 
@@ -135,6 +146,7 @@ impl V {
             V::Num(_) => "number",
             V::Str(_) => "string",
             V::Func => "function",
+            V::Other(OtherKind::BigInt(_)) => "bigint",
             V::Mixed => "symbol",
             _ => "object",
         }
@@ -221,10 +233,27 @@ pub fn decode(value: &Json, revive: bool) -> V {
                         .collect(),
                 );
             }
-            for key in ["$bigint", "$date", "$set", "$map"] {
-                if marker(entries, key).is_some() {
-                    return V::Other;
+            if let Some(Json::Str(digits)) = marker(entries, "$bigint") {
+                return V::Other(OtherKind::BigInt(String::from_utf16_lossy(digits)));
+            }
+            if let Some(Json::Str(text)) = marker(entries, "$date") {
+                return V::Other(OtherKind::Date(String::from_utf16_lossy(text)));
+            }
+            if let Some(Json::Arr(items)) = marker(entries, "$set") {
+                return V::Other(OtherKind::Set(
+                    items.iter().map(|item| decode(item, revive)).collect(),
+                ));
+            }
+            if let Some(Json::Obj(pairs)) = marker(entries, "$map") {
+                let mut entries = Vec::new();
+                for (_, pair) in pairs {
+                    if let Json::Arr(items) = pair
+                        && let [key, value] = items.as_slice()
+                    {
+                        entries.push((decode(key, revive), decode(value, revive)));
+                    }
                 }
+                return V::Other(OtherKind::Map(entries));
             }
             if revive && let Some(Json::Str(id)) = marker(entries, "$node") {
                 return V::Node(JsString(id.clone()));
@@ -267,7 +296,7 @@ pub fn encode(value: &V) -> String {
             "{{\"$bytes\":[{}]}}",
             b.iter().map(u8::to_string).collect::<Vec<_>>().join(",")
         ),
-        V::Other => "{}".into(),
+        V::Other(_) => "{}".into(),
     }
 }
 
@@ -275,7 +304,7 @@ pub fn encode(value: &V) -> String {
 pub fn marker_json(value: &V) -> String {
     match value {
         V::Undef => UNDEFINED.into(),
-        V::Null | V::Other | V::Mixed | V::Func | V::Node(_) => "null".into(),
+        V::Null | V::Other(_) | V::Mixed | V::Func | V::Node(_) => "null".into(),
         V::Bool(b) => b.to_string(),
         V::Num(n) => enc_num(*n),
         V::Str(u) => enc_units(u),

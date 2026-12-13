@@ -1,4 +1,4 @@
-use core_editor::e8::value::V;
+use core_editor::e8::value::{OtherKind, V};
 use js_value::{JsObject, JsValue, units};
 use serde_json::{Map, Number, Value};
 
@@ -60,19 +60,27 @@ pub fn js_value_to_json(value: &JsValue) -> Value {
 }
 
 /// Converts a `core_editor::e8::value::V` into a `serde_json::Value` (preserving key order,
-/// omitting `V::Undef` object properties, and normalizing `-0.0` to `0`).
-pub fn v_to_json(value: &V) -> Value {
-    match value {
+/// omitting `V::Undef` object properties, and normalizing `-0.0` to `0`). A value the script
+/// transport can only carry as a host object follows `JSON.stringify`: a `Date` writes its
+/// `toJSON` text (an invalid date writes `null`), a `Set` or `Map` writes `{}`, and a bigint
+/// throws the TypeError `JSON.stringify` throws.
+pub fn v_to_json(value: &V) -> Result<Value, String> {
+    Ok(match value {
         V::Undef | V::Null => Value::Null,
         V::Bool(b) => Value::Bool(*b),
         V::Num(n) => f64_to_json_number(*n),
         V::Str(u) => Value::String(String::from_utf16_lossy(u)),
-        V::Arr(items) => Value::Array(items.iter().map(v_to_json).collect()),
+        V::Arr(items) => Value::Array(
+            items
+                .iter()
+                .map(v_to_json)
+                .collect::<Result<_, _>>()?,
+        ),
         V::Obj(fields) => {
             let mut map = Map::new();
             for (k, v) in fields {
                 if !matches!(v, V::Undef) {
-                    map.insert(String::from_utf16_lossy(k), v_to_json(v));
+                    map.insert(String::from_utf16_lossy(k), v_to_json(v)?);
                 }
             }
             Value::Object(map)
@@ -96,8 +104,19 @@ pub fn v_to_json(value: &V) -> Value {
             Value::Object(map)
         }
         V::Bytes(bytes) => Value::Array(bytes.iter().map(|b| Value::from(*b)).collect()),
-        V::Other => Value::Object(Map::new()),
-    }
+        V::Other(OtherKind::Date(text)) => {
+            if text == "Invalid" {
+                Value::Null
+            } else {
+                Value::String(text.clone())
+            }
+        }
+        V::Other(OtherKind::Set(_) | OtherKind::Map(_)) => Value::Object(Map::new()),
+        V::Other(OtherKind::BigInt(_)) => {
+            return Err("TypeError: Do not know how to serialize a BigInt".to_owned());
+        }
+        V::Other(OtherKind::Other) => Value::Null,
+    })
 }
 
 /// Converts an `f64` into a `serde_json::Value`, matching `JSON.stringify` and `serde_json::Value`

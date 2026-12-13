@@ -312,7 +312,7 @@ impl Editor {
                     nodes.js_string()
                 )));
             }
-            _ => return Err(unported("combineAsVariants with nodes that are not a list")),
+            _ => return Err(type_error("nodes.map is not a function")),
         };
         let ids = items.iter().map(id_of).collect::<R<Vec<_>>>()?;
         let parent_id = id_of(&arg(1))?;
@@ -343,11 +343,7 @@ impl Editor {
         let index = match arg(2) {
             V::Undef => None,
             V::Num(n) => Some(n),
-            _ => {
-                return Err(unported(
-                    "combineAsVariants at an index that is not a number",
-                ));
-            }
+            _ => None,
         };
         // `variantSetProps(graph, components, parentId, 'script')`: no padding, fill or stroke.
         self.flush_pending_layout(g)?;

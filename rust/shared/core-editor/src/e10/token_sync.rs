@@ -29,7 +29,7 @@ fn to_v(value: &JsValue) -> V {
                 .map(|(key, value)| (key.to_vec(), to_v(value)))
                 .collect(),
         ),
-        _ => V::Other,
+        _ => V::Other(crate::e8::value::OtherKind::Other),
     }
 }
 

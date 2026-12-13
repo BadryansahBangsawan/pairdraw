@@ -1173,7 +1173,11 @@ pub fn apply_token_import_changed(g: &mut Graph, plan: &Plan) -> R<(JsValue, Vec
                 "FLOAT" => VarType::Float,
                 "STRING" => VarType::String,
                 "BOOLEAN" => VarType::Boolean,
-                _ => return Err("Unported: variable type".into()),
+                // `variableTypeOf` maps a token to one of these four; another type cannot come
+                // from the decoder, so this is a graph-invariant break, not a missing path.
+                _ => {
+                    return Err(format!("InvalidOp: variable type \"{}\"", variable.type_));
+                }
             };
             ids.push(g.create_variable(
                 JsString(variable.name.clone()),

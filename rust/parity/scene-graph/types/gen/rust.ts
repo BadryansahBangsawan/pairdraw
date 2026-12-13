@@ -303,13 +303,19 @@ function emitObject(type: NamedType & { kind: 'object' }): void {
   const name = rustName(type.name)
   const ordered = STORED_ORDER.has(type.name)
   const root = type.name === ROOT
+  // A layout grid the TS type forbids (a script's `layoutGrids` setter value) is kept as given in
+  // a raw slot, as the TS graph keeps it; every typed field stays at its default.
+  const rawSlot = type.name === 'LayoutGrid'
   const members = sortedMembers(type.fields).map((m) => slotted(m, root))
   const idents = new Set(members.map((s) => s.ident))
   if (idents.size !== members.length) throw new Error(`${type.name}: member names collide in snake case`)
   const key = refKey({ k: 'ref', name: type.name })
   const decls =
     members.map((s) => `    pub ${s.ident}: ${memberType(s)},`).join('\n') +
-    (ordered ? '\n    /// The order its keys were stored in.\n    pub key_order: KeyOrder,' : '')
+    (ordered ? '\n    /// The order its keys were stored in.\n    pub key_order: KeyOrder,' : '') +
+    (rawSlot
+      ? '\n    /// A value a script stored in this grid slot as given, where the TS type forbids it:\n    /// every typed field stays at its default and the encoder writes the value back as it is.\n    pub raw: Option<js_value::JsValue>,'
+      : '')
   // A struct of `Field`s only (the node itself) decodes into its `Default` (every member
   // absent); any other struct collects its members in locals first.
   const allFields = members.every((s) => s.field)
@@ -341,6 +347,22 @@ function emitObject(type: NamedType & { kind: 'object' }): void {
     .map((s) => `    o.${s.field ? 'field' : 'member'}(${lit(s.member.name)}, &x.${s.ident}, ${encFn(s.inner)});`)
     .join('\n')
   const encodeBody = members.length === 0 ? '    ObjectWriter::new(out).end();' : `    let mut o = ObjectWriter::new(out);\n${writes}\n    o.end();`
+  const rawEncode = rawSlot
+    ? '    if let Some(raw) = &x.raw {\n        out.extend(js_value::to_marker_json(raw).encode_utf16());\n        return;\n    }\n'
+    : ''
+  // The setter's raw slot reaches the strict decoder as the one-key marker it wraps, so a value
+  // no layout grid object could be still decodes while the ill-typed fixtures stay refused.
+  const rawEntry = rawSlot
+    ? `    if let [(key, value)] = entries.as_slice()
+        && key_text(key).as_deref() == Some("$rawGrid")
+    {
+        return Ok(${name} {
+            raw: Some(js_value_of(value)),
+            ..Default::default()
+        });
+    }
+`
+    : ''
   out.push(`#[derive(Clone, Debug, ${allFields ? 'Default, ' : ''}PartialEq)]
 pub struct ${name} {
 ${decls}
@@ -350,7 +372,7 @@ fn decode_${key}(v: Val, p: &Path<'_>, desc: &str) -> Result<${name}, String> {
     let Val::Obj(entries) = v else {
         return Err(expected(p, desc));
     };
-${locals}
+${rawEntry}${locals}
     for (key, value) in entries {
         let at = Path::Member(p, &key);
         match key_text(&key).as_deref() {
@@ -363,11 +385,45 @@ ${result}
 }
 
 fn encode_${key}(x: &${name}, out: &mut Vec<u16>) {
-${encodeBody}
+${rawEncode}${encodeBody}
 }
-`)
+${rawSlot ? rawHelper() : ''}`)
 }
 
+/// The raw-slot decoder's value: a `Val` as the JS value the bindings pass.
+function rawHelper(): string {
+  return `
+/// A raw grid slot's value as a JS value.
+fn js_value_of(val: &Val) -> js_value::JsValue {
+    use js_value::JsValue;
+    match val {
+        Val::Undefined => JsValue::Undefined,
+        Val::Null => JsValue::Null,
+        Val::Bool(b) => JsValue::Bool(*b),
+        Val::Num(n) => JsValue::Number(*n),
+        Val::Str(s) => JsValue::String(s.clone()),
+        Val::Arr(items) => JsValue::Array(items.iter().map(js_value_of).collect()),
+        Val::Obj(entries) => {
+            let mut object = js_value::JsObject::new();
+            for (key, value) in entries {
+                object.insert(key.as_slice(), js_value_of(value));
+            }
+            JsValue::Object(object)
+        }
+        Val::Bytes(bytes) => JsValue::Bytes(bytes.clone()),
+        Val::Map(entries) => JsValue::Map(
+            entries
+                .iter()
+                .map(|(key, value)| (js_value_of(key), js_value_of(value)))
+                .collect(),
+        ),
+        Val::Set(items) => JsValue::Set(items.iter().map(js_value_of).collect()),
+        Val::BigInt(text) => JsValue::BigInt(String::from_utf16_lossy(text)),
+        Val::Date(text) => JsValue::Date(String::from_utf16_lossy(text)),
+    }
+}
+`
+}
 function emitKeyed(type: NamedType & { kind: 'keyed' }): void {
   const name = rustName(type.name)
   const entry = `${name}Entry`

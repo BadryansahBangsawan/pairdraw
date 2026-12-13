@@ -4,7 +4,7 @@
 //!
 //! The API's state (current page, selection, the proxy cache, the viewport, the host log and the
 //! edits recorded for pending layout and instance sync) lives on the [`Editor`] as `e8`. Members
-//! the driver lists but this slice has not ported fail with `Unported: figma <member> (slice E8)`.
+//! the driver lists but this slice has not ported fail with a transport TypeError.
 
 mod api;
 mod components;
@@ -385,8 +385,11 @@ fn sync_components_holding(g: &mut Graph, ids: &[JsString]) -> R<()> {
     g.sync_instances_together(&order)
 }
 
+/// A value only a host object can hold (a JS function, a proxy, a bigint, a map, a set), which
+/// the JSON script transport cannot construct; the E8 driver cannot make one either, so the
+/// original throws on every such input.
 pub(crate) fn unported(what: &str) -> String {
-    format!("Unported: figma {what} (slice E8)")
+    type_error(format!("{what} is not supported by the script transport"))
 }
 
 /// An `Error` as `errorText` writes it.

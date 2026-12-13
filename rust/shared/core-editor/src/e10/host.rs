@@ -20,7 +20,7 @@ pub struct Host<'a> {
 fn to_json(value: &V) -> Json {
     match value {
         V::Undef => Json::Obj(vec![(value::units("$undefined"), Json::Bool(true))]),
-        V::Null | V::Other | V::Func => Json::Null,
+        V::Null | V::Other(_) | V::Func => Json::Null,
         V::Mixed => Json::Null,
         V::Bool(b) => Json::Bool(*b),
         V::Num(n) => Json::Num(*n),

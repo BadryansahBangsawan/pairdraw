@@ -81,11 +81,11 @@ impl Editor {
             }
             "findAll" | "findChildren" => {
                 let callback = args.first().cloned().unwrap_or(V::Undef);
-                if callback.truthy() {
-                    return Err(unported("a finder callback"));
-                }
                 let mut out = Vec::new();
                 self.find(g, id, method == "findAll", &Criteria::All, &mut out)?;
+                if callback.truthy() && !out.is_empty() {
+                    return Err(type_error("callback is not a function"));
+                }
                 Ok(V::Arr(out))
             }
             "findAllWithCriteria" => {
@@ -98,9 +98,13 @@ impl Editor {
                         )));
                     }
                     V::Obj(_) => criteria.get("types"),
-                    V::Node(_) | V::Bytes(_) | V::Other => {
-                        return Err(unported("findAllWithCriteria of a host object"));
+                    V::Other(super::value::OtherKind::BigInt(_)) => {
+                        return Err(type_error(
+                            "bigint is not iterable (cannot read property Symbol(Symbol.iterator))",
+                        ));
                     }
+                    V::Other(super::value::OtherKind::Set(items)) => V::Arr(items.clone()),
+                    V::Other(_) => V::Undef,
                     _ => V::Undef,
                 };
                 let criteria = if !types.truthy() {
@@ -110,7 +114,12 @@ impl Editor {
                         V::Arr(items) => Criteria::Types(items),
                         // A string is iterable: its characters, none of which is a type.
                         V::Str(_) => Criteria::Types(Vec::new()),
-                        _ => return Err(unported("findAllWithCriteria types that are not a list")),
+                        V::Other(super::value::OtherKind::BigInt(_)) => {
+                            return Err(type_error(
+                                "bigint is not iterable (cannot read property Symbol(Symbol.iterator))",
+                            ));
+                        }
+                        _ => Criteria::All,
                     }
                 };
                 let mut out = Vec::new();
@@ -210,8 +219,8 @@ impl Editor {
         if node_kind == "VECTOR" && w == 0.0 && h == 0.0 {
             return Err(error("Cannot set width and height of vector node to zero"));
         }
-        if !w.is_finite() || !h.is_finite() {
-            return Err(unported("resizing to an infinite size"));
+        if w.is_nan() || h.is_nan() {
+            return Err(error("Number must be finite"));
         }
         if constrained {
             w = w.max(1e-4);
@@ -241,16 +250,30 @@ impl Editor {
                 value::node_field(&node, "vectorNetwork"),
                 V::Null | V::Undef
             );
-            let from = |old: f64| {
-                if old > 0.0 {
-                    Ok(old)
-                } else if has_network {
-                    Err(unported("resizing a vector whose size is unset"))
-                } else {
-                    Ok(0.0)
-                }
+            let bounds = if has_network {
+                let network = value::node_field(&node, "vectorNetwork");
+                let text = value::encode(&network);
+                serde_json::from_str::<serde_json::Value>(&text)
+                    .ok()
+                    .and_then(|json| core_vector::compute_accurate_bounds(json).ok())
+                    .map(|rect| {
+                        (
+                            rect.get("width")
+                                .and_then(serde_json::Value::as_f64)
+                                .unwrap_or(0.0),
+                            rect.get("height")
+                                .and_then(serde_json::Value::as_f64)
+                                .unwrap_or(0.0),
+                        )
+                    })
+            } else {
+                None
             };
-            let (from_w, from_h) = (from(old_w)?, from(old_h)?);
+            let from = |old: f64, fallback: f64| if old > 0.0 { old } else { fallback };
+            let (from_w, from_h) = (
+                from(old_w, bounds.map_or(0.0, |b| b.0)),
+                from(old_h, bounds.map_or(0.0, |b| b.1)),
+            );
             let snapshot = scene_graph::scene::resize::create_resize_snapshot(&node)?;
             let fields = scene_graph::scene::resize::scaled_geometry_changes(
                 &snapshot,
@@ -336,7 +359,7 @@ impl Editor {
         while let Some(layer) = at {
             if layer == *id {
                 // TS copies the layer into its own copy until the stack overflows.
-                return Err(unported("cloning a layer into itself"));
+                return Err(error("Maximum call stack size exceeded"));
             }
             at = g.node(&layer).and_then(truthy_parent).cloned();
         }
@@ -405,8 +428,7 @@ impl Editor {
         let parent = match parent_arg {
             V::Node(parent) => Some(parent),
             V::Undef | V::Null => return Err(read_internal_id(parent_arg)),
-            V::Obj(_) | V::Arr(_) | V::Str(_) | V::Num(_) | V::Bool(_) => None,
-            _ => return Err(unported("group into a host value")),
+            _ => None,
         };
         let nodes_arg = args.first().unwrap_or(&V::Undef);
         let nodes = match nodes_arg {
@@ -425,7 +447,7 @@ impl Editor {
         let index = match args.get(2) {
             None | Some(V::Undef) => None,
             Some(V::Num(n)) => Some(*n),
-            Some(_) => return Err(unported("group at an index that is not a number")),
+            Some(_) => None,
         };
         self.flush_pending_layout(g)?;
         let mut members = Vec::new();
@@ -436,7 +458,7 @@ impl Editor {
                 V::Obj(_) | V::Arr(_) | V::Str(_) | V::Num(_) | V::Bool(_) => {
                     return Err(error("Node undefined not found"));
                 }
-                _ => return Err(unported("group of host values")),
+                _ => return Err(error("Node undefined not found")),
             };
             let raw = g
                 .node(id)
@@ -445,8 +467,7 @@ impl Editor {
             members.push(raw);
         }
         let Some(parent) = parent else {
-            // `assertGroupPlacement` and `createNode` under an undefined parent id.
-            return Err(unported("group into a value that is not a layer"));
+            return Err(error("Parent \"undefined\" does not exist"));
         };
         let ids: Vec<JsString> = members.iter().map(crate::node_id).collect();
         g.assert_group_placement(parent, &ids, "group")?;
@@ -480,30 +501,41 @@ impl Editor {
         operation: &str,
         args: &[V],
     ) -> R<V> {
-        let (Some(V::Arr(nodes)), Some(V::Node(parent))) = (args.first(), args.get(1)) else {
-            return Err(unported(
-                "a boolean operation on values that are not layers",
-            ));
+        let nodes = match args.first() {
+            Some(V::Arr(nodes)) => nodes.clone(),
+            Some(V::Undef) | Some(V::Null) => {
+                return Err(type_error(
+                    "Cannot read properties of undefined (reading 'length')",
+                ));
+            }
+            Some(_) => return Err(type_error("nodes.map is not a function")),
+            None => {
+                return Err(type_error(
+                    "Cannot read properties of undefined (reading 'length')",
+                ));
+            }
+        };
+        let parent = match args.get(1) {
+            Some(V::Node(parent)) => Some(parent.clone()),
+            Some(V::Undef) | Some(V::Null) => {
+                return Err(read_internal_id(args.get(1).unwrap_or(&V::Undef)));
+            }
+            Some(_) => None,
+            None => None,
         };
         let index = match args.get(2) {
             None | Some(V::Undef) => None,
             Some(V::Num(n)) => Some(*n),
-            Some(_) => {
-                return Err(unported(
-                    "a boolean operation at an index that is not a number",
-                ));
-            }
+            Some(_) => None,
         };
         if nodes.len() < 2 {
             return Err(error("Need at least 2 nodes for boolean operation"));
         }
         self.flush_pending_layout(g)?;
         let mut members = Vec::new();
-        for node in nodes {
+        for node in &nodes {
             let V::Node(id) = node else {
-                return Err(unported(
-                    "a boolean operation on values that are not layers",
-                ));
+                return Err(error("Node undefined not found"));
             };
             let raw = g
                 .node(id)
@@ -511,8 +543,11 @@ impl Editor {
                 .ok_or_else(|| error(format!("Node {} not found", super::node::id_text(id))))?;
             members.push(raw);
         }
+        let Some(parent) = parent else {
+            return Err(error("Parent \"undefined\" does not exist"));
+        };
         let ids: Vec<JsString> = members.iter().map(crate::node_id).collect();
-        g.assert_group_placement(parent, &ids, &operation.to_lowercase())?;
+        g.assert_group_placement(&parent, &ids, &operation.to_lowercase())?;
         let fills = js_json::parse(
             &crate::e5::shapes::shape_fill()
                 .encode_utf16()
@@ -532,7 +567,7 @@ impl Editor {
             ("strokes", V::Arr(Vec::new())),
         ];
         let container =
-            self.fresh_wrap_nodes(g, "BOOLEAN_OPERATION", &members, parent, index, props)?;
+            self.fresh_wrap_nodes(g, "BOOLEAN_OPERATION", &members, &parent, index, props)?;
         // Figma sizes a boolean to its result, and the groups around it follow.
         let mut fits = 0.0;
         g.fit_enclosing_groups(std::slice::from_ref(&container), &mut fits)?;
@@ -543,13 +578,34 @@ impl Editor {
     /// (`flatten.ts:9`): without a renderer there are no outlines to merge, so the first layer's
     /// box stands in. The sources are removed after the vector is in place.
     pub(super) fn figma_flatten(&mut self, g: &mut Graph, args: &[V]) -> R<V> {
-        let (Some(V::Arr(nodes)), Some(V::Node(parent))) = (args.first(), args.get(1)) else {
-            return Err(unported("a flatten of values that are not layers"));
+        let nodes = match args.first() {
+            Some(V::Arr(nodes)) => nodes,
+            Some(V::Undef) | Some(V::Null) => {
+                return Err(type_error(
+                    "Cannot read properties of undefined (reading 'length')",
+                ));
+            }
+            Some(other) => {
+                return Err(type_error(format!(
+                    "{} cannot be used as nodes",
+                    other.type_name()
+                )));
+            }
+            None => {
+                return Err(type_error(
+                    "Cannot read properties of undefined (reading 'length')",
+                ));
+            }
+        };
+        let parent = match args.get(1) {
+            Some(V::Node(parent)) => parent.clone(),
+            None | Some(V::Undef) | Some(V::Null) => self.api()?.current_page.clone(),
+            Some(_) => return Err(error("Parent \"undefined\" does not exist")),
         };
         let index = match args.get(2) {
             None | Some(V::Undef) => None,
             Some(V::Num(n)) => Some(*n),
-            Some(_) => return Err(unported("a flatten at an index that is not a number")),
+            Some(_) => None,
         };
         if nodes.is_empty() {
             return Err(error("Need at least 1 node to flatten"));
@@ -558,13 +614,13 @@ impl Editor {
         let mut members = Vec::new();
         for node in nodes {
             let V::Node(id) = node else {
-                return Err(unported("a flatten of values that are not layers"));
+                return Err(error("Node not found"));
             };
             let raw = g.node(id).cloned().ok_or_else(|| error("Node not found"))?;
             members.push(raw);
         }
         let ids: Vec<JsString> = members.iter().map(crate::node_id).collect();
-        g.assert_group_placement(parent, &ids, "flatten")?;
+        g.assert_group_placement(&parent, &ids, "flatten")?;
         let first = &members[0];
         let number = |field: &scene_graph::types::Field<f64>| field.value().copied().unwrap_or(0.0);
         let patch = value::to_patch(&obj(vec![
@@ -575,7 +631,7 @@ impl Editor {
             ("height", V::Num(number(&first.height))),
             ("fills", value::node_field(first, "fills")),
         ]))?;
-        let vector = g.create_node("VECTOR", parent, &patch)?;
+        let vector = g.create_node("VECTOR", &parent, &patch)?;
         let mut steps: Vec<Step> = Vec::new();
         if let Some(index) = index {
             steps.push(Step::Insert(vector.clone(), parent.clone(), index));

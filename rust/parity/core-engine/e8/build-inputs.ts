@@ -84,6 +84,42 @@ add(
   { op: 'figmaSet', node: '0:2', prop: 'name' }
 )
 
+// 1b. Values the JSON transport cannot make host objects: markers and plain objects.
+add(
+  node('FRAME', P, { name: 'Host' }),
+  call('findAll', [{ $function: true }], '0:3'),
+  call('findChildren', [5], '0:3'),
+  call('findAllWithCriteria', [{ types: { $bigint: '1' } }], '0:3'),
+  call('group', [[{ $bigint: '1' }]], '0:3'),
+  call('flatten', [[{ $bigint: '1' }]], '0:3'),
+  call('ungroup', [{ $bigint: '1' }], '0:3'),
+  call('combineAsVariants', [[{ $bigint: '1' }], '0:2'], '0:3'),
+  set('paints', [{ $bigint: '1' }], '0:3'),
+  set('effects', [{ $bigint: '1' }], '0:3'),
+  set('annotations', [{ $bigint: '1' }], '0:3'),
+  set('relativeTransform', [[{ $bigint: '1' }, 0, 0], [0, 1, 0]], '0:3'),
+  set('fontName', { family: { $bigint: '1' }, style: 'Regular' }, '0:3'),
+  set('selection', [{ $bigint: '1' }]),
+  get('characters', '0:3'),
+  set('opacity', { $bigint: '1' }, '0:3')
+)
+
+// 1c. Plain-data arguments on paths the port had refused.
+const base = () => [node('FRAME', P, { name: 'Data' }), node('TEXT', P, { name: 'Words', width: 20, height: 20 }), node('VECTOR', P, { name: 'Vec' })]
+add(...base(), call('resize', [{ $num: 'Infinity' }, 10], '0:3'))
+add(...base(), call('resize', [10, 10], '0:5'))
+add(...base(), call('group', [[1], ref('0:2')]))
+add(...base(), call('group', [[ref('0:3')], 5]))
+add(...base(), call('group', [[ref('0:3')], ref('0:2')]))
+add(...base(), call('flatten', [[1]]))
+add(...base(), call('ungroup', [5]))
+add(...base(), call('combineAsVariants', [[1], ref('0:2')]))
+add(...base(), call('combineAsVariants', [5, ref('0:2')]))
+add(...base(), set('selection', [5]))
+add(...base(), set('selection', 5))
+add(...base(), set('fontName', { family: 'A', style: 'Regular' }, '0:4'))
+add(...base(), set('paragraphSpacing', 'x', '0:4'))
+add(...base(), call('createPage', [{ theme: 'x' }]))
 // 2. figma's own members.
 add(
   get('root'),
@@ -2169,6 +2205,42 @@ add(
   get('componentPropertyValues', '0:3'),
   set('name', 'Other=One', '0:3'),
   get('componentPropertyValues', '0:3')
+)
+add(...base(), call('union', [[1], ref('0:2')]))
+add(...base(), call('union', [[ref('0:3')], 5]))
+add(...base(), call('union', [[ref('0:3')], ref('0:2'), 'x']))
+add(...base(), node('VECTOR', P, { name: 'Net', vectorNetwork: { vertices: [], segments: [], regions: [] } }), call('resize', [10, 10], '0:6'))
+add(...base(), set('theme', 'x'), call('createPage', []))
+// An unknown theme makes no layer whose defaults index the theme: a section's fills lookup is
+// `undefined` and `copyFill` throws reading its color (defaults.ts).
+add(set('theme', 'neon'), call('createSection'), get('name', '0:3'), call('createSection'))
+add(set('theme', 7), call('createSection'), get('fills', '0:3'))
+add(set('theme', { x: 1 }), call('createSection'))
+add(set('theme', ['dark']), call('createSection'))
+add(set('theme', null), call('createSection'))
+add(...base(), set('fontWeight', 'x', '0:4'))
+add(...base(), set('fontName', { family: 'A', style: 'Regular' }, '0:4'), get('fontName', '0:4'))
+add(...base(), call('setBoundVariable', ['cornerRadius', '0:6'], '9:9'))
+add(
+  { op: 'createCollection', name: 'C2' },
+  { op: 'createVariable', name: 'r', type: 'FLOAT', collectionId: '0:3', value: 4 },
+  node('RECTANGLE', P, { width: 10, height: 10, cornerRadius: 3 }),
+  call('setBoundVariable', ['cornerRadius', '0:4'], '0:5'),
+  set('cornerRadius', 5, '0:5'),
+  get('cornerRadius', '0:5'),
+  get('boundVariables', '0:5')
+)
+add(
+  node('RECTANGLE', P, {
+    width: 10,
+    height: 10,
+    cornerRadius: 4,
+    boundVariables: { cornerRadius: 'VariableID:1:1' },
+    variableBindingScales: { cornerRadius: 2 }
+  }),
+  set('cornerRadius', 5, '0:3'),
+  get('boundVariables', '0:3'),
+  get('variableBindingScales', '0:3')
 )
 for (let i = 0; i < GENERATED; i++) scripts.push(generated())
 

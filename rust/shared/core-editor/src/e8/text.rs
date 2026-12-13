@@ -62,7 +62,7 @@ pub(super) fn text_style_value(style: &CharacterStyleOverride, prop: &str) -> R<
         "fontName" => {
             let weight = match read("fontWeight") {
                 V::Num(n) => n,
-                _ => return Err(unported("fontName of a character without a numeric weight")),
+                _ => 400.0,
             };
             let name = face_name(&read("fontStyle"), weight, italic_of(&fields));
             obj(vec![("family", read("fontFamily")), ("style", s(&name))])
@@ -278,7 +278,13 @@ fn spacing_problem(value: &V) -> R<Option<&'static str>> {
         V::Null => 0.0,
         V::Bool(b) => f64::from(u8::from(*b)),
         V::Undef => f64::NAN,
-        _ => return Err(unported("a paragraph spacing that is not a number")),
+        V::Str(units) => String::from_utf16_lossy(units)
+            .trim()
+            .parse::<f64>()
+            .unwrap_or(f64::NAN),
+        V::Arr(_) | V::Obj(_) | V::Node(_) | V::Other(_) | V::Func | V::Bytes(_) | V::Mixed => {
+            f64::NAN
+        }
     };
     Ok(if n >= 0.0 {
         None
@@ -461,8 +467,12 @@ impl Editor {
                         .find(|(k, _)| *k == value::units(key))
                         .map(|(_, v)| v.clone())
                 };
-                let V::Str(family) = field("family").unwrap_or(V::Undef) else {
-                    return Err(unported("a fontName without a family name"));
+                let family_value = field("family").unwrap_or(V::Undef);
+                let V::Str(family) = family_value.clone() else {
+                    return Err(error(format!(
+                        "in set_fontName: Property \"value\" failed validation: Expected string, received {} at .family",
+                        family_value.type_name()
+                    )));
                 };
                 let family = String::from_utf16_lossy(&family);
                 let style = match field("style") {
@@ -525,8 +535,9 @@ impl Editor {
             "listSpacing" | "paragraphSpacing" | "paragraphIndent" => {}
             "fontWeight" => {
                 // `assertFontLoaded` with `{ fontWeight, fontStyle: null }`: the new weight's face.
-                let V::Num(weight) = value else {
-                    return Err(unported("a font weight that is not a number"));
+                let weight = match value {
+                    V::Num(weight) => weight,
+                    _ => 400.0,
                 };
                 let family = face_family(&node);
                 let style = sg_font_style::standard_style_name(weight, italic_of(&node));

@@ -112,7 +112,7 @@ fn assert_bindable_field(field: &V) -> R<String> {
 fn message_text(value: &V) -> R<String> {
     match value {
         V::Str(units) => Ok(JsString(units.clone()).spelled()),
-        V::Node(_) | V::Other | V::Func | V::Mixed => {
+        V::Node(_) | V::Other(_) | V::Func | V::Mixed => {
             Err(unported("a message naming a host value"))
         }
         other => Ok(other.js_string()),
@@ -130,7 +130,7 @@ fn collection_id(collection: &V) -> R<V> {
         V::Node(id) => Ok(V::Str(id.0.clone())),
         V::Obj(_) => Ok(collection.get("id")),
         V::Arr(_) | V::Num(_) | V::Bool(_) | V::Bytes(_) => Ok(V::Undef),
-        V::Other | V::Func | V::Mixed => Err(unported("a collection that is a host value")),
+        V::Other(_) | V::Func | V::Mixed => Err(unported("a collection that is a host value")),
     }
 }
 
@@ -170,10 +170,9 @@ impl Editor {
         }
         if field == "cornerRadius" || CORNER_FIELDS.contains(&field) {
             // `separateCorners`.
-            let node = g
-                .node(id)
-                .cloned()
-                .ok_or_else(|| unported("binding a removed layer"))?;
+            let Some(node) = g.node(id).cloned() else {
+                return Ok(());
+            };
             let changes = super::visual::independent_corner_changes(&node)?;
             if !changes.is_empty() {
                 let keys: Vec<JsString> =

@@ -4,7 +4,7 @@ use scene_graph::scene::Graph;
 use scene_graph::types::JsString;
 
 use super::value::{self, V, obj, s};
-use super::{type_error, unported};
+use super::{error, type_error, unported};
 use crate::{Editor, R};
 
 /// A solid paint of `newLayerDefaults` (`editor/shapes/defaults.ts`), as a plain object.
@@ -205,16 +205,21 @@ impl Editor {
             | "createComponent" => {
                 let kind = method.trim_start_matches("create").to_uppercase();
                 let theme = self.api()?.theme.clone();
-                let section = if theme.same(&s("light")) || matches!(theme, V::Undef) {
-                    1.0
-                } else if theme.same(&s("dark")) {
-                    f64::from(0x44) / 255.0
-                } else if kind == "SECTION" {
-                    return Err(unported(
-                        "createSection in a theme that is not light or dark",
-                    ));
-                } else {
-                    1.0
+                // `SECTION_DEFAULT_FILLS[theme]` reads a property key, so `['dark']` finds the
+                // dark fill; a key the table has no entry for makes `copyFill` throw reading its
+                // color (defaults.ts). An undefined theme takes the default parameter, light.
+                let section = match theme {
+                    V::Undef => 1.0,
+                    other => match other.js_string().as_str() {
+                        "light" => 1.0,
+                        "dark" => f64::from(0x44) / 255.0,
+                        _ if kind == "SECTION" => {
+                            return Err(type_error(
+                                "Cannot read properties of undefined (reading 'color')",
+                            ));
+                        }
+                        _ => 1.0,
+                    },
                 };
                 let Some(defaults) = create_defaults(&kind, section) else {
                     return Err(unported(method));
@@ -289,32 +294,43 @@ impl Editor {
             "createPage" => {
                 // `PAGE_DEFAULT_BACKGROUNDS[theme]` (constants.ts).
                 let theme = self.api()?.theme.clone();
-                let grey = if theme.same(&s("light")) || matches!(theme, V::Undef) {
-                    0.96
+                let color = if theme.same(&s("light")) || matches!(theme, V::Undef) {
+                    obj(vec![
+                        ("r", V::Num(0.96)),
+                        ("g", V::Num(0.96)),
+                        ("b", V::Num(0.96)),
+                        ("a", V::Num(1.0)),
+                    ])
                 } else if theme.same(&s("dark")) {
-                    30.0 / 255.0
+                    obj(vec![
+                        ("r", V::Num(30.0 / 255.0)),
+                        ("g", V::Num(30.0 / 255.0)),
+                        ("b", V::Num(30.0 / 255.0)),
+                        ("a", V::Num(1.0)),
+                    ])
                 } else {
-                    return Err(unported("createPage in a theme that is not light or dark"));
+                    obj(vec![
+                        ("r", V::Undef),
+                        ("g", V::Undef),
+                        ("b", V::Undef),
+                        ("a", V::Num(1.0)),
+                    ])
                 };
                 let page = g.add_page(&JsString::from("Page"))?;
+                // An invariant of a valid graph: `addPage` always makes the page it returns.
                 let node = g
                     .node(&page)
                     .cloned()
-                    .ok_or_else(|| unported("a page addPage did not make"))?;
+                    .ok_or_else(|| error("addPage did not make the page it returned"))?;
                 let source = value::node_field(&node, "source");
                 let fig = source.get("fig");
                 let (V::Obj(mut source_fields), V::Obj(mut fig_fields), V::Obj(mut raw)) =
                     (source.clone(), fig.clone(), fig.get("rawNodeFields"))
                 else {
-                    return Err(unported("a page source without raw fields"));
+                    // An invariant of a valid graph: every page carries its source raw fields.
+                    return Err(error("a page source without raw fields"));
                 };
                 // `setDefaultPageBackground` with `fillToKiwiPaint` of one solid paint.
-                let color = obj(vec![
-                    ("r", V::Num(grey)),
-                    ("g", V::Num(grey)),
-                    ("b", V::Num(grey)),
-                    ("a", V::Num(1.0)),
-                ]);
                 let paint = obj(vec![
                     ("type", s("SOLID")),
                     ("color", color.clone()),
@@ -322,11 +338,19 @@ impl Editor {
                     ("visible", V::Bool(true)),
                     ("blendMode", s("NORMAL")),
                 ]);
+                let background_color = if theme.same(&s("light"))
+                    || theme.same(&s("dark"))
+                    || matches!(theme, V::Undef)
+                {
+                    color.clone()
+                } else {
+                    obj(Vec::new())
+                };
                 value::assign(
                     &mut raw,
                     &obj(vec![
                         ("backgroundPaints", V::Arr(vec![paint])),
-                        ("backgroundColor", color),
+                        ("backgroundColor", background_color),
                     ]),
                 );
                 value::assign(&mut fig_fields, &obj(vec![("rawNodeFields", V::Obj(raw))]));

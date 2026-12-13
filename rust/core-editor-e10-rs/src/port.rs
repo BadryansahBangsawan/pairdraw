@@ -21,7 +21,47 @@ fn ops(
 /// Port of `runEditorE10Script` (`e10.ts`).
 pub async fn run_editor_e10_script(script: String) -> Result<String, String> {
     core_editor::e10::set_now(Some(0));
+    core_editor::e10::start_trace();
     let out = sg_script::run_graph_script_with(&script, ops);
     core_editor::e10::set_now(None);
+    out.map(|output| match core_editor::e10::take_trace() {
+        Some(trace) if !trace.is_empty() => with_trace(output, &trace),
+        _ => output,
+    })
+}
+
+/// `JSON.stringify` for the trace text.
+fn json_quote(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for character in text.chars() {
+        match character {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            control if (control as u32) < 0x20 => {
+                out.push_str(&format!("\\u{:04x}", control as u32));
+            }
+            other => out.push(other),
+        }
+    }
+    out.push('"');
     out
+}
+
+/// Appends the script's `fn:trace` output as `"trace"`, as the TS driver does.
+fn with_trace(output: String, trace: &str) -> String {
+    match output.rfind('}') {
+        Some(at) => format!(
+            "{},\"trace\":{}{}",
+            &output[..at],
+            json_quote(trace),
+            &output[at..]
+        ),
+        None => output,
+    }
 }

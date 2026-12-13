@@ -2225,12 +2225,23 @@ pub struct LayoutGrid {
     pub section_size: Field<f64>,
     pub type_: Field<LayoutGridAlignment>,
     pub visible: Field<bool>,
+    /// A value a script stored in this grid slot as given, where the TS type forbids it:
+    /// every typed field stays at its default and the encoder writes the value back as it is.
+    pub raw: Option<js_value::JsValue>,
 }
 
 fn decode_layout_grid(v: Val, p: &Path<'_>, desc: &str) -> Result<LayoutGrid, String> {
     let Val::Obj(entries) = v else {
         return Err(expected(p, desc));
     };
+    if let [(key, value)] = entries.as_slice()
+        && key_text(key).as_deref() == Some("$rawGrid")
+    {
+        return Ok(LayoutGrid {
+            raw: Some(js_value_of(value)),
+            ..Default::default()
+        });
+    }
     let mut x = LayoutGrid::default();
     for (key, value) in entries {
         let at = Path::Member(p, &key);
@@ -2277,6 +2288,10 @@ fn decode_layout_grid(v: Val, p: &Path<'_>, desc: &str) -> Result<LayoutGrid, St
 }
 
 fn encode_layout_grid(x: &LayoutGrid, out: &mut Vec<u16>) {
+    if let Some(raw) = &x.raw {
+        out.extend(js_value::to_marker_json(raw).encode_utf16());
+        return;
+    }
     let mut o = ObjectWriter::new(out);
     o.field("alignment", &x.alignment, enc_enum);
     o.field("axis", &x.axis, enc_enum);
@@ -2290,6 +2305,36 @@ fn encode_layout_grid(x: &LayoutGrid, out: &mut Vec<u16>) {
     o.field("type", &x.type_, enc_enum);
     o.field("visible", &x.visible, e_bool);
     o.end();
+}
+
+/// A raw grid slot's value as a JS value.
+fn js_value_of(val: &Val) -> js_value::JsValue {
+    use js_value::JsValue;
+    match val {
+        Val::Undefined => JsValue::Undefined,
+        Val::Null => JsValue::Null,
+        Val::Bool(b) => JsValue::Bool(*b),
+        Val::Num(n) => JsValue::Number(*n),
+        Val::Str(s) => JsValue::String(s.clone()),
+        Val::Arr(items) => JsValue::Array(items.iter().map(js_value_of).collect()),
+        Val::Obj(entries) => {
+            let mut object = js_value::JsObject::new();
+            for (key, value) in entries {
+                object.insert(key.as_slice(), js_value_of(value));
+            }
+            JsValue::Object(object)
+        }
+        Val::Bytes(bytes) => JsValue::Bytes(bytes.clone()),
+        Val::Map(entries) => JsValue::Map(
+            entries
+                .iter()
+                .map(|(key, value)| (js_value_of(key), js_value_of(value)))
+                .collect(),
+        ),
+        Val::Set(items) => JsValue::Set(items.iter().map(js_value_of).collect()),
+        Val::BigInt(text) => JsValue::BigInt(String::from_utf16_lossy(text)),
+        Val::Date(text) => JsValue::Date(String::from_utf16_lossy(text)),
+    }
 }
 
 js_enum! {

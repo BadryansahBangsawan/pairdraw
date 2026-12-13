@@ -312,7 +312,7 @@ fn same_value(left: &V, right: &V) -> bool {
     match (left, right) {
         (V::Undef, V::Undef)
         | (V::Null, V::Null)
-        | (V::Other, V::Other)
+        | (V::Other(_), V::Other(_))
         | (V::Func, V::Func)
         | (V::Mixed, V::Mixed) => true,
         (V::Bool(a), V::Bool(b)) => a == b,

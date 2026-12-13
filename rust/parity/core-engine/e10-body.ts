@@ -331,6 +331,13 @@ function withFixedDate<T>(run: () => Promise<T>): Promise<T> {
   })
 }
 
+/** Appends `fn:trace`'s printed text as the script output's `"trace"`, as the Rust port does. */
+function insertTrace(output: string, trace: string): string {
+  const at = output.lastIndexOf('}')
+  if (at < 0) return output
+  return `${output.slice(0, at)},"trace":${JSON.stringify(trace)}${output.slice(at)}`
+}
+
 async function runScript(script: string): Promise<string> {
   const parsed = v.safeParse(scriptSchema, script)
   if (!parsed.success) return '{"error":"script is not a JSON list"}'
@@ -346,6 +353,13 @@ async function runScript(script: string): Promise<string> {
   const run: GrabbedRun = grabbed
   // The grab op's own result is not the script's.
   run.results.splice(0)
+  // `fn:trace` prints through `console.log`; the driver collects that output into the script's
+  // result instead of stdout, as the Rust port collects it from `Eval`.
+  const originalLog = console.log
+  let printed = ''
+  console.log = (...args: unknown[]) => {
+    printed += `${args.map((arg) => (typeof arg === 'string' ? arg : String(arg))).join(' ')}\n`
+  }
   try {
     for (const item of parsed.output) {
       if (isRecord(item) && item.op === 'toolRun') {
@@ -356,8 +370,10 @@ async function runScript(script: string): Promise<string> {
         }
       } else run.runOne(item, false)
     }
-    return run.output()
+    const output = run.output()
+    return printed ? insertTrace(output, printed) : output
   } finally {
+    console.log = originalLog
     // Disposes the editors the script made.
     runEditorScriptWith('[]')
   }

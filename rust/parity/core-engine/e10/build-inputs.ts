@@ -2801,6 +2801,355 @@ add(tool('token_drift', { files: [FT('app.css', TOKEN_CSS)], include_layers: 'ye
 // laid-out geometry, as TS's fresh graph does (held-out 2026-12-12, seed 505158100).
 add(...[{"op": "createNode", "type": "FRAME", "parent": "0:2", "overrides": {"name": "Stack", "x": 0, "y": 300, "width": 120, "height": 60, "layoutMode": "HORIZONTAL", "itemSpacing": 8, "paddingLeft": 4, "paddingTop": 2}}, {"op": "createNode", "type": "RECTANGLE", "parent": "0:3", "overrides": {"name": "Cell", "width": 20, "height": 20}}, {"op": "toolRun", "name": "clone_node", "args": {"id": "0:3"}}, {"op": "createNode", "type": "ELLIPSE", "parent": "0:3", "overrides": {"name": "a", "width": 100, "height": 100}}, {"op": "toolRun", "name": "get_selection"}])
 
+
+// 17. Lane M2-XPATH: a generated XPath corpus over a second world. Every axis, node test,
+// operator, construct, registered function and error family fontoxpath answers for
+// `evaluateXPathToNodes` with no options; then a deterministic fuzz. Ids: Page 1 is 0:2.
+const XP2_WORLD: Op[] = [
+  node('FRAME', P, { name: 'Alpha', x: 10, y: 20, width: 300, height: 200, visible: true, opacity: 0.75, cornerRadius: 8, strokeWeight: 2, rotation: 15, blendMode: 'MULTIPLY', layoutMode: 'VERTICAL', layoutDirection: 'HORIZONTAL', itemSpacing: 12, paddingTop: 4, paddingBottom: 5, paddingLeft: 6, paddingRight: 7 }), // 0:3
+  node('TEXT', '0:3', { name: 'bravo', text: 'Hello world', fontSize: 20, fontWeight: 700, fontFamily: 'Inter', textDirection: 'LTR', lineHeight: { value: 150, unit: 'PERCENT' }, letterSpacing: { value: 5, unit: 'PERCENT' }, width: 80, height: 20 }), // 0:4
+  node('TEXT', '0:3', { name: 'charlie', text: 'second', fontSize: 12, lineHeight: { value: 18, unit: 'PIXELS' }, letterSpacing: { value: 1, unit: 'PIXELS' }, width: 50, height: 12 }), // 0:5
+  node('RECTANGLE', '0:3', { name: 'Delta', width: 10, height: 10, cornerRadius: 4, visible: false, locked: true }), // 0:6
+  node('GROUP', '0:3', { name: 'Echo', width: 30, height: 30 }), // 0:7
+  node('ELLIPSE', '0:7', { name: 'foxtrot', width: 30, height: 30 }), // 0:8
+  node('FRAME', P, { name: 'Golf', x: 300, width: 400, height: 50 }), // 0:9
+  node('FRAME', P, { name: 'Hotel', width: 150, height: 40 }), // 0:10
+  node('TEXT', '0:9', { name: 'India', text: '', width: 7, height: 9 }), // 0:11
+  node('TEXT', '0:9', { name: 'Juliett', text: 'it\'s "quoted"', width: 70, height: 9 }), // 0:12
+  node('RECTANGLE', '0:10', { name: 'Kilo', width: 20, height: 20 }), // 0:13
+  node('TEXT', P, { name: 'Ünïcode', text: 'ñandú', width: 33, height: 11 }), // 0:14
+  node('RECTANGLE', P, { name: "O'Neil", width: 44, height: 12 }), // 0:15
+  node('GROUP', P, { name: 'Say "hi"', width: 55, height: 13 }), // 0:16
+  node('CANVAS', ROOT, { name: 'Second' }), // 0:17
+  node('FRAME', '0:17', { name: 'Lima', width: 60, height: 60 }), // 0:18
+  node('TEXT', '0:18', { name: 'Mike', text: 'mike', width: 61, height: 14 }) // 0:19
+]
+const XP_CORPUS: string[] = [
+  // Axes and their abbreviated forms.
+  '/', '/*', '/*/FRAME', '/*/*', '//FRAME/child::*', '//FRAME/descendant::TEXT', '//FRAME/descendant-or-self::FRAME',
+  '//TEXT/self::TEXT', '//TEXT/self::*', '//ELLIPSE/parent::*', '//*[@id="0:8"]/ancestor::*', '//*[@id="0:8"]/ancestor-or-self::*',
+  '//TEXT/following-sibling::*', '//TEXT/preceding-sibling::*', '//TEXT[2]/following-sibling::*[1]', '//*[@id="0:5"]/preceding-sibling::*',
+  '//*[@id="0:4"]/following::*', '//*[@id="0:5"]/preceding::*', '//FRAME/attribute::*', '//FRAME/@*', '//@width',
+  '//TEXT/..', '//TEXT/../..', '.', '..', 'self::node()', 'ancestor::node()', 'descendant::node()', 'descendant-or-self::node()',
+  'child::node()', 'child::*', 'attribute::node()', '//*[@id="0:3"]/attribute::name', '//*[@id="0:8"]/ancestor::*[1]',
+  '//TEXT/preceding::*[1]', '//TEXT/following::*[1]', '//TEXT[last()]/preceding-sibling::*[1]',
+  // Node tests.
+  '//node()', '//text()', '//comment()', '//processing-instruction()', '//document-node()', '//element()', '//element(FRAME)',
+  '//element(TEXT)', '//element(*)', '//attribute()', '//attribute(name)', '//*[self::text()]', '//*[@id="0:3"]/node()',
+  '//*[@id="0:3"]/*', '//FRAME[@*]', '//*[@*="Alpha"]', '//Q{}FRAME', '//*:FRAME', '//*:TEXT', '//F*', '//TEXT[.=""]',
+  '//*[node()]', '//*[not(*)]', '//*[not(node())]',
+  // Comparisons and boolean operators.
+  '//FRAME[@width < 300]', '//FRAME[@width <= 300]', '//FRAME[@width > 300]', '//FRAME[@width >= 300]', '//FRAME[@width = 300]',
+  '//FRAME[@width != 300]', '//*[@name eq "Alpha"]', "//*[@name ne 'Alpha']", '//*[@width lt 100]', '//*[@width le 100]',
+  '//*[@width gt 100]', '//*[@width ge 400]', '//*[@visible = true()]', '//*[@visible = false()]', "//*[@visible = 'true']",
+  '//*[@locked = true()]', '//*[not(@locked)]', "//*[@layoutMode = 'VERTICAL']", '//*[@blendMode = "MULTIPLY"]',
+  "//*[@name = 'Alpha' or @name = 'Golf']", "//*[@name = 'Alpha' and @width = 300]", '//*[not(@name = "Alpha")]',
+  '//*[@width > 100 and @width < 400]', '//*[(@width > 100 or @height > 100) and @name]',
+  // Arithmetic, div/idiv/mod, unary, ranges, concatenation.
+  '//*[@width + 1 = 301]', '//*[@width - 1 = 299]', '//*[@width * 2 = 600]', '//*[@width div 2 = 150]', '//*[@width idiv 2 = 150]',
+  '//*[@width mod 2 = 0]', '//*[-@width = -300]', '//*[+@width = 300]', '//*[@width + @height = 500]',
+  '//*[1 to 3]', '//*[last() = count(../*)]', '//*[@name || "!" = "Alpha!"]', '//*[2 || 3 = "23"]', '//*[@name || @id = concat(@name, @id)]',
+  // Union, intersect, except, node comparisons, simple map, arrow.
+  '//FRAME | //TEXT', '//TEXT | //FRAME', '//FRAME | //FRAME', '//* intersect //TEXT', '//* except //TEXT',
+  '//*[@id="0:3"] is //*[@id="0:3"]', '//*[@id="0:3"] << //*[@id="0:9"]', '//*[@id="0:9"] >> //*[@id="0:3"]',
+  '//TEXT ! string-length(.)', '//*[@width] ! @width', '"abc" => string-length()', '"Hello" => upper-case() => lower-case()',
+  '//*[@name => concat("!") = "Alpha!"]', '(1, 2, 3) ! (. * 2)',
+  // Predicates.
+  '//TEXT[1]', '//TEXT[2]', '//TEXT[last()]', '//TEXT[position() = 1]', '//TEXT[position() > 1]', '//TEXT[position() mod 2 = 1]',
+  '(//TEXT)[1]', '(//TEXT)[last()]', '(//TEXT)[2]', '(//*)[3]', '//FRAME[1, 2]', '//TEXT[0]', '//TEXT[1.5]', '//TEXT[-1]',
+  '//*[1]', '//*[2][1]', '//*[1][2]', '//FRAME//TEXT[1]', '//FRAME/TEXT[1]', '//*[count(*)>1]', '//*[count(*)=0]',
+  '//*[@id="0:3"]//TEXT[not(ancestor-or-self::*[@visible="false"])]', '//*[TEXT]', '//*[*]', '//*[. = ""]',
+  // for/let/some/every/if.
+  '//*[for $x in (1,2) return $x = 2]', '//*[let $x := 2 return $x = 2]', '//*[some $x in (1,2) satisfies $x = 2]',
+  '//*[every $x in (1,2) satisfies $x > 0]', '//*[every $x in () satisfies false()]', '//*[if (true()) then true() else false()]',
+  '//*[if (()) then false() else true()]', '//*[if (0) then false() else true()]', 'for $x in (1,2) return $x',
+  'let $x := (1,2) return $x', 'some $x in (1,2) satisfies $x = 1',
+  // Maps, arrays, lookups, function items.
+  '//*[map:size(map{"a":1}) = 1]', '//*[map:contains(map{"a":1}, "a")]', '//*[map:get(map{"a":1}, "a") = 1]',
+  '//*[map:get(map{"a":1}, "b") = ()]', '//*[map:size(map:put(map{"a":1}, "b", 2)) = 2]',
+  '//*[map:size(map:remove(map{"a":1,"b":2}, "a")) = 1]', '//*[map:size(map:entry("k", 1)) = 1]',
+  '//*[map:size(map:merge((map{"a":1}, map{"b":2}))) = 2]', '//*[map:keys(map{"b":1,"a":2})[1] = "b"]',
+  '//*[map:for-each(map{"a":1}, function($k, $v) { $v }) = 1]',
+  '//*[array:size([1,2]) = 2]', '//*[array:get([10,20], 2) = 20]', '//*[array:get([10,20], 0) = ()]',
+  '//*[array:head([1,2]) = 1]', '//*[array:tail([1,2]) = 2]', '//*[array:reverse([1,2])?1 = 2]',
+  '//*[array:flatten([[1,2],[3]])[3] = 3]', '//*[array:append([1], [2])?2 = 2]', '//*[array:size(array:put([1,2], 1, 9)) = 2]',
+  '//*[array:size(array:insert-before([1,2], 2, 9)) = 3]', '//*[array:size(array:remove([1,2,3], 2)) = 2]',
+  '//*[array:size(array:join(([1],[2]))) = 2]', '//*[array:subarray([1,2,3], 2)[1] = 2]', '//*[array:subarray([1,2,3], 2, 1)[1] = 2]',
+  '//*[array:filter([1,2,3], function($x){$x > 1})[1] = 2]', '//*[array:for-each([1,2], function($x){$x * 2})[2] = 4]',
+  '//*[array:fold-left([1,2,3], 0, function($a,$b){$a + $b}) = 6]', '//*[array:fold-right([1,2,3], 0, function($a,$b){$a + $b}) = 6]',
+  '//*[array:sort([3,1,2])?1 = 1]', '[1,2]?1', '[1,2]?*', 'map{"a":1}?a', 'map{"a":1}?("a")', '[1,2][1]', '[1,2]?last()'
+]
+const XP_FUNCTIONS: string[] = [
+  // String, numeric, sequence, node and aggregate functions, each in a predicate that answers.
+  '//*[contains(@name, "a")]', '//*[starts-with(@name, "A")]', '//*[ends-with(@name, "a")]', '//*[contains(@name, "")]',
+  '//*[string-length(@name) > 4]', '//*[string-length() > 0]', '//*[normalize-space(@name) = "Alpha"]', '//*[normalize-space() = @name]',
+  '//*[upper-case(@name) = "ALPHA"]', '//*[lower-case(@name) = "alpha"]', '//*[translate(@name, "Al", "XY") = "XphYa"]',
+  '//*[substring(@name, 2) = "lpha"]', '//*[substring(@name, 2, 3) = "lph"]', '//*[substring(@name, 0, 2) = "A"]',
+  '//*[substring-before(@name, "p") = "Al"]', '//*[substring-after(@name, "l") = "pha"]',
+  '//*[string-join((@name, @id), "-") = concat(@name, "-", @id)]', '//*[concat(@name, @id) = @name || @id]',
+  '//*[compare(@name, "Alpha") = 0]', '//*[codepoint-equal(@name, "Alpha")]', '//*[string-to-codepoints("AB")[1] = 65]',
+  '//*[codepoints-to-string((65, 66)) = "AB"]', '//*[encode-for-uri("a b/c") = "a%20b%2Fc"]', '//*[iri-to-uri("é?x") = "%C3%A9?x"]',
+  '//*[string(true()) = "true"]', '//*[string(1 div 2) = "0.5"]', '//*[string(xs:double("1e2")) = "100"]',
+  '//*[number("12") = 12]', '//*[number("x") != number("x")]', '//*[abs(-3) = 3]', '//*[floor(-1.5) = -2]',
+  '//*[round(-2.5) = -2]', '//*[round(2.5) = 3]', '//*[round-half-to-even(2.5) = 2]', '//*[round(1.234, 2) = 1.23]',
+  '//*[sum((1,2,3)) = 6]', '//*[sum(()) = 0]', '//*[avg((1,2,3)) = 2]', '//*[avg(()) = ()]', '//*[min((3,1,2)) = 1]',
+  '//*[max((3,1,2)) = 3]', '//*[max(()) = ()]',
+  '//*[boolean(@name)]', '//*[boolean(()) = false()]', '//*[count(@*) > 3]', '//*[exists(@name)]', '//*[empty(())]',
+  '//*[not(false())]', '//*[true()]', '//*[false() = false()]',
+  '//*[head((1,2)) = 1]', '//*[tail((1,2)) = 2]', '//*[reverse((1,2))[1] = 2]', '//*[remove((1,2,3), 2)[2] = 3]',
+  '//*[insert-before((1,2), 2, 9)[2] = 9]', '//*[subsequence((1,2,3,4), 2, 2)[1] = 2]', '//*[subsequence((1,2,3), 0)[1] = 1]',
+  '//*[index-of((1,2,1), 1)[2] = 3]', '//*[distinct-values((1,1,2))[2] = 2]', '//*[deep-equal((1,2), (1,2))]',
+  '//*[deep-equal(//FRAME[1], //FRAME[1])]', '//*[not(deep-equal(//FRAME[1], //TEXT[1]))]', '//*[unordered((1,2))[1] = 1]',
+  '//*[zero-or-one(()) = ()]', '//*[one-or-more((1)) = 1]', '//*[exactly-one((1)) = 1]',
+  '//*[data(@name) = @name]', '//*[name() = local-name()]', '//*[local-name() != ""]', '//*[namespace-uri() = ""]',
+  '//*[node-name(.) instance of xs:QName]', '//*[root(.) instance of document-node()]', '//*[root(//TEXT[1]) instance of document-node()]',
+  '//*[starts-with(path(.), "/")]', '//*[has-children() = (count(*) > 0)]', '//*[starts-with(generate-id(), "id")]',
+  '//*[lang("en") = false()]', '//*[empty(id("nope"))]', '//*[empty(idref("nope"))]',
+  '//*[count(innermost(//*)) > 0]', '//*[count(outermost(//*)) > 0]',
+  '//*[format-integer(7, "1") = "7"]', '//*[map:size(parse-json("{\"a\":1}")) = 1]',
+  '//*[string-to-codepoints("a") = (97)]', '//*[QName("urn:x", "y") instance of xs:QName]',
+  '//*[local-name-from-QName(QName("urn:x", "y")) = "y"]', '//*[namespace-uri-from-QName(QName("urn:x", "y")) = "urn:x"]',
+  '//*[prefix-from-QName(QName("urn:x", "y")) = ""]',
+  '//*[function-arity(concat#3) = 3]', '//*[local-name-from-QName(function-name(string#1)) = "string"]',
+  '//*[exists(function-lookup(QName("http://www.w3.org/2005/xpath-functions", "string"), 1))]',
+  '//*[empty(function-lookup(QName("http://www.w3.org/2005/xpath-functions", "nope"), 1))]',
+  '//*[for-each((1,2), function($x){$x + 1})[2] = 3]', '//*[filter((1,2,3), function($x){$x > 1})[1] = 2]',
+  '//*[fold-left((1,2,3), 0, function($a,$b){$a + $b}) = 6]',
+  '//*[string(dateTime(xs:date("2020-01-02"), xs:time("03:04:05"))) = "2020-01-02T03:04:05"]',
+  '//*[string(year-from-dateTime(xs:dateTime("2020-02-03T04:05:06.5"))) = "2020"]',
+  '//*[month-from-date(xs:date("2020-02-03")) = 2]', '//*[day-from-dateTime(xs:dateTime("2020-02-03T04:05:06")) = 3]',
+  '//*[hours-from-time(xs:time("04:05:06")) = 4]', '//*[minutes-from-time(xs:time("04:05:06")) = 5]',
+  '//*[seconds-from-time(xs:time("04:05:06")) = 6]', '//*[hours-from-duration(xs:dayTimeDuration("PT2H")) = 2]',
+  '//*[minutes-from-duration(xs:dayTimeDuration("PT3M")) = 3]', '//*[seconds-from-duration(xs:dayTimeDuration("PT4S")) = 4]',
+  '//*[years-from-duration(xs:yearMonthDuration("P2Y")) = 2]', '//*[months-from-duration(xs:yearMonthDuration("P3M")) = 3]',
+  '//*[string(timezone-from-dateTime(xs:dateTime("2020-01-01T00:00:00Z"))) = "PT0S"]',
+  '//*[string(current-date()) != ""]', '//*[string(implicit-timezone()) = "PT0S"]',
+  '//*[exists(random-number-generator())]', '//*[fontoxpath:version() = "3.34.0"]',
+  '//*[fontoxpath:evaluate("1 + 1") = 2]',
+  '//*[math:pi() > 3]', '//*[math:abs(-2) = 2]', '//*[math:sqrt(9) = 3]', '//*[math:pow(2, 3) = 8]',
+  '//*[math:exp(0) = 1]', '//*[math:log(1) = 0]', '//*[math:log10(100) = 2]', '//*[math:exp10(2) = 100]',
+  '//*[math:sin(0) = 0]', '//*[math:cos(0) = 1]', '//*[math:tan(0) = 0]', '//*[math:asin(0) = 0]',
+  '//*[math:acos(1) = 0]', '//*[math:atan(0) = 0]', '//*[math:atan2(0, 1) = 0]',
+  // xs constructors and casts.
+  '//*[xs:integer("42") = 42]', '//*[xs:integer(1.9) = 1]', '//*[xs:decimal("1.50") = 1.5]', '//*[xs:double("1e2") = 100]',
+  '//*[xs:float("1") = 1]', '//*[xs:string(1) = "1"]', '//*[xs:boolean("1")]', '//*[xs:boolean(0) = false()]',
+  '//*[xs:anyURI("a b") = "a b"]', '//*[xs:untypedAtomic("x") = "x"]', '//*[string(xs:date("2020-01-02")) = "2020-01-02"]',
+  '//*[string(xs:time("03:04:05Z")) = "03:04:05Z"]', '//*[string(xs:duration("P1Y2M3DT4H5M6.5S")) = "P1Y2M3DT4H5M6.5S"]',
+  '//*[string(xs:dayTimeDuration("P1DT2H")) = "P1DT2H"]', '//*[string(xs:yearMonthDuration("P1Y2M")) = "P1Y2M"]',
+  '//*[string(xs:hexBinary("0A0B")) = "0A0B"]', '//*[string(xs:base64Binary("AQID")) = "AQID"]',
+  '//*[xs:date("2020-01-02") lt xs:date("2021-01-02")]', '//*[string(xs:date("2020-01-02") - xs:date("2019-01-02")) = "P365D"]',
+  '//*[string(xs:date("2020-01-02") + xs:dayTimeDuration("P1D")) = "2020-01-03"]',
+  '//*[string(xs:yearMonthDuration("P1Y") * 3) = "P3Y"]', '//*[string(xs:yearMonthDuration("P1Y") + xs:yearMonthDuration("P2M")) = "P1Y2M"]',
+  '//*[xs:NCName("abc") = "abc"]', '//*[xs:token("a") = "a"]', '//*[xs:normalizedString("a") = "a"]',
+  '//*[xs:language("en-US") = "en-US"]', '//*[xs:Name("a:b") = "a:b"]', '//*[xs:NMTOKEN("a-b") = "a-b"]',
+  '//*[xs:ID("a") = "a"]', '//*[xs:IDREF("a") = "a"]', '//*[xs:ENTITY("a") = "a"]',
+  '//*[xs:byte(1) = 1]', '//*[xs:short(1) = 1]', '//*[xs:int(1) = 1]', '//*[xs:long(1) = 1]',
+  '//*[xs:positiveInteger(1) = 1]', '//*[xs:negativeInteger(-1) = -1]', '//*[xs:nonPositiveInteger(0) = 0]',
+  '//*[xs:nonNegativeInteger(0) = 0]', '//*[xs:unsignedByte(1) = 1]', '//*[xs:unsignedShort(1) = 1]',
+  '//*[xs:unsignedInt(1) = 1]', '//*[xs:unsignedLong(1) = 1]', '//*[xs:dateTimeStamp("2020-01-01T00:00:00Z") instance of xs:dateTime]',
+  '//*[xs:gYear("2020") instance of xs:gYear]', '//*[xs:gYearMonth("2020-01") instance of xs:gYearMonth]',
+  '//*[xs:gMonth("--01") instance of xs:gMonth]', '//*[xs:gMonthDay("--01-02") instance of xs:gMonthDay]',
+  '//*[xs:gDay("---01") instance of xs:gDay]',
+  '//*[ceiling(1.2) = 2]', '//*[ceiling(-1.2) = -1]', '//*[days-from-duration(xs:dayTimeDuration("P2D")) = 2]',
+  '//*[string(current-dateTime()) != ""]', '//*[string(current-time()) != ""]',
+  '//*[year-from-date(xs:date("2020-01-01")) = 2020]', '//*[month-from-dateTime(xs:dateTime("2020-02-01T00:00:00")) = 2]',
+  '//*[day-from-date(xs:date("2020-01-03")) = 3]', '//*[hours-from-dateTime(xs:dateTime("2020-01-01T04:00:00")) = 4]',
+  '//*[minutes-from-dateTime(xs:dateTime("2020-01-01T00:05:00")) = 5]', '//*[seconds-from-dateTime(xs:dateTime("2020-01-01T00:00:06")) = 6]',
+  '//*[timezone-from-date(xs:date("2020-01-01Z")) = xs:dayTimeDuration("PT0S")]',
+  '//*[timezone-from-time(xs:time("00:00:00Z")) = xs:dayTimeDuration("PT0S")]',
+  '//*[array:for-each-pair([1,2], [3,4], function($a,$b){$a + $b})?2 = 6]',
+  '//*[xs:NMTOKENS("a b")[2] = "b"]', '//*[xs:IDREFS("a") = "a"]', '//*[xs:ENTITIES("a") = "a"]',
+  // Round 2: JavaScript regexes (fn:replace, fn:tokenize), XPath regexes (fn:matches),
+  // format-integer pictures, random-number-generator, the pinned clock and parse-json order.
+  '//*[matches(@name, "A")]', '//*[matches(@name, "^A")]', '//*[matches(@name, "a$")]',
+  '//*[matches(@name, "[A-Z][a-z]+")]', '//*[matches(@name, "\\p{Lu}\\p{Ll}+")]',
+  '//*[matches(@name, "\\p{IsBasicLatin}+")]', '//*[matches(@name, "[^a-z]")]',
+  '//*[matches(@name, "a|b")]', '//*[matches(@name, "A.{3}")]', '//*[matches(@name, "^.{5}$")]',
+  '//*[matches(@name, "[\\i-[:]][\\c-[:]]*")]', '//*[matches(@name, "\\w+")]',
+  '//*[matches("abc", "")]', '//*[matches(@name, "[a-[b]]+")]', '//*[matches(@name, "\\d")]',
+  '//*[matches(@name, "x{2,3}")]', '//*[matches(@name, "\\$")]', '//*[matches(@name, "\\P{L}")]',
+  '//*[matches("TEXT", "[A-Z]{4}")]', '//*[matches(@name, "α|β")]',
+  '//*[replace(@name, "l", "L") != @name]', '//*[replace("abc", "b", "$&$&") = "abbc"]',
+  '//*[replace("abc", "(a)(b)", "$2$1") = "bac"]', '//*[replace("abc", "b", "\\$") = "a$c"]',
+  '//*[replace("a.c", "\\.", "-") = "a-c"]', '//*[replace("abc", "x", "y") = "abc"]',
+  '//*[replace("abc", "b", "$1") = "a$1c"]', '//*[replace("aaaa", "aa", "b") = "bb"]',
+  '//*[count(tokenize("a,b,,c", ",")) = 4]', '//*[tokenize("a,b,,c", ",")[3] = ""]',
+  '//*[count(tokenize("  a   b  ", " ")) = 5]', '//*[count(tokenize("  a   b  ")) = 2]',
+  '//*[tokenize("  a   b  ")[1] = "a"]', '//*[count(tokenize("", ",")) = 0]',
+  '//*[count(tokenize("a1b2c", "\\d")) = 3]', '//*[count(tokenize("abc", "b")) = 2]',
+  '//*[format-integer(2024, "I") = "MMXXIV"]', '//*[format-integer(27, "A") = "AA"]',
+  '//*[format-integer(-5, "a") = "-e"]', '//*[format-integer(7, "0") = "7"]',
+  '//*[format-integer(1234, "0000") = "1234"]', '//*[format-integer(0, "I") = "-"]',
+  '//*[format-integer(0, "1") = "0"]', '//*[format-integer(1994, "lowerGreek") = "γλβ"]',
+  '//*[format-integer(1994, "upperGreek") = "ΓΛΒ"]', '//*[format-integer(28, "arabicAbjadi") = "غ"]',
+  '//*[format-integer(400, "hebrewNumeral") = "ת"]', '//*[format-integer(15, "hebrewNumeral") = "טו"]',
+  '//*[format-integer(16, "hebrewNumeral") = "טז"]', '//*[format-integer(123, "arabicIndicNumeral") = "١٢٣"]',
+  '//*[format-integer(456, "persianNumeral") = "۴۵۶"]', '//*[format-integer(1234, "arabicAbjadNumeral") = "غرلد"]',
+  '//*[random-number-generator(42)?number = 0.9636773846577853]',
+  '//*[string(random-number-generator(42)?next()?number) = "0.35233401670120656"]',
+  '//*[string-join(random-number-generator(42)?permute(("a","b","c")) ! string(.), ",") = "a,c,b"]',
+  '//*[string(random-number-generator(42)?permute(1 to 5)[1]) = "1"]',
+  '//*[string-join(random-number-generator(42)?permute(1 to 5) ! string(.), ",") = "1,3,5,2,4"]',
+  '//*[count(random-number-generator(42)?*) = 3]',
+  '//*[string(current-dateTime()) = "1970-01-01T00:00:00Z"]',
+  '//*[string(current-date()) = "1970-01-01Z"]', '//*[string(current-time()) = "00:00:00Z"]',
+  '//*[string-join(map:keys(parse-json("{\\"b\\":1,\\"a\\":2}")), ",") = "b,a"]',
+  '//*[parse-json("{\\"a\\":1,\\"a\\":2}")?a = 2]',
+  '//*[string-join(parse-json("{\\"a\\":1,\\"b\\":2}")?* ! string(.), ",") = "1,2"]',
+  '//*[map:size(parse-json("{\\"a\\":1,\\"a\\":2}")) = 1]',
+  '//*[parse-json("[1,2,3]")?3 = 3]', '//*[string(parse-json("1e2")) = "100"]',
+  // instance of, cast as, castable as.
+  '//*[1 instance of xs:integer]', '//*[1.5 instance of xs:decimal]', '//*[1e0 instance of xs:double]',
+  '//*[xs:integer(1) instance of xs:decimal]', '//*[() instance of item()*]', '//*[(1,2) instance of xs:integer+]',
+  '//*[() instance of xs:integer?]', '//*["1" cast as xs:integer = 1]', '//*["x" castable as xs:integer = false()]',
+  '//*["1" castable as xs:integer]', '//*[@width cast as xs:double > 0]', '//*[@name cast as xs:string = @name]',
+  // Multi-page and limits run through the tool, not the selector.
+  '//*[@id="0:18"]', '//*[@id="0:19"]'
+]
+const XP_ERRORS: string[] = [
+  // Syntax errors (fontoxpath's peggy text).
+  '', ' ', '//', '//FRAME[', '//FRAME[]', '//FRAME[@', '//FRAME[@x', '//FRAME[foo(', '//FRAME[foo()', '//FRAME[1]]',
+  '//FRAME]', '//*[@x=1]] ', '//FRAME[@x=', '//FRAME[@x=]', '//FRAME[1 + ]', '//FRAME[1 +', '//*[@width =]',
+  '//*[@width !=', "//*[@name = 'x]", '//*[@x == 1]', '(', ')', '(//FRAME', '(//FRAME))', '//FRAME)',
+  '//*[@x = 1 and]', '//*[@x = 1 or]', '//*[string-length(@name) = ]', '1 2', '//*[', '//*[)]', '//*[@a=1',
+  'for $x', 'for $x in', 'let $x :=', 'if () then', '@', '@@', '//@', '//*[1,', '//*[name(]', '//*["a"', "'",
+  'Q{', 'Q{}', 'Q{x}', '1e', '.e1', '//*[1>]', '//*[1<]', '(: comment',
+  // Static errors.
+  '$x', '//FRAME[$y]', '//a:b', 'fn:foo()', 'map:foo()', 'array:foo()', 'math:foo()', 'fontoxpath:foo()',
+  'not()', 'count()', 'contains(@name)', 'starts-with(@name)', 'translate(@name)', 'and(@x)', 'substring()',
+  'concat("a")', 'name(1, 2)', 'boolean()', 'local-name(1, 2)', 'xs:foo(1)', '1 cast as xs:foo',
+  '1 cast as xs:anyAtomicType', '1 cast as xs:NOTATION', '1 instance of empty-sequence()', '1 treat as xs:integer',
+  'switch (1) case 1 return 1 default return 2', 'typeswitch (1) default return 1', 'try { 1 } catch * { 2 }',
+  'insert node 1 into .', 'delete node 1', 'rename node 1 as x', 'replace node 1 with 2', 'copy $x := 1 modify $x return $x',
+  'validate { 1 }', 'element foo {}', 'attribute foo {}', 'text { 1 }', 'comment { 1 }', 'document { 1 }',
+  'processing-instruction x {}', 'namespace x {}', '//namespace::*', '//namespace-node()',
+  // Dynamic errors reached from a predicate.
+  '//*[1 + "a"]', '//*[true() + 1]', '//*[(1,2) + 1]', '//*["a" - 1]', '//*[1 div "a"]', '//*[1 idiv "a"]',
+  '//*[1 idiv 0]', '//*[1 mod 0]', '//*[@name = 5]', '//*[@name < 5]', '//*[@name = true()]', '//*[1 = true()]',
+  '//*[@width = true()]', '//*[1 eq "1"]', '//*["a" lt 1]', '//*[number("NaN") = 1]', '//*[xs:integer("1.9")]',
+  '//*[xs:boolean("yes")]', '//*[xs:anyURI(1)]', '//*[xs:QName(1)]', '//*[xs:NCName("a b")]', '//*[xs:integer(1e30)]',
+  '//*[xs:byte(128)]', '//*[xs:unsignedByte(-1)]', '//*[xs:date("x")]', '//*[xs:dateTime("2020-01-01")]',
+  '//*[xs:time("25:00:00")]', '//*[xs:decimal("INF")]', '//*[xs:integer(xs:double("INF"))]',
+  '//*[sum(("a","b"))]', '//*[sum((1,"2"))]', '//*[avg((1,"a"))]', '//*[min((1,"a"))]', '//*[max((1,"a"))]',
+  '//*[contains(1,2)]', '//*[starts-with(1,2)]', '//*[substring(1,2)]', '//*[string-length(1)]',
+  '//*[normalize-space(1)]', '//*[upper-case(1)]', '//*[translate(1,"a","b")]', '//*[tokenize(1,",")]',
+  '//*[replace(1,"a","b")]', '//*[abs("a")]', '//*[floor("1.5")]', '//*[one-or-more(())]', '//*[zero-or-one((1,2))]',
+  '//*[exactly-one((1,2))]', '//*[codepoints-to-string((0))]', '//*[codepoints-to-string((1114112))]',
+  '//*[error()]', '//*[error(xs:QName("err:FOER0000"))]', '//*[serialize(1)]', '//*[parse-json("{")]',
+  '//*[parse-json("x")]', '//*[root(1)]', '//*[name(1)]', '//*[node-name(1)]', '//*[path(1)]',
+  '//*[array:get([1],2)]', '//*[array:get([1],0)]', '//*[array:get([1],1.5)]', '//*[map:keys(1)]',
+  '//*[map:get(1,1)]', '//*[function-arity(1)]', '//*[function-name(1)]', '//*[1 => abs("x")]',
+  '//*[matches("a","(")]', '//*[tokenize("abc","")]', '//*[1 idiv 0 + 1]', '//*[(1,2) eq 1]', '//*[() eq ()]',
+  '//*[//* is //*]', '//*[1 << 2]', '//*[compare("a","b","http://x")]', '//*[id(5)]', '//*[//* | "a"]',
+  '//*[@name cast as xs:integer]', '//*[() cast as xs:integer]', '//*[(1,2) cast as xs:integer]',
+  // Round 2: regex, format-integer and trace word their errors like the original.
+  '//*[matches("a", "(", "i")]', '//*[matches("a", "[z-a]")]', '//*[matches("a", "\\p{IsNope}")]',
+  '//*[matches("a", "\\1")]', '//*[matches("a", "a{2,1}")]', '//*[matches("a", "(?i)a")]',
+  '//*[replace("abc", "(", "x")]', '//*[replace("abc", "[z-a]", "x")]', '//*[replace("abc", "a*", "x")]',
+  '//*[replace("abc", "b", "$$")]', '//*[replace("abc", "b", "$0")]', '//*[replace("abc", "b", "x", "i")]',
+  '//*[tokenize("abc", ",", "i")]', '//*[tokenize("abc", "(")]', '//*[tokenize("abc", "[z-a]")]',
+  '//*[tokenize("abc", "a*")]', '//*[trace(map{"a":1})]'
+]
+
+/** Deterministic fuzz (mulberry32) over paths, predicates, functions and literals. */
+function fuzzXPath(): string[] {
+  let state = 0x9e3779b9
+  const next = () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let t = state
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  const pick = <T,>(list: T[]): T => list[Math.floor(next() * list.length)]
+  const types = ['FRAME', 'TEXT', 'RECTANGLE', 'GROUP', 'ELLIPSE', '*']
+  const attrs = ['name', 'width', 'height', 'visible', 'opacity', 'cornerRadius', 'fontSize', 'itemSpacing', 'id', 'x', 'y']
+  const strings = ['Alpha', 'bravo', 'Golf', 'Hotel', '', "O'Neil", 'a', 'TEXT']
+  const atoms = (depth: number): string => {
+    if (depth <= 0) {
+      return pick([
+        `${Math.floor(next() * 400)}`,
+        `${Math.floor(next() * 10)}.5`,
+        `"${pick(strings)}"`,
+        pick(["true()", "false()", "position()", "last()", "count(*)", "count(..)", "name()", "local-name()", "string-length(@name)", "number(@width)", "string(@name)", "empty(*)", "exists(*)"])
+      ])
+    }
+    return pick([
+      `@${pick(attrs)}`,
+      `//${pick(types)}[${Math.floor(next() * 3) + 1}]`,
+      `(//${pick(types)})[${Math.floor(next() * 3) + 1}]`,
+      `@${pick(attrs)} = ${atoms(depth - 1)}`,
+      `@${pick(attrs)} < ${atoms(depth - 1)}`,
+      `@${pick(attrs)} > ${atoms(depth - 1)}`,
+      `contains(@name, "${pick(strings)}")`,
+      `starts-with(@name, "${pick(strings)}")`,
+      `string-length(@name) ${pick(['>', '<', '=', '!='])} ${Math.floor(next() * 8)}`,
+      `count(*) ${pick(['>', '<', '=', '!='])} ${Math.floor(next() * 4)}`,
+      `@width + ${Math.floor(next() * 10)} ${pick(['>', '<', '='])} ${Math.floor(next() * 400)}`,
+      `abs(@width - ${Math.floor(next() * 300)}) < ${Math.floor(next() * 500)}`,
+      `not(${atoms(depth - 1)})`,
+      `${atoms(depth - 1)} ${pick(['and', 'or'])} ${atoms(depth - 1)}`,
+      `${atoms(depth - 1)} = ${atoms(depth - 1)}`,
+      `@name || "${pick(strings)}" = "${pick(strings)}"`,
+      `substring(@name, ${Math.floor(next() * 3) + 1})`,
+      `translate(@name, "ab", "BA") = @name`,
+      `upper-case(@name) = lower-case(@name)`,
+      `${atoms(depth - 1)} cast as ${pick(['xs:string', 'xs:double', 'xs:integer'])} ${pick(['=', '!='])} ${atoms(depth - 1)}`,
+      `${atoms(depth - 1)} instance of ${pick(['xs:integer', 'xs:string', 'xs:double', 'node()', 'item()*'])}`
+    ])
+  }
+  const out: string[] = []
+  for (let i = 0; i < 260; i++) {
+    const type = pick(types)
+    const path = pick([`//${type}`, `/*/${pick(types)}`, `//*[@id="${['0:3', '0:4', '0:9', '0:12'][Math.floor(next() * 4)]}"]//${type}`, `//${pick(types)}/${pick(types)}`])
+    const steps = Math.floor(next() * 3)
+    let selector = path
+    for (let s = 0; s < steps; s++) {
+      selector += pick([`[${atoms(2)}]`, `[position() ${pick(['>', '<', '='])} ${Math.floor(next() * 4) + 1}]`, `[${Math.floor(next() * 3) + 1}]`, `[last()]`])
+    }
+    out.push(selector)
+  }
+  return out
+}
+
+const XP_FUZZ = fuzzXPath()
+const XP_SELECTORS = [...XP_CORPUS, ...XP_FUNCTIONS, ...XP_ERRORS, ...XP_FUZZ]
+
+// Each script is a window of the corpus, so one case stays readable in the diff.
+for (let start = 0; start < XP_SELECTORS.length; start += 120) {
+  add(
+    ...XP2_WORLD,
+    ...XP_SELECTORS.slice(start, start + 120).map((selector) => tool('query_nodes', { selector }))
+  )
+}
+// The same corpus against the second page, and the tool's page/limit branches.
+add(...XP2_WORLD, ...XP_CORPUS.slice(0, 40).map((selector) => tool('query_nodes', { selector, page: 'Second' })))
+add(...XP2_WORLD, tool('switch_page', { page: 'Second' }), ...XP_CORPUS.slice(0, 25).map((selector) => tool('query_nodes', { selector })))
+add(...XP2_WORLD, tool('query_nodes', { selector: '//*', page: 'Nope' }), tool('query_nodes', { selector: '//*', page: '' }), tool('query_nodes', { selector: '//*', limit: 2 }), tool('query_nodes', { selector: '//*', limit: 0 }))
+
+// Round 2: `fn:trace` prints through `console.log`; the driver collects that text into the
+// script output as `"trace"`, so it is compared like any other result.
+const XP_TRACE: string[] = [
+  '//*[trace(@name)]',
+  '//*[trace(1)]',
+  '//*[trace((1,2,3))]',
+  '//*[trace((1,2,3), "nums")]',
+  '//*[trace(@name, "label with \\ backslash")]',
+  '//*[trace(@name, "a""b")]',
+  '//*[trace((), "empty")]',
+  '//*[trace(xs:date("2020-01-02"), "")]',
+  '//*[trace(//FRAME[1], "node")]',
+  '//*[trace(//FRAME[1]/@name, "attr")]',
+  '//*[trace("", "blank value")]',
+  '//*[trace(1.5)]',
+  '//*[trace(true())]',
+  '//*[trace(xs:date("2020-01-02"))]',
+  '//*[trace(//FRAME[1]//TEXT[1])]',
+  '//*[if (matches(@name, "A")) then trace(@name, "matched") else @name]',
+  '//*[trace(//FRAME[1]/@*, "attrs")]'
+]
+add(...XP2_WORLD, ...XP_TRACE.map((selector) => tool('query_nodes', { selector })))
+
 const lines = scripts.map((script) =>
   JSON.stringify({ fn: 'runEditorE10Script', args: [JSON.stringify(script)] })
 )

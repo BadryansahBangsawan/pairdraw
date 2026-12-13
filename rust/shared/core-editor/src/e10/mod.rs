@@ -139,6 +139,17 @@ fn parse_fetch(value: Option<&Json>) -> R<IndexMap<JsString, FetchReply>> {
 /// clock records the same sync times.
 pub fn set_now(millis: Option<i64>) {
     crate::e9::fig_write::set_pinned_now(millis);
+    xpath::set_now(millis);
+}
+
+/// Collects `fn:trace` output for the next script, as the driver's `console.log` capture does.
+pub fn start_trace() {
+    xpath::start_trace();
+}
+
+/// The `fn:trace` output the script printed, when it was collecting.
+pub fn take_trace() -> Option<String> {
+    xpath::take_trace()
 }
 
 /// The E10 driver operations (`rust/parity/core-engine/e10.ts`).

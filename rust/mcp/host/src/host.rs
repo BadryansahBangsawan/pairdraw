@@ -1187,11 +1187,15 @@ fn tool_reply(
         Ok(v) => {
             let _ = run_op(script, g, "flushComponentSync", &[]);
             flush_component_sync_from_events(script, g);
-            let json_val = v_to_json(&v);
-            if let Some(err_str) = json_val.get("error").and_then(Value::as_str) {
-                return ToolCallReply::err(err_str.to_owned());
+            match v_to_json(&v) {
+                Ok(json_val) => {
+                    if let Some(err_str) = json_val.get("error").and_then(Value::as_str) {
+                        return ToolCallReply::err(err_str.to_owned());
+                    }
+                    ToolCallReply::ok(json_val)
+                }
+                Err(message) => ToolCallReply::err(message),
             }
-            ToolCallReply::ok(json_val)
         }
         Err(err) => {
             if err.starts_with("Unported") {
@@ -1972,11 +1976,15 @@ fn execute_core_step(
             // drain runs the component sync the edit queued, which `flushComponentSync` is.
             let _ = run_op(script, g, "flushComponentSync", &[]);
             flush_component_sync_from_events(script, g);
-            let json_val = v_to_json(&v);
-            if let Some(err_str) = json_val.get("error").and_then(Value::as_str) {
-                return ToolCallReply::err(err_str.to_owned());
+            match v_to_json(&v) {
+                Ok(json_val) => {
+                    if let Some(err_str) = json_val.get("error").and_then(Value::as_str) {
+                        return ToolCallReply::err(err_str.to_owned());
+                    }
+                    ToolCallReply::ok(json_val)
+                }
+                Err(message) => ToolCallReply::err(message),
             }
-            ToolCallReply::ok(json_val)
         }
         Err(err) => {
             if err.starts_with("Unported") {

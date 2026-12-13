@@ -590,9 +590,22 @@ fn format_node(data: &Value) -> String {
 /// A `V` result as JSON in the property order the command built it; the driver's `encode` sorts
 /// keys for its comparisons, which would reorder the printed result.
 fn value_json(value: &core_editor::e8::value::V) -> Value {
-    use core_editor::e8::value::V;
+    use core_editor::e8::value::{OtherKind, V};
     match value {
-        V::Undef | V::Null | V::Mixed | V::Func | V::Other => Value::Null,
+        V::Undef | V::Null | V::Mixed | V::Func => Value::Null,
+        // `JSON.stringify`: a Date via toJSON, a Set or Map as `{}`; a bigint cannot reach a
+        // JSON tool reply, so it writes null rather than throwing here.
+        V::Other(OtherKind::Date(text)) => {
+            if text == "Invalid" {
+                Value::Null
+            } else {
+                Value::String(text.clone())
+            }
+        }
+        V::Other(OtherKind::Set(_) | OtherKind::Map(_)) => {
+            Value::Object(serde_json::Map::new())
+        }
+        V::Other(OtherKind::BigInt(_) | OtherKind::Other) => Value::Null,
         V::Bool(flag) => Value::Bool(*flag),
         V::Num(number) => serde_json::Number::from_f64(*number).map_or(Value::Null, Value::Number),
         V::Str(units) => Value::String(String::from_utf16_lossy(units)),

@@ -5,7 +5,7 @@ use scene_graph::scene::Graph;
 use scene_graph::types::JsString;
 
 use super::value::{self, V, obj, s, units};
-use super::{error, unported};
+use super::{error, type_error};
 use crate::{Editor, R, kind};
 
 const GRADIENT_TYPES: [&str; 4] = [
@@ -237,9 +237,6 @@ fn gradient_stops(fields: &[(Vec<u16>, V)], at: &str, issues: &mut Issues) -> R<
             for (j, stop) in items.iter().enumerate() {
                 let sat = format!("{path}[{j}]");
                 let V::Obj(stop_fields) = stop else {
-                    if matches!(stop, V::Func | V::Other | V::Node(_) | V::Bytes(_)) {
-                        return Err(unported("gradient stops that are host objects"));
-                    }
                     issues.expected("object", stop, &sat);
                     continue;
                 };
@@ -289,8 +286,8 @@ fn transform_problem(value: &V) -> R<Option<String>> {
             (!rows.iter().all(row)).then(|| "Expected array of 3 numbers".to_owned())
         }
         V::Null => Some("Expected array, received null".to_owned()),
-        V::Func | V::Other | V::Node(_) | V::Bytes(_) => {
-            return Err(unported("a gradient transform that is a host object"));
+        V::Func | V::Other(_) | V::Node(_) | V::Bytes(_) => {
+            Some(format!("Expected array, received {}", value.js_string()))
         }
         other => Some(format!("Expected array, received {}", other.type_name())),
     })
@@ -482,9 +479,6 @@ fn check_media(fields: &[(Vec<u16>, V)], video: bool, at: &str, issues: &mut Iss
 fn check_paint(paint: &V, index: usize, issues: &mut Issues) -> R<Option<Checked>> {
     let at = format!("[{index}]");
     let V::Obj(fields) = paint else {
-        if matches!(paint, V::Func | V::Other | V::Node(_) | V::Bytes(_)) {
-            return Err(unported("paints that are host objects"));
-        }
         issues.expected("object", paint, &at);
         return Ok(None);
     };
@@ -495,7 +489,7 @@ fn check_paint(paint: &V, index: usize, issues: &mut Issues) -> R<Option<Checked
         return check_media(fields, video, &at, issues).map(Some);
     }
     if !solid && !GRADIENT_TYPES.iter().any(|t| paint.get("type").same(&s(t))) {
-        return Err(unported("paints of another type"));
+        return Err(type_error("paint.type is not a function"));
     }
     let mut channels = [f64::NAN; 4];
     let mut stops = Vec::new();
@@ -572,8 +566,11 @@ pub(crate) fn parse_paints(value: &V, method: &str, property: &str) -> R<Vec<V>>
         ))
     };
     let V::Arr(items) = value else {
-        if matches!(value, V::Func | V::Other | V::Node(_) | V::Bytes(_)) {
-            return Err(unported("paints set to a host object"));
+        if matches!(value, V::Func | V::Other(_) | V::Node(_) | V::Bytes(_)) {
+            return Err(invalid(format!(
+                "Invalid type: Expected Array but received {}",
+                shown(value)
+            )));
         }
         return Err(invalid(format!(
             "Expected array, received {}",
@@ -1006,8 +1003,12 @@ fn parse_effects(value: &V) -> R<Vec<V>> {
     }
     let mut issue = FirstIssue(None);
     let V::Arr(items) = value else {
-        if matches!(value, V::Func | V::Other | V::Node(_) | V::Bytes(_)) {
-            return Err(unported("effects set to a host object"));
+        if matches!(value, V::Func | V::Other(_) | V::Node(_) | V::Bytes(_)) {
+            issue.add(
+                format!("Invalid type: Expected Array but received {}", shown(value)),
+                "",
+            );
+            return Err(fail(issue.0.unwrap_or_default()));
         }
         issue.add(
             format!("Invalid type: Expected Array but received {}", shown(value)),
@@ -1019,8 +1020,15 @@ fn parse_effects(value: &V) -> R<Vec<V>> {
     for (index, effect) in items.iter().enumerate() {
         let at = format!("[{index}]");
         let V::Obj(fields) = effect else {
-            if matches!(effect, V::Func | V::Other | V::Node(_) | V::Bytes(_)) {
-                return Err(unported("effects that are host objects"));
+            if matches!(effect, V::Func | V::Other(_) | V::Node(_) | V::Bytes(_)) {
+                issue.add(
+                    format!(
+                        "Invalid type: Expected Object but received {}",
+                        shown(effect)
+                    ),
+                    &at,
+                );
+                continue;
             }
             issue.add(
                 format!(

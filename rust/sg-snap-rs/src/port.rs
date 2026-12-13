@@ -93,15 +93,16 @@ fn to_text(value: &Value) -> String {
     }
 }
 
-/// `n + value` as JS adds: a string or object on the right turns the sum into text.
-fn add(n: f64, value: &Value) -> f64 {
-    let textual = js::string_units(value).is_some()
-        || (js::as_number(value).is_none() && (value.is_object() || value.is_array()))
-            && !js::is_undefined(value);
+/// `a + b` for two raw JS values: a string on either side concatenates.
+fn add_values(a: &Value, b: &Value) -> Value {
+    let textual = js::string_units(a).is_some()
+        || js::string_units(b).is_some()
+        || (!js::is_undefined(a) && (a.is_object() || a.is_array()))
+        || (!js::is_undefined(b) && (b.is_object() || b.is_array()));
     if textual {
-        to_number(&Value::String(js::number_to_string(n) + &to_text(value)))
+        Value::String(format!("{}{}", to_text(a), to_text(b)))
     } else {
-        n + to_number(value)
+        js::number(to_number(a) + to_number(b))
     }
 }
 
@@ -141,27 +142,22 @@ fn raw_field(value: &Value, key: &str) -> Value {
 }
 
 fn bounds_span(bounds: &Value, axis: Axis) -> Result<Span, String> {
-    read_error(bounds, "x")?;
-    let (x, y) = (number_field(bounds, "x"), number_field(bounds, "y"));
-    let right = x + number_field(bounds, "width");
-    let bottom = y + number_field(bounds, "height");
-    Ok(match axis {
-        Axis::X => Span {
-            start: x,
-            end: right,
-            cross_start: y,
-            cross_end: bottom,
-            start_raw: raw_field(bounds, "x"),
-            end_raw: js::number(right),
-        },
-        Axis::Y => Span {
-            start: y,
-            end: bottom,
-            cross_start: x,
-            cross_end: right,
-            start_raw: raw_field(bounds, "y"),
-            end_raw: js::number(bottom),
-        },
+    let (start_key, size_key, cross_key, cross_size_key) = match axis {
+        Axis::X => ("x", "width", "y", "height"),
+        Axis::Y => ("y", "height", "x", "width"),
+    };
+    read_error(bounds, start_key)?;
+    let start_raw = raw_field(bounds, start_key);
+    let end_raw = add_values(&start_raw, &raw_field(bounds, size_key));
+    let cross_raw = raw_field(bounds, cross_key);
+    let cross_end_raw = add_values(&cross_raw, &raw_field(bounds, cross_size_key));
+    Ok(Span {
+        start: to_number(&start_raw),
+        end: to_number(&end_raw),
+        cross_start: to_number(&cross_raw),
+        cross_end: to_number(&cross_end_raw),
+        start_raw,
+        end_raw,
     })
 }
 
@@ -231,7 +227,7 @@ fn neighbours_of<'a>(
 ) -> (Option<&'a Span>, Option<&'a Span>) {
     let mut before: Option<&Span> = None;
     let mut after: Option<&Span> = None;
-    let start_limit = add(moving.start, slack);
+    let start_limit = to_number(&add_values(&moving.start_raw, slack));
     let end_limit = moving.end - to_number(slack);
     for span in row {
         if span.start < moving.start

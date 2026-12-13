@@ -80,6 +80,23 @@ pub fn set_instance_override(
     }
 }
 
+/// `forEachInstanceOverride(state, callback)` (overrides.ts:316): the instance's own fields with
+/// an empty node id, then every descendant's fields, each in insertion order.
+pub fn for_each_instance_override(
+    state: &InstanceOverrideState,
+    mut callback: impl FnMut(&JsString, &JsString, &Unknown),
+) {
+    let empty = JsString::default();
+    for (field, value) in &state.self_ {
+        callback(&empty, field, value);
+    }
+    for (node_id, fields) in &state.descendants {
+        for (field, value) in fields {
+            callback(node_id, field, value);
+        }
+    }
+}
+
 /// `copiedComponentLayerId(state, instanceId, node)` (overrides.ts:264): the recorded
 /// `sourceComponentId`, or else the layer's `componentId` (`null` gives `None`).
 pub fn copied_component_layer_id(

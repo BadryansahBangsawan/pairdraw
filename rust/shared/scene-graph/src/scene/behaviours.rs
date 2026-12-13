@@ -308,6 +308,124 @@ impl Graph {
             .collect()
     }
 
+    /// `behaviourToSpec(graph, owner, behaviour)` (behaviours/spec.ts:233): the stored behaviour
+    /// with ids back to names; a binding whose property is gone is left out.
+    pub fn behaviour_to_spec(
+        &self,
+        owner: &SceneNode,
+        behaviour: &JsValue,
+    ) -> Result<JsValue, String> {
+        const NOT_OBJECT: &str = "Cannot convert undefined or null to object";
+        let properties = self.behaviour_properties(owner);
+        let name_of = |id: Option<&JsValue>| -> Option<JsString> {
+            let JsValue::String(units) = id? else {
+                return None;
+            };
+            properties
+                .iter()
+                .find(|definition| definition.id.0 == *units)
+                .map(|definition| definition.name.clone())
+        };
+        let JsValue::Object(record) = behaviour else {
+            return Ok(JsValue::Object(JsObject::new()));
+        };
+        // `Object.entries(behaviour.booleans)` and the others throw on undefined and null.
+        for key in ["booleans", "texts", "parts", "numbers"] {
+            if matches!(
+                record.get(key),
+                None | Some(JsValue::Undefined) | Some(JsValue::Null)
+            ) {
+                return Err(NOT_OBJECT.into());
+            }
+        }
+        let mut spec = JsObject::new();
+        spec.insert(
+            "kind",
+            record.get("kind").cloned().unwrap_or(JsValue::Undefined),
+        );
+
+        let mut values = JsObject::new();
+        if let Some(JsValue::Object(booleans)) = record.get("booleans") {
+            for (value_id, binding) in booleans.iter() {
+                let JsValue::Object(binding) = binding else {
+                    continue;
+                };
+                let Some(name) = name_of(binding.get("propertyId")) else {
+                    continue;
+                };
+                let on = binding.get("on").cloned().unwrap_or(JsValue::Undefined);
+                let off = binding.get("off").cloned().unwrap_or(JsValue::Undefined);
+                let value = if ops::truthy(&on) || ops::truthy(&off) {
+                    let mut entry = JsObject::new();
+                    entry.insert("property", JsValue::String(name.0.clone()));
+                    if !matches!(on, JsValue::Undefined) {
+                        entry.insert("on", on);
+                    }
+                    if !matches!(off, JsValue::Undefined) {
+                        entry.insert("off", off);
+                    }
+                    JsValue::Object(entry)
+                } else {
+                    JsValue::String(name.0.clone())
+                };
+                values.insert(value_id, value);
+            }
+        }
+        if let Some(JsValue::Object(texts)) = record.get("texts") {
+            for (value_id, _) in texts.iter() {
+                let value_name = String::from_utf16_lossy(value_id);
+                let name = name_of(super::extra::text_binding(behaviour, &value_name).as_ref());
+                if let Some(name) = name {
+                    values.insert(value_id, JsValue::String(name.0.clone()));
+                }
+            }
+        }
+        if values.iter().next().is_some() {
+            spec.insert("values", JsValue::Object(values));
+        }
+
+        match record.get("numbers") {
+            Some(JsValue::String(units)) => {
+                spec.insert("numbers", JsValue::String(units.clone()));
+            }
+            Some(JsValue::Array(items)) if !items.is_empty() => {
+                spec.insert("numbers", JsValue::Array(items.clone()));
+            }
+            Some(JsValue::Object(numbers)) if numbers.iter().next().is_some() => {
+                spec.insert("numbers", JsValue::Object(numbers.clone()));
+            }
+            _ => {}
+        }
+
+        let mut parts = JsObject::new();
+        if let Some(JsValue::Object(given)) = record.get("parts") {
+            for (part_id, id) in given.iter() {
+                if let Some(name) = name_of(Some(id)) {
+                    parts.insert(part_id, JsValue::String(name.0.clone()));
+                }
+            }
+        }
+        if parts.iter().next().is_some() {
+            spec.insert("parts", JsValue::Object(parts));
+        }
+
+        if let Some(JsValue::Object(states)) = record.get("states")
+            && let Some(name) = name_of(states.get("propertyId"))
+        {
+            let mut entry = JsObject::new();
+            for (key, value) in states.iter() {
+                if String::from_utf16_lossy(key) != "propertyId"
+                    && !matches!(value, JsValue::Undefined)
+                {
+                    entry.insert(key, value.clone());
+                }
+            }
+            entry.insert("property", JsValue::String(name.0.clone()));
+            spec.insert("states", JsValue::Object(entry));
+        }
+        Ok(JsValue::Object(spec))
+    }
+
     /// `missingBindings(graph, owner, behaviour)` (model.ts:109), for a behaviour the schema
     /// read.
     pub fn missing_bindings(&self, owner: &SceneNode, behaviour: &JsValue) -> Vec<&'static str> {

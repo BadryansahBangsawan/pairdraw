@@ -122,9 +122,21 @@ impl Graph {
             .cloned()
             .collect();
         let relevant = self.override_fields_of(&instance, node_id, candidates);
+        // `hasNodeInstanceOverride` reads `state.self`/`state.descendants` only for a field to
+        // check, so an empty list returns before TS reads the missing state.
+        if relevant.is_empty() {
+            return Ok(());
+        }
         let Some(Field::Value(state)) = self.nodes.get(&instance).map(|n| &n.instance_overrides)
         else {
-            return Ok(());
+            let member = if &instance == node_id {
+                "self"
+            } else {
+                "descendants"
+            };
+            return Err(format!(
+                "TypeError: Cannot read properties of undefined (reading '{member}')"
+            ));
         };
         let added: Vec<JsString> = relevant
             .into_iter()

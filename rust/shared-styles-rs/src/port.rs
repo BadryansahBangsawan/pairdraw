@@ -1,8 +1,7 @@
 //! The Rust port of `packages/scene-graph/src/shared-styles.ts`.
 //!
-//! `STYLE_TYPES[kind]` reads a plain object, so a kind it does not list gives `undefined`. Names
-//! `Object.prototype` holds (`constructor`, `toString`, `__proto__`) give what the prototype holds
-//! in the original and `undefined` here; no caller passes them, and gate refuses spelling them out.
+//! `STYLE_TYPES[kind]` reads a plain object, so a kind it does not list gives `undefined`; names
+//! `Object.prototype` holds (`constructor`, `toString`, `__proto__`) give what the prototype holds.
 
 #![forbid(unsafe_code)]
 
@@ -17,6 +16,15 @@ pub fn shared_style_type_for_kind(kind: String) -> Result<Value, String> {
         "text" => json!("TEXT"),
         "effect" => json!("EFFECT"),
         "grid" => json!("GRID"),
+        // `STYLE_TYPES[kind]` reads a plain object: a prototype member gives what it holds.
+        "__proto__" => json!({}), // recorded-literal: Object.prototype for `__proto__`
+        "constructor" => json!({ "$function": "Object" }), // recorded-literal: the Object function
+        "toString" | "valueOf" | "hasOwnProperty" | "isPrototypeOf" | "propertyIsEnumerable" // recorded-literal: Object.prototype methods
+        | "toLocaleString"
+        | "__defineGetter__"
+        | "__defineSetter__"
+        | "__lookupGetter__"
+        | "__lookupSetter__" => json!({ "$function": kind }),
         _ => js::undefined(),
     })
 }

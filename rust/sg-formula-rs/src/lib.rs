@@ -30,6 +30,35 @@ fn run<T>(f: impl FnOnce() -> Result<T, String>) -> napi::Result<T> {
     }
 }
 
+/// `isFormulaOperation`.
+#[napi(js_name = "isFormulaOperation")]
+pub fn is_formula_operation(node: String) -> napi::Result<bool> {
+    run(move || {
+        let node = crate::js::from_json(&node)?;
+        let out = port::is_formula_operation(node)?;
+        Ok(out)
+    })
+}
+
+/// `formulaOverloads`.
+#[napi(js_name = "formulaOverloads")]
+pub fn formula_overloads(operator: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::formula_overloads(operator)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `isFormulaReference`.
+#[napi(js_name = "isFormulaReference")]
+pub fn is_formula_reference(node: String) -> napi::Result<bool> {
+    run(move || {
+        let node = crate::js::from_json(&node)?;
+        let out = port::is_formula_reference(node)?;
+        Ok(out)
+    })
+}
+
 /// `formulaValueType`.
 #[napi(js_name = "formulaValueType")]
 pub fn formula_value_type(value: String) -> napi::Result<String> {
@@ -170,6 +199,49 @@ fn wire_io(
         out[..n].copy_from_slice(&w.0);
         keep(w);
         Ok(n as f64)
+    })
+}
+
+static S_IS_FORMULA_OPERATION_0: wire::Schema = wire::Schema::Dyn;
+
+/// `isFormulaOperation` over the binary wire.
+#[napi(js_name = "isFormulaOperationWire")]
+pub fn is_formula_operation_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let node: serde_json::Value = wire::read_value(r, &S_IS_FORMULA_OPERATION_0)?;
+        let out = &port::is_formula_operation(node)?;
+        w.bool(*out);
+        Ok(())
+    })
+}
+
+static S_FORMULA_OVERLOADS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
+    ("operands", wire::Schema::List(&wire::Schema::Dyn)),
+    ("result", wire::Schema::Dyn),
+]));
+
+/// `formulaOverloads` over the binary wire.
+#[napi(js_name = "formulaOverloadsWire")]
+pub fn formula_overloads_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let operator: String =
+            serde_json::from_value(wire::read_dyn(r)?).map_err(|e| format!("TypeError: {e}"))?;
+        let out = &port::formula_overloads(operator)?;
+        wire::write_value(w, out, &S_FORMULA_OVERLOADS_OUT)?;
+        Ok(())
+    })
+}
+
+static S_IS_FORMULA_REFERENCE_0: wire::Schema = wire::Schema::Dyn;
+
+/// `isFormulaReference` over the binary wire.
+#[napi(js_name = "isFormulaReferenceWire")]
+pub fn is_formula_reference_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let node: serde_json::Value = wire::read_value(r, &S_IS_FORMULA_REFERENCE_0)?;
+        let out = &port::is_formula_reference(node)?;
+        w.bool(*out);
+        Ok(())
     })
 }
 

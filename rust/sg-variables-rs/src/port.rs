@@ -11,6 +11,7 @@ mod jsv;
 
 use serde_json::Value;
 
+use crate::js;
 use jsv::{J, R, obj, s};
 
 const NUMERIC_FIELDS: [&str; 34] = [
@@ -299,6 +300,42 @@ fn listed_order(collection: &J) -> R<Vec<J>> {
         Some(e) => Err(e),
         None => Ok(items),
     }
+}
+
+/// Port of `tokenNumberFromUnit` (`packages/scene-graph/src/variables/token.ts:10`).
+pub fn token_number_from_unit(value: f64, unit: String) -> Result<f64, String> {
+    Ok(if unit == "rem" { value * 16.0 } else { value })
+}
+
+/// Port of `tokenNumberInUnit` (`packages/scene-graph/src/variables/token.ts:18`).
+pub fn token_number_in_unit(value: f64, unit: String) -> Result<f64, String> {
+    Ok(if unit == "rem" { value / 16.0 } else { value })
+}
+
+/// Port of `runBindingScale` (`packages/scene-graph/src/variables/units.ts:22`): the run's own
+/// scale, else the layer's for a size or spacing field, else 1.
+pub fn run_binding_scale(node: Value, style: Value, field: Value) -> Result<Value, String> {
+    let field = text(&field).unwrap_or_default();
+    let style = J::from(&style);
+    // `style.variableBindingScales?.[field]`: only the second access is optional.
+    let scales = style.get("variableBindingScales")?;
+    let own = if scales.nullish() {
+        J::Undef
+    } else {
+        scales.get(&field)?
+    };
+    if !matches!(own, J::Undef) {
+        return Ok(own.to_value());
+    }
+    if !matches!(field.as_str(), "fontSize" | "letterSpacing" | "lineHeight") {
+        return Ok(js::number(1.0));
+    }
+    let scale = J::from(&node).get("variableBindingScales")?.get(&field)?;
+    Ok(if scale.nullish() {
+        js::number(1.0)
+    } else {
+        scale.to_value()
+    })
 }
 
 /// Port of `modesDefaultFirst` (`packages/scene-graph/src/variables/index.ts:329`).

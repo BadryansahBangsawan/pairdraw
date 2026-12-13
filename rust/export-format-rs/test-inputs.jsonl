@@ -1,0 +1,12 @@
+{"fn":"isExportFormatId","args":["png"]}
+{"fn":"isExportFormatId","args":["jpg"]}
+{"fn":"isExportFormatId","args":["webp"]}
+{"fn":"isExportFormatId","args":["svg"]}
+{"fn":"isExportFormatId","args":["pdf"]}
+{"fn":"isExportFormatId","args":["html"]}
+{"fn":"isExportFormatId","args":["pptx"]}
+{"fn":"isExportFormatId","args":["drawio"]}
+{"fn":"isExportFormatId","args":["PNG"]}
+{"fn":"isExportFormatId","args":["gif"]}
+{"fn":"isExportFormatId","args":[null]}
+{"fn":"isExportFormatId","args":[5]}

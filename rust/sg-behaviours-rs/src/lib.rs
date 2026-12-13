@@ -44,13 +44,28 @@ pub fn is_number_range(settings: String) -> napi::Result<bool> {
 #[napi(js_name = "guessOnOff")]
 pub fn guess_on_off(options: Vec<String>, explicit: String) -> napi::Result<String> {
     run(move || {
-        let explicit = crate::js::from_json::<serde_json::Value>(&explicit)?;
-        let explicit = if crate::js::is_undefined(&explicit) {
-            None
-        } else {
-            Some(explicit)
-        };
+        let explicit = crate::js::from_json(&explicit)?;
         let out = port::guess_on_off(options, explicit)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `booleanBinding`.
+#[napi(js_name = "booleanBinding")]
+pub fn boolean_binding(behaviour: String, value_id: String) -> napi::Result<String> {
+    run(move || {
+        let behaviour = crate::js::from_json(&behaviour)?;
+        let out = port::boolean_binding(behaviour, value_id)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `numberSettings`.
+#[napi(js_name = "numberSettings")]
+pub fn number_settings(behaviour: String, value_id: String) -> napi::Result<String> {
+    run(move || {
+        let behaviour = crate::js::from_json(&behaviour)?;
+        let out = port::number_settings(behaviour, value_id)?;
         crate::js::to_json(&out)
     })
 }
@@ -173,6 +188,7 @@ pub fn is_number_range_wire() -> napi::Result<f64> {
     })
 }
 
+static S_GUESS_ON_OFF_1: wire::Schema = wire::Schema::Dyn;
 static S_GUESS_ON_OFF_OUT: wire::Schema = wire::Schema::Obj(&[
     ("on", wire::Schema::OptJs(&wire::Schema::Str16)),
     ("off", wire::Schema::OptJs(&wire::Schema::Str16)),
@@ -183,9 +199,39 @@ static S_GUESS_ON_OFF_OUT: wire::Schema = wire::Schema::Obj(&[
 pub fn guess_on_off_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
         let options: Vec<String> = r.list(|r| r.string16())?;
-        let explicit: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let explicit: serde_json::Value = wire::read_value(r, &S_GUESS_ON_OFF_1)?;
         let out = &port::guess_on_off(options, explicit)?;
         wire::write_value(w, out, &S_GUESS_ON_OFF_OUT)?;
+        Ok(())
+    })
+}
+
+static S_BOOLEAN_BINDING_0: wire::Schema = wire::Schema::Dyn;
+static S_BOOLEAN_BINDING_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `booleanBinding` over the binary wire.
+#[napi(js_name = "booleanBindingWire")]
+pub fn boolean_binding_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let behaviour: serde_json::Value = wire::read_value(r, &S_BOOLEAN_BINDING_0)?;
+        let value_id: String = r.string16()?;
+        let out = &port::boolean_binding(behaviour, value_id)?;
+        wire::write_value(w, out, &S_BOOLEAN_BINDING_OUT)?;
+        Ok(())
+    })
+}
+
+static S_NUMBER_SETTINGS_0: wire::Schema = wire::Schema::Dyn;
+static S_NUMBER_SETTINGS_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `numberSettings` over the binary wire.
+#[napi(js_name = "numberSettingsWire")]
+pub fn number_settings_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let behaviour: serde_json::Value = wire::read_value(r, &S_NUMBER_SETTINGS_0)?;
+        let value_id: String = r.string16()?;
+        let out = &port::number_settings(behaviour, value_id)?;
+        wire::write_value(w, out, &S_NUMBER_SETTINGS_OUT)?;
         Ok(())
     })
 }

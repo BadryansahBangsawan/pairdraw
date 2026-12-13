@@ -147,3 +147,5 @@
 {"fn":"sharedStyleTypeForKind","args":["a𐐀b 𝐀bc"],"ok":{"$undefined":true},"post":true}
 {"fn":"sharedStyleTypeForKind","args":["कि ٣٤"],"ok":{"$undefined":true},"post":true}
 {"fn":"sharedStyleTypeForKind","args":["fill"],"ok":"FILL","post":true}
+{"fn":"sharedStyleTypeForKind","args":["constructor"],"ok":{"$function":"Object"},"post":true}
+{"fn":"sharedStyleTypeForKind","args":["__proto__"],"ok":{},"post":true}

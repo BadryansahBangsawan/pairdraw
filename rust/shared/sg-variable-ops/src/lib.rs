@@ -24,7 +24,7 @@ use scene_graph::scene::variables::{
 };
 use scene_graph::types::value::{dec_unknown, enc_unknown};
 use scene_graph::types::{Field, JsString, NodeField, NodePatch, Slot, Val};
-use sg_script::encode::{UNDEFINED, enc_ids, enc_js, enc_patch, enc_str};
+use sg_script::encode::{UNDEFINED, enc_ids, enc_js, enc_num, enc_patch, enc_str};
 use sg_script::read::{field, invalid, optional_num, optional_text, text, text_list};
 use sg_script::{Op, Script};
 
@@ -123,6 +123,24 @@ fn value_text(value: Option<&VarValue>) -> String {
     let mut out = Vec::new();
     enc_value(value.unwrap_or(&VarValue::Undefined), &mut out);
     text_of(out)
+}
+
+/// `encode(value)` of one resolved value: plain JSON with the key order the evaluator makes
+/// (`{r, g, b, a}`), unlike `encodeVariableValue`'s sorted keys.
+fn batch_value_text(value: &VarValue) -> String {
+    match value {
+        VarValue::Num(n) => enc_num(*n),
+        VarValue::Str(s) => enc_js(s),
+        VarValue::Bool(b) => bool_text(*b),
+        VarValue::Color(c) => format!(
+            "{{\"r\":{},\"g\":{},\"b\":{},\"a\":{}}}",
+            enc_num(c.r),
+            enc_num(c.g),
+            enc_num(c.b),
+            enc_num(c.a)
+        ),
+        other => value_text(Some(other)),
+    }
 }
 
 fn opt_id(id: Option<&JsString>) -> String {
@@ -510,6 +528,29 @@ fn apply(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
         "shownPaintBindings" => {
             let id = node_of(g, op)?;
             Ok(enc_patch(&g.shown_paint_bindings(&id)))
+        }
+        "batchResolve" => {
+            let Some(Val::Arr(reads)) = decoded(op, "reads") else {
+                return Err(invalid("\"reads\" must be an array"));
+            };
+            let mut resolver = g.create_batch_variable_resolver();
+            let mut parts: Vec<String> = Vec::with_capacity(reads.len());
+            for read in reads {
+                let Val::Arr(pair) = read else {
+                    return Err(invalid("a read must be [nodeId, variableId]"));
+                };
+                let [node, variable] = <[Val; 2]>::try_from(pair)
+                    .map_err(|_| invalid("a read must be [nodeId, variableId]"))?;
+                let (Val::Str(node), Val::Str(variable)) = (node, variable) else {
+                    return Err(invalid("a read must name a node and a variable"));
+                };
+                parts.push(
+                    resolver
+                        .resolve(&JsString(node), &JsString(variable))
+                        .map_or_else(|| UNDEFINED.to_owned(), |value| batch_value_text(&value)),
+                );
+            }
+            Ok(format!("[{}]", parts.join(",")))
         }
         "subtreeNodes" => {
             let ids: Vec<JsString> = text_list(op, "ids")?

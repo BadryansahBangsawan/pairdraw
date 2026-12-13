@@ -104,15 +104,25 @@ struct Axis {
     size: Value,
 }
 
+/// `a + b`: a string on either side concatenates, as JS `+` does.
+fn js_add(a: &Value, b: &Value) -> Value {
+    if js::string_units(a).is_some() || js::string_units(b).is_some() {
+        Value::String(format!("{}{}", to_text(a), to_text(b)))
+    } else {
+        js::number(num(a) + num(b))
+    }
+}
+
 fn resized_in_place(placed: Axis, size: Value, constraint: &str) -> Axis {
-    let (position, size_n) = (num(&placed.position), num(&placed.size));
+    let size_n = num(&placed.size);
     match constraint {
         "MAX" => Axis {
-            position: js::number(position + size_n - num(&size)),
+            // `placed.position + placed.size - size`: the sum may concatenate, the subtraction not.
+            position: js::number(num(&js_add(&placed.position, &placed.size)) - num(&size)),
             size,
         },
         "CENTER" => Axis {
-            position: js::number(position + (size_n - num(&size)) / 2.0),
+            position: js_add(&placed.position, &js::number((size_n - num(&size)) / 2.0)),
             size,
         },
         _ => Axis {

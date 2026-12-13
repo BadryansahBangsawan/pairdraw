@@ -30,6 +30,16 @@ fn run<T>(f: impl FnOnce() -> Result<T, String>) -> napi::Result<T> {
     }
 }
 
+/// `isNamedIcon`.
+#[napi(js_name = "isNamedIcon")]
+pub fn is_named_icon(icon: String) -> napi::Result<bool> {
+    run(move || {
+        let icon = crate::js::from_json(&icon)?;
+        let out = port::is_named_icon(icon)?;
+        Ok(out)
+    })
+}
+
 /// `iconLayerName`.
 #[napi(js_name = "iconLayerName")]
 pub fn icon_layer_name(name: String) -> napi::Result<String> {
@@ -153,6 +163,19 @@ fn wire_io(
         out[..n].copy_from_slice(&w.0);
         keep(w);
         Ok(n as f64)
+    })
+}
+
+static S_IS_NAMED_ICON_0: wire::Schema = wire::Schema::Dyn;
+
+/// `isNamedIcon` over the binary wire.
+#[napi(js_name = "isNamedIconWire")]
+pub fn is_named_icon_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let icon: serde_json::Value = wire::read_value(r, &S_IS_NAMED_ICON_0)?;
+        let out = &port::is_named_icon(icon)?;
+        w.bool(*out);
+        Ok(())
     })
 }
 

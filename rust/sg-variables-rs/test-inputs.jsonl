@@ -76,3 +76,14 @@
 {"fn":"uniformBindingTarget","args":["layoutGrids/0/gutterSize"]}
 {"fn":"uniformBindingTarget","args":["layoutGrids/0/count"]}
 {"fn":"uniformBindingTarget","args":["effects/3/radius"]}
+{"fn":"tokenNumberFromUnit","args":[1.5,"rem"]}
+{"fn":"tokenNumberFromUnit","args":[1.5,"px"]}
+{"fn":"tokenNumberFromUnit","args":[1.5,"qual"]}
+{"fn":"tokenNumberInUnit","args":[24,"rem"]}
+{"fn":"tokenNumberInUnit","args":[24,"px"]}
+{"fn":"runBindingScale","args":[{"variableBindingScales":{"fontSize":2}},"{}","fontSize"]}
+{"fn":"runBindingScale","args":[{"variableBindingScales":{"fontSize":2}},"{\"variableBindingScales\":{\"fontSize\":0.5}}","fontSize"]}
+{"fn":"runBindingScale","args":[{"variableBindingScales":{}},"{}","letterSpacing"]}
+{"fn":"runBindingScale","args":[{"variableBindingScales":{"fontSize":null}},"{}","fontSize"]}
+{"fn":"runBindingScale","args":[{},"{}","opacity"]}
+{"fn":"runBindingScale","args":[null,"{}","fontSize"]}

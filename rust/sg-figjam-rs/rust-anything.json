@@ -23,6 +23,24 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "isFigJamTypeface",
+      "file": "packages/scene-graph/src/figjam/text.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "value is FigJamTypeface",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -68,12 +86,6 @@
       "file": "packages/scene-graph/src/figjam/palette.ts",
       "line": 289,
       "reason": "uses `SceneNode`, which mentions `ShaderUniformValue`, a class or library type"
-    },
-    {
-      "name": "isFigJamTypeface",
-      "file": "packages/scene-graph/src/figjam/text.ts",
-      "line": 31,
-      "reason": "uses `FIGJAM_TYPEFACES`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     },
     {
       "name": "figJamTextSizeFields",

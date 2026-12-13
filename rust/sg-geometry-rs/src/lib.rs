@@ -41,13 +41,18 @@ pub fn rad_to_deg(radians: f64) -> napi::Result<f64> {
 /// `rotatedCorners`.
 #[napi(js_name = "rotatedCorners")]
 pub fn rotated_corners(
-    cx: f64,
-    cy: f64,
-    hw: f64,
-    hh: f64,
-    rotation_deg: f64,
+    cx: String,
+    cy: String,
+    hw: String,
+    hh: String,
+    rotation_deg: String,
 ) -> napi::Result<String> {
     run(move || {
+        let cx = crate::js::from_json(&cx)?;
+        let cy = crate::js::from_json(&cy)?;
+        let hw = crate::js::from_json(&hw)?;
+        let hh = crate::js::from_json(&hh)?;
+        let rotation_deg = crate::js::from_json(&rotation_deg)?;
         let out = port::rotated_corners(cx, cy, hw, hh, rotation_deg)?;
         crate::js::to_json(&out)
     })
@@ -55,8 +60,19 @@ pub fn rotated_corners(
 
 /// `rotatedBBox`.
 #[napi(js_name = "rotatedBBox")]
-pub fn rotated_b_box(x: f64, y: f64, w: f64, h: f64, rotation_deg: f64) -> napi::Result<String> {
+pub fn rotated_b_box(
+    x: String,
+    y: String,
+    w: String,
+    h: String,
+    rotation_deg: String,
+) -> napi::Result<String> {
     run(move || {
+        let x = crate::js::from_json(&x)?;
+        let y = crate::js::from_json(&y)?;
+        let w = crate::js::from_json(&w)?;
+        let h = crate::js::from_json(&h)?;
+        let rotation_deg = crate::js::from_json(&rotation_deg)?;
         let out = port::rotated_b_box(x, y, w, h, rotation_deg)?;
         crate::js::to_json(&out)
     })
@@ -266,23 +282,33 @@ pub fn rad_to_deg_wire() -> napi::Result<f64> {
     })
 }
 
+static S_ROTATED_CORNERS_0: wire::Schema = wire::Schema::Dyn;
+static S_ROTATED_CORNERS_1: wire::Schema = wire::Schema::Dyn;
+static S_ROTATED_CORNERS_2: wire::Schema = wire::Schema::Dyn;
+static S_ROTATED_CORNERS_3: wire::Schema = wire::Schema::Dyn;
+static S_ROTATED_CORNERS_4: wire::Schema = wire::Schema::Dyn;
 static S_ROTATED_CORNERS_OUT: wire::Schema = wire::Schema::Dyn;
 
 /// `rotatedCorners` over the binary wire.
 #[napi(js_name = "rotatedCornersWire")]
 pub fn rotated_corners_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
-        let cx: f64 = r.f64()?;
-        let cy: f64 = r.f64()?;
-        let hw: f64 = r.f64()?;
-        let hh: f64 = r.f64()?;
-        let rotation_deg: f64 = r.f64()?;
+        let cx: serde_json::Value = wire::read_value(r, &S_ROTATED_CORNERS_0)?;
+        let cy: serde_json::Value = wire::read_value(r, &S_ROTATED_CORNERS_1)?;
+        let hw: serde_json::Value = wire::read_value(r, &S_ROTATED_CORNERS_2)?;
+        let hh: serde_json::Value = wire::read_value(r, &S_ROTATED_CORNERS_3)?;
+        let rotation_deg: serde_json::Value = wire::read_value(r, &S_ROTATED_CORNERS_4)?;
         let out = &port::rotated_corners(cx, cy, hw, hh, rotation_deg)?;
         wire::write_value(w, out, &S_ROTATED_CORNERS_OUT)?;
         Ok(())
     })
 }
 
+static S_ROTATED_B_BOX_0: wire::Schema = wire::Schema::Dyn;
+static S_ROTATED_B_BOX_1: wire::Schema = wire::Schema::Dyn;
+static S_ROTATED_B_BOX_2: wire::Schema = wire::Schema::Dyn;
+static S_ROTATED_B_BOX_3: wire::Schema = wire::Schema::Dyn;
+static S_ROTATED_B_BOX_4: wire::Schema = wire::Schema::Dyn;
 static S_ROTATED_B_BOX_OUT: wire::Schema = wire::Schema::Obj(&[
     ("left", wire::Schema::Num),
     ("right", wire::Schema::Num),
@@ -296,11 +322,11 @@ static S_ROTATED_B_BOX_OUT: wire::Schema = wire::Schema::Obj(&[
 #[napi(js_name = "rotatedBBoxWire")]
 pub fn rotated_b_box_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
-        let x: f64 = r.f64()?;
-        let y: f64 = r.f64()?;
-        let w_: f64 = r.f64()?;
-        let h: f64 = r.f64()?;
-        let rotation_deg: f64 = r.f64()?;
+        let x: serde_json::Value = wire::read_value(r, &S_ROTATED_B_BOX_0)?;
+        let y: serde_json::Value = wire::read_value(r, &S_ROTATED_B_BOX_1)?;
+        let w_: serde_json::Value = wire::read_value(r, &S_ROTATED_B_BOX_2)?;
+        let h: serde_json::Value = wire::read_value(r, &S_ROTATED_B_BOX_3)?;
+        let rotation_deg: serde_json::Value = wire::read_value(r, &S_ROTATED_B_BOX_4)?;
         let out = &port::rotated_b_box(x, y, w_, h, rotation_deg)?;
         wire::write_value(w, out, &S_ROTATED_B_BOX_OUT)?;
         Ok(())

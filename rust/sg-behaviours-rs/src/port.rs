@@ -96,6 +96,34 @@ fn to_primitive(v: &Value) -> Primitive {
     }
 }
 
+/// `Number('0x…')` for any digit count: the exact digits, then one rounding, as V8 converts.
+fn radix_number(digits: &str, radix: u32) -> f64 {
+    let mut limbs: Vec<u64> = vec![0];
+    for c in digits.chars() {
+        let Some(digit) = c.to_digit(radix) else {
+            return f64::NAN;
+        };
+        let mut carry = u64::from(digit);
+        for limb in &mut limbs {
+            let v = *limb * u64::from(radix) + carry;
+            *limb = v % 1_000_000_000;
+            carry = v / 1_000_000_000;
+        }
+        if carry > 0 {
+            limbs.push(carry);
+        }
+    }
+    let mut text = String::new();
+    for (i, limb) in limbs.iter().rev().enumerate() {
+        if i == 0 {
+            text.push_str(&limb.to_string());
+        } else {
+            text.push_str(&format!("{limb:09}"));
+        }
+    }
+    text.parse::<f64>().unwrap_or(f64::NAN)
+}
+
 /// JS `Number(string)`.
 fn string_to_number(units: &[u16]) -> f64 {
     let text = String::from_utf16_lossy(units);
@@ -115,9 +143,7 @@ fn string_to_number(units: &[u16]) -> f64 {
             if digits.is_empty() || !digits.chars().all(|c| c.is_digit(radix)) {
                 return f64::NAN;
             }
-            return digits.chars().fold(0.0, |acc, c| {
-                acc * f64::from(radix) + f64::from(c.to_digit(radix).unwrap_or(0))
-            });
+            return radix_number(digits, radix);
         }
     }
     let (sign, body) = match s.strip_prefix('-') {
@@ -174,11 +200,13 @@ fn named<'a>(names: &[&str], options: &'a [String]) -> Option<&'a String> {
 /// Port of `guessOnOff` (`packages/scene-graph/src/behaviours/spec.ts:28`).
 pub fn guess_on_off(
     options: Vec<String>,
-    explicit: Option<serde_json::Value>,
+    explicit: serde_json::Value,
 ) -> Result<serde_json::Value, String> {
-    let explicit = match explicit {
-        Some(v) if !js::is_undefined(&v) => v,
-        _ => json!({}),
+    // Only `undefined` takes the default; `null` reaches `explicit.on` and throws, as TS does.
+    let explicit = if js::is_undefined(&explicit) {
+        json!({})
+    } else {
+        explicit
     };
     let given = |key: &str| -> Result<Option<Value>, String> {
         let v = prop(&explicit, key)?;
@@ -203,6 +231,49 @@ pub fn guess_on_off(
     Ok(json!({ "on": on, "off": off }))
 }
 
+/// The record a behaviour keeps a value id in, as `behaviour[key]` finds it.
+fn binding_record(behaviour: &Value, key: &str) -> Result<serde_json::Map<String, Value>, String> {
+    let record = match behaviour {
+        Value::Object(object) => object.get(key).cloned(),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {
+            return Err(format!(
+                "TypeError: Cannot read properties of {} (reading '{key}')",
+                if behaviour.is_null() {
+                    "null"
+                } else {
+                    "an invalid value"
+                }
+            ));
+        }
+        Value::Array(_) => None,
+    };
+    match record {
+        Some(Value::Object(record)) => Ok(record),
+        Some(Value::Null) | None => Err(format!(
+            "TypeError: Object.hasOwn called on null or undefined (reading '{key}')"
+        )),
+        Some(_) => Ok(serde_json::Map::new()),
+    }
+}
+
+/// Port of `booleanBinding` (`behaviours/model.ts:28`): an own value id only (`Object.hasOwn`).
+pub fn boolean_binding(behaviour: Value, value_id: String) -> Result<Value, String> {
+    let record = binding_record(&behaviour, "booleans")?;
+    Ok(record
+        .get(&value_id)
+        .cloned()
+        .unwrap_or_else(|| serde_json::json!({ "$undefined": true })))
+}
+
+/// Port of `numberSettings` (`behaviours/model.ts:46`), with the same own-key rule.
+pub fn number_settings(behaviour: Value, value_id: String) -> Result<Value, String> {
+    let record = binding_record(&behaviour, "numbers")?;
+    Ok(record
+        .get(&value_id)
+        .cloned()
+        .unwrap_or_else(|| serde_json::json!({ "$undefined": true })))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -211,7 +282,7 @@ mod tests {
     fn guesses() {
         let options = vec!["Off".to_string(), " ON ".to_string()];
         assert_eq!(
-            guess_on_off(options, None),
+            guess_on_off(options, json!({ "$undefined": true })),
             Ok(json!({"on": " ON ", "off": "Off"}))
         );
         assert_eq!(

@@ -191,6 +191,54 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "paddingFromShorthand",
+      "file": "packages/scene-graph/src/layout/keywords.ts",
+      "line": 71,
+      "params": [
+        {
+          "name": "values",
+          "ts_type": "readonly number[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PaddingFields",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "autoLayoutSizingFields",
+      "file": "packages/scene-graph/src/layout/sizing.ts",
+      "line": 186,
+      "params": [
+        {
+          "name": "direction",
+          "ts_type": "'HORIZONTAL' | 'VERTICAL' | 'GRID'",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "width",
+          "ts_type": "'FIXED' | 'HUG'",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "'FIXED' | 'HUG'",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ primaryAxisSizing: AxisSizingMode; counterAxisSizing: AxisSizingMode }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -232,12 +280,6 @@
       "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
     },
     {
-      "name": "paddingFromShorthand",
-      "file": "packages/scene-graph/src/layout/keywords.ts",
-      "line": 71,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
       "name": "layoutSizing",
       "file": "packages/scene-graph/src/layout/sizing.ts",
       "line": 62,
@@ -271,12 +313,6 @@
       "name": "fillSizingFields",
       "file": "packages/scene-graph/src/layout/sizing.ts",
       "line": 177,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "autoLayoutSizingFields",
-      "file": "packages/scene-graph/src/layout/sizing.ts",
-      "line": 186,
       "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
     },
     {

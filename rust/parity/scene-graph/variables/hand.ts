@@ -413,6 +413,115 @@ export const HAND_SCRIPTS: Array<{ name: string; ops: Op[] }> = [
     { op: 'createNodeWithId', id: '0:6', type: 'FRAME', parent: '0:2' },
     { op: 'entityIdMinter', count: 5 }
   ]),
+  s(
+    'shared reader memo and the depth limit',
+    (() => {
+      // SETUP used 0:3..0:12; the collection is 0:13, v64 is 0:14 and v_k is 14 + (64 - k),
+      // so v0 is 0:78, v1 is 0:77 and each v_k aliases v_(k+1).
+      const ops: Op[] = [{ op: 'createCollection', name: 'Depth' }]
+      ops.push({ op: 'createVariable', name: 'v64', type: 'COLOR', collectionId: '0:13', value: RED })
+      for (let k = 63; k >= 0; k--)
+        ops.push({
+          op: 'createVariable',
+          name: `v${k}`,
+          type: 'COLOR',
+          collectionId: '0:13',
+          value: { aliasId: `0:${77 - k}` }
+        })
+      // A reads v64 then v0 in one reader (the memo carries v64 over); B reads only v0, whose 64
+      // aliases pass the limit; C reads v1, one short of it.
+      ops.push(
+        {
+          op: 'createNodeWithId',
+          id: 'A',
+          type: 'RECTANGLE',
+          parent: '0:2',
+          overrides: { width: 10, height: 10, fills: [fill(BLUE), fill(BLUE)] }
+        },
+        { op: 'bindVariable', nodeId: 'A', field: 'fills/0/color', variableId: '0:14' },
+        { op: 'bindVariable', nodeId: 'A', field: 'fills/1/color', variableId: '0:78' },
+        {
+          op: 'createNodeWithId',
+          id: 'B',
+          type: 'RECTANGLE',
+          parent: '0:2',
+          overrides: { width: 10, height: 10, fills: [fill(BLUE)] }
+        },
+        { op: 'bindVariable', nodeId: 'B', field: 'fills/0/color', variableId: '0:78' },
+        {
+          op: 'createNodeWithId',
+          id: 'C',
+          type: 'RECTANGLE',
+          parent: '0:2',
+          overrides: { width: 10, height: 10, fills: [fill(BLUE)] }
+        },
+        { op: 'bindVariable', nodeId: 'C', field: 'fills/0/color', variableId: '0:77' },
+        { op: 'applyBoundPaintColorsIn', id: '0:2' }
+      )
+      return ops
+    })()
+  ),
+  s(
+    'batch variable resolver shares one memo',
+    (() => {
+      // SETUP used 0:3..0:12. The collection is 0:13 with its default mode 0:14, the formula T is
+      // 0:15, a_k is 0:16 + (62 - k) (a62 is 0:16 and aliases T; a0 is 0:78 and aliases a1), and F
+      // is 0:79.
+      const formula = (value: unknown) => ({ expression: 'FORMULA', type: 'COLOR', value })
+      const ops: Op[] = [{ op: 'createCollection', name: 'Depth' }]
+      ops.push({
+        op: 'createVariable',
+        name: 'T',
+        type: 'COLOR',
+        collectionId: '0:13',
+        value: formula({ operator: 'if', operands: [true, { aliasId: '0:6' }, { aliasId: '0:6' }] })
+      })
+      for (let k = 62; k >= 0; k--) {
+        ops.push(
+          k === 62
+            ? { op: 'createVariable', name: 'a62', type: 'COLOR', collectionId: '0:13', value: { aliasId: '0:15' } }
+            : {
+                op: 'createVariable',
+                name: `a${k}`,
+                type: 'COLOR',
+                collectionId: '0:13',
+                value: { aliasId: `0:${77 - k}` }
+              }
+        )
+      }
+      ops.push(
+        {
+          op: 'createVariable',
+          name: 'F',
+          type: 'COLOR',
+          collectionId: '0:13',
+          value: formula({ operator: 'if', operands: [true, { aliasId: '0:78' }, { aliasId: '0:6' }] })
+        },
+        {
+          op: 'createNodeWithId',
+          id: 'A',
+          type: 'RECTANGLE',
+          parent: '0:2',
+          overrides: { width: 10, height: 10, fills: [fill(BLUE)] }
+        },
+        // F alone fails at T (64 linked variables); T read first caches it for F in one reader.
+        { op: 'batchResolve', reads: [['0:11', '0:79'], ['0:11', '0:15']] },
+        {
+          op: 'batchResolve',
+          reads: [
+            ['0:11', '0:15'],
+            ['0:11', '0:79'],
+            ['A', '0:79'],
+            ['0:11', '0:6'],
+            ['0:11', 'missing'],
+            ['zzz', '0:79']
+          ]
+        },
+        { op: 'batchResolve', reads: [['0:11', '0:79']] }
+      )
+      return ops
+    })()
+  ),
   ...FORMULA_SCRIPTS,
   ...TOKEN_SOURCE_SCRIPTS,
   ...UNIFORM_SCRIPTS

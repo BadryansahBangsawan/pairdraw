@@ -24,32 +24,129 @@ pub fn rad_to_deg(radians: f64) -> Result<f64, String> {
     Ok((radians * 180.0) / std::f64::consts::PI)
 }
 
-/// Port of `rotatedCorners` (`packages/scene-graph/src/geometry.ts:27`).
+/// `a + b` for two raw JS values: a string on either side concatenates.
+fn add_values(a: &Value, b: &Value) -> Value {
+    if js::string_units(a).is_some() || js::string_units(b).is_some() {
+        return Value::String(format!("{}{}", to_text(a), to_text(b)));
+    }
+    js::number(num(a) + num(b))
+}
+
+/// `String(value)` for a value that crossed as JSON.
+fn to_text(value: &Value) -> String {
+    if js::is_undefined(value) {
+        return "undefined".into();
+    }
+    if let Some(n) = js::as_number(value) {
+        return js::number_to_string(n);
+    }
+    if let Some(units) = js::string_units(value) {
+        return String::from_utf16_lossy(&units);
+    }
+    match value {
+        Value::Null => "null".into(),
+        Value::Bool(b) => b.to_string(),
+        Value::Array(items) => items
+            .iter()
+            .map(|item| {
+                if item.is_null() || js::is_undefined(item) {
+                    String::new()
+                } else {
+                    to_text(item)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(","),
+        _ => "[object Object]".into(),
+    }
+}
+
+/// `a + b` where `a` is the raw JS value and `b` a JS number: a string `a` concatenates.
+fn add_number(a: &Value, b: f64) -> Value {
+    if let Some(units) = js::string_units(a) {
+        return Value::String(format!(
+            "{}{}",
+            String::from_utf16_lossy(&units),
+            js::number_to_string(b)
+        ));
+    }
+    js::number(num(a) + b)
+}
+
+/// Port of `rotatedCorners` (`packages/scene-graph/src/geometry.ts:27`). The plain numbers keep
+/// JS `+` semantics, so a string coordinate concatenates.
 pub fn rotated_corners(
-    cx: f64,
-    cy: f64,
-    hw: f64,
-    hh: f64,
-    rotation_deg: f64,
+    cx: Value,
+    cy: Value,
+    hw: Value,
+    hh: Value,
+    rotation_deg: Value,
 ) -> Result<serde_json::Value, String> {
-    let points = visual::rotated_corners(cx, cy, hw, hh, rotation_deg).map(|(x, y)| point(x, y));
-    Ok(Value::Array(points.to_vec()))
+    let (hw, hh) = (num(&hw), num(&hh));
+    let rad = (num(&rotation_deg) * std::f64::consts::PI) / 180.0;
+    let (cos, sin) = (node::cos(rad), node::sin(rad));
+    let corner = |hwx: f64, hhx: f64| -> Value {
+        let ax = hwx * hw * cos;
+        let bx = hhx * hh * sin;
+        let ay = hwx * hw * sin;
+        let by = hhx * hh * cos;
+        json!({
+            "x": js::number(num(&add_number(&cx, ax)) - bx),
+            "y": add_number(&add_number(&cy, ay), by),
+        })
+    };
+    Ok(Value::Array(vec![
+        corner(-1.0, -1.0),
+        corner(1.0, -1.0),
+        corner(1.0, 1.0),
+        corner(-1.0, 1.0),
+    ]))
 }
 
 /// Port of `rotatedBBox` (`packages/scene-graph/src/geometry.ts:45`).
 pub fn rotated_b_box(
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
-    rotation_deg: f64,
+    x: Value,
+    y: Value,
+    w: Value,
+    h: Value,
+    rotation_deg: Value,
 ) -> Result<serde_json::Value, String> {
-    let [left, right, top, bottom] = visual::rotated_b_box(x, y, w, h, rotation_deg);
-    let (center_x, center_y) = if rotation_deg == 0.0 {
-        (x + w / 2.0, y + h / 2.0)
-    } else {
-        ((left + right) / 2.0, (top + bottom) / 2.0)
-    };
+    let rotation_deg = num(&rotation_deg);
+    if rotation_deg == 0.0 {
+        return Ok(json!({
+            "left": x.clone(),
+            "right": add_values(&x, &w),
+            "top": y.clone(),
+            "bottom": add_values(&y, &h),
+            "centerX": add_number(&x, num(&w) / 2.0),
+            "centerY": add_number(&y, num(&h) / 2.0),
+        }));
+    }
+    let (w, h) = (num(&w), num(&h));
+    let cx = add_number(&x, w / 2.0);
+    let cy = add_number(&y, h / 2.0);
+    let corners = rotated_corners(
+        cx,
+        cy,
+        js::number(w / 2.0),
+        js::number(h / 2.0),
+        js::number(rotation_deg),
+    )?;
+    let (mut left, mut right, mut top, mut bottom) = (
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+    );
+    if let Value::Array(points) = &corners {
+        for point in points {
+            left = min(left, num(&get(point, "x")?));
+            right = max(right, num(&get(point, "x")?));
+            top = min(top, num(&get(point, "y")?));
+            bottom = max(bottom, num(&get(point, "y")?));
+        }
+    }
+    let (center_x, center_y) = ((left + right) / 2.0, (top + bottom) / 2.0);
     Ok(json!({
         "left": js::number(left),
         "right": js::number(right),

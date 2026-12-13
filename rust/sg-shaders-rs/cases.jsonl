@@ -632,6 +632,15 @@
 {"fn":"shaderFramePixels","args":[{"width":3,"height":1000000}],"ok":{"width":1,"height":2048},"post":true}
 {"fn":"shaderFramePixels","args":[{"width":1,"height":0}],"ok":{"width":2,"height":1},"post":true}
 {"fn":"shaderFramePixels","args":[{"width":{"$num":"-Infinity"},"height":3}],"ok":{"width":1,"height":6},"post":true}
+{"fn":"shaderFrameEncoding","args":[[]],"ok":{"type":"image/jpeg","quality":0.9},"post":true}
+{"fn":"shaderFrameEncoding","args":["x"],"ok":{"type":"image/jpeg","quality":0.9},"post":true}
+{"fn":"shaderFrameEncoding","args":[{"a":"b"}],"ok":{"type":"image/jpeg","quality":0.9},"post":true}
+{"fn":"shaderFrameEncoding","args":[true],"ok":{"type":"image/jpeg","quality":0.9},"post":true}
+{"fn":"shaderFrameEncoding","args":[null],"error":"Cannot read properties of null (reading 'length')","error_type":"TypeError","post":true}
+{"fn":"shaderFrameEncoding","args":[0],"ok":{"type":"image/jpeg","quality":0.9},"post":true}
+{"fn":"shaderFrameEncoding","args":[{}],"ok":{"type":"image/jpeg","quality":0.9},"post":true}
+{"fn":"shaderFrameEncoding","args":[["a",1]],"ok":{"type":"image/jpeg","quality":0.9},"post":true}
+{"fn":"shaderFrameEncoding","args":[{"a":{"b":"c"}}],"ok":{"type":"image/jpeg","quality":0.9},"post":true}
 {"fn":"parseShaderUniforms","args":["/**\n * @color\n * @label Accent\n * @default #ff8800\n */\nuniform vec3 u_accent;\n/**\n * @range 0, 10\n * @default 4\n * @label Strength\n */\nuniform float u_strength;\n/** @time */\nuniform float u_time;\n/** @resolution */\nuniform vec2 u_resolution;\n/** @sdf */\nuniform sampler2D u_sdf;"],"ok":{"uniforms":[{"name":"u_accent","type":"vec3","kind":"color","components":3,"label":"Accent","default":"#ff8800"},{"name":"u_strength","type":"float","kind":"number","components":1,"min":0,"max":10,"default":4,"label":"Strength"},{"name":"u_time","type":"float","kind":"number","components":1,"automatic":"time"},{"name":"u_resolution","type":"vec2","kind":"vector","components":2,"automatic":"resolution"},{"name":"u_sdf","type":"sampler2D","kind":"sampler","components":0,"automatic":"sdf"}],"error":null},"post":true}
 {"fn":"parseShaderUniforms","args":["uniform vec2 u_grid;"],"ok":{"uniforms":[{"name":"u_grid","type":"vec2","kind":"vector","components":2}],"error":null},"post":true}
 {"fn":"parseShaderUniforms","args":["/** @time */\nfloat scale = 1.0;\nuniform float u_time;"],"ok":{"uniforms":[{"name":"u_time","type":"float","kind":"number","components":1}],"error":null},"post":true}
@@ -660,3 +669,14 @@
 {"fn":"parseShaderUniforms","args":["uniform float u_ok;\n  uniform float u_bad\nuniform vec2 u_also;"],"ok":{"uniforms":[{"name":"u_ok","type":"float","kind":"number","components":1},{"name":"u_also","type":"vec2","kind":"vector","components":2}],"error":"Cannot read uniform declaration: uniform float u_bad"},"post":true}
 {"fn":"shaderFramePixels","args":[{"width":320,"height":160}],"ok":{"width":640,"height":320},"post":true}
 {"fn":"shaderFramePixels","args":[{"width":2000,"height":1000}],"ok":{"width":2048,"height":1024},"post":true}
+{"fn":"parseShaderUniforms","args":["uniform float a;\n// @default 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF\n"],"ok":{"uniforms":[{"name":"a","type":"float","kind":"number","components":1}],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["uniform float a;\n// @toString\n"],"ok":{"uniforms":[{"name":"a","type":"float","kind":"number","components":1}],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["uniform float a;\n// @constructor\n"],"ok":{"uniforms":[{"name":"a","type":"float","kind":"number","components":1}],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["uniform float a;\n// @default 0x\n"],"ok":{"uniforms":[{"name":"a","type":"float","kind":"number","components":1}],"error":null},"post":true}
+{"fn":"shaderFrameEncoding","args":[[255,0,0,255,255,0,0,255]],"ok":{"type":"image/jpeg","quality":0.9},"post":true}
+{"fn":"shaderFrameEncoding","args":[[255,0,0,0]],"ok":{"type":"image/png"},"post":true}
+{"fn":"shaderFrameEncoding","args":[[]],"ok":{"type":"image/jpeg","quality":0.9},"post":true}
+{"fn":"shaderFrameEncoding","args":[[255,0,0,255,255,0,0,"255"]],"ok":{"type":"image/png"},"post":true}
+{"fn":"shaderFrameEncoding","args":[{"$bytes":[255,0,0,255]}],"ok":{"type":"image/jpeg","quality":0.9},"post":true}
+{"fn":"shaderFrameEncoding","args":[{"3":255,"length":4}],"ok":{"type":"image/jpeg","quality":0.9},"post":true}
+{"fn":"shaderFrameEncoding","args":[{"3":0,"length":4}],"ok":{"type":"image/png"},"post":true}

@@ -231,6 +231,7 @@ fn script_of(script: &str) -> Result<Script, String> {
         "guessStates",
         "isNumberRange",
         "validate",
+        "toSpec",
     ]
     .contains(&op.as_str())
     {
@@ -575,6 +576,27 @@ pub fn run_behaviour_script(script: String) -> Result<String, String> {
             };
             match graph.behaviour_from_spec(&owner_node, &spec) {
                 Ok(behaviour) => ok_text(&behaviour),
+                Err(error) => error_json(&error),
+            }
+        }
+        "toSpec" => {
+            let Some(owner) = &parsed.owner else {
+                return Ok(encode(&error_json("invalid script")));
+            };
+            let owner_id = match create_owner(&mut graph, owner) {
+                Ok(id) => id,
+                Err(error) => return Ok(encode(&error_json(&error))),
+            };
+            let Some(owner_node) = graph.node(&owner_id).cloned() else {
+                return Ok(encode(&error_json("invalid script")));
+            };
+            let Some(behaviour) = from_json(&parsed.behaviour) else {
+                return Ok(encode(&error_json(
+                    "Cannot read properties of undefined (reading 'booleans')",
+                )));
+            };
+            match graph.behaviour_to_spec(&owner_node, &behaviour) {
+                Ok(spec) => ok_text(&spec),
                 Err(error) => error_json(&error),
             }
         }

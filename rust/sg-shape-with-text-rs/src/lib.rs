@@ -3,6 +3,7 @@
 
 use napi_derive::napi;
 
+pub mod js;
 pub mod port;
 pub mod wire;
 
@@ -35,6 +36,21 @@ pub fn database_cap(w: f64, h: f64) -> napi::Result<f64> {
     run(move || {
         let out = port::database_cap(w, h)?;
         Ok(out)
+    })
+}
+
+/// `shapeWithTextGeometry`.
+#[napi(js_name = "shapeWithTextGeometry")]
+pub fn shape_with_text_geometry(
+    r#type: String,
+    width: f64,
+    height: f64,
+    corner_radius: String,
+) -> napi::Result<String> {
+    run(move || {
+        let corner_radius = crate::js::from_json(&corner_radius)?;
+        let out = port::shape_with_text_geometry(r#type, width, height, corner_radius)?;
+        crate::js::to_json(&out)
     })
 }
 
@@ -160,6 +176,26 @@ pub fn database_cap_wire() -> napi::Result<f64> {
         let h: f64 = r.f64()?;
         let out = &port::database_cap(w_, h)?;
         w.f64(*out);
+        Ok(())
+    })
+}
+
+static S_SHAPE_WITH_TEXT_GEOMETRY_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("outline", wire::Schema::List(&wire::Schema::Dyn)),
+    ("details", wire::Schema::List(&wire::Schema::Dyn)),
+]);
+
+/// `shapeWithTextGeometry` over the binary wire.
+#[napi(js_name = "shapeWithTextGeometryWire")]
+pub fn shape_with_text_geometry_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let r#type: String =
+            serde_json::from_value(wire::read_dyn(r)?).map_err(|e| format!("TypeError: {e}"))?;
+        let width: f64 = r.f64()?;
+        let height: f64 = r.f64()?;
+        let corner_radius: Option<serde_json::Value> = wire::read_dyn_opt(r)?;
+        let out = &port::shape_with_text_geometry(r#type, width, height, corner_radius)?;
+        wire::write_value(w, out, &S_SHAPE_WITH_TEXT_GEOMETRY_OUT)?;
         Ok(())
     })
 }

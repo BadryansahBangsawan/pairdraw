@@ -47,6 +47,54 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "booleanBinding",
+      "file": "packages/scene-graph/src/behaviours/model.ts",
+      "line": 28,
+      "params": [
+        {
+          "name": "behaviour",
+          "ts_type": "Behaviour",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "valueId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "BehaviourBooleanBinding | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "numberSettings",
+      "file": "packages/scene-graph/src/behaviours/model.ts",
+      "line": 46,
+      "params": [
+        {
+          "name": "behaviour",
+          "ts_type": "Behaviour",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "valueId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "BehaviourNumberSettings | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -76,12 +124,6 @@
       "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     },
     {
-      "name": "booleanBinding",
-      "file": "packages/scene-graph/src/behaviours/model.ts",
-      "line": 28,
-      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
       "name": "partBinding",
       "file": "packages/scene-graph/src/behaviours/model.ts",
       "line": 36,
@@ -91,12 +133,6 @@
       "name": "textBinding",
       "file": "packages/scene-graph/src/behaviours/model.ts",
       "line": 41,
-      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "numberSettings",
-      "file": "packages/scene-graph/src/behaviours/model.ts",
-      "line": 46,
       "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     },
     {
@@ -157,12 +193,6 @@
       "name": "validateChoiceValues",
       "file": "packages/scene-graph/src/behaviours/spec.ts",
       "line": 206,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "behaviourToSpec",
-      "file": "packages/scene-graph/src/behaviours/spec.ts",
-      "line": 233,
       "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     }
   ],

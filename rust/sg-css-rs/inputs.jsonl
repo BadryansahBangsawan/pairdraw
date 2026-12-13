@@ -144,7 +144,7 @@
 {"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(rgb(0 0 0 / 5px), red)", 100, 50]}
 {"fn": "parseCSSColor", "args": ["color(constructor 1 2 3)"]}
 {"fn": "parseCSSColor", "args": ["color(constructor 1 2 3)", "display-p3"]}
-{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(constructor 1 2 3), red)", 100, 50]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(color(constructor 1 2 3), red)",100,50,100,50]}
 {"fn": "parseCSSColor", "args": ["color(foo 1 2 3)"]}
 {"fn": "parseCSSColor", "args": ["color(foo 1 2 3)", "display-p3"]}
 {"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(foo 1 2 3), red)", 100, 50]}
@@ -241,15 +241,15 @@
 {"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(red /* c */, blue)", 100, 50]}
 {"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(red /* c */, blue)", 0, 10]}
 {"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(red /* c */, blue)", 37.5, 120]}
-{"fn": "parseCSSBackgroundImages", "args": ["constructor(red, blue)", 100, 50]}
-{"fn": "parseCSSBackgroundImages", "args": ["constructor(red, blue)", 0, 10]}
-{"fn": "parseCSSBackgroundImages", "args": ["constructor(red, blue)", 37.5, 120]}
-{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(constructor, red, blue)", 100, 50]}
-{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(constructor, red, blue)", 0, 10]}
-{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(constructor, red, blue)", 37.5, 120]}
-{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(at constructor top, red, blue)", 100, 50]}
-{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(at constructor top, red, blue)", 0, 10]}
-{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(at constructor top, red, blue)", 37.5, 120]}
+{"fn":"parseCSSBackgroundImages","args":["constructor(red, blue)",100,50,100,50]}
+{"fn":"parseCSSBackgroundImages","args":["constructor(red, blue)",0,10,100,50]}
+{"fn":"parseCSSBackgroundImages","args":["constructor(red, blue)",37.5,120,100,50]}
+{"fn":"parseCSSBackgroundImages","args":["radial-gradient(constructor, red, blue)",100,50,100,50]}
+{"fn":"parseCSSBackgroundImages","args":["radial-gradient(constructor, red, blue)",0,10,100,50]}
+{"fn":"parseCSSBackgroundImages","args":["radial-gradient(constructor, red, blue)",37.5,120,100,50]}
+{"fn":"parseCSSBackgroundImages","args":["radial-gradient(at constructor top, red, blue)",100,50,100,50]}
+{"fn":"parseCSSBackgroundImages","args":["radial-gradient(at constructor top, red, blue)",0,10,100,50]}
+{"fn":"parseCSSBackgroundImages","args":["radial-gradient(at constructor top, red, blue)",37.5,120,100,50]}
 {"fn": "parseCSSBackgroundImages", "args": ["calc(1px + 2px), linear-gradient(red, blue)", 100, 50]}
 {"fn": "parseCSSBackgroundImages", "args": ["calc(1px + 2px), linear-gradient(red, blue)", 0, 10]}
 {"fn": "parseCSSBackgroundImages", "args": ["calc(1px + 2px), linear-gradient(red, blue)", 37.5, 120]}
@@ -303,3 +303,142 @@
 {"fn": "parseCSSNumber", "args": ["1.5rem"]}
 {"fn": "parseCSSNumber", "args": [" -2PX "]}
 {"fn": "parseCSSNumber", "args": ["1e999px"]}
+{"fn":"genericFontFamilyClass","args":["constructor"]}
+{"fn":"genericFontFamilyClass","args":["toString"]}
+{"fn":"genericFontFamilyClass","args":["__proto__"]}
+{"fn":"parseCSSNumber","args":["constructor"]}
+{"fn":"parseCSSNumber","args":["__proto__"]}
+{"fn":"parseCSSColor","args":["constructor"]}
+{"fn":"parseCSSColor","args":["__proto__"]}
+{"fn":"parseCSSLineHeight","args":["constructor"]}
+{"fn":"parseCSSLineHeight","args":["__proto__"]}
+{"fn":"parseCSSLetterSpacing","args":["constructor"]}
+{"fn":"parseCSSLetterSpacing","args":["__proto__"]}
+{"fn":"parseCSSFontFamilies","args":["constructor"]}
+{"fn":"parseCSSFontFamilies","args":["__proto__"]}
+{"fn":"parseCSSGridTracks","args":["constructor"]}
+{"fn":"parseCSSGridTracks","args":["__proto__"]}
+{"fn":"parseCSSBackgroundImages","args":["constructor",100,50]}
+{"fn":"parseCSSBackgroundImages","args":["__proto__",100,50]}
+{"fn":"isGenericFontFamily","args":["constructor"]}
+{"fn":"isGenericFontFamily","args":["__proto__"]}
+{"fn":"genericFontFamilyClass","args":["constructor"]}
+{"fn":"genericFontFamilyClass","args":[" constructor "]}
+{"fn":"genericFontFamilyClass","args":["CONSTRUCTOR"]}
+{"fn":"isGenericFontFamily","args":["constructor"]}
+{"fn":"parseCSSFontFamily","args":["constructor"]}
+{"fn":"parseCSSFontFamilies","args":["constructor"]}
+{"fn":"parseCSSNumber","args":["constructor"]}
+{"fn":"parseCSSColor","args":["constructor"]}
+{"fn":"parseCSSLineHeight","args":["constructor"]}
+{"fn":"splitCSSValue","args":["constructor"]}
+{"fn":"genericFontFamilyClass","args":["toString"]}
+{"fn":"genericFontFamilyClass","args":[" toString "]}
+{"fn":"genericFontFamilyClass","args":["TOSTRING"]}
+{"fn":"isGenericFontFamily","args":["toString"]}
+{"fn":"parseCSSFontFamily","args":["toString"]}
+{"fn":"parseCSSFontFamilies","args":["toString"]}
+{"fn":"parseCSSNumber","args":["toString"]}
+{"fn":"parseCSSColor","args":["toString"]}
+{"fn":"parseCSSLineHeight","args":["toString"]}
+{"fn":"splitCSSValue","args":["toString"]}
+{"fn":"genericFontFamilyClass","args":["valueOf"]}
+{"fn":"genericFontFamilyClass","args":[" valueOf "]}
+{"fn":"genericFontFamilyClass","args":["VALUEOF"]}
+{"fn":"isGenericFontFamily","args":["valueOf"]}
+{"fn":"parseCSSFontFamily","args":["valueOf"]}
+{"fn":"parseCSSFontFamilies","args":["valueOf"]}
+{"fn":"parseCSSNumber","args":["valueOf"]}
+{"fn":"parseCSSColor","args":["valueOf"]}
+{"fn":"parseCSSLineHeight","args":["valueOf"]}
+{"fn":"splitCSSValue","args":["valueOf"]}
+{"fn":"genericFontFamilyClass","args":["hasOwnProperty"]}
+{"fn":"genericFontFamilyClass","args":[" hasOwnProperty "]}
+{"fn":"genericFontFamilyClass","args":["HASOWNPROPERTY"]}
+{"fn":"isGenericFontFamily","args":["hasOwnProperty"]}
+{"fn":"parseCSSFontFamily","args":["hasOwnProperty"]}
+{"fn":"parseCSSFontFamilies","args":["hasOwnProperty"]}
+{"fn":"parseCSSNumber","args":["hasOwnProperty"]}
+{"fn":"parseCSSColor","args":["hasOwnProperty"]}
+{"fn":"parseCSSLineHeight","args":["hasOwnProperty"]}
+{"fn":"splitCSSValue","args":["hasOwnProperty"]}
+{"fn":"genericFontFamilyClass","args":["isPrototypeOf"]}
+{"fn":"genericFontFamilyClass","args":[" isPrototypeOf "]}
+{"fn":"genericFontFamilyClass","args":["ISPROTOTYPEOF"]}
+{"fn":"isGenericFontFamily","args":["isPrototypeOf"]}
+{"fn":"parseCSSFontFamily","args":["isPrototypeOf"]}
+{"fn":"parseCSSFontFamilies","args":["isPrototypeOf"]}
+{"fn":"parseCSSNumber","args":["isPrototypeOf"]}
+{"fn":"parseCSSColor","args":["isPrototypeOf"]}
+{"fn":"parseCSSLineHeight","args":["isPrototypeOf"]}
+{"fn":"splitCSSValue","args":["isPrototypeOf"]}
+{"fn":"genericFontFamilyClass","args":["propertyIsEnumerable"]}
+{"fn":"genericFontFamilyClass","args":[" propertyIsEnumerable "]}
+{"fn":"genericFontFamilyClass","args":["PROPERTYISENUMERABLE"]}
+{"fn":"isGenericFontFamily","args":["propertyIsEnumerable"]}
+{"fn":"parseCSSFontFamily","args":["propertyIsEnumerable"]}
+{"fn":"parseCSSFontFamilies","args":["propertyIsEnumerable"]}
+{"fn":"parseCSSNumber","args":["propertyIsEnumerable"]}
+{"fn":"parseCSSColor","args":["propertyIsEnumerable"]}
+{"fn":"parseCSSLineHeight","args":["propertyIsEnumerable"]}
+{"fn":"splitCSSValue","args":["propertyIsEnumerable"]}
+{"fn":"genericFontFamilyClass","args":["toLocaleString"]}
+{"fn":"genericFontFamilyClass","args":[" toLocaleString "]}
+{"fn":"genericFontFamilyClass","args":["TOLOCALESTRING"]}
+{"fn":"isGenericFontFamily","args":["toLocaleString"]}
+{"fn":"parseCSSFontFamily","args":["toLocaleString"]}
+{"fn":"parseCSSFontFamilies","args":["toLocaleString"]}
+{"fn":"parseCSSNumber","args":["toLocaleString"]}
+{"fn":"parseCSSColor","args":["toLocaleString"]}
+{"fn":"parseCSSLineHeight","args":["toLocaleString"]}
+{"fn":"splitCSSValue","args":["toLocaleString"]}
+{"fn":"genericFontFamilyClass","args":["__proto__"]}
+{"fn":"genericFontFamilyClass","args":[" __proto__ "]}
+{"fn":"genericFontFamilyClass","args":["__PROTO__"]}
+{"fn":"isGenericFontFamily","args":["__proto__"]}
+{"fn":"parseCSSFontFamily","args":["__proto__"]}
+{"fn":"parseCSSFontFamilies","args":["__proto__"]}
+{"fn":"parseCSSNumber","args":["__proto__"]}
+{"fn":"parseCSSColor","args":["__proto__"]}
+{"fn":"parseCSSLineHeight","args":["__proto__"]}
+{"fn":"splitCSSValue","args":["__proto__"]}
+{"fn":"genericFontFamilyClass","args":["__defineGetter__"]}
+{"fn":"genericFontFamilyClass","args":[" __defineGetter__ "]}
+{"fn":"genericFontFamilyClass","args":["__DEFINEGETTER__"]}
+{"fn":"isGenericFontFamily","args":["__defineGetter__"]}
+{"fn":"parseCSSFontFamily","args":["__defineGetter__"]}
+{"fn":"parseCSSFontFamilies","args":["__defineGetter__"]}
+{"fn":"parseCSSNumber","args":["__defineGetter__"]}
+{"fn":"parseCSSColor","args":["__defineGetter__"]}
+{"fn":"parseCSSLineHeight","args":["__defineGetter__"]}
+{"fn":"splitCSSValue","args":["__defineGetter__"]}
+{"fn":"genericFontFamilyClass","args":["__defineSetter__"]}
+{"fn":"genericFontFamilyClass","args":[" __defineSetter__ "]}
+{"fn":"genericFontFamilyClass","args":["__DEFINESETTER__"]}
+{"fn":"isGenericFontFamily","args":["__defineSetter__"]}
+{"fn":"parseCSSFontFamily","args":["__defineSetter__"]}
+{"fn":"parseCSSFontFamilies","args":["__defineSetter__"]}
+{"fn":"parseCSSNumber","args":["__defineSetter__"]}
+{"fn":"parseCSSColor","args":["__defineSetter__"]}
+{"fn":"parseCSSLineHeight","args":["__defineSetter__"]}
+{"fn":"splitCSSValue","args":["__defineSetter__"]}
+{"fn":"genericFontFamilyClass","args":["__lookupGetter__"]}
+{"fn":"genericFontFamilyClass","args":[" __lookupGetter__ "]}
+{"fn":"genericFontFamilyClass","args":["__LOOKUPGETTER__"]}
+{"fn":"isGenericFontFamily","args":["__lookupGetter__"]}
+{"fn":"parseCSSFontFamily","args":["__lookupGetter__"]}
+{"fn":"parseCSSFontFamilies","args":["__lookupGetter__"]}
+{"fn":"parseCSSNumber","args":["__lookupGetter__"]}
+{"fn":"parseCSSColor","args":["__lookupGetter__"]}
+{"fn":"parseCSSLineHeight","args":["__lookupGetter__"]}
+{"fn":"splitCSSValue","args":["__lookupGetter__"]}
+{"fn":"genericFontFamilyClass","args":["__lookupSetter__"]}
+{"fn":"genericFontFamilyClass","args":[" __lookupSetter__ "]}
+{"fn":"genericFontFamilyClass","args":["__LOOKUPSETTER__"]}
+{"fn":"isGenericFontFamily","args":["__lookupSetter__"]}
+{"fn":"parseCSSFontFamily","args":["__lookupSetter__"]}
+{"fn":"parseCSSFontFamilies","args":["__lookupSetter__"]}
+{"fn":"parseCSSNumber","args":["__lookupSetter__"]}
+{"fn":"parseCSSColor","args":["__lookupSetter__"]}
+{"fn":"parseCSSLineHeight","args":["__lookupSetter__"]}
+{"fn":"splitCSSValue","args":["__lookupSetter__"]}

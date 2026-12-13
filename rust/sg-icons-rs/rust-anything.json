@@ -47,6 +47,24 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "isNamedIcon",
+      "file": "packages/scene-graph/src/icons/model.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "icon",
+          "ts_type": "Icon",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -80,12 +98,6 @@
       "file": "packages/scene-graph/src/icons/model.ts",
       "line": 22,
       "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "isNamedIcon",
-      "file": "packages/scene-graph/src/icons/model.ts",
-      "line": 31,
-      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     },
     {
       "name": "iconNames",

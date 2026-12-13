@@ -10,10 +10,51 @@
 #![forbid(unsafe_code)]
 
 mod jsv;
+mod pinned;
 
 use serde_json::{Value, json};
 
 use jsv::{J, R, merge, type_error};
+
+fn civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
+/// `new Date(ms).toISOString()`.
+fn iso_from_ms(ms: f64) -> String {
+    let days = (ms / 86_400_000.0).floor();
+    let day_ms = (ms - days * 86_400_000.0) as i64;
+    let (y, m, d) = civil_from_days(days as i64);
+    let year = if (0..=9999).contains(&y) {
+        format!("{y:04}")
+    } else if y < 0 {
+        format!("-{:06}", -y)
+    } else {
+        format!("+{y:06}")
+    };
+    format!(
+        "{year}-{m:02}-{d:02}T{:02}:{:02}:{:02}.{:03}Z",
+        day_ms / 3_600_000,
+        (day_ms / 60_000) % 60,
+        (day_ms / 1000) % 60,
+        day_ms % 1000
+    )
+}
+
+/// Port of `commentTimestamp` (`packages/scene-graph/src/comments/threads.ts:17`): the clock is
+/// the pinned one while recording and diffing, the real one otherwise.
+pub fn comment_timestamp() -> Result<String, String> {
+    Ok(iso_from_ms(pinned::now_ms()))
+}
 
 fn v(value: &Value) -> J {
     J::from(value)
@@ -313,6 +354,34 @@ pub fn delete_comment_reply(thread: Value, reply_id: Value) -> Result<Value, Str
             vec![("replies".into(), J::Arr(replies))],
         ))
     })())
+}
+
+/// `randomHex(bytes)` (`packages/scene-graph/src/random.ts:1`), pinned while recording: the
+/// `random/load.mjs` hook fills the original's buffers with the same 1, 2, ... 255 sequence.
+fn random_hex(bytes: usize) -> String {
+    let mut buffer = vec![0u8; bytes];
+    if std::env::var("PAIRDRAW_PIN_RANDOM").is_ok_and(|value| value == "1") {
+        for (index, byte) in buffer.iter_mut().enumerate() {
+            *byte = (index + 1) as u8;
+        }
+    } else {
+        let _ = getrandom::fill(&mut buffer);
+    }
+    buffer.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// Port of `createCommentReply` (`packages/scene-graph/src/comments/threads.ts:114`).
+pub fn create_comment_reply(author: Value, text: String, now: String) -> Result<Value, String> {
+    let author = J::from(&author);
+    let name = author.get("name")?;
+    let color = author.get("color")?;
+    Ok(json!({
+        "id": format!("r_{}", random_hex(8)),
+        "author": name.to_value(),
+        "authorColor": color.to_value(),
+        "text": text,
+        "createdAt": now,
+    }))
 }
 
 #[cfg(test)]

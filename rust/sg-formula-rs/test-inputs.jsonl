@@ -1182,3 +1182,17 @@
 {"fn":"readFormulaToken","args":["{viewport} * 2 > 1000",13]}
 {"fn":"readFormulaToken","args":["{viewport} * 2 > 1000",15]}
 {"fn":"readFormulaToken","args":["{viewport} * 2 > 1000",17]}
+{"fn":"isFormulaOperation","args":[{"operator":"+","left":1,"right":2}]}
+{"fn":"isFormulaOperation","args":[{"aliasId":"0:1"}]}
+{"fn":"isFormulaOperation","args":[null]}
+{"fn":"isFormulaOperation","args":[1]}
+{"fn":"isFormulaReference","args":[{"aliasId":"0:1"}]}
+{"fn":"isFormulaReference","args":[{"operator":"+"}]}
+{"fn":"isFormulaReference","args":[null]}
+{"fn":"isFormulaReference","args":["x"]}
+{"fn":"formulaOverloads","args":["add"]}
+{"fn":"formulaOverloads","args":["if"]}
+{"fn":"formulaOverloads","args":["equal"]}
+{"fn":"formulaOverloads","args":["constructor"]}
+{"fn":"formulaOverloads","args":["toString"]}
+{"fn":"formulaOverloads","args":["nope"]}

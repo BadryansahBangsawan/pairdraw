@@ -203,6 +203,84 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "tokenNumberFromUnit",
+      "file": "packages/scene-graph/src/variables/token.ts",
+      "line": 10,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "unit",
+          "ts_type": "'none' | 'px' | 'rem' | '%' | 'ms' | 's' | 'deg'",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "tokenNumberInUnit",
+      "file": "packages/scene-graph/src/variables/token.ts",
+      "line": 18,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "unit",
+          "ts_type": "'none' | 'px' | 'rem' | '%' | 'ms' | 's' | 'deg'",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "runBindingScale",
+      "file": "packages/scene-graph/src/variables/units.ts",
+      "line": 22,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "{ variableBindingScales: Partial<Record<string, number>> }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "style",
+          "ts_type": "CharacterStyleOverride",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "field",
+          "ts_type": "TextBindableField",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -298,21 +376,9 @@
       "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     },
     {
-      "name": "addVariable",
-      "file": "packages/scene-graph/src/variables/index.ts",
-      "line": 88,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
       "name": "removeVariable",
       "file": "packages/scene-graph/src/variables/index.ts",
       "line": 100,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "addCollection",
-      "file": "packages/scene-graph/src/variables/index.ts",
-      "line": 131,
       "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     },
     {
@@ -484,12 +550,6 @@
       "reason": "class: extends another class, public field `name`, public parameter properties"
     },
     {
-      "name": "resolvedVariableModes",
-      "file": "packages/scene-graph/src/variables/resolution.ts",
-      "line": 12,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
       "name": "getActiveModeId",
       "file": "packages/scene-graph/src/variables/resolution.ts",
       "line": 24,
@@ -604,18 +664,6 @@
       "reason": "uses `VariableFormula`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
     },
     {
-      "name": "tokenNumberFromUnit",
-      "file": "packages/scene-graph/src/variables/token.ts",
-      "line": 10,
-      "reason": "uses `TOKEN_UNITS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "tokenNumberInUnit",
-      "file": "packages/scene-graph/src/variables/token.ts",
-      "line": 15,
-      "reason": "uses `TOKEN_UNITS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
       "name": "tokenExpressionForValue",
       "file": "packages/scene-graph/src/variables/token.ts",
       "line": 23,
@@ -626,12 +674,6 @@
       "file": "packages/scene-graph/src/variables/token.ts",
       "line": 34,
       "reason": "uses `Variable`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
-    },
-    {
-      "name": "runBindingScale",
-      "file": "packages/scene-graph/src/variables/units.ts",
-      "line": 22,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
     },
     {
       "name": "withBoundBindingScales",

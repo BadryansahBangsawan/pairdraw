@@ -858,6 +858,33 @@
 {"fn":"formulaTokenName","args":[{"kind":"comma","text":"日本語のテキスト","from":42,"to":{"$num":"NaN"}}],"ok":"日本語のテキスト","post":true}
 {"fn":"formulaTokenName","args":[{"kind":"keyword","text":"ünïcödé","from":-2.5,"to":9007199254740992}],"ok":"ünïcödé","post":true}
 {"fn":"formulaTokenName","args":[{"kind":"bool","text":"ünïcödé","from":100,"to":1}],"ok":"ünïcödé","post":true}
+{"fn":"isFormulaOperation","args":[true],"ok":false,"post":true}
+{"fn":"isFormulaOperation","args":[null],"error":"Cannot use 'in' operator to search for 'operator' in null","error_type":"TypeError","post":true}
+{"fn":"isFormulaOperation","args":[{}],"ok":false,"post":true}
+{"fn":"isFormulaOperation","args":[0],"ok":false,"post":true}
+{"fn":"isFormulaOperation","args":[[]],"ok":false,"post":true}
+{"fn":"isFormulaOperation","args":[["a",1]],"ok":false,"post":true}
+{"fn":"isFormulaOperation","args":[{"a":{"b":"c"}}],"ok":false,"post":true}
+{"fn":"isFormulaOperation","args":[{"a":"b"}],"ok":false,"post":true}
+{"fn":"isFormulaOperation","args":["x"],"ok":false,"post":true}
+{"fn":"isFormulaReference","args":[{"a":{"b":"c"}}],"ok":false,"post":true}
+{"fn":"isFormulaReference","args":[true],"ok":false,"post":true}
+{"fn":"isFormulaReference","args":[["a",1]],"ok":false,"post":true}
+{"fn":"isFormulaReference","args":[[]],"ok":false,"post":true}
+{"fn":"isFormulaReference","args":[{"a":"b"}],"ok":false,"post":true}
+{"fn":"isFormulaReference","args":[null],"error":"Cannot use 'in' operator to search for 'aliasId' in null","error_type":"TypeError","post":true}
+{"fn":"isFormulaReference","args":[0],"ok":false,"post":true}
+{"fn":"isFormulaReference","args":["x"],"ok":false,"post":true}
+{"fn":"isFormulaReference","args":[{}],"ok":false,"post":true}
+{"fn":"formulaOverloads","args":[{"a":"b"}],"error":"Cannot read properties of undefined (reading 'overloads')","error_type":"TypeError","post":true}
+{"fn":"formulaOverloads","args":[null],"error":"Cannot read properties of undefined (reading 'overloads')","error_type":"TypeError","post":true}
+{"fn":"formulaOverloads","args":[[]],"error":"Cannot read properties of undefined (reading 'overloads')","error_type":"TypeError","post":true}
+{"fn":"formulaOverloads","args":[{}],"error":"Cannot read properties of undefined (reading 'overloads')","error_type":"TypeError","post":true}
+{"fn":"formulaOverloads","args":[true],"error":"Cannot read properties of undefined (reading 'overloads')","error_type":"TypeError","post":true}
+{"fn":"formulaOverloads","args":["x"],"error":"Cannot read properties of undefined (reading 'overloads')","error_type":"TypeError","post":true}
+{"fn":"formulaOverloads","args":[{"a":{"b":"c"}}],"error":"Cannot read properties of undefined (reading 'overloads')","error_type":"TypeError","post":true}
+{"fn":"formulaOverloads","args":[["a",1]],"error":"Cannot read properties of undefined (reading 'overloads')","error_type":"TypeError","post":true}
+{"fn":"formulaOverloads","args":[0],"error":"Cannot read properties of undefined (reading 'overloads')","error_type":"TypeError","post":true}
 {"fn":"formulaTokenName","args":[{"kind":"reference","text":"{count}","from":5,"to":12}],"ok":"count","post":true}
 {"fn":"formulaTokenName","args":[{"kind":"reference","text":"{dark}","from":3,"to":9}],"ok":"dark","post":true}
 {"fn":"formulaTokenName","args":[{"kind":"reference","text":"{width}","from":3,"to":10}],"ok":"width","post":true}
@@ -2042,6 +2069,20 @@
 {"fn":"readFormulaToken","args":["{viewport} * 2 > 1000",13],"ok":{"kind":"number","text":"2","from":13,"to":14},"post":true}
 {"fn":"readFormulaToken","args":["{viewport} * 2 > 1000",15],"ok":{"kind":"operator","text":">","from":15,"to":16},"post":true}
 {"fn":"readFormulaToken","args":["{viewport} * 2 > 1000",17],"ok":{"kind":"number","text":"1000","from":17,"to":21},"post":true}
+{"fn":"isFormulaOperation","args":[{"operator":"+","left":1,"right":2}],"ok":true,"post":true}
+{"fn":"isFormulaOperation","args":[{"aliasId":"0:1"}],"ok":false,"post":true}
+{"fn":"isFormulaOperation","args":[null],"error":"Cannot use 'in' operator to search for 'operator' in null","error_type":"TypeError","post":true}
+{"fn":"isFormulaOperation","args":[1],"ok":false,"post":true}
+{"fn":"isFormulaReference","args":[{"aliasId":"0:1"}],"ok":true,"post":true}
+{"fn":"isFormulaReference","args":[{"operator":"+"}],"ok":false,"post":true}
+{"fn":"isFormulaReference","args":[null],"error":"Cannot use 'in' operator to search for 'aliasId' in null","error_type":"TypeError","post":true}
+{"fn":"isFormulaReference","args":["x"],"ok":false,"post":true}
+{"fn":"formulaOverloads","args":["add"],"ok":[{"operands":["FLOAT","FLOAT"],"result":"FLOAT"},{"operands":["STRING","STRING"],"result":"STRING"},{"operands":["STRING","FLOAT"],"result":"STRING"},{"operands":["FLOAT","STRING"],"result":"STRING"},{"operands":["STRING","BOOLEAN"],"result":"STRING"},{"operands":["BOOLEAN","STRING"],"result":"STRING"}],"post":true}
+{"fn":"formulaOverloads","args":["if"],"ok":[{"operands":["BOOLEAN","FLOAT","FLOAT"],"result":"FLOAT"},{"operands":["BOOLEAN","BOOLEAN","BOOLEAN"],"result":"BOOLEAN"},{"operands":["BOOLEAN","STRING","STRING"],"result":"STRING"},{"operands":["BOOLEAN","COLOR","COLOR"],"result":"COLOR"}],"post":true}
+{"fn":"formulaOverloads","args":["equal"],"ok":[{"operands":["FLOAT","FLOAT"],"result":"BOOLEAN"},{"operands":["BOOLEAN","BOOLEAN"],"result":"BOOLEAN"},{"operands":["STRING","STRING"],"result":"BOOLEAN"}],"post":true}
+{"fn":"formulaOverloads","args":["constructor"],"ok":{"$undefined":true},"post":true}
+{"fn":"formulaOverloads","args":["toString"],"ok":{"$undefined":true},"post":true}
+{"fn":"formulaOverloads","args":["nope"],"error":"Cannot read properties of undefined (reading 'overloads')","error_type":"TypeError","post":true}
 {"fn":"formulaTokens","args":["[-7,2]"],"ok":[{"kind":"invalid","text":"[","from":0,"to":1},{"kind":"operator","text":"-","from":1,"to":2},{"kind":"number","text":"7","from":2,"to":3},{"kind":"comma","text":",","from":3,"to":4},{"kind":"number","text":"2","from":4,"to":5},{"kind":"invalid","text":"]","from":5,"to":6}],"post":true}
 {"fn":"formulaTokens","args":["[1,-7]"],"ok":[{"kind":"invalid","text":"[","from":0,"to":1},{"kind":"number","text":"1","from":1,"to":2},{"kind":"comma","text":",","from":2,"to":3},{"kind":"operator","text":"-","from":3,"to":4},{"kind":"number","text":"7","from":4,"to":5},{"kind":"invalid","text":"]","from":5,"to":6}],"post":true}
 {"fn":"formulaTokens","args":["[-1,2]"],"ok":[{"kind":"invalid","text":"[","from":0,"to":1},{"kind":"operator","text":"-","from":1,"to":2},{"kind":"number","text":"1","from":2,"to":3},{"kind":"comma","text":",","from":3,"to":4},{"kind":"number","text":"2","from":4,"to":5},{"kind":"invalid","text":"]","from":5,"to":6}],"post":true}

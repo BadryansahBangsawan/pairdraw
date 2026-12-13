@@ -4622,3 +4622,9 @@
 {"fn":"subPiece","args":[{"from":{"x":168,"y":80},"to":{"x":320,"y":80},"handleFrom":{"x":0,"y":0},"handleTo":{"x":0,"y":0}},0.6961445161184208,1]}
 {"fn":"subPiece","args":[{"from":{"x":320,"y":400},"to":{"x":471.5,"y":400},"handleFrom":{"x":0,"y":0},"handleTo":{"x":0,"y":0}},0,0.4413172513201322]}
 {"fn":"subPiece","args":[{"from":{"x":320,"y":400},"to":{"x":471.5,"y":400},"handleFrom":{"x":0,"y":0},"handleTo":{"x":0,"y":0}},0.8835614757425745,1]}
+{"fn":"sideMidpoint","args":[{"x":"5","y":2,"width":10,"height":4},"TOP"]}
+{"fn":"sideMidpoint","args":[{"x":2,"y":2,"width":10,"height":4},"constructor"]}
+{"fn":"sideMidpoint","args":[{"x":2,"y":2,"width":10,"height":4},"nope"]}
+{"fn":"attachment","args":[{"box":{"x":"5","y":2,"width":10,"height":4},"point":{"x":0,"y":0}},"LEFT"]}
+{"fn":"connectorEndGap","args":[{"cap":"constructor","outline":0},4,"start"]}
+{"fn":"connectorEndGap","args":[{"cap":"NONE","outline":3},4,"constructor"]}

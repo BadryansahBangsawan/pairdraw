@@ -62,6 +62,7 @@ const fromUnits = (units) => {
 module.exports = { ...native }
 const specs = {
   parseShaderUniforms: [[0], 'json', false],
+  shaderFrameEncoding: [[1], 'json', false],
   shaderFramePixels: [[1], 'json', false],
 }
 const classes = {
@@ -435,6 +436,68 @@ return t
 }
 module.exports.shaderSourceKey = function shaderSourceKey (a0) {
   if (illFormed(a0)) throw new TypeError('argument 1 of shaderSourceKey has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `shaderFrameEncoding`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.shaderFrameEncoding
+const call = native.shaderFrameEncodingWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+{
+const o0 = {}
+const n0 = rU8()
+for (let j0 = 0; j0 < n0; j0++) {
+switch (rU8()) {
+case 0: {
+let v0
+v0 = rStr()
+o0["type"] = v0
+break
+}
+case 1: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rF64()
+}
+}
+o0["quality"] = v0
+break
+}
+default: {
+const k0 = rStr()
+put(o0, k0, rDyn())
+}
+}
+}
+t = o0
+}
+return t
+}
+module.exports.shaderFrameEncoding = function shaderFrameEncoding (a0) {
   try {
     if (arguments.length <= 1 && !busy) {
       busy = true

@@ -61,6 +61,7 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
+  isNamedIcon: [[1], 'raw', false],
   iconLayerName: [[1], 'json', false],
   isPlacedIconName: [[1, 1], 'raw', false],
 }
@@ -248,6 +249,37 @@ const rDyn = () => {
 const put = (o, k, v) => {
   if (k === '__proto__') Object.defineProperty(o, k, { value: v, writable: true, enumerable: true, configurable: true })
   else o[k] = v
+}
+
+// `isNamedIcon`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.isNamedIcon
+const call = native.isNamedIconWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+t = rU8() === 1
+return t
+}
+module.exports.isNamedIcon = function isNamedIcon (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
 }
 
 // `iconLayerName`: binary wire; the JSON version handles inputs of other shapes.

@@ -198,4 +198,25 @@
 {"fn":"figJamFillMode","args":[{"type":"VIDEO","color":{"r":9007199254740992,"g":{"$num":"-Infinity"},"b":1000000,"a":1},"opacity":2147483648,"visible":false,"gradientTransform":{"m00":1,"m01":-2.5,"m02":0.5,"m10":10,"m11":0.5,"m12":{"$num":"-Infinity"}},"meshColumns":100,"meshRows":0,"meshPoints":[{"position":null,"color":null}],"imageHash":"emoji 👍🏽 mix","imageScaleMode":"TILE","imageTransform":{"m00":{"$num":"-0"},"m01":{"$num":"Infinity"},"m02":-2.5,"m10":100,"m11":9007199254740992,"m12":3},"imageRotation":-2.5,"filters":{"exposure":{"$num":"Infinity"},"contrast":2147483648,"saturation":3,"temperature":9007199254740992,"highlights":1000000,"shadows":{"$num":"-0"}},"sourceNodeId":"😀","spacing":0,"patternSpacing":{"x":10,"y":2},"patternTileType":"RECTANGULAR","verticalAlignment":"END","noiseType":"DUOTONE","density":{"$num":"Infinity"},"noiseSize":{"x":9007199254740992,"y":-1},"customEffectId":"trailing.src/a/b.ts"}],"ok":"none","post":true}
 {"fn":"figJamFillMode","args":[{"type":"GRADIENT_RADIAL","color":{"r":{"$num":"Infinity"},"g":1000,"b":{"$num":"NaN"},"a":9007199254740992},"opacity":2147483648,"visible":false,"blendMode":"COLOR","gradientStops":[{"color":null,"position":0.5},{"color":null,"position":10}],"gradientTransform":{"m00":{"$num":"-0"},"m01":42,"m02":100,"m10":2,"m11":9007199254740992,"m12":1000},"meshColumns":1000000,"meshRows":10,"meshPoints":[{"position":null,"color":null},{"position":null,"color":null},{"position":null,"color":null}],"imageHash":"src/a/b.ts","imageScaleMode":"CROP","imageTransform":{"m00":-2.5,"m01":2,"m02":{"$num":"-Infinity"},"m10":{"$num":"Infinity"},"m11":42,"m12":42},"imageRotation":1000,"filters":{"exposure":-2.5,"contrast":{"$num":"-0"},"temperature":3,"highlights":2,"shadows":3},"sourceNodeId":"Hello World","scale":42,"patternSpacing":{"x":1000000,"y":-1},"patternTileType":"RECTANGULAR","verticalAlignment":"CENTER","noiseType":"DUOTONE","density":1,"customEffectId":"./x/**/*.json"}],"ok":"none","post":true}
 {"fn":"figJamFillMode","args":[{"type":"GRADIENT_RADIAL","color":{"r":{"$num":"-0"},"g":-2.5,"b":-2.5,"a":1000},"opacity":2,"visible":false,"blendMode":"LIGHTEN","gradientStops":[],"meshColumns":{"$num":"-0"},"meshPoints":[{"position":null,"color":null},{"position":null,"color":null},{"position":null,"color":null}],"imageScaleMode":"FIT","imageTransform":{"m00":1000000,"m01":9007199254740992,"m02":2,"m10":1000,"m11":0.5,"m12":3},"filters":{"exposure":1,"contrast":{"$num":"-0"},"temperature":10,"tint":2147483648,"highlights":-1,"shadows":1000},"sourceNodeId":"tab\tseparated","scale":2,"spacing":0,"patternTileType":"HORIZONTAL_HEXAGONAL","verticalAlignment":"CENTER","horizontalAlignment":"CENTER","noiseType":"MULTITONE","density":10,"noiseSize":{"x":2,"y":{"$num":"Infinity"}}}],"ok":"none","post":true}
+{"fn":"isFigJamTypeface","args":[true],"ok":false,"post":true}
+{"fn":"isFigJamTypeface","args":[0],"ok":false,"post":true}
+{"fn":"isFigJamTypeface","args":[["a",1]],"ok":false,"post":true}
+{"fn":"isFigJamTypeface","args":[{"a":{"b":"c"}}],"ok":false,"post":true}
+{"fn":"isFigJamTypeface","args":[[]],"ok":false,"post":true}
+{"fn":"isFigJamTypeface","args":["x"],"ok":false,"post":true}
+{"fn":"isFigJamTypeface","args":[{}],"ok":false,"post":true}
+{"fn":"isFigJamTypeface","args":[{"a":"b"}],"ok":false,"post":true}
+{"fn":"isFigJamTypeface","args":[null],"ok":false,"post":true}
+{"fn":"isFigJamTypeface","args":[{"2":4,"10":3,"zebra":1,"apple":2,"é":5,"Apple":6}],"ok":false,"post":true}
+{"fn":"isFigJamTypeface","args":[{"n":9007199254740992,"f":1e+21,"t":0.1,"neg":-7}],"ok":false,"post":true}
+{"fn":"isFigJamTypeface","args":[[3,1,2]],"ok":false,"post":true}
 {"fn":"figJamFillMode","args":[{"type":"SOLID","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true}],"ok":"fill","post":true}
+{"fn":"isFigJamTypeface","args":["simple"],"ok":true,"post":true}
+{"fn":"isFigJamTypeface","args":["bookish"],"ok":true,"post":true}
+{"fn":"isFigJamTypeface","args":["technical"],"ok":true,"post":true}
+{"fn":"isFigJamTypeface","args":["scribbled"],"ok":true,"post":true}
+{"fn":"isFigJamTypeface","args":["Simple"],"ok":false,"post":true}
+{"fn":"isFigJamTypeface","args":["constructor"],"ok":false,"post":true}
+{"fn":"isFigJamTypeface","args":[null],"ok":false,"post":true}
+{"fn":"isFigJamTypeface","args":[5],"ok":false,"post":true}
+{"fn":"isFigJamTypeface","args":["0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"],"ok":false,"post":true}

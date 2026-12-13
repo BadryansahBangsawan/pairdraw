@@ -44,7 +44,10 @@ import {
   takesOwnSize,
   walkInstanceSources
 } from '../../../packages/scene-graph/src/instances/index.ts'
-import { copiedComponentLayerId } from '../../../packages/scene-graph/src/instances/overrides.ts'
+import {
+  copiedComponentLayerId,
+  forEachInstanceOverride
+} from '../../../packages/scene-graph/src/instances/overrides.ts'
 import { replacedLayerMatch } from '../../../packages/scene-graph/src/instances/replacements.ts'
 import {
   applyComponentPropertyValue,
@@ -422,6 +425,13 @@ const sliceOps: ExtraOps = (name, op, run) => {
       return encode(undefined)
     case 'instanceOverrideFields':
       return encode(instanceOverrideFields(nodeOf(g, op), nodeFields(op, 'changes')))
+    case 'forEachInstanceOverride': {
+      const visited: unknown[] = []
+      forEachInstanceOverride(overrideState(op), (nodeId, field, value) =>
+        visited.push([nodeId, field, value])
+      )
+      return encode(visited)
+    }
     case 'canReplaceInstanceLayer':
       return encode(canReplaceInstanceLayer(g, text(op, 'id')))
     case 'slotScope':

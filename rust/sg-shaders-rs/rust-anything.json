@@ -59,6 +59,24 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "shaderFrameEncoding",
+      "file": "packages/scene-graph/src/shaders/still.ts",
+      "line": 36,
+      "params": [
+        {
+          "name": "rgba",
+          "ts_type": "ArrayLike<number>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ShaderFrameEncoding",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -134,12 +152,6 @@
       "file": "packages/scene-graph/src/shaders/model.ts",
       "line": 136,
       "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "shaderFrameEncoding",
-      "file": "packages/scene-graph/src/shaders/still.ts",
-      "line": 36,
-      "reason": "uses `ArrayLike`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     }
   ],
   "end_state": "scaffold"

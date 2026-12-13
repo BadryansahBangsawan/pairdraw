@@ -250,14 +250,18 @@ fn increasing_key_indices(source_keys: &[Option<Vec<u16>>]) -> HashSet<usize> {
     kept
 }
 
+/// A suffix source: the app's `randomKeySuffix` draws a new suffix for every generated key.
+type SuffixSource<'a> = Option<&'a mut dyn FnMut() -> Vec<u16>>;
+
 fn next_sibling_key(
     index: usize,
     lo: Option<&[u16]>,
     upper: Option<&[u16]>,
-    suffix: Option<&[u16]>,
+    suffix: &mut SuffixSource,
 ) -> Result<Option<Vec<u16>>, String> {
-    if let Some(suf) = suffix {
-        let key = order_key_between_units(lo, upper, suf, suf.is_empty());
+    if let Some(source) = suffix {
+        let suf = source();
+        let key = order_key_between_units(lo, upper, &suf, suf.is_empty());
         return Ok((upper.is_none_or(|u| key.as_slice() < u)).then_some(key));
     }
     let candidate = fractional_position_units(index as f64)?;
@@ -272,12 +276,12 @@ fn fill_pending(
     prev: Option<&[u16]>,
     pending: &[usize],
     upper: Option<&[u16]>,
-    suffix: Option<&[u16]>,
+    suffix: &mut SuffixSource,
 ) -> Result<Option<Vec<Vec<u16>>>, String> {
     let mut filled = Vec::with_capacity(pending.len());
     let mut lo: Option<Vec<u16>> = prev.map(<[u16]>::to_vec);
     for &index in pending {
-        let Some(key) = next_sibling_key(index, lo.as_deref(), upper, suffix)? else {
+        let Some(key) = next_sibling_key(index, lo.as_deref(), upper, &mut *suffix)? else {
             return Ok(None);
         };
         filled.push(key.clone());
@@ -289,6 +293,26 @@ fn fill_pending(
 /// Port of `siblingOrderKeys` (`packages/scene-graph/src/order-keys.ts:122`) with an optional
 /// constant suffix (`{ suffix: () => suffix }` when `suffix` is not `undefined`).
 pub fn sibling_order_keys(source_keys: Value, suffix: Value) -> Result<Vec<Value>, String> {
+    let fixed = if js::is_undefined(&suffix) {
+        None
+    } else {
+        Some(suffix_text(&suffix)?.0)
+    };
+    match fixed {
+        None => sibling_order_keys_with_source(source_keys, None),
+        Some(text) => {
+            let mut source = move || text.clone();
+            sibling_order_keys_with_source(source_keys, Some(&mut source))
+        }
+    }
+}
+
+/// `siblingOrderKeys(sourceKeys, { suffix })` for a source that runs once per generated key, as
+/// the app's `randomKeySuffix` draws a new suffix each time.
+pub fn sibling_order_keys_with_source(
+    source_keys: Value,
+    mut suffix: SuffixSource,
+) -> Result<Vec<Value>, String> {
     let items = match source_keys {
         Value::Null => {
             return Err("TypeError: Cannot read properties of null (reading 'length')".into());
@@ -308,13 +332,6 @@ pub fn sibling_order_keys(source_keys: Value, suffix: Value) -> Result<Vec<Value
         })
         .collect();
 
-    let suffix_opt = if js::is_undefined(&suffix) {
-        None
-    } else {
-        Some(suffix_text(&suffix)?.0)
-    };
-    let suffix_ref = suffix_opt.as_deref();
-
     let mut keys: Vec<Vec<u16>> = vec![Vec::new(); parsed.len()];
     let mut prev: Option<Vec<u16>> = None;
     let mut pending: Vec<usize> = Vec::new();
@@ -324,7 +341,7 @@ pub fn sibling_order_keys(source_keys: Value, suffix: Value) -> Result<Vec<Value
         let key = key.as_deref().filter(|k| !k.is_empty());
         let filled = match key {
             Some(k) if kept.contains(&index) => {
-                fill_pending(prev.as_deref(), &pending, Some(k), suffix_ref)?
+                fill_pending(prev.as_deref(), &pending, Some(k), &mut suffix)?
             }
             _ => None,
         };
@@ -339,7 +356,7 @@ pub fn sibling_order_keys(source_keys: Value, suffix: Value) -> Result<Vec<Value
             pending.push(index);
         }
     }
-    let rest = fill_pending(prev.as_deref(), &pending, None, suffix_ref)?.unwrap_or_default();
+    let rest = fill_pending(prev.as_deref(), &pending, None, &mut suffix)?.unwrap_or_default();
     for (i, &p) in pending.iter().enumerate() {
         if let Some(key) = rest.get(i) {
             keys[p] = key.clone();

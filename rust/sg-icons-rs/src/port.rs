@@ -59,6 +59,18 @@ fn to_text(value: &Value) -> Vec<u16> {
     text.encode_utf16().collect()
 }
 
+/// Port of `isNamedIcon` (`icons/model.ts:31`): `icon.options === undefined`. A null icon
+/// throws, as reading `options` off null does.
+pub fn is_named_icon(icon: serde_json::Value) -> Result<bool, String> {
+    match icon {
+        serde_json::Value::Object(object) => Ok(object.get("options").is_none()),
+        serde_json::Value::Null => {
+            Err("TypeError: Cannot read properties of null (reading 'options')".into())
+        }
+        _ => Ok(true),
+    }
+}
+
 /// Port of `iconLayerName` (`packages/scene-graph/src/icons/model.ts:36`).
 pub fn icon_layer_name(name: Value) -> Result<Value, String> {
     layer_name(&name)

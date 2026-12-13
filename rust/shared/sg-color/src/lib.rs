@@ -752,31 +752,63 @@ pub fn serialize_ok_hcl_payload(payload: Value) -> Result<String, String> {
 }
 
 /// A JSON number, as Valibot's `number()` takes it.
+#[allow(dead_code)]
 fn json_number(value: Option<&Value>) -> Option<f64> {
     value?.as_f64()
 }
 
 /// `parseOkHCLPayload` (`packages/scene-graph/src/color/okhcl.ts:100`).
 pub fn parse_ok_hcl_payload(value: String) -> Result<Option<Value>, String> {
-    let Ok(Value::Object(payload)) = serde_json::from_str::<Value>(&value) else {
+    // `JSON.parse` semantics: an overflowing number is `Infinity`, a lone surrogate stays one
+    // UTF-16 unit (`js-json`), not an error the way `serde_json` reads them.
+    let units: Vec<u16> = value.encode_utf16().collect();
+    let parsed = js_json::parse(&units);
+    let Some(js_json::Json::Obj(payload)) = parsed.as_ref() else {
         return Ok(None);
     };
+    fn field<'a>(record: &'a [(Vec<u16>, js_json::Json)], key: &str) -> Option<&'a js_json::Json> {
+        let key: Vec<u16> = key.encode_utf16().collect();
+        record
+            .iter()
+            .find(|(k, _)| *k == key)
+            .map(|(_, value)| value)
+    }
     let decoded = (|| {
-        let version = json_number(payload.get("version")).filter(|v| *v == 1.0)?;
-        let kind = payload
-            .get("kind")?
-            .as_str()
-            .filter(|k| matches!(*k, "fill" | "stroke"))?;
-        let index = json_number(payload.get("index"))?;
-        let color = payload.get("color")?.as_object()?;
+        let version = match field(payload, "version") {
+            Some(js_json::Json::Num(v)) if *v == 1.0 => *v,
+            _ => return None,
+        };
+        let kind = match field(payload, "kind") {
+            Some(js_json::Json::Str(k)) => {
+                let k = String::from_utf16_lossy(k);
+                if !matches!(k.as_str(), "fill" | "stroke") {
+                    return None;
+                }
+                k
+            }
+            _ => return None,
+        };
+        let index = match field(payload, "index") {
+            Some(js_json::Json::Num(v)) => *v,
+            _ => return None,
+        };
+        let js_json::Json::Obj(color) = field(payload, "color")? else {
+            return None;
+        };
         let mut out = Map::new();
         for key in ["h", "c", "l"] {
-            out.insert(key.into(), js::number(json_number(color.get(key))?));
+            let js_json::Json::Num(v) = field(color, key)? else {
+                return None;
+            };
+            out.insert(key.into(), js::number(*v));
         }
-        if let Some(a) = color.get("a") {
+        if let Some(value) = field(color, "a") {
             out.insert(
                 "a".into(),
-                json_number(Some(a)).map_or_else(js::undefined, js::number),
+                match value {
+                    js_json::Json::Num(v) => js::number(*v),
+                    _ => js::undefined(),
+                },
             );
         }
         Some(json!({

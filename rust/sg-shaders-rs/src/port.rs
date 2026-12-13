@@ -77,6 +77,34 @@ fn automatic_type(name: &str) -> Option<(&'static str, &'static str)> {
     })
 }
 
+/// `Object.prototype` names, which `name in AUTOMATIC_TYPES` finds: the value read is the
+/// function or object the prototype holds, printed into the error as JS prints it.
+const PROTOTYPE_KEYS: [&str; 12] = [
+    "constructor",
+    "__proto__",
+    "toString",
+    "valueOf",
+    "hasOwnProperty",
+    "isPrototypeOf",
+    "propertyIsEnumerable",
+    "toLocaleString",
+    "__defineGetter__",
+    "__defineSetter__",
+    "__lookupGetter__",
+    "__lookupSetter__",
+];
+
+fn prototype_expected(name: &str) -> Option<String> {
+    match name {
+        "__proto__" => Some("[object Object]".into()),
+        "constructor" => Some("function Object() { [native code] }".into()),
+        name if PROTOTYPE_KEYS.contains(&name) => {
+            Some(format!("function {name}() {{ [native code] }}"))
+        }
+        _ => None,
+    }
+}
+
 fn kind_of(ty: &str) -> &'static str {
     if ty == "sampler2D" {
         "sampler"
@@ -152,6 +180,38 @@ fn is_decimal(s: &str) -> bool {
     }
 }
 
+/// `Number('0x…')` for any digit count: the exact digits, then one rounding, as V8 converts.
+fn radix_number(digits: &str, radix: u32) -> f64 {
+    if digits.is_empty() {
+        return f64::NAN;
+    }
+    // Little-endian limbs of nine decimal digits.
+    let mut limbs: Vec<u64> = vec![0];
+    for c in digits.chars() {
+        let Some(digit) = c.to_digit(radix) else {
+            return f64::NAN;
+        };
+        let mut carry = u64::from(digit);
+        for limb in &mut limbs {
+            let v = *limb * u64::from(radix) + carry;
+            *limb = v % 1_000_000_000;
+            carry = v / 1_000_000_000;
+        }
+        if carry > 0 {
+            limbs.push(carry);
+        }
+    }
+    let mut text = String::new();
+    for (i, limb) in limbs.iter().rev().enumerate() {
+        if i == 0 {
+            text.push_str(&limb.to_string());
+        } else {
+            text.push_str(&format!("{limb:09}"));
+        }
+    }
+    text.parse::<f64>().unwrap_or(f64::NAN)
+}
+
 /// JS `Number(string)`.
 fn string_to_number(raw: &str) -> f64 {
     let s = js_trim(raw);
@@ -170,12 +230,7 @@ fn string_to_number(raw: &str) -> f64 {
             if !all_digits(digits, radix) {
                 return f64::NAN;
             }
-            return match u128::from_str_radix(digits, radix) {
-                Ok(n) => n as f64,
-                Err(_) => digits.chars().fold(0.0, |acc, c| {
-                    acc * f64::from(radix) + f64::from(c.to_digit(radix).unwrap_or(0))
-                }),
-            };
+            return radix_number(digits, radix);
         }
     }
     let (sign, body) = match s.as_bytes()[0] {
@@ -312,6 +367,12 @@ fn apply_directive(
     rest: &str,
 ) -> Result<Option<&'static str>, String> {
     let text = js_trim(rest);
+    if let Some(expected) = prototype_expected(name) {
+        return Err(format!(
+            "@{name} requires a {expected} uniform, not {}",
+            uniform.ty
+        ));
+    }
     if let Some((automatic, expected)) = automatic_type(name) {
         if uniform.ty == expected {
             return Ok(Some(automatic));
@@ -665,6 +726,62 @@ fn js_extreme(values: &[f64], max: bool) -> f64 {
         out = if max { js_max(out, v) } else { js_min(out, v) };
     }
     out
+}
+
+/// `rgba[i]` for a plain JS ArrayLike value: an array, a byte marker, or an object with indexes.
+fn rgba_at(rgba: &Value, index: usize) -> Value {
+    match rgba {
+        Value::Array(items) => items.get(index).cloned().unwrap_or_else(js::undefined),
+        Value::Object(o) => {
+            if let Some(Value::Array(bytes)) = o.get("$bytes") {
+                bytes.get(index).cloned().unwrap_or_else(js::undefined)
+            } else {
+                o.get(&index.to_string())
+                    .cloned()
+                    .unwrap_or_else(js::undefined)
+            }
+        }
+        _ => js::undefined(),
+    }
+}
+
+/// Port of `shaderFrameEncoding` (`packages/scene-graph/src/shaders/still.ts:36`): JPEG when
+/// every alpha is opaque, PNG otherwise.
+pub fn shader_frame_encoding(rgba: Value) -> Result<serde_json::Value, String> {
+    let length = match &rgba {
+        Value::Null => {
+            return Err("TypeError: Cannot read properties of null (reading 'length')".into());
+        }
+        Value::Array(items) => items.len() as f64,
+        Value::String(text) => text.encode_utf16().count() as f64,
+        Value::Object(o) => {
+            if let Some(Value::Array(bytes)) = o.get("$bytes") {
+                bytes.len() as f64
+            } else if js::is_undefined(&rgba) {
+                return Err(
+                    "TypeError: Cannot read properties of undefined (reading 'length')".into(),
+                );
+            } else {
+                o.get("length").map_or(0.0, |value| match value {
+                    Value::Number(n) => n.as_f64().unwrap_or(f64::NAN),
+                    Value::String(s) => s.trim().parse::<f64>().unwrap_or(f64::NAN),
+                    Value::Bool(b) => f64::from(u8::from(*b)),
+                    _ => f64::NAN,
+                })
+            }
+        }
+        _ => 0.0,
+    };
+    let mut alpha = 3.0;
+    while alpha < length {
+        let value = rgba_at(&rgba, alpha as usize);
+        let opaque = matches!(&value, Value::Number(n) if n.as_f64() == Some(255.0));
+        if !opaque {
+            return Ok(json!({ "type": "image/png" }));
+        }
+        alpha += 4.0;
+    }
+    Ok(json!({ "type": "image/jpeg", "quality": 0.9 }))
 }
 
 /// Port of `shaderFramePixels` (`packages/scene-graph/src/shaders/still.ts:17`).

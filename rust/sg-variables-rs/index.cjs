@@ -69,6 +69,7 @@ const specs = {
   isNumericVariableBindingField: [[1], 'raw', false],
   paintBindingTarget: [[1], 'json', false],
   uniformBindingTarget: [[1], 'json', false],
+  runBindingScale: [[1, 1, 1], 'json', false],
   modesDefaultFirst: [[1], 'json', false],
   modesInListedOrder: [[1], 'json', false],
 }
@@ -857,7 +858,9 @@ module.exports.modesInListedOrder = function modesInListedOrder (a0) {
 }
 }
 const guards = {
-
+  tokenNumberFromUnit: [false, [1]],
+  tokenNumberInUnit: [false, [1]],
+  runBindingScale: [false, []],
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
 const jsError = e => {

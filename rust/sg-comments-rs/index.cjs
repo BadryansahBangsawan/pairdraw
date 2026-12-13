@@ -73,6 +73,7 @@ const specs = {
   resolveCommentThread: [[1, 1, 1], 'json', false],
   deleteCommentThread: [[1], 'json', false],
   deleteCommentReply: [[1, 1], 'json', false],
+  createCommentReply: [[1, 0, 0], 'json', false],
 }
 const classes = {
 
@@ -85,8 +86,20 @@ for (const [name, [structured, result, isAsync]] of Object.entries(specs)) {
   const call = native[name]
   const out = convert(result)
   module.exports[name] = isAsync
-    ? async (...a) => out(await call(...prepare(a, structured)))
-    : (...a) => out(call(...prepare(a, structured)))
+    ? async (...a) => {
+        try {
+          return out(await call(...prepare(a, structured)))
+        } catch (e) {
+          throw jsError(e)
+        }
+      }
+    : (...a) => {
+        try {
+          return out(call(...prepare(a, structured)))
+        } catch (e) {
+          throw jsError(e)
+        }
+      }
 }
 // Classes: a JS class around the native one, converting arguments and results.
 const INNER = Symbol('native')
@@ -260,6 +273,36 @@ const put = (o, k, v) => {
   else o[k] = v
 }
 
+// `commentTimestamp`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.commentTimestamp
+const call = native.commentTimestampWire
+const encode = () => {
+at = 0
+return true
+}
+const decode = () => {
+let t
+t = rStr()
+return t
+}
+module.exports.commentTimestamp = function commentTimestamp () {
+  try {
+    if (arguments.length <= 0 && !busy) {
+      busy = true
+      try {
+        if (encode() && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
 // `withLiveComments`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.withLiveComments
@@ -332,36 +375,6 @@ module.exports.withLiveComments = function withLiveComments (a0, a1) {
 }
 }
 
-// `commentThreadNumbers`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.commentThreadNumbers
-const call = native.commentThreadNumbersWire
-const encode = (a0) => {
-at = 0
-if (!wDyn(a0)) return false
-return true
-}
-const decode = () => {
-let t
-t = rDyn()
-return t
-}
-module.exports.commentThreadNumbers = function commentThreadNumbers (a0) {
-  try {
-    if (arguments.length <= 1 && !busy) {
-      busy = true
-      try {
-        if (encode(a0) && wireCall(call)) return decode()
-      } finally {
-        busy = false
-      }
-    }
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
 
 // `mergeCommentThreads`: binary wire; the JSON version handles inputs of other shapes.
 {
@@ -3164,6 +3177,141 @@ module.exports.deleteCommentReply = function deleteCommentReply (a0, a1) {
       busy = true
       try {
         if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `createCommentReply`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.createCommentReply
+const call = native.createCommentReplyWire
+const encode = (a0, a1, a2) => {
+at = 0
+if (!wDyn(a0)) return false
+if (typeof a1 !== 'string') return false
+wStr(a1)
+if (typeof a2 !== 'string') return false
+wStr(a2)
+return true
+}
+const decode = () => {
+let t
+{
+const o0 = {}
+const n0 = rU8()
+for (let j0 = 0; j0 < n0; j0++) {
+switch (rU8()) {
+case 0: {
+let v0
+v0 = rStr()
+o0["id"] = v0
+break
+}
+case 1: {
+let v0
+v0 = rStr()
+o0["author"] = v0
+break
+}
+case 2: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+{
+const o2 = {}
+const n2 = rU8()
+for (let j2 = 0; j2 < n2; j2++) {
+switch (rU8()) {
+case 0: {
+let v2
+v2 = rF64()
+o2["r"] = v2
+break
+}
+case 1: {
+let v2
+v2 = rF64()
+o2["g"] = v2
+break
+}
+case 2: {
+let v2
+v2 = rF64()
+o2["b"] = v2
+break
+}
+case 3: {
+let v2
+v2 = rF64()
+o2["a"] = v2
+break
+}
+default: {
+const k2 = rStr()
+put(o2, k2, rDyn())
+}
+}
+}
+v0 = o2
+}
+}
+}
+o0["authorColor"] = v0
+break
+}
+case 3: {
+let v0
+v0 = rStr()
+o0["text"] = v0
+break
+}
+case 4: {
+let v0
+v0 = rStr()
+o0["createdAt"] = v0
+break
+}
+case 5: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rU8() === 1
+}
+}
+o0["deleted"] = v0
+break
+}
+default: {
+const k0 = rStr()
+put(o0, k0, rDyn())
+}
+}
+}
+t = o0
+}
+return t
+}
+module.exports.createCommentReply = function createCommentReply (a0, a1, a2) {
+  if (illFormed(a1)) throw new TypeError('argument 2 of createCommentReply has a lone surrogate, which a Rust String cannot hold')
+  if (illFormed(a2)) throw new TypeError('argument 3 of createCommentReply has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 3 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

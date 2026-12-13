@@ -83,6 +83,60 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "isFormulaOperation",
+      "file": "packages/scene-graph/src/variables/formula/tree.ts",
+      "line": 15,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "VariableFormulaNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isFormulaReference",
+      "file": "packages/scene-graph/src/variables/formula/tree.ts",
+      "line": 19,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "VariableFormulaNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "formulaOverloads",
+      "file": "packages/scene-graph/src/variables/formula/signatures.ts",
+      "line": 249,
+      "params": [
+        {
+          "name": "operator",
+          "ts_type": "VariableFormulaOperator",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "readonly FormulaOverload[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -190,12 +244,6 @@
       "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     },
     {
-      "name": "formulaOverloads",
-      "file": "packages/scene-graph/src/variables/formula/signatures.ts",
-      "line": 249,
-      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
       "name": "formulaNeeds",
       "file": "packages/scene-graph/src/variables/formula/signatures.ts",
       "line": 254,
@@ -212,18 +260,6 @@
       "file": "packages/scene-graph/src/variables/formula/tree.ts",
       "line": 11,
       "reason": "class: extends another class, public field `name`"
-    },
-    {
-      "name": "isFormulaOperation",
-      "file": "packages/scene-graph/src/variables/formula/tree.ts",
-      "line": 15,
-      "reason": "uses `VariableFormulaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "isFormulaReference",
-      "file": "packages/scene-graph/src/variables/formula/tree.ts",
-      "line": 19,
-      "reason": "uses `VariableFormulaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     },
     {
       "name": "foldFormula",

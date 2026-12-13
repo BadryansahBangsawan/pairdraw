@@ -40,6 +40,24 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "layerStrokesAndEffects",
+      "file": "packages/scene-graph/src/generated/index.ts",
+      "line": 75,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "Pick<SceneNode, 'type'>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -84,12 +102,6 @@
       "name": "layerResizes",
       "file": "packages/scene-graph/src/generated/index.ts",
       "line": 70,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "layerStrokesAndEffects",
-      "file": "packages/scene-graph/src/generated/index.ts",
-      "line": 75,
       "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
     },
     {

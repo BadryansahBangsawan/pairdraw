@@ -61,11 +61,12 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
-  parseCSSBackgroundImages: [[0, 0, 0], 'json', false],
+  parseCSSColor: [[0, 0], 'json', false],
   parseCSSGridTracks: [[0], 'json', false],
+  genericFontFamilyClass: [[0], 'json', false],
   parseCSSLineHeight: [[0], 'json', false],
   parseCSSLetterSpacing: [[0], 'json', false],
-  parseCSSColor: [[0, 0], 'json', false],
+  parseCSSBackgroundImages: [[0, 0, 0], 'json', false],
 }
 const classes = {
 
@@ -253,11 +254,11 @@ const put = (o, k, v) => {
   else o[k] = v
 }
 
-// `parseCSSBackgroundImages`: binary wire; the JSON version handles inputs of other shapes.
+// `parseCSSNumber`: binary wire; the JSON version handles inputs of other shapes.
 {
-const json = module.exports.parseCSSBackgroundImages
-const call = native.parseCSSBackgroundImagesWire
-const encode = (a0, a1, a2) => {
+const json = module.exports.parseCSSNumber
+const call = native.parseCSSNumberWire
+const encode = (a0) => {
 at = 0
 if (a0 === undefined) {
 wU8(0)
@@ -269,34 +270,27 @@ wU8(1)
 if (typeof a0 !== 'string') return false
 wStr(a0)
 }
-if (typeof a1 !== 'number') return false
-wF64(a1)
-if (typeof a2 !== 'number') return false
-wF64(a2)
 return true
 }
 const decode = () => {
 let t
-if (rU8() === 0) t = null
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
 else {
-const n0 = rU32()
-const a0 = new Array(n0)
-for (let i0 = 0; i0 < n0; i0++) {
-let v0
-v0 = rDyn()
-a0[i0] = v0
+t = rF64()
 }
-t = a0
 }
 return t
 }
-module.exports.parseCSSBackgroundImages = function parseCSSBackgroundImages (a0, a1, a2) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of parseCSSBackgroundImages has a lone surrogate, which a Rust String cannot hold')
+module.exports.parseCSSNumber = function parseCSSNumber (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of parseCSSNumber has a lone surrogate, which a Rust String cannot hold')
   try {
-    if (arguments.length <= 3 && !busy) {
+    if (arguments.length <= 1 && !busy) {
       busy = true
       try {
-        if (encode(a0, a1, a2) && wireCall(call)) return decode()
+        if (encode(a0) && wireCall(call)) return decode()
       } finally {
         busy = false
       }
@@ -308,10 +302,105 @@ module.exports.parseCSSBackgroundImages = function parseCSSBackgroundImages (a0,
 }
 }
 
-// `parseCSSGridTracks`: binary wire; the JSON version handles inputs of other shapes.
+// `parseCSSColor`: binary wire; the JSON version handles inputs of other shapes.
 {
-const json = module.exports.parseCSSGridTracks
-const call = native.parseCSSGridTracksWire
+const json = module.exports.parseCSSColor
+const call = native.parseCSSColorWire
+const encode = (a0, a1) => {
+at = 0
+if (a0 === undefined) {
+wU8(0)
+} else if (a0 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (typeof a0 !== 'string') return false
+wStr(a0)
+}
+if (a1 === undefined) {
+wU8(0)
+} else if (a1 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (typeof a1 !== 'string') return false
+wStr(a1)
+}
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rF64()
+o1["r"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rF64()
+o1["g"] = v1
+break
+}
+case 2: {
+let v1
+v1 = rF64()
+o1["b"] = v1
+break
+}
+case 3: {
+let v1
+v1 = rF64()
+o1["a"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+t = o1
+}
+}
+}
+return t
+}
+module.exports.parseCSSColor = function parseCSSColor (a0, a1) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of parseCSSColor has a lone surrogate, which a Rust String cannot hold')
+  if (illFormed(a1)) throw new TypeError('argument 2 of parseCSSColor has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `splitCSSValue`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.splitCSSValue
+const call = native.splitCSSValueWire
 const encode = (a0) => {
 at = 0
 if (typeof a0 !== 'string') return false
@@ -326,39 +415,15 @@ const n0 = rU32()
 const a0 = new Array(n0)
 for (let i0 = 0; i0 < n0; i0++) {
 let v0
-{
-const o1 = {}
-const n1 = rU8()
-for (let j1 = 0; j1 < n1; j1++) {
-switch (rU8()) {
-case 0: {
-let v1
-v1 = rStr()
-o1["sizing"] = v1
-break
-}
-case 1: {
-let v1
-v1 = rF64()
-o1["value"] = v1
-break
-}
-default: {
-const k1 = rStr()
-put(o1, k1, rDyn())
-}
-}
-}
-v0 = o1
-}
+v0 = rStr()
 a0[i0] = v0
 }
 t = a0
 }
 return t
 }
-module.exports.parseCSSGridTracks = function parseCSSGridTracks (a0) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of parseCSSGridTracks has a lone surrogate, which a Rust String cannot hold')
+module.exports.splitCSSValue = function splitCSSValue (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of splitCSSValue has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 1 && !busy) {
       busy = true
@@ -551,6 +616,73 @@ return t
 }
 module.exports.parseCSSAlignSelf = function parseCSSAlignSelf (a0) {
   if (illFormed(a0)) throw new TypeError('argument 1 of parseCSSAlignSelf has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `parseCSSGridTracks`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.parseCSSGridTracks
+const call = native.parseCSSGridTracksWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const a0 = new Array(n0)
+for (let i0 = 0; i0 < n0; i0++) {
+let v0
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rStr()
+o1["sizing"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rF64()
+o1["value"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+v0 = o1
+}
+a0[i0] = v0
+}
+t = a0
+}
+return t
+}
+module.exports.parseCSSGridTracks = function parseCSSGridTracks (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of parseCSSGridTracks has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 1 && !busy) {
       busy = true
@@ -916,11 +1048,11 @@ module.exports.parseCSSLetterSpacing = function parseCSSLetterSpacing (a0) {
 }
 }
 
-// `parseCSSNumber`: binary wire; the JSON version handles inputs of other shapes.
+// `parseCSSBackgroundImages`: binary wire; the JSON version handles inputs of other shapes.
 {
-const json = module.exports.parseCSSNumber
-const call = native.parseCSSNumberWire
-const encode = (a0) => {
+const json = module.exports.parseCSSBackgroundImages
+const call = native.parseCSSBackgroundImagesWire
+const encode = (a0, a1, a2) => {
 at = 0
 if (a0 === undefined) {
 wU8(0)
@@ -932,141 +1064,10 @@ wU8(1)
 if (typeof a0 !== 'string') return false
 wStr(a0)
 }
-return true
-}
-const decode = () => {
-let t
-{
-const g0 = rU8()
-if (g0 === 0) t = undefined
-else if (g0 === 2) t = null
-else {
-t = rF64()
-}
-}
-return t
-}
-module.exports.parseCSSNumber = function parseCSSNumber (a0) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of parseCSSNumber has a lone surrogate, which a Rust String cannot hold')
-  try {
-    if (arguments.length <= 1 && !busy) {
-      busy = true
-      try {
-        if (encode(a0) && wireCall(call)) return decode()
-      } finally {
-        busy = false
-      }
-    }
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
-// `parseCSSColor`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.parseCSSColor
-const call = native.parseCSSColorWire
-const encode = (a0, a1) => {
-at = 0
-if (a0 === undefined) {
-wU8(0)
-} else if (a0 === null) {
-return false
-wU8(2)
-} else {
-wU8(1)
-if (typeof a0 !== 'string') return false
-wStr(a0)
-}
-if (a1 === undefined) {
-wU8(0)
-} else if (a1 === null) {
-return false
-wU8(2)
-} else {
-wU8(1)
-if (typeof a1 !== 'string') return false
-wStr(a1)
-}
-return true
-}
-const decode = () => {
-let t
-{
-const g0 = rU8()
-if (g0 === 0) t = undefined
-else if (g0 === 2) t = null
-else {
-{
-const o1 = {}
-const n1 = rU8()
-for (let j1 = 0; j1 < n1; j1++) {
-switch (rU8()) {
-case 0: {
-let v1
-v1 = rF64()
-o1["r"] = v1
-break
-}
-case 1: {
-let v1
-v1 = rF64()
-o1["g"] = v1
-break
-}
-case 2: {
-let v1
-v1 = rF64()
-o1["b"] = v1
-break
-}
-case 3: {
-let v1
-v1 = rF64()
-o1["a"] = v1
-break
-}
-default: {
-const k1 = rStr()
-put(o1, k1, rDyn())
-}
-}
-}
-t = o1
-}
-}
-}
-return t
-}
-module.exports.parseCSSColor = function parseCSSColor (a0, a1) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of parseCSSColor has a lone surrogate, which a Rust String cannot hold')
-  if (illFormed(a1)) throw new TypeError('argument 2 of parseCSSColor has a lone surrogate, which a Rust String cannot hold')
-  try {
-    if (arguments.length <= 2 && !busy) {
-      busy = true
-      try {
-        if (encode(a0, a1) && wireCall(call)) return decode()
-      } finally {
-        busy = false
-      }
-    }
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
-// `splitCSSValue`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.splitCSSValue
-const call = native.splitCSSValueWire
-const encode = (a0) => {
-at = 0
-if (typeof a0 !== 'string') return false
-wStr(a0)
+if (typeof a1 !== 'number') return false
+wF64(a1)
+if (typeof a2 !== 'number') return false
+wF64(a2)
 return true
 }
 const decode = () => {
@@ -1077,20 +1078,20 @@ const n0 = rU32()
 const a0 = new Array(n0)
 for (let i0 = 0; i0 < n0; i0++) {
 let v0
-v0 = rStr()
+v0 = rDyn()
 a0[i0] = v0
 }
 t = a0
 }
 return t
 }
-module.exports.splitCSSValue = function splitCSSValue (a0) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of splitCSSValue has a lone surrogate, which a Rust String cannot hold')
+module.exports.parseCSSBackgroundImages = function parseCSSBackgroundImages (a0, a1, a2) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of parseCSSBackgroundImages has a lone surrogate, which a Rust String cannot hold')
   try {
-    if (arguments.length <= 1 && !busy) {
+    if (arguments.length <= 3 && !busy) {
       busy = true
       try {
-        if (encode(a0) && wireCall(call)) return decode()
+        if (encode(a0, a1, a2) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

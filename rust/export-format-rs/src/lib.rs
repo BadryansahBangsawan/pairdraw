@@ -3,6 +3,7 @@
 
 use napi_derive::napi;
 
+pub mod js;
 pub mod port;
 pub mod wire;
 
@@ -26,6 +27,16 @@ fn run<T>(f: impl FnOnce() -> Result<T, String>) -> napi::Result<T> {
             panic_message(&*payload)
         ))),
     }
+}
+
+/// `isExportFormatId`.
+#[napi(js_name = "isExportFormatId")]
+pub fn is_export_format_id(value: String) -> napi::Result<bool> {
+    run(move || {
+        let value = crate::js::from_json(&value)?;
+        let out = port::is_export_format_id(value)?;
+        Ok(out)
+    })
 }
 
 /// `clampExportQuality`.
@@ -139,6 +150,19 @@ fn wire_io(
         out[..n].copy_from_slice(&w.0);
         keep(w);
         Ok(n as f64)
+    })
+}
+
+static S_IS_EXPORT_FORMAT_ID_0: wire::Schema = wire::Schema::Dyn;
+
+/// `isExportFormatId` over the binary wire.
+#[napi(js_name = "isExportFormatIdWire")]
+pub fn is_export_format_id_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let value: serde_json::Value = wire::read_value(r, &S_IS_EXPORT_FORMAT_ID_0)?;
+        let out = &port::is_export_format_id(value)?;
+        wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);
+        Ok(())
     })
 }
 

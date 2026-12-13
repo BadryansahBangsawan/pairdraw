@@ -22,3 +22,7 @@
 {"fn":"takesPartInThread","args":[{"id":"mine","pageId":"0:1","x":0,"y":0,"author":"Ada","text":"mine","createdAt":"2026-10-08T10:00:00.000Z","updatedAt":"2026-10-08T10:00:00.000Z","resolved":false,"replies":[]},"Ada"]}
 {"fn":"takesPartInThread","args":[{"id":"replied","pageId":"0:1","x":0,"y":0,"author":"Claude","text":"replied","createdAt":"2026-10-08T10:00:00.000Z","updatedAt":"2026-10-08T10:00:00.000Z","resolved":false,"replies":[{"id":"r","author":"Ada","text":"Done","createdAt":""}]},"Ada"]}
 {"fn":"takesPartInThread","args":[{"id":"theirs","pageId":"0:2","x":0,"y":0,"author":"Claude","text":"theirs","createdAt":"2026-10-08T10:00:00.000Z","updatedAt":"2026-10-08T10:00:00.000Z","resolved":false,"replies":[]},"Ada"]}
+{"fn":"commentTimestamp","args":[]}
+{"fn":"createCommentReply","args":[{"name":"Ada"},"hi","2024-01-01T00:00:00.000Z"]}
+{"fn":"createCommentReply","args":[{"name":"Ada","color":{"r":1,"g":0.5,"b":0,"a":1}},"with color","2024-02-02T02:02:02.002Z"]}
+{"fn":"createCommentReply","args":[null,"x","t"]}

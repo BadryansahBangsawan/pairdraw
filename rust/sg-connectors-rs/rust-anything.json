@@ -868,12 +868,6 @@
       "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     },
     {
-      "name": "connectorLineStyle",
-      "file": "packages/scene-graph/src/connectors/sublayers.ts",
-      "line": 33,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
       "name": "connectorLineStyleFields",
       "file": "packages/scene-graph/src/connectors/sublayers.ts",
       "line": 48,

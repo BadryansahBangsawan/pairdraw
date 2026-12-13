@@ -7,9 +7,45 @@
     "ignore_key_order": false,
     "messages": false
   },
-  "cases": 2248,
-  "cases_hash": "ee68bcc410d58e15",
-  "generated": 2248,
+  "cases": 2289,
+  "cases_hash": "d7245ba607c4a748",
+  "coverage": {
+    "lines": 535,
+    "reached": 407,
+    "files": [
+      {
+        "file": "packages/scene-graph/src/variables/formula/check.ts",
+        "lines": 92,
+        "reached": 36,
+        "missed": "18-31, 34-43, 47-60, 82-99"
+      },
+      {
+        "file": "packages/scene-graph/src/variables/formula/signatures.ts",
+        "lines": 239,
+        "reached": 209,
+        "missed": "60-62, 67-68, 201-202, 205-206, 210-211, 214-215, 219-220, 223-224, 236-237, 241-242, 255-258, 262-266"
+      },
+      {
+        "file": "packages/scene-graph/src/variables/formula/tokens.ts",
+        "lines": 104,
+        "reached": 104,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/variables/formula/tree.ts",
+        "lines": 46,
+        "reached": 29,
+        "missed": "35-42, 45-53"
+      },
+      {
+        "file": "packages/scene-graph/src/variables/text.ts",
+        "lines": 54,
+        "reached": 29,
+        "missed": "9-13, 20-23, 37-47, 57-61"
+      }
+    ]
+  },
+  "generated": 2289,
   "dropped": 0,
   "inapplicable": 0
 }

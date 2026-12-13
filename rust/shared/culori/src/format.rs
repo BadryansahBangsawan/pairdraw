@@ -89,6 +89,18 @@ pub fn format_css(color: &Color) -> Option<String> {
         Mode::Rec2020 => "rec2020",
         Mode::Xyz50 => "xyz-d50",
         Mode::Xyz65 => "xyz-d65",
+        Mode::Yiq => "--yiq",
+        Mode::Hsv => "--hsv",
+        Mode::Hsi => "--hsi",
+        Mode::Cubehelix => "--cubehelix",
+        Mode::Xyb => "--xyb",
+        Mode::Itp => "--ictcp",
+        Mode::Lab65 => "--lab-d65",
+        Mode::Lch65 => "--lch-d65",
+        Mode::Luv => "--luv",
+        Mode::Lchuv => "--lchuv",
+        Mode::Dlab => "--din99o-lab",
+        Mode::Dlch => "--din99o-lch",
         _ => return None,
     };
     let channels = color

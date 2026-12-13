@@ -8,7 +8,8 @@ use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
 use scene_graph::scene::components::{VariantProperty, compare_canvas_position};
 use scene_graph::scene::instances::{
-    CloneMode, copied_component_layer_id, copy_instance_component_props, instance_override_fields,
+    CloneMode, copied_component_layer_id, copy_instance_component_props,
+    for_each_instance_override, instance_override_fields,
 };
 use scene_graph::scene::plugin_data::schema as plugin_schema;
 use scene_graph::scene::slots::{
@@ -37,6 +38,86 @@ fn swap_options(op: Op<'_>) -> R<(bool, bool)> {
             optional_bool(given, "restoreOverrides")?.unwrap_or(true),
         )),
         Some(_) => Err(invalid("\"options\" must be an object")),
+    }
+}
+
+/// `encode(value)` of `core/codec.ts`: JSON text with the marker objects for values JSON cannot
+/// hold (`$undefined`, `$num`, `$map`, `$set`, `$bytes`, `$bigint`); a lone surrogate is escaped
+/// in the string, as `JSON.stringify` writes it.
+fn enc_codec(value: &JsValue, out: &mut Vec<u16>) {
+    fn push(out: &mut Vec<u16>, text: &str) {
+        out.extend(text.encode_utf16());
+    }
+    match value {
+        JsValue::Undefined => push(out, r#"{"$undefined":true}"#),
+        JsValue::Null => push(out, "null"),
+        JsValue::Bool(true) => push(out, "true"),
+        JsValue::Bool(false) => push(out, "false"),
+        JsValue::Number(n) => scene_graph::types::value::enc_num(*n, out),
+        JsValue::String(units) => js_json::quote(units, out),
+        JsValue::Array(items) => {
+            out.push(u16::from(b'['));
+            for (i, item) in items.iter().enumerate() {
+                if i > 0 {
+                    out.push(u16::from(b','));
+                }
+                enc_codec(item, out);
+            }
+            out.push(u16::from(b']'));
+        }
+        JsValue::Object(object) => {
+            out.push(u16::from(b'{'));
+            for (i, (key, item)) in object.iter().enumerate() {
+                if i > 0 {
+                    out.push(u16::from(b','));
+                }
+                js_json::quote(key, out);
+                out.push(u16::from(b':'));
+                enc_codec(item, out);
+            }
+            out.push(u16::from(b'}'));
+        }
+        JsValue::Map(entries) => {
+            push(out, r#"{"$map":["#);
+            for (i, (key, item)) in entries.iter().enumerate() {
+                if i > 0 {
+                    out.push(u16::from(b','));
+                }
+                out.push(u16::from(b'['));
+                enc_codec(key, out);
+                out.push(u16::from(b','));
+                enc_codec(item, out);
+                out.push(u16::from(b']'));
+            }
+            push(out, "]}");
+        }
+        JsValue::Set(items) => {
+            push(out, r#"{"$set":["#);
+            for (i, item) in items.iter().enumerate() {
+                if i > 0 {
+                    out.push(u16::from(b','));
+                }
+                enc_codec(item, out);
+            }
+            push(out, "]}");
+        }
+        JsValue::Bytes(bytes) | JsValue::Buffer(bytes) => {
+            push(out, r#"{"$bytes":["#);
+            for (i, byte) in bytes.iter().enumerate() {
+                if i > 0 {
+                    out.push(u16::from(b','));
+                }
+                push(out, &byte.to_string());
+            }
+            push(out, "]}");
+        }
+        JsValue::BigInt(text) => {
+            push(out, r#"{"$bigint":"#);
+            js_json::quote(&text.encode_utf16().collect::<Vec<u16>>(), out);
+            push(out, "}");
+        }
+        // `encode` of a Date reads its own keys, which a Date has none of.
+        JsValue::Date(_) => push(out, "{}"),
     }
 }
 
@@ -604,6 +685,21 @@ fn component_and_slot_ops(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
             let node = node_ref(g, op, "id")?;
             let changes = node_fields(op, "changes")?;
             Ok(enc_ids(&instance_override_fields(node, &changes)))
+        }
+        "forEachInstanceOverride" => {
+            let state = override_state(op)?;
+            let mut pairs: Vec<String> = Vec::new();
+            for_each_instance_override(&state, |node_id, field, value| {
+                let mut out = Vec::new();
+                enc_codec(value, &mut out);
+                pairs.push(format!(
+                    "[{},{},{}]",
+                    enc_js(node_id),
+                    enc_js(field),
+                    String::from_utf16_lossy(&out)
+                ));
+            });
+            Ok(format!("[{}]", pairs.join(",")))
         }
         "canReplaceInstanceLayer" => Ok(bool_text(g.can_replace_instance_layer(&text(op, "id")?))),
         "slotScope" => Ok(scope_list(Some(g.slot_scope(&text(op, "id")?)))),

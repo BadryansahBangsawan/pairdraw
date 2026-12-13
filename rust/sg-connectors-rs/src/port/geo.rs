@@ -28,9 +28,68 @@ pub fn outward(side: &J) -> Option<P> {
     SIDES.iter().position(|s| *s == key).map(|i| OUTWARD[i])
 }
 
+/// `Object.prototype` names, which a plain-object `OUTWARD[side]` lookup finds first: reading
+/// `x` and `y` of the function or object it finds gives `undefined`, so the sums become `NaN`.
+const PROTOTYPE_KEYS: [&str; 12] = [
+    "constructor",
+    "__proto__",
+    "toString",
+    "valueOf",
+    "hasOwnProperty",
+    "isPrototypeOf",
+    "propertyIsEnumerable",
+    "toLocaleString",
+    "__defineGetter__",
+    "__defineSetter__",
+    "__lookupGetter__",
+    "__lookupSetter__",
+];
+
 /// `OUTWARD[side]`, which the caller then reads: a missing side fails as reading its `x`.
 pub fn outward_or_fail(side: &J) -> R<P> {
-    outward(side).ok_or_else(type_error)
+    if let Some(p) = outward(side) {
+        return Ok(p);
+    }
+    if let J::Str(units) = side {
+        let key = String::from_utf16_lossy(units);
+        if PROTOTYPE_KEYS.contains(&key.as_str()) {
+            return Ok((f64::NAN, f64::NAN));
+        }
+    }
+    Err(type_error())
+}
+
+/// `a + b`: a string on either side concatenates, as JS `+` does.
+fn js_add(a: &J, b: &J) -> J {
+    if matches!(a, J::Str(_)) || matches!(b, J::Str(_)) {
+        J::Str([js_string(a), js_string(b)].concat())
+    } else {
+        J::Num(a.num() + b.num())
+    }
+}
+
+/// `String(v)` for the primitives `+` converts.
+fn js_string(value: &J) -> Vec<u16> {
+    match value {
+        J::Undef => "undefined".encode_utf16().collect(),
+        J::Null => "null".encode_utf16().collect(),
+        J::Bool(b) => if *b { "true" } else { "false" }.encode_utf16().collect(),
+        J::Num(n) => crate::js::number_to_string(*n).encode_utf16().collect(),
+        J::Str(units) => units.clone(),
+        J::Arr(items) => {
+            let mut out = Vec::new();
+            for (i, item) in items.iter().enumerate() {
+                if i > 0 {
+                    out.push(b',' as u16);
+                }
+                if !item.nullish() {
+                    out.extend(js_string(item));
+                }
+            }
+            out
+        }
+        J::Obj(_) => "[object Object]".encode_utf16().collect(),
+    }
 }
 
 /// `SIDES.indexOf(side)`.
@@ -263,6 +322,17 @@ pub fn side_midpoint(b: &J, side: &J) -> R<P> {
     ))
 }
 
+/// `sideMidpoint` as the bridge returns it: a string coordinate makes JS `+` concatenate.
+pub fn side_midpoint_out(b: &J, side: &J) -> R<J> {
+    let (x, y) = outward_or_fail(side)?;
+    let half_x = (b.n("width")? * (x + 1.0)) / 2.0;
+    let half_y = (b.n("height")? * (y + 1.0)) / 2.0;
+    Ok(obj(vec![
+        ("x", js_add(&b.get("x")?, &J::Num(half_x))),
+        ("y", js_add(&b.get("y")?, &J::Num(half_y))),
+    ]))
+}
+
 pub fn opposite(side: &J) -> &'static str {
     SIDES[((side_index(side) + 2) % 4) as usize]
 }
@@ -280,7 +350,7 @@ pub fn sides_for(magnet: &J) -> Vec<&'static str> {
 pub fn attachment(end: &J, side: &J) -> R<J> {
     let b = end.get("box")?;
     if b.truthy() {
-        Ok(jp(side_midpoint(&b, side)?))
+        side_midpoint_out(&b, side)
     } else {
         end.get("point")
     }

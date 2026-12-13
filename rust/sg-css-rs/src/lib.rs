@@ -30,25 +30,30 @@ fn run<T>(f: impl FnOnce() -> Result<T, String>) -> napi::Result<T> {
     }
 }
 
-/// `parseCSSBackgroundImages`.
-#[napi(js_name = "parseCSSBackgroundImages")]
-pub fn parse_css_background_images(
-    value: Option<String>,
-    width: f64,
-    height: f64,
-) -> napi::Result<String> {
+/// `parseCSSNumber`.
+#[napi(js_name = "parseCSSNumber")]
+pub fn parse_css_number(value: Option<String>) -> napi::Result<Option<f64>> {
     run(move || {
-        let out = port::parse_css_background_images(value, width, height)?;
+        let out = port::parse_css_number(value)?;
+        Ok(out)
+    })
+}
+
+/// `parseCSSColor`.
+#[napi(js_name = "parseCSSColor")]
+pub fn parse_css_color(value: Option<String>, profile: Option<String>) -> napi::Result<String> {
+    run(move || {
+        let out = port::parse_css_color(value, profile)?;
         crate::js::to_json(&out)
     })
 }
 
-/// `parseCSSGridTracks`.
-#[napi(js_name = "parseCSSGridTracks")]
-pub fn parse_css_grid_tracks(value: String) -> napi::Result<String> {
+/// `splitCSSValue`.
+#[napi(js_name = "splitCSSValue")]
+pub fn split_css_value(value: String) -> napi::Result<Vec<String>> {
     run(move || {
-        let out = port::parse_css_grid_tracks(value)?;
-        crate::js::to_json(&out)
+        let out = port::split_css_value(value)?;
+        Ok(out)
     })
 }
 
@@ -108,6 +113,15 @@ pub fn parse_css_align_self(
     })
 }
 
+/// `parseCSSGridTracks`.
+#[napi(js_name = "parseCSSGridTracks")]
+pub fn parse_css_grid_tracks(value: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::parse_css_grid_tracks(value)?;
+        crate::js::to_json(&out)
+    })
+}
+
 /// `parseCSSFontFamily`.
 #[napi(js_name = "parseCSSFontFamily")]
 pub fn parse_css_font_family(value: Option<String>) -> napi::Result<Option<String>> {
@@ -146,10 +160,10 @@ pub fn is_generic_font_family(family: String) -> napi::Result<bool> {
 
 /// `genericFontFamilyClass`.
 #[napi(js_name = "genericFontFamilyClass")]
-pub fn generic_font_family_class(family: String) -> napi::Result<Option<String>> {
+pub fn generic_font_family_class(family: String) -> napi::Result<String> {
     run(move || {
         let out = port::generic_font_family_class(family)?;
-        Ok(out)
+        crate::js::to_json(&out)
     })
 }
 
@@ -171,30 +185,16 @@ pub fn parse_css_letter_spacing(value: Option<String>) -> napi::Result<String> {
     })
 }
 
-/// `parseCSSNumber`.
-#[napi(js_name = "parseCSSNumber")]
-pub fn parse_css_number(value: Option<String>) -> napi::Result<Option<f64>> {
+/// `parseCSSBackgroundImages`.
+#[napi(js_name = "parseCSSBackgroundImages")]
+pub fn parse_css_background_images(
+    value: Option<String>,
+    width: f64,
+    height: f64,
+) -> napi::Result<String> {
     run(move || {
-        let out = port::parse_css_number(value)?;
-        Ok(out)
-    })
-}
-
-/// `parseCSSColor`.
-#[napi(js_name = "parseCSSColor")]
-pub fn parse_css_color(value: Option<String>, profile: Option<String>) -> napi::Result<String> {
-    run(move || {
-        let out = port::parse_css_color(value, profile)?;
+        let out = port::parse_css_background_images(value, width, height)?;
         crate::js::to_json(&out)
-    })
-}
-
-/// `splitCSSValue`.
-#[napi(js_name = "splitCSSValue")]
-pub fn split_css_value(value: String) -> napi::Result<Vec<String>> {
-    run(move || {
-        let out = port::split_css_value(value)?;
-        Ok(out)
     })
 }
 
@@ -303,40 +303,58 @@ fn wire_io(
     })
 }
 
-static S_PARSE_CSS_BACKGROUND_IMAGES_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
-
-/// `parseCSSBackgroundImages` over the binary wire.
-#[napi(js_name = "parseCSSBackgroundImagesWire")]
-pub fn parse_css_background_images_wire() -> napi::Result<f64> {
+/// `parseCSSNumber` over the binary wire.
+#[napi(js_name = "parseCSSNumberWire")]
+pub fn parse_css_number_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
         let value: Option<String> = r.opt_js(|r| r.string16())?;
-        let width: f64 = r.f64()?;
-        let height: f64 = r.f64()?;
-        let out = &port::parse_css_background_images(value, width, height)?;
-        w.tag(1);
-        w.count(out.len());
-        for x0 in out.iter() {
-            wire::write_value(w, x0, S_PARSE_CSS_BACKGROUND_IMAGES_OUT.inner())?;
+        let out = &port::parse_css_number(value)?;
+        match out {
+            Some(x0) => {
+                w.tag(1);
+                w.f64(*x0);
+            }
+            None => w.tag(2),
         }
         Ok(())
     })
 }
 
-static S_PARSE_CSS_GRID_TRACKS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("sizing", wire::Schema::Str16),
-    ("value", wire::Schema::Num),
+static S_PARSE_CSS_COLOR_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
+    ("r", wire::Schema::Num),
+    ("g", wire::Schema::Num),
+    ("b", wire::Schema::Num),
+    ("a", wire::Schema::Num),
 ]));
 
-/// `parseCSSGridTracks` over the binary wire.
-#[napi(js_name = "parseCSSGridTracksWire")]
-pub fn parse_css_grid_tracks_wire() -> napi::Result<f64> {
+/// `parseCSSColor` over the binary wire.
+#[napi(js_name = "parseCSSColorWire")]
+pub fn parse_css_color_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let value: Option<String> = r.opt_js(|r| r.string16())?;
+        let profile: Option<String> = r.opt_js(|r| r.string16())?;
+        let out = &port::parse_css_color(value, profile)?;
+        match out {
+            Some(x0) => {
+                w.tag(1);
+                wire::write_value(w, x0, S_PARSE_CSS_COLOR_OUT.inner())?;
+            }
+            None => w.tag(2),
+        }
+        Ok(())
+    })
+}
+
+/// `splitCSSValue` over the binary wire.
+#[napi(js_name = "splitCSSValueWire")]
+pub fn split_css_value_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
         let value: String = r.string16()?;
-        let out = &port::parse_css_grid_tracks(value)?;
+        let out = &port::split_css_value(value)?;
         w.tag(1);
         w.count(out.len());
         for x0 in out.iter() {
-            wire::write_value(w, x0, S_PARSE_CSS_GRID_TRACKS_OUT.inner())?;
+            w.string16(x0);
         }
         Ok(())
     })
@@ -410,6 +428,26 @@ pub fn parse_css_align_self_wire() -> napi::Result<f64> {
     })
 }
 
+static S_PARSE_CSS_GRID_TRACKS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
+    ("sizing", wire::Schema::Str16),
+    ("value", wire::Schema::Num),
+]));
+
+/// `parseCSSGridTracks` over the binary wire.
+#[napi(js_name = "parseCSSGridTracksWire")]
+pub fn parse_css_grid_tracks_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let value: String = r.string16()?;
+        let out = &port::parse_css_grid_tracks(value)?;
+        w.tag(1);
+        w.count(out.len());
+        for x0 in out.iter() {
+            wire::write_value(w, x0, S_PARSE_CSS_GRID_TRACKS_OUT.inner())?;
+        }
+        Ok(())
+    })
+}
+
 /// `parseCSSFontFamily` over the binary wire.
 #[napi(js_name = "parseCSSFontFamilyWire")]
 pub fn parse_css_font_family_wire() -> napi::Result<f64> {
@@ -464,19 +502,15 @@ pub fn is_generic_font_family_wire() -> napi::Result<f64> {
     })
 }
 
+static S_GENERIC_FONT_FAMILY_CLASS_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
+
 /// `genericFontFamilyClass` over the binary wire.
 #[napi(js_name = "genericFontFamilyClassWire")]
 pub fn generic_font_family_class_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
         let family: String = r.string16()?;
         let out = &port::generic_font_family_class(family)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                w.string16(x0);
-            }
-            None => w.tag(2),
-        }
+        wire::write_value(w, out, &S_GENERIC_FONT_FAMILY_CLASS_OUT)?;
         Ok(())
     })
 }
@@ -525,58 +559,20 @@ pub fn parse_css_letter_spacing_wire() -> napi::Result<f64> {
     })
 }
 
-/// `parseCSSNumber` over the binary wire.
-#[napi(js_name = "parseCSSNumberWire")]
-pub fn parse_css_number_wire() -> napi::Result<f64> {
+static S_PARSE_CSS_BACKGROUND_IMAGES_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Dyn);
+
+/// `parseCSSBackgroundImages` over the binary wire.
+#[napi(js_name = "parseCSSBackgroundImagesWire")]
+pub fn parse_css_background_images_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
         let value: Option<String> = r.opt_js(|r| r.string16())?;
-        let out = &port::parse_css_number(value)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                w.f64(*x0);
-            }
-            None => w.tag(2),
-        }
-        Ok(())
-    })
-}
-
-static S_PARSE_CSS_COLOR_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
-    ("r", wire::Schema::Num),
-    ("g", wire::Schema::Num),
-    ("b", wire::Schema::Num),
-    ("a", wire::Schema::Num),
-]));
-
-/// `parseCSSColor` over the binary wire.
-#[napi(js_name = "parseCSSColorWire")]
-pub fn parse_css_color_wire() -> napi::Result<f64> {
-    wire_io(|r, w| {
-        let value: Option<String> = r.opt_js(|r| r.string16())?;
-        let profile: Option<String> = r.opt_js(|r| r.string16())?;
-        let out = &port::parse_css_color(value, profile)?;
-        match out {
-            Some(x0) => {
-                w.tag(1);
-                wire::write_value(w, x0, S_PARSE_CSS_COLOR_OUT.inner())?;
-            }
-            None => w.tag(2),
-        }
-        Ok(())
-    })
-}
-
-/// `splitCSSValue` over the binary wire.
-#[napi(js_name = "splitCSSValueWire")]
-pub fn split_css_value_wire() -> napi::Result<f64> {
-    wire_io(|r, w| {
-        let value: String = r.string16()?;
-        let out = &port::split_css_value(value)?;
+        let width: f64 = r.f64()?;
+        let height: f64 = r.f64()?;
+        let out = &port::parse_css_background_images(value, width, height)?;
         w.tag(1);
         w.count(out.len());
         for x0 in out.iter() {
-            w.string16(x0);
+            wire::write_value(w, x0, S_PARSE_CSS_BACKGROUND_IMAGES_OUT.inner())?;
         }
         Ok(())
     })

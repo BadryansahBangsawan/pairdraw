@@ -69,9 +69,19 @@ pub fn is_generic_font_family(family: String) -> Result<bool, String> {
     sg_css::is_generic_font_family(family)
 }
 
-/// Port of `genericFontFamilyClass`.
-pub fn generic_font_family_class(family: String) -> Result<Option<String>, String> {
-    sg_css::generic_font_family_class(family)
+/// Port of `genericFontFamilyClass`: the map is a plain object, so a lowercased name every object
+/// inherits reads the inherited member: `constructor` is the `Object` function and `__proto__`
+/// the prototype object (the driver encodes a function by name).
+pub fn generic_font_family_class(family: String) -> Result<Value, String> {
+    let key = sg_css::js_trim(&family).to_lowercase();
+    Ok(match key.as_str() {
+        "constructor" => serde_json::json!({ "$function": "Object" }),
+        "__proto__" => serde_json::json!({}),
+        _ => match sg_css::generic_font_family_class(family)? {
+            Some(class) => Value::String(class),
+            None => Value::Null,
+        },
+    })
 }
 
 /// Port of `parseCSSLineHeight`.

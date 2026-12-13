@@ -132,6 +132,29 @@ pub fn text_auto_resize_for(hugs_width: bool, hugs_height: bool) -> napi::Result
     })
 }
 
+/// `autoLayoutSizingFields`.
+#[napi(js_name = "autoLayoutSizingFields")]
+pub fn auto_layout_sizing_fields(
+    direction: String,
+    width: String,
+    height: String,
+) -> napi::Result<String> {
+    run(move || {
+        let out = port::auto_layout_sizing_fields(direction, width, height)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `paddingFromShorthand`.
+#[napi(js_name = "paddingFromShorthand")]
+pub fn padding_from_shorthand(values: String) -> napi::Result<String> {
+    run(move || {
+        let values = crate::js::from_json(&values)?;
+        let out = port::padding_from_shorthand(values)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -371,6 +394,20 @@ pub fn text_auto_resize_for_wire() -> napi::Result<f64> {
         let hugs_height: bool = r.bool()?;
         let out = &port::text_auto_resize_for(hugs_width, hugs_height)?;
         w.string16(out);
+        Ok(())
+    })
+}
+
+static S_PADDING_FROM_SHORTHAND_0: wire::Schema = wire::Schema::Dyn;
+static S_PADDING_FROM_SHORTHAND_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `paddingFromShorthand` over the binary wire.
+#[napi(js_name = "paddingFromShorthandWire")]
+pub fn padding_from_shorthand_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let values: serde_json::Value = wire::read_value(r, &S_PADDING_FROM_SHORTHAND_0)?;
+        let out = &port::padding_from_shorthand(values)?;
+        wire::write_value(w, out, &S_PADDING_FROM_SHORTHAND_OUT)?;
         Ok(())
     })
 }

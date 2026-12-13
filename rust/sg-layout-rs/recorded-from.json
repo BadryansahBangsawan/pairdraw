@@ -1,15 +1,45 @@
 {
   "unit": "packages/scene-graph/src/layout/",
   "files": 8,
-  "fingerprint": "2c3b1fb93c825934",
+  "fingerprint": "fd28987fbe0bc304",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
     "messages": false
   },
-  "cases": 1549,
-  "cases_hash": "a9080187216e88e2",
-  "generated": 1549,
+  "cases": 2013,
+  "cases_hash": "ca36f83fb9513b6b",
+  "coverage": {
+    "lines": 405,
+    "reached": 175,
+    "files": [
+      {
+        "file": "packages/scene-graph/src/layout/aspect-ratio.ts",
+        "lines": 45,
+        "reached": 30,
+        "missed": "14-15, 22-26, 33-40"
+      },
+      {
+        "file": "packages/scene-graph/src/layout/guides.ts",
+        "lines": 118,
+        "reached": 31,
+        "missed": "27-31, 33-37, 43-57, 59-65, 67-74, 83-98, 101-122, 124-132"
+      },
+      {
+        "file": "packages/scene-graph/src/layout/keywords.ts",
+        "lines": 64,
+        "reached": 64,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/layout/sizing.ts",
+        "lines": 178,
+        "reached": 50,
+        "missed": "16-18, 21-25, 27-29, 31-40, 42-48, 50-53, 55-59, 63-68, 72-81, 85-88, 92-111, 119-135, 142-169, 178-183"
+      }
+    ]
+  },
+  "generated": 2013,
   "dropped": 0,
   "inapplicable": 0
 }

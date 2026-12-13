@@ -603,6 +603,24 @@ export const VARIABLE_SCRIPTS: Array<{ name: string; ops: Op[] }> = [
     { op: 'updateVariable', id: '0:14', mutator: 'a\uDC00b \uFDD0' },
     { op: 'updateVariableCollection', id: '0:13', mutator: '\uDFFFx\uD800' },
     { op: 'updateVariableCollection', id: '0:13', mutator: '\uD83D\uDE00\uFDD0' }
+  ]),
+  s('forEachInstanceOverride visits self then descendants', [
+    {
+      op: 'forEachInstanceOverride',
+      overrides: state(
+        [
+          ['a', 1],
+          ['constructor', { x: 1 }]
+        ],
+        [
+          ['0:9', [['b', { $num: '-0' }]]],
+          ['0:10', [['c', { $num: 'NaN' }], ['d', 'x\uD800']]]
+        ]
+      )
+    },
+    { op: 'forEachInstanceOverride', overrides: state([], []) },
+    { op: 'forEachInstanceOverride' },
+    { op: 'forEachInstanceOverride', overrides: [] }
   ])
 ]
 

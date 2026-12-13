@@ -400,6 +400,432 @@
 {"fn":"guessOnOff","args":[[],{"on":"😀"}],"ok":{"on":"😀","off":{"$undefined":true}},"post":true}
 {"fn":"guessOnOff","args":[[],{"on":"日本語のテキスト","off":"ns:key.path"}],"ok":{"on":"日本語のテキスト","off":"ns:key.path"},"post":true}
 {"fn":"guessOnOff","args":[["b","a","B","é","10","9","a"],{"on":"日本語のテキスト","off":"ns:key.path"}],"ok":{"on":"日本語のテキスト","off":"ns:key.path"},"post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"a.b.c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"./x/**/*.json"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x","a:b:c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,""],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"ns:key.path"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"ΣΊΣΥΦΟΣ"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"ΣΊΣΥΦΟΣ"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"abc"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"ΣΊΣΥΦΟΣ"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},""],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"a"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"İstanbul"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"emoji 👍🏽 mix"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"key_name-1straße"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"key_name-1"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],".leadingkey_name-1"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x","./x/**/*.json﻿bom"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"straße"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"İstanbul"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"src/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x","a.b.c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x","Hello World"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"ünïcödé"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"hello world"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"key_name-1"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x",""],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"﻿bom"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"tab\tseparated"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"Hello World{name} has {count} items"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x","ünïcödé"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x","😀"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],":"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"  padded  "],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x","x"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"a..ba.b.c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"a  padded  "],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},":"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"{name} has {count} items"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"abca.b.c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"abc"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"ns:key.patha😀b😀c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"日本語のテキスト"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x","X"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,":"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"./x/**/*.json"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"hello worldsrc/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"é"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"ünïcödé"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["ab","abc"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"tab\tseparated"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"straße"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"a.b.c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,":"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"{name} has {count} items"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"😀日本語のテキスト"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"﻿bom"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"trailing.:"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},".leading"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"  padded  "],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"﻿bom"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"hello worlda.b.c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"a..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"ns:key.path😀"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"src/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"ns:key.path"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"HELLO"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"日本語のテキスト"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"hello world"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"a"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"key_name-1ΣΊΣΥΦΟΣ"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"﻿bomtab\tseparated"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"ns:key.path"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"hello"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"src/a/b.tsa..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"a:b:c:"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"Hello World"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"hello world"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"İstanbul"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"😀"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"Hello World"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"hello world"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"abc"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"ünïcödé"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"src/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"é"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"trailing."],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"😀"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"﻿bom"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"straße"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"src/a/b.ts"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"trailing."],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"emoji 👍🏽 mixé"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"a.b.c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"a:b:c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"emoji 👍🏽 mixhello world"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"src/a/b.tsline1\nline2"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"line1\nline2"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"a..b"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"ns:key.path"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"abc"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"src/a/b.tskey_name-1"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"😀a..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"a:b:c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"HELLO"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"日本語のテキスト"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x",":"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"line1\nline2"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"trailing."],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"a:b:c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"a..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"  padded  abc"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"straße"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x","{name} has {count} items"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"abc"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"Hello World"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"line1\nline2"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"tab\tseparatedHello World"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"a..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},".leading"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"key_name-1"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x","trailing."],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},""],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"tab\tseparated"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],".leading"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"key_name-1"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"日本語のテキスト"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"Hello World"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"tab\tseparatedHello World"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"line1\nline2"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"a😀b😀c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"﻿bom"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},""],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"abcsrc/a/b.ts"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"hello"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"trailing."],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"key_name-1"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"😀"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"hello world"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"HELLO"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"HELLOHELLO"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"key_name-1tab\tseparated"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"a.b.c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"{name} has {count} items"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x","abcab"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"é"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"trailing.a..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"a:b:c"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x","﻿bom"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"a:b:c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"a😀b😀c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"key_name-1"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x","line1\nline2"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"é"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"Hello Worldns:key.path"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["p","ans:key.path"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"😀"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"{name} has {count} itemsünïcödé"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"a"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"straße"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"tab\tseparated"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"ns:key.path"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"ab"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"tab\tseparated"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"emoji 👍🏽 mix"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"hello worldab"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["b😀","a😀b😀c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"{name} has {count} items"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},":"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[["a",1],"src/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["x","src/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,":line1\nline2"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"a:b:csrc/a/b.ts"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"a"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"src/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"./x/**/*.json"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"ΣΊΣΥΦΟΣΣΊΣΥΦΟΣ"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"  padded  "],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"ünïcödéİstanbul"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},":emoji 👍🏽 mix"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"﻿bom"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"line1\nline2"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"İstanbul"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"ab"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"helloab"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[true,"trailing.abc"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"straße:"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],"😀"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"ünïcödé{name} has {count} items"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"a:b:c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,"ns:key.path"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"ab"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"straße"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[null,"a😀b😀cstraße"],"error":"Cannot read properties of null (reading 'booleans')","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[[],":"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":["hel","hello"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{},"﻿bomns:key.path"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"emoji 👍🏽 mix"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"src/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":"b"},"Hello World  padded  "],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[0,""],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"héllo wörld"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"👍🏽 thumbs"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"日本語"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"é"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"ılık ırmak"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"👨‍👩‍👧 family"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"a b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"a😀b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"﻿bom"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"a²b x½ y①"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"aⅠb Ⅻ"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"a𐐀b 𝐀bc"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"booleanBinding","args":[{"a":{"b":"c"}},"कि ٣٤"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"HELLO"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"{name} has {count} items:"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"ünïcödé"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"straße"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],".leading"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"key_name-1"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"straße"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},"😀"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"{name} has {count} itemssrc/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"abc"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"a.b.c"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},"İstanbul"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","key_name-1"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"😀"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"src/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"ns:key.pathemoji 👍🏽 mix"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"hello world"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"a"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},"Hello World"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"straße"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"é"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"😀"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"tab\tseparated"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"ab:"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"hellotrailing."],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"日本語のテキスト"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},"  padded  "],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"./x/**/*.json"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"src/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"İstanbul"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"src/a/b.ts.leading"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","  padded  "],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"src/a/b.tssrc/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"😀"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"ns:key.path日本語のテキスト"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"./x/**/*.json"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"trailing.ΣΊΣΥΦΟΣ"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"line1\nline2İstanbul"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"日本語のテキスト"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"a:b:c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","a:b:c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"abc"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},"hello日本語のテキスト"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","a..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","src/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"./x/**/*.json"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"a..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","HELLOsrc/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"日本語のテキスト"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},""],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"é"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"emoji 👍🏽 mix"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"trailing."],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"a..bhello world"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"./x/**/*.json"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"ns:key.path"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"line1\nline2"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"ünïcödé"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"a"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"Hello World"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"HELLO"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"İstanbul"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","X"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"abc"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"key_name-1trailing."],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"﻿bom"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"line1\nline2"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},"trailing."],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"HELLO"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"HELLO"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"trailing."],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"ab"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"abc"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"ünïcödé"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,""],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"Hello World  padded  "],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"hello world./x/**/*.json"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"😀tab\tseparated"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},"ünïcödé"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},"a"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"trailing.Hello World"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],":"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["m日本語のテキ","﻿bom日本語のテキスト"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"a:b:c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,":{name} has {count} items"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"ΣΊΣΥΦΟΣ﻿bom"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"a..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"a"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"éa"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"trailing."],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"{name} has {count} items"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"straße"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"straße"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"a😀b😀c"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"straße"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"ab"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","{name} has {count} items"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"hello world"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},"日本語のテキスト"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"ns:key.pathhello world"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"{name} has {count} itemsa..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"key_name-1"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["a","line1\nline2İstanbul"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"a😀b😀c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"ΣΊΣΥΦΟΣ"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},".leading"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"Hello Worldİstanbul"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},"straßeHello World"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"{name} has {count} items"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"日本語のテキスト"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"tab\tseparated"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"ünïcödé"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"hello﻿bom"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"😀"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","ΣΊΣΥΦΟΣé"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"😀"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"İstanbul"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"a"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","ünïcödé"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"tab\tseparateda😀b😀c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"é"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"src/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","hello"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"ΣΊΣΥΦΟΣ"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"  padded  "],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","line1\nline2.leading"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"hello"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"é"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","😀"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"HELLO"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"日本語のテキスト"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"ünïcödétrailing."],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"abc"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"{name} has {count} items{name} has {count} items"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"ns:key.path"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"aa:b:c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},"straße"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"ünïcödé"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"a:b:c"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"  padded  "],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"trailing."],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"key_name-1trailing."],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x",":"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},"./x/**/*.json"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"key_name-1"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"ΣΊΣΥΦΟΣ"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"trailing."],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"  padded  a..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"a.b.cΣΊΣΥΦΟΣ"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"a..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"emoji 👍🏽 mixsrc/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","a.b.c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"helloa.b.c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"ΣΊΣΥΦΟΣ"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"abc"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,":"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"a.b.c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"ünïcödé"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["AD","HELLO.leading"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","日本語のテキスト"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"a:b:c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},"ΣΊΣΥΦΟΣ"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"tab\tseparated"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},"ünïcödé.leading"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"﻿bom"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],".leading"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"😀"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"a😀b😀c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"ab"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],"a..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["u","İstanbul"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"ns:key.pathsrc/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"Hello Worldtrailing."],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{},"src/a/b.ts"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"ünïcödéünïcödé"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"a:"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"ΣΊΣΥΦΟΣ"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[null,"emoji 👍🏽 mix"],"error":"Cannot read properties of null (reading 'numbers')","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"ΣΊΣΥΦΟΣ  padded  "],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[true,"a..bstraße"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"İstanbul"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"﻿bom"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"a..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[["a",1],":"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"a"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"{name} has {count} items"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","a:b:chello"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","x"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"key_name-1"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"😀HELLO"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},""],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"abca..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"a😀b😀c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"a"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[0,"a..b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"hello world"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":{"b":"c"}},"hello"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[{"a":"b"},"tab\tseparated"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","é"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":["x","a😀b😀c"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"héllo wörld"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"👍🏽 thumbs"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"日本語"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],""],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"straße"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"ılık ırmak"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"👨‍👩‍👧 family"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"a b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"a😀b"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"a²b x½ y①"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"aⅠb Ⅻ"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"a𐐀b 𝐀bc"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
+{"fn":"numberSettings","args":[[],"कि ٣٤"],"error":"Cannot convert undefined or null to object","error_type":"TypeError","post":true}
 {"fn":"guessOnOff","args":[["Off","On"],{}],"ok":{"on":"On","off":"Off"},"post":true}
 {"fn":"guessOnOff","args":[["Off","On"]],"ok":{"on":"On","off":"Off"},"post":true}
 {"fn":"guessOnOff","args":[["False","True"]],"ok":{"on":"True","off":"False"},"post":true}
@@ -408,3 +834,14 @@
 {"fn":"isNumberRange","args":[{"min":100,"max":0,"step":1,"default":50}],"ok":false,"post":true}
 {"fn":"isNumberRange","args":[{"min":0,"max":100,"step":0,"default":50}],"ok":false,"post":true}
 {"fn":"isNumberRange","args":[{"min":10,"max":5,"step":1,"default":50}],"ok":false,"post":true}
+{"fn":"booleanBinding","args":[{"kind":"toggle","booleans":{"on":{"propertyId":"p1"}},"texts":{},"numbers":{"n":{"min":0,"max":1}},"parts":{}},"on"],"ok":{"propertyId":"p1"},"post":true}
+{"fn":"numberSettings","args":[{"kind":"slider","booleans":{},"texts":{},"numbers":{"n":{"min":0,"max":1,"step":0.5}},"parts":{}},"on"],"ok":{"$undefined":true},"post":true}
+{"fn":"booleanBinding","args":[{"kind":"toggle","booleans":{"on":{"propertyId":"p1"}},"texts":{},"numbers":{"n":{"min":0,"max":1}},"parts":{}},"off"],"ok":{"$undefined":true},"post":true}
+{"fn":"numberSettings","args":[{"kind":"slider","booleans":{},"texts":{},"numbers":{"n":{"min":0,"max":1,"step":0.5}},"parts":{}},"off"],"ok":{"$undefined":true},"post":true}
+{"fn":"booleanBinding","args":[{"kind":"toggle","booleans":{"on":{"propertyId":"p1"}},"texts":{},"numbers":{"n":{"min":0,"max":1}},"parts":{}},"constructor"],"ok":{"$undefined":true},"post":true}
+{"fn":"numberSettings","args":[{"kind":"slider","booleans":{},"texts":{},"numbers":{"n":{"min":0,"max":1,"step":0.5}},"parts":{}},"constructor"],"ok":{"$undefined":true},"post":true}
+{"fn":"booleanBinding","args":[{"kind":"toggle","booleans":{"on":{"propertyId":"p1"}},"texts":{},"numbers":{"n":{"min":0,"max":1}},"parts":{}},"toString"],"ok":{"$undefined":true},"post":true}
+{"fn":"numberSettings","args":[{"kind":"slider","booleans":{},"texts":{},"numbers":{"n":{"min":0,"max":1,"step":0.5}},"parts":{}},"toString"],"ok":{"$undefined":true},"post":true}
+{"fn":"isNumberRange","args":[{"min":"0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF","max":1e+42,"step":1}],"ok":true,"post":true}
+{"fn":"isNumberRange","args":[{"min":"0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF","max":2e+42,"step":1}],"ok":true,"post":true}
+{"fn":"isNumberRange","args":[{"min":"0x","max":1,"step":1}],"ok":false,"post":true}

@@ -1,5 +1,5 @@
 import type { SceneGraph } from '../graph'
-import type { LayoutSizing, SceneNode, TextAutoResize } from '../types'
+import type { AxisSizingMode, LayoutSizing, SceneNode, TextAutoResize } from '../types'
 
 /**
  * How a node sizes along one screen axis, as Figma's `layoutSizingHorizontal` and
@@ -184,11 +184,11 @@ export function fillSizingFields(
 
 /** An auto-layout frame's own sizing when it hugs or fixes its width and height. */
 export function autoLayoutSizingFields(
-  direction: AutoLayoutMode,
+  direction: 'HORIZONTAL' | 'VERTICAL' | 'GRID',
   width: 'FIXED' | 'HUG',
   height: 'FIXED' | 'HUG'
-): Pick<SceneNode, 'primaryAxisSizing' | 'counterAxisSizing'> {
-  const horizontal = primaryAxis(direction) === 'HORIZONTAL'
+): { primaryAxisSizing: AxisSizingMode; counterAxisSizing: AxisSizingMode } {
+  const horizontal = direction !== 'VERTICAL'
   return {
     primaryAxisSizing: horizontal ? width : height,
     counterAxisSizing: horizontal ? height : width

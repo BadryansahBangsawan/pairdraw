@@ -53,20 +53,150 @@ pub fn size_keeping_aspect_ratio(ratio: f64, axis: String, value: f64) -> Result
     Ok(json!({ "width": js::number(width), "height": js::number(height) }))
 }
 
+const RADIX_PREFIXES: [(&str, u32); 6] = [
+    ("0x", 16),
+    ("0X", 16),
+    ("0o", 8),
+    ("0O", 8),
+    ("0b", 2),
+    ("0B", 2),
+];
+
+fn radix_number(digits: &str, radix: u32) -> f64 {
+    if digits.is_empty() || !digits.chars().all(|c| c.is_digit(radix)) {
+        return f64::NAN;
+    }
+    if let Ok(n) = u64::from_str_radix(digits, radix)
+        && n < 1 << 53
+    {
+        return n as f64;
+    }
+    // Exact digits, then one rounding: the binary radixes are exact in a decimal bigint.
+    decimal_digits(digits, radix).map_or(f64::NAN, |d| d.parse().unwrap_or(f64::NAN))
+}
+
+/// The canonical decimal of `digits` in `radix` (no sign, no leading zeros), any length.
+fn decimal_digits(digits: &str, radix: u32) -> Option<String> {
+    if digits.is_empty() {
+        return None;
+    }
+    // Little-endian limbs of nine decimal digits.
+    let mut limbs: Vec<u64> = vec![0];
+    for c in digits.chars() {
+        let mut carry = u64::from(c.to_digit(radix)?);
+        for limb in &mut limbs {
+            let v = *limb * u64::from(radix) + carry;
+            *limb = v % 1_000_000_000;
+            carry = v / 1_000_000_000;
+        }
+        if carry > 0 {
+            limbs.push(carry);
+        }
+    }
+    let mut out = String::new();
+    for (i, limb) in limbs.iter().rev().enumerate() {
+        if i == 0 {
+            out.push_str(&limb.to_string());
+        } else {
+            out.push_str(&format!("{limb:09}"));
+        }
+    }
+    Some(out)
+}
+
+/// `Number(string)`: the conversion `>=`, `+` and arithmetic apply to a string.
+fn string_to_number(s: &str) -> f64 {
+    let s = s.trim_matches(js_ws);
+    if s.is_empty() {
+        return 0.0;
+    }
+    for (prefix, radix) in RADIX_PREFIXES {
+        if let Some(rest) = s.strip_prefix(prefix) {
+            return radix_number(rest, radix);
+        }
+    }
+    let (sign, body) = match s.as_bytes()[0] {
+        b'-' => (-1.0, &s[1..]),
+        b'+' => (1.0, &s[1..]),
+        _ => (1.0, s),
+    };
+    if body == "Infinity" {
+        return sign * f64::INFINITY;
+    }
+    let (mantissa, exponent) = match body.find(['e', 'E']) {
+        Some(at) => (&body[..at], Some(&body[at + 1..])),
+        None => (body, None),
+    };
+    let (int, frac) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let digits = |t: &str| t.bytes().all(|b| b.is_ascii_digit());
+    if (int.is_empty() && frac.is_empty()) || !digits(int) || !digits(frac) {
+        return f64::NAN;
+    }
+    let exponent = match exponent {
+        None => "0",
+        Some(e) => {
+            let unsigned = e.strip_prefix(['+', '-']).unwrap_or(e);
+            if unsigned.is_empty() || !digits(unsigned) {
+                return f64::NAN;
+            }
+            e
+        }
+    };
+    let int = if int.is_empty() { "0" } else { int };
+    let frac = if frac.is_empty() { "0" } else { frac };
+    format!("{int}.{frac}e{exponent}")
+        .parse::<f64>()
+        .map_or(f64::NAN, |n| sign * n)
+}
+
+/// `String(value)` for the primitive elements `Array.prototype.join` prints.
+fn joined(items: &[Value]) -> String {
+    let mut out = String::new();
+    for (i, item) in items.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        match item {
+            Value::Null => {}
+            Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
+            Value::Number(n) => out.push_str(&js::number_to_string(n.as_f64().unwrap_or(f64::NAN))),
+            Value::String(s) => out.push_str(s),
+            Value::Array(inner) => out.push_str(&joined(inner)),
+            Value::Object(_) => {
+                if !js::is_undefined(item) {
+                    out.push_str("[object Object]");
+                }
+            }
+        }
+    }
+    out
+}
+
+/// `Number(value)` for a structured value received from JS, plain or marked.
+fn to_number(value: &Value) -> f64 {
+    match value {
+        Value::Null => 0.0,
+        Value::Bool(b) => f64::from(u8::from(*b)),
+        Value::Number(n) => n.as_f64().unwrap_or(f64::NAN),
+        Value::String(s) => string_to_number(s),
+        Value::Array(items) => string_to_number(&joined(items)),
+        Value::Object(_) => {
+            if js::is_undefined(value) {
+                f64::NAN
+            } else {
+                js::as_number(value).unwrap_or(f64::NAN)
+            }
+        }
+    }
+}
+
 /// `count === null || count === Infinity || (count ?? 0) >= AUTO_LAYOUT_GRID_COUNT`.
 fn is_auto(count: &Value) -> bool {
     if count.is_null() {
         return true;
     }
-    if js::is_undefined(count) {
-        return false;
-    }
-    match count {
-        Value::Bool(b) => f64::from(u8::from(*b)) >= AUTO_LAYOUT_GRID_COUNT,
-        _ => {
-            js::as_number(count).is_some_and(|n| n == f64::INFINITY || n >= AUTO_LAYOUT_GRID_COUNT)
-        }
-    }
+    // `(count ?? 0) >= AUTO_LAYOUT_GRID_COUNT`: JS compares any value as a number.
+    to_number(count) >= AUTO_LAYOUT_GRID_COUNT
 }
 
 /// Port of `isAutoGridCount` (`packages/scene-graph/src/layout/guides.ts:14`).
@@ -149,6 +279,48 @@ pub fn text_auto_resize_for(hugs_width: bool, hugs_height: bool) -> Result<Strin
         "NONE"
     }
     .into())
+}
+
+/// Port of `autoLayoutSizingFields` (`packages/scene-graph/src/layout/sizing.ts:186`): the
+/// primary axis is vertical only for `'VERTICAL'`, as in TS.
+pub fn auto_layout_sizing_fields(
+    direction: String,
+    width: String,
+    height: String,
+) -> Result<Value, String> {
+    if direction == "VERTICAL" {
+        Ok(json!({ "primaryAxisSizing": height, "counterAxisSizing": width }))
+    } else {
+        Ok(json!({ "primaryAxisSizing": width, "counterAxisSizing": height }))
+    }
+}
+
+/// Port of `paddingFromShorthand` (`layout/keywords.ts:71`): `[top = 0, right = top,
+/// bottom = top, left = right]`.
+pub fn padding_from_shorthand(values: Value) -> Result<Value, String> {
+    let Value::Array(items) = values else {
+        return Err("TypeError: values is not iterable".into());
+    };
+    let item = |index: usize| items.get(index).cloned();
+    let pick = |index: usize, fallback: Option<Value>| -> Value {
+        match item(index).filter(|value| !js::is_undefined(value)) {
+            Some(value) => match js::as_number(&value) {
+                Some(n) => js::number(n),
+                None => value,
+            },
+            None => fallback.unwrap_or_else(js::undefined),
+        }
+    };
+    let top = pick(0, Some(js::number(0.0)));
+    let right = pick(1, Some(top.clone()));
+    let bottom = pick(2, Some(top.clone()));
+    let left = pick(3, Some(right.clone()));
+    Ok(serde_json::json!({
+        "paddingTop": top,
+        "paddingRight": right,
+        "paddingBottom": bottom,
+        "paddingLeft": left,
+    }))
 }
 
 #[cfg(test)]

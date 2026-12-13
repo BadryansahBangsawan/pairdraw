@@ -20,7 +20,7 @@ export const SCALED_RUN_BINDING_FIELDS: ReadonlySet<string> = new Set(SCALED_RUN
  * runs kept one, the layer's scale for a size or spacing, as every run once shared it.
  */
 export function runBindingScale(
-  node: Pick<SceneNode, 'variableBindingScales'>,
+  node: { variableBindingScales: Partial<Record<string, number>> },
   style: CharacterStyleOverride,
   field: TextBindableField
 ): number {

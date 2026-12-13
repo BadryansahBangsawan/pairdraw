@@ -281,6 +281,47 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "commentTimestamp",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 17,
+      "params": [],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "createCommentReply",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 114,
+      "params": [
+        {
+          "name": "author",
+          "ts_type": "CommentAuthor",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "now",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CommentReply",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -304,12 +345,6 @@
       "reason": "uses `CommentListOptions`, which mentions `COMMENT_SORTS`, a class or library type"
     },
     {
-      "name": "commentTimestamp",
-      "file": "packages/scene-graph/src/comments/threads.ts",
-      "line": 17,
-      "reason": "takes nothing and reads the clock or randomness (`new Date`): one recorded case is one moment"
-    },
-    {
       "name": "commentAnchor",
       "file": "packages/scene-graph/src/comments/threads.ts",
       "line": 60,
@@ -326,12 +361,6 @@
       "file": "packages/scene-graph/src/comments/threads.ts",
       "line": 83,
       "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "createCommentReply",
-      "file": "packages/scene-graph/src/comments/threads.ts",
-      "line": 114,
-      "reason": "builds its id from crypto.getRandomValues, which record --pin-clock does not pin"
     },
     {
       "name": "editCommentThread",

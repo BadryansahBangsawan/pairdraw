@@ -27,7 +27,7 @@ fn js_ws(c: char) -> bool {
     )
 }
 
-fn js_trim(s: &str) -> &str {
+pub fn js_trim(s: &str) -> &str {
     s.trim_matches(js_ws)
 }
 
@@ -680,7 +680,11 @@ mod tests {
             Ok(Some([1.0, 0.0, 0.0, 1.0]))
         );
         assert_eq!(try_parse_color("rgb(1e999 0 0)", false), Ok(None));
-        assert!(try_parse_color("color(--xyb 0.1 0 0)", false).is_err());
+        // The `color(--x …)` profiles parse now; xyb lands inside sRGB once fitted.
+        let xyb = try_parse_color("color(--xyb 0.1 0 0)", false)
+            .unwrap()
+            .unwrap();
+        assert!(xyb.iter().all(|v| (0.0..=1.0).contains(v)));
     }
 
     #[test]

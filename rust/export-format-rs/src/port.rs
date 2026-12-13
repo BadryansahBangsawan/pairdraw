@@ -12,6 +12,17 @@ fn math_round(x: f64) -> f64 {
     if x - floor >= 0.5 { floor + 1.0 } else { floor }
 }
 
+/// `EXPORT_FORMAT_IDS`, in the order the list declares.
+const EXPORT_FORMAT_IDS: [&str; 8] = ["png", "jpg", "webp", "svg", "pdf", "html", "pptx", "drawio"];
+
+/// Port of `isExportFormatId` (`export-format.ts:19`): a strict string membership.
+pub fn is_export_format_id(value: serde_json::Value) -> Result<bool, String> {
+    Ok(match value {
+        serde_json::Value::String(text) => EXPORT_FORMAT_IDS.contains(&text.as_str()),
+        _ => false,
+    })
+}
+
 /// Port of `clampExportQuality` (`packages/scene-graph/src/export-format.ts:32`).
 pub fn clamp_export_quality(quality: f64) -> Result<f64, String> {
     if !quality.is_finite() {

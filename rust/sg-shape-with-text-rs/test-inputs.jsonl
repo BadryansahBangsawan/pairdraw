@@ -12,3 +12,10 @@
 {"fn":"databaseCap","args":[176,350]}
 {"fn":"databaseCap","args":[176,351]}
 {"fn":"parallelogramSlant","args":[200,100]}
+{"fn":"shapeWithTextGeometry","args":["SQUARE",100,50]}
+{"fn":"shapeWithTextGeometry","args":["SQUARE",100,50,10]}
+{"fn":"shapeWithTextGeometry","args":["ENG_DATABASE",120,80,0]}
+{"fn":"shapeWithTextGeometry","args":["STAR",100,100,5]}
+{"fn":"shapeWithTextGeometry","args":["ELLIPSE",0,-5,0]}
+{"fn":"shapeWithTextGeometry","args":["constructor",10,10]}
+{"fn":"shapeWithTextGeometry","args":["__proto__",10,10]}

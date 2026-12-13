@@ -10908,3 +10908,9 @@
 {"fn":"subPiece","args":[{"from":{"x":168,"y":80},"to":{"x":320,"y":80},"handleFrom":{"x":0,"y":0},"handleTo":{"x":0,"y":0}},0.6961445161184208,1],"ok":{"from":{"x":273.81396644999995,"y":80},"to":{"x":320,"y":80},"handleFrom":{"x":0,"y":0},"handleTo":{"x":0,"y":0}},"post":true}
 {"fn":"subPiece","args":[{"from":{"x":320,"y":400},"to":{"x":471.5,"y":400},"handleFrom":{"x":0,"y":0},"handleTo":{"x":0,"y":0}},0,0.4413172513201322],"ok":{"from":{"x":320,"y":400},"to":{"x":386.85956357500004,"y":400},"handleFrom":{"x":0,"y":0},"handleTo":{"x":0,"y":0}},"post":true}
 {"fn":"subPiece","args":[{"from":{"x":320,"y":400},"to":{"x":471.5,"y":400},"handleFrom":{"x":0,"y":0},"handleTo":{"x":0,"y":0}},0.8835614757425745,1],"ok":{"from":{"x":453.85956357500004,"y":400},"to":{"x":471.5,"y":400},"handleFrom":{"x":0,"y":0},"handleTo":{"x":0,"y":0}},"post":true}
+{"fn":"sideMidpoint","args":[{"x":"5","y":2,"width":10,"height":4},"TOP"],"ok":{"x":"55","y":2},"post":true}
+{"fn":"sideMidpoint","args":[{"x":2,"y":2,"width":10,"height":4},"constructor"],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"sideMidpoint","args":[{"x":2,"y":2,"width":10,"height":4},"nope"],"error":"Cannot destructure property 'x' of 'OUTWARD[side]' as it is undefined.","error_type":"TypeError","post":true}
+{"fn":"attachment","args":[{"box":{"x":"5","y":2,"width":10,"height":4},"point":{"x":0,"y":0}},"LEFT"],"ok":{"x":"50","y":4},"post":true}
+{"fn":"connectorEndGap","args":[{"cap":"constructor","outline":0},4,"start"],"error":"Cannot read properties of undefined (reading '0')","error_type":"TypeError","post":true}
+{"fn":"connectorEndGap","args":[{"cap":"NONE","outline":3},4,"constructor"],"error":"undefined is not iterable (cannot read property Symbol(Symbol.iterator))","error_type":"TypeError","post":true}

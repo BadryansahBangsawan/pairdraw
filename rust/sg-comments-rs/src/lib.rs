@@ -29,6 +29,15 @@ fn run<T>(f: impl FnOnce() -> Result<T, String>) -> napi::Result<T> {
     }
 }
 
+/// `commentTimestamp`.
+#[napi(js_name = "commentTimestamp")]
+pub fn comment_timestamp() -> napi::Result<String> {
+    run(move || {
+        let out = port::comment_timestamp()?;
+        Ok(out)
+    })
+}
+
 /// `withLiveComments`.
 #[napi(js_name = "withLiveComments")]
 pub fn with_live_comments(entries: String, live: String) -> napi::Result<String> {
@@ -163,6 +172,16 @@ pub fn delete_comment_reply(thread: String, reply_id: String) -> napi::Result<St
     })
 }
 
+/// `createCommentReply`.
+#[napi(js_name = "createCommentReply")]
+pub fn create_comment_reply(author: String, text: String, now: String) -> napi::Result<String> {
+    run(move || {
+        let author = crate::js::from_json(&author)?;
+        let out = port::create_comment_reply(author, text, now)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -265,6 +284,16 @@ fn wire_io(
         out[..n].copy_from_slice(&w.0);
         keep(w);
         Ok(n as f64)
+    })
+}
+
+/// `commentTimestamp` over the binary wire.
+#[napi(js_name = "commentTimestampWire")]
+pub fn comment_timestamp_wire() -> napi::Result<f64> {
+    wire_io(|_r, w| {
+        let out = &port::comment_timestamp()?;
+        w.string16(out);
+        Ok(())
     })
 }
 
@@ -818,6 +847,37 @@ pub fn delete_comment_reply_wire() -> napi::Result<f64> {
         let reply_id: serde_json::Value = wire::read_value(r, &S_DELETE_COMMENT_REPLY_1)?;
         let out = &port::delete_comment_reply(thread, reply_id)?;
         wire::write_value(w, out, &S_DELETE_COMMENT_REPLY_OUT)?;
+        Ok(())
+    })
+}
+
+static S_CREATE_COMMENT_REPLY_0: wire::Schema = wire::Schema::Dyn;
+static S_CREATE_COMMENT_REPLY_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("id", wire::Schema::Str16),
+    ("author", wire::Schema::Str16),
+    (
+        "authorColor",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("r", wire::Schema::Num),
+            ("g", wire::Schema::Num),
+            ("b", wire::Schema::Num),
+            ("a", wire::Schema::Num),
+        ])),
+    ),
+    ("text", wire::Schema::Str16),
+    ("createdAt", wire::Schema::Str16),
+    ("deleted", wire::Schema::OptJs(&wire::Schema::Bool)),
+]);
+
+/// `createCommentReply` over the binary wire.
+#[napi(js_name = "createCommentReplyWire")]
+pub fn create_comment_reply_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let author: serde_json::Value = wire::read_value(r, &S_CREATE_COMMENT_REPLY_0)?;
+        let text: String = r.string16()?;
+        let now: String = r.string16()?;
+        let out = &port::create_comment_reply(author, text, now)?;
+        wire::write_value(w, out, &S_CREATE_COMMENT_REPLY_OUT)?;
         Ok(())
     })
 }

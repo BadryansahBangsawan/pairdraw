@@ -443,3 +443,16 @@
 {"fn":"isPlacedIconName","args":["İstanbulkey_name-1","aⅠb Ⅻ"],"ok":false,"post":true}
 {"fn":"isPlacedIconName","args":["İstanbulkey_name-1","a𐐀b 𝐀bc"],"ok":false,"post":true}
 {"fn":"isPlacedIconName","args":["İstanbulkey_name-1","कि ٣٤"],"ok":false,"post":true}
+{"fn":"isNamedIcon","args":["x"],"ok":true,"post":true}
+{"fn":"isNamedIcon","args":[null],"error":"Cannot read properties of null (reading 'options')","error_type":"TypeError","post":true}
+{"fn":"isNamedIcon","args":[0],"ok":true,"post":true}
+{"fn":"isNamedIcon","args":[[]],"ok":true,"post":true}
+{"fn":"isNamedIcon","args":[{}],"ok":true,"post":true}
+{"fn":"isNamedIcon","args":[["a",1]],"ok":true,"post":true}
+{"fn":"isNamedIcon","args":[{"a":"b"}],"ok":true,"post":true}
+{"fn":"isNamedIcon","args":[{"a":{"b":"c"}}],"ok":true,"post":true}
+{"fn":"isNamedIcon","args":[true],"ok":true,"post":true}
+{"fn":"isNamedIcon","args":[{"name":"mdi:cat"}],"ok":true,"post":true}
+{"fn":"isNamedIcon","args":[{"name":"mdi:cat","options":{}}],"ok":false,"post":true}
+{"fn":"isNamedIcon","args":[{"name":"mdi:cat","options":null}],"ok":false,"post":true}
+{"fn":"isNamedIcon","args":[null],"error":"Cannot read properties of null (reading 'options')","error_type":"TypeError","post":true}

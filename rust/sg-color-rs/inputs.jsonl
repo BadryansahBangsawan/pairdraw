@@ -1266,20 +1266,16 @@
 {"fn": "colorToPreviewCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb", "display-p3", "map"]}
 {"fn": "colorToDocumentCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3"]}
 {"fn": "colorToPreviewCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3", "display-p3", "map"]}
 {"fn": "resolveRGBAForPreview", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}]}
@@ -1312,20 +1308,16 @@
 {"fn": "colorToPreviewCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb", "display-p3", "map"]}
 {"fn": "colorToDocumentCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3"]}
 {"fn": "colorToPreviewCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3", "display-p3", "map"]}
 {"fn": "resolveRGBAForPreview", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}]}
@@ -1358,20 +1350,16 @@
 {"fn": "colorToPreviewCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb", "display-p3", "map"]}
 {"fn": "colorToDocumentCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3"]}
 {"fn": "colorToPreviewCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3", "display-p3", "map"]}
 {"fn": "resolveRGBAForPreview", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}]}
@@ -1404,20 +1392,16 @@
 {"fn": "colorToPreviewCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb", "display-p3", "map"]}
 {"fn": "colorToDocumentCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3"]}
 {"fn": "colorToPreviewCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3", "display-p3", "map"]}
 {"fn": "resolveRGBAForPreview", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}]}
@@ -1450,20 +1434,16 @@
 {"fn": "colorToPreviewCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb", "display-p3", "map"]}
 {"fn": "colorToDocumentCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3"]}
 {"fn": "colorToPreviewCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3", "display-p3", "map"]}
 {"fn": "resolveRGBAForPreview", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}]}
@@ -1496,20 +1476,16 @@
 {"fn": "colorToPreviewCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb", "display-p3", "map"]}
 {"fn": "colorToDocumentCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3"]}
 {"fn": "colorToPreviewCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3", "display-p3", "map"]}
 {"fn": "resolveRGBAForPreview", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}]}
@@ -1542,20 +1518,16 @@
 {"fn": "colorToPreviewCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb", "display-p3", "map"]}
 {"fn": "colorToDocumentCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3"]}
 {"fn": "colorToPreviewCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3", "display-p3", "map"]}
 {"fn": "resolveRGBAForPreview", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}]}
@@ -1588,20 +1560,16 @@
 {"fn": "colorToPreviewCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb"]}
 {"fn": "toExtendedSRGB", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb"]}
-{"fn": "colorToProfileCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb", "srgb"]}
 {"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb", "display-p3", "map"]}
 {"fn": "colorToDocumentCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3"]}
 {"fn": "colorToPreviewCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3"]}
 {"fn": "toExtendedSRGB", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3"]}
-{"fn": "colorToProfileCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3", "srgb"]}
 {"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3", "display-p3", "map"]}
 {"fn": "resolveRGBAForPreview", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}]}
@@ -1634,20 +1602,16 @@
 {"fn": "colorToPreviewCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb", "display-p3", "map"]}
 {"fn": "colorToDocumentCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3"]}
 {"fn": "colorToPreviewCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3", "display-p3", "map"]}
 {"fn": "resolveRGBAForPreview", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}]}
@@ -1680,20 +1644,16 @@
 {"fn": "colorToPreviewCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb", "display-p3", "map"]}
 {"fn": "colorToDocumentCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3"]}
 {"fn": "colorToPreviewCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3"]}
 {"fn": "rgbaToOkHCL", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3"]}
 {"fn": "toExtendedSRGB", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3", "srgb"]}
 {"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3", "srgb", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3", "srgb", "map"]}
-{"fn": "colorToProfileCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3", "display-p3"]}
 {"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3", "display-p3", "extend"]}
 {"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3", "display-p3", "map"]}
 {"fn": "resolveRGBAForPreview", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}]}
@@ -1792,3 +1752,173 @@
 {"fn": "rgba255ToColor", "args": [255, 128, 0]}
 {"fn": "rgba255ToColor", "args": [255, 128, 0, 0.5]}
 {"fn": "rgba255ToColor", "args": [0, 0, 0, 0]}
+{"fn":"tryParseColor","args":["color(--yiq 0.5 0.1 -0.2)"]}
+{"fn":"parseColor","args":["color(--yiq 0.5 0.1 -0.2)"]}
+{"fn":"colorToHex","args":["color(--yiq 0.5 0.1 -0.2)"]}
+{"fn":"colorToCSS","args":["color(--yiq 0.5 0.1 -0.2)"]}
+{"fn":"tryParseColor","args":["color(--hsv 120 0.5 0.8)"]}
+{"fn":"parseColor","args":["color(--hsv 120 0.5 0.8)"]}
+{"fn":"colorToHex","args":["color(--hsv 120 0.5 0.8)"]}
+{"fn":"colorToCSS","args":["color(--hsv 120 0.5 0.8)"]}
+{"fn":"tryParseColor","args":["color(--hsi 120 0.5 0.4)"]}
+{"fn":"parseColor","args":["color(--hsi 120 0.5 0.4)"]}
+{"fn":"colorToHex","args":["color(--hsi 120 0.5 0.4)"]}
+{"fn":"colorToCSS","args":["color(--hsi 120 0.5 0.4)"]}
+{"fn":"tryParseColor","args":["color(--cubehelix 120 0.5 0.6)"]}
+{"fn":"parseColor","args":["color(--cubehelix 120 0.5 0.6)"]}
+{"fn":"colorToHex","args":["color(--cubehelix 120 0.5 0.6)"]}
+{"fn":"colorToCSS","args":["color(--cubehelix 120 0.5 0.6)"]}
+{"fn":"tryParseColor","args":["color(--xyb 0.1 0.2 0.3)"]}
+{"fn":"parseColor","args":["color(--xyb 0.1 0.2 0.3)"]}
+{"fn":"colorToHex","args":["color(--xyb 0.1 0.2 0.3)"]}
+{"fn":"colorToCSS","args":["color(--xyb 0.1 0.2 0.3)"]}
+{"fn":"tryParseColor","args":["color(--ictcp 0.4 0.1 -0.1)"]}
+{"fn":"parseColor","args":["color(--ictcp 0.4 0.1 -0.1)"]}
+{"fn":"colorToHex","args":["color(--ictcp 0.4 0.1 -0.1)"]}
+{"fn":"colorToCSS","args":["color(--ictcp 0.4 0.1 -0.1)"]}
+{"fn":"tryParseColor","args":["color(--lab-d65 50 20 -30)"]}
+{"fn":"parseColor","args":["color(--lab-d65 50 20 -30)"]}
+{"fn":"colorToHex","args":["color(--lab-d65 50 20 -30)"]}
+{"fn":"colorToCSS","args":["color(--lab-d65 50 20 -30)"]}
+{"fn":"tryParseColor","args":["color(--lch-d65 50 30 120)"]}
+{"fn":"parseColor","args":["color(--lch-d65 50 30 120)"]}
+{"fn":"colorToHex","args":["color(--lch-d65 50 30 120)"]}
+{"fn":"colorToCSS","args":["color(--lch-d65 50 30 120)"]}
+{"fn":"tryParseColor","args":["color(--luv 50 20 -30)"]}
+{"fn":"parseColor","args":["color(--luv 50 20 -30)"]}
+{"fn":"colorToHex","args":["color(--luv 50 20 -30)"]}
+{"fn":"colorToCSS","args":["color(--luv 50 20 -30)"]}
+{"fn":"tryParseColor","args":["color(--lchuv 50 30 120)"]}
+{"fn":"parseColor","args":["color(--lchuv 50 30 120)"]}
+{"fn":"colorToHex","args":["color(--lchuv 50 30 120)"]}
+{"fn":"colorToCSS","args":["color(--lchuv 50 30 120)"]}
+{"fn":"tryParseColor","args":["color(--din99o-lab 50 20 -30)"]}
+{"fn":"parseColor","args":["color(--din99o-lab 50 20 -30)"]}
+{"fn":"colorToHex","args":["color(--din99o-lab 50 20 -30)"]}
+{"fn":"colorToCSS","args":["color(--din99o-lab 50 20 -30)"]}
+{"fn":"tryParseColor","args":["color(--din99o-lch 50 30 120)"]}
+{"fn":"parseColor","args":["color(--din99o-lch 50 30 120)"]}
+{"fn":"colorToHex","args":["color(--din99o-lch 50 30 120)"]}
+{"fn":"colorToCSS","args":["color(--din99o-lch 50 30 120)"]}
+{"fn":"colorToCSSCompact","args":["color(--yiq 0.5 0.1 -0.2)"]}
+{"fn":"colorToRgba255","args":["color(--yiq 0.5 0.1 -0.2)"]}
+{"fn":"normalizeColor","args":["color(--yiq 0.5 0.1 -0.2)"]}
+{"fn":"fitsGamut","args":["color(--yiq 0.5 0.1 -0.2)"]}
+{"fn":"colorToDisplayCSS","args":["color(--yiq 0.5 0.1 -0.2)"]}
+{"fn":"colorToCSSCompact","args":["color(--hsv 120 0.5 0.8)"]}
+{"fn":"colorToRgba255","args":["color(--hsv 120 0.5 0.8)"]}
+{"fn":"normalizeColor","args":["color(--hsv 120 0.5 0.8)"]}
+{"fn":"fitsGamut","args":["color(--hsv 120 0.5 0.8)"]}
+{"fn":"colorToDisplayCSS","args":["color(--hsv 120 0.5 0.8)"]}
+{"fn":"colorToCSSCompact","args":["color(--hsi 120 0.5 0.4)"]}
+{"fn":"colorToRgba255","args":["color(--hsi 120 0.5 0.4)"]}
+{"fn":"normalizeColor","args":["color(--hsi 120 0.5 0.4)"]}
+{"fn":"fitsGamut","args":["color(--hsi 120 0.5 0.4)"]}
+{"fn":"colorToDisplayCSS","args":["color(--hsi 120 0.5 0.4)"]}
+{"fn":"colorToCSSCompact","args":["color(--cubehelix 120 0.5 0.6)"]}
+{"fn":"colorToRgba255","args":["color(--cubehelix 120 0.5 0.6)"]}
+{"fn":"normalizeColor","args":["color(--cubehelix 120 0.5 0.6)"]}
+{"fn":"fitsGamut","args":["color(--cubehelix 120 0.5 0.6)"]}
+{"fn":"colorToDisplayCSS","args":["color(--cubehelix 120 0.5 0.6)"]}
+{"fn":"colorToCSSCompact","args":["color(--xyb 0.1 0.2 0.3)"]}
+{"fn":"colorToRgba255","args":["color(--xyb 0.1 0.2 0.3)"]}
+{"fn":"normalizeColor","args":["color(--xyb 0.1 0.2 0.3)"]}
+{"fn":"fitsGamut","args":["color(--xyb 0.1 0.2 0.3)"]}
+{"fn":"colorToDisplayCSS","args":["color(--xyb 0.1 0.2 0.3)"]}
+{"fn":"colorToCSSCompact","args":["color(--ictcp 0.4 0.1 -0.1)"]}
+{"fn":"colorToRgba255","args":["color(--ictcp 0.4 0.1 -0.1)"]}
+{"fn":"normalizeColor","args":["color(--ictcp 0.4 0.1 -0.1)"]}
+{"fn":"fitsGamut","args":["color(--ictcp 0.4 0.1 -0.1)"]}
+{"fn":"colorToDisplayCSS","args":["color(--ictcp 0.4 0.1 -0.1)"]}
+{"fn":"colorToCSSCompact","args":["color(--lab-d65 50 20 -30)"]}
+{"fn":"colorToRgba255","args":["color(--lab-d65 50 20 -30)"]}
+{"fn":"normalizeColor","args":["color(--lab-d65 50 20 -30)"]}
+{"fn":"fitsGamut","args":["color(--lab-d65 50 20 -30)"]}
+{"fn":"colorToDisplayCSS","args":["color(--lab-d65 50 20 -30)"]}
+{"fn":"colorToCSSCompact","args":["color(--lch-d65 50 30 120)"]}
+{"fn":"colorToRgba255","args":["color(--lch-d65 50 30 120)"]}
+{"fn":"normalizeColor","args":["color(--lch-d65 50 30 120)"]}
+{"fn":"fitsGamut","args":["color(--lch-d65 50 30 120)"]}
+{"fn":"colorToDisplayCSS","args":["color(--lch-d65 50 30 120)"]}
+{"fn":"colorToCSSCompact","args":["color(--luv 50 20 -30)"]}
+{"fn":"colorToRgba255","args":["color(--luv 50 20 -30)"]}
+{"fn":"normalizeColor","args":["color(--luv 50 20 -30)"]}
+{"fn":"fitsGamut","args":["color(--luv 50 20 -30)"]}
+{"fn":"colorToDisplayCSS","args":["color(--luv 50 20 -30)"]}
+{"fn":"colorToCSSCompact","args":["color(--lchuv 50 30 120)"]}
+{"fn":"colorToRgba255","args":["color(--lchuv 50 30 120)"]}
+{"fn":"normalizeColor","args":["color(--lchuv 50 30 120)"]}
+{"fn":"fitsGamut","args":["color(--lchuv 50 30 120)"]}
+{"fn":"colorToDisplayCSS","args":["color(--lchuv 50 30 120)"]}
+{"fn":"colorToCSSCompact","args":["color(--din99o-lab 50 20 -30)"]}
+{"fn":"colorToRgba255","args":["color(--din99o-lab 50 20 -30)"]}
+{"fn":"normalizeColor","args":["color(--din99o-lab 50 20 -30)"]}
+{"fn":"fitsGamut","args":["color(--din99o-lab 50 20 -30)"]}
+{"fn":"colorToDisplayCSS","args":["color(--din99o-lab 50 20 -30)"]}
+{"fn":"colorToCSSCompact","args":["color(--din99o-lch 50 30 120)"]}
+{"fn":"colorToRgba255","args":["color(--din99o-lch 50 30 120)"]}
+{"fn":"normalizeColor","args":["color(--din99o-lch 50 30 120)"]}
+{"fn":"fitsGamut","args":["color(--din99o-lch 50 30 120)"]}
+{"fn":"colorToDisplayCSS","args":["color(--din99o-lch 50 30 120)"]}
+{"fn":"colorToHex8","args":["color(--yiq 0.5 0.1 -0.2)"]}
+{"fn":"colorToHexRaw","args":["color(--yiq 0.5 0.1 -0.2)"]}
+{"fn":"tryParseColor","args":["color(--yiq 0.5 0.1 -0.2)","srgb"]}
+{"fn":"colorToHex8","args":["color(--hsv 120 0.5 0.8)"]}
+{"fn":"colorToHexRaw","args":["color(--hsv 120 0.5 0.8)"]}
+{"fn":"tryParseColor","args":["color(--hsv 120 0.5 0.8)","srgb"]}
+{"fn":"colorToHex8","args":["color(--hsi 120 0.5 0.4)"]}
+{"fn":"colorToHexRaw","args":["color(--hsi 120 0.5 0.4)"]}
+{"fn":"tryParseColor","args":["color(--hsi 120 0.5 0.4)","srgb"]}
+{"fn":"colorToHex8","args":["color(--cubehelix 120 0.5 0.6)"]}
+{"fn":"colorToHexRaw","args":["color(--cubehelix 120 0.5 0.6)"]}
+{"fn":"tryParseColor","args":["color(--cubehelix 120 0.5 0.6)","srgb"]}
+{"fn":"colorToHex8","args":["color(--xyb 0.1 0.2 0.3)"]}
+{"fn":"colorToHexRaw","args":["color(--xyb 0.1 0.2 0.3)"]}
+{"fn":"tryParseColor","args":["color(--xyb 0.1 0.2 0.3)","srgb"]}
+{"fn":"colorToHex8","args":["color(--ictcp 0.4 0.1 -0.1)"]}
+{"fn":"colorToHexRaw","args":["color(--ictcp 0.4 0.1 -0.1)"]}
+{"fn":"tryParseColor","args":["color(--ictcp 0.4 0.1 -0.1)","srgb"]}
+{"fn":"colorToHex8","args":["color(--lab-d65 50 20 -30)"]}
+{"fn":"colorToHexRaw","args":["color(--lab-d65 50 20 -30)"]}
+{"fn":"tryParseColor","args":["color(--lab-d65 50 20 -30)","srgb"]}
+{"fn":"colorToHex8","args":["color(--lch-d65 50 30 120)"]}
+{"fn":"colorToHexRaw","args":["color(--lch-d65 50 30 120)"]}
+{"fn":"tryParseColor","args":["color(--lch-d65 50 30 120)","srgb"]}
+{"fn":"colorToHex8","args":["color(--luv 50 20 -30)"]}
+{"fn":"colorToHexRaw","args":["color(--luv 50 20 -30)"]}
+{"fn":"tryParseColor","args":["color(--luv 50 20 -30)","srgb"]}
+{"fn":"colorToHex8","args":["color(--lchuv 50 30 120)"]}
+{"fn":"colorToHexRaw","args":["color(--lchuv 50 30 120)"]}
+{"fn":"tryParseColor","args":["color(--lchuv 50 30 120)","srgb"]}
+{"fn":"colorToHex8","args":["color(--din99o-lab 50 20 -30)"]}
+{"fn":"colorToHexRaw","args":["color(--din99o-lab 50 20 -30)"]}
+{"fn":"tryParseColor","args":["color(--din99o-lab 50 20 -30)","srgb"]}
+{"fn":"colorToHex8","args":["color(--din99o-lch 50 30 120)"]}
+{"fn":"colorToHexRaw","args":["color(--din99o-lch 50 30 120)"]}
+{"fn":"tryParseColor","args":["color(--din99o-lch 50 30 120)","srgb"]}
+{"fn":"tryParseColor","args":["color(--okhsl 120 0.5 0.6)"]}
+{"fn":"parseColor","args":["color(--okhsl 120 0.5 0.6)"]}
+{"fn":"colorToHex","args":["color(--okhsl 120 0.5 0.6)"]}
+{"fn":"colorToCSS","args":["color(--okhsl 120 0.5 0.6)"]}
+{"fn":"colorToHex8","args":["color(--okhsl 120 0.5 0.6)"]}
+{"fn":"tryParseColor","args":["color(--okhsv 120 0.5 0.6)"]}
+{"fn":"parseColor","args":["color(--okhsv 120 0.5 0.6)"]}
+{"fn":"colorToHex","args":["color(--okhsv 120 0.5 0.6)"]}
+{"fn":"colorToCSS","args":["color(--okhsv 120 0.5 0.6)"]}
+{"fn":"colorToHex8","args":["color(--okhsv 120 0.5 0.6)"]}
+{"fn":"tryParseColor","args":["color(--okhsl 300 0.9 0.3)"]}
+{"fn":"parseColor","args":["color(--okhsl 300 0.9 0.3)"]}
+{"fn":"colorToHex","args":["color(--okhsl 300 0.9 0.3)"]}
+{"fn":"colorToCSS","args":["color(--okhsl 300 0.9 0.3)"]}
+{"fn":"colorToHex8","args":["color(--okhsl 300 0.9 0.3)"]}
+{"fn":"tryParseColor","args":["color(--okhsv 30 0.95 0.85)"]}
+{"fn":"parseColor","args":["color(--okhsv 30 0.95 0.85)"]}
+{"fn":"colorToHex","args":["color(--okhsv 30 0.95 0.85)"]}
+{"fn":"colorToCSS","args":["color(--okhsv 30 0.95 0.85)"]}
+{"fn":"colorToHex8","args":["color(--okhsv 30 0.95 0.85)"]}
+{"fn":"parseOkHCLPayload","args":["{\"l\":1e999,\"c\":0,\"h\":0,\"a\":1}"]}
+{"fn":"parseOkHCLPayload","args":["{\"l\":\"\\ud800\"}"]}
+{"fn":"parseOkHCLPayload","args":["{\"version\":1,\"kind\":\"fill\",\"index\":0,\"color\":{\"h\":0,\"c\":0,\"l\":1e999}}"]}
+{"fn":"serializeOkHCLPayload","args":[null]}
+{"fn":"serializeOkHCLPayload","args":[-0.0]}
+{"fn":"serializeOkHCLPayload","args":["x"]}

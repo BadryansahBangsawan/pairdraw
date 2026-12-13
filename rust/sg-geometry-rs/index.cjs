@@ -61,8 +61,8 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
-  rotatedCorners: [[0, 0, 0, 0, 0], 'json', false],
-  rotatedBBox: [[0, 0, 0, 0, 0], 'json', false],
+  rotatedCorners: [[1, 1, 1, 1, 1], 'json', false],
+  rotatedBBox: [[1, 1, 1, 1, 1], 'json', false],
   strokeOverflow: [[1, 1, 1, 1], 'raw', false],
   unionVisualBounds: [[1, 1], 'json', false],
   intersectVisualBounds: [[1, 1], 'json', false],
@@ -293,16 +293,11 @@ const json = module.exports.rotatedCorners
 const call = native.rotatedCornersWire
 const encode = (a0, a1, a2, a3, a4) => {
 at = 0
-if (typeof a0 !== 'number') return false
-wF64(a0)
-if (typeof a1 !== 'number') return false
-wF64(a1)
-if (typeof a2 !== 'number') return false
-wF64(a2)
-if (typeof a3 !== 'number') return false
-wF64(a3)
-if (typeof a4 !== 'number') return false
-wF64(a4)
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
+if (!wDyn(a3)) return false
+if (!wDyn(a4)) return false
 return true
 }
 const decode = () => {
@@ -333,16 +328,11 @@ const json = module.exports.rotatedBBox
 const call = native.rotatedBBoxWire
 const encode = (a0, a1, a2, a3, a4) => {
 at = 0
-if (typeof a0 !== 'number') return false
-wF64(a0)
-if (typeof a1 !== 'number') return false
-wF64(a1)
-if (typeof a2 !== 'number') return false
-wF64(a2)
-if (typeof a3 !== 'number') return false
-wF64(a3)
-if (typeof a4 !== 'number') return false
-wF64(a4)
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
+if (!wDyn(a3)) return false
+if (!wDyn(a4)) return false
 return true
 }
 const decode = () => {

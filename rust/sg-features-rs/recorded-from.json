@@ -1,15 +1,15 @@
 {
   "unit": "features.ts",
   "files": 1322,
-  "fingerprint": "d2e8971837e50502",
+  "fingerprint": "6107191b15d83a29",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
     "messages": false
   },
-  "cases": 846,
-  "cases_hash": "35ca109517e12bf3",
-  "generated": 846,
+  "cases": 1412,
+  "cases_hash": "170c554a0e819f09",
+  "generated": 1412,
   "dropped": 0,
   "inapplicable": 0
 }

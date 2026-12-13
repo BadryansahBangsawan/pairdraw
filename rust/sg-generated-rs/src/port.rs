@@ -38,6 +38,22 @@ pub fn sticky_width(scale: f64, wide: bool) -> Result<f64, String> {
     Ok((if wide { STICKY_WIDE_WIDTH } else { STICKY_SIZE }) * scale)
 }
 
+/// Port of `layerStrokesAndEffects` (`generated/index.ts:75`): a sticky note keeps none, every
+/// other type (generated or not) keeps them.
+pub fn layer_strokes_and_effects(node: serde_json::Value) -> Result<bool, String> {
+    let type_name = match &node {
+        serde_json::Value::Object(object) => object
+            .get("type")
+            .and_then(|v| v.as_str())
+            .map(str::to_owned),
+        serde_json::Value::Null => {
+            return Err("TypeError: Cannot read properties of null (reading 'type')".into());
+        }
+        _ => None,
+    };
+    Ok(!matches!(type_name.as_deref(), Some("STICKY")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

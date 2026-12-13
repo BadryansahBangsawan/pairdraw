@@ -6,3 +6,14 @@
 {"fn":"isNumberRange","args":[{"min":100,"max":0,"step":1,"default":50}]}
 {"fn":"isNumberRange","args":[{"min":0,"max":100,"step":0,"default":50}]}
 {"fn":"isNumberRange","args":[{"min":10,"max":5,"step":1,"default":50}]}
+{"fn":"booleanBinding","args":[{"kind":"toggle","booleans":{"on":{"propertyId":"p1"}},"texts":{},"numbers":{"n":{"min":0,"max":1}},"parts":{}},"on"]}
+{"fn":"numberSettings","args":[{"kind":"slider","booleans":{},"texts":{},"numbers":{"n":{"min":0,"max":1,"step":0.5}},"parts":{}},"on"]}
+{"fn":"booleanBinding","args":[{"kind":"toggle","booleans":{"on":{"propertyId":"p1"}},"texts":{},"numbers":{"n":{"min":0,"max":1}},"parts":{}},"off"]}
+{"fn":"numberSettings","args":[{"kind":"slider","booleans":{},"texts":{},"numbers":{"n":{"min":0,"max":1,"step":0.5}},"parts":{}},"off"]}
+{"fn":"booleanBinding","args":[{"kind":"toggle","booleans":{"on":{"propertyId":"p1"}},"texts":{},"numbers":{"n":{"min":0,"max":1}},"parts":{}},"constructor"]}
+{"fn":"numberSettings","args":[{"kind":"slider","booleans":{},"texts":{},"numbers":{"n":{"min":0,"max":1,"step":0.5}},"parts":{}},"constructor"]}
+{"fn":"booleanBinding","args":[{"kind":"toggle","booleans":{"on":{"propertyId":"p1"}},"texts":{},"numbers":{"n":{"min":0,"max":1}},"parts":{}},"toString"]}
+{"fn":"numberSettings","args":[{"kind":"slider","booleans":{},"texts":{},"numbers":{"n":{"min":0,"max":1,"step":0.5}},"parts":{}},"toString"]}
+{"fn":"isNumberRange","args":[{"min":"0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF","max":1e42,"step":1}]}
+{"fn":"isNumberRange","args":[{"min":"0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF","max":2e42,"step":1}]}
+{"fn":"isNumberRange","args":[{"min":"0x","max":1,"step":1}]}

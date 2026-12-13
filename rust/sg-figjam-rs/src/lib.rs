@@ -30,6 +30,16 @@ fn run<T>(f: impl FnOnce() -> Result<T, String>) -> napi::Result<T> {
     }
 }
 
+/// `isFigJamTypeface`.
+#[napi(js_name = "isFigJamTypeface")]
+pub fn is_fig_jam_typeface(value: String) -> napi::Result<bool> {
+    run(move || {
+        let value = crate::js::from_json(&value)?;
+        let out = port::is_fig_jam_typeface(value)?;
+        Ok(out)
+    })
+}
+
 /// `figJamFillMode`.
 #[napi(js_name = "figJamFillMode")]
 pub fn fig_jam_fill_mode(fill: String) -> napi::Result<String> {
@@ -142,6 +152,19 @@ fn wire_io(
         out[..n].copy_from_slice(&w.0);
         keep(w);
         Ok(n as f64)
+    })
+}
+
+static S_IS_FIG_JAM_TYPEFACE_0: wire::Schema = wire::Schema::Dyn;
+
+/// `isFigJamTypeface` over the binary wire.
+#[napi(js_name = "isFigJamTypefaceWire")]
+pub fn is_fig_jam_typeface_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let value: serde_json::Value = wire::read_value(r, &S_IS_FIG_JAM_TYPEFACE_0)?;
+        let out = &port::is_fig_jam_typeface(value)?;
+        wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);
+        Ok(())
     })
 }
 

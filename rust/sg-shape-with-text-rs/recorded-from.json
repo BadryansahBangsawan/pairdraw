@@ -7,9 +7,27 @@
     "ignore_key_order": false,
     "messages": false
   },
-  "cases": 444,
-  "cases_hash": "bd113154bc71dd2c",
-  "generated": 444,
+  "cases": 679,
+  "cases_hash": "cfa1dd4dbce5cfd0",
+  "coverage": {
+    "lines": 616,
+    "reached": 273,
+    "files": [
+      {
+        "file": "packages/scene-graph/src/shape-with-text/fit.ts",
+        "lines": 139,
+        "reached": 73,
+        "missed": "18-20, 23-25, 30-33, 37-41, 50-51, 58-59, 62-63, 93-106, 109-111, 120-121, 129-154"
+      },
+      {
+        "file": "packages/scene-graph/src/shape-with-text/geometry.ts",
+        "lines": 477,
+        "reached": 200,
+        "missed": "27-32, 55-70, 73-84, 100-102, 105-119, 122-132, 159-165, 168-173, 176-181, 186-194, 197-205, 229-248, 251-261, 264-274, 277-285, 288-289, 292-298, 302-313, 316-322, 325-335, 338-348, 351-358, 361-373, 377-394, 397-408, 411-422, 425-432, 435-436, 440-442"
+      }
+    ]
+  },
+  "generated": 679,
   "dropped": 0,
   "inapplicable": 0
 }

@@ -6,6 +6,7 @@
 use std::sync::LazyLock;
 
 use js_value::{JsValue, ops};
+use scene_graph::scene::variables::formula::signatures::Operator;
 
 use crate::js;
 
@@ -19,6 +20,72 @@ static LETTER: LazyLock<regex::Regex> = LazyLock::new(|| {
 static NUMERIC: LazyLock<regex::Regex> = LazyLock::new(|| {
     regex::Regex::new(r"^\p{N}$").unwrap_or_else(|e| unreachable!("valid pattern: {e}"))
 });
+
+/// Port of `isFormulaOperation` (`packages/scene-graph/src/variables/formula/tree.ts:15`):
+/// `typeof node === 'object' && 'operator' in node`. `null` reaches the `in` operator and throws,
+/// as the TypeScript does.
+pub fn is_formula_operation(node: serde_json::Value) -> Result<bool, String> {
+    let node = arg(&node)?;
+    match &node {
+        JsValue::Object(object) => Ok(object.get("operator").is_some()),
+        JsValue::Null => {
+            Err("TypeError: Cannot use 'in' operator to search for 'operator' in null".into())
+        }
+        _ => Ok(false),
+    }
+}
+
+/// `Object.prototype` names, which a plain-object `SIGNATURES[operator]` lookup finds first.
+const PROTOTYPE_KEYS: [&str; 12] = [
+    "constructor",
+    "__proto__",
+    "toString",
+    "valueOf",
+    "hasOwnProperty",
+    "isPrototypeOf",
+    "propertyIsEnumerable",
+    "toLocaleString",
+    "__defineGetter__",
+    "__defineSetter__",
+    "__lookupGetter__",
+    "__lookupSetter__",
+];
+
+/// Port of `formulaOverloads` (`packages/scene-graph/src/variables/formula/signatures.ts:249`):
+/// `SIGNATURES[operator].overloads`, where a prototype member reads as `undefined` and an unknown
+/// operator throws on the missing signature.
+pub fn formula_overloads(operator: String) -> Result<serde_json::Value, String> {
+    let name: Vec<u16> = operator.encode_utf16().collect();
+    let Some(formula) = Operator::parse(&scene_graph::types::JsString(name)) else {
+        if PROTOTYPE_KEYS.contains(&operator.as_str()) {
+            return Ok(js::undefined());
+        }
+        return Err("TypeError: Cannot read properties of undefined (reading 'overloads')".into());
+    };
+    let overloads: Vec<serde_json::Value> = formula
+        .overloads()
+        .into_iter()
+        .map(|(operands, result)| {
+            serde_json::json!({
+                "operands": operands.into_iter().map(|t| t.as_str()).collect::<Vec<_>>(),
+                "result": result.as_str(),
+            })
+        })
+        .collect();
+    Ok(serde_json::Value::Array(overloads))
+}
+
+/// Port of `isFormulaReference` (`variables/formula/tree.ts:38`), with the same `null` throw.
+pub fn is_formula_reference(node: serde_json::Value) -> Result<bool, String> {
+    let node = arg(&node)?;
+    match &node {
+        JsValue::Object(object) => Ok(object.get("aliasId").is_some()),
+        JsValue::Null => {
+            Err("TypeError: Cannot use 'in' operator to search for 'aliasId' in null".into())
+        }
+        _ => Ok(false),
+    }
+}
 
 fn arg(value: &serde_json::Value) -> Result<JsValue, String> {
     js_value::from_marker_json(&value.to_string())

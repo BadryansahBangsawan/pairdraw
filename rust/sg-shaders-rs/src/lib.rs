@@ -48,6 +48,16 @@ pub fn shader_source_key(source: String) -> napi::Result<String> {
     })
 }
 
+/// `shaderFrameEncoding`.
+#[napi(js_name = "shaderFrameEncoding")]
+pub fn shader_frame_encoding(rgba: String) -> napi::Result<String> {
+    run(move || {
+        let rgba = crate::js::from_json(&rgba)?;
+        let out = port::shader_frame_encoding(rgba)?;
+        crate::js::to_json(&out)
+    })
+}
+
 /// `shaderFramePixels`.
 #[napi(js_name = "shaderFramePixels")]
 pub fn shader_frame_pixels(size: String) -> napi::Result<String> {
@@ -199,6 +209,23 @@ pub fn shader_source_key_wire() -> napi::Result<f64> {
         let source: String = r.string16()?;
         let out = &port::shader_source_key(source)?;
         w.string16(out);
+        Ok(())
+    })
+}
+
+static S_SHADER_FRAME_ENCODING_0: wire::Schema = wire::Schema::Dyn;
+static S_SHADER_FRAME_ENCODING_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("type", wire::Schema::Str16),
+    ("quality", wire::Schema::OptJs(&wire::Schema::Num)),
+]);
+
+/// `shaderFrameEncoding` over the binary wire.
+#[napi(js_name = "shaderFrameEncodingWire")]
+pub fn shader_frame_encoding_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let rgba: serde_json::Value = wire::read_value(r, &S_SHADER_FRAME_ENCODING_0)?;
+        let out = &port::shader_frame_encoding(rgba)?;
+        wire::write_value(w, out, &S_SHADER_FRAME_ENCODING_OUT)?;
         Ok(())
     })
 }

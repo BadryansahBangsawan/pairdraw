@@ -36,6 +36,7 @@ import {
 } from '../../../packages/scene-graph/src/variables/index.ts'
 import {
   collectionsResolving,
+  createBatchVariableResolver,
   getNodeExplicitVariableModeId,
   resolvedVariableModes,
   variableValueInMode,
@@ -339,6 +340,21 @@ export const variableOps: ExtraOps = (name, op, run) => {
       return encode(undefined)
     case 'shownPaintBindings':
       return canonicalNodeFields(shownPaintBindings(g, nodeOf(g, op)))
+    case 'batchResolve': {
+      const reads = op.reads
+      if (!Array.isArray(reads)) throw new InvalidOpError('"reads" must be an array')
+      const resolve = createBatchVariableResolver(g)
+      return encode(
+        reads.map((read) => {
+          if (!Array.isArray(read) || read.length !== 2)
+            throw new InvalidOpError('a read must be [nodeId, variableId]')
+          const [nodeId, variableId] = read
+          if (typeof nodeId !== 'string' || typeof variableId !== 'string')
+            throw new InvalidOpError('a read must name a node and a variable')
+          return resolve(nodeId, variableId)
+        })
+      )
+    }
     case 'subtreeNodes':
       return ids(subtreeNodes(g, textList(op, 'ids')))
     // Formulas

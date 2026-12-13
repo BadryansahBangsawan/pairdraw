@@ -63,6 +63,8 @@ module.exports = { ...native }
 const specs = {
   isNumberRange: [[1], 'raw', false],
   guessOnOff: [[0, 1], 'json', false],
+  booleanBinding: [[1, 0], 'json', false],
+  numberSettings: [[1, 0], 'json', false],
 }
 const classes = {
 
@@ -343,6 +345,74 @@ return t
 }
 module.exports.guessOnOff = function guessOnOff (a0, a1) {
   if (illFormed(a0)) throw new TypeError('argument 1 of guessOnOff has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `booleanBinding`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.booleanBinding
+const call = native.booleanBindingWire
+const encode = (a0, a1) => {
+at = 0
+if (!wDyn(a0)) return false
+if (typeof a1 !== 'string') return false
+wStr(a1)
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.booleanBinding = function booleanBinding (a0, a1) {
+  if (illFormed(a1)) throw new TypeError('argument 2 of booleanBinding has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `numberSettings`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.numberSettings
+const call = native.numberSettingsWire
+const encode = (a0, a1) => {
+at = 0
+if (!wDyn(a0)) return false
+if (typeof a1 !== 'string') return false
+wStr(a1)
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.numberSettings = function numberSettings (a0, a1) {
+  if (illFormed(a1)) throw new TypeError('argument 2 of numberSettings has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 2 && !busy) {
       busy = true

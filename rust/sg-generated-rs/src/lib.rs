@@ -47,6 +47,16 @@ pub fn sticky_width(scale: f64, wide: bool) -> napi::Result<f64> {
     })
 }
 
+/// `layerStrokesAndEffects`.
+#[napi(js_name = "layerStrokesAndEffects")]
+pub fn layer_strokes_and_effects(node: String) -> napi::Result<bool> {
+    run(move || {
+        let node = crate::js::from_json(&node)?;
+        let out = port::layer_strokes_and_effects(node)?;
+        Ok(out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -176,6 +186,19 @@ pub fn sticky_width_wire() -> napi::Result<f64> {
         let wide: bool = r.bool()?;
         let out = &port::sticky_width(scale, wide)?;
         w.f64(*out);
+        Ok(())
+    })
+}
+
+static S_LAYER_STROKES_AND_EFFECTS_0: wire::Schema = wire::Schema::Dyn;
+
+/// `layerStrokesAndEffects` over the binary wire.
+#[napi(js_name = "layerStrokesAndEffectsWire")]
+pub fn layer_strokes_and_effects_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let node: serde_json::Value = wire::read_value(r, &S_LAYER_STROKES_AND_EFFECTS_0)?;
+        let out = &port::layer_strokes_and_effects(node)?;
+        w.bool(*out);
         Ok(())
     })
 }

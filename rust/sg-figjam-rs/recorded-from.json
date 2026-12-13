@@ -7,9 +7,273 @@
     "ignore_key_order": false,
     "messages": false
   },
-  "cases": 201,
-  "cases_hash": "c5f1bf4a76b2fb53",
-  "generated": 201,
+  "cases": 222,
+  "cases_hash": "ebd9e8812c681998",
+  "coverage": {
+    "lines": 6986,
+    "reached": 3838,
+    "files": [
+      {
+        "file": "packages/scene-graph/src/agent-notes/schema.ts",
+        "lines": 24,
+        "reached": 24,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/ancestor-turn.ts",
+        "lines": 156,
+        "reached": 54,
+        "missed": "30-31, 34-40, 43-44, 52-63, 70-73, 75-80, 84-91, 99-106, 108-136, 143-148, 155-165, 167-173"
+      },
+      {
+        "file": "packages/scene-graph/src/arrow-caps.ts",
+        "lines": 339,
+        "reached": 106,
+        "missed": "57-58, 66-79, 89-105, 114-138, 145-159, 163-175, 177-180, 187-203, 207-220, 224-225, 227-229, 233-236, 243-254, 258-264, 266-268, 271-278, 284-337, 346-364"
+      },
+      {
+        "file": "packages/scene-graph/src/behaviours/kinds.ts",
+        "lines": 175,
+        "reached": 173,
+        "missed": "184-185"
+      },
+      {
+        "file": "packages/scene-graph/src/behaviours/schema.ts",
+        "lines": 83,
+        "reached": 81,
+        "missed": "14-15"
+      },
+      {
+        "file": "packages/scene-graph/src/browser-node/schema.ts",
+        "lines": 54,
+        "reached": 36,
+        "missed": "17-29, 32-36"
+      },
+      {
+        "file": "packages/scene-graph/src/color/contrast.ts",
+        "lines": 66,
+        "reached": 18,
+        "missed": "8-15, 19-26, 37-66, 70-71"
+      },
+      {
+        "file": "packages/scene-graph/src/color/index.ts",
+        "lines": 104,
+        "reached": 48,
+        "missed": "27-36, 40-41, 44-45, 48-51, 54-55, 58-64, 67-68, 71-75, 83-85, 93-94, 97-98, 102-109, 114-120"
+      },
+      {
+        "file": "packages/scene-graph/src/color/management.ts",
+        "lines": 242,
+        "reached": 63,
+        "missed": "43-52, 58-71, 73-78, 80-82, 84-94, 96-103, 106-110, 112-121, 123-136, 138-145, 147-160, 165-168, 170-174, 183-201, 212-223, 226-239, 242-250, 253-261, 264-265, 268-269"
+      },
+      {
+        "file": "packages/scene-graph/src/color/normalize.ts",
+        "lines": 6,
+        "reached": 3,
+        "missed": "5-7"
+      },
+      {
+        "file": "packages/scene-graph/src/color/okhcl.ts",
+        "lines": 178,
+        "reached": 40,
+        "missed": "33-37, 39-42, 44-51, 55-79, 83-94, 97-98, 101-102, 104-115, 118-129, 132-145, 147-151, 154-167, 169-173, 176-177, 180-181, 184-185, 188-193, 196-201"
+      },
+      {
+        "file": "packages/scene-graph/src/color/profile.ts",
+        "lines": 115,
+        "reached": 52,
+        "missed": "21-24, 26-31, 35-38, 40-43, 54-67, 74-79, 104-118, 121-125, 127-131"
+      },
+      {
+        "file": "packages/scene-graph/src/color/schema.ts",
+        "lines": 8,
+        "reached": 8,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/comments/schema.ts",
+        "lines": 72,
+        "reached": 58,
+        "missed": "66-79"
+      },
+      {
+        "file": "packages/scene-graph/src/constants.ts",
+        "lines": 105,
+        "reached": 105,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/coordinate.ts",
+        "lines": 263,
+        "reached": 57,
+        "missed": "8-10, 12-18, 20, 22-25, 27-28, 31-44, 46-48, 51-52, 59-60, 64-69, 78-88, 91-92, 94-98, 100-105, 107-108, 111, 113-115, 117-126, 128, 130-133, 135-136, 138, 140-143, 145, 147, 149-150, 152-154, 156-160, 162, 164-167, 170-173, 183-195, 197-198, 208-212, 214-221, 223-240, 242, 244-254, 263-278, 281-282, 291-303"
+      },
+      {
+        "file": "packages/scene-graph/src/copy.ts",
+        "lines": 338,
+        "reached": 78,
+        "missed": "35-48, 51-56, 59-86, 89-110, 118-120, 124-126, 129-130, 133-134, 137-138, 141-142, 145-146, 149-155, 158-159, 168-193, 196-207, 214-216, 221-224, 226-228, 230-232, 234-245, 249-256, 262-263, 265-267, 281-286, 289-304, 306-317, 319-373"
+      },
+      {
+        "file": "packages/scene-graph/src/design-memory/schema.ts",
+        "lines": 73,
+        "reached": 73,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/effects.ts",
+        "lines": 93,
+        "reached": 23,
+        "missed": "15-17, 19-23, 26-34, 36-45, 48-50, 52-59, 61-63, 73-74, 78-90, 93-106"
+      },
+      {
+        "file": "packages/scene-graph/src/empty-values.ts",
+        "lines": 105,
+        "reached": 47,
+        "missed": "38-40, 42-44, 46-50, 53-60, 67-87, 94-101, 108-117"
+      },
+      {
+        "file": "packages/scene-graph/src/export-format.ts",
+        "lines": 29,
+        "reached": 24,
+        "missed": "20-21, 31-33"
+      },
+      {
+        "file": "packages/scene-graph/src/export-scale.ts",
+        "lines": 14,
+        "reached": 10,
+        "missed": "10-11, 15-16"
+      },
+      {
+        "file": "packages/scene-graph/src/fig-compression.ts",
+        "lines": 7,
+        "reached": 7,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/figjam/palette.ts",
+        "lines": 290,
+        "reached": 202,
+        "missed": "176-177, 179-183, 187-188, 198-200, 203-208, 211-214, 228-259, 266-276, 280-283, 290-308"
+      },
+      {
+        "file": "packages/scene-graph/src/figjam/text.ts",
+        "lines": 69,
+        "reached": 36,
+        "missed": "37-48, 52-58, 62-64, 68-78"
+      },
+      {
+        "file": "packages/scene-graph/src/geometry.ts",
+        "lines": 629,
+        "reached": 115,
+        "missed": "24-25, 28-43, 46-74, 78-80, 82-87, 89-92, 94-103, 106-109, 112-126, 128-137, 150-176, 179-187, 194-214, 224-225, 229-230, 233-236, 238-252, 254-255, 259-265, 268-284, 286-290, 292-293, 322-333, 336-341, 349-354, 357, 359-375, 377-378, 387-418, 421-468, 475-481, 483-491, 493-500, 508-558, 565-577, 579-590, 592-601, 603-604, 608-613, 615-625, 627-628, 630-645, 647-654, 656-657, 660-680"
+      },
+      {
+        "file": "packages/scene-graph/src/icons/schema.ts",
+        "lines": 27,
+        "reached": 27,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/instances/overrides.ts",
+        "lines": 286,
+        "reached": 93,
+        "missed": "17-18, 22-25, 34-35, 39-42, 51-52, 56-59, 70-73, 76-77, 85-88, 91-93, 96-97, 111-112, 120-124, 136-138, 140-153, 155-164, 167-176, 179-192, 195-204, 215-249, 252-258, 265-271, 274-281, 284-297, 300-309, 312-314, 317-324"
+      },
+      {
+        "file": "packages/scene-graph/src/matrix.ts",
+        "lines": 96,
+        "reached": 13,
+        "missed": "8-12, 14-16, 18-22, 25-29, 34-40, 42-44, 46-50, 53-57, 59-61, 63-67, 70-78, 80-83, 85-87, 89-93, 96-108, 111-113"
+      },
+      {
+        "file": "packages/scene-graph/src/node-defaults.ts",
+        "lines": 296,
+        "reached": 79,
+        "missed": "14-32, 43-45, 52-56, 63-65, 72-77, 101-281"
+      },
+      {
+        "file": "packages/scene-graph/src/plugin-data/field.ts",
+        "lines": 125,
+        "reached": 73,
+        "missed": "50-52, 68-70, 77-81, 84-88, 91-95, 99-107, 110-111, 115-119, 123-128, 132-140"
+      },
+      {
+        "file": "packages/scene-graph/src/plugin-data/fields.ts",
+        "lines": 290,
+        "reached": 252,
+        "missed": "45, 52, 55-59, 73-75, 92-94, 159-179, 305-308"
+      },
+      {
+        "file": "packages/scene-graph/src/plugin-data/schema.ts",
+        "lines": 56,
+        "reached": 42,
+        "missed": "12-19, 49-54"
+      },
+      {
+        "file": "packages/scene-graph/src/primitives/schema.ts",
+        "lines": 11,
+        "reached": 11,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/script/schema.ts",
+        "lines": 55,
+        "reached": 38,
+        "missed": "43-53, 57-62"
+      },
+      {
+        "file": "packages/scene-graph/src/shaders/schema.ts",
+        "lines": 72,
+        "reached": 72,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/statuses/schema.ts",
+        "lines": 32,
+        "reached": 32,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/text/lengths.ts",
+        "lines": 36,
+        "reached": 20,
+        "missed": "8-9, 13-14, 21-24, 28-29, 33-34, 38-39, 43-44"
+      },
+      {
+        "file": "packages/scene-graph/src/text/overflow.ts",
+        "lines": 32,
+        "reached": 14,
+        "missed": "12-20, 27-35"
+      },
+      {
+        "file": "packages/scene-graph/src/token-sources/schema.ts",
+        "lines": 55,
+        "reached": 51,
+        "missed": "54-57"
+      },
+      {
+        "file": "packages/scene-graph/src/types.ts",
+        "lines": 1414,
+        "reached": 1410,
+        "missed": "1557-1558, 1564-1565"
+      },
+      {
+        "file": "packages/scene-graph/src/variations/schema.ts",
+        "lines": 23,
+        "reached": 23,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/vector-network.ts",
+        "lines": 443,
+        "reached": 47,
+        "missed": "10-14, 16-38, 40-41, 49-69, 73-78, 82-94, 101-103, 105-122, 124-130, 132-151, 153-164, 166-186, 188-204, 206-225, 227-234, 236-249, 251-253, 255-263, 265-267, 269-271, 283-294, 296-300, 302-311, 313-317, 319-321, 323-328, 330-347, 349-364, 368-379, 381-387, 389-405, 407-411, 413-417, 419-421, 423-424, 426-429, 431-432, 435-438, 440-451, 455-459, 463-465, 478-489"
+      }
+    ]
+  },
+  "generated": 222,
   "dropped": 0,
   "inapplicable": 0
 }

@@ -1,1 +1,7 @@
 {"fn":"stickyShadows","args":[]}
+{"fn":"layerStrokesAndEffects","args":[{"type":"STICKY"}]}
+{"fn":"layerStrokesAndEffects","args":[{"type":"SHAPE_WITH_TEXT"}]}
+{"fn":"layerStrokesAndEffects","args":[{"type":"CONNECTOR"}]}
+{"fn":"layerStrokesAndEffects","args":[{"type":"FRAME"}]}
+{"fn":"layerStrokesAndEffects","args":[{"type":"COMPONENT"}]}
+{"fn":"layerStrokesAndEffects","args":[{"type":"TEXT"}]}

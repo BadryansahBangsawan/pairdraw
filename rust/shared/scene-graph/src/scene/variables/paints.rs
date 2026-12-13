@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 
 use super::Applied;
+use super::resolve::{Fallback, ReaderMemo};
 use crate::scene::fields::PatchExt;
 use crate::scene::{Graph, GraphResult};
 use crate::types::{Color, JsString, NodeField, NodePatch, SceneNode, Slot};
@@ -260,6 +261,7 @@ impl Graph {
                 Some(NodeField::Strokes(Slot::Value(v))) => v.len(),
                 _ => 0,
             };
+            let mut memo = ReaderMemo::new();
             for index in 0..len {
                 let field = format!("{}/{index}/color", list.as_str());
                 let Some(variable_id) = bindings.get(&field).filter(|v| !v.0.is_empty()).cloned()
@@ -279,7 +281,9 @@ impl Graph {
                 if keeps && let Some((color, opacity)) = &own {
                     set_paint(updates, list, index, color.clone(), *opacity);
                 }
-                let Some(color) = self.node_color(target_id, &variable_id) else {
+                let Some(color) =
+                    self.node_color_memo(target_id, &variable_id, Fallback::Active, &mut memo)
+                else {
                     continue;
                 };
                 let modes = self.explicit_modes(target_id, &variable_id);
@@ -403,8 +407,11 @@ impl Graph {
         let bounds = bound_paints(node);
         let mut fills = None;
         let mut strokes = None;
+        let mut memo = ReaderMemo::new();
         for bound in &bounds {
-            let Some(color) = self.node_color(node_id, &bound.variable_id) else {
+            let Some(color) =
+                self.node_color_memo(node_id, &bound.variable_id, Fallback::Active, &mut memo)
+            else {
                 continue;
             };
             let Some(node) = self.nodes.get(node_id) else {
@@ -519,11 +526,14 @@ impl Graph {
         let Some(node) = self.nodes.get(node_id) else {
             return;
         };
+        let mut memo = ReaderMemo::new();
         for bound in bound_paints(node) {
             if !written.has(bound.list.as_str()) {
                 continue;
             }
-            if let Some(color) = self.node_color(node_id, &bound.variable_id) {
+            if let Some(color) =
+                self.node_color_memo(node_id, &bound.variable_id, Fallback::Active, &mut memo)
+            {
                 let modes = self.explicit_modes(node_id, &bound.variable_id);
                 self.record_applied(node_id, &bound, &color, modes);
             }
@@ -538,11 +548,14 @@ impl Graph {
         };
         let mut fills: Option<Vec<_>> = None;
         let mut strokes: Option<Vec<_>> = None;
+        let mut memo = ReaderMemo::new();
         for bound in bound_paints(node) {
             if self.paint_color_applied(node_id, &bound.field) {
                 continue;
             }
-            let Some(color) = self.node_color(node_id, &bound.variable_id) else {
+            let Some(color) =
+                self.node_color_memo(node_id, &bound.variable_id, Fallback::Active, &mut memo)
+            else {
                 continue;
             };
             let Some(p) = paint(node, bound.list, bound.index) else {

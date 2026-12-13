@@ -7,9 +7,159 @@
     "ignore_key_order": false,
     "messages": false
   },
-  "cases": 662,
-  "cases_hash": "77ec0c6352204862",
-  "generated": 662,
+  "cases": 682,
+  "cases_hash": "b0ccbed787d5cad2",
+  "coverage": {
+    "lines": 3314,
+    "reached": 3031,
+    "files": [
+      {
+        "file": "packages/scene-graph/src/agent-notes/schema.ts",
+        "lines": 24,
+        "reached": 24,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/behaviours/kinds.ts",
+        "lines": 175,
+        "reached": 173,
+        "missed": "184-185"
+      },
+      {
+        "file": "packages/scene-graph/src/behaviours/schema.ts",
+        "lines": 83,
+        "reached": 81,
+        "missed": "14-15"
+      },
+      {
+        "file": "packages/scene-graph/src/browser-node/schema.ts",
+        "lines": 54,
+        "reached": 36,
+        "missed": "17-29, 32-36"
+      },
+      {
+        "file": "packages/scene-graph/src/comments/schema.ts",
+        "lines": 72,
+        "reached": 58,
+        "missed": "66-79"
+      },
+      {
+        "file": "packages/scene-graph/src/constants.ts",
+        "lines": 105,
+        "reached": 105,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/design-memory/schema.ts",
+        "lines": 73,
+        "reached": 73,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/export-format.ts",
+        "lines": 29,
+        "reached": 24,
+        "missed": "20-21, 31-33"
+      },
+      {
+        "file": "packages/scene-graph/src/export-scale.ts",
+        "lines": 14,
+        "reached": 10,
+        "missed": "10-11, 15-16"
+      },
+      {
+        "file": "packages/scene-graph/src/fig-compression.ts",
+        "lines": 7,
+        "reached": 7,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/icons/schema.ts",
+        "lines": 27,
+        "reached": 27,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/plugin-data/field.ts",
+        "lines": 125,
+        "reached": 73,
+        "missed": "50-52, 68-70, 77-81, 84-88, 91-95, 99-107, 110-111, 115-119, 123-128, 132-140"
+      },
+      {
+        "file": "packages/scene-graph/src/plugin-data/fields.ts",
+        "lines": 290,
+        "reached": 252,
+        "missed": "45, 52, 55-59, 73-75, 92-94, 159-179, 305-308"
+      },
+      {
+        "file": "packages/scene-graph/src/plugin-data/schema.ts",
+        "lines": 56,
+        "reached": 42,
+        "missed": "12-19, 49-54"
+      },
+      {
+        "file": "packages/scene-graph/src/random.ts",
+        "lines": 24,
+        "reached": 3,
+        "missed": "2-9, 12-13, 16-21, 23-25, 27-28"
+      },
+      {
+        "file": "packages/scene-graph/src/script/schema.ts",
+        "lines": 55,
+        "reached": 38,
+        "missed": "43-53, 57-62"
+      },
+      {
+        "file": "packages/scene-graph/src/shaders/directives.ts",
+        "lines": 336,
+        "reached": 328,
+        "missed": "94-95, 203, 258-260, 355-356"
+      },
+      {
+        "file": "packages/scene-graph/src/shaders/model.ts",
+        "lines": 133,
+        "reached": 53,
+        "missed": "16-17, 25-30, 34-35, 42-56, 63-78, 86-103, 107-108, 117-118, 122-123, 127-130, 137-147"
+      },
+      {
+        "file": "packages/scene-graph/src/shaders/schema.ts",
+        "lines": 72,
+        "reached": 72,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/shaders/still.ts",
+        "lines": 36,
+        "reached": 36,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/statuses/schema.ts",
+        "lines": 32,
+        "reached": 32,
+        "missed": ""
+      },
+      {
+        "file": "packages/scene-graph/src/token-sources/schema.ts",
+        "lines": 55,
+        "reached": 51,
+        "missed": "54-57"
+      },
+      {
+        "file": "packages/scene-graph/src/types.ts",
+        "lines": 1414,
+        "reached": 1410,
+        "missed": "1557-1558, 1564-1565"
+      },
+      {
+        "file": "packages/scene-graph/src/variations/schema.ts",
+        "lines": 23,
+        "reached": 23,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 682,
   "dropped": 0,
   "inapplicable": 0
 }

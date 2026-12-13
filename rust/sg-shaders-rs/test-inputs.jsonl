@@ -26,3 +26,14 @@
 {"fn":"parseShaderUniforms","args":["uniform float u_ok;\n  uniform float u_bad\nuniform vec2 u_also;"]}
 {"fn":"shaderFramePixels","args":[{"width":320,"height":160}]}
 {"fn":"shaderFramePixels","args":[{"width":2000,"height":1000}]}
+{"fn":"parseShaderUniforms","args":["uniform float a;\n// @default 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF\n"]}
+{"fn":"parseShaderUniforms","args":["uniform float a;\n// @toString\n"]}
+{"fn":"parseShaderUniforms","args":["uniform float a;\n// @constructor\n"]}
+{"fn":"parseShaderUniforms","args":["uniform float a;\n// @default 0x\n"]}
+{"fn":"shaderFrameEncoding","args":[[255,0,0,255,255,0,0,255]]}
+{"fn":"shaderFrameEncoding","args":[[255,0,0,0]]}
+{"fn":"shaderFrameEncoding","args":[[]]}
+{"fn":"shaderFrameEncoding","args":[[255,0,0,255,255,0,0,"255"]]}
+{"fn":"shaderFrameEncoding","args":[{"$bytes":[255,0,0,255]}]}
+{"fn":"shaderFrameEncoding","args":[{"length":4,"3":255}]}
+{"fn":"shaderFrameEncoding","args":[{"length":4,"3":0}]}

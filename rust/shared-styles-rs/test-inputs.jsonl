@@ -1,1 +1,3 @@
 {"fn":"sharedStyleTypeForKind","args":["fill"]}
+{"fn":"sharedStyleTypeForKind","args":["constructor"]}
+{"fn":"sharedStyleTypeForKind","args":["__proto__"]}

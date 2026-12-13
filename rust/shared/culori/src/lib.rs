@@ -33,6 +33,8 @@
 
 mod format;
 mod named;
+mod okhsl;
+mod profiles;
 mod regexes;
 mod spaces;
 
@@ -48,23 +50,8 @@ use named::NAMED;
 use std::f64::consts::PI;
 
 /// `color(--x …)` profiles culori registers for its non-CSS spaces whose converters are not
-/// ported (`--jzazbz` and `--jzczhz` are).
-pub const CUSTOM_PROFILES: &[&str] = &[
-    "--cubehelix",
-    "--din99o-lab",
-    "--din99o-lch",
-    "--hsi",
-    "--hsv",
-    "--ictcp",
-    "--lab-d65",
-    "--lch-d65",
-    "--lchuv",
-    "--luv",
-    "--okhsl",
-    "--okhsv",
-    "--xyb",
-    "--yiq",
-];
+/// ported: none left.
+pub const CUSTOM_PROFILES: &[&str] = &[];
 
 /// JavaScript's `String.prototype.trim` whitespace and line terminators.
 fn js_ws(c: char) -> bool {
@@ -109,6 +96,23 @@ pub enum Mode {
     Jab,
     /// `jch`, which `color(--jzczhz …)` reads.
     Jch,
+    /// The `color(--x …)` profiles culori registers for its non-CSS spaces.
+    Yiq,
+    Hsv,
+    Hsi,
+    Cubehelix,
+    Xyb,
+    Itp,
+    Lab65,
+    Lch65,
+    Luv,
+    Lchuv,
+    Dlab,
+    Dlch,
+    /// `okhsl`, from Ottosson's palette helpers.
+    Okhsl,
+    /// `okhsv`.
+    Okhsv,
 }
 
 /// A culori color: its three channels in the mode's order, each `None` when left out (`none`).
@@ -166,6 +170,74 @@ fn sign_or_one(v: f64) -> f64 {
         1.0
     } else {
         v.signum()
+    }
+}
+
+/// V8's `Math.exp`: fdlibm's `e_exp.c` as V8's `base/ieee754.cc` carries it, step for step.
+pub(crate) fn js_exp(x: f64) -> f64 {
+    const LN2_HI: f64 = 6.931_471_803_691_238e-1;
+    const LN2_LO: f64 = 1.908_214_929_270_587_7e-10;
+    const INV_LN2: f64 = std::f64::consts::LOG2_E;
+    const HALF: [f64; 2] = [0.5, -0.5];
+    const P1: f64 = 1.666_666_666_666_660_2e-1;
+    const P2: f64 = -2.777_777_777_701_699e-3;
+    const P3: f64 = 6.613_756_436_243_062e-5;
+    const P4: f64 = -1.653_390_560_978_954_3e-6;
+    const P5: f64 = 4.138_136_598_963_361e-8;
+    let mut x = x;
+    let mut hi = 0.0;
+    let mut lo = 0.0;
+    let mut k = 0_i32;
+    let high = (x.to_bits() >> 32) as u32;
+    let xsb = (high >> 31) & 1;
+    let hx = high & 0x7fff_ffff;
+    if hx >= 0x4086_2E42 {
+        if hx >= 0x7ff0_0000 {
+            return if x.is_nan() {
+                x + x
+            } else if x > 0.0 {
+                x
+            } else {
+                0.0
+            };
+        }
+        if x > 709.782_712_893_384 {
+            return f64::INFINITY;
+        }
+        if x < -745.133_219_101_941_1 {
+            return 0.0;
+        }
+    }
+    if hx > 0x3fd6_2e42 {
+        let sign = if xsb != 0 { -1.0 } else { 1.0 };
+        if hx < 0x3FF0_A2B2 {
+            hi = x - LN2_HI;
+            lo = if xsb != 0 { -LN2_LO } else { LN2_LO };
+            k = 1 - (xsb as i32) - (xsb as i32);
+        } else {
+            k = (INV_LN2 * x + HALF[xsb as usize]) as i32;
+            let t = k as f64;
+            hi = x - sign * t * LN2_HI;
+            lo = t * LN2_LO; // the sign of k is folded into t already
+        }
+        x = hi - lo;
+    } else if hx < 0x3e30_0000 {
+        if x < -745.133_219_101_941_1 {
+            return 0.0;
+        }
+        return 1.0 + x;
+    }
+    let t = x * x;
+    let c = x - t * (P1 + t * (P2 + t * (P3 + t * (P4 + t * P5))));
+    if k == 0 {
+        return 1.0 - ((x * c) / (c - 2.0) - x);
+    }
+    let y = 1.0 - ((lo - (x * c) / (2.0 - c)) - hi);
+    if k >= -1021 {
+        y * f64::from_bits(((k as i64 + 1023) as u64) << 52)
+    } else {
+        y * f64::from_bits((((k as i64 + 1023) + 52) as u64) << 52)
+            * f64::from_bits(((1023 - 52) as u64) << 52)
     }
 }
 
@@ -732,6 +804,20 @@ fn profile_mode(name: &str) -> Option<Mode> {
         "xyz" | "xyz-d65" => Mode::Xyz65,
         "--jzazbz" => Mode::Jab,
         "--jzczhz" => Mode::Jch,
+        "--yiq" => Mode::Yiq,
+        "--hsv" => Mode::Hsv,
+        "--hsi" => Mode::Hsi,
+        "--cubehelix" => Mode::Cubehelix,
+        "--xyb" => Mode::Xyb,
+        "--ictcp" => Mode::Itp,
+        "--lab-d65" => Mode::Lab65,
+        "--lch-d65" => Mode::Lch65,
+        "--luv" => Mode::Luv,
+        "--lchuv" => Mode::Lchuv,
+        "--din99o-lab" => Mode::Dlab,
+        "--din99o-lch" => Mode::Dlch,
+        "--okhsl" => Mode::Okhsl,
+        "--okhsv" => Mode::Okhsv,
         _ => return None,
     })
 }
@@ -1020,6 +1106,27 @@ fn lab_to_lch(c: &Color, mode: Mode) -> Color {
     }
 }
 
+/// `convertOklabToLrgb`'s channels, before the sRGB transfer.
+pub(crate) fn oklab_to_lrgb_channels(l: f64, a: f64, b: f64) -> [f64; 3] {
+    let ll = pow(
+        l + 0.396_337_777_376_174_9 * a + 0.215_803_757_309_913_6 * b,
+        3.0,
+    );
+    let m = pow(
+        l - 0.105_561_345_815_658_6 * a - 0.063_854_172_825_813_3 * b,
+        3.0,
+    );
+    let s = pow(
+        l - 0.089_484_177_529_811_9 * a - 1.291_485_548_019_409_2 * b,
+        3.0,
+    );
+    [
+        4.076_741_636_075_957 * ll - 3.307_711_539_258_061_6 * m + 0.230_969_903_182_104_4 * s,
+        -1.268_437_973_285_031_7 * ll + 2.609_757_349_287_688_7 * m - 0.341_319_376_002_657_3 * s,
+        -0.004_196_076_138_675_6 * ll - 0.703_418_617_935_936_2 * m + 1.707_614_694_074_611_7 * s,
+    ]
+}
+
 fn oklab_to_rgb(c: &Color) -> Color {
     let [l, a, b] = xyz(c);
     let ll = pow(
@@ -1187,6 +1294,20 @@ pub fn to_rgb(c: &Color) -> Color {
         Mode::Xyz65 => xyz65_to_rgb(c),
         Mode::Jab => xyz65_to_rgb(&jab_to_xyz65(c)),
         Mode::Jch => xyz65_to_rgb(&jab_to_xyz65(&lch_to_lab(c, Mode::Jab))),
+        Mode::Yiq => profiles::yiq_to_rgb(c),
+        Mode::Hsv => profiles::hsv_to_rgb(c),
+        Mode::Hsi => profiles::hsi_to_rgb(c),
+        Mode::Cubehelix => profiles::cubehelix_to_rgb(c),
+        Mode::Xyb => profiles::xyb_to_rgb(c),
+        Mode::Itp => xyz65_to_rgb(&profiles::itp_to_xyz65(c)),
+        Mode::Lab65 => xyz65_to_rgb(&profiles::lab65_to_xyz65(c)),
+        Mode::Lch65 => xyz65_to_rgb(&profiles::lab65_to_xyz65(&profiles::lch65_to_lab65(c))),
+        Mode::Luv => xyz50_to_rgb(&profiles::luv_to_xyz50(c)),
+        Mode::Lchuv => xyz50_to_rgb(&profiles::luv_to_xyz50(&profiles::lchuv_to_luv(c))),
+        Mode::Dlab => xyz65_to_rgb(&profiles::lab65_to_xyz65(&profiles::dlab_to_lab65(c))),
+        Mode::Dlch => xyz65_to_rgb(&profiles::lab65_to_xyz65(&profiles::dlch_to_lab65(c))),
+        Mode::Okhsl => oklab_to_rgb(&okhsl::okhsl_to_oklab(c)),
+        Mode::Okhsv => oklab_to_rgb(&okhsl::okhsv_to_oklab(c)),
     }
 }
 
@@ -1347,7 +1468,9 @@ mod tests {
             Some((Mode::Rgb, [Some(1.0), Some(0.0), Some(0.0)], None))
         );
         assert!(matches!(parse("not a color"), Ok(None)));
-        assert!(parse("color(--xyb 0.1 0 0)").is_err());
+        // Every `color(--x …)` profile culori registers parses now.
+        assert!(parse("color(--xyb 0.1 0 0)").unwrap().is_some());
+        assert!(parse("color(--okhsl 120 0.5 0.6)").unwrap().is_some());
         // culori 4.0.2 under Node: parse('color(--jzazbz 0.1 0 0)') as rgb.
         let jz = parse("color(--jzazbz 0.1 0 0)")
             .ok()
@@ -1375,5 +1498,111 @@ mod tests {
         assert!(js_max(0.0, f64::NAN).is_nan());
         assert!(js_max(-0.0, 0.0).is_sign_positive());
         assert!(js_min(0.0, -0.0).is_sign_negative());
+    }
+}
+
+#[cfg(test)]
+mod profile_tests {
+    use super::*;
+
+    /// Every value culori 4.0.2 under Node gives for the twelve ported profiles
+    /// (`color(--x …)`, `converter('rgb')`, `formatHex`).
+    #[test]
+    fn profiles_match_culori() {
+        let cases = [
+            (
+                "color(--yiq 0.5 0.1 -0.2)",
+                0.471430745,
+                0.602583516,
+                0.048938024,
+            ),
+            ("color(--hsv 120 0.5 0.8)", 0.4, 0.8, 0.4),
+            ("color(--hsi 120 0.5 0.4)", 0.2, 0.8, 0.2),
+            (
+                "color(--cubehelix 120 0.5 0.6)",
+                0.423645706907426,
+                0.7117414041931867,
+                0.4816236,
+            ),
+            (
+                "color(--xyb 0.1 0.2 0.3)",
+                0.9211804072933064,
+                -0.5699783598551871,
+                0.5312315163163025,
+            ),
+            (
+                "color(--ictcp 0.4 0.1 -0.1)",
+                -0.10179223684613825,
+                0.4534342973589102,
+                0.7121082260652004,
+            ),
+            (
+                "color(--lab-d65 50 20 -30)",
+                0.496339179386505,
+                0.429263564723858,
+                0.6668091272110849,
+            ),
+            (
+                "color(--lch-d65 50 30 120)",
+                0.42773645213847156,
+                0.4902539133276805,
+                0.2894800603230996,
+            ),
+            (
+                "color(--luv 50 20 -30)",
+                0.5680267259713481,
+                0.411696851031036,
+                0.6110164547252399,
+            ),
+            (
+                "color(--lchuv 50 30 120)",
+                0.3843671588190735,
+                0.4983948506763934,
+                0.3060390997876045,
+            ),
+            (
+                "color(--din99o-lab 50 20 -30)",
+                0.43601590586971284,
+                0.3648417799785845,
+                0.7667393397975085,
+            ),
+            (
+                "color(--din99o-lch 50 30 120)",
+                0.3645954048583593,
+                0.45844192608914475,
+                0.16311682846792533,
+            ),
+            (
+                "color(--okhsl 120 0.5 0.6)",
+                0.5403827247984921,
+                0.5998730115750163,
+                0.3544148923175873,
+            ),
+            (
+                "color(--okhsv 120 0.5 0.6)",
+                0.5058346516532283,
+                0.5695025323387714,
+                0.29472083748814404,
+            ),
+            (
+                "color(--okhsl 300 0.9 0.3)",
+                0.3475490991038333,
+                0.08713183345481437,
+                0.6009782530822354,
+            ),
+            (
+                "color(--okhsv 30 0.95 0.85)",
+                0.8433069387387535,
+                0.15046041862884338,
+                0.08902555076364183,
+            ),
+        ];
+        for (input, r, g, b) in cases {
+            let rgb = to_rgb(&parse(input).unwrap().unwrap());
+            let got = [rgb.c[0].unwrap(), rgb.c[1].unwrap(), rgb.c[2].unwrap()];
+            for (got, want) in got.iter().zip([r, g, b]) {
+                assert!((got - want).abs() < 1e-12, "{input}: {got} != {want}");
+            }
+        }
     }
 }

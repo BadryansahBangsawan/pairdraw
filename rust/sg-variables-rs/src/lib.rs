@@ -117,6 +117,36 @@ pub fn uniform_binding_target(field: String) -> napi::Result<String> {
     })
 }
 
+/// `tokenNumberFromUnit`.
+#[napi(js_name = "tokenNumberFromUnit")]
+pub fn token_number_from_unit(value: f64, unit: String) -> napi::Result<f64> {
+    run(move || {
+        let out = port::token_number_from_unit(value, unit)?;
+        Ok(out)
+    })
+}
+
+/// `tokenNumberInUnit`.
+#[napi(js_name = "tokenNumberInUnit")]
+pub fn token_number_in_unit(value: f64, unit: String) -> napi::Result<f64> {
+    run(move || {
+        let out = port::token_number_in_unit(value, unit)?;
+        Ok(out)
+    })
+}
+
+/// `runBindingScale`.
+#[napi(js_name = "runBindingScale")]
+pub fn run_binding_scale(node: String, style: String, field: String) -> napi::Result<String> {
+    run(move || {
+        let node = crate::js::from_json(&node)?;
+        let style = crate::js::from_json(&style)?;
+        let field = crate::js::from_json(&field)?;
+        let out = port::run_binding_scale(node, style, field)?;
+        crate::js::to_json(&out)
+    })
+}
+
 /// `modesDefaultFirst`.
 #[napi(js_name = "modesDefaultFirst")]
 pub fn modes_default_first(collection: String) -> napi::Result<String> {

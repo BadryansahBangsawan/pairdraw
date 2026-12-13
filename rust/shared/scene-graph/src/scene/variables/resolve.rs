@@ -15,6 +15,44 @@ use crate::types::{Color, JsString, Record, SceneNode};
 /// `MAX_FORMULA_DEPTH` (formula/tree.ts:8).
 const MAX_DEPTH: usize = 64;
 
+/// One reader's completed values, shared across its lookups (`resolver.ts`'s `memo`).
+pub(crate) type ReaderMemo = HashMap<JsString, Literal>;
+
+/// `createBatchVariableResolver(graph)` as a struct (resolution.ts:271): the collections in
+/// insertion order and one memo per mode context, as `contexts` holds in TS.
+pub struct BatchVariableResolver<'a> {
+    graph: &'a Graph,
+    collections: Vec<JsString>,
+    contexts: HashMap<Vec<JsString>, ReaderMemo>,
+}
+
+impl BatchVariableResolver<'_> {
+    /// The resolver's `(nodeId, variableId)` call: a value the canvas draws, or nothing.
+    pub fn resolve(&mut self, node_id: &JsString, variable_id: &JsString) -> Option<VarValue> {
+        let BatchVariableResolver {
+            graph,
+            collections,
+            contexts,
+        } = self;
+        let modes: Vec<JsString> = collections
+            .iter()
+            .map(|collection| {
+                graph.get_node_variable_mode_id(node_id, collection, Fallback::Active)
+            })
+            .collect();
+        let memo = contexts.entry(modes.clone()).or_default();
+        let mode_for = move |_g: &Graph, collection: &JsString| {
+            collections
+                .iter()
+                .position(|id| id == collection)
+                .and_then(|index| modes.get(index))
+                .cloned()
+                .unwrap_or_default()
+        };
+        graph.resolve_in_modes_memo(variable_id, &mode_for, memo)
+    }
+}
+
 /// One strict reader's mode context: `modeFor`, its memo of completed values, and a draft value
 /// standing in for one variable (`overrides`).
 pub struct Strict<'a> {
@@ -247,6 +285,72 @@ impl Graph {
         None
     }
 
+    /// `resolveInModes` with a reader's memo across calls (`createBatchVariableResolver`,
+    /// resolution.ts:271): a completed value comes back before the depth limit, and formulas
+    /// reuse and fill the same memo.
+    pub(crate) fn resolve_in_modes_memo(
+        &self,
+        variable_id: &JsString,
+        mode_for: &dyn Fn(&Graph, &JsString) -> JsString,
+        memo: &mut ReaderMemo,
+    ) -> Option<VarValue> {
+        if let Some(cached) = memo.get(variable_id) {
+            return Some(VarValue::from_literal(cached.clone()));
+        }
+        let initial = self.vars.variables.get(variable_id)?;
+        let mut id = variable_id.clone();
+        let mut depth = 0;
+        while depth < MAX_DEPTH {
+            let variable = self.vars.variables.get(&id)?;
+            let mode = mode_for(self, &variable.collection_id);
+            let value = self.variable_value_in_mode(&id, &mode);
+            if let Some(VarValue::Alias(target)) = value {
+                id = target;
+                depth += 1;
+                continue;
+            }
+            let result = match value {
+                Some(
+                    value @ (VarValue::Formula { .. }
+                    | VarValue::Compose { .. }
+                    | VarValue::Unsupported { .. }),
+                ) => {
+                    let mut ctx = Strict {
+                        mode_for,
+                        memo: std::mem::take(memo),
+                        overrides: None,
+                    };
+                    let result = self
+                        .evaluate_definition(&id, &value, &mut ctx, &mut Vec::new())
+                        .ok()
+                        .map(VarValue::from_literal);
+                    *memo = std::mem::take(&mut ctx.memo);
+                    result
+                }
+                other => other,
+            };
+            let value = result?;
+            if !has_result_type(&value, initial.type_) {
+                return None;
+            }
+            return match value {
+                VarValue::Num(n) if !n.is_finite() => None,
+                value => Some(value),
+            };
+        }
+        None
+    }
+
+    /// `createBatchVariableResolver(graph)` (resolution.ts:271): one read/reconcile operation's
+    /// node variable reader, sharing results between equal mode contexts.
+    pub fn create_batch_variable_resolver(&self) -> BatchVariableResolver<'_> {
+        BatchVariableResolver {
+            graph: self,
+            collections: self.vars.collections.keys().cloned().collect(),
+            contexts: HashMap::new(),
+        }
+    }
+
     /// `resolveVariableInModes(graph, variableId, modeFor, visiting, memo, overrides)`
     /// (resolution.ts:121): the strict resolution, with `VariableResolutionError` messages.
     pub fn resolve_strict(
@@ -359,24 +463,53 @@ impl Graph {
     }
 
     /// `reader.value(variableId)` of `createVariableResolver(graph).forNode(nodeId, fallback)`:
-    /// the strict resolution in the node's modes, or nothing when it fails. The resolver's
-    /// per-reader memo is left out: every caller reads within one unchanged graph state.
+    /// the strict resolution in the node's modes, or nothing when it fails.
     pub(crate) fn node_value(
         &self,
         node_id: &JsString,
         variable_id: &JsString,
         fallback: Fallback,
     ) -> Option<Literal> {
+        let mut memo = ReaderMemo::new();
+        self.node_value_memo(node_id, variable_id, fallback, &mut memo)
+    }
+
+    /// The same read, sharing one reader's memo (`new Map` in `resolver.ts`) across lookups for
+    /// one node and mode context: a completed value is returned before the depth check, as TS does.
+    pub(crate) fn node_value_memo(
+        &self,
+        node_id: &JsString,
+        variable_id: &JsString,
+        fallback: Fallback,
+        memo: &mut ReaderMemo,
+    ) -> Option<Literal> {
         let node = node_id.clone();
         let mode_for =
             move |g: &Graph, c: &JsString| g.get_node_variable_mode_id(&node, c, fallback);
         let mut ctx = Strict {
             mode_for: &mode_for,
-            memo: HashMap::new(),
+            memo: std::mem::take(memo),
             overrides: None,
         };
-        self.resolve_strict(variable_id, &mut ctx, &mut Vec::new())
-            .ok()
+        let result = self
+            .resolve_strict(variable_id, &mut ctx, &mut Vec::new())
+            .ok();
+        *memo = std::mem::take(&mut ctx.memo);
+        result
+    }
+
+    /// `reader.color(variableId)` with a reader's memo.
+    pub(crate) fn node_color_memo(
+        &self,
+        node_id: &JsString,
+        variable_id: &JsString,
+        fallback: Fallback,
+        memo: &mut ReaderMemo,
+    ) -> Option<Color> {
+        match self.node_value_memo(node_id, variable_id, fallback, memo) {
+            Some(Literal::Color(color)) => Some(color),
+            _ => None,
+        }
     }
 
     /// `reader.color(variableId)` of `createVariableResolver(graph).forNode(nodeId)`.

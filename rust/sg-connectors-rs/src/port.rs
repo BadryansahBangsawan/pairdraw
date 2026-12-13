@@ -242,7 +242,7 @@ pub fn route_connector(
 
 /// Port of `sideMidpoint` (`packages/scene-graph/src/connectors/sides.ts:28`).
 pub fn side_midpoint(r#box: Value, side: Value) -> Result<Value, String> {
-    out(geo::side_midpoint(&v(&r#box), &v(&side)).map(jp))
+    out(geo::side_midpoint_out(&v(&r#box), &v(&side)))
 }
 
 /// Port of `opposite` (`packages/scene-graph/src/connectors/sides.ts:33`).

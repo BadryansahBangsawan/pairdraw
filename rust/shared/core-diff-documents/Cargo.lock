@@ -97,6 +97,7 @@ dependencies = [
 name = "emit"
 version = "0.1.0"
 dependencies = [
+ "esrap",
  "serde_json",
 ]
 
@@ -111,6 +112,13 @@ name = "es-toolkit"
 version = "1.52.0"
 dependencies = [
  "icu_properties",
+]
+
+[[package]]
+name = "esrap"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
@@ -521,6 +529,7 @@ dependencies = [
  "culori",
  "emit",
  "ferrigura-jsmath",
+ "js-json",
  "serde_json",
 ]
 

@@ -21,6 +21,7 @@ import {
 import { isNumberRange } from '../../../packages/scene-graph/src/behaviours/schema.ts'
 import {
   behaviourFromSpec,
+  behaviourToSpec,
   guessOnOff,
   validateChoiceValues
 } from '../../../packages/scene-graph/src/behaviours/spec.ts'
@@ -71,7 +72,8 @@ const scriptSchema = v.object({
     'guessOnOff',
     'guessStates',
     'isNumberRange',
-    'validate'
+    'validate',
+    'toSpec'
   ]),
   kind: v.optional(v.string()),
   spec: v.optional(v.unknown()),
@@ -209,6 +211,13 @@ export function runBehaviourScript(script: string): string {
         const owner = createOwner(graph, parsed.owner)
         return JSON.stringify({
           ok: canonicalJSON(behaviourFromSpec(graph, owner, parsed.spec as never))
+        })
+      }
+      case 'toSpec': {
+        if (!parsed.owner) return JSON.stringify({ error: 'invalid script' })
+        const owner = createOwner(graph, parsed.owner)
+        return JSON.stringify({
+          ok: canonicalJSON(behaviourToSpec(graph, owner, parsed.behaviour as never))
         })
       }
     }

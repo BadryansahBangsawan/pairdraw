@@ -61,6 +61,9 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
+  isFormulaOperation: [[1], 'raw', false],
+  formulaOverloads: [[0], 'json', false],
+  isFormulaReference: [[1], 'raw', false],
   formulaValueType: [[1], 'raw', false],
   readFormulaToken: [[0, 0], 'json', false],
   formulaTokens: [[0], 'json', false],
@@ -250,6 +253,144 @@ const rDyn = () => {
 const put = (o, k, v) => {
   if (k === '__proto__') Object.defineProperty(o, k, { value: v, writable: true, enumerable: true, configurable: true })
   else o[k] = v
+}
+
+// `isFormulaOperation`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.isFormulaOperation
+const call = native.isFormulaOperationWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+t = rU8() === 1
+return t
+}
+module.exports.isFormulaOperation = function isFormulaOperation (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `formulaOverloads`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.formulaOverloads
+const call = native.formulaOverloadsWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const a0 = new Array(n0)
+for (let i0 = 0; i0 < n0; i0++) {
+let v0
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+if (rU8() === 0) v1 = null
+else {
+const n2 = rU32()
+const a2 = new Array(n2)
+for (let i2 = 0; i2 < n2; i2++) {
+let v2
+v2 = rDyn()
+a2[i2] = v2
+}
+v1 = a2
+}
+o1["operands"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rDyn()
+o1["result"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+v0 = o1
+}
+a0[i0] = v0
+}
+t = a0
+}
+return t
+}
+module.exports.formulaOverloads = function formulaOverloads (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of formulaOverloads has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `isFormulaReference`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.isFormulaReference
+const call = native.isFormulaReferenceWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+t = rU8() === 1
+return t
+}
+module.exports.isFormulaReference = function isFormulaReference (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
 }
 
 // `formulaValueType`: binary wire; the JSON version handles inputs of other shapes.

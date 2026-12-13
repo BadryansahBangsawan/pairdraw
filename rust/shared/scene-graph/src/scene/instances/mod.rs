@@ -17,7 +17,8 @@ use self::clone::copy_prop;
 pub use self::copies::SyncState;
 pub use self::overrides::{
     REPLACED_LAYER_OVERRIDE, assignment_override_field, copied_component_layer_id,
-    get_instance_override, has_instance_override, set_instance_override,
+    for_each_instance_override, get_instance_override, has_instance_override,
+    set_instance_override,
 };
 use self::overrides::{set_entry, state_of};
 pub use self::record::instance_override_fields;

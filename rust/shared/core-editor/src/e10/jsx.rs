@@ -4,7 +4,7 @@
 
 use js_value::JsValue;
 use jsdiff::{FILE_HEADERS_ONLY, PatchOptions, create_two_files_patch};
-use scene_graph::types::JsString;
+use scene_graph::types::{JsString, read_spelled};
 
 use super::args;
 use super::host::Host;
@@ -21,8 +21,7 @@ fn id_of(units: Vec<u16>) -> JsString {
 /// `sceneNodeToJSX(id, figma.graph)`.
 fn export(host: &mut Host<'_>, id: &JsString) -> R<Vec<u16>> {
     host.fresh()?;
-    design_jsx::export::node::scene_node_to_jsx(host.g, id)
-        .map(|text| text.encode_utf16().collect())
+    design_jsx::export::node::scene_node_to_jsx(host.g, id).map(|text| read_spelled(&text))
 }
 
 pub fn get_jsx(host: &mut Host<'_>, input: &JsValue) -> R<V> {

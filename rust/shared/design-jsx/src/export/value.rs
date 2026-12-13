@@ -5,11 +5,13 @@
 
 use emit::{estree as es, jsx};
 use js_value::{JsValue, ops};
+use scene_graph::types::spell_units;
 use serde_json::{Value, json};
 
-/// A string value as the text the printer takes; a lone surrogate has no spelling here.
-fn text_of(units: &[u16]) -> Result<String, String> {
-    String::from_utf16(units).map_err(|_| "Unported: a lone surrogate in a JSX string".to_owned())
+/// A string value as the text the printer takes; a lone surrogate, which a `String` cannot
+/// hold, is spelled (`spell_units`) and unspelled where the source leaves the crate.
+fn text_of(units: &[u16]) -> String {
+    spell_units(units)
 }
 
 fn member<'a>(value: &'a JsValue, key: &str) -> Option<&'a JsValue> {
@@ -22,7 +24,7 @@ fn member<'a>(value: &'a JsValue, key: &str) -> Option<&'a JsValue> {
 /// `valueSyntax(value)`.
 ///
 /// # Errors
-/// A non-finite number, or a string with a lone surrogate.
+/// A non-finite number.
 pub fn value_syntax(value: &JsValue) -> Result<Value, String> {
     match value {
         JsValue::Null => Ok(json!({ "type": "Literal", "value": null })),
@@ -42,12 +44,12 @@ pub fn value_syntax(value: &JsValue) -> Result<Value, String> {
                         .collect::<Result<Vec<_>, _>>()?,
                     _ => Vec::new(),
                 };
-                return Ok(es::call(text_of(helper)?, Value::Array(args)));
+                return Ok(es::call(text_of(helper), Value::Array(args)));
             }
             if let Some(JsValue::String(name)) = object.get("$ref") {
-                let identifier = es::identifier(&text_of(name)?);
+                let identifier = es::identifier(&text_of(name));
                 return Ok(match member(value, "member") {
-                    Some(JsValue::String(key)) => es::member(identifier, text_of(key)?),
+                    Some(JsValue::String(key)) => es::member(identifier, text_of(key)),
                     _ => identifier,
                 });
             }
@@ -56,13 +58,13 @@ pub fn value_syntax(value: &JsValue) -> Result<Value, String> {
                 if matches!(item, JsValue::Undefined) {
                     continue;
                 }
-                entries.push(json!([text_of(key)?, value_syntax(item)?]));
+                entries.push(json!([text_of(key), value_syntax(item)?]));
             }
             es::object(&Value::Array(entries))
         }
         JsValue::Number(x) => Ok(jsx::literal(emit::js::number(*x))),
         JsValue::Bool(b) => Ok(jsx::literal(Value::Bool(*b))),
-        JsValue::String(units) => Ok(jsx::literal(Value::String(text_of(units)?))),
+        JsValue::String(units) => Ok(jsx::literal(Value::String(text_of(units)))),
         JsValue::Undefined => Ok(jsx::literal(emit::js::undefined())),
         other => Err(format!(
             "TypeError: Cannot write a {} value as JSX",
@@ -80,13 +82,13 @@ pub fn prop_attribute(entry: &JsValue) -> Result<Value, String> {
         return Err("TypeError: prop is not iterable".to_owned());
     };
     let name = match parts.first() {
-        Some(JsValue::String(units)) => text_of(units)?,
+        Some(JsValue::String(units)) => text_of(units),
         _ => String::new(),
     };
     let value = parts.get(1).cloned().unwrap_or(JsValue::Undefined);
     let node = match &value {
         JsValue::Bool(true) => None,
-        JsValue::String(units) => Some(jsx::string_value(text_of(units)?)),
+        JsValue::String(units) => Some(jsx::string_value(text_of(units))),
         other => Some(jsx::container(value_syntax(other)?)),
     };
     Ok(jsx::attribute(&name, node))

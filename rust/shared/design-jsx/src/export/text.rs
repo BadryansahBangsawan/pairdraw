@@ -2,7 +2,7 @@
 
 use emit::jsx;
 use js_value::{JsObject, JsValue, ops};
-use scene_graph::types::SceneNode;
+use scene_graph::types::{SceneNode, spell_units};
 use serde_json::Value;
 
 use super::bindings::is_equal;
@@ -191,9 +191,10 @@ fn span_props(
     Ok(props)
 }
 
-fn slice_text(units: &[u16], from: usize, to: usize) -> Result<String, String> {
-    String::from_utf16(&units[from..to])
-        .map_err(|_| "Unported: a lone surrogate in a text".to_owned())
+/// `text[from, to)` as the text the printer takes; a lone surrogate is spelled (`spell_units`)
+/// and unspelled where the source leaves the crate.
+fn slice_text(units: &[u16], from: usize, to: usize) -> String {
+    spell_units(&units[from..to])
 }
 
 /// `inlineContent(node, styles, start, end, profile)`: `text[start, end)` as text and a `<Span>`
@@ -215,7 +216,7 @@ fn inline_content(
             index += 1;
             continue;
         }
-        let text = jsx::inline_text(slice_text(&units, from, index)?);
+        let text = jsx::inline_text(slice_text(&units, from, index));
         let style = &styles[from];
         if style.is_empty() {
             content.push(text);
@@ -345,7 +346,7 @@ pub fn text_children(
             let children = if units.is_empty() {
                 Vec::new()
             } else {
-                vec![syntax(jsx::text(slice_text(&units, 0, units.len())?))?]
+                vec![syntax(jsx::text(slice_text(&units, 0, units.len())))?]
             };
             return Ok((children, true));
         }

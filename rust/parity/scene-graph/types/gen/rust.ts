@@ -297,7 +297,7 @@ function sortedMembers(fields: Member[]): Member[] {
  * code that serialises them as stored: `iconGlyph` hashes `JSON.stringify` of vector regions
  * (ADR-029, update 2026-12-10). Their canonical encoding is unchanged.
  */
-const STORED_ORDER = new Set(['VectorRegion'])
+const STORED_ORDER = new Set(['VectorRegion', 'Fill'])
 
 function emitObject(type: NamedType & { kind: 'object' }): void {
   const name = rustName(type.name)

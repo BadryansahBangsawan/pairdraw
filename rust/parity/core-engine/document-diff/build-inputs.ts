@@ -81,7 +81,9 @@ const changes: unknown[][] = [
   [{ op: 'createNode', type: 'GROUP', parent: card, overrides: { name: 'Inner' } }, { op: 'insertChildAt', id: note, parent: '0:6', index: 0 }],
   [{ op: 'createNode', type: 'FRAME', parent: PAGE, overrides: { name: 'Card' } }],
   [{ op: 'deleteNode', id: note }, { op: 'createNode', type: 'TEXT', parent: card, overrides: { name: 'Note', text: 'again' } }],
-  [{ op: 'insertChildAt', id: card, parent: PAGE, index: 0 }, { op: 'insertChildAt', id: badge, parent: card, index: 2 }]
+  [{ op: 'insertChildAt', id: card, parent: PAGE, index: 0 }, { op: 'insertChildAt', id: badge, parent: card, index: 2 }],
+  // An added text with a lone surrogate, which the patch writes as Design JSX.
+  [{ op: 'createNode', type: 'TEXT', parent: PAGE, overrides: { name: 'Odd', text: 'a\uD800b', x: 10 } }]
 ]
 for (const change of changes) emit(base, [...base, ...change])
 

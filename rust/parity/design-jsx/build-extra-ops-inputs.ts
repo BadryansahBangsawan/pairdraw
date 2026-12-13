@@ -924,6 +924,89 @@ const randomSeeded = (): unknown[] => {
   return cases
 }
 
+// Lone surrogates: a JS string holds them, so the print keeps them raw and JSON escapes them.
+scripts.push(
+  {
+    nodes: [{ key: 'text', type: 'TEXT', fields: { name: 'Label', text: 'a\uD800b' } }],
+    op: { name: 'sceneNodeToJSX', id: '0:3' }
+  },
+  {
+    nodes: [{ key: 'text', type: 'TEXT', fields: { name: 'Label', text: 'ok \uDC00 end' } }],
+    op: { name: 'sceneNodeAttributes', id: '0:3' }
+  },
+  {
+    nodes: [{ key: 'text', type: 'TEXT', fields: { name: 'Label', text: 'end \uD800' } }],
+    op: { name: 'designJSXElement', id: '0:3' }
+  },
+  {
+    nodes: [{ key: 'box', type: 'RECTANGLE', fields: { name: 'x\uD800y' } }],
+    op: { name: 'sceneNodeToJSX', id: '0:3' }
+  },
+  {
+    nodes: [
+      { key: 'note', type: 'STICKY', fields: { name: 'Note' } },
+      { key: 'body', type: 'TEXT', parent: 'note', fields: { name: 'Note text', text: 'sticky \uD800 body' } }
+    ],
+    op: { name: 'sceneNodeToJSX', id: '0:3' }
+  },
+  {
+    nodes: [
+      { key: 'note', type: 'STICKY', fields: { name: 'Note' } },
+      { key: 'body', type: 'TEXT', parent: 'note', fields: { name: 'Note text', text: 'sticky \uDC00 body' } }
+    ],
+    op: { name: 'designJSXElement', id: '0:3' }
+  }
+)
+
+// A paint with no helper prints its fields in the order the paint holds them.
+scripts.push(
+  {
+    nodes: [
+      {
+        key: 'pic',
+        type: 'RECTANGLE',
+        fields: {
+          name: 'Pic',
+          fills: [
+            {
+              visible: true,
+              type: 'IMAGE',
+              opacity: 1,
+              imageHash: 'abc',
+              imageScaleMode: 'FILL',
+              color: { r: 1, g: 0, b: 0, a: 1 }
+            }
+          ]
+        }
+      }
+    ],
+    op: { name: 'sceneNodeToJSX', id: '0:3' }
+  },
+  {
+    nodes: [
+      {
+        key: 'dot',
+        type: 'RECTANGLE',
+        fields: {
+          name: 'Dot',
+          fills: [
+            {
+              type: 'PATTERN',
+              visible: true,
+              opacity: 1,
+              color: { r: 0, g: 1, b: 0, a: 1 },
+              patternTileType: 'HEXAGONS',
+              spacing: 8,
+              scale: 1
+            }
+          ]
+        }
+      }
+    ],
+    op: { name: 'sceneNodeAttributes', id: '0:3' }
+  }
+)
+
 scripts.push(...randomSeeded())
 
 const lines = scripts.map((script) =>

@@ -5,7 +5,7 @@ use std::cmp::Ordering;
 use emit::jsx;
 use js_value::{JsValue, ops};
 use scene_graph::scene::Graph;
-use scene_graph::types::{JsString, SceneNode};
+use scene_graph::types::{JsString, SceneNode, spell_units};
 use serde_json::Value;
 
 use super::icons::icon_props;
@@ -114,8 +114,10 @@ fn syntax(value: &JsValue) -> Result<Value, String> {
     serde_json::from_str(&js_value::to_marker_json(value)).map_err(|e| format!("Error: {e}"))
 }
 
-fn text_of(units: &[u16]) -> Result<String, String> {
-    String::from_utf16(units).map_err(|_| "Unported: a lone surrogate in a JSX string".to_owned())
+/// A string as the text the printer takes; a lone surrogate, which a `String` cannot hold, is
+/// spelled (`spell_units`) and unspelled where the source leaves the crate.
+fn text_of(units: &[u16]) -> String {
+    spell_units(units)
 }
 
 struct Export<'g> {
@@ -189,7 +191,7 @@ impl Export<'_> {
             let content = if own.text.is_empty() {
                 Vec::new()
             } else {
-                vec![jsx::text(text_of(&own.text)?)]
+                vec![jsx::text(text_of(&own.text))]
             };
             return Ok(vec![jsx::element(
                 &tag,
@@ -213,19 +215,6 @@ impl Export<'_> {
                 depth,
                 None,
             )?]);
-        }
-        // A paint with no helper prints its fields in the order the paint holds them, which the
-        // sorted node codec here does not keep.
-        let value = crate::values::node_value(node)?;
-        if let JsValue::Array(fills) = crate::values::get(&value, "fills")? {
-            for fill in &fills {
-                if super::paint::prints_raw_paint(fill, node)? {
-                    return Err(
-                        "Unported: an image or pattern paint written from its fields (key order)"
-                            .to_owned(),
-                    );
-                }
-            }
         }
         let mut props = collect_props(node, graph, &self.variables)?;
         props.extend(own_props.cloned().unwrap_or_default());
@@ -311,6 +300,9 @@ fn one_line(source: &str) -> String {
 }
 
 /// `sceneNodeAttributes(nodeId, graph)`: the attributes `sceneNodeToJSX` prints for one layer.
+///
+/// A source spells a lone surrogate (`spell_units`), which a `String` cannot hold; read it back
+/// with `scene_graph::types::read_spelled` before handing it to JavaScript.
 pub fn scene_node_attributes(
     graph: &Graph,
     id: &JsString,
@@ -346,7 +338,7 @@ pub fn scene_node_attributes(
     for entry in props {
         let name = match &entry {
             JsValue::Array(parts) => match parts.first() {
-                Some(JsValue::String(units)) => String::from_utf16_lossy(units),
+                Some(JsValue::String(units)) => spell_units(units),
                 _ => String::new(),
             },
             _ => String::new(),
@@ -425,7 +417,7 @@ pub fn design_jsx_element(
         let children = if own.text.is_empty() {
             Vec::new()
         } else {
-            vec![jsx::text(text_of(&own.text)?)]
+            vec![jsx::text(text_of(&own.text))]
         };
         return Ok(Some(DesignJSXElement {
             tag: tag.to_owned(),
@@ -450,6 +442,8 @@ pub fn design_jsx_element(
 }
 
 /// `selectionToJSX(nodeIds, graph)`: the layers as JSX with the declarations they use before it.
+///
+/// The source spells a lone surrogate (`spell_units`); read it back with `read_spelled`.
 ///
 /// # Errors
 /// A reader's or printer's error, or a value JSX cannot write.

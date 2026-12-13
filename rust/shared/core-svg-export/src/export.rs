@@ -8,8 +8,8 @@ use scene_graph::scene::coordinate::{
 use scene_graph::scene::geometry::ancestor_turn::VisualBounds;
 use scene_graph::scene::geometry::visual::compute_descendant_visual_bounds;
 use scene_graph::types::{
-    BlendMode, Field, Fill, FillType, JsString, MaskType, NodeType, SceneNode, Stroke, StrokeCap,
-    StrokeJoin, VectorNetwork, WindingRule,
+    BlendMode, Field, Fill, FillType, JsString, KeyOrder, MaskType, NodeType, SceneNode, Stroke,
+    StrokeCap, StrokeJoin, VectorNetwork, WindingRule,
 };
 use serde_json::json;
 
@@ -677,6 +677,7 @@ impl AsFill for Stroke {
             type_: self.type_,
             vertical_alignment: self.vertical_alignment.clone(),
             visible: self.visible,
+            key_order: KeyOrder::default(),
         }
     }
 }

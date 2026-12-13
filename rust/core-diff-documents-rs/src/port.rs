@@ -1,5 +1,6 @@
 //! The Rust port of `document-diff.ts`: two graphs built from S1/variable operations, then the
-//! structural document diff between them.
+//! structural document diff between them. The script holds UTF-16 escapes for text a JS string
+//! can hold (`\ud800`), so it is parsed with `js_json` and handed to the graph runner rewritten.
 
 #![forbid(unsafe_code)]
 
@@ -7,57 +8,39 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use core_diff_documents::{DiffOptions, DocumentDiff, diff_documents};
+use js_json::Json;
 use scene_graph::scene::{Graph, IdGen};
-use serde_json::{Value, json};
+use scene_graph::types::read_spelled;
 use sg_script::{Op, Script};
 
 thread_local! {
     static CAPTURED: RefCell<Option<Graph>> = const { RefCell::new(None) };
 }
 
-/// `JSON.stringify`'s number spelling for the driver's text: V8 prints an integral double below
-/// 1e21 without an exponent, where serde_json prints one.
-fn js_text(value: &Value, out: &mut String) -> Result<(), String> {
+fn key(name: &str) -> Vec<u16> {
+    name.encode_utf16().collect()
+}
+
+fn entries(value: &Json) -> Option<&Vec<(Vec<u16>, Json)>> {
     match value {
-        Value::Null => out.push_str("null"),
-        Value::Bool(flag) => out.push_str(if *flag { "true" } else { "false" }),
-        Value::Number(number) => {
-            let number = number.as_f64().unwrap_or(0.0);
-            out.push_str(&js_json::number_to_string(number));
-        }
-        Value::String(text) => {
-            out.push_str(&serde_json::to_string(text).map_err(|e| e.to_string())?)
-        }
-        Value::Array(items) => {
-            out.push('[');
-            for (index, item) in items.iter().enumerate() {
-                if index > 0 {
-                    out.push(',');
-                }
-                js_text(item, out)?;
-            }
-            out.push(']');
-        }
-        Value::Object(map) => {
-            out.push('{');
-            for (index, (key, item)) in map.iter().enumerate() {
-                if index > 0 {
-                    out.push(',');
-                }
-                out.push_str(&serde_json::to_string(key).map_err(|e| e.to_string())?);
-                out.push(':');
-                js_text(item, out)?;
-            }
-            out.push('}');
-        }
+        Json::Obj(entries) => Some(entries),
+        _ => None,
     }
-    Ok(())
+}
+
+fn field<'j>(entries: &'j [(Vec<u16>, Json)], name: &str) -> Option<&'j Json> {
+    entries
+        .iter()
+        .find(|(key, _)| *key == name.encode_utf16().collect::<Vec<u16>>())
+        .map(|(_, value)| value)
 }
 
 fn error_json(message: &str) -> String {
-    let mut out = String::new();
-    let _ = js_text(&json!({ "error": message }), &mut out);
-    out
+    let json = Json::Obj(vec![(
+        key("error"),
+        Json::Str(message.encode_utf16().collect()),
+    )]);
+    String::from_utf16_lossy(&js_json::stringify(&json))
 }
 
 /// A graph for the runner to hold after its own was captured; no operation reads it.
@@ -89,10 +72,10 @@ fn extra_ops(
     sg_variable_ops::variable_ops(script, graph, name, op)
 }
 
-fn build(ops: &[Value]) -> Result<Graph, String> {
+fn build(ops: &[Json]) -> Result<Graph, String> {
     let mut items = ops.to_vec();
-    items.push(json!({ "op": "captureGraph" }));
-    let text = serde_json::to_string(&items).map_err(|error| error.to_string())?;
+    items.push(Json::Obj(vec![(key("op"), Json::Str(key("captureGraph")))]));
+    let text = String::from_utf16_lossy(&js_json::stringify(&Json::Arr(items)));
     let output = sg_script::run_graph_script_with(&text, extra_ops)?;
     CAPTURED
         .with(|slot| slot.borrow_mut().take())
@@ -101,37 +84,59 @@ fn build(ops: &[Value]) -> Result<Graph, String> {
 
 /// `diffDocuments(before, after, options)` on a graph the script itself builds; `undefined` fields
 /// of the TypeScript options read as absent.
-fn options(value: Option<&Value>) -> DiffOptions {
-    let object = value.and_then(Value::as_object);
+fn options(value: Option<&Json>) -> DiffOptions {
+    let object = value.and_then(entries);
     let page = object
-        .and_then(|map| map.get("page"))
-        .and_then(Value::as_str)
-        .map(str::to_owned);
+        .and_then(|entries| field(entries, "page"))
+        .and_then(|value| match value {
+            Json::Str(units) => Some(String::from_utf16_lossy(units)),
+            _ => None,
+        });
     let depth = object
-        .and_then(|map| map.get("depth"))
-        .and_then(Value::as_f64)
+        .and_then(|entries| field(entries, "depth"))
+        .and_then(|value| match value {
+            Json::Num(number) => Some(*number),
+            _ => None,
+        })
         .unwrap_or(f64::INFINITY);
     DiffOptions { page, depth }
 }
 
 fn document_diff(value: DocumentDiff) -> Result<String, String> {
-    let mut out = String::new();
-    js_text(&value.to_json(), &mut out)?;
-    Ok(out)
+    // A page patch embeds Design JSX, whose lone surrogates the export spells (`spell_units`);
+    // JSON carries them as exact UTF-16 units.
+    let text = |value: &str| Json::Str(read_spelled(value));
+    let pages: Vec<Json> = value
+        .pages
+        .iter()
+        .map(|page| {
+            Json::Obj(vec![
+                (key("name"), Json::Str(page.name.encode_utf16().collect())),
+                (
+                    key("status"),
+                    Json::Str(page.status.encode_utf16().collect()),
+                ),
+                (key("diff"), page.diff.as_deref().map_or(Json::Null, text)),
+            ])
+        })
+        .collect();
+    let out = Json::Obj(vec![
+        (key("pages"), Json::Arr(pages)),
+        (key("diff"), value.diff.as_deref().map_or(Json::Null, text)),
+        (key("changed"), Json::Bool(value.changed)),
+    ]);
+    Ok(String::from_utf16_lossy(&js_json::stringify(&out)))
 }
 
 /// Port of `runDocumentDiffScript` (`document-diff.ts`): `[beforeOps, afterOps, options?]`.
 pub fn run_document_diff_script(script: String) -> Result<String, String> {
-    let Ok(parsed) = serde_json::from_str::<Value>(&script) else {
+    let units: Vec<u16> = script.encode_utf16().collect();
+    let parsed = js_json::parse(&units);
+    let Some(Json::Arr(parts)) = &parsed else {
         return Ok(error_json("invalid script"));
     };
-    let Some(parts) = parsed.as_array() else {
-        return Ok(error_json("invalid script"));
-    };
-    let (Some(before_ops), Some(after_ops)) = (
-        parts.first().and_then(Value::as_array),
-        parts.get(1).and_then(Value::as_array),
-    ) else {
+    let (Some(Json::Arr(before_ops)), Some(Json::Arr(after_ops))) = (parts.first(), parts.get(1))
+    else {
         return Ok(error_json("invalid script"));
     };
     let before = build(before_ops)?;

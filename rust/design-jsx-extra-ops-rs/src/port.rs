@@ -289,6 +289,11 @@ fn text(value: &str) -> Json {
     Json::Str(value.encode_utf16().collect())
 }
 
+/// A design-JSX source as its code units: the export spells a lone surrogate (`spell_units`).
+fn spelled_text(value: &str) -> Json {
+    Json::Str(scene_graph::types::read_spelled(value))
+}
+
 fn known_tree_type(tag: &str) -> bool {
     matches!(
         tag,
@@ -699,7 +704,7 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
                 .map(|key| JsString::from(key.as_str()))
                 .collect();
             match selection_to_jsx(&graph, &node_ids) {
-                Ok(text) => ok_json(&graph, Json::Str(text.encode_utf16().collect())),
+                Ok(text) => ok_json(&graph, spelled_text(&text)),
                 Err(error) => error_json(clean_error(&error)),
             }
         }
@@ -917,8 +922,11 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
             ok_canonical(&graph, &value)
         }
         "reconcileRenderedLayers" => {
+            // `(op.existing as string[]).map` throws V8's TypeError when the key is not there.
             let Some(Json::Arr(existing)) = field(&parsed.op, "existing") else {
-                return Ok(encode(&error_json("invalid script")));
+                return Ok(encode(&error_json(
+                    "Cannot read properties of undefined (reading 'map')",
+                )));
             };
             let mut existing_ids = Vec::new();
             for key in existing {
@@ -990,7 +998,7 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
                         .map(|id| id.map_or(Json::Null, |id| Json::Str(id.0)))
                         .collect();
                     let value = Json::Obj(vec![
-                        ("code".encode_utf16().collect(), text(&code)),
+                        ("code".encode_utf16().collect(), spelled_text(&code)),
                         ("layerIds".encode_utf16().collect(), Json::Arr(ids)),
                     ]);
                     ok_canonical(&graph, &value)
@@ -1010,8 +1018,14 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
                         .iter()
                         .map(|attribute| {
                             Json::Obj(vec![
-                                ("name".encode_utf16().collect(), text(&attribute.name)),
-                                ("source".encode_utf16().collect(), text(&attribute.source)),
+                                (
+                                    "name".encode_utf16().collect(),
+                                    spelled_text(&attribute.name),
+                                ),
+                                (
+                                    "source".encode_utf16().collect(),
+                                    spelled_text(&attribute.source),
+                                ),
                             ])
                         })
                         .collect();
@@ -1031,14 +1045,14 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
                     let attributes: Vec<(Vec<u16>, Json)> = element
                         .attributes
                         .iter()
-                        .map(|(name, source)| (name.encode_utf16().collect(), text(source)))
+                        .map(|(name, source)| (name.encode_utf16().collect(), spelled_text(source)))
                         .collect();
                     let value = Json::Obj(vec![
                         ("tag".encode_utf16().collect(), text(&element.tag)),
                         ("attributes".encode_utf16().collect(), Json::Obj(attributes)),
                         (
                             "text".encode_utf16().collect(),
-                            element.text.as_deref().map_or(Json::Null, text),
+                            element.text.as_deref().map_or(Json::Null, spelled_text),
                         ),
                         (
                             "childIds".encode_utf16().collect(),
@@ -1062,7 +1076,7 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
                 Err(error) => return Ok(encode(&error_json(&error))),
             };
             match scene_node_to_jsx(&graph, &id) {
-                Ok(text) => ok_json(&graph, Json::Str(text.encode_utf16().collect())),
+                Ok(text) => ok_json(&graph, spelled_text(&text)),
                 Err(error) => error_json(clean_error(&error)),
             }
         }

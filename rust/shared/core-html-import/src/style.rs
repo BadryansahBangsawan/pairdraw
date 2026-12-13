@@ -6,8 +6,8 @@ use std::collections::HashSet;
 use dom_css_import::{DesignElement, StyleMap};
 use js_value::{JsObject, JsValue};
 use scene_graph::types::{
-    Color, Field, Fill, FillType, ImageScaleMode, JsString, Matrix, SceneNodeStrokeAlign, Slot,
-    Stroke, TextLength, TextLengthUnit,
+    Color, Field, Fill, FillType, ImageScaleMode, JsString, KeyOrder, Matrix, SceneNodeStrokeAlign,
+    Slot, Stroke, TextLength, TextLengthUnit,
 };
 use serde_json::Value;
 
@@ -96,6 +96,7 @@ pub fn solid_fill(color: Color) -> Fill {
         type_: FillType::Solid,
         vertical_alignment: Field::Absent,
         visible: true,
+        key_order: KeyOrder::default(),
     }
 }
 
@@ -134,6 +135,7 @@ pub fn image_fill(
         type_: FillType::Image,
         vertical_alignment: Field::Absent,
         visible: true,
+        key_order: KeyOrder::default(),
     }
 }
 

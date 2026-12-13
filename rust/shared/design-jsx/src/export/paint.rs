@@ -2,7 +2,7 @@
 
 use js_value::{JsObject, JsValue, ops};
 use scene_graph::scene::plugin_data::{fields, read_all_plugin_data};
-use scene_graph::types::SceneNode;
+use scene_graph::types::{Fill, SceneNode};
 
 use super::helpers::{format_color, format_shadow};
 use crate::values::{
@@ -126,8 +126,107 @@ pub fn prints_raw_paint(fill: &JsValue, node: &SceneNode) -> Result<bool, String
     Ok(!(gradient_helper(&kind).is_some() && ops::truthy(&get(fill, "gradientStops")?)))
 }
 
-/// `fillValue(fill, node, profile)`.
-fn fill_value(fill: &JsValue, node: &SceneNode, profile: &str) -> Result<JsValue, String> {
+/// The order TS writes a paint's plain sub-objects in (a stored paint's `Color`, `Vector`,
+/// gradient stops, mesh points and image filters): the canonical codec sorts their keys.
+fn paint_nested(key: &str, value: JsValue) -> JsValue {
+    let order: &[&str] = match key {
+        "color" => &["r", "g", "b", "a"],
+        "position" => &["x", "y"],
+        "noiseSize" | "patternSpacing" => &["x", "y"],
+        "filters" => &[
+            "exposure",
+            "contrast",
+            "saturation",
+            "temperature",
+            "tint",
+            "highlights",
+            "shadows",
+        ],
+        "gradientStops" => {
+            let JsValue::Array(items) = value else {
+                return value;
+            };
+            return JsValue::Array(
+                items
+                    .into_iter()
+                    .map(|item| reorder_paint_object(item, &["color", "position"]))
+                    .collect(),
+            );
+        }
+        "meshPoints" => {
+            let JsValue::Array(items) = value else {
+                return value;
+            };
+            return JsValue::Array(
+                items
+                    .into_iter()
+                    .map(|item| reorder_paint_object(item, &["position", "color"]))
+                    .collect(),
+            );
+        }
+        _ => return value,
+    };
+    reorder_paint_object(value, order)
+}
+
+/// `value`'s own keys in `order`, a nested plain object's keys in theirs, and any other key
+/// after them as the canonical codec wrote it.
+fn reorder_paint_object(value: JsValue, order: &[&str]) -> JsValue {
+    let JsValue::Object(object) = value else {
+        return value;
+    };
+    let mut out = JsObject::new();
+    for key in order {
+        if let Some(item) = object.get(*key) {
+            out.insert(*key, paint_nested(key, item.clone()));
+        }
+    }
+    for (key, item) in object.iter() {
+        if !order
+            .iter()
+            .any(|name| name.encode_utf16().eq(key.iter().copied()))
+        {
+            out.insert(key, item.clone());
+        }
+    }
+    JsValue::Object(out)
+}
+
+/// `plainValue(fill)` with the paint's stored key order: the canonical codec writes a paint's
+/// fields sorted, and a paint with no helper prints them as the paint holds them.
+fn stored_plain(source: &JsObject, stored: Option<&Fill>) -> Result<JsValue, String> {
+    let defined = source
+        .iter()
+        .filter(|(_, value)| !matches!(value, JsValue::Undefined))
+        .count();
+    let order = stored.map(|fill| &fill.key_order.0);
+    let keeps_order = order.is_some_and(|order| {
+        order.len() == defined
+            && order.iter().all(|key| {
+                source
+                    .get(*key)
+                    .is_some_and(|value| !matches!(value, JsValue::Undefined))
+            })
+    });
+    let Some(order) = order.filter(|_| keeps_order) else {
+        return plain_value(&JsValue::Object(source.clone()));
+    };
+    let mut out = JsObject::new();
+    for key in order {
+        if let Some(value) = source.get(*key) {
+            out.insert(*key, paint_nested(key, value.clone()));
+        }
+    }
+    plain_value(&JsValue::Object(out))
+}
+
+/// `fillValue(fill, node, profile)`, with the typed fill when the paint is `node`'s.
+fn fill_value(
+    fill: &JsValue,
+    node: &SceneNode,
+    profile: &str,
+    stored: Option<&Fill>,
+) -> Result<JsValue, String> {
     let visible = if ops::truthy(&get(fill, "visible")?) {
         JsValue::Undefined
     } else {
@@ -244,7 +343,7 @@ fn fill_value(fill: &JsValue, node: &SceneNode, profile: &str) -> Result<JsValue
     let mut spread = source.clone();
     spread.insert("gradientTransform", rows(&get(fill, "gradientTransform")?)?);
     spread.insert("imageTransform", rows(&get(fill, "imageTransform")?)?);
-    plain_value(&JsValue::Object(spread))
+    stored_plain(&spread, stored)
 }
 
 /// `solidShorthand(fills, profile)`: a single visible solid paint fits `bg` or text `color`.
@@ -278,7 +377,7 @@ pub fn paint_prop_value(
 ) -> Result<JsValue, String> {
     match solid_shorthand(std::slice::from_ref(fill), profile)? {
         Some(text) => Ok(s(&text)),
-        None => fill_value(fill, node, profile),
+        None => fill_value(fill, node, profile, None),
     }
 }
 
@@ -319,8 +418,14 @@ pub fn collect_fill_props_of(
         props.push(prop(if text { "color" } else { "bg" }, s(&shorthand)));
     } else {
         let mut listed = Vec::new();
-        for fill in fills {
-            listed.push(fill_value(fill, node, profile)?);
+        let stored = node.fills.value();
+        for (at, fill) in fills.iter().enumerate() {
+            listed.push(fill_value(
+                fill,
+                node,
+                profile,
+                stored.and_then(|fills| fills.get(at)),
+            )?);
         }
         props.push(prop("fills", JsValue::Array(listed)));
     }

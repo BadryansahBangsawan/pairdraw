@@ -1949,6 +1949,8 @@ add({ op: 'toolsCreate' }, { op: 'figmaCall', method: 'createShapeWithText', arg
 // A page too large to return whole.
 const JSX_BIG: Op[] = [node('FRAME', P, { name: 'Big', width: 800, height: 4000 }), ...Array.from({ length: 140 }, (_, i) => node('RECTANGLE', '0:3', { name: `Row ${i}`, x: i, y: i * 20, width: 100 + i, height: 18, fills: [solid(i / 140, 0.3, 0.6)], cornerRadius: i % 9 }))]
 add(...JSX_BIG, tool('get_jsx', { id: '0:3' }), tool('get_jsx', { id: '0:4' }), tool('diff_jsx', { from: '0:3', to: '0:4' }), tool('diff_jsx', { from: '0:4', to: '0:5' }))
+// A text with a lone surrogate, which get_jsx writes exactly.
+add(node('TEXT', P, { name: 'Odd', text: 'a\uD800b', width: 80, height: 14 }), tool('get_jsx', { id: '0:3' }))
 // Reka elements: a main component with a stored behaviour, its slot parts, text values and items.
 const storeData = (key: string, value: unknown): Op => ({ pluginId: 'pairdraw', key, value: typeof value === 'string' ? value : JSON.stringify(value) })
 const variantDef = (id: string, name: string, options: string[], defaultValue = options[0]): Op => ({ id, name, type: 'VARIANT', defaultValue, variantOptions: options })

@@ -1,15 +1,15 @@
 {
   "unit": "bundle.ts",
   "files": 772,
-  "fingerprint": "20a270c0578a26a2",
+  "fingerprint": "3cb2325e80fad3f7",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
-    "messages": false
+    "messages": true
   },
-  "cases": 159,
-  "cases_hash": "2c205b647230332f",
-  "generated": 159,
+  "cases": 575,
+  "cases_hash": "e39f3e5428fc87c6",
+  "generated": 575,
   "dropped": 0,
   "inapplicable": 0
 }

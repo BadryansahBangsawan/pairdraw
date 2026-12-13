@@ -2,13 +2,11 @@
 //! paint, layout, masks, text with styled runs and lists, and vector shapes as inline SVG
 //! ([`vector`]).
 //!
-//! Declined, each with `Unported: <what>`: variable-bound fields and token references
-//! (`DesignTokens` is not ported), icons (their tint is not ported), boolean operations (their
-//! resolved path is the renderer's), and image paints (data URLs and the background placement
-//! need the image helpers not in a shared crate). The CLI falls back to the TS export on a
-//! decline.
+//! Icons and vectors are drawn through the injected vector renderer; an image fill becomes an
+//! `<img>` with a data URL, or a CSS background for a crop or tile CSS can place.
 
 pub mod css;
+pub mod image;
 pub mod layout;
 pub mod project;
 pub mod text;

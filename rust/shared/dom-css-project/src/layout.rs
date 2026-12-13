@@ -478,6 +478,7 @@ pub fn style_from_scene_node(
     node: &SceneNode,
     parent: Option<&SceneNode>,
     css: &dyn Fn(&str, String) -> String,
+    placement: Option<&IndexMap<String, String>>,
 ) -> Result<Style, String> {
     let mut style = Style::new();
     add_size(&mut style, node, parent, css)?;
@@ -487,6 +488,11 @@ pub fn style_from_scene_node(
         style = from_js(&js);
     }
     add_size_constraints(&mut style, node, css);
+    if let Some(placement) = placement {
+        for (property, value) in placement {
+            set(&mut style, property, value.clone());
+        }
+    }
     let fills = node.fills.value().map(Vec::as_slice).unwrap_or_default();
     if let Some(fill) = fill_to_css(fills.first())? {
         set(&mut style, "background-color", css("fills/0/color", fill));
@@ -496,6 +502,7 @@ pub fn style_from_scene_node(
     {
         set(&mut style, "background-image", gradients);
     }
+    crate::image::add_image_style(&mut style, node, placement.is_some());
     add_stroke(&mut style, node, css)?;
     for (property, value) in
         effects_to_css(node.effects.value().map(Vec::as_slice).unwrap_or_default())?

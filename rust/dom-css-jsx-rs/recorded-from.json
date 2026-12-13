@@ -1,15 +1,15 @@
 {
   "unit": "jsx-runtime.ts",
   "files": 769,
-  "fingerprint": "1126db9b2c10105f",
+  "fingerprint": "a71fabbd1e699f66",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
-    "messages": false
+    "messages": true
   },
-  "cases": 38,
-  "cases_hash": "acaa76213a7b684f",
-  "generated": 38,
+  "cases": 434,
+  "cases_hash": "3bd6d72e69fa216e",
+  "generated": 434,
   "dropped": 0,
   "inapplicable": 0
 }

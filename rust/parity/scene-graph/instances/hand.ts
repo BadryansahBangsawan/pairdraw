@@ -808,6 +808,7 @@ export const WRITER_SCRIPTS: Array<{ name: string; ops: Op[] }> = [
     { op: 'restoreSlotClaim', id: '0:2', ops: [{ op: 'getChildren', id: '0:2' }] },
     { op: 'restoreSlotClaim', id: '0:11', ops: 'x' },
     { op: 'restoreSlotClaim', id: '0:11', ops: [{ op: 'claimSlotContent', id: '0:11' }, { op: 'nope' }] },
+    { op: 'restoreSlotClaim', id: '0:11', ops: [{ op: 'updateNode', id: '0:11', changes: { source: null } }] },
     { op: 'getNode', id: '0:10' },
     { op: 'snapshotSlotClaim', id: '0:11' },
     { op: 'restoreSlotClaim', id: '0:11' },

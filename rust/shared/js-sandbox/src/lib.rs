@@ -247,6 +247,42 @@ impl Sandbox {
         result
     }
 
+    /// Compiles Tailwind v4 utilities the way `export/bundle.ts` does: theme, the document's
+    /// token CSS, then the utilities sheet, with the candidate classes.
+    pub fn compile_tailwind_standalone(
+        &self,
+        token_css: &str,
+        classes_json: &str,
+        timeout: Option<Duration>,
+    ) -> Result<String, SandboxError> {
+        self.ensure_tailwind()?;
+        self.deadline.store(deadline_of(timeout), Ordering::Relaxed);
+        let result = self.context.with(|ctx| {
+            let tokens = JsString::from_str(ctx.clone(), token_css).map_err(engine)?;
+            let classes = JsString::from_str(ctx.clone(), classes_json).map_err(engine)?;
+            ctx.globals().set("__tw_tokens", tokens).map_err(engine)?;
+            ctx.globals().set("__tw_classes", classes).map_err(engine)?;
+            let promise: Promise = ctx
+                .eval("__tailwind.compileStandalone(__tw_tokens, JSON.parse(__tw_classes))")
+                .map_err(|error| {
+                    settle_error(self, format!("{error}: {}", caught_message(&ctx)))
+                })?;
+            promise.finish::<String>().map_err(|error| {
+                let caught = caught_message(&ctx);
+                if caught.is_empty() {
+                    SandboxError::Engine(format!("{error}"))
+                } else {
+                    SandboxError::Engine(caught)
+                }
+            })
+        });
+        self.deadline.store(0, Ordering::Relaxed);
+        if self.expired() {
+            return Err(SandboxError::Timeout);
+        }
+        result
+    }
+
     /// Compiles Tailwind v4 utilities with the vendored `compile` and returns the CSS text.
     /// `classes_json` is the JSON list of candidate class names; `css` is the stylesheet text
     /// (`@import "tailwindcss";` plus any document CSS).

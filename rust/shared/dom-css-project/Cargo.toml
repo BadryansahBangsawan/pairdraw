@@ -23,6 +23,8 @@ scene-graph = { package = "pairdraw-scene-graph", path = "../scene-graph" }
 sg-color = { path = "../sg-color" }
 sg-css = { path = "../sg-css" }
 sg-gradient = { path = "../sg-gradient" }
+sg-images = { path = "../sg-images" }
+sg-shaders = { path = "../sg-shaders" }
 serde_json = { version = "1", features = ["preserve_order"] }
 url = "2"
 

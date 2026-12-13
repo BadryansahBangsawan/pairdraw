@@ -238,15 +238,21 @@ fn truthy(value: Option<&Value>) -> bool {
 }
 
 /// The units of a string argument, or the TypeError the original's string methods throw.
-fn require_string(value: Option<&Value>, method: &str) -> Result<Vec<u16>, String> {
-    string_units(value).ok_or_else(|| format!("TypeError: string.{method} is not a function"))
+fn require_string(value: Option<&Value>, method: &str, label: &str) -> Result<Vec<u16>, String> {
+    match value {
+        None => Err(format!(
+            "TypeError: Cannot read properties of undefined (reading '{method}')"
+        )),
+        Some(value) => string_units(Some(value))
+            .ok_or_else(|| format!("TypeError: {label}.{method} is not a function")),
+    }
 }
 
 /// Port of `conditionSelector` (`packages/dom-css/src/behaviours/states/css.ts:26`).
 pub fn condition_selector(condition: Value) -> Result<String, String> {
     let kind = property(&condition, "type")?;
     if is_str(kind, "state") {
-        let value = require_string(property(&condition, "value")?, "charAt")?;
+        let value = require_string(property(&condition, "value")?, "charAt", "string")?;
         return Ok(format!("[data-state={}]", quoted(&value)));
     }
     if is_str(kind, "disabled") {
@@ -256,9 +262,9 @@ pub fn condition_selector(condition: Value) -> Result<String, String> {
         return Ok(":has(:is(input, textarea):not(:placeholder-shown))".into());
     }
     if is_str(kind, "prop") {
-        let name = require_string(property(&condition, "name")?, "match")?;
+        let name = require_string(property(&condition, "name")?, "match", "str")?;
         let attribute = format!("data-{}", css_name_units(&name, "prop"));
-        let value = require_string(property(&condition, "value")?, "charAt")?;
+        let value = require_string(property(&condition, "value")?, "charAt", "string")?;
         return Ok(format!("[{attribute}={}]", quoted(&value)));
     }
     let state = property(&condition, "state")?;

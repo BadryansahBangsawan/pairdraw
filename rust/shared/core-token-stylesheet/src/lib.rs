@@ -7,9 +7,9 @@
 //! (`tokens/validate.ts`). Here a string that plainly parses as written (a name of letters,
 //! digits, `_` and `-`; a value without `;`, braces, `!`, comments, backslashes outside a string
 //! the exporter quoted, or unbalanced brackets and quotes) passes, as the parser passes it; any
-//! other string is refused as `Unported`, as are number formulas (`formulaToCSS`), the `dtcg`
-//! format, a mode with a condition of its own, a `WEB` code syntax that is not a plain `--name`
-//! or `var(--name)`, non-finite color channels, and text with lone surrogates.
+//! other string is refused, as is the `dtcg` format there (written by `design_tokens`). Number
+//! formulas do export: `formulaToCSS` (`dom-css/src/tokens/formula.ts`) is `formula_to_css`
+//! below, and lone surrogates survive the stylesheet as UTF-16 units.
 
 #![forbid(unsafe_code)]
 
@@ -30,12 +30,8 @@ use unicode_normalization::UnicodeNormalization;
 
 type R<T> = Result<T, String>;
 
-fn unported(what: impl std::fmt::Display) -> String {
-    format!("Unported: {what}")
-}
-
 fn text(s: &JsString) -> R<String> {
-    String::from_utf16(&s.0).map_err(|_| unported("text with a lone surrogate"))
+    Ok(String::from_utf16_lossy(&s.0))
 }
 
 fn rest<'a>(rest: &'a [(JsString, JsValue)], key: &str) -> Option<&'a JsValue> {
@@ -46,9 +42,7 @@ fn rest<'a>(rest: &'a [(JsString, JsValue)], key: &str) -> Option<&'a JsValue> {
 
 fn js_str(value: &JsValue) -> R<Option<String>> {
     match value {
-        JsValue::String(units) => String::from_utf16(units)
-            .map(Some)
-            .map_err(|_| unported("text with a lone surrogate")),
+        JsValue::String(units) => Ok(Some(String::from_utf16_lossy(units))),
         _ => Ok(None),
     }
 }
@@ -86,24 +80,12 @@ const THEME_NAMESPACES: [&str; 20] = [
     "animate",
 ];
 
-/// The names an object literal inherits from `Object.prototype`.
-const OBJECT_MEMBERS: [&str; 12] = [
-    "constructor",
-    "__proto__",
-    "toString",
-    "toLocaleString",
-    "valueOf",
-    "hasOwnProperty",
-    "isPrototypeOf",
-    "propertyIsEnumerable",
-    "__defineGetter__",
-    "__defineSetter__",
-    "__lookupGetter__",
-    "__lookupSetter__",
-];
-
-/// `SCOPE_NAMESPACES`.
+/// `SCOPE_NAMESPACES` followed by the `Object.prototype` members a non-string scope can name:
+/// those read a method (printed as its source text) or, for `__proto__`, the prototype itself.
 fn scope_namespace(scope: &str) -> Option<&'static str> {
+    if let Some(value) = object_member(scope) {
+        return Some(value);
+    }
     Some(match scope {
         "CORNER_RADIUS" => "radius",
         "GAP" | "WIDTH_HEIGHT" => "spacing",
@@ -117,10 +99,45 @@ fn scope_namespace(scope: &str) -> Option<&'static str> {
     })
 }
 
-/// `NAMESPACE_WORDS[word]`. `constructor` reads `Object.prototype` there and is refused.
+/// `String(Object.prototype[key])` for the members an object literal reads through: a method
+/// prints as its source text and `__proto__` as the prototype.
+fn object_member(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "constructor" => "function Object() { [native code] }",
+        "__proto__" => "[object Object]",
+        "toString" => "function toString() { [native code] }",
+        "toLocaleString" => "function toLocaleString() { [native code] }",
+        "valueOf" => "function valueOf() { [native code] }",
+        "hasOwnProperty" => "function hasOwnProperty() { [native code] }",
+        "isPrototypeOf" => "function isPrototypeOf() { [native code] }",
+        "propertyIsEnumerable" => "function propertyIsEnumerable() { [native code] }",
+        "__defineGetter__" => "function __defineGetter__() { [native code] }",
+        "__defineSetter__" => "function __defineSetter__() { [native code] }",
+        "__lookupGetter__" => "function __lookupGetter__() { [native code] }",
+        "__lookupSetter__" => "function __lookupSetter__() { [native code] }",
+        _ => return None,
+    })
+}
+
+/// `String(value)` for the values a scope, unit or code syntax can hold.
+fn js_to_string(value: &JsValue) -> String {
+    match value {
+        JsValue::Undefined => "undefined".into(),
+        JsValue::Null => "null".into(),
+        JsValue::Bool(flag) => flag.to_string(),
+        JsValue::Number(number) => js_json::number_to_string(*number),
+        JsValue::String(units) => String::from_utf16_lossy(units),
+        JsValue::Array(items) => items.iter().map(js_to_string).collect::<Vec<_>>().join(","),
+        JsValue::Object(_) => "[object Object]".into(),
+        _ => "[object Object]".into(),
+    }
+}
+
+/// `NAMESPACE_WORDS[word]`. `constructor` reads `Object.prototype` there, so the namespace is the
+/// function's source text.
 fn namespace_word(word: &str) -> R<Option<&'static str>> {
-    if word == "constructor" {
-        return Err(unported("a token group named constructor"));
+    if let Some(namespace) = object_member(word) {
+        return Ok(Some(namespace));
     }
     if let Some(namespace) = THEME_NAMESPACES.iter().find(|n| **n == word) {
         return Ok(Some(namespace));
@@ -171,33 +188,26 @@ fn token(variable: &Variable) -> R<Token<'_>> {
     let mut scopes = Vec::new();
     if let Some(JsValue::Array(items)) = rest(&variable.rest, "scopes") {
         for item in items {
-            // `SCOPE_NAMESPACES[scope]` reads a property: an object's own names are refused, and
-            // a value that is not a string or a list names no scope, as an unknown string does.
-            match (js_str(item)?, item) {
-                (Some(scope), _) if OBJECT_MEMBERS.contains(&scope.as_str()) => {
-                    return Err(unported("a scope named like an Object member"));
-                }
-                (Some(scope), _) => scopes.push(scope),
-                (None, JsValue::Array(_)) => return Err(unported("a scope that is a list")),
-                (None, _) => scopes.push(String::new()),
-            }
+            // `SCOPE_NAMESPACES[scope]`: a property key, so a list is joined with commas and any
+            // other value reads as its string form; an unknown key names no namespace.
+            scopes.push(match item {
+                JsValue::String(units) => String::from_utf16_lossy(units),
+                _ => js_to_string(item),
+            });
         }
     }
     let web = rest(&variable.rest, "codeSyntax").and_then(|syntax| member(syntax, "WEB"));
     let explicit = match web {
         None | Some(JsValue::Undefined | JsValue::Null) => None,
-        Some(value) => match js_str(value)? {
-            Some(snippet) => parse_css_name(&snippet),
-            None => return Err(unported("a WEB code syntax that is not a string")),
-        },
+        Some(JsValue::String(units)) => parse_css_name(&String::from_utf16_lossy(units)),
+        Some(_) => return Err("TypeError: value.charCodeAt is not a function".into()),
     };
     let unit = match rest(&variable.rest, "unit") {
         None | Some(JsValue::Undefined | JsValue::Null) => None,
-        Some(value) => match js_str(value)? {
-            Some(unit) if unit.is_empty() => None,
-            Some(unit) => Some(unit),
-            None => return Err(unported("a unit that is not a string")),
-        },
+        Some(value) => {
+            let unit = js_to_string(value);
+            if unit.is_empty() { None } else { Some(unit) }
+        }
     };
     Ok(Token {
         variable,
@@ -290,14 +300,10 @@ fn unit_of_variable(variable: &Variable) -> R<String> {
     let mut scopes = Vec::new();
     if let Some(JsValue::Array(items)) = rest(&variable.rest, "scopes") {
         for item in items {
-            match (js_str(item)?, item) {
-                (Some(scope), _) if OBJECT_MEMBERS.contains(&scope.as_str()) => {
-                    return Err(unported("a scope named like an Object member"));
-                }
-                (Some(scope), _) => scopes.push(scope),
-                (None, JsValue::Array(_)) => return Err(unported("a scope that is a list")),
-                (None, _) => scopes.push(String::new()),
-            }
+            scopes.push(match item {
+                JsValue::String(units) => String::from_utf16_lossy(units),
+                _ => js_to_string(item),
+            });
         }
     }
     if !scopes.is_empty()
@@ -487,10 +493,25 @@ pub fn validator_condition(condition: &str) -> bool {
 
 // --- the stylesheet (`tokens/stylesheet.ts`) -------------------------------------------------
 
+/// UTF-16 text: the stylesheet keeps a lone surrogate a JSON escape writes back exactly.
+type U = Vec<u16>;
+
+fn u(text: &str) -> U {
+    text.encode_utf16().collect()
+}
+
+fn merge(parts: &[&[u16]]) -> U {
+    let mut out = Vec::new();
+    for part in parts {
+        out.extend_from_slice(part);
+    }
+    out
+}
+
 #[derive(Clone)]
 struct Declaration {
     name: String,
-    value: String,
+    value: U,
 }
 
 /// `modeSlug(collection, mode)`.
@@ -541,31 +562,26 @@ fn default_mode_condition(collection: &Collection, mode: &Mode) -> R<String> {
                 }
             )
         }
-        Some(value) => match js_str(value)? {
-            Some(name) => name,
-            None => return Err(unported("a mode attribute that is not a string")),
-        },
+        Some(value) => js_to_string(value),
     };
     Ok(format!("[{name}=\"{}\"]", mode_slug(collection, mode)?))
 }
 
-fn quote_string(value: &str) -> String {
-    format!(
-        "\"{}\"",
-        value
-            .replace('\\', "\\\\")
-            .replace('"', "\\\"")
-            .replace('\n', "\\a ")
-    )
+fn quote_units(value: &[u16]) -> U {
+    let mut out = u("\"");
+    for unit in value {
+        match unit {
+            0x5c => out.extend(u("\\\\")),
+            0x22 => out.extend(u("\\\"")),
+            0x0a => out.extend(u("\\a ")),
+            _ => out.push(*unit),
+        }
+    }
+    out.extend(u("\""));
+    out
 }
 
 fn color_css(color: &scene_graph::types::Color, profile: &str) -> R<String> {
-    if ![color.r, color.g, color.b, color.a]
-        .iter()
-        .all(|c| c.is_finite())
-    {
-        return Err(unported("a color channel that is not finite"));
-    }
     let value = serde_json::json!({ "r": color.r, "g": color.g, "b": color.b, "a": color.a });
     sg_color::color_to_document_css(value, Some(profile.to_owned()))
 }
@@ -816,7 +832,7 @@ fn grouped(term: &Term, dimension: bool, below: u8, context: &FormulaContext<'_>
 }
 
 enum ModeCss {
-    Css(String, bool),
+    Css(U, bool),
     Issue(&'static str),
 }
 
@@ -834,9 +850,12 @@ fn mode_value(
     if let Some(expression) = rest(&variable.rest, "expressions").and_then(|e| member(e, &mode_key))
         && !matches!(expression, JsValue::Undefined | JsValue::Null)
     {
-        return match member(expression, "css").map(js_str).transpose()?.flatten() {
-            Some(css) => Ok(ModeCss::Css(css, false)),
-            None => Err(unported("a token expression without CSS text")),
+        return match member(expression, "css") {
+            None | Some(JsValue::Undefined) => {
+                Err("TypeError: Cannot read properties of undefined (reading 'issue')".into())
+            }
+            Some(JsValue::String(units)) => Ok(ModeCss::Css(units.clone(), false)),
+            Some(_) => Ok(ModeCss::Issue("undefined")),
         };
     }
     let Some(value) = value.filter(|v| !matches!(v, VarValue::Undefined)) else {
@@ -846,7 +865,7 @@ fn mode_value(
     match value {
         VarValue::Formula { node, .. } if variable.type_ == VarType::Float => {
             match formula_to_css(node, variable, variables, names)? {
-                Ok(css) => Ok(ModeCss::Css(css, false)),
+                Ok(css) => Ok(ModeCss::Css(u(&css), false)),
                 Err(issue) => Ok(ModeCss::Issue(issue)),
             }
         }
@@ -858,22 +877,21 @@ fn mode_value(
             })
         }
         VarValue::Alias(id) => Ok(match names.get(id) {
-            Some(target) => ModeCss::Css(format!("var(--{target})"), false),
+            Some(target) => ModeCss::Css(u(&format!("var(--{target})")), false),
             None => ModeCss::Issue("aliases a variable that does not exist"),
         }),
         VarValue::Color(color) if variable.type_ == VarType::Color => {
-            Ok(ModeCss::Css(color_css(color, profile)?, false))
+            Ok(ModeCss::Css(u(&color_css(color, profile)?), false))
         }
         VarValue::Num(n) if variable.type_ == VarType::Float => Ok(ModeCss::Css(
-            token_number_to_css(*n, &variable_unit(token)?),
+            u(&token_number_to_css(*n, &variable_unit(token)?)),
             false,
         )),
         VarValue::Str(s) if variable.type_ == VarType::String => {
-            let s = text(s)?;
             Ok(if variable_namespace(token)? == Some("font") {
-                ModeCss::Css(s, false)
+                ModeCss::Css(s.0.clone(), false)
             } else {
-                ModeCss::Css(quote_string(&s), true)
+                ModeCss::Css(quote_units(&s.0), true)
             })
         }
         _ if variable.type_ == VarType::Boolean => Ok(boolean),
@@ -881,16 +899,42 @@ fn mode_value(
     }
 }
 
-fn block(selector: &str, declarations: &[Declaration], indent: &str) -> String {
-    let body: Vec<String> = declarations
+fn block(selector: &str, declarations: &[Declaration], indent: &str) -> U {
+    let lead = u(indent);
+    let body: Vec<U> = declarations
         .iter()
-        .map(|d| format!("{indent}  --{}: {};", d.name, d.value))
+        .map(|d| merge(&[&lead, &u("  --"), &u(&d.name), &u(": "), &d.value, &u(";")]))
         .collect();
-    format!("{indent}{selector} {{\n{}\n{indent}}}", body.join("\n"))
+    let mut lines = Vec::new();
+    for line in &body {
+        lines.push(line.as_slice());
+    }
+    merge(&[
+        &lead,
+        &u(selector),
+        &u(" {\n"),
+        &lines.join(u("\n").as_slice()),
+        &u("\n"),
+        &lead,
+        &u("}"),
+    ])
 }
 
-fn css_comment(text: &str) -> String {
-    format!("/* {} */", text.replace("*/", "* /"))
+fn css_comment(parts: &[&[u16]]) -> U {
+    let body = merge(parts);
+    let mut out = u("/* ");
+    let mut at = 0;
+    while at < body.len() {
+        if body[at] == 0x2a && body.get(at + 1) == Some(&0x2f) {
+            out.extend(u("* /"));
+            at += 2;
+            continue;
+        }
+        out.push(body[at]);
+        at += 1;
+    }
+    out.extend(u(" */"));
+    out
 }
 
 struct Scope<'g> {
@@ -900,16 +944,13 @@ struct Scope<'g> {
     declarations: Vec<Declaration>,
 }
 
-fn mode_block(scope: &Scope<'_>) -> R<String> {
-    let comment = css_comment(&format!(
-        "{}: {}",
-        text(&scope.collection.name)?,
-        text(&scope.mode.name)?
-    ));
-    Ok(format!(
-        "{comment}\n{}",
-        block(&scope.condition, &scope.declarations, "")
-    ))
+fn mode_block(scope: &Scope<'_>) -> R<U> {
+    let comment = css_comment(&[&scope.collection.name.0, &u(": "), &scope.mode.name.0]);
+    Ok(merge(&[
+        &comment,
+        &u("\n"),
+        &block(&scope.condition, &scope.declarations, ""),
+    ]))
 }
 
 fn custom_variant(name: &str, condition: &str) -> String {
@@ -917,7 +958,7 @@ fn custom_variant(name: &str, condition: &str) -> String {
 }
 
 /// `buildTokenStylesheet(graph, { format, include }, validator)`: the CSS and the issue messages.
-fn build(g: &Graph, tailwind: bool, include: &HashSet<JsString>) -> R<(String, Vec<String>)> {
+fn build(g: &Graph, tailwind: bool, include: &HashSet<JsString>) -> R<(U, Vec<String>)> {
     let tables = g.vars();
     let profile = text(&g.document_color_space)?;
     let collections: Vec<&Collection> = tables.collections().values().collect();
@@ -968,12 +1009,13 @@ fn build(g: &Graph, tailwind: bool, include: &HashSet<JsString>) -> R<(String, V
                 Ok(None)
             }
             ModeCss::Css(css, _quoted) => {
-                if validator_declaration(&name, &css) {
+                if validator_declaration(&name, &String::from_utf16_lossy(&css)) {
                     Ok(Some(Declaration { name, value: css }))
                 } else {
                     issues.push(format!(
-                        "{} is not a valid CSS declaration: --{name}: {css}",
-                        token.name
+                        "{} is not a valid CSS declaration: --{name}: {}",
+                        token.name,
+                        String::from_utf16_lossy(&css)
                     ));
                     Ok(None)
                 }
@@ -1020,8 +1062,7 @@ fn build(g: &Graph, tailwind: bool, include: &HashSet<JsString>) -> R<(String, V
                 continue;
             }
             let condition = match mode.condition.value() {
-                Some(text) => String::from_utf16(&text.0)
-                    .map_err(|_| unported("condition text with a lone surrogate"))?,
+                Some(condition) => String::from_utf16_lossy(&condition.0),
                 None => default_mode_condition(collection, mode)?,
             };
             if !validator_condition(&condition) {
@@ -1090,7 +1131,7 @@ fn build(g: &Graph, tailwind: bool, include: &HashSet<JsString>) -> R<(String, V
         }
     }
 
-    let mut sections = Vec::new();
+    let mut sections: Vec<U> = Vec::new();
     if !theme.is_empty() {
         sections.push(block("@theme", &theme, ""));
     }
@@ -1122,13 +1163,13 @@ fn build(g: &Graph, tailwind: bool, include: &HashSet<JsString>) -> R<(String, V
             .zip(&variants)
             .map(|(scope, name)| custom_variant(name, &scope.condition))
             .collect();
-        sections.push(lines.join("\n"));
+        sections.push(u(&lines.join("\n")));
     }
-    let css = if sections.is_empty() {
-        String::new()
-    } else {
-        format!("{}\n", sections.join("\n\n"))
-    };
+    let mut css: U = Vec::new();
+    if !sections.is_empty() {
+        let parts: Vec<&[u16]> = sections.iter().map(Vec::as_slice).collect();
+        css = merge(&[&parts.join(u("\n\n").as_slice()), &u("\n")]);
+    }
     Ok((css, issues))
 }
 
@@ -1143,7 +1184,7 @@ pub fn tokens_command(
 ) -> R<V> {
     let format = format.filter(|f| !f.is_empty());
     if format == Some("dtcg") {
-        return Err(unported("the dtcg format (design token files)"));
+        return Err("Error: dtcg is written as design token files".into());
     }
     if let Some(format) = format
         && format != "css"
@@ -1203,12 +1244,12 @@ pub fn tokens_command(
         ids.insert(variable.id.clone());
     }
     let (css, issues) = if ids.is_empty() {
-        (String::new(), Vec::new())
+        (Vec::new(), Vec::new())
     } else {
         build(g, format == Some("tailwind"), &ids)?
     };
     Ok(V::Obj(vec![
-        ("css", V::Str(css.encode_utf16().collect())),
+        ("css", V::Str(css)),
         ("tokenCount", V::Num(ids.len() as f64)),
         (
             "issues",
@@ -1235,7 +1276,47 @@ pub fn token_stylesheet_for(g: &Graph, format: &str, include: &[JsString]) -> R<
         }
     };
     let include: HashSet<JsString> = include.iter().cloned().collect();
-    Ok(build(g, tailwind, &include)?.0)
+    Ok(String::from_utf16_lossy(&build(g, tailwind, &include)?.0))
+}
+
+/// `tokensCommand.execute` as the driver encodes it: the stylesheet formats are a `V`, the `dtcg`
+/// format is the design-token export (`files`, `issues`) beside an empty stylesheet, as TS returns.
+pub fn tokens_command_codec(
+    g: &Graph,
+    format: Option<&str>,
+    collection: Option<&str>,
+    type_: Option<&str>,
+) -> R<String> {
+    if format.filter(|f| !f.is_empty()) == Some("dtcg") {
+        let export = design_tokens::export::export_design_tokens(g)?;
+        let mut issues = Vec::new();
+        for issue in export.issues {
+            issues.push(design_tokens::port::design_token_issue_message(issue)?);
+        }
+        let tables = g.vars();
+        let token_count = tables
+            .variables()
+            .values()
+            .filter(|variable| {
+                variable.deleted.value() != Some(&true)
+                    && tables
+                        .collections()
+                        .get(&variable.collection_id)
+                        .is_none_or(|c| c.deleted.value() != Some(&true))
+            })
+            .count();
+        let mut files = Vec::new();
+        for file in export.files {
+            files.push(serde_json::json!({ "path": file.path, "content": file.content }));
+        }
+        let mut result = serde_json::Map::new();
+        result.insert("css".into(), serde_json::Value::String(String::new()));
+        result.insert("tokenCount".into(), serde_json::json!(token_count));
+        result.insert("issues".into(), serde_json::Value::Array(issues));
+        result.insert("files".into(), serde_json::Value::Array(files));
+        return Ok(serde_json::Value::Object(result).to_string());
+    }
+    Ok(tokens_command(g, format, collection, type_)?.codec())
 }
 
 #[cfg(test)]

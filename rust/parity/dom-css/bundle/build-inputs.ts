@@ -176,6 +176,16 @@ for (const [index, name] of FIXTURES.entries()) {
   if (whole) script([load, project([page.id]), bundle({ html: 'standalone', assets: 'external' })])
 }
 
+script([
+  frame(3, { x: 0, y: 0, width: 10, height: 10, fills: [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 0, b: 0, a: 1 } }] }),
+  project(['0:3']),
+  bundle({ html: 'standalone', style: 'tailwind' })
+])
+script([frame(3, { x: 0, y: 0, width: 10, height: 10 }), project(['0:3']), bundle({ html: 'standalone', style: 'tailwind', assets: 'external' })])
+script([frame(3, { x: 0, y: 0, width: 10, height: 10 }), project(['0:3']), bundle({ html: 'standalone', fonts: 'fixture' })])
+script([frame(3, { x: 0, y: 0, width: 10, height: 10 }), project(['0:3']), bundle({ html: 'standalone', loadTailwindStylesheet: true, style: 'tailwind' })])
+script([frame(3, { x: 0, y: 0, width: 10, height: 10 }), project(['0:3']), bundle({ html: 'fragment' })])
+
 const out: string[] = []
 for (const row of rows) {
   const parsed: unknown = JSON.parse(row)

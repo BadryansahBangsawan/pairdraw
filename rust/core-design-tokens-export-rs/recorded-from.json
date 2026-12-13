@@ -1,15 +1,15 @@
 {
   "unit": "design-tokens-export.ts",
   "files": 789,
-  "fingerprint": "e86ca714c7c2a0df",
+  "fingerprint": "4c4faf2a968ce435",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
-    "messages": false
+    "messages": true
   },
-  "cases": 275,
-  "cases_hash": "15e488a1aee83ca4",
-  "generated": 275,
+  "cases": 840,
+  "cases_hash": "a5ee982c47dc2dc9",
+  "generated": 840,
   "dropped": 0,
   "inapplicable": 0
 }

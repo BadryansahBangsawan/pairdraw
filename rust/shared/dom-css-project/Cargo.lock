@@ -81,6 +81,7 @@ dependencies = [
 name = "core-token-stylesheet"
 version = "0.1.0"
 dependencies = [
+ "design-tokens",
  "dom-css-import",
  "indexmap",
  "js-json",
@@ -213,6 +214,8 @@ dependencies = [
  "sg-color",
  "sg-css",
  "sg-gradient",
+ "sg-images",
+ "sg-shaders",
  "url",
 ]
 

@@ -398,8 +398,16 @@ const guards = {
 
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
+const CLASSED = /^\u0001(.*)$/s
 const jsError = e => {
   const message = typeof e?.message === 'string' ? e.message : ''
+  const classed = CLASSED.exec(message)
+  if (classed) {
+    const desc = JSON.parse(classed[1])
+    const error = new Error(desc.message)
+    error.name = desc.name
+    return error
+  }
   const typed = JS_ERRORS.exec(message)
   if (typed) return new globalThis[typed[1]](typed[2])
   if (/Expected$/.test(e?.code)) return Object.assign(new TypeError(message), { code: e.code })

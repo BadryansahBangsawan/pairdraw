@@ -1,0 +1,11 @@
+{"fn": "runJsxRuntimeScript", "args": ["{\"op\": \"jsx\", \"tag\": 5, \"props\": {}}"]}
+{"fn": "runJsxRuntimeScript", "args": ["{\"op\": \"jsx\", \"tag\": {\"name\": \"x\"}, \"props\": {}}"]}
+{"fn": "runJsxRuntimeScript", "args": ["{\"op\": \"jsx\", \"tag\": \"div\", \"props\": null}"]}
+{"fn": "runJsxRuntimeScript", "args": ["{\"op\": \"jsx\", \"tag\": \"div\", \"props\": 7}"]}
+{"fn": "runJsxRuntimeScript", "args": ["{\"op\": \"jsx\", \"tag\": \"div\", \"props\": \"ab\"}"]}
+{"fn": "runJsxRuntimeScript", "args": ["{\"op\": \"jsx\", \"tag\": \"div\", \"props\": [\"x\", \"y\"]}"]}
+{"fn": "runJsxRuntimeScript", "args": ["{\"op\": \"jsx\", \"tag\": {\"$fragment\": true}, \"props\": {\"children\": [\"a\", 1]}}"]}
+{"fn": "runJsxRuntimeScript", "args": ["{\"op\": \"jsx\", \"tag\": \"div\", \"props\": {\"className\": \"c\", \"children\": [{\"tag\": \"span\", \"props\": {\"children\": \"hi\"}}]}}"]}
+{"fn": "runJsxRuntimeScript", "args": ["{\"op\": \"jsxs\", \"tag\": \"div\", \"props\": {\"style\": {\"color\": \"red\"}, \"children\": [\"x\"]}}"]}
+{"fn": "runJsxRuntimeScript", "args": ["{\"op\": \"jsxToDesignDocument\", \"input\": [{\"tag\": \"div\", \"props\": {\"children\": \"t\"}}]}"]}
+{"fn": "runJsxRuntimeScript", "args": ["{\"op\": \"jsxToDesignDocument\", \"input\": {\"tag\": \"span\", \"props\": null}}"]}

@@ -5846,7 +5846,7 @@ ${O2}`);
   // node_modules/.bun/tailwindcss@4.3.3/node_modules/tailwindcss/utilities.css
   var utilities_default = "@tailwind utilities;\n";
 
-  // ../../../../../../../private/var/folders/06/pksbrr_s07vdw_rlfh8n54z80000gn/T/tmp.ahbm9xUeHc/entry.ts
+  // ../../../../../../../private/var/folders/06/pksbrr_s07vdw_rlfh8n54z80000gn/T/tmp.dDVvPu38ao/entry.ts
   var files = {
     tailwindcss: tailwindcss_default,
     "tailwindcss/index.css": tailwindcss_default,
@@ -5857,6 +5857,16 @@ ${O2}`);
   globalThis.__tailwind = {
     compile: async (css, classes) => {
       const compiler = await zf(css, {
+        loadStylesheet: async (id) => {
+          const content = files[id];
+          if (content === void 0) throw new Error();
+          return { path: id, base: "", content };
+        }
+      });
+      return compiler.build(classes);
+    },
+    compileStandalone: async (tokens, classes) => {
+      const compiler = await zf(theme_default + "\n" + tokens + "\n" + utilities_default, {
         loadStylesheet: async (id) => {
           const content = files[id];
           if (content === void 0) throw new Error();

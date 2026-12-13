@@ -4,11 +4,12 @@ module.exports = native
 const guards = {
   runBundleScript: [true, [0]],
 }
-const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
+class InvalidOpError extends Error { constructor (message) { super(message); this.name = 'InvalidOpError' } }
+const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError|InvalidOpError): ([\s\S]*)$/
 const jsError = e => {
   const message = typeof e?.message === 'string' ? e.message : ''
   const typed = JS_ERRORS.exec(message)
-  if (typed) return new globalThis[typed[1]](typed[2])
+  if (typed) return typed[1] === 'InvalidOpError' ? new InvalidOpError(typed[2]) : new globalThis[typed[1]](typed[2])
   if (/Expected$/.test(e?.code)) return Object.assign(new TypeError(message), { code: e.code })
   if (message.startsWith('Rust panic:')) e.code = 'RUST_PANIC'
   return e

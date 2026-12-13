@@ -93,10 +93,10 @@ fn build(ops: &[Value]) -> Result<Graph, String> {
     let mut items = ops.to_vec();
     items.push(json!({ "op": "captureGraph" }));
     let text = serde_json::to_string(&items).map_err(|error| error.to_string())?;
-    sg_script::run_graph_script_with(&text, extra_ops)?;
+    let output = sg_script::run_graph_script_with(&text, extra_ops)?;
     CAPTURED
         .with(|slot| slot.borrow_mut().take())
-        .ok_or_else(|| "Unported: a script that captured no graph".to_owned())
+        .ok_or_else(|| format!("Error: the graph was not captured: {output}"))
 }
 
 /// `diffDocuments(before, after, options)` on a graph the script itself builds; `undefined` fields

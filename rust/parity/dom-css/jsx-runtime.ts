@@ -1,9 +1,9 @@
 /**
  * Parity driver for `packages/dom-css/src/import/jsx/core.ts`: the JSX runtime (`jsx`, `jsxs`,
  * `Fragment`, `jsxToDesignDocumentCore`) and `jsxDEV` (`dev-runtime.ts`, which forwards to
- * `jsx`). A transport spec stands in for the JS values: a tag is a string or `{$fragment:true}`,
- * props are a plain object, and children are strings, numbers, booleans, null, node objects or
- * lists of those. A function tag cannot cross as JSON, so the driver refuses it as `Unported`.
+ * `jsx`). A transport spec stands in for the JS values: a tag is any JSON value or
+ * `{$fragment:true}`, props any JSON value, and children are strings, numbers, booleans, null,
+ * node objects or lists of those. A function tag cannot cross the JSON transport.
  *
  * The CSS runtime wrappers (`jsxToDesignDocument`, `jsxToSceneGraph`, the Tailwind variants) are
  * not here: they compute styles through the browser/headless runtime.
@@ -23,14 +23,12 @@ import { invalidSpec } from './jsx-spec.ts'
 type Spec = unknown
 
 function tagOf(value: unknown): unknown {
-  if (typeof value === 'string') return value
   if (isRecord(value) && value.$fragment === true) return Fragment
-  throw new Error('Unported: a JSX tag that is not a string or Fragment')
+  return value
 }
 
 function propsOf(value: unknown): Record<string, unknown> {
-  if (!isRecord(value)) throw new Error('Unported: JSX props that are not an object')
-  return value
+  return value as Record<string, unknown>
 }
 
 /** The document reduced to the fields both sides carry. */
@@ -66,9 +64,14 @@ function build(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(build)
   if (isRecord(value) && !('tag' in value)) invalidSpec()
   if (isRecord(value) && 'tag' in value) {
-    const props = isRecord(value.props) ? value.props : {}
-    const children = 'children' in props ? build(props.children) : undefined
-    return jsx(tagOf(value.tag) as never, { ...props, children } as never) as unknown
+    const props = value.props === undefined ? {} : value.props
+    if (isRecord(props) && 'children' in props) {
+      return jsx(tagOf(value.tag) as never, {
+        ...props,
+        children: build(props.children)
+      } as never) as unknown
+    }
+    return jsx(tagOf(value.tag) as never, props as never) as unknown
   }
   return value
 }

@@ -87,6 +87,42 @@ script([
 ])
 script([{ op: 'layerKind', id: 'nope' }])
 
+// ---- image paints and icons ------------------------------------------------------------------
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+const png = () => Array.from(Buffer.from(PNG, 'base64'))
+const imageFrame = (overrides: Record<string, unknown>) =>
+  frame(3, {
+    width: 20,
+    height: 10,
+    fills: [{ type: 'IMAGE', visible: true, opacity: 1, color: RED, imageHash: 'img1', ...overrides }]
+  })
+script([{ op: 'setImage', hash: 'img1', bytes: png() }, imageFrame({}), project(['0:3'])])
+script([{ op: 'setImage', hash: 'img1', bytes: png() }, imageFrame({ imageScaleMode: 'FIT' }), project(['0:3'])])
+script([{ op: 'setImage', hash: 'img1', bytes: png() }, imageFrame({ imageScaleMode: 'FILL' }), project(['0:3'])])
+script([{ op: 'setImage', hash: 'img1', bytes: png() }, imageFrame({ imageScaleMode: 'CROP' }), project(['0:3'])])
+script([{ op: 'setImage', hash: 'img1', bytes: png() }, imageFrame({ imageScaleMode: 'TILE' }), project(['0:3'])])
+script([
+  { op: 'setImage', hash: 'img1', bytes: png() },
+  imageFrame({ imageScaleMode: 'CROP', imageTransform: { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0, m20: 0, m21: 0, m22: 1 } }),
+  project(['0:3'])
+])
+script([
+  frame(3, {
+    width: 20,
+    height: 10,
+    pluginData: [{ pluginId: 'pairdraw-dom-css', key: 'image-source-url', value: 'https://example.test/a.png' }]
+  }),
+  project(['0:3'])
+])
+const iconFrame = () =>
+  frame(3, {
+    width: 20,
+    height: 20,
+    pluginData: [{ pluginId: 'pairdraw', key: 'icon', value: { name: 'home', options: {} } }]
+  })
+script([iconFrame(), project(['0:3'])])
+script([iconFrame(), project(['0:3'], { vectorElement: true })])
+
 // ---- boxes and paint ------------------------------------------------------------------------
 script([frame(3, { name: 'Card', width: 300, height: 120 }), project(['0:3'])])
 script([

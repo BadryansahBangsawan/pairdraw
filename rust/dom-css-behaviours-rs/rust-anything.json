@@ -74,19 +74,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "behaviourArgs",
-      "file": "packages/dom-css/src/behaviours/args.ts",
-      "line": 60,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "behaviourControls",
-      "file": "packages/dom-css/src/behaviours/controls.ts",
-      "line": 225,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

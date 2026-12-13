@@ -27,6 +27,6 @@
   ],
   "classes": [],
   "js_only": [],
-  "end_state": "scaffold",
-  "messages": false
+  "messages": true,
+  "end_state": "scaffold"
 }

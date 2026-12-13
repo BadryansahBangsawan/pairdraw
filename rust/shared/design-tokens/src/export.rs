@@ -6,8 +6,9 @@ use std::collections::HashMap;
 
 use js_value::JsValue;
 use scene_graph::scene::Graph;
+use scene_graph::scene::variables::formula::print::{PrintOptions, print_formula};
 use scene_graph::scene::variables::{Collection, Mode, VarType, VarValue, Variable};
-use scene_graph::types::{JsString, SharedStyleType};
+use scene_graph::types::JsString;
 use serde_json::{Map, Value, json};
 
 use crate::port;
@@ -18,6 +19,8 @@ pub const PAIRDRAW_EXTENSION: &str = "dev.pairdraw";
 pub const RESOLVER_VERSION: &str = "2025-11-01";
 /// The resolver document's file name, as DTCG recommends.
 pub const RESOLVER_FILE: &str = "tokens.resolver.json";
+/// The styles file, one set beside the collections.
+pub const STYLES_FILE: &str = "styles.tokens.json";
 
 pub struct ExportFile {
     pub path: String,
@@ -226,11 +229,15 @@ fn literal_token_value(
             }
             _ => Ok(json!(port::trim_number(*number)?)),
         },
-        _ => Err("Unported: formula tokens".into()),
+        VarValue::Undefined => Ok(Value::Null),
+        VarValue::Alias(_)
+        | VarValue::Formula { .. }
+        | VarValue::Compose { .. }
+        | VarValue::Unsupported { .. } => Err("Error: a value that did not resolve".into()),
     }
 }
 
-fn text_of(value: &JsString) -> String {
+pub fn text_of(value: &JsString) -> String {
     String::from_utf16_lossy(&value.0)
 }
 
@@ -248,7 +255,7 @@ fn token_segment(segment: &str) -> String {
     }
 }
 
-fn token_path(name: &str) -> Vec<String> {
+pub fn token_path(name: &str) -> Vec<String> {
     let mut segments: Vec<String> = name
         .split('/')
         .map(|segment| segment.trim_matches(js_value::ops::is_js_space))
@@ -266,11 +273,11 @@ fn file_segment(name: &str) -> String {
     port::file_segment(name.to_owned()).unwrap_or_else(|_| "Untitled".into())
 }
 
-fn token_reference(path: &[String]) -> String {
+pub fn token_reference(path: &[String]) -> String {
     format!("{{{}}}", path.join("."))
 }
 
-fn path_name(path: &[String]) -> String {
+pub fn path_name(path: &[String]) -> String {
     path.iter()
         .filter(|segment| *segment != "$root")
         .cloned()
@@ -308,7 +315,7 @@ fn distinct(names: Vec<String>, reserved: &[String]) -> Vec<String> {
 
 /// `placeTokens`: a path another entry extends places it at `$root`; a repeated position is a
 /// duplicate.
-fn place_tokens(entries: &[(usize, Vec<String>)]) -> (Vec<(usize, Vec<String>)>, Vec<usize>) {
+pub fn place_tokens(entries: &[(usize, Vec<String>)]) -> (Vec<(usize, Vec<String>)>, Vec<usize>) {
     let mut groups: Vec<String> = Vec::new();
     for (_, path) in entries {
         for length in 1..path.len() {
@@ -365,7 +372,7 @@ fn insert_js(map: &mut Map<String, Value>, key: String, value: Value) {
 }
 
 /// `tokenTree`: nests tokens into groups by their placed paths.
-fn token_tree(tokens: &[(Vec<String>, Value)]) -> Map<String, Value> {
+pub fn token_tree(tokens: &[(Vec<String>, Value)]) -> Map<String, Value> {
     let mut root = Map::new();
     for (path, token) in tokens {
         let mut group = &mut root;
@@ -422,8 +429,15 @@ fn member<'a>(members: &'a [(JsString, JsValue)], key: &str) -> Option<&'a JsVal
 }
 
 /// Pairdraw's own token fields, which DTCG has no place for.
-fn pairdraw_fields(variable: &Variable, mode_id: &JsString) -> Option<Value> {
+fn pairdraw_fields(
+    variable: &Variable,
+    mode_id: &JsString,
+    formula: Option<&str>,
+) -> Option<Value> {
     let mut fields = Map::new();
+    if let Some(formula) = formula {
+        fields.insert("formula".into(), Value::String(formula.to_owned()));
+    }
     if let Some(unit) = rest(variable, "unit").and_then(field_value) {
         fields.insert("unit".into(), unit);
     }
@@ -462,8 +476,37 @@ fn variable_token(
         return Ok(None);
     };
     let mut figma = Map::new();
+    let mut formula_text: Option<String> = None;
     let token_value = match value {
-        VarValue::Formula { .. } => return Err("Unported: formula tokens".into()),
+        VarValue::Formula { node, .. } => {
+            let resolved = graph.resolve_variable(&variable.id, Some(mode_id), None);
+            let missing = value
+                .references()
+                .iter()
+                .any(|id| !references.contains_key(&text(id)));
+            if missing || resolved.is_none() {
+                issues.push(json!({ "kind": "missing-alias", "collection": text(&collection.name), "mode": text(&mode.name), "token": text(&variable.name) }));
+                return Ok(None);
+            }
+            let reference = |id: &JsString| -> Vec<u16> {
+                let path = references.get(&text(id)).map(Vec::as_slice).unwrap_or(&[]);
+                token_reference(path).encode_utf16().collect()
+            };
+            let types = |id: &JsString| graph.vars().variables().get(id).map(|v| v.type_);
+            let options = PrintOptions {
+                width: None,
+                display: None,
+                type_: Some(&types),
+            };
+            let printed = print_formula(node, &reference, &options)?;
+            formula_text = Some(String::from_utf16_lossy(&printed));
+            // The check above returned for no value; a graph that resolves differently reaches
+            // no recorded case, and must not panic.
+            let Some(resolved) = resolved else {
+                return Err("Error: a formula variable resolved to no value".into());
+            };
+            literal_token_value(variable, &resolved, &text(&graph.document_color_space))?
+        }
         VarValue::Compose { .. } | VarValue::Unsupported { .. } => {
             issues.push(json!({ "kind": "unsupported-expression", "collection": text(&collection.name), "mode": text(&mode.name), "token": text(&variable.name) }));
             return Ok(None);
@@ -501,7 +544,7 @@ fn variable_token(
     if variable.type_ == VarType::Boolean {
         figma.insert("com.figma.type".into(), Value::String("boolean".into()));
     }
-    if let Some(fields) = pairdraw_fields(variable, mode_id) {
+    if let Some(fields) = pairdraw_fields(variable, mode_id, formula_text.as_deref()) {
         figma.insert(PAIRDRAW_EXTENSION.into(), fields);
     }
     let mut token = Map::new();
@@ -523,7 +566,7 @@ fn variable_token(
 }
 
 /// `withOriginalName`: keeps a name the token path could not hold in Pairdraw's extension.
-fn with_original_name(token: Value, name: &str, path: &[String]) -> Value {
+pub fn with_original_name(token: Value, name: &str, path: &[String]) -> Value {
     if path_name(path) == name {
         return token;
     }
@@ -598,19 +641,6 @@ fn resolver_document(collections: &[CollectionFiles], styles_path: Option<&str>)
 /// `exportDesignTokens(graph)`: one file per collection mode, and a resolver when anything is
 /// written. Text and effect style tokens are not ported, so a document with a style declines.
 pub fn export_design_tokens(graph: &Graph) -> Result<DesignTokenExport, String> {
-    let has_style = graph.nodes().any(|node| {
-        matches!(
-            node.shared_style_type.value().cloned().flatten(),
-            Some(SharedStyleType::Text | SharedStyleType::Effect)
-        ) && node
-            .source
-            .value()
-            .and_then(|source| source.id.as_ref())
-            .is_some()
-    });
-    if has_style {
-        return Err("Unported: style tokens (text and effect styles)".into());
-    }
     let mut issues: Vec<Value> = Vec::new();
     let collections: Vec<&Collection> = graph
         .live_collections()
@@ -731,10 +761,15 @@ pub fn export_design_tokens(graph: &Graph) -> Result<DesignTokenExport, String> 
             modes: files_for_collection,
         });
     }
+    let styles = crate::styles::style_tokens(graph, &references, &mut issues);
+    let styles_path = styles.as_ref().map(|(path, _)| path.clone());
+    if let Some((path, content)) = styles {
+        files.push(ExportFile { path, content });
+    }
     if !files.is_empty() {
         files.push(ExportFile {
             path: RESOLVER_FILE.into(),
-            content: resolver_document(&collection_files, None),
+            content: resolver_document(&collection_files, styles_path.as_deref()),
         });
     }
     Ok(DesignTokenExport { files, issues })

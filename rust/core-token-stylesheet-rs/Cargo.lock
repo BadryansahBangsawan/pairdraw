@@ -51,6 +51,7 @@ dependencies = [
 name = "core-token-stylesheet"
 version = "0.1.0"
 dependencies = [
+ "design-tokens",
  "dom-css-import",
  "indexmap",
  "js-json",
@@ -114,6 +115,21 @@ dependencies = [
  "js-object",
  "regex",
  "ryu-js",
+]
+
+[[package]]
+name = "design-tokens"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-object",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde",
+ "serde_json",
+ "sg-color",
+ "sg-css",
+ "valibot",
 ]
 
 [[package]]

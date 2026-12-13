@@ -288,7 +288,36 @@ fn design_node_from_json(value: &Value) -> Result<DesignNode, String> {
                 computed_style: None,
             })))
         }
-        other => Err(format!("Unported: a source node of type {other:?}")),
+        _ => {
+            let tag_name = value
+                .get("tagName")
+                .and_then(Value::as_str)
+                .unwrap_or("div")
+                .to_owned();
+            let attrs = style_map(value.get("attrs"));
+            let inline_style = value
+                .get("inlineStyle")
+                .filter(|style| style.is_object())
+                .map(|style| style_map(Some(style)));
+            let children = value
+                .get("children")
+                .and_then(Value::as_array)
+                .map(|children| {
+                    children
+                        .iter()
+                        .map(design_node_from_json)
+                        .collect::<Result<Vec<_>, _>>()
+                })
+                .transpose()?
+                .unwrap_or_default();
+            Ok(DesignNode::Element(Box::new(DesignElement {
+                tag_name,
+                attrs,
+                children,
+                inline_style,
+                computed_style: None,
+            })))
+        }
     }
 }
 

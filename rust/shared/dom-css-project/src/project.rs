@@ -1,5 +1,5 @@
 //! `senceNodesToDesignDocument` (`export/projection.ts`): the document assembly for the
-//! layout-and-paint subset; every declined feature fails with `Unported: <what>`.
+//! layout-and-paint subset: boxes, paint, layout, masks, text, vectors and images.
 
 use indexmap::IndexMap;
 use scene_graph::scene::Graph;
@@ -27,11 +27,7 @@ pub struct ProjectOptions<'a> {
     pub shown: Option<&'a std::collections::HashSet<String>>,
 }
 
-fn unported(what: &str) -> String {
-    format!("Unported: {what}")
-}
-
-fn number(field: &scene_graph::types::Field<f64>) -> f64 {
+pub(crate) fn number(field: &scene_graph::types::Field<f64>) -> f64 {
     field.value().copied().unwrap_or(0.0)
 }
 
@@ -51,7 +47,7 @@ fn id_of(node: &SceneNode) -> String {
         .unwrap_or_default()
 }
 
-fn text_of(value: Option<&JsString>) -> String {
+pub(crate) fn text_of(value: Option<&JsString>) -> String {
     value
         .map(|value| String::from_utf16_lossy(&value.0))
         .unwrap_or_default()
@@ -76,36 +72,11 @@ fn image_source_url(node: &SceneNode) -> Option<String> {
         .map(|entry| text_of(Some(&entry.value)))
 }
 
-fn has_image_fill(node: &SceneNode) -> bool {
-    node.fills
-        .value()
-        .map(Vec::as_slice)
-        .unwrap_or_default()
-        .iter()
-        .any(|fill| {
-            matches!(
-                fill.type_,
-                scene_graph::types::FillType::Image
-                    | scene_graph::types::FillType::Video
-                    | scene_graph::types::FillType::Mesh
-                    | scene_graph::types::FillType::Pattern
-                    | scene_graph::types::FillType::Noise
-                    | scene_graph::types::FillType::Custom
-            )
-        })
-}
-
-fn decline_node(node: &SceneNode) -> Result<(), String> {
-    if scene_graph::scene::icons::read_icon(node).is_some() {
-        return Err(unported("icons"));
-    }
-    if has_image_fill(node) {
-        return Err(unported("image paints"));
-    }
-    Ok(())
-}
-
-fn attrs_for_node(node: &SceneNode, options: &ProjectOptions<'_>) -> IndexMap<String, String> {
+fn attrs_for_node(
+    graph: &Graph,
+    node: &SceneNode,
+    options: &ProjectOptions<'_>,
+) -> IndexMap<String, String> {
     let mut attrs = IndexMap::new();
     if options.include_layer_names
         && let Some(name) = own_layer_name(node)
@@ -118,20 +89,37 @@ fn attrs_for_node(node: &SceneNode, options: &ProjectOptions<'_>) -> IndexMap<St
     if let Some(source) = image_source_url(node) {
         attrs.insert("src".to_owned(), source);
     }
+    if crate::image::background_image_placement(graph, node).is_some() {
+        return attrs;
+    }
+    if let Some(source) = crate::image::image_source(node, graph) {
+        attrs.insert("src".to_owned(), source);
+    }
     attrs
 }
 
-fn tag_name_for_node(node: &SceneNode) -> &'static str {
+fn tag_name_for_node(graph: &Graph, node: &SceneNode) -> &'static str {
     if node.type_.value() == Some(&NodeType::Section) {
         return "section";
     }
-    let image = image_source_url(node).is_some();
+    let fill = node
+        .fills
+        .value()
+        .and_then(|fills| fills.first())
+        .filter(|fill| {
+            matches!(fill.type_, scene_graph::types::FillType::Image)
+                && crate::image::shader_of_paint(node, fill).is_none()
+        });
+    let image = fill.is_some() || image_source_url(node).is_some();
     let children = node
         .child_ids
         .value()
         .map(|children| !children.is_empty())
         .unwrap_or(false);
     if !image || children {
+        return "div";
+    }
+    if fill.is_some() && crate::image::background_image_placement(graph, node).is_some() {
         return "div";
     }
     "img"
@@ -301,7 +289,6 @@ fn scene_node_to_design_node(
     if node.type_.value() == Some(&NodeType::Slice) {
         return Ok(None);
     }
-    decline_node(node)?;
     let parent = node
         .parent_id
         .value()
@@ -312,7 +299,8 @@ fn scene_node_to_design_node(
         || (IndexMap::new(), inherited.clone()),
         |tokens| tokens.enter(node, inherited, root),
     );
-    let mut attrs = attrs_for_node(node, options);
+    let placement = crate::image::background_image_placement(graph, node);
+    let mut attrs = attrs_for_node(graph, node, options);
     attrs.extend(entered_attrs);
     let identity = || Element {
         tag_name: String::new(),
@@ -363,7 +351,7 @@ fn scene_node_to_design_node(
             options,
             node,
             attrs.clone(),
-            style_from_scene_node(node, parent, &css)?,
+            style_from_scene_node(node, parent, &css, placement.as_ref().map(|(_, css)| css))?,
         )?
     {
         return Ok(Some(DesignNode::Element(Box::new(element))));
@@ -376,8 +364,8 @@ fn scene_node_to_design_node(
             ..identity()
         }))));
     }
-    let style = style_from_scene_node(node, parent, &css)?;
-    let tag_name = tag_name_for_node(node);
+    let style = style_from_scene_node(node, parent, &css, placement.as_ref().map(|(_, css)| css))?;
+    let tag_name = tag_name_for_node(graph, node);
     Ok(Some(DesignNode::Element(Box::new(Element {
         tag_name: tag_name.to_owned(),
         children,

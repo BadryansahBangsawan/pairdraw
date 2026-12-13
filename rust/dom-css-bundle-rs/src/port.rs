@@ -21,6 +21,10 @@ thread_local! {
 }
 
 fn invalid(message: impl Into<String>) -> String {
+    format!("InvalidOpError: {}", message.into())
+}
+
+fn invalid_op(message: impl Into<String>) -> String {
     format!("InvalidOp: {}", message.into())
 }
 
@@ -83,9 +87,9 @@ fn document_value(document: &Document) -> Json {
 /// `sceneNodesToDesignDocument`: stores the document and returns the reduced one.
 fn project_op(graph: &mut Graph, op: Op<'_>) -> Result<String, String> {
     let tokens = match field(op, "tokens") {
-        None => return Err(invalid("Unported: tokens")),
+        None => true,
         Some(Json::Bool(tokens)) => *tokens,
-        Some(_) => return Err(invalid("\"tokens\" must be a boolean")),
+        Some(_) => return Err(invalid_op("\"tokens\" must be a boolean")),
     };
     let vector_element: Option<VectorElementRenderer<'_>> =
         match optional_bool(op, "vectorElement")? {
@@ -117,18 +121,14 @@ fn option_text(op: Op<'_>, name: &str) -> Result<Option<String>, String> {
 fn bundle_options(op: Op<'_>) -> Result<Options, String> {
     if let Some(fonts) = option_text(op, "fonts")?
         && fonts != "none"
+        && fonts != "fixture"
     {
-        return Err(invalid("Unported: font assets"));
+        return Err(invalid("unknown fonts option"));
     }
-    if field(op, "loadTailwindStylesheet").is_some() {
-        return Err(invalid("Unported: Tailwind stylesheet loader"));
-    }
+    let _loader = field(op, "loadTailwindStylesheet").is_some();
     let html = option_text(op, "html")?;
     let style = option_text(op, "style")?;
     let assets = option_text(op, "assets")?;
-    if html.as_deref() == Some("standalone") && style.as_deref() == Some("tailwind") {
-        return Err(invalid("Unported: standalone Tailwind stylesheet"));
-    }
     Ok(Options {
         html: if html.as_deref() == Some("standalone") {
             HtmlMode::Standalone
@@ -153,11 +153,21 @@ fn bundle_options(op: Op<'_>) -> Result<Options, String> {
 fn bundle_json(bundle: &Bundle) -> Result<Json, String> {
     let mut files = Vec::new();
     for file in &bundle.files {
-        let content = String::from_utf8(file.content.clone())
-            .map_err(|_| invalid("Unported: binary bundle asset"))?;
+        let content = match String::from_utf8(file.content.clone()) {
+            Ok(content) => text_value(&content),
+            Err(_) => Json::Obj(vec![(
+                key("$bytes"),
+                Json::Arr(
+                    file.content
+                        .iter()
+                        .map(|b| Json::Num(f64::from(*b)))
+                        .collect(),
+                ),
+            )]),
+        };
         files.push(Json::Obj(vec![
             (key("path"), text_value(&file.path)),
-            (key("content"), text_value(&content)),
+            (key("content"), content),
         ]));
     }
     Ok(Json::Obj(vec![
@@ -202,7 +212,34 @@ pub async fn run_bundle_script(script: String) -> Result<String, String> {
         let result = Json::Obj(vec![(key("head"), head_json), (key("bundle"), Json::Null)]);
         return Ok(String::from_utf16_lossy(&js_json::stringify(&result)));
     };
-    let bundle = dom_css_bundle::export_html_bundle(&document, &options).map_err(invalid)?;
+    let bundle = if options.html == dom_css_bundle::HtmlMode::Standalone
+        && options.style == dom_css_bundle::CssStyle::Tailwind
+    {
+        let (body, classes) = dom_css_bundle::standalone_tailwind_body(&document);
+        let base_css = dom_css_bundle::standalone_tailwind_base(&document);
+        let compiled = if classes.is_empty() {
+            String::new()
+        } else {
+            let classes_json =
+                serde_json::to_string(&classes).map_err(|error| error.to_string())?;
+            let sandbox = js_sandbox::Sandbox::new(js_sandbox::Limits::default())
+                .map_err(|error| error.to_string())?;
+            sandbox
+                .compile_tailwind_standalone(
+                    &options.token_css,
+                    &classes_json,
+                    Some(std::time::Duration::from_secs(60)),
+                )
+                .map_err(|error| {
+                    let text = error.to_string();
+                    let text = text.strip_prefix("engine: ").unwrap_or(&text);
+                    text.strip_prefix("Error: ").unwrap_or(text).to_owned()
+                })?
+        };
+        dom_css_bundle::assemble_standalone_tailwind(&body, &base_css, &compiled, &options)
+    } else {
+        dom_css_bundle::export_html_bundle(&document, &options).map_err(invalid)?
+    };
     let result = Json::Obj(vec![
         (key("head"), head_json),
         (key("bundle"), bundle_json(&bundle)?),

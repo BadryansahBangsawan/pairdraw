@@ -37,6 +37,16 @@ globalThis.__tailwind = {
       }
     })
     return compiler.build(classes)
+  },
+  compileStandalone: async (tokens: string, classes: string[]) => {
+    const compiler = await compile(theme + "\n" + tokens + "\n" + utilities, {
+      loadStylesheet: async (id: string) => {
+        const content = files[id]
+        if (content === undefined) throw new Error(`Unknown stylesheet: ${id}`)
+        return { path: id, base: "", content }
+      }
+    })
+    return compiler.build(classes)
   }
 }
 ENTRY

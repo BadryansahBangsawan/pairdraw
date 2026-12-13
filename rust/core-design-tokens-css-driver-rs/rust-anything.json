@@ -7,14 +7,9 @@
   "crate_name": "core-design-tokens-css-driver-rs",
   "exports": [
     {
-      "is_async": false,
-      "is_generator": false,
-      "type_params": [],
-      "uses_instanceof": false,
       "name": "readTokens",
       "file": "design-tokens-css.ts",
       "line": 66,
-      "returns": "unknown",
       "params": [
         {
           "name": "input",
@@ -22,17 +17,17 @@
           "optional": false,
           "rest": false
         }
-      ]
-    },
-    {
+      ],
+      "returns": "unknown",
       "is_async": false,
       "is_generator": false,
       "type_params": [],
-      "uses_instanceof": false,
+      "uses_instanceof": false
+    },
+    {
       "name": "readCSSTokenValue",
       "file": "design-tokens-css.ts",
       "line": 87,
-      "returns": "unknown",
       "params": [
         {
           "name": "css",
@@ -46,17 +41,17 @@
           "optional": false,
           "rest": false
         }
-      ]
-    },
-    {
+      ],
+      "returns": "unknown",
       "is_async": false,
       "is_generator": false,
       "type_params": [],
-      "uses_instanceof": false,
+      "uses_instanceof": false
+    },
+    {
       "name": "sameCSSTokenValue",
       "file": "design-tokens-css.ts",
       "line": 94,
-      "returns": "boolean",
       "params": [
         {
           "name": "a",
@@ -70,17 +65,17 @@
           "optional": false,
           "rest": false
         }
-      ]
-    },
-    {
+      ],
+      "returns": "boolean",
       "is_async": false,
       "is_generator": false,
       "type_params": [],
-      "uses_instanceof": false,
+      "uses_instanceof": false
+    },
+    {
       "name": "rewriteCSSTokenValue",
       "file": "design-tokens-css.ts",
       "line": 99,
-      "returns": "string",
       "params": [
         {
           "name": "previous",
@@ -106,10 +101,16 @@
           "optional": false,
           "rest": false
         }
-      ]
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
   "js_only": [],
+  "messages": true,
   "end_state": "replace"
 }

@@ -318,7 +318,7 @@ pub fn export_html_bundle(document: &Document, options: &Options) -> Result<Bund
     }
 
     if options.style == CssStyle::Tailwind {
-        return Err("Unported: standalone Tailwind stylesheet".to_owned());
+        return Err("standalone Tailwind needs the compiled stylesheet".to_owned());
     }
     let size = standalone_size(document);
     let mut doc = standalone_document(document, &size);
@@ -377,4 +377,78 @@ pub fn export_html_bundle(document: &Document, options: &Options) -> Result<Bund
             content: html.into_bytes(),
         }],
     })
+}
+
+/// The standalone page's body in Tailwind classes, and the classes it uses in first-met order.
+pub fn standalone_tailwind_body(document: &Document) -> (String, Vec<String>) {
+    let size = standalone_size(document);
+    let doc = standalone_document(document, &size);
+    let body = serialize_html(
+        &to_html_document(&doc),
+        &HtmlOptions {
+            style: Some(HtmlStyle::Tailwind),
+            theme_variables: None,
+            indent: false,
+        },
+    );
+    let mut classes: Vec<String> = Vec::new();
+    let mut rest = body.as_str();
+    while let Some(start) = rest.find("class=\"") {
+        let value = &rest[start + 7..];
+        let Some(end) = value.find('"') else {
+            break;
+        };
+        for name in value[..end].split_whitespace() {
+            if !classes.iter().any(|kept| kept == name) {
+                classes.push(name.to_owned());
+            }
+        }
+        rest = &value[end + 1..];
+    }
+    (body, classes)
+}
+
+/// The standalone stage stylesheet, before a Tailwind compile.
+pub fn standalone_tailwind_base(document: &Document) -> String {
+    let size = standalone_size(document);
+    format!(
+        "{RESET_CSS}.pairdraw-stage{{position:relative;width:{}px;height:{}px;overflow:hidden;background:transparent}}",
+        js_json::number_to_string(size.width),
+        js_json::number_to_string(size.height)
+    )
+}
+
+/// The page around a standalone Tailwind body and the compiled stylesheet.
+pub fn assemble_standalone_tailwind(
+    body: &str,
+    base_css: &str,
+    compiled_css: &str,
+    options: &Options,
+) -> Bundle {
+    let css = format!("{base_css}{compiled_css}");
+    if options.assets == AssetMode::External {
+        let css_path = format!("{}/pairdraw.css", options.asset_base_path);
+        let html = page_html(&stylesheet_link(&css_path), body);
+        return Bundle {
+            entrypoint: "index.html".to_owned(),
+            files: vec![
+                BundleFile {
+                    path: "index.html".to_owned(),
+                    content: html.into_bytes(),
+                },
+                BundleFile {
+                    path: css_path,
+                    content: css.into_bytes(),
+                },
+            ],
+        };
+    }
+    let html = page_html(&style_tag(&css), body);
+    Bundle {
+        entrypoint: "index.html".to_owned(),
+        files: vec![BundleFile {
+            path: "index.html".to_owned(),
+            content: html.into_bytes(),
+        }],
+    }
 }

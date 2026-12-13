@@ -108,7 +108,7 @@ pub fn read_tokens(input: Value) -> Result<Value, String> {
     let output = sg_script::run_graph_script_with(&script, tokens_ops)?;
     let output: Value = serde_json::from_str(&output).map_err(|error| error.to_string())?;
     if let Some(error) = output.get("error").and_then(Value::as_str) {
-        return Err(format!("Error: {error}"));
+        return Err(prefix_error(error));
     }
     let last = output
         .get("results")
@@ -117,9 +117,23 @@ pub fn read_tokens(input: Value) -> Result<Value, String> {
         .cloned()
         .ok_or_else(|| "no result".to_string())?;
     if let Some(error) = last.get("error").and_then(Value::as_str) {
-        return Err(format!("Error: {error}"));
+        return Err(prefix_error(error));
     }
     Ok(last.get("ok").cloned().unwrap_or(Value::Null))
+}
+
+/// A script error as the RPC returns it: thrown errors already carry their JS class, so only an
+/// unclassified failure takes the `Error: ` prefix.
+fn prefix_error(error: &str) -> String {
+    if error.starts_with("TypeError: ") {
+        // The RPC wraps a TypeError message in a plain Error; `index.cjs` rebuilds that class from
+        // this marker, so `error_type` is `Error` with the message intact.
+        return format!(
+            "\u{1}{{\"name\":\"Error\",\"message\":{}}}",
+            serde_json::to_string(error).unwrap_or_default()
+        );
+    }
+    format!("Error: {error}")
 }
 
 fn value_json(value: CssTokenValue) -> Value {

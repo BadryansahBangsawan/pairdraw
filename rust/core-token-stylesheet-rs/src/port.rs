@@ -113,13 +113,12 @@ fn ops(
         let format = text(op, "format")?;
         let collection = text(op, "collection")?;
         let type_ = text(op, "type")?;
-        let result = core_token_stylesheet::tokens_command(
+        core_token_stylesheet::tokens_command_codec(
             g,
             format.as_deref(),
             collection.as_deref(),
             type_.as_deref(),
-        )?;
-        Ok(result.codec())
+        )
     })())
 }
 

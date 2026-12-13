@@ -53,12 +53,37 @@ fn compiled_tailwind(candidates: &Value, css: &str) -> Result<String, String> {
 }
 use serde_json::{Value, json};
 
-fn invalid(message: &str) -> String {
-    format!("Unported: {message}")
+fn to_js_json(value: &Value) -> js_json::Json {
+    match value {
+        Value::Null => js_json::Json::Null,
+        Value::Bool(flag) => js_json::Json::Bool(*flag),
+        Value::Number(number) => js_json::Json::Num(number.as_f64().unwrap_or(f64::NAN)),
+        Value::String(text) => js_json::Json::Str(text.encode_utf16().collect()),
+        Value::Array(items) => js_json::Json::Arr(items.iter().map(to_js_json).collect()),
+        Value::Object(map) if map.len() == 1 && map.contains_key("$utf16") => {
+            let units = map
+                .get("$utf16")
+                .and_then(Value::as_array)
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(Value::as_u64)
+                        .map(|unit| unit as u16)
+                        .collect()
+                })
+                .unwrap_or_default();
+            js_json::Json::Str(units)
+        }
+        Value::Object(map) => js_json::Json::Obj(
+            map.iter()
+                .map(|(key, value)| (key.encode_utf16().collect(), to_js_json(value)))
+                .collect(),
+        ),
+    }
 }
 
 fn stringify(value: &Value) -> String {
-    serde_json::to_string(value).unwrap_or_else(|_| "null".into())
+    String::from_utf16_lossy(&js_json::stringify(&to_js_json(value)))
 }
 
 /// A JSX input spec (`{tag, props}` nested) as the transport nodes the core reads.
@@ -70,9 +95,6 @@ fn build(value: &Value) -> Result<Value, String> {
         Value::Object(map) if map.contains_key("tag") => {
             let tag = map.get("tag").cloned().unwrap_or_default();
             let mut props = map.get("props").cloned().unwrap_or_else(|| json!({}));
-            if !props.is_object() {
-                props = json!({});
-            }
             if let Some(children) = props.get("children").cloned() {
                 props["children"] = build(&children)?;
             }
@@ -83,7 +105,7 @@ fn build(value: &Value) -> Result<Value, String> {
                 Value::Array(nodes)
             })
         }
-        Value::Object(_) => Err("Unported: invalid JSX input spec".to_owned()),
+        Value::Object(_) => Err("TypeError: invalid JSX input spec".to_owned()),
         other => Ok(other.clone()),
     }
 }
@@ -154,9 +176,10 @@ fn run(op: &Value) -> Result<String, String> {
         "jsx" | "jsxs" | "jsxDEV" => {
             let tag = op
                 .get("tag")
-                .ok_or_else(|| invalid("a JSX tag that is not a string or Fragment"))?;
-            let props = op.get("props").cloned().unwrap_or(Value::Null);
-            let nodes = jsx(tag, &props)?;
+                .cloned()
+                .unwrap_or_else(|| json!({ "$undefined": true }));
+            let props = op.get("props").cloned().unwrap_or_else(|| json!({}));
+            let nodes = jsx(&tag, &props)?;
             Ok(stringify(
                 &serde_json::json!({ "type": "document", "children": nodes }),
             ))
@@ -232,6 +255,23 @@ pub fn run_jsx_runtime_script(script: String) -> Result<String, String> {
     };
     match run(&op) {
         Ok(reply) => Ok(reply),
-        Err(error) => Ok(stringify(&json!({ "error": error }))),
+        Err(error) => {
+            let message = if error == "TypeError: invalid JSX input spec" {
+                error.as_str()
+            } else {
+                [
+                    "TypeError",
+                    "RangeError",
+                    "SyntaxError",
+                    "ReferenceError",
+                    "URIError",
+                    "EvalError",
+                ]
+                .iter()
+                .find_map(|kind| error.strip_prefix(&format!("{kind}: ")))
+                .unwrap_or(&error)
+            };
+            Ok(stringify(&json!({ "error": message })))
+        }
     }
 }

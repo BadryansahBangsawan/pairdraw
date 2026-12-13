@@ -9,10 +9,6 @@
 use indexmap::IndexMap;
 use serde_json::{Map, Value, json};
 
-fn unported(what: &str) -> String {
-    format!("Unported: {what}")
-}
-
 fn is_undefined(value: &Value) -> bool {
     value
         .as_object()
@@ -139,23 +135,26 @@ fn style_to_declaration(style: Option<&Value>) -> Option<IndexMap<String, String
 }
 
 /// `attributeValue`.
-fn attribute_value(value: &Value) -> Option<String> {
+fn attribute_value(value: &Value) -> Option<Value> {
     if value.is_null() || is_undefined(value) || value == &Value::Bool(false) {
         return None;
     }
     if value == &Value::Bool(true) {
-        return Some(String::new());
+        return Some(Value::String(String::new()));
     }
     match value {
-        Value::String(text) => Some(text.clone()),
-        Value::Number(number) => number.as_f64().map(js_json::number_to_string),
+        Value::String(_) => Some(value.clone()),
+        Value::Object(map) if map.len() == 1 && map.contains_key("$utf16") => Some(value.clone()),
+        Value::Number(number) => number
+            .as_f64()
+            .map(|number| Value::String(js_json::number_to_string(number))),
         _ => None,
     }
 }
 
-fn props_to_attrs(props: &Map<String, Value>) -> Map<String, Value> {
+fn props_to_attrs(props: &PropsView<'_>) -> Map<String, Value> {
     let mut attrs = Map::new();
-    let class_value = props.get("class").or_else(|| props.get("className"));
+    let class_value = props.class().ok().flatten();
     match class_value {
         Some(Value::String(class)) if !class.is_empty() => {
             attrs.insert("class".into(), json!(class));
@@ -168,15 +167,15 @@ fn props_to_attrs(props: &Map<String, Value>) -> Map<String, Value> {
         }
         _ => {}
     }
-    for (name, value) in props {
+    for (name, value) in props.entries() {
         if matches!(name.as_str(), "children" | "class" | "className" | "style") {
             continue;
         }
         if name == "key" || name.starts_with("on") {
             continue;
         }
-        if let Some(attr) = attribute_value(value) {
-            attrs.insert(name.clone(), json!(attr));
+        if let Some(attr) = attribute_value(&value) {
+            attrs.insert(name, attr);
         }
     }
     attrs
@@ -277,31 +276,79 @@ fn undefined_marker() -> Value {
 
 /// `jsx(tag, props)`: the nodes the call makes.
 pub fn jsx(tag: &Value, props: &Value) -> Result<Vec<Value>, String> {
-    // The driver reads the tag before the props; the same order decides which error wins.
-    let tag = match tag {
-        Value::String(name) => Some(name.as_str()),
-        Value::Object(map) if map.get("$fragment").and_then(Value::as_bool) == Some(true) => None,
-        _ => return Err(unported("a JSX tag that is not a string or Fragment")),
-    };
-    let Some(props) = props.as_object() else {
-        return Err(unported("JSX props that are not an object"));
-    };
-    match tag {
-        Some(name) => {
-            let mut element = Map::new();
-            element.insert("type".into(), json!("element"));
-            element.insert("tagName".into(), json!(name));
-            element.insert("attrs".into(), Value::Object(props_to_attrs(props)));
-            if let Some(style) = style_json(style_to_declaration(props.get("style"))) {
-                element.insert("inlineStyle".into(), style);
-            }
-            element.insert(
-                "children".into(),
-                Value::Array(normalize_children(props.get("children"))),
-            );
-            Ok(vec![Value::Object(element)])
+    let fragment = matches!(
+        tag,
+        Value::Object(map) if map.get("$fragment").and_then(Value::as_bool) == Some(true)
+    );
+    let props = PropsView(props);
+    props.class()?;
+    let children = props.get("children");
+    if fragment {
+        return Ok(normalize_children(children));
+    }
+    let mut element = Map::new();
+    element.insert("type".into(), json!("element"));
+    element.insert("tagName".into(), tag.clone());
+    element.insert("attrs".into(), Value::Object(props_to_attrs(&props)));
+    if let Some(style) = style_json(style_to_declaration(props.get("style"))) {
+        element.insert("inlineStyle".into(), style);
+    }
+    element.insert(
+        "children".into(),
+        Value::Array(normalize_children(children)),
+    );
+    Ok(vec![Value::Object(element)])
+}
+
+struct PropsView<'a>(&'a Value);
+
+impl PropsView<'_> {
+    fn get(&self, name: &str) -> Option<&Value> {
+        match self.0 {
+            Value::Object(map) if !is_undefined(self.0) => map.get(name),
+            _ => None,
         }
-        None => Ok(normalize_children(props.get("children"))),
+    }
+
+    fn class(&self) -> Result<Option<&Value>, String> {
+        if self.0.is_null() || is_undefined(self.0) {
+            let kind = if self.0.is_null() {
+                "null"
+            } else {
+                "undefined"
+            };
+            return Err(format!(
+                "TypeError: Cannot read properties of {kind} (reading 'class')"
+            ));
+        }
+        Ok(self.get("class").or_else(|| self.get("className")))
+    }
+
+    fn entries(&self) -> Vec<(String, Value)> {
+        match self.0 {
+            Value::Object(map) if !is_undefined(self.0) => map
+                .iter()
+                .map(|(key, value)| (key.clone(), value.clone()))
+                .collect(),
+            Value::Array(items) => items
+                .iter()
+                .enumerate()
+                .map(|(index, value)| (index.to_string(), value.clone()))
+                .collect(),
+            Value::String(text) => text
+                .encode_utf16()
+                .enumerate()
+                .map(|(index, unit)| {
+                    let value = if (0xD800..=0xDFFF).contains(&unit) {
+                        json!({ "$utf16": [unit] })
+                    } else {
+                        Value::String(String::from_utf16_lossy(&[unit]))
+                    };
+                    (index.to_string(), value)
+                })
+                .collect(),
+            _ => Vec::new(),
+        }
     }
 }
 
@@ -416,11 +463,56 @@ fn jsx_to_typed_document(
 
 /// `jsxToDesignDocument(input, { cssText })` over the headless runtime.
 pub fn jsx_to_design_document(input: &Value, css_text: Option<&str>) -> Result<Value, String> {
+    if has_untyped_tag(input) {
+        let mut children = Vec::new();
+        normalize_child(input, &mut children);
+        return Ok(json!({
+            "type": "document",
+            "children": children.iter().map(unshaped_node).collect::<Vec<_>>(),
+        }));
+    }
     let shaped = jsx_to_typed_document(input, css_text)?;
     Ok(json!({
         "type": "document",
         "children": shaped.children.iter().map(transport_node).collect::<Vec<_>>(),
     }))
+}
+
+fn has_untyped_tag(value: &Value) -> bool {
+    match value {
+        Value::Array(items) => items.iter().any(has_untyped_tag),
+        Value::Object(map) => {
+            if map.get("type").and_then(Value::as_str) == Some("element")
+                && !map.get("tagName").is_some_and(Value::is_string)
+            {
+                return true;
+            }
+            map.get("children").is_some_and(has_untyped_tag)
+        }
+        _ => false,
+    }
+}
+
+fn unshaped_node(value: &Value) -> Value {
+    let Some(map) = value.as_object() else {
+        return value.clone();
+    };
+    if map.get("type").and_then(Value::as_str) == Some("text") {
+        return json!({ "type": "text", "text": map.get("text").cloned().unwrap_or_default() });
+    }
+    let children = map
+        .get("children")
+        .and_then(Value::as_array)
+        .map(|items| items.iter().map(unshaped_node).collect::<Vec<_>>())
+        .unwrap_or_default();
+    json!({
+        "type": "element",
+        "tagName": map.get("tagName").cloned().unwrap_or(undefined_marker()),
+        "attrs": map.get("attrs").cloned().unwrap_or_else(|| json!({})),
+        "inlineStyle": map.get("inlineStyle").cloned().unwrap_or_else(undefined_marker),
+        "children": children,
+        "computedStyle": undefined_marker(),
+    })
 }
 
 /// `jsxToSceneGraph(input, { cssText, pageName })` over the headless runtime.

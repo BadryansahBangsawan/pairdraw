@@ -44,9 +44,7 @@ import {
 
 function tokensOption(op: Op): boolean {
   const value = op.tokens
-  if (value === undefined) {
-    throw new InvalidOpError('Unported: tokens')
-  }
+  if (value === undefined) return true
   if (typeof value !== 'boolean') throw new InvalidOpError('"tokens" must be a boolean')
   return value
 }
@@ -106,6 +104,12 @@ function reducedStateElement(element: StateElement): unknown {
 }
 
 const projectOps: ExtraOps = (name, op, run) => {
+  if (name === 'setImage') {
+    const hash = text(op, 'hash')
+    const bytes = (op.bytes as number[]).map(Number)
+    run.graph.images.set(hash, Uint8Array.from(bytes))
+    return encode({ ok: true })
+  }
   if (name === 'layerKind') {
     return encode(layerKind(run.graph, run.graph.getNode(text(op, 'id'))) ?? null)
   }

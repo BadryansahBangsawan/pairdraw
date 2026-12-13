@@ -306,7 +306,7 @@ impl Builder {
                 let id = self.add_sub_graph(&args);
                 Ok(serde_json::to_string(&id).map_err(|error| error.to_string())?)
             }
-            other => Err(format!("Unported: mermaid grammar calls {other}")),
+            other => Err(format!("TypeError: yy.{other} is not a function")),
         }
     }
 
@@ -721,4 +721,18 @@ fn link_json(link: &LinkInfo) -> String {
         object.insert("length".to_owned(), json!(length));
     }
     serde_json::to_string(&Value::Object(object)).unwrap_or_else(|_| "{}".to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unknown_grammar_call_reads_as_v8() {
+        let mut builder = Builder::new();
+        let error = builder
+            .call("bogusName", "[]")
+            .expect_err("an unknown grammar call fails");
+        assert_eq!(error, "TypeError: yy.bogusName is not a function");
+    }
 }

@@ -1,15 +1,15 @@
 {
   "unit": "token-stylesheet.ts",
   "files": 790,
-  "fingerprint": "c84c41940037e102",
+  "fingerprint": "8b4771a38bdfa4b4",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
-    "messages": false
+    "messages": true
   },
-  "cases": 1454,
-  "cases_hash": "0f964bd58c93d025",
-  "generated": 1454,
+  "cases": 2735,
+  "cases_hash": "7ebbca3a86d68be4",
+  "generated": 2735,
   "dropped": 0,
   "inapplicable": 0
 }

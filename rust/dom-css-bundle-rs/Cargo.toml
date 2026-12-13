@@ -14,8 +14,10 @@ dom-css-bundle = { path = "../shared/dom-css-bundle" }
 dom-css-project = { path = "../shared/dom-css-project" }
 indexmap = "2"
 js-json = { path = "../shared/js-json" }
+js-sandbox = { path = "../shared/js-sandbox" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
 sg-script = { path = "../shared/sg-script" }
+serde_json = { version = "1", features = ["preserve_order"] }
 napi = { version = "3", features = ["async"] }
 napi-derive = "3"
 futures = "0.3"

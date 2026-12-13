@@ -19,6 +19,14 @@ use scene_graph::types::JsString;
 use sg_script::read::{field, optional_bool, text_list};
 use sg_script::{Op, Script};
 
+fn to_uint8(number: f64) -> u8 {
+    if !number.is_finite() {
+        return 0;
+    }
+    let truncated = number.trunc();
+    (truncated.rem_euclid(256.0)) as u8
+}
+
 fn invalid(message: impl Into<String>) -> String {
     format!("InvalidOp: {}", message.into())
 }
@@ -77,7 +85,7 @@ fn document_value(document: &Document) -> Json {
 
 fn options<'a>(op: Op<'_>) -> Result<ProjectOptions<'a>, String> {
     let tokens = match field(op, "tokens") {
-        None => return Err(invalid("Unported: tokens")),
+        None => true,
         Some(Json::Bool(tokens)) => *tokens,
         Some(_) => return Err(invalid("\"tokens\" must be a boolean")),
     };
@@ -268,6 +276,30 @@ fn ops(
     name: &str,
     op: Op<'_>,
 ) -> Option<Result<String, String>> {
+    if name == "setImage" {
+        return Some((|| {
+            let hash = match field(op, "hash") {
+                Some(Json::Str(units)) => JsString(units.clone()),
+                _ => return Err("\"hash\" must be a string".to_owned()),
+            };
+            let bytes = match field(op, "bytes") {
+                Some(Json::Arr(items)) => items
+                    .iter()
+                    .map(|item| match item {
+                        Json::Num(n) => Ok(to_uint8(*n)),
+                        Json::Null => Ok(0),
+                        Json::Bool(flag) => Ok(u8::from(*flag)),
+                        _ => Err("\"bytes\" must hold bytes".to_owned()),
+                    })
+                    .collect::<Result<Vec<u8>, String>>()?,
+                _ => return Err("\"bytes\" must be an array".to_owned()),
+            };
+            g.images.insert(hash, bytes);
+            Ok(String::from_utf16_lossy(&js_json::stringify(&Json::Obj(
+                vec![(key("ok"), Json::Bool(true))],
+            ))))
+        })());
+    }
     if name == "layerKind" {
         return Some((|| {
             let id = field(op, "id")
@@ -294,7 +326,9 @@ fn ops(
                 })
                 .ok_or_else(|| invalid("\"id\" must be a string"))?;
             let Some(node) = g.node(&id) else {
-                return Ok(String::from_utf16_lossy(&js_json::stringify(&Json::Null)));
+                return Err(
+                    "TypeError: Cannot read properties of undefined (reading 'id')".to_owned(),
+                );
             };
             let layer = project_variant(g, node)?;
             Ok(String::from_utf16_lossy(&js_json::stringify(
@@ -343,7 +377,9 @@ fn ops(
     }
     if name == "paintsSomething" {
         return Some((|| {
-            let value = field(op, "style").ok_or_else(|| invalid("\"style\" must be an object"))?;
+            let value = field(op, "style").ok_or_else(|| {
+                "TypeError: Cannot convert undefined or null to object".to_owned()
+            })?;
             let style = style_map(value)?;
             Ok(if dom_css_project::paints_something(&style) {
                 "true".to_owned()
@@ -354,7 +390,9 @@ fn ops(
     }
     if name == "designNodeDraws" {
         return Some((|| {
-            let value = field(op, "node").ok_or_else(|| invalid("\"node\" must be an object"))?;
+            let value = field(op, "node").ok_or_else(|| {
+                "TypeError: Cannot read properties of undefined (reading 'type')".to_owned()
+            })?;
             Ok(if design_node_draws(value)? {
                 "true".to_owned()
             } else {

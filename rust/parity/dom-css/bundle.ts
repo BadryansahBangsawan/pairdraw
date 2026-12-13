@@ -32,9 +32,7 @@ import { InvalidOpError, optionalBool, optionalText, runGraphScriptWith, textLis
 
 function tokensOption(op: Op): boolean {
   const value = op.tokens
-  if (value === undefined) {
-    throw new InvalidOpError('Unported: tokens')
-  }
+  if (value === undefined) return true
   if (typeof value !== 'boolean') throw new InvalidOpError('"tokens" must be a boolean')
   return value
 }
@@ -86,16 +84,12 @@ interface BundleOpOptions {
 
 function bundleOpOptions(op: Op): BundleOpOptions {
   const fonts = optionalText(op, 'fonts')
-  if (fonts !== undefined && fonts !== 'none') throw new InvalidOpError('Unported: font assets')
-  if (op.loadTailwindStylesheet !== undefined) {
-    throw new InvalidOpError('Unported: Tailwind stylesheet loader')
+  if (fonts !== undefined && fonts !== 'none' && fonts !== 'fixture') {
+    throw new InvalidOpError('unknown fonts option')
   }
   const html = optionalText(op, 'html')
   const style = optionalText(op, 'style')
   const assets = optionalText(op, 'assets')
-  if (html === 'standalone' && style === 'tailwind') {
-    throw new InvalidOpError('Unported: standalone Tailwind stylesheet')
-  }
   return {
     html: html === 'standalone' ? 'standalone' : 'fragment',
     style: style === 'tailwind' ? 'tailwind' : 'inline',
@@ -107,10 +101,13 @@ function bundleOpOptions(op: Op): BundleOpOptions {
 function bundleResult(bundle: ExportHTMLBundle): unknown {
   return {
     entrypoint: bundle.entrypoint,
-    files: bundle.files.map((file) => {
-      if (typeof file.content !== 'string') throw new InvalidOpError('Unported: binary bundle asset')
-      return { path: file.path, content: file.content }
-    })
+    files: bundle.files.map((file) => ({
+      path: file.path,
+      content:
+        typeof file.content === 'string'
+          ? file.content
+          : { $bytes: [...file.content] }
+    }))
   }
 }
 
@@ -130,6 +127,7 @@ export async function runBundleScript(script: string): Promise<string> {
     throw new InvalidOpError('the last op must be exportHTMLBundle')
   }
   const options = bundleOpOptions(last)
+  const fontsValue = optionalText(last, 'fonts')
 
   let document: DesignDocument | undefined
   const store = (projected: DesignDocument) => {
@@ -143,7 +141,7 @@ export async function runBundleScript(script: string): Promise<string> {
 
   const bundle = await exportHTMLBundle(document, {
     ...options,
-    fonts: 'none'
+    fonts: fontsValue === 'fixture' ? async () => [] : 'none'
   } satisfies ExportHTMLBundleOptions)
   return JSON.stringify({ head: headResult, bundle: bundleResult(bundle) })
 }

@@ -7,7 +7,8 @@ use super::super::instances::{get_instance_override, id_of, set_instance_overrid
 use super::super::{Graph, GraphResult, child_ids, kind_of};
 use super::slot_property_id;
 use crate::types::{
-    Field, InstanceOverrideState, JsString, NodeField, NodePatch, Record, SceneNode, Slot,
+    Field, FigmaSourcePayload, InstanceOverrideState, JsString, NodeField, NodePatch, Record,
+    SceneNode, Slot, SourceMetadata,
 };
 
 /// `SlotScope` (content.ts:15): the part of an instance a parent is in.
@@ -286,10 +287,29 @@ impl Graph {
         let Some(owner) = self.nodes.get(&snapshot.instance_id) else {
             return Ok(());
         };
-        let Field::Value(source) = &owner.source else {
-            return Err("Unported: restoreSlotClaim on an instance without source metadata".into());
+        // `source: { ...instance.source, editedFields }`: a missing source spreads to an object
+        // holding only the snapshot's edited fields.
+        let mut source = match &owner.source {
+            Field::Value(source) => source.clone(),
+            Field::Absent | Field::Undefined => SourceMetadata {
+                drawio: Field::Absent,
+                edited_fields: Vec::new(),
+                fig: FigmaSourcePayload {
+                    component_prop_assignments: Vec::new(),
+                    derived_symbol_data: Vec::new(),
+                    derived_symbol_data_layout_version: None,
+                    layout: None,
+                    raw_node_fields: Record::default(),
+                    raw_size: None,
+                    raw_transform: None,
+                    symbol_overrides: Vec::new(),
+                    uniform_scale_factor: None,
+                },
+                format: None,
+                id: None,
+                order_key: None,
+            },
         };
-        let mut source = source.clone();
         source.edited_fields.clone_from(&snapshot.edited_fields);
         self.update_node(
             &snapshot.instance_id,

@@ -36,6 +36,7 @@ checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 name = "core-token-stylesheet"
 version = "0.1.0"
 dependencies = [
+ "design-tokens",
  "dom-css-import",
  "indexmap",
  "js-json",
@@ -74,6 +75,21 @@ dependencies = [
  "js-object",
  "regex",
  "ryu-js",
+]
+
+[[package]]
+name = "design-tokens"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-object",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde",
+ "serde_json",
+ "sg-color",
+ "sg-css",
+ "valibot",
 ]
 
 [[package]]

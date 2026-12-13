@@ -1,15 +1,15 @@
 {
   "unit": "graph-async.ts",
   "files": 770,
-  "fingerprint": "e0cc9fb393ec5e6b",
+  "fingerprint": "c8a9ac6571549aaf",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
-    "messages": false
+    "messages": true
   },
-  "cases": 354,
-  "cases_hash": "32764b832a735305",
-  "generated": 354,
+  "cases": 777,
+  "cases_hash": "20ef521dd18ce3bf",
+  "generated": 777,
   "dropped": 0,
   "inapplicable": 0
 }

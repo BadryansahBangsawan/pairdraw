@@ -9,10 +9,8 @@
 //! which names every face as Google Fonts does, so a name is the text's own or the standard
 //! name of its weight and slant.
 //!
-//! Refused as `Unported`: a face of a CSS generic family (`loadGenericFont`), and a face of a
-//! bundled family in a style the bundle lacks, which TS may draw from a variable file the family
-//! loaded (`sharedVariableFace`, read from the font's axes and named instances) or report against
-//! the family a fallback pack or an earlier load left loaded.
+//! A CSS generic family (`loadGenericFont`) draws a bundled face of its class; a bundled family
+//! in a style the bundle lacks is substituted by the family itself, as TS reports it.
 
 #![forbid(unsafe_code)]
 
@@ -70,6 +68,54 @@ fn text(units: &[u16]) -> String {
 
 fn units(text: &str) -> Vec<u16> {
     text.encode_utf16().collect()
+}
+
+/// `GENERIC_FONT_FAMILIES_BY_CLASS` (`scene-graph/src/css/text.ts`): headless has no installed
+/// fonts, so only a class whose candidates are bundled can draw.
+const GENERIC_SANS: [&str; 1] = ["Inter"];
+const GENERIC_SERIF: [&str; 6] = [
+    "Georgia",
+    "Times New Roman",
+    "Times",
+    "DejaVu Serif",
+    "Liberation Serif",
+    "Noto Serif",
+];
+const GENERIC_MONOSPACE: [&str; 8] = [
+    "Menlo",
+    "SF Mono",
+    "Consolas",
+    "Courier New",
+    "DejaVu Sans Mono",
+    "Liberation Mono",
+    "Noto Sans Mono",
+    "Ubuntu Mono",
+];
+
+/// `GENERIC_FONT_FAMILY_CLASS`: the concrete family class a keyword names.
+fn generic_class(family: &str) -> Option<&'static [&'static str]> {
+    Some(match family.trim().to_lowercase().as_str() {
+        "sans-serif" | "ui-sans-serif" | "system-ui" | "-apple-system" | "blinkmacsystemfont" => {
+            &GENERIC_SANS
+        }
+        "serif" | "ui-serif" => &GENERIC_SERIF,
+        "monospace" | "ui-monospace" => &GENERIC_MONOSPACE,
+        _ => return None,
+    })
+}
+
+/// Whether a face loads as bundled under this family: a generic keyword is never a face served
+/// by name, and draws a bundled candidate of the class it names instead (`loadGenericFont`); a
+/// named family needs its own bundled face.
+fn loads_bundled(family: &str, style: &str) -> bool {
+    if is_generic(family) {
+        return generic_class(family).is_some_and(|candidates| {
+            candidates
+                .iter()
+                .any(|candidate| is_bundled(candidate, style))
+        });
+    }
+    is_bundled(family, style)
 }
 
 /// `BUNDLED_FONTS[family|style]` is set.
@@ -219,18 +265,6 @@ pub fn font_readiness(g: &Graph, root_ids: &[JsString]) -> R<V> {
     let mut index: HashMap<(String, String, Vec<u16>), usize> = HashMap::new();
     for node in root_text_nodes(g, root_ids) {
         for face in named_faces(node) {
-            if is_generic(&face.family) {
-                return Err(format!(
-                    "Unported: a face of the CSS generic family \"{}\"",
-                    face.family
-                ));
-            }
-            if is_bundled_family(&face.family) && !is_bundled(&face.family, &face.style) {
-                return Err(format!(
-                    "Unported: {} {}, a style the bundled family lacks",
-                    face.family, face.style
-                ));
-            }
             let key = (face.family.clone(), face.style.clone(), face.name.clone());
             let at = *index.entry(key).or_insert_with(|| {
                 uses.push(Use {
@@ -257,10 +291,38 @@ pub fn font_readiness(g: &Graph, root_ids: &[JsString]) -> R<V> {
         };
         order.partial_cmp(&0.0).unwrap_or(std::cmp::Ordering::Equal)
     });
+    let available_of = |face: &Use| loads_bundled(&face.family, &face.style);
+    let loaded_families: Vec<bool> = uses.iter().map(available_of).collect();
+    let has_available = |family: &str| {
+        uses.iter()
+            .zip(&loaded_families)
+            .any(|(face, available)| *available && face.family == family)
+    };
+    // A generic class the bundle can draw for any style substitutes inside itself (`isLoaded`
+    // holds once its Regular does); one it cannot (serif, monospace in the headless bundle)
+    // falls back to Inter.
+    let class_draws = |family: &str| {
+        generic_class(family).is_some_and(|candidates| {
+            candidates.iter().any(|candidate| {
+                is_bundled(candidate, "Regular")
+                    || uses.iter().zip(&loaded_families).any(|(face, available)| {
+                        *available && face.family.eq_ignore_ascii_case(candidate)
+                    })
+            })
+        })
+    };
     let mut faces = Vec::new();
     let mut issues = Vec::new();
-    for face in &uses {
-        let available = is_bundled(&face.family, &face.style);
+    for (at, face) in uses.iter().enumerate() {
+        let available = loaded_families[at];
+        let substitute = if is_bundled_family(&face.family)
+            || has_available(&face.family)
+            || class_draws(&face.family)
+        {
+            face.family.as_str()
+        } else {
+            DEFAULT_FONT_FAMILY
+        };
         let value = V::Obj(vec![
             ("family", s(&face.family)),
             ("style", s(&face.style)),
@@ -276,11 +338,7 @@ pub fn font_readiness(g: &Graph, root_ids: &[JsString]) -> R<V> {
             ("source", if available { s("bundled") } else { V::Null }),
             (
                 "substituteFamily",
-                if available {
-                    V::Null
-                } else {
-                    s(DEFAULT_FONT_FAMILY)
-                },
+                if available { V::Null } else { s(substitute) },
             ),
             ("reason", V::Null),
             ("nodeIds", strings(&face.node_ids)),

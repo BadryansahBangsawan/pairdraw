@@ -10,6 +10,7 @@ description = "The tokens RPC command (exportTokenStylesheet, dom-css tokenStyle
 crate-type = ["rlib"]
 
 [dependencies]
+design-tokens = { path = "../design-tokens" }
 dom-css-import = { path = "../dom-css-import" }
 indexmap = "2"
 js-json = { path = "../js-json" }

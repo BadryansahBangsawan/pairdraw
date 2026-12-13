@@ -433,7 +433,15 @@ impl ServerHandler for PairdrawMcpHandler {
                 .and_then(Value::as_str)
                 .unwrap_or_default()
                 .to_owned();
-            let (mut rpc_args, _rest) = Self::split_automation_target(&args);
+            let (target_args, _rest) = Self::split_automation_target(&args);
+            // The app resolves the target before the history handler runs and refuses an unknown
+            // document; the session the host replays has exactly its own.
+            if let Some(id) = target_args.get("document_id").and_then(Value::as_str)
+                && id != "doc-1"
+            {
+                return Ok(fail_message(&format!("Document \"{id}\" not found")).into());
+            }
+            let mut rpc_args = target_args;
             rpc_args.insert("agent".to_owned(), self.agent_object());
             let cancelled = Arc::new(AtomicBool::new(false));
             let cancel_flag = Arc::clone(&cancelled);

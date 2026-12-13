@@ -270,6 +270,8 @@ async function inspectFixture(file: string): Promise<FixtureInfo> {
 // --- Fake HTTP /rpc server (packages/cli/tests/commands/app.test.ts pattern) ---
 
 export interface FakeRPCContext {
+  /** A real-app recording checks that every seed actually ran. */
+  onSeedReply?: (request: { command: string; args?: Record<string, unknown> }, reply: unknown) => void
   requests: { command: string; args: Record<string, unknown> }[]
   sendRPC: RPCSender
   close(): Promise<void>
@@ -388,6 +390,14 @@ export interface CaseSpec {
   verifyRollbackAtCall?: number
   /** RPC requests sent before the calls (a real-app recording seeds its own undo history). */
   seed?: { command: string; args: Record<string, unknown> }[]
+  /**
+   * App state the calls observe that no RPC creates: an editor-made top step, or vector edit
+   * mode. The recorder produces it with real keyboard input; both replay harnesses apply the
+   * same state to the host before the calls.
+   */
+  ui?: { editorStep?: string; vectorEdit?: true }
+  /** Runs after `seed` and before the calls, for the recorder's keyboard actions. */
+  onSeedSent?: () => Promise<void>
 }
 
 export interface TranscriptLine {
@@ -412,13 +422,19 @@ export async function runCase(
   }
 
   resetDeterministicCrypto()
-  if (spec.file) {
+  // A `file` means the in-process headless runtime; a real-app recording names the document it
+  // opened for the replay host to load, and its calls go over RPC.
+  if (spec.file && !spec.useRPC) {
     resetIds?.(2)
     runtime.headless = await loadHeadlessMcpDocument(resolve(REPO_ROOT, spec.file))
   }
 
   const rpcStart = rpcCtx.requests.length
-  for (const request of spec.seed ?? []) await rpcCtx.sendRPC(request)
+  for (const request of spec.seed ?? []) {
+    const reply = await rpcCtx.sendRPC(request)
+    rpcCtx.onSeedReply?.(request, reply)
+  }
+  await spec.onSeedSent?.()
   const server = createConsolidatedServer({
     filesystemEnabled: spec.filesystemEnabled ?? true,
     scope: 'document',
@@ -490,6 +506,7 @@ export async function runCase(
     file: spec.file,
     calls: spec.calls,
     ...(spec.seed ? { seed: spec.seed } : {}),
+    ...(spec.ui ? { ui: spec.ui } : {}),
     replies,
     finalDump
   }

@@ -31,6 +31,9 @@ struct TranscriptCase {
     /// RPC requests the recording sent before the calls (the real app's undo history).
     #[serde(default)]
     seed: Vec<SeedCall>,
+    /// App state the recorder produced with real input; no RPC creates it.
+    #[serde(default)]
+    ui: Option<Value>,
     replies: Vec<Value>,
     #[serde(rename = "finalDump")]
     final_dump: Value,
@@ -157,6 +160,23 @@ async fn run_case(
         }
     }
 
+    if let Some(ui) = &case.ui {
+        let request = pairdraw_mcp_server::ToolCallRequest {
+            command: "oracle_ui_state".to_owned(),
+            args: Value::Object(ui.as_object().cloned().unwrap_or_default()),
+            cancelled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        };
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        host.dispatch(request, tx);
+        let reply = rx.await.map_err(|e| e.to_string())?;
+        if !reply.ok {
+            return Err(format!(
+                "oracle_ui_state failed: {}",
+                reply.error.unwrap_or_default()
+            ));
+        }
+    }
+
     let mut actual_replies = Vec::with_capacity(case.calls.len());
     let mut unported_tool = None;
 
@@ -197,11 +217,15 @@ async fn run_case(
     drop(reader);
     let _ = server_task.await;
 
-    let actual_dump = if case.file.is_some() && unported_tool.is_none() {
-        Some(host.dump_state().await?)
-    } else {
-        None
-    };
+    // A real-app recording's dump lists the RPC requests it sent, not document state; the
+    // replies are the contract there.
+    let recorded_dump_is_requests = case.final_dump.get("rpcRequests").is_some();
+    let actual_dump =
+        if case.file.is_some() && unported_tool.is_none() && !recorded_dump_is_requests {
+            Some(host.dump_state().await?)
+        } else {
+            None
+        };
 
     Ok((actual_replies, actual_dump, unported_tool))
 }
@@ -514,5 +538,52 @@ async fn replay_all_mcp_transcripts() {
         reply_mismatches.len(),
         unexpected_dumps.len(),
         engine_diffs.len()
+    );
+}
+
+/// The app's history refuses while the person owns the top of the stack: an editor-made step,
+/// or vector edit mode. Those states have no RPC, so a recording declares them (`ui`); this test
+/// pins the host's refusals to the messages the app returned in the recordings.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn history_refuses_states_no_rpc_creates() {
+    async fn dispatch(
+        host: &std::sync::Arc<pairdraw_mcp_host::EditorSessionHost>,
+        command: &str,
+        args: Value,
+    ) -> pairdraw_mcp_server::ToolCallReply {
+        let request = pairdraw_mcp_server::ToolCallRequest {
+            command: command.to_owned(),
+            args,
+            cancelled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        };
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        pairdraw_mcp_server::ToolHost::dispatch(host.as_ref(), request, tx);
+        rx.await.expect("reply")
+    }
+
+    let runner = CachedEditorRunner::new();
+    let host = std::sync::Arc::new(runner.start_session(None).expect("session"));
+
+    let vector = dispatch(&host, "oracle_ui_state", json!({ "vectorEdit": true })).await;
+    assert!(vector.ok, "ui state accepted");
+    let refused = dispatch(&host, "undo", json!({})).await;
+    assert!(!refused.ok);
+    assert_eq!(
+        refused.error.as_deref(),
+        Some("The document is in vector edit mode; finish editing in the app first")
+    );
+
+    // A fresh session with an editor-made step on top: undo must refuse and name the step.
+    drop(host);
+    let host = std::sync::Arc::new(runner.start_session(None).expect("session"));
+    let ui = dispatch(&host, "oracle_ui_state", json!({ "editorStep": "Nudge" })).await;
+    assert!(ui.ok, "ui state accepted");
+    let refused = dispatch(&host, "undo", json!({})).await;
+    assert!(!refused.ok);
+    assert_eq!(
+        refused.error.as_deref(),
+        Some(
+            "The last change (\"Nudge\") was made in the editor, not through automation; undo it there"
+        )
     );
 }

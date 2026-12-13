@@ -15,7 +15,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { chromium, type Browser } from '@playwright/test'
+import { chromium, type Browser, type Page } from '@playwright/test'
 
 import { type CaseSpec, type FakeRPCContext, runCase } from './record.ts'
 
@@ -25,6 +25,15 @@ const APP_URL = 'http://localhost:1420'
 const DEV_TOKEN = 'mcp-recp-oracle-token'
 const DEV_PORT = 7611
 const FIXTURE = 'gold-preview.fig'
+const FIXTURE_FILE = 'tests/fixtures/gold-preview.fig'
+// Nodes of that fixture the label and refusal cases touch; they are committed and stable.
+const VECTOR_A = '1:3468'
+const VECTOR_B = '1:3469'
+const GROUP_ID = '1:3462'
+const FRAME_ID = '1:3465'
+const VARIABLE_ID = '1:3'
+const VARIABLE_MODE = '38448:0'
+const RECT_ID = '1:3463'
 const PAGED = { document_id: 'doc-1' } as const
 
 function argValue(flag: string, fallback: string | null): string | null {
@@ -92,7 +101,7 @@ async function listDocuments(rawSend: (body: unknown) => Promise<unknown>): Prom
   return reply.result?.documents
 }
 
-async function startAppSession(): Promise<{ session: AppSession; browser: Browser; server: ChildProcess }> {
+async function startAppSession(): Promise<{ session: AppSession; browser: Browser; page: Page; server: ChildProcess; waitForRpc: () => Promise<void> }> {
   // Keep previously recorded outputs in the scratch folder; only the per-run session state resets.
   await rm(join(SCRATCH, 'home'), { recursive: true, force: true })
   await rm(join(SCRATCH, 'mcp.json'), { force: true })
@@ -133,26 +142,36 @@ async function startAppSession(): Promise<{ session: AppSession; browser: Browse
     '/src/app/tabs/index.ts',
     { timeout: 120_000 }
   )
-  await page.evaluate(async ({ fixture, tabsURL }) => {
-    const tabs = (await import(tabsURL)) as {
-      openFileInNewTab(file: File): Promise<unknown>
-      getTabsSnapshot(): { kind: string; store: { graph: { nodes: Map<string, unknown> } } }[]
+  // A dev server still settling reloads the page under an evaluate; retry until it holds.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await page.waitForFunction(
+        async (tabsURL) => {
+          try {
+            const tabs: Record<string, unknown> = await import(tabsURL)
+            return typeof tabs.openFileInNewTab === 'function'
+          } catch {
+            return false
+          }
+        },
+        '/src/app/tabs/index.ts',
+        { timeout: 120_000 }
+      )
+      await page.evaluate(async ({ fixture, tabsURL }) => {
+        const tabs = (await import(tabsURL)) as {
+          openFileInNewTab(file: File): Promise<unknown>
+          getTabsSnapshot(): { kind: string }[]
+        }
+        const response = await fetch(`/__fixtures/${fixture}`)
+        if (!response.ok) throw new Error(`fixture ${fixture}: ${response.status}`)
+        await tabs.openFileInNewTab(new File([await response.arrayBuffer()], fixture))
+      }, { fixture: FIXTURE, tabsURL: '/src/app/tabs/index.ts' })
+      break
+    } catch (error) {
+      if (attempt >= 5) throw error
+      await page.waitForTimeout(3_000)
     }
-    const response = await fetch(`/__fixtures/${fixture}`)
-    if (!response.ok) throw new Error(`fixture ${fixture}: ${response.status}`)
-    await tabs.openFileInNewTab(new File([await response.arrayBuffer()], fixture))
-  }, { fixture: FIXTURE, tabsURL: '/src/app/tabs/index.ts' })
-  await page.waitForFunction(
-    async (tabsURL) => {
-      const tabs = (await import(tabsURL)) as {
-        getTabsSnapshot(): { kind: string; store: { graph: { nodes: Map<string, unknown> } } }[]
-      }
-      const documents = tabs.getTabsSnapshot().filter((tab) => tab.kind === 'document')
-      return documents.length > 0 && [...documents].every((tab) => tab.store.graph.nodes.size > 0)
-    },
-    '/src/app/tabs/index.ts',
-    { timeout: 120_000 }
-  )
+  }
   await waitForAutomation()
 
   const rawSend = async (body: unknown): Promise<unknown> => {
@@ -186,8 +205,30 @@ async function startAppSession(): Promise<{ session: AppSession; browser: Browse
     return rawSend({ ...request, args })
   }
 
+  /** Waits out a dev-server reload: the tab reconnects to the automation socket on its own. */
+  const waitForRpc = async (): Promise<void> => {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const reply = (await rawSend({ command: 'list_documents', args: {} })) as { ok?: boolean }
+      if (reply?.ok !== false) return
+      await page.waitForTimeout(2_000)
+    }
+    throw new Error('the app did not come back after a reload')
+  }
+
   const session: AppSession = {
-    ctx: { requests, sendRPC, close: async () => {} },
+    ctx: {
+      requests,
+      sendRPC,
+      close: async () => {},
+      onSeedReply: (request, reply) => {
+        const body = reply as { ok?: boolean; error?: string }
+        // A seed prepares the state a case observes; one the app refused leaves the case empty.
+        if (body?.ok === false) {
+          const name = (request.args as { name?: string })?.name ?? request.command
+          throw new Error(`seed ${name} ${JSON.stringify(request.args).slice(0, 300)} failed: ${body.error}`)
+        }
+      }
+    },
     identity: {
       documentId: realDocId,
       documentName: fixtureDoc.name,
@@ -199,7 +240,7 @@ async function startAppSession(): Promise<{ session: AppSession; browser: Browse
       server.kill('SIGTERM')
     }
   }
-  return { session, browser, server }
+  return { session, browser, page, server, waitForRpc }
 }
 
 interface SessionIdentity {
@@ -231,13 +272,18 @@ function normalise(value: unknown, identity: SessionIdentity): unknown {
   return JSON.parse(text) as unknown
 }
 
-function historyCases(): CaseSpec[] {
+function historyCases(page: Page): CaseSpec[] {
+  const clearStack = [
+    ...Array.from({ length: 6 }, () => ({ command: 'undo', args: {} as Record<string, unknown> })),
+    { command: 'tool', args: { name: 'switch_page', args: { page: 'Page 1' } } }
+  ]
   const single = (name: string, args: Record<string, unknown>, extra: Partial<CaseSpec> = {}): CaseSpec => ({
     case: name,
     file: null,
     calls: [{ tool: 'history', args }],
     useRPC: true,
-    ...extra
+    ...extra,
+    seed: [...clearStack, ...(extra.seed ?? [])]
   })
   const cases: CaseSpec[] = [
     single('action_undo', { action: 'undo' }),
@@ -267,19 +313,149 @@ function historyCases(): CaseSpec[] {
   const seedUndo = { command: 'undo', args: {} as Record<string, unknown> }
   cases.push({ ...single('seed_create_undo', { action: 'undo' }), seed: [seedRender], case: 'seed_create_undo' })
   cases.push({ ...single('seed_create_redo', { action: 'redo' }), seed: [seedRender, seedUndo], case: 'seed_create_redo' })
+
+  // Which step a consolidated write records: the app labels it with the core tool that ran
+  // (`atomic-tool.ts`, the runner), not the consolidated surface name. The write is a seed, so
+  // its reply (with generated ids) never enters the transcript; the undo reply's label is proof.
+  const fixtureCase = (name: string, seed: { command: string; args: Record<string, unknown> }[], extra: Partial<CaseSpec> = {}) =>
+    single(name, { action: 'undo' }, { file: FIXTURE_FILE, seed, ...extra })
+  const toolSeed = (name: string, args: Record<string, unknown>) => ({ command: 'tool', args: { name, args } })
+  const labels: [string, { command: string; args: Record<string, unknown> }[]][] = [
+    ['label_boolean_union', [toolSeed('boolean_union', { ids: [VECTOR_A, VECTOR_B] })]],
+    ['label_boolean_subtract', [toolSeed('boolean_subtract', { ids: [VECTOR_A, VECTOR_B] })]],
+    ['label_boolean_intersect', [toolSeed('boolean_intersect', { ids: [VECTOR_A, VECTOR_B] })]],
+    ['label_boolean_exclude', [toolSeed('boolean_exclude', { ids: [VECTOR_A, VECTOR_B] })]],
+    ['label_flatten_nodes', [toolSeed('flatten_nodes', { ids: [GROUP_ID] })]],
+    ['label_node_to_component', [toolSeed('node_to_component', { ids: [FRAME_ID] })]],
+    ['label_create_variable', [toolSeed('create_variable', { type: 'COLOR', name: 'Oracle Color', collection_id: '1:2', value: '#123456' })]],
+    ['label_set_variable', [toolSeed('set_variable', { id: VARIABLE_ID, mode: VARIABLE_MODE, value: '#000000' })]],
+    ['label_bind_variable', [toolSeed('bind_variable', { node_id: RECT_ID, field: 'fills/0/color', variable_id: VARIABLE_ID })]],
+    ['label_create_collection', [toolSeed('create_collection', { name: 'Oracle' })]],
+    ['label_sync_tokens', [toolSeed('sync_tokens', { files: [{ path: 'oracle.css', text: ':root { --oracle-color: #123456; }' }] })]],
+    ['label_lint_fix', [toolSeed('lint_fix', {})]],
+    // Creating a page changes the current page even after its undo; it runs last.
+    ['label_create_page', [toolSeed('create_page', { name: 'Oracle Page' })]]
+  ]
+  for (const [name, seed] of labels) cases.push(fixtureCase(name, seed))
+
+  // A document id that names no tab: the RPC layer refuses before the history handler runs.
+  cases.push({
+    ...single('refuse_unknown_document', { action: 'undo', document_id: 'missing-doc-1' }, { file: FIXTURE_FILE }),
+    useRPC: true
+  })
+
+  // An editor-made step on top: the person nudges the selection, so automation must refuse.
+  cases.push(
+    fixtureCase('refuse_editor_step', [toolSeed('select_nodes', { ids: [FRAME_ID] })], {
+      ui: { editorStep: 'Nudge' },
+      onSeedSent: async () => {
+        // The person nudges the selection; the step commits after the keys pause
+        // (`NUDGE_COMMIT_DELAY`, 300 ms). Focus can land elsewhere, so prove the state.
+        for (let attempt = 0; attempt < 10; attempt++) {
+          await page.keyboard.press('ArrowRight')
+          await page.waitForTimeout(700)
+          const label = await editorUndoLabel(page)
+          if (label === 'Nudge') return
+        }
+        throw new Error(`the nudge step did not settle: ${await editorUndoLabel(page)}`)
+      }
+    })
+  )
+  // Vector edit mode is open: the history refuses until the person finishes editing.
+  cases.push(
+    fixtureCase('refuse_vector_edit', [toolSeed('select_nodes', { ids: [VECTOR_A] })], {
+      ui: { vectorEdit: true },
+      onSeedSent: async () => {
+        // Enter opens the selected vector's path; prove the edit mode opened.
+        for (let attempt = 0; attempt < 10; attempt++) {
+          await page.keyboard.press('Enter')
+          await page.waitForTimeout(400)
+          if (await inVectorEdit(page)) return
+        }
+        throw new Error('vector edit mode did not open')
+      }
+    })
+  )
   return cases
+}
+
+/** The top undo label of the fixture tab, as the editor shows it. */
+async function editorUndoLabel(page: Page): Promise<string | null> {
+  return page.evaluate(async (tabsURL) => {
+    const tabs = (await import(tabsURL)) as {
+      getTabsSnapshot(): {
+        kind: string
+        store: { undo: { undoLabel: string | null } }
+      }[]
+    }
+    const tab = tabs.getTabsSnapshot().find((candidate) => candidate.kind === 'document')
+    return tab?.store.undo.undoLabel ?? null
+  }, '/src/app/tabs/index.ts')
+}
+
+async function inVectorEdit(page: Page): Promise<boolean> {
+  return page.evaluate(async (tabsURL) => {
+    const tabs = (await import(tabsURL)) as {
+      getTabsSnapshot(): { kind: string; store: { state: { nodeEditState: unknown } } }[]
+    }
+    const tab = tabs.getTabsSnapshot().find((candidate) => candidate.kind === 'document')
+    return tab?.store.state.nodeEditState != null
+  }, '/src/app/tabs/index.ts')
+}
+
+/** Moves the fixture back to a state no case's keys left behind. */
+async function resetAfterCase(page: Page, spec: CaseSpec): Promise<void> {
+  if (spec.case === 'refuse_editor_step') {
+    await page.keyboard.press('Meta+z')
+    await page.waitForTimeout(400)
+  } else if (spec.case === 'refuse_vector_edit') {
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(400)
+  }
 }
 
 async function main(): Promise<void> {
   const outDir = resolve(argValue('--out', join(SCRATCH, 'out')) as string)
-  const { session, browser, server } = await startAppSession()
+  const { session, browser, page, server, waitForRpc } = await startAppSession()
   await mkdir(outDir, { recursive: true })
   try {
-    const lines: string[] = []
-    for (const spec of historyCases()) {
-      const line = await runCase(spec, SCRATCH, session.ctx)
+    const record = async (): Promise<string[]> => {
+      const lines: string[] = []
+      for (const spec of historyCases(page)) {
+      console.error(`case ${spec.case}`)
+      let line: Awaited<ReturnType<typeof runCase>> | null = null
+      for (let attempt = 1; attempt <= 6; attempt++) {
+        try {
+          const candidate = await runCase(spec, SCRATCH, session.ctx)
+          // A reload or crash mid-case records a reply no app produced.
+          if (JSON.stringify(candidate.replies).includes('Browser disconnected')) {
+            throw new Error('the app disconnected')
+          }
+          line = candidate
+          break
+        } catch (error) {
+          if (attempt === 6) throw error
+          await waitForRpc()
+          await page.waitForTimeout(2_000)
+        }
+      }
+      if (!line) throw new Error(`case ${spec.case}: no attempt ran`)
+      await resetAfterCase(page, spec)
       const normalised = normalise(line, session.identity) as typeof line
-      lines.push(JSON.stringify(normalised))
+        lines.push(JSON.stringify(normalised))
+      }
+      return lines
+    }
+    const lines = await record()
+    if (process.argv.includes('--repeat')) {
+      const again = await record()
+      if (JSON.stringify(again) !== JSON.stringify(lines)) {
+        const differ = lines.findIndex((line, index) => line !== again[index])
+        throw new Error(
+          `the repeated run differs from the first at case ${JSON.parse(lines[differ] ?? '{}').case ?? differ}`
+        )
+      }
+      console.error('repeat identical')
     }
     await writeFile(join(outDir, 'history.jsonl'), `${lines.join('\n')}\n`, 'utf8')
     console.log(`Recorded ${lines.length} history cases into ${outDir}`)

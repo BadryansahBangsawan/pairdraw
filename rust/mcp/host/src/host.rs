@@ -369,6 +369,23 @@ fn host_ops(
                     let _ = reply_tx.send(ToolCallReply::err("Request cancelled"));
                     continue;
                 }
+                // App state a recording produced with real input that no RPC creates: an
+                // editor-made step on top, or vector edit mode. Test-only; never sent to the app.
+                if req.command == "oracle_ui_state" {
+                    if matches!(
+                        req.args.get("vectorEdit").and_then(Value::as_bool),
+                        Some(true)
+                    ) {
+                        history.vector_edit = true;
+                    }
+                    if let Some(label) = req.args.get("editorStep").and_then(Value::as_str) {
+                        let before = capture_graph_checkpoint(&graph);
+                        history.undo.push((label.to_owned(), before));
+                        history.redo.clear();
+                    }
+                    let _ = reply_tx.send(ToolCallReply::ok(Value::Null));
+                    continue;
+                }
                 let write_label = write_call_label(&req);
                 let before = write_label
                     .as_ref()
@@ -724,20 +741,105 @@ fn init_editor(script: &mut Script, g: &mut Graph, source: DocumentSource) -> Re
 struct SessionHistory {
     undo: Vec<(String, GraphCheckpoint)>,
     redo: Vec<(String, GraphCheckpoint)>,
+    /// Vector edit mode is open, as the person left it: the history refuses until they finish.
+    vector_edit: bool,
 }
 
-/// The label a write tool records, matching `atomic-tool.ts` (`Agent: <tool>`).
+/// The label a write call records, matching `atomic-tool.ts` and the runner (`Agent: <tool>`).
 fn write_call_label(req: &ToolCallRequest) -> Option<String> {
     if req.command != "tool" {
         return None;
     }
     let name = req.args.get("name").and_then(Value::as_str)?;
-    // `render` and `import` are the host's own write tools, not rows of the core tool table.
-    if matches!(name, "render" | "import") {
-        return Some(format!("Agent: {name}"));
+    // A consolidated call labels with the core tool its action dispatches to, as the app records
+    // the tool that ran; `render` and `import` are the host's own write tools.
+    let old = if matches!(name, "render" | "import") {
+        name
+    } else {
+        req.args
+            .get("args")
+            .and_then(|args| consolidated_old_tool(name, args))
+            .unwrap_or(name)
+    };
+    if matches!(old, "render" | "import") {
+        return Some(format!("Agent: {old}"));
     }
-    let tool = tools().into_iter().find(|t| t.name == name)?;
-    (tool.execution.1 == "document").then(|| format!("Agent: {name}"))
+    let tool = tools().into_iter().find(|t| t.name == old)?;
+    matches!(tool.execution.1, "document" | "properties").then(|| format!("Agent: {old}"))
+}
+
+/// The core tool a consolidated tool's action runs. `None` for a read, an unknown action, or a
+/// tool that is already a core name; `write_call_label` then labels with the sent name.
+fn consolidated_old_tool(name: &str, args: &Value) -> Option<&'static str> {
+    let action = args.get("action").and_then(Value::as_str);
+    match name {
+        "get_node" => match args.get("view").and_then(Value::as_str) {
+            Some("bounds") => Some("node_bounds"),
+            Some("ancestors") => Some("node_ancestors"),
+            Some("children") => Some("node_children"),
+            Some("reactions") => Some("get_reactions"),
+            Some("node") => Some("get_node"),
+            _ => None,
+        },
+        "get_code" => match args.get("format").and_then(Value::as_str) {
+            Some("css") => Some("get_css"),
+            Some("jsx") => Some("get_jsx"),
+            _ => None,
+        },
+        "selection" => match action {
+            Some("get") => Some("get_selection"),
+            Some("set") => Some("select_nodes"),
+            _ => None,
+        },
+        "page" => match action {
+            Some("list") => Some("list_pages"),
+            Some("create") => Some("create_page"),
+            Some("switch") => Some("switch_page"),
+            Some("bounds") => Some("page_bounds"),
+            _ => None,
+        },
+        "combine" => match args.get("op").and_then(Value::as_str) {
+            Some("union") => Some("boolean_union"),
+            Some("subtract") => Some("boolean_subtract"),
+            Some("intersect") => Some("boolean_intersect"),
+            Some("exclude") => Some("boolean_exclude"),
+            Some("flatten") => Some("flatten_nodes"),
+            _ => None,
+        },
+        "component" => match action {
+            Some("create") => Some("node_to_component"),
+            Some("instance") => Some("create_instance"),
+            _ => None,
+        },
+        "analyze" => match args.get("kind").and_then(Value::as_str) {
+            Some("colors") => Some("analyze_colors"),
+            Some("typography") => Some("analyze_typography"),
+            _ => None,
+        },
+        "lint" => Some(if matches!(args.get("fix"), Some(Value::Bool(true))) {
+            "lint_fix"
+        } else {
+            "lint"
+        }),
+        "viewport" => match action {
+            Some("zoom_to_fit") => Some("viewport_zoom_to_fit"),
+            _ => None,
+        },
+        "tokens" => match action {
+            Some("sync") => Some("sync_tokens"),
+            _ => None,
+        },
+        "variables" => match action {
+            Some("list") => Some("list_variables"),
+            Some("create") => Some("create_variable"),
+            Some("set") => Some("set_variable"),
+            Some("bind") => Some("bind_variable"),
+            Some("list_collections") => Some("list_collections"),
+            Some("create_collection") => Some("create_collection"),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// The session the Rust host replays: one tab. Its whole identity (`documentId`, `documentName`,
@@ -757,13 +859,39 @@ fn session_target() -> Value {
 
 fn history_step(g: &mut Graph, history: &mut SessionHistory, direction: &str) -> ToolCallReply {
     let target = session_target();
+    // The app's history is shared with the person in the editor: automation steps only through
+    // its own changes, and only while they are on top (`app-handlers.ts`).
+    if history.vector_edit {
+        return ToolCallReply::err(
+            "The document is in vector edit mode; finish editing in the app first".to_owned(),
+        );
+    }
+    let top = if direction == "undo" {
+        history.undo.last().map(|(label, _)| label.clone())
+    } else {
+        history.redo.last().map(|(label, _)| label.clone())
+    };
+    let empty = || {
+        let mut out = Map::new();
+        out.insert("applied".to_owned(), Value::Bool(false));
+        out.insert("label".to_owned(), Value::Null);
+        out.insert("target".to_owned(), session_target());
+        ToolCallReply::ok(Value::Object(out))
+    };
+    let Some(top) = top else { return empty() };
+    if !top.starts_with("Agent: ") {
+        let change = if direction == "undo" {
+            "last change"
+        } else {
+            "last undone change"
+        };
+        return ToolCallReply::err(format!(
+            "The {change} (\"{top}\") was made in the editor, not through automation; {direction} it there"
+        ));
+    }
     let step = if direction == "undo" {
         let Some((label, before)) = history.undo.pop() else {
-            let mut out = Map::new();
-            out.insert("applied".to_owned(), Value::Bool(false));
-            out.insert("label".to_owned(), Value::Null);
-            out.insert("target".to_owned(), target);
-            return ToolCallReply::ok(Value::Object(out));
+            return empty();
         };
         let after = capture_graph_checkpoint(g);
         if let Err(error) = before.restore(g) {
@@ -773,11 +901,7 @@ fn history_step(g: &mut Graph, history: &mut SessionHistory, direction: &str) ->
         (label, true)
     } else {
         let Some((label, after)) = history.redo.pop() else {
-            let mut out = Map::new();
-            out.insert("applied".to_owned(), Value::Bool(false));
-            out.insert("label".to_owned(), Value::Null);
-            out.insert("target".to_owned(), target);
-            return ToolCallReply::ok(Value::Object(out));
+            return empty();
         };
         let before = capture_graph_checkpoint(g);
         if let Err(error) = after.restore(g) {
@@ -804,6 +928,10 @@ fn handle_request(
     }
     if req.command == "list_documents" {
         return ToolCallReply::err("Unported: list_documents");
+    }
+    // A read seed: its reply is not recorded, and the replay session's graph is the state.
+    if req.command == "tree" {
+        return ToolCallReply::ok(Value::Null);
     }
     if req.command != "tool" {
         return ToolCallReply::err(format!("Unported: {}", req.command));
@@ -838,10 +966,24 @@ fn handle_request(
     if tool_name == "render" {
         return run_render(script, g, &raw_args_map);
     }
+    // View and read seeds: the replay session holds one graph, and a seed's reply is not
+    // recorded, so a page switch and page read need no state here.
+    if matches!(tool_name, "switch_page" | "tree") {
+        return ToolCallReply::ok(Value::Null);
+    }
 
     let tools_list = tools();
     let Some(schema) = consolidated_schema(&tools_list, tool_name) else {
-        return ToolCallReply::err(format!("Unported: {tool_name}"));
+        // The app takes any exposed core tool name; a real-app seed may send one directly.
+        let Some(idx) = find_core_tool(&tools_list, tool_name) else {
+            return ToolCallReply::err(format!("Unported: {tool_name}"));
+        };
+        let js_args = json_value_to_js(&Value::Object(raw_args_map));
+        let validated = match validate_args(tool_name, &tools_list[idx].input, js_args) {
+            Ok(v) => v,
+            Err(msg) => return ToolCallReply::err(msg),
+        };
+        return execute_core_step(script, g, tool_name, &split_automation_target(&validated));
     };
 
     let js_args = json_value_to_js(&Value::Object(raw_args_map));

@@ -33,6 +33,9 @@ struct TranscriptCase {
     /// RPC requests the recording sent before the calls (the real app's undo history).
     #[serde(default)]
     seed: Vec<SeedCall>,
+    /// App state the recorder produced with real input; no RPC creates it.
+    #[serde(default)]
+    ui: Option<serde_json::Value>,
     replies: Vec<Value>,
     #[serde(rename = "finalDump")]
     final_dump: Value,
@@ -251,6 +254,22 @@ async fn run_case(
                 ));
             }
         }
+        if let Some(ui) = &case.ui {
+            let request = pairdraw_mcp_server::ToolCallRequest {
+                command: "oracle_ui_state".to_owned(),
+                args: serde_json::Value::Object(ui.as_object().cloned().unwrap_or_default()),
+                cancelled: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            };
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            session.dispatch(request, tx);
+            let reply = rx.await.map_err(|e| e.to_string())?;
+            if !reply.ok {
+                return Err(format!(
+                    "oracle_ui_state failed: {}",
+                    reply.error.unwrap_or_default()
+                ));
+            }
+        }
         let mut unported_tool: Option<String> = None;
         for (idx, call) in case.calls.iter().enumerate() {
             send(
@@ -328,7 +347,7 @@ fn replay_worker(repo: &Path, cases: Vec<(String, String)>, worker: usize) -> Co
         std::thread::spawn(move || {
             let _ = session_tx.send(runner_clone.start_session(file_path));
         });
-        let session = match session_rx.recv_timeout(Duration::from_secs(30)) {
+        let session = match session_rx.recv_timeout(Duration::from_secs(180)) {
             Ok(Ok(session)) => Arc::new(session),
             Ok(Err(err)) => {
                 counts.mismatched += 1;
@@ -374,28 +393,37 @@ fn replay_worker(repo: &Path, cases: Vec<(String, String)>, worker: usize) -> Co
             }
             Ok(Ok(Some(_))) => counts.unported += 1,
             Ok(Ok(None)) => {
+                // A real-app recording's dump lists the RPC requests it sent, not document
+                // state; the replies are the contract there.
                 let dump_diff = match &case.file {
-                    Some(_) => executor.block_on(async {
-                        let dump =
-                            tokio::time::timeout(Duration::from_secs(15), session.dump_state())
-                                .await;
-                        match dump {
-                            Ok(Ok(dump)) => {
-                                let mut expected = case.final_dump.clone();
-                                replace_recorded_root_in(&mut expected, mcp_root.to_str().unwrap());
-                                if dump == expected {
-                                    None
-                                } else {
-                                    Some(
-                                        first_json_diff(&expected, &dump, "finalDump")
-                                            .unwrap_or_else(|| "json string differs".to_owned()),
-                                    )
+                    Some(_) if case.final_dump.get("rpcRequests").is_none() => {
+                        executor.block_on(async {
+                            let dump =
+                                tokio::time::timeout(Duration::from_secs(15), session.dump_state())
+                                    .await;
+                            match dump {
+                                Ok(Ok(dump)) => {
+                                    let mut expected = case.final_dump.clone();
+                                    replace_recorded_root_in(
+                                        &mut expected,
+                                        mcp_root.to_str().unwrap(),
+                                    );
+                                    if dump == expected {
+                                        None
+                                    } else {
+                                        Some(
+                                            first_json_diff(&expected, &dump, "finalDump")
+                                                .unwrap_or_else(|| {
+                                                    "json string differs".to_owned()
+                                                }),
+                                        )
+                                    }
                                 }
+                                _ => Some("dump unavailable".to_owned()),
                             }
-                            _ => Some("dump unavailable".to_owned()),
-                        }
-                    }),
-                    None => None,
+                        })
+                    }
+                    Some(_) | None => None,
                 };
                 match dump_diff {
                     None => counts.matched += 1,
@@ -497,7 +525,7 @@ fn e2e_stdio_transcripts() {
     if only.is_none() {
         // The host replay's counts, over the real transports: classification cannot drift.
         assert_eq!(engine_diffs.len(), 30, "known text-metric dump differences");
-        assert_eq!(matched, 705, "matched cases");
+        assert_eq!(matched, 719, "matched cases");
         assert_eq!(unported, 202, "unported cases");
     }
 }

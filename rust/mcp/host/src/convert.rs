@@ -70,12 +70,7 @@ pub fn v_to_json(value: &V) -> Result<Value, String> {
         V::Bool(b) => Value::Bool(*b),
         V::Num(n) => f64_to_json_number(*n),
         V::Str(u) => Value::String(String::from_utf16_lossy(u)),
-        V::Arr(items) => Value::Array(
-            items
-                .iter()
-                .map(v_to_json)
-                .collect::<Result<_, _>>()?,
-        ),
+        V::Arr(items) => Value::Array(items.iter().map(v_to_json).collect::<Result<_, _>>()?),
         V::Obj(fields) => {
             let mut map = Map::new();
             for (k, v) in fields {

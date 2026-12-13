@@ -32,10 +32,17 @@ Read `MAP.md` first. This file says where the last session stopped.
   `PAIRDRAW_PIN_RANDOM=1`; `design-jsx-overrides-rs` and `sg-instances-graph-rs` with
   `TZ=Asia/Jakarta`. A `cases.jsonl` over 50 MB is packed and git-ignored before the commit
   (GitHub refuses files over 100 MB). The E10 record recipe is in `lane-M2-XPATH.md` ("Corpus").
-- **Real-app MCP recordings** (`parity/mcp/app-record.ts`) need Chromium, which aborts inside the
-  agent session (`MachPortRendezvousServer ... KERN_SUCCESS`), with or without the sandbox. Run
-  `env -u CI bun rust/parity/mcp/app-record.ts --out <dir>` from a normal terminal to re-record
-  `list_documents` and the new undo labels.
+- **Real-app MCP recordings** (`parity/mcp/app-record.ts`): Chromium's child processes cannot
+  start inside the agent session (`bootstrap_check_in ... MachPortRendezvousServer` fails, with or
+  without the sandbox), so name the headless shell to run as one process:
+  `PAIRDRAW_RECORD_CHROMIUM=<ms-playwright>/chromium_headless_shell-<n>/chrome-headless-shell-mac-arm64/chrome-headless-shell env -u CI bun rust/parity/mcp/app-record.ts --out <dir>`.
+  In one process the app's `enumerateDevices()` killed the browser; the recorder passes
+  `--use-fake-device-for-media-stream`. Run one recorder at a time (they share ports 1420/7611 and
+  the scratch home) and prove determinism with two runs and `cmp`, not `--repeat` (a second pass
+  in one session grows the document past the 10000-node edit limit). Recorded 2026-12-14:
+  `history` 45 cases, `list_documents` `valid_default`; the shim runs consolidated tools only
+  headless, so a real-app case seeds the core tool the app knows (`set_fill`,
+  `record_design_decision`) and judges the undo label.
 - **Pushing:** this worktree sets `lfs.<mine>/info/lfs.locksverify false`; the LFS lock check
   failed TLS verification from the agent session and no LFS file is pushed from `rust/`.
 
@@ -666,8 +673,8 @@ error paths are covered unit by unit as milestone rows are ported.
    path on the platform libm) and the Yoga port's speed (2.72 ms vs taffy's 3.10 ms).
 3. Then the closing review of milestone 2 against `../docs/specs/rust-rewrite.md` and this file.
 4. Decisions follow the owner's rule (ADR-035): fidelity first for design and output, fastest for
-   performance; the MCP `document`, `list_documents` and `browser` re-recordings wait for the
-   milestone 4 tab registry and webview.
+   performance; the MCP `document` and `browser` re-recordings wait for the milestone 4 tab
+   registry and webview (`list_documents` was recorded on 2026-12-14).
 5. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
 
 ## Environment notes

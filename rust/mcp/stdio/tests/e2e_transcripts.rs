@@ -36,6 +36,10 @@ struct TranscriptCase {
     /// App state the recorder produced with real input; no RPC creates it.
     #[serde(default)]
     ui: Option<serde_json::Value>,
+    /// The recording had no app behind the server (`record.ts` `noApp`): the binary finds no
+    /// socket to reach.
+    #[serde(default, rename = "noApp")]
+    no_app: bool,
     replies: Vec<Value>,
     #[serde(rename = "finalDump")]
     final_dump: Value,
@@ -180,9 +184,15 @@ async fn run_case(
     cfg.auth_token = Some(None);
     cfg.mcp_root = Some(mcp_root.to_string_lossy().into_owned());
     cfg.rpc_timeout = Duration::from_secs(30);
-    let server = start_server(cfg)
-        .await
-        .map_err(|e| format!("server: {e}"))?;
+    let server = if case.no_app {
+        None
+    } else {
+        Some(
+            start_server(cfg)
+                .await
+                .map_err(|e| format!("server: {e}"))?,
+        )
+    };
 
     let mut child = Command::new(bin)
         .env("PAIRDRAW_MCP_SOCKET", socket.to_str().unwrap())
@@ -318,7 +328,9 @@ async fn run_case(
     .await;
     drop(stdin);
     let _ = child.kill().await;
-    server.close().await;
+    if let Some(server) = server {
+        server.close().await;
+    }
     outcome
 }
 
@@ -525,7 +537,7 @@ fn e2e_stdio_transcripts() {
     if only.is_none() {
         // The host replay's counts, over the real transports: classification cannot drift.
         assert_eq!(engine_diffs.len(), 30, "known text-metric dump differences");
-        assert_eq!(matched, 719, "matched cases");
-        assert_eq!(unported, 202, "unported cases");
+        assert_eq!(matched, 727, "matched cases");
+        assert_eq!(unported, 200, "unported cases");
     }
 }

@@ -10,6 +10,7 @@ import { fontManager } from '@pairdraw/core/text'
 
 import { CLI_IO_FORMATS, populateWholeDocument } from '../../../packages/cli/src/headless.ts'
 import { createHeadlessFigma, type HeadlessToolDocument } from '../../../packages/cli/src/tool-data.ts'
+import { createStdioRPCBridge } from '../../../packages/mcp/src/stdio/bridge.ts'
 import { dumpGraphState } from './dump.ts'
 import { InMemoryJsonRpcClient } from './generate-manifest.ts'
 import {
@@ -401,6 +402,11 @@ export interface CaseSpec {
   ui?: { editorStep?: string; vectorEdit?: true }
   /** Runs after `seed` and before the calls, for the recorder's keyboard actions. */
   onSeedSent?: () => Promise<void>
+  /**
+   * The calls go through the product's stdio bridge with no app to reach, so an app command
+   * fails the way `pairdraw-mcp` fails without a running app.
+   */
+  noApp?: true
 }
 
 export interface TranscriptLine {
@@ -409,6 +415,8 @@ export interface TranscriptLine {
   calls: ToolCallSpec[]
   /** RPC requests replayed before the calls (real-app undo history seeds). */
   seed?: { command: string; args: Record<string, unknown> }[]
+  /** Replayed without an app behind the server (`CaseSpec.noApp`). */
+  noApp?: true
   replies: unknown[]
   finalDump: unknown
 }
@@ -423,6 +431,11 @@ export async function runCase(
     ...(spec.useMcpRoot !== false ? { mcpRoot } : {}),
     ...(spec.useRPC ? { sendRPC: rpcCtx.sendRPC } : {})
   }
+  // A socket nothing listens on: the bridge never becomes ready and rejects every command.
+  const noAppBridge = spec.noApp
+    ? createStdioRPCBridge({ socketPath: join(mcpRoot, 'no-app.sock'), authToken: null })
+    : null
+  if (noAppBridge) runtime.sendRPC = noAppBridge.sendRPC
 
   resetDeterministicCrypto()
   // A `file` means the in-process headless runtime; a real-app recording names the document it
@@ -488,6 +501,7 @@ export async function runCase(
 
   await client.close()
   await server.close()
+  noAppBridge?.close()
 
   let finalDump: unknown = null
   if (runtime.headless) {
@@ -510,6 +524,7 @@ export async function runCase(
     calls: spec.calls,
     ...(spec.seed ? { seed: spec.seed } : {}),
     ...(spec.ui ? { ui: spec.ui } : {}),
+    ...(spec.noApp ? { noApp: true as const } : {}),
     replies,
     finalDump
   }
@@ -546,7 +561,7 @@ function buildCases(
 
   // 1. list_documents (0-arg app RPC)
   single('list_documents', 'valid_default', null, {}, { useRPC: true })
-  single('list_documents', 'rpc_error', null, {}, { useRPC: false })
+  single('list_documents', 'rpc_error', null, {}, { noApp: true })
   single('list_documents', 'err_extra_key', null, { unexpected: true }, { useRPC: true })
 
   // 2. read_skill (20+ cases)

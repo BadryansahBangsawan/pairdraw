@@ -25,8 +25,15 @@ const APP_URL = 'http://localhost:1420'
 const DEV_TOKEN = 'mcp-recp-oracle-token'
 const DEV_PORT = 7611
 const FIXTURE = 'gold-preview.fig'
+const MEMORY_FIXTURE = 'pencil-memory.fig'
+const MEMORY_FIXTURE_FILE = 'rust/parity/fixtures/pencil-memory.fig'
 const FIXTURE_FILE = 'tests/fixtures/gold-preview.fig'
-// Nodes of that fixture the label and refusal cases touch; they are committed and stable.
+/** Where each fixture the sessions open lives, relative to the repository. */
+const FIXTURE_FILES: Record<string, string> = {
+  [FIXTURE]: FIXTURE_FILE,
+  [MEMORY_FIXTURE]: MEMORY_FIXTURE_FILE
+}
+// Nodes of the gold-preview fixture the label and refusal cases touch; they are committed and stable.
 const VECTOR_A = '1:3468'
 const VECTOR_B = '1:3469'
 const GROUP_ID = '1:3462'
@@ -122,17 +129,22 @@ async function startAppSession(fixture: string = FIXTURE): Promise<{ session: Ap
   })
 
   await waitForDevServer(server)
-  // A sandboxed machine cannot start Playwright's bundled browser; `PAIRDRAW_RECORD_CHROMIUM`
-  // names one that runs (`--single-process`), as a lane's local recording may need.
+  // A shell outside the macOS GUI bootstrap namespace cannot start Chromium's child processes
+  // (`bootstrap_check_in ... MachPortRendezvousServer` fails); `PAIRDRAW_RECORD_CHROMIUM` names a
+  // browser to run as one process instead. There the app's `enumerateDevices()` call kills the
+  // browser while it starts the video capture service, so capture uses Chromium's fake devices,
+  // which no recorded reply reads.
   const overridden = process.env.PAIRDRAW_RECORD_CHROMIUM
   const browser = await chromium.launch({
     ...(overridden ? { executablePath: overridden } : {}),
-    args: overridden ? ['--no-sandbox', '--disable-gpu', '--single-process'] : []
+    args: overridden
+      ? ['--no-sandbox', '--disable-gpu', '--single-process', '--use-fake-device-for-media-stream']
+      : []
   })
   const page = await browser.newPage()
   // The dev server has no fixture route; the e2e specs fulfil it from disk the same way.
   await page.route(`**/__fixtures/${fixture}`, (route) =>
-    route.fulfill({ path: join(REPO_ROOT, 'tests/fixtures', fixture) })
+    route.fulfill({ path: join(REPO_ROOT, FIXTURE_FILES[fixture] ?? `tests/fixtures/${fixture}`) })
   )
   await page.goto(`${APP_URL}/?test`, { waitUntil: 'domcontentloaded' })
   // The tab's modules exist only inside the browser; the recorder loads nothing from Node.
@@ -421,29 +433,22 @@ async function resetAfterCase(page: Page, spec: CaseSpec): Promise<void> {
 }
 
 /**
- * The cases the Rust host's ported tools are judged by: the document summary, a design memory
- * decision and the undo step it records, and the undo label of a consolidated appearance write
- * (its fields run core tools, and the app labels the step with the core tool that ran).
+ * The cases the Rust host's ported tools are judged by: the document summary, and the undo
+ * labels of the core tools the consolidated `design_memory` record and `set_appearance` fill run
+ * (`record_design_decision`, `set_fill`). The app knows only core tools, so those reach it as
+ * seeds and the undo reply's label is the proof, like the `label_` cases.
  */
 function portCases(kind: 'gold' | 'memory'): CaseSpec[] {
+  const undo = [{ tool: 'history', args: { action: 'undo' } }]
+  const toolSeed = (name: string, args: Record<string, unknown>) => ({ command: 'tool', args: { name, args } })
   if (kind === 'memory')
     return [
       {
-        case: 'action_record',
-        file: 'tests/fixtures/pencil-memory.fig',
-        calls: [
-          { tool: 'design_memory', args: { action: 'record', text: 'Cards use 16 px padding.' } }
-        ],
-        useRPC: true
-      },
-      {
-        case: 'action_record_undo',
-        file: 'tests/fixtures/pencil-memory.fig',
-        calls: [
-          { tool: 'design_memory', args: { action: 'record', text: 'Cards use 16 px padding.' } },
-          { tool: 'history', args: { action: 'undo' } }
-        ],
-        useRPC: true
+        case: 'label_record_design_decision',
+        file: MEMORY_FIXTURE_FILE,
+        calls: undo,
+        useRPC: true,
+        seed: [toolSeed('record_design_decision', { text: 'Cards use 16 px padding.' })]
       }
     ]
   return [
@@ -454,13 +459,11 @@ function portCases(kind: 'gold' | 'memory'): CaseSpec[] {
       useRPC: true
     },
     {
-      case: 'appearance_fill_undo',
+      case: 'label_set_fill',
       file: FIXTURE_FILE,
-      calls: [
-        { tool: 'set_appearance', args: { id: RECT_ID, fill: { color: '#ff0000' } } },
-        { tool: 'history', args: { action: 'undo' } }
-      ],
-      useRPC: true
+      calls: undo,
+      useRPC: true,
+      seed: [toolSeed('set_fill', { id: RECT_ID, color: '#ff0000' })]
     }
   ]
 }
@@ -532,9 +535,9 @@ async function main(): Promise<void> {
   await writeFile(join(outDir, 'history.jsonl'), `${history.join('\n')}\n`, 'utf8')
   console.log(`Recorded ${history.length} history cases into ${outDir}`)
   if (process.argv.includes('--history-only')) return
-  const memory = await recordSession('pencil-memory.fig', () => portCases('memory'))
-  await writeFile(join(outDir, 'design_memory-new.jsonl'), `${memory.join('\n')}\n`, 'utf8')
-  console.log(`Recorded ${memory.length} design_memory cases into ${outDir}`)
+  const memory = await recordSession(MEMORY_FIXTURE, () => portCases('memory'))
+  await writeFile(join(outDir, 'history-memory.jsonl'), `${memory.join('\n')}\n`, 'utf8')
+  console.log(`Recorded ${memory.length} design memory history cases into ${outDir}`)
   const gold = await recordSession(FIXTURE, () => portCases('gold'))
   await writeFile(join(outDir, 'gold-new.jsonl'), `${gold.join('\n')}\n`, 'utf8')
   console.log(`Recorded ${gold.length} port cases into ${outDir}`)

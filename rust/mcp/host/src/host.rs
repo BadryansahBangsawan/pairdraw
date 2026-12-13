@@ -24,7 +24,9 @@ use tokio::sync::oneshot;
 
 use crate::convert::{js_value_to_json, json_value_to_js, v_to_json};
 use crate::dump::dump_graph_state;
-use crate::schemas::{consolidated_schema, core_entries, find_core_tool, validate_args};
+use crate::schemas::{
+    consolidated_schema, core_entries, design_memory_core_tool, find_core_tool, validate_args,
+};
 
 /// Initial document to load into the `EditorToolHost`.
 #[derive(Clone, Debug)]
@@ -767,15 +769,15 @@ fn write_call_label(req: &ToolCallRequest) -> Option<String> {
     if matches!(old, "render" | "import") {
         return Some(format!("Agent: {old}"));
     }
-    // The memory write is the app's `record_design_decision` tool.
-    if name == "design_memory"
-        && req
-            .args
-            .get("args")
-            .and_then(|args| args.get("action"))
-            .and_then(Value::as_str)
-            == Some("record")
-    {
+    // The memory write is the app's `record_design_decision` tool, sent by that name or as the
+    // consolidated `design_memory` record.
+    let memory_record = req
+        .args
+        .get("args")
+        .and_then(|args| args.get("action"))
+        .and_then(Value::as_str)
+        == Some("record");
+    if name == "record_design_decision" || (name == "design_memory" && memory_record) {
         return Some("Agent: record_design_decision".to_owned());
     }
     let tool = tools().into_iter().find(|t| t.name == old)?;
@@ -960,7 +962,7 @@ fn handle_request(
         return history_step(g, history, &req.command);
     }
     if req.command == "list_documents" {
-        return ToolCallReply::err("Unported: list_documents");
+        return list_documents(script, g);
     }
     // A read seed: its reply is not recorded, and the replay session's graph is the state.
     if req.command == "tree" {
@@ -1003,6 +1005,23 @@ fn handle_request(
     // the state. A page switch runs as the core tool, since later calls read its page.
     if tool_name == "tree" {
         return ToolCallReply::ok(Value::Null);
+    }
+
+    // The app's design memory core tools, which a real-app seed sends by name: they run on the
+    // host's own port, the one the consolidated `design_memory` dispatches to.
+    if let Some((shape, action)) = design_memory_core_tool(tool_name) {
+        let mut args = raw_args_map;
+        args.remove("document_id");
+        args.remove("page_id");
+        if let Err(msg) = validate_args(
+            tool_name,
+            &shape,
+            json_value_to_js(&Value::Object(args.clone())),
+        ) {
+            return ToolCallReply::err(msg);
+        }
+        args.insert("action".to_owned(), Value::String(action.to_owned()));
+        return run_design_memory(g, &args);
     }
 
     let tools_list = tools();
@@ -1240,8 +1259,8 @@ fn tool_reply(
     }
 }
 
-/// `design_memory` (`tools/design-memory`): get, check or record. `get` and `check` answer as the
-/// TS tools do (`describeDesignMemory`, `checkDesignValues`); `record` still answers `Unported`.
+/// `design_memory` (`tools/design-memory`): get, check or record, as the TS tools do
+/// (`describeDesignMemory`, `checkDesignValues`, `recordDesignDecision`).
 fn run_design_memory(g: &mut Graph, args: &serde_json::Map<String, Value>) -> ToolCallReply {
     let action = args
         .get("action")
@@ -1550,6 +1569,51 @@ fn run_get_behaviour(g: &Graph, rest: &JsValue) -> ToolCallReply {
                 .map(|id| Value::String(id.to_owned()))
                 .collect(),
         ),
+    );
+    ToolCallReply::ok(Value::Object(out))
+}
+
+/// `listAutomationDocuments` (`src/app/automation/bridge/target.ts`) for the one tab the host
+/// replays: it is the active tab, it opened from bytes so it names no file path, and its id and
+/// name are the session's normalised identity (`session_target`).
+fn list_documents(script: &mut Script, g: &Graph) -> ToolCallReply {
+    let utf16 = |text: &JsString| String::from_utf16_lossy(&text.0);
+    let page_name = |id: &JsString| {
+        g.node(id)
+            .and_then(|node| node.name.value().map(utf16))
+            .unwrap_or_default()
+    };
+    let current_page_id =
+        core_editor::driver::with_editor(script, |editor| Ok(editor.state.current_page_id.clone()))
+            .unwrap_or_default();
+    let pages: Vec<Value> = g
+        .get_pages(false)
+        .iter()
+        .map(|id| {
+            let mut page = Map::new();
+            page.insert("id".to_owned(), Value::String(utf16(id)));
+            page.insert("name".to_owned(), Value::String(page_name(id)));
+            Value::Object(page)
+        })
+        .collect();
+    let target = session_target();
+    let mut document = Map::new();
+    document.insert("id".to_owned(), target["documentId"].clone());
+    document.insert("name".to_owned(), target["documentName"].clone());
+    document.insert("active".to_owned(), Value::Bool(true));
+    document.insert(
+        "current_page_id".to_owned(),
+        Value::String(utf16(&current_page_id)),
+    );
+    document.insert(
+        "current_page_name".to_owned(),
+        Value::String(page_name(&current_page_id)),
+    );
+    document.insert("pages".to_owned(), Value::Array(pages));
+    let mut out = Map::new();
+    out.insert(
+        "documents".to_owned(),
+        Value::Array(vec![Value::Object(document)]),
     );
     ToolCallReply::ok(Value::Object(out))
 }
@@ -2314,6 +2378,11 @@ mod tests {
             label("design_memory", serde_json::json!({ "action": "get" })),
             None
         );
+        assert_eq!(
+            label("record_design_decision", serde_json::json!({ "text": "x" })),
+            Some("Agent: record_design_decision".to_owned())
+        );
+        assert_eq!(label("get_design_memory", serde_json::json!({})), None);
     }
 
     #[test]

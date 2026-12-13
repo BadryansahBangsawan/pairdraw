@@ -1,12 +1,17 @@
 use std::collections::BTreeMap;
 use std::fs;
+use std::future::Future;
 use std::path::{Path, PathBuf};
+use std::pin::Pin;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
 use pairdraw_mcp_host::CachedEditorRunner;
 use pairdraw_mcp_manifest::policy::ToolPolicy;
 use pairdraw_mcp_manifest::skill::AgentKind;
-use pairdraw_mcp_server::{HostRpcCaller, PairdrawMcpHandler, ToolHost};
+use pairdraw_mcp_server::{
+    DISCONNECTED_MESSAGE, HostRpcCaller, PairdrawMcpHandler, RpcCaller, ToolCallReply, ToolHost,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -34,9 +39,27 @@ struct TranscriptCase {
     /// App state the recorder produced with real input; no RPC creates it.
     #[serde(default)]
     ui: Option<Value>,
+    /// The recording had no app behind the server (`record.ts` `noApp`).
+    #[serde(default, rename = "noApp")]
+    no_app: bool,
     replies: Vec<Value>,
     #[serde(rename = "finalDump")]
     final_dump: Value,
+}
+
+/// The stdio bridge with no app to reach: every command fails the way `pairdraw-mcp-stdio`'s
+/// caller does when no socket answers.
+struct NoAppCaller;
+
+impl RpcCaller for NoAppCaller {
+    fn call_rpc(
+        &self,
+        _command: String,
+        _args: Value,
+        _cancelled: Arc<AtomicBool>,
+    ) -> Pin<Box<dyn Future<Output = Result<ToolCallReply, String>> + Send + '_>> {
+        Box::pin(async { Err(DISCONNECTED_MESSAGE.to_owned()) })
+    }
 }
 
 #[derive(Default)]
@@ -79,7 +102,11 @@ async fn run_case(
 ) -> Result<(Vec<Value>, Option<Value>, Option<String>), String> {
     let file_path = case.file.as_ref().map(|rel| repo.join(rel));
     let host = Arc::new(runner.start_session(file_path)?);
-    let caller = Arc::new(HostRpcCaller::new(host.clone()));
+    let caller: Arc<dyn RpcCaller> = if case.no_app {
+        Arc::new(NoAppCaller)
+    } else {
+        Arc::new(HostRpcCaller::new(host.clone()))
+    };
     let handler = PairdrawMcpHandler::new(
         ToolPolicy::default(),
         Some(mcp_root.to_owned()),

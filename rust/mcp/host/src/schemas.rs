@@ -77,6 +77,28 @@ pub fn validate_args(name: &str, shape: &S, args: JsValue) -> Result<JsValue, St
         .map_err(|err| err.strip_prefix("Error: ").unwrap_or(&err).to_owned())
 }
 
+/// `get_design_memory` and `record_design_decision` (`tools/design-memory.ts`), which the E10
+/// table does not carry: their input schemas and the `design_memory` action each one is.
+pub fn design_memory_core_tool(name: &str) -> Option<(S, &'static str)> {
+    match name {
+        "get_design_memory" => Some((S::Strict(Vec::new()), "get")),
+        "record_design_decision" => Some((
+            S::Strict(vec![
+                (
+                    "text",
+                    described(S::Str, "The decision, at most 400 characters"),
+                ),
+                (
+                    "example_node_id",
+                    opt(described(S::Str, "A layer that shows it")),
+                ),
+            ]),
+            "record",
+        )),
+        _ => None,
+    }
+}
+
 pub fn consolidated_schema(tools_list: &[Tool], name: &str) -> Option<S> {
     let mut entries: Vec<(&'static str, S)> = Vec::new();
     match name {

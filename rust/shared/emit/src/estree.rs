@@ -12,12 +12,28 @@ use crate::js;
 
 /// The marker object a structured argument carries for a JavaScript value JSON cannot hold.
 fn marker(value: &Value) -> Option<(&str, &Value)> {
+    // The markers `js-value` and `fill`'s holes cross with; any other `$name` key is a plain
+    // property, as a hole name such as `$classes` is.
+    const MARKERS: [&str; 10] = [
+        "$object",
+        "$undefined",
+        "$num",
+        "$utf16",
+        "$set",
+        "$map",
+        "$date",
+        "$bytes",
+        "$buffer",
+        "$bigint",
+    ];
     let o = value.as_object()?;
     if o.len() != 1 {
         return None;
     }
     let (key, inner) = o.iter().next()?;
-    key.starts_with('$').then_some((key.as_str(), inner))
+    MARKERS
+        .contains(&key.as_str())
+        .then_some((key.as_str(), inner))
 }
 
 /// The plain object a value stands for: a JSON object, or one escaped under `$object`.
@@ -512,6 +528,30 @@ pub fn call(callee: String, args: Value) -> Value {
         "arguments": args,
         "optional": false
     })
+}
+
+/// The option value a serialized model holds as `null`: a perturbed model's option list can
+/// hold one, which prints as the null literal rather than a string.
+pub const NULL_UNION_OPTION: &str = "\u{e000}null";
+
+/// A union type of option values: strings as string literals, a `null` option as `null`.
+pub fn union_type(options: &[String]) -> Value {
+    let mut literals: Vec<Value> = options
+        .iter()
+        .map(|value| {
+            let literal = if value == NULL_UNION_OPTION {
+                serde_json::json!({ "type": "Literal", "value": Value::Null })
+            } else {
+                literal(Value::String(value.clone()))
+            };
+            json!({ "type": "TSLiteralType", "literal": literal })
+        })
+        .collect();
+    if literals.len() == 1 {
+        literals.remove(0)
+    } else {
+        json!({ "type": "TSUnionType", "types": literals })
+    }
 }
 
 /// `stringUnionType` (`estree.ts:181`).

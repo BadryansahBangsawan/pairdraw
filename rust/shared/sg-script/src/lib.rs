@@ -277,6 +277,22 @@ pub fn run_graph_script_with(script: &str, extra: ExtraOps) -> Result<String, St
     run_graph_script_settling(script, extra, |_, _, out| out)
 }
 
+/// The graph a script builds, for drivers that read it after the ops run (`layerComponents`,
+/// `layerMarkup`).
+pub fn build_graph(script: &str, extra: ExtraOps) -> Result<Graph, String> {
+    let units: Vec<u16> = script.encode_utf16().collect();
+    let parsed = js_json::parse(&units);
+    let Some(Json::Arr(list)) = &parsed else {
+        return Err("script is not a JSON list".to_owned());
+    };
+    let (mut graph, listeners) = fresh()?;
+    let mut script = Script::new(listeners, extra);
+    for op in list {
+        let _ = script.run_one(&mut graph, op, false);
+    }
+    Ok(graph)
+}
+
 /// `run_graph_script_with`, then `settle(script, graph, output)` on the result: the driver's
 /// deferred work (the reads TS defers with `deferHtml`) runs once every op is done, before the
 /// output is final.

@@ -140,68 +140,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "partAttributes",
-      "file": "packages/dom-css/src/export/components/react/fields.ts",
-      "line": 22,
-      "reason": "MarkupUses carries function members (nameIcon, classOf), WeakMap identity (layers) and mutable Sets; a JSON bridge cannot carry them, so this needs a stateful session API rather than a pure port."
-    },
-    {
-      "name": "inputElement",
-      "file": "packages/dom-css/src/export/components/react/fields.ts",
-      "line": 52,
-      "reason": "MarkupUses carries function members (nameIcon, classOf), WeakMap identity (layers) and mutable Sets; a JSON bridge cannot carry them, so this needs a stateful session API rather than a pure port."
-    },
-    {
-      "name": "kindParameters",
-      "file": "packages/dom-css/src/export/components/react/fields.ts",
-      "line": 93,
-      "reason": "Its input is ComponentModel/GeneratedKind from model.ts (GENERATED_KINDS union, ItemKind and nested element/binding contracts), which the bridge cannot generate or validate values for; it becomes portable with the component model contract when reactComponent is ported."
-    },
-    {
-      "name": "prepend",
-      "file": "packages/dom-css/src/export/components/react/fields.ts",
-      "line": 124,
-      "reason": "Mutates declaration.body.body in place and returns void; the bridge records return values only, so a no-op port would pass its cases."
-    },
-    {
-      "name": "reactComponent",
-      "file": "packages/dom-css/src/export/components/react/index.ts",
-      "line": 320,
-      "reason": "Not a leaf: it composes element (the markup generator), icon and shader imports, componentClasses, stylesheet and jsx.printModule, which are still TypeScript in this unit; porting it means porting that whole pipeline."
-    },
-    {
-      "name": "propsType",
-      "file": "packages/dom-css/src/export/components/react/props.ts",
-      "line": 50,
-      "reason": "Its input is ComponentModel/GeneratedKind from model.ts (GENERATED_KINDS union, ItemKind and nested element/binding contracts), which the bridge cannot generate or validate values for; it becomes portable with the component model contract when reactComponent is ported."
-    },
-    {
-      "name": "parameters",
-      "file": "packages/dom-css/src/export/components/react/props.ts",
-      "line": 88,
-      "reason": "Its input is ComponentModel/GeneratedKind from model.ts (GENERATED_KINDS union, ItemKind and nested element/binding contracts), which the bridge cannot generate or validate values for; it becomes portable with the component model contract when reactComponent is ported."
-    },
-    {
-      "name": "valueArg",
-      "file": "packages/dom-css/src/export/components/react/props.ts",
-      "line": 144,
-      "reason": "Its input is ComponentModel/GeneratedKind from model.ts (GENERATED_KINDS union, ItemKind and nested element/binding contracts), which the bridge cannot generate or validate values for; it becomes portable with the component model contract when reactComponent is ported."
-    },
-    {
-      "name": "drawing",
-      "file": "packages/dom-css/src/export/components/react/shared.ts",
-      "line": 50,
-      "reason": "Side effect: stores the element as a key in uses.layers (a WeakMap) and returns it unchanged; JSON copies do not preserve node identity and the recording cannot observe the WeakMap."
-    },
-    {
-      "name": "elementLayers",
-      "file": "packages/dom-css/src/export/components/react/shared.ts",
-      "line": 60,
-      "reason": "Reads uses.layers, a WeakMap keyed by the identity of AST nodes; JSON copies lose that identity, so the mapping cannot cross the bridge."
-    }
-  ],
+  "js_only": [],
   "messages": true,
   "end_state": "scaffold"
 }

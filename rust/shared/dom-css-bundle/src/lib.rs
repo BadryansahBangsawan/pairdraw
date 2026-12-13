@@ -452,3 +452,137 @@ pub fn assemble_standalone_tailwind(
         }],
     }
 }
+
+/// js-base64's `isValid`: the base64 or base64url alphabet, whitespace and up to two closing
+/// `=` allowed.
+fn is_valid_base64(value: &str) -> bool {
+    let stripped: String = value.chars().filter(|c| !c.is_ascii_whitespace()).collect();
+    let body = stripped.trim_end_matches('=');
+    let plain = body
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '/');
+    let urlsafe = body
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    plain || urlsafe
+}
+
+/// js-base64's `toUint8Array`: base64url mapped to base64, every other character dropped, then
+/// every whole group decoded and a 2- or 3-character tail as one or two bytes.
+fn base64_bytes(value: &str) -> Vec<u8> {
+    fn digit(c: char) -> Option<u8> {
+        match c {
+            'A'..='Z' => Some(c as u8 - b'A'),
+            'a'..='z' => Some(c as u8 - b'a' + 26),
+            '0'..='9' => Some(c as u8 - b'0' + 52),
+            '+' | '-' => Some(62),
+            '/' | '_' => Some(63),
+            _ => None,
+        }
+    }
+    let digits: Vec<u8> = value.chars().filter_map(digit).collect();
+    let mut out = Vec::with_capacity(digits.len() / 4 * 3);
+    let mut at = 0;
+    while at + 1 < digits.len() {
+        let remaining = digits.len() - at;
+        let (a, b) = (digits[at], digits[at + 1]);
+        let c = digits.get(at + 2).copied();
+        let d = digits.get(at + 3).copied();
+        out.push((a << 2) | (b >> 4));
+        if remaining > 2
+            && let Some(c) = c
+        {
+            out.push(((b & 0x0f) << 4) | (c >> 2));
+            if remaining > 3
+                && let Some(d) = d
+            {
+                out.push(((c & 0x03) << 6) | d);
+            }
+        }
+        at += 4;
+    }
+    out
+}
+
+/// `dataImageParts`: a `data:image/…;base64,` URL's MIME type and payload.
+fn data_image_parts(value: &str) -> Option<(String, String)> {
+    if !value.starts_with("data:image/") {
+        return None;
+    }
+    let marker = ";base64,";
+    let at = value.find(marker)?;
+    let base64 = value.get(at + marker.len()..)?;
+    // Documents can come from parsed HTML; an invalid payload stays inline.
+    if !is_valid_base64(base64) {
+        return None;
+    }
+    let mime = value.get("data:".len()..at)?;
+    Some((mime.to_owned(), base64.to_owned()))
+}
+
+fn extension_for_mime(mime: &str) -> &'static str {
+    match mime {
+        "image/jpeg" => "jpg",
+        "image/webp" => "webp",
+        "image/gif" => "gif",
+        "image/svg+xml" => "svg",
+        _ => "png",
+    }
+}
+
+/// The HTML an image extraction writes, and the files it points at.
+pub struct ExtractedImages {
+    pub html: String,
+    pub files: Vec<BundleFile>,
+}
+
+/// Inline images moved into files under `asset_base_path`, the HTML pointing at them.
+pub fn extract_image_assets(html: &str, asset_base_path: &str) -> ExtractedImages {
+    use std::collections::HashMap;
+
+    let mut roots = html_dom::parse_fragment_nodes(html);
+    let mut files: Vec<BundleFile> = Vec::new();
+    let mut sources: HashMap<String, String> = HashMap::new();
+    fn walk(
+        nodes: &mut [html_dom::Node],
+        files: &mut Vec<BundleFile>,
+        sources: &mut HashMap<String, String>,
+        asset_base_path: &str,
+    ) {
+        for node in nodes {
+            let html_dom::Node::Element(element) = node else {
+                continue;
+            };
+            let Some(src) = element.attrs.iter_mut().find(|attr| attr.name == "src") else {
+                walk(&mut element.children, files, sources, asset_base_path);
+                continue;
+            };
+            if let Some((mime, base64)) = data_image_parts(&src.value) {
+                let source = src.value.clone();
+                let path = match sources.get(&source) {
+                    Some(path) => path.clone(),
+                    None => {
+                        let path = format!(
+                            "{asset_base_path}/images/image-{}.{}",
+                            sources.len() + 1,
+                            extension_for_mime(&mime)
+                        );
+                        files.push(BundleFile {
+                            path: path.clone(),
+                            content: base64_bytes(&base64),
+                        });
+                        sources.insert(source, path.clone());
+                        path
+                    }
+                };
+                src.value = asset_url(&path);
+            }
+            walk(&mut element.children, files, sources, asset_base_path);
+        }
+    }
+    walk(&mut roots, &mut files, &mut sources, asset_base_path);
+    ExtractedImages {
+        html: html_dom::serialize::serialize_nodes(&roots),
+        files,
+    }
+}

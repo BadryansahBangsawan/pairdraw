@@ -9,6 +9,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod serialize;
+
 use parse5::parser::{parse_document, parse_fragment};
 use parse5::tree_adapters::default::{Arena, Node as Parse5Node};
 

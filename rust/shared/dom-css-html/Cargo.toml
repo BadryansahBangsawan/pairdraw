@@ -12,6 +12,7 @@ crate-type = ["rlib"]
 [dependencies]
 indexmap = "2"
 regex = "1"
+serde_json = "1"
 twirlwind = { path = "../twirlwind" }
 
 [lints.clippy]

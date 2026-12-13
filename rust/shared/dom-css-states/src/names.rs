@@ -5,77 +5,13 @@ use std::collections::HashSet;
 
 use crate::layers::{StateElement, StateNode};
 use crate::model::StateStyles;
-/// A combining mark: a separator to the word pattern, which matches letters, digits and emoji.
-fn is_mark(c: char) -> bool {
-    matches!(c as u32,
-        0x0300..=0x036F | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF | 0xFE20..=0xFE2F)
-}
 
-/// es-toolkit's `words`: an optional capital before a lowercase run, a digit run, a capital run
-/// (its last capital joins the following lowercase), another letter run, or one emoji/symbol.
-fn words(text: &str) -> Vec<String> {
-    let chars: Vec<char> = text.chars().collect();
-    let mut out = Vec::new();
-    let mut index = 0;
-    while index < chars.len() {
-        let c = chars[index];
-        if c.is_uppercase() {
-            let mut end = index;
-            while end < chars.len() && chars[end].is_uppercase() {
-                end += 1;
-            }
-            if end < chars.len() && chars[end].is_lowercase() {
-                if end - index == 1 {
-                    let start = end;
-                    end += 1;
-                    while end < chars.len() && chars[end].is_lowercase() {
-                        end += 1;
-                    }
-                    out.push(chars[index..end].iter().collect());
-                    let _ = start;
-                    index = end;
-                    continue;
-                }
-                let lower_start = end - 1;
-                if lower_start > index {
-                    out.push(chars[index..lower_start].iter().collect());
-                }
-                index = lower_start;
-                continue;
-            }
-            out.push(chars[index..end].iter().collect());
-            index = end;
-        } else if c.is_lowercase() || c.is_alphabetic() {
-            let start = index;
-            let mut end = index + 1;
-            while end < chars.len() && chars[end].is_alphabetic() && !chars[end].is_uppercase() {
-                end += 1;
-            }
-            out.push(chars[start..end].iter().collect());
-            index = end;
-        } else if c.is_ascii_digit() || c.is_numeric() {
-            let start = index;
-            let mut end = index + 1;
-            while end < chars.len() && (chars[end].is_ascii_digit() || chars[end].is_numeric()) {
-                end += 1;
-            }
-            out.push(chars[start..end].iter().collect());
-            index = end;
-        } else if c.is_whitespace() || c.is_ascii_punctuation() || is_mark(c) {
-            index += 1;
-        } else {
-            out.push(c.to_string());
-            index += 1;
-        }
-    }
-    out
-}
-
-/// es-toolkit's `kebabCase`: words lowercased and joined with `-`.
-fn kebab_case(text: &str) -> String {
-    words(text)
+/// es-toolkit's `kebabCase`: its `words` lowercased and joined with `-`.
+pub fn kebab_case(text: &str) -> String {
+    let units: Vec<u16> = text.encode_utf16().collect();
+    es_toolkit::words(&units)
         .iter()
-        .map(|word| word.to_lowercase())
+        .map(|word| String::from_utf16_lossy(word).to_lowercase())
         .collect::<Vec<_>>()
         .join("-")
 }

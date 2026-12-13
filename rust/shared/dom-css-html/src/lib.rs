@@ -310,3 +310,65 @@ pub fn serialize_html(document: &Document, options: &Options) -> String {
 
 #[cfg(test)]
 mod tests;
+
+/// The attributes an element node carries.
+fn attrs_of(value: &serde_json::Value) -> IndexMap<String, String> {
+    let mut attrs = IndexMap::new();
+    if let Some(serde_json::Value::Object(entries)) = value.get("attrs") {
+        for (name, attr) in entries {
+            if let Some(text) = attr.as_str() {
+                attrs.insert(name.clone(), text.to_owned());
+            }
+        }
+    }
+    attrs
+}
+
+/// A design document node as the serializer's tree: text, or an element with its children.
+fn node_of(value: &serde_json::Value) -> Option<Node> {
+    match value.get("type").and_then(serde_json::Value::as_str) {
+        Some("text") => Some(Node::Text(
+            value
+                .get("text")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or_default()
+                .to_owned(),
+        )),
+        Some("element") => {
+            let children = value
+                .get("children")
+                .and_then(serde_json::Value::as_array)
+                .map(|children| children.iter().filter_map(node_of).collect())
+                .unwrap_or_default();
+            Some(Node::Element(Box::new(Element {
+                tag_name: value
+                    .get("tagName")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("div")
+                    .to_owned(),
+                attrs: attrs_of(value),
+                children,
+                inline_style: None,
+                shader_frame: None,
+            })))
+        }
+        _ => None,
+    }
+}
+
+impl Document {
+    /// The serializer's document for a design document's JSON, as `stateStylesToCSS` and
+    /// `stateStylesToTailwind` write one.
+    #[must_use]
+    pub fn from_value(value: &serde_json::Value) -> Self {
+        let children = value
+            .get("children")
+            .and_then(serde_json::Value::as_array)
+            .map(|children| children.iter().filter_map(node_of).collect())
+            .unwrap_or_default();
+        Self {
+            children,
+            theme_variables: None,
+        }
+    }
+}

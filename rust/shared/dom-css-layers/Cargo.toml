@@ -1,0 +1,29 @@
+[package]
+name = "dom-css-layers"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "`packages/dom-css/src/export/components/layers.ts`: layers as generated components, and as HTML with its stylesheet and images."
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+dom-css-bundle = { path = "../dom-css-bundle" }
+dom-css-components = { path = "../dom-css-components" }
+dom-css-graph = { path = "../dom-css-graph" }
+dom-css-html = { path = "../dom-css-html" }
+dom-css-react = { path = "../dom-css-react" }
+dom-css-states = { path = "../dom-css-states" }
+dom-css-vue = { path = "../dom-css-vue" }
+pairdraw-scene-graph = { path = "../scene-graph" }
+serde_json = "1"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

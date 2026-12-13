@@ -1,0 +1,15 @@
+{
+  "unit": "vue.ts",
+  "files": 808,
+  "fingerprint": "b19924c1bf033261",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 120,
+  "cases_hash": "2b112540b74caef6",
+  "generated": 120,
+  "dropped": 0,
+  "inapplicable": 0
+}

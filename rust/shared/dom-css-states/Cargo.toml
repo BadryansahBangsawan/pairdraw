@@ -11,6 +11,7 @@ description = "Rust port of `packages/dom-css/src/behaviours/states/`: variant l
 crate-type = ["rlib"]
 
 [dependencies]
+es-toolkit = { path = "../es-toolkit" }
 serde_json = { version = "1", features = ["preserve_order"] }
 twirlwind = { path = "../twirlwind" }
 dom-css-html = { path = "../dom-css-html" }

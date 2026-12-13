@@ -11,6 +11,7 @@ crate-type = ["rlib"]
 
 [dependencies]
 dom-css-html = { path = "../dom-css-html" }
+html-dom = { path = "../html-dom" }
 dom-css-project = { path = "../dom-css-project" }
 indexmap = "2"
 js-json = { path = "../js-json" }

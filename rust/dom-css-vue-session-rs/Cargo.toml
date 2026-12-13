@@ -1,0 +1,34 @@
+[package]
+name = "dom-css-vue-session-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Parity driver for the Vue component generator and the layers entry points: a model or graph script in, generated files and markup out."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+dom-css-components = { path = "../shared/dom-css-components" }
+dom-css-layers = { path = "../shared/dom-css-layers" }
+dom-css-states = { path = "../shared/dom-css-states" }
+dom-css-vue = { path = "../shared/dom-css-vue" }
+emit = { path = "../shared/emit" }
+indexmap = "2"
+js-json = { path = "../shared/js-json" }
+js-value = { path = "../shared/js-value" }
+napi = "3"
+napi-derive = "3"
+pairdraw-scene-graph = { path = "../shared/scene-graph" }
+serde_json = { version = "1", features = ["preserve_order"] }
+sg-script = { path = "../shared/sg-script" }
+
+[build-dependencies]
+napi-build = "2"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "deny"

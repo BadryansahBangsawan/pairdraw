@@ -184,6 +184,30 @@ pub fn camel_case(units: &[u16]) -> Vec<u16> {
     out
 }
 
+/// `upperFirst(str)`: the first character uppercased, the rest as it is.
+#[must_use]
+pub fn upper_first(units: &[u16]) -> Vec<u16> {
+    let Some((first, rest)) = units.split_first() else {
+        return Vec::new();
+    };
+    let mut out = upper(&[*first]);
+    out.extend_from_slice(rest);
+    out
+}
+
+/// `kebabCase(str)`: the words lowercased and joined with `-`.
+#[must_use]
+pub fn kebab_case(units: &[u16]) -> Vec<u16> {
+    let mut out = Vec::new();
+    for (index, word) in words(units).iter().enumerate() {
+        if index > 0 {
+            out.push(u16::from(b'-'));
+        }
+        out.extend(lower(word));
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

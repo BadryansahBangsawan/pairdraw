@@ -1,0 +1,31 @@
+[package]
+name = "dom-css-react-session-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Parity driver for the stateful React component generator: a model spec in, markup and generated files out."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+dom-css-components = { path = "../shared/dom-css-components" }
+dom-css-react = { path = "../shared/dom-css-react" }
+dom-css-states = { path = "../shared/dom-css-states" }
+emit = { path = "../shared/emit" }
+indexmap = "2"
+js-json = { path = "../shared/js-json" }
+js-value = { path = "../shared/js-value" }
+napi = "3"
+napi-derive = "3"
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[build-dependencies]
+napi-build = "2"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "deny"

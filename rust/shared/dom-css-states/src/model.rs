@@ -18,6 +18,10 @@ use crate::layers::{
 #[derive(Clone, Debug)]
 pub struct StateRule {
     pub conditions: JsValue,
+    /// The element key the conditions test, when it is not the control's root.
+    pub on_key: Option<String>,
+    /// The part of the layer the rule styles.
+    pub pseudo: Option<String>,
     pub style: IndexMap<String, String>,
 }
 
@@ -156,6 +160,8 @@ fn settle_combined(element: &mut StateElement, variants: &[VariantDrawn], hidden
             }
         } else {
             element.rules.push(StateRule {
+                on_key: None,
+                pseudo: None,
                 conditions: variant.conditions.clone(),
                 style: fix,
             });
@@ -189,6 +195,8 @@ fn prune_combined(rules: Vec<StateRule>) -> Vec<StateRule> {
             .collect();
         if !style.is_empty() {
             out.push(StateRule {
+                on_key: None,
+                pseudo: None,
                 conditions: rule.conditions.clone(),
                 style,
             });
@@ -272,6 +280,8 @@ pub fn state_styles(graph: &Graph, set: &SceneNode) -> Result<Option<StateStyles
             );
             if !style.is_empty() {
                 element.rules.push(StateRule {
+                    on_key: None,
+                    pseudo: None,
                     conditions: variant.conditions.clone(),
                     style,
                 });

@@ -1,0 +1,15 @@
+{
+  "unit": "react.ts",
+  "files": 42,
+  "fingerprint": "a5ec11425941986a",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 360,
+  "cases_hash": "fd37650dbd1979e2",
+  "generated": 360,
+  "dropped": 0,
+  "inapplicable": 0
+}

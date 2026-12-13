@@ -199,6 +199,57 @@ fn print_node(node: &Value, depth: usize) -> Result<String, String> {
     }
 }
 
+/// `attribute`: `name="value"`.
+pub fn attribute(name: &str, value: &str) -> Value {
+    json!({ "type": "static", "name": name, "value": value })
+}
+
+/// `bound`: `:name="expression"`.
+pub fn bound(name: &str, expression: Value) -> Value {
+    json!({ "type": "bound", "name": name, "expression": expression })
+}
+
+/// `model`: `v-model` or `v-model:argument` on the expression.
+pub fn model(expression: Value, argument: Option<&str>) -> Value {
+    let mut object = serde_json::Map::new();
+    object.insert("type".into(), json!("model"));
+    object.insert("expression".into(), expression);
+    if let Some(argument) = argument {
+        object.insert("argument".into(), json!(argument));
+    }
+    Value::Object(object)
+}
+
+/// `renderIf`: `v-if="expression"`.
+pub fn render_if(expression: Value) -> Value {
+    json!({ "type": "if", "expression": expression })
+}
+
+/// `spread`: `v-bind="expression"`.
+pub fn spread(expression: Value) -> Value {
+    json!({ "type": "spread", "expression": expression })
+}
+
+/// A text node.
+pub fn text(value: String) -> Value {
+    json!({ "type": "text", "value": value })
+}
+
+/// `interpolation`: `{{ expression }}`.
+pub fn interpolation(expression: Value) -> Value {
+    json!({ "type": "interpolation", "expression": expression })
+}
+
+/// An element with its attributes and children.
+pub fn element(tag: &str, attributes: Vec<Value>, children: Vec<Value>) -> Value {
+    json!({
+        "type": "element",
+        "tag": tag,
+        "attributes": attributes,
+        "children": children
+    })
+}
+
 /// `printTemplate` (`vue.ts:118`): a template's markup, one element per line.
 pub fn print_template(root: &Value) -> Result<String, String> {
     print_node(root, 0)

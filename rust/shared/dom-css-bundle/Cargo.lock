@@ -165,6 +165,7 @@ version = "0.1.0"
 dependencies = [
  "dom-css-html",
  "dom-css-project",
+ "html-dom",
  "indexmap",
  "js-json",
 ]
@@ -191,6 +192,7 @@ version = "0.1.0"
 dependencies = [
  "indexmap",
  "regex",
+ "serde_json",
  "twirlwind",
 ]
 

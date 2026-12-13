@@ -222,9 +222,30 @@ pub fn state_styles_to_css(styles: &StateStyles) -> StateStylesheet {
                 _ => &Vec::new(),
             };
             let when: String = conditions.iter().map(condition_selector).collect();
+            let pseudo = rule
+                .pseudo
+                .as_ref()
+                .map(|pseudo| format!("::{pseudo}"))
+                .unwrap_or_default();
+            let on = rule
+                .on_key
+                .as_ref()
+                .and_then(|key| classes.get(key))
+                .cloned();
+            let tested = match on {
+                Some(on) => format!(
+                    " .{on}{when}{}{pseudo}",
+                    if rule.on_key.as_deref() == Some(element.key.as_str()) {
+                        String::new()
+                    } else {
+                        own.clone()
+                    }
+                ),
+                None => format!("{when}{own}{pseudo}"),
+            };
             rules.push((
                 conditions.len(),
-                format!(".{root_class}{when}{own}"),
+                format!(".{root_class}{tested}"),
                 rule.style.clone(),
             ));
         }

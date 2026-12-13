@@ -385,3 +385,36 @@ pub fn element_at<'a>(root: &'a StateElement, path: &[usize]) -> Option<&'a Stat
 pub fn node_icon_name(node: &SceneNode) -> Option<String> {
     icon_name(node)
 }
+
+/// Every element of a tree in document order, the root first (`allElements`).
+pub fn all_elements(root: &StateElement) -> Vec<&StateElement> {
+    fn visit<'a>(element: &'a StateElement, out: &mut Vec<&'a StateElement>) {
+        out.push(element);
+        for child in &element.children {
+            if let StateNode::Element(child) = child {
+                visit(child, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    visit(root, &mut out);
+    out
+}
+
+/// The element at a key, mutated (`elementAt` by key, for the ports that hold keys).
+pub fn element_at_mut<'a>(root: &'a mut StateElement, key: &str) -> Option<&'a mut StateElement> {
+    fn visit<'a>(element: &'a mut StateElement, key: &str) -> Option<&'a mut StateElement> {
+        if element.key == key {
+            return Some(element);
+        }
+        for child in &mut element.children {
+            if let StateNode::Element(child) = child
+                && let Some(found) = visit(child, key)
+            {
+                return Some(found);
+            }
+        }
+        None
+    }
+    visit(root, key)
+}

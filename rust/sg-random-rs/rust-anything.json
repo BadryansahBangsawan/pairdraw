@@ -1,0 +1,80 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/scene-graph",
+  "unit": "random.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-random-rs",
+  "exports": [
+    {
+      "name": "randomHexWith",
+      "file": "random.ts",
+      "line": 34,
+      "params": [
+        {
+          "name": "bytesText",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "seed",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "randomIntWith",
+      "file": "random.ts",
+      "line": 39,
+      "params": [
+        {
+          "name": "seed",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "randomIndexWith",
+      "file": "random.ts",
+      "line": 44,
+      "params": [
+        {
+          "name": "lengthText",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "seed",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

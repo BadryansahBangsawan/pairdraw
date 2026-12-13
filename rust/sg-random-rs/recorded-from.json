@@ -1,0 +1,33 @@
+{
+  "unit": "random.ts",
+  "files": 2,
+  "fingerprint": "e1bbed3ed8f67c94",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 294,
+  "cases_hash": "805f6067f0d79466",
+  "coverage": {
+    "lines": 66,
+    "reached": 65,
+    "files": [
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/scene-graph/src/random.ts",
+        "lines": 24,
+        "reached": 24,
+        "missed": ""
+      },
+      {
+        "file": "random.ts",
+        "lines": 42,
+        "reached": 41,
+        "missed": "29"
+      }
+    ]
+  },
+  "generated": 297,
+  "dropped": 0,
+  "inapplicable": 0
+}

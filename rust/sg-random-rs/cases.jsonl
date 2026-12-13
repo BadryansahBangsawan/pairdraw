@@ -1,0 +1,294 @@
+{"fn":"randomHexWith","args":["hello",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["trailing.",-2.5],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["key_name-1é",10],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["./x/**/*.json",0.5],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["İstanbul",9007199254740992],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["{name} has {count} items",2147483648],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["ünïcödé",42],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a.b.c",0.5],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":[":hello",{"$num":"Infinity"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a..b",-1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["tab\tseparated",1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a..b",42],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a.b.c:",10],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":[":",{"$num":"Infinity"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["hello world",{"$num":"-0"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["{name} has {count} items",0],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["  padded  ",0.5],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":[":",10],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["abc",9007199254740992],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["ünïcödé",0],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a.b.c",100],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["key_name-1",100],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a",10],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["ünïcödé",-1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["tab\tseparatedhello",{"$num":"-0"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["﻿bom",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["",2],"ok":"","post":true}
+{"fn":"randomHexWith","args":["emoji 👍🏽 mix",1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a😀b😀chello world",3],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["key_name-1",1000],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["",-2.5],"ok":"","post":true}
+{"fn":"randomHexWith","args":["  padded  ",42],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["key_name-1",{"$num":"-Infinity"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["Hello World",9007199254740992],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["İstanbul",-1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["line1\nline2",-1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a..b",{"$num":"-0"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["abc",{"$num":"-0"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":[":hello world",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["Hello World",100],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["src/a/b.ts",{"$num":"-Infinity"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["  padded  ",-1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a.b.c",{"$num":"-Infinity"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["Hello World",2147483648],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["日本語のテキスト",42],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["ns:key.path:",0.5],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["hello world",{"$num":"Infinity"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["abc",1000],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["key_name-1",2],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["ab",{"$num":"-Infinity"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a😀b😀c",-1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["ünïcödé",-2.5],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":[".leading",1000000],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a..b",1000000],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["src/a/b.ts",-1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["straßea😀b😀c",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["﻿bom",0],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a:b:c",1000000],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["ΣΊΣΥΦΟΣ",0],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["hello",1000000],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["tab\tseparated",{"$num":"Infinity"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["straßetrailing.",-1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a..b",2147483648],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["ab",-2.5],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["ns:key.path",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["é",100],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["ünïcödé",1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":[".leading",-1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["ünïcödé",3],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a.b.c",0],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":[":",2],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["hello./x/**/*.json",-1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["abc",0.5],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["tab\tseparated",{"$num":"-Infinity"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["  padded  ",10],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["﻿bom",2147483648],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["ns:key.path",1000],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a.b.c",1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["emoji 👍🏽 mix:",1000],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["Hello Worlda",10],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["héllo wörld",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["👍🏽 thumbs",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["日本語",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["",{"$num":"NaN"}],"ok":"","post":true}
+{"fn":"randomHexWith","args":["é",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["İstanbul",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["straße",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["ılık ırmak",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["👨‍👩‍👧 family",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a b",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["ΣΊΣΥΦΟΣ",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a😀b",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a²b x½ y①",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["aⅠb Ⅻ",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["a𐐀b 𝐀bc",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["कि ٣٤",{"$num":"NaN"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["hello",-7.5],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["hello",0.1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["hello",0.30000000000000004],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["hello",1e+21],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["hello",1e-7],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["hello",5e-324],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["hello",1.7976931348623157e+308],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["hello",9007199254740992],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["hello",{"$num":"-0"}],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomIntWith","args":[{"$num":"NaN"}],"ok":-1429125316,"post":true}
+{"fn":"randomIntWith","args":[0],"ok":-1429125316,"post":true}
+{"fn":"randomIntWith","args":[3],"ok":-941650884,"post":true}
+{"fn":"randomIntWith","args":[2],"ok":-1120897732,"post":true}
+{"fn":"randomIntWith","args":[1000],"ok":-1350042721,"post":true}
+{"fn":"randomIntWith","args":[-2.5],"ok":-1737287620,"post":true}
+{"fn":"randomIntWith","args":[100],"ok":1581930822,"post":true}
+{"fn":"randomIntWith","args":[{"$num":"-0"}],"ok":-1429125316,"post":true}
+{"fn":"randomIntWith","args":[0.5],"ok":-1429125316,"post":true}
+{"fn":"randomIntWith","args":[10],"ok":162148157,"post":true}
+{"fn":"randomIntWith","args":[1000000],"ok":135728073,"post":true}
+{"fn":"randomIntWith","args":[2147483648],"ok":710002620,"post":true}
+{"fn":"randomIntWith","args":[{"$num":"Infinity"}],"ok":-1429125316,"post":true}
+{"fn":"randomIntWith","args":[1],"ok":-1266590148,"post":true}
+{"fn":"randomIntWith","args":[-1],"ok":-1591594948,"post":true}
+{"fn":"randomIntWith","args":[{"$num":"-Infinity"}],"ok":-1429125316,"post":true}
+{"fn":"randomIntWith","args":[9007199254740992],"ok":-1429125316,"post":true}
+{"fn":"randomIntWith","args":[42],"ok":949163584,"post":true}
+{"fn":"randomIntWith","args":[-7.5],"ok":1745265723,"post":true}
+{"fn":"randomIntWith","args":[0.1],"ok":-1429125316,"post":true}
+{"fn":"randomIntWith","args":[0.30000000000000004],"ok":-1429125316,"post":true}
+{"fn":"randomIntWith","args":[1e+21],"ok":597999178,"post":true}
+{"fn":"randomIntWith","args":[1e-7],"ok":-1429125316,"post":true}
+{"fn":"randomIntWith","args":[5e-324],"ok":-1429125316,"post":true}
+{"fn":"randomIntWith","args":[1.7976931348623157e+308],"ok":-1429125316,"post":true}
+{"fn":"randomIndexWith","args":["tab\tseparated",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["Hello World",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["{name} has {count} items",{"$num":"-Infinity"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a..b",1000000],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["tab\tseparated",1000],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["tab\tseparated",0.5],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a.b.c",{"$num":"NaN"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["{name} has {count} itemsstraße",1000],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["tab\tseparated",{"$num":"Infinity"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["Hello World",-1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["trailing.",3],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["emoji 👍🏽 mix",1000],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["",{"$num":"NaN"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a:b:c",1000000],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":[":",-1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["Hello World",0.5],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["﻿bom",42],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a..b",2147483648],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":[":",42],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["HELLO",2],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["line1\nline2  padded  ",-1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["İstanbul",-1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["src/a/b.ts./x/**/*.json",-2.5],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["😀",{"$num":"Infinity"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["ns:key.path",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["😀",1000],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["ünïcödé",-2.5],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a..b./x/**/*.json",100],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["İstanbul😀",3],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["  padded  ",9007199254740992],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["İstanbul",{"$num":"-Infinity"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["key_name-1a😀b😀c",42],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["日本語のテキスト",-2.5],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["trailing.",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["ns:key.path😀",{"$num":"-0"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a:b:c",2],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["emoji 👍🏽 mix",10],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["straße",100],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["straße",0.5],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a:b:c",0.5],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["hello world",1000000],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["﻿bom",0.5],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":[":HELLO",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a😀b😀c",1000],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["",{"$num":"-0"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a:b:c",{"$num":"-Infinity"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["{name} has {count} items",42],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["hello",{"$num":"-0"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["ΣΊΣΥΦΟΣa..b",0],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["ns:key.pathemoji 👍🏽 mix",10],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["ab",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a😀b😀c",42],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["😀",3],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":[":",2],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["{name} has {count} items",9007199254740992],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["abc",-1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a..b",10],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a..b",{"$num":"-0"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a:b:c",{"$num":"NaN"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["ab",-1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["HELLO",3],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["abc",3],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["  padded  a:b:c",10],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["abc",2],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["  padded  ",2],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["./x/**/*.json",{"$num":"NaN"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["  padded  ",100],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["Hello World",3],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["{name} has {count} itemstab\tseparated",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["abc",{"$num":"NaN"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["line1\nline2",{"$num":"NaN"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["ns:key.path",2147483648],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a:b:c",1000],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["日本語のテキスト",10],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["😀",10],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["日本語のテキスト",100],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["line1\nline2",100],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["ΣΊΣΥΦΟΣ",{"$num":"-Infinity"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["日本語のテキスト日本語のテキスト",{"$num":"NaN"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["astraße",0],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["héllo wörld",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["👍🏽 thumbs",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["日本語",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["é",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["İstanbul",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["straße",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["ılık ırmak",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["👨‍👩‍👧 family",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a b",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["ΣΊΣΥΦΟΣ",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a😀b",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["﻿bom",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a²b x½ y①",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["aⅠb Ⅻ",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["a𐐀b 𝐀bc",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["कि ٣٤",1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["tab\tseparated",-7.5],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["tab\tseparated",0.1],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["tab\tseparated",0.30000000000000004],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["tab\tseparated",1e+21],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["tab\tseparated",1e-7],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["tab\tseparated",5e-324],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["tab\tseparated",1.7976931348623157e+308],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["tab\tseparated",9007199254740992],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["tab\tseparated",{"$num":"-0"}],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["0",0],"ok":"","post":true}
+{"fn":"randomHexWith","args":["0",1],"ok":"","post":true}
+{"fn":"randomHexWith","args":["0",4294967295],"ok":"","post":true}
+{"fn":"randomHexWith","args":["1",0],"ok":"3c","post":true}
+{"fn":"randomHexWith","args":["1",1],"ok":"3c","post":true}
+{"fn":"randomHexWith","args":["1",4294967295],"ok":"3c","post":true}
+{"fn":"randomHexWith","args":["4",0],"ok":"3c47d1aa","post":true}
+{"fn":"randomHexWith","args":["4",1],"ok":"3c5e81b4","post":true}
+{"fn":"randomHexWith","args":["4",4294967295],"ok":"3c3022a1","post":true}
+{"fn":"randomHexWith","args":["16",0],"ok":"3c47d1aa629f57a38194cbbc9de20183","post":true}
+{"fn":"randomHexWith","args":["16",1],"ok":"3c5e81b40c5ec68e04a3406c97d63cfb","post":true}
+{"fn":"randomHexWith","args":["16",4294967295],"ok":"3c3022a1b7dfe9b9ff86570da3eec70c","post":true}
+{"fn":"randomHexWith","args":[" 8 ",0],"ok":"3c47d1aa629f57a3","post":true}
+{"fn":"randomHexWith","args":[" 8 ",1],"ok":"3c5e81b40c5ec68e","post":true}
+{"fn":"randomHexWith","args":[" 8 ",4294967295],"ok":"3c3022a1b7dfe9b9","post":true}
+{"fn":"randomHexWith","args":["-1",0],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["-1",1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["-1",4294967295],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["1.5",0],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["1.5",1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["1.5",4294967295],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["abc",0],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["abc",1],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["abc",4294967295],"error":"bytes must be a non-negative integer","error_type":"RangeError","post":true}
+{"fn":"randomHexWith","args":["0x10",0],"ok":"3c47d1aa629f57a38194cbbc9de20183","post":true}
+{"fn":"randomHexWith","args":["0x10",1],"ok":"3c5e81b40c5ec68e04a3406c97d63cfb","post":true}
+{"fn":"randomHexWith","args":["0x10",4294967295],"ok":"3c3022a1b7dfe9b9ff86570da3eec70c","post":true}
+{"fn":"randomHexWith","args":["1e2",0],"ok":"3c47d1aa629f57a38194cbbc9de20183b54f62a5868a663f0343fb9c732257055e60fda09c2cfa90391598d0152a186e4b842328e672099d6b7b0a7c29d92574784648cd3922c7e0514c77ecf34ae4ebdf7f696c089f2f992b9956e55ba2cc1388299886","post":true}
+{"fn":"randomHexWith","args":["1e2",1],"ok":"3c5e81b40c5ec68e04a3406c97d63cfbdc53ae88371a125121b5956143c0ee2d55fb638c77fee0b6f5f9275faf297e2c97df5404f33bd406620b5821cf68259ccbee0207ffcd7464abf7bb7d6a25e6bfa294890d6b90f256c646e9f06e6e5a05a9bf717f","post":true}
+{"fn":"randomHexWith","args":["1e2",4294967295],"ok":"3c3022a1b7dfe9b9ff86570da3eec70c8d4b15c2d5faba2ce5d262d8a484c1dd68c598b3c059146b7e3209427a2ab2b0ff29f24cd9aa3e3474eabcd7844a254c259d8e9273761b5cf7a2345b7c6fe2171c6b49cba4ae6cdc90ecc3da49d73e206793bf8d","post":true}
+{"fn":"randomIntWith","args":[0],"ok":-1429125316,"post":true}
+{"fn":"randomHexWith","args":["8",0],"ok":"3c47d1aa629f57a3","post":true}
+{"fn":"randomIntWith","args":[1],"ok":-1266590148,"post":true}
+{"fn":"randomHexWith","args":["8",1],"ok":"3c5e81b40c5ec68e","post":true}
+{"fn":"randomIntWith","args":[42],"ok":949163584,"post":true}
+{"fn":"randomHexWith","args":["8",42],"ok":"401693386006721e","post":true}
+{"fn":"randomIntWith","args":[4294967295],"ok":-1591594948,"post":true}
+{"fn":"randomHexWith","args":["8",4294967295],"ok":"3c3022a1b7dfe9b9","post":true}
+{"fn":"randomIntWith","args":[1.5],"ok":-1266590148,"post":true}
+{"fn":"randomHexWith","args":["8",1.5],"ok":"3c5e81b40c5ec68e","post":true}
+{"fn":"randomIndexWith","args":["1",0],"ok":0,"post":true}
+{"fn":"randomIndexWith","args":["1",7],"ok":0,"post":true}
+{"fn":"randomIndexWith","args":["2",0],"ok":0,"post":true}
+{"fn":"randomIndexWith","args":["2",7],"ok":1,"post":true}
+{"fn":"randomIndexWith","args":["10",0],"ok":0,"post":true}
+{"fn":"randomIndexWith","args":["10",7],"ok":7,"post":true}
+{"fn":"randomIndexWith","args":["4294967296",0],"ok":2865841980,"post":true}
+{"fn":"randomIndexWith","args":["4294967296",7],"ok":3986483517,"post":true}
+{"fn":"randomIndexWith","args":["0",0],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["0",7],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["-5",0],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["-5",7],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["3.5",0],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["3.5",7],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["abc",0],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":["abc",7],"error":"length must be a positive integer","error_type":"RangeError","post":true}
+{"fn":"randomIndexWith","args":[" 7 ",0],"ok":1,"post":true}
+{"fn":"randomIndexWith","args":[" 7 ",7],"ok":2,"post":true}

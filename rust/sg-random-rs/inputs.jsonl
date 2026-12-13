@@ -1,0 +1,61 @@
+{"fn":"randomHexWith","args":["0",0]}
+{"fn":"randomHexWith","args":["0",1]}
+{"fn":"randomHexWith","args":["0",4294967295]}
+{"fn":"randomHexWith","args":["1",0]}
+{"fn":"randomHexWith","args":["1",1]}
+{"fn":"randomHexWith","args":["1",4294967295]}
+{"fn":"randomHexWith","args":["4",0]}
+{"fn":"randomHexWith","args":["4",1]}
+{"fn":"randomHexWith","args":["4",4294967295]}
+{"fn":"randomHexWith","args":["16",0]}
+{"fn":"randomHexWith","args":["16",1]}
+{"fn":"randomHexWith","args":["16",4294967295]}
+{"fn":"randomHexWith","args":[" 8 ",0]}
+{"fn":"randomHexWith","args":[" 8 ",1]}
+{"fn":"randomHexWith","args":[" 8 ",4294967295]}
+{"fn":"randomHexWith","args":["-1",0]}
+{"fn":"randomHexWith","args":["-1",1]}
+{"fn":"randomHexWith","args":["-1",4294967295]}
+{"fn":"randomHexWith","args":["1.5",0]}
+{"fn":"randomHexWith","args":["1.5",1]}
+{"fn":"randomHexWith","args":["1.5",4294967295]}
+{"fn":"randomHexWith","args":["abc",0]}
+{"fn":"randomHexWith","args":["abc",1]}
+{"fn":"randomHexWith","args":["abc",4294967295]}
+{"fn":"randomHexWith","args":["0x10",0]}
+{"fn":"randomHexWith","args":["0x10",1]}
+{"fn":"randomHexWith","args":["0x10",4294967295]}
+{"fn":"randomHexWith","args":["1e2",0]}
+{"fn":"randomHexWith","args":["1e2",1]}
+{"fn":"randomHexWith","args":["1e2",4294967295]}
+{"fn":"randomHexWith","args":["4294967296",0]}
+{"fn":"randomHexWith","args":["4294967296",1]}
+{"fn":"randomHexWith","args":["4294967296",4294967295]}
+{"fn":"randomIntWith","args":[0]}
+{"fn":"randomHexWith","args":["8",0]}
+{"fn":"randomIntWith","args":[1]}
+{"fn":"randomHexWith","args":["8",1]}
+{"fn":"randomIntWith","args":[42]}
+{"fn":"randomHexWith","args":["8",42]}
+{"fn":"randomIntWith","args":[4294967295]}
+{"fn":"randomHexWith","args":["8",4294967295]}
+{"fn":"randomIntWith","args":[1.5]}
+{"fn":"randomHexWith","args":["8",1.5]}
+{"fn":"randomIndexWith","args":["1",0]}
+{"fn":"randomIndexWith","args":["1",7]}
+{"fn":"randomIndexWith","args":["2",0]}
+{"fn":"randomIndexWith","args":["2",7]}
+{"fn":"randomIndexWith","args":["10",0]}
+{"fn":"randomIndexWith","args":["10",7]}
+{"fn":"randomIndexWith","args":["4294967296",0]}
+{"fn":"randomIndexWith","args":["4294967296",7]}
+{"fn":"randomIndexWith","args":["0",0]}
+{"fn":"randomIndexWith","args":["0",7]}
+{"fn":"randomIndexWith","args":["-5",0]}
+{"fn":"randomIndexWith","args":["-5",7]}
+{"fn":"randomIndexWith","args":["3.5",0]}
+{"fn":"randomIndexWith","args":["3.5",7]}
+{"fn":"randomIndexWith","args":["abc",0]}
+{"fn":"randomIndexWith","args":["abc",7]}
+{"fn":"randomIndexWith","args":[" 7 ",0]}
+{"fn":"randomIndexWith","args":[" 7 ",7]}

@@ -10,6 +10,7 @@
 //!   stops where the TS method would.
 //! - Ids come from an injected generator. Errors are the TS error text, `Name: message`.
 
+pub mod agent_notes;
 pub mod assign;
 pub mod behaviours;
 pub mod checkpoint;
@@ -39,6 +40,7 @@ pub mod preview_capture;
 pub mod resize;
 pub mod rules;
 pub mod scaling;
+pub mod script;
 pub mod shape_with_text;
 pub mod shared_styles;
 pub mod slots;

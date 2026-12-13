@@ -354,7 +354,7 @@ pub mod fields {
     use super::PluginDataField as F;
     use super::PluginDataRole::{Bookkeeping, Content, Format};
     use super::{DIRECTIONS, schema};
-    use crate::scene::{behaviours, color, design_memory, icons, statuses};
+    use crate::scene::{agent_notes, behaviours, color, design_memory, icons, script, statuses};
 
     pub const TEXT_DIRECTION: F = F::text("textDirection", Format, DIRECTIONS);
     pub const LAYOUT_DIRECTION: F = F::text("layoutDirection", Format, DIRECTIONS);
@@ -378,6 +378,10 @@ pub mod fields {
     pub const ICON: F = F::json("icon", Content, icons::icon_schema);
     pub const ICON_TINT: F = F::json("iconTint", Content, icons::icon_tint_schema);
     pub const WEB_CITATION: F = F::json("webCitation", Content, super::web_citation_schema);
+    /// `script` (fields.ts:276): a script node's source and its `@input` values.
+    pub const SCRIPT: F = F::json("script", Content, script::script_node_schema);
+    /// `agentNotes` (fields.ts:277): the notes a layer carries for agents.
+    pub const AGENT_NOTES: F = F::json("agentNotes", Content, agent_notes::agent_notes_schema);
     pub const VARIATION_SET: F = F::json(
         "variationSet",
         Bookkeeping,
@@ -410,6 +414,8 @@ pub mod fields {
             &ICON,
             &ICON_TINT,
             &WEB_CITATION,
+            &SCRIPT,
+            &AGENT_NOTES,
             &VARIATION_SET,
             &VARIATION_STAND_IN,
         ]

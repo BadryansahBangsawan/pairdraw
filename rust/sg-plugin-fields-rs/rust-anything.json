@@ -1,0 +1,158 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/scene-graph",
+  "unit": "plugin-fields.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-plugin-fields-rs",
+  "exports": [
+    {
+      "name": "readAgentNotesOf",
+      "file": "plugin-fields.ts",
+      "line": 26,
+      "params": [
+        {
+          "name": "pluginData",
+          "ts_type": "Entry[] | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "clampAgentNoteText",
+      "file": "plugin-fields.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "agentNotesFromDraftOf",
+      "file": "plugin-fields.ts",
+      "line": 36,
+      "params": [
+        {
+          "name": "draft",
+          "ts_type": "Draft",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withAgentNotesOf",
+      "file": "plugin-fields.ts",
+      "line": 41,
+      "params": [
+        {
+          "name": "pluginData",
+          "ts_type": "Entry[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "draft",
+          "ts_type": "Draft | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseScriptNode",
+      "file": "plugin-fields.ts",
+      "line": 46,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolveScriptInputsWith",
+      "file": "plugin-fields.ts",
+      "line": 52,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "{ inputs?: Record<string, ScriptInputValue>; bindings?: Record<string, string> }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "table",
+          "ts_type": "Array<[string, ScriptInputValue]>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scriptInputAcceptsKind",
+      "file": "plugin-fields.ts",
+      "line": 61,
+      "params": [
+        {
+          "name": "kind",
+          "ts_type": "ScriptInputKind",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

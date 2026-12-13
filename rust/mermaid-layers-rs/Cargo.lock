@@ -574,6 +574,7 @@ dependencies = [
  "fig-paint",
  "fig-style-runs",
  "fig-vector",
+ "js-json",
  "pairdraw-scene-graph",
  "serde_json",
  "url",

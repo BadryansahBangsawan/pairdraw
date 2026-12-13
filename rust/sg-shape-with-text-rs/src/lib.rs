@@ -42,14 +42,23 @@ pub fn database_cap(w: f64, h: f64) -> napi::Result<f64> {
 /// `shapeWithTextGeometry`.
 #[napi(js_name = "shapeWithTextGeometry")]
 pub fn shape_with_text_geometry(
-    r#type: String,
+    r#type: napi::bindgen_prelude::Unknown<'_>,
     width: f64,
     height: f64,
     corner_radius: String,
 ) -> napi::Result<String> {
     run(move || {
         let corner_radius = crate::js::from_json(&corner_radius)?;
-        let out = port::shape_with_text_geometry(r#type, width, height, corner_radius)?;
+        let kind = if matches!(
+            r#type.get_type().map_err(|error| error.to_string())?,
+            napi::ValueType::String
+        ) {
+            // SAFETY: the value's type was just checked as a string.
+            unsafe { r#type.cast::<String>().map_err(|error| error.to_string())? }
+        } else {
+            return Err("TypeError: BUILDERS[type] is not a function".into());
+        };
+        let out = port::shape_with_text_geometry(kind, width, height, corner_radius)?;
         crate::js::to_json(&out)
     })
 }
@@ -189,8 +198,10 @@ static S_SHAPE_WITH_TEXT_GEOMETRY_OUT: wire::Schema = wire::Schema::Obj(&[
 #[napi(js_name = "shapeWithTextGeometryWire")]
 pub fn shape_with_text_geometry_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
-        let r#type: String =
-            serde_json::from_value(wire::read_dyn(r)?).map_err(|e| format!("TypeError: {e}"))?;
+        let r#type = match wire::read_dyn(r)? {
+            serde_json::Value::String(kind) => kind,
+            _ => return Err("TypeError: BUILDERS[type] is not a function".into()),
+        };
         let width: f64 = r.f64()?;
         let height: f64 = r.f64()?;
         let corner_radius: Option<serde_json::Value> = wire::read_dyn_opt(r)?;

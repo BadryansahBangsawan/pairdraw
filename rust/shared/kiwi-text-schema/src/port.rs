@@ -642,9 +642,7 @@ fn json_quote_units(text: &[u16]) -> Vec<u16> {
                 out.extend(units("\\u"));
                 out.extend(hex4(c));
             }
-            0xd800..=0xdbff
-                if i + 1 < text.len() && (0xdc00..=0xdfff).contains(&text[i + 1]) =>
-            {
+            0xd800..=0xdbff if i + 1 < text.len() && (0xdc00..=0xdfff).contains(&text[i + 1]) => {
                 out.push(c);
                 out.push(text[i + 1]);
                 i += 1;
@@ -677,14 +675,20 @@ fn find_definition_js(schema: &Js, name: &str) -> Result<Option<Js>, String> {
     Ok(Some(get_index(definitions.as_ref(), index)?.into_owned()))
 }
 
-fn find_field_js(schema: &Js, definition_name: &str, field_name: &str) -> Result<Option<Js>, String> {
+fn find_field_js(
+    schema: &Js,
+    definition_name: &str,
+    field_name: &str,
+) -> Result<Option<Js>, String> {
     let Some(definition_index) = find_definition_index(schema, definition_name)? else {
         return Ok(None);
     };
     let definitions = get(schema, "definitions")?;
     let definition = get_index(definitions.as_ref(), definition_index)?;
     let fields = get(definition.as_ref(), "fields")?;
-    let Some(field_index) = find_by_name(fields.as_ref(), field_name, "findDefinition(...)?.fields")? else {
+    let Some(field_index) =
+        find_by_name(fields.as_ref(), field_name, "findDefinition(...)?.fields")?
+    else {
         return Ok(None);
     };
     let definition = get_index(definitions.as_ref(), definition_index)?;
@@ -789,7 +793,8 @@ pub fn expect_enum_value(
         ));
     }
     let fields = get(&definition, "fields")?;
-    let Some(member_index) = find_by_name(fields.as_ref(), &member_name, "definition.fields")? else {
+    let Some(member_index) = find_by_name(fields.as_ref(), &member_name, "definition.fields")?
+    else {
         return Err(format!("Missing enum member {enum_name}.{member_name}"));
     };
     let field = get_index(fields.as_ref(), member_index)?.into_owned();

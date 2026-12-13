@@ -1728,6 +1728,44 @@ pub fn edit_patchable(script: &mut Script, op: Op<'_>) -> R<String> {
                     }
                     enc(&JsValue::Undefined)
                 }
+                // `Uint8Array.from(bytes)`: every element through `Number`, then the low eight
+                // bits of the integer part; a non-array (a `Uint8Array` cannot cross the driver's
+                // JSON input) is refused.
+                "ioSetImage" => {
+                    let Some(Json::Arr(items)) = field(sub_op, "bytes") else {
+                        return Err(invalid("\"bytes\" must be an array"));
+                    };
+                    let mut bytes = Vec::with_capacity(items.len());
+                    for item in items {
+                        let value = js_value::from_json(item).map_err(invalid)?;
+                        let number = js_value::ops::to_number(&value).map_err(invalid)?;
+                        bytes.push((number.trunc().rem_euclid(256.0)) as u8);
+                    }
+                    let hash = text(sub_op, "hash")?;
+                    doc.1.session.graph.images.insert(hash, bytes);
+                    enc(&JsValue::Undefined)
+                }
+                // `String(category.id)` keys the category, as the TS map does.
+                "setAnnotationCategories" => {
+                    let Some(Json::Arr(items)) = field(sub_op, "categories") else {
+                        return Err(invalid("\"categories\" must be a list"));
+                    };
+                    for item in items {
+                        let Json::Obj(entries) = item else {
+                            return Err(invalid("each category must be an object"));
+                        };
+                        let id = match field(entries, "id") {
+                            Some(id) => {
+                                let value = js_value::from_json(id).map_err(invalid)?;
+                                JsString(js_value::ops::to_js_string(&value).map_err(invalid)?)
+                            }
+                            None => JsString("undefined".encode_utf16().collect()),
+                        };
+                        let value = js_value::from_json(item).map_err(invalid)?;
+                        doc.1.session.graph.annotation_categories.insert(id, value);
+                    }
+                    enc(&JsValue::Undefined)
+                }
                 other => {
                     let g = &mut doc.1.session.graph;
                     let res = sg_instance_ops::instance_ops(script, g, other, sub_op)

@@ -205,6 +205,7 @@ version = "0.1.0"
 dependencies = [
  "indexmap",
  "regex",
+ "serde_json",
  "twirlwind",
 ]
 
@@ -238,6 +239,8 @@ dependencies = [
  "sg-color",
  "sg-css",
  "sg-gradient",
+ "sg-images",
+ "sg-shaders",
  "url",
 ]
 

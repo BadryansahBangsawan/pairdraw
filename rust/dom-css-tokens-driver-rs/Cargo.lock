@@ -51,6 +51,9 @@ dependencies = [
 name = "core-token-stylesheet"
 version = "0.1.0"
 dependencies = [
+ "design-tokens",
+ "dom-css-import",
+ "indexmap",
  "js-json",
  "js-out",
  "js-value",
@@ -99,6 +102,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "design-tokens"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-object",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde",
+ "serde_json",
+ "sg-color",
+ "sg-css",
+ "valibot",
+]
+
+[[package]]
 name = "digest"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -118,6 +136,18 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn",
+]
+
+[[package]]
+name = "dom-css-import"
+version = "0.1.0"
+dependencies = [
+ "html-dom",
+ "indexmap",
+ "js-json",
+ "js-value",
+ "sg-color",
+ "sg-css",
 ]
 
 [[package]]
@@ -147,6 +177,7 @@ dependencies = [
 name = "emit"
 version = "0.1.0"
 dependencies = [
+ "esrap",
  "serde_json",
 ]
 
@@ -155,6 +186,13 @@ name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
+
+[[package]]
+name = "esrap"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "ferrigura-jsmath"
@@ -270,6 +308,13 @@ name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
+
+[[package]]
+name = "html-dom"
+version = "0.1.0"
+dependencies = [
+ "parse5",
+]
 
 [[package]]
 name = "hybrid-array"
@@ -591,6 +636,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "parse5"
+version = "0.1.0"
+
+[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -736,6 +785,7 @@ dependencies = [
  "culori",
  "emit",
  "ferrigura-jsmath",
+ "js-json",
  "serde_json",
 ]
 

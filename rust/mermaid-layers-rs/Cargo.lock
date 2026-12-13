@@ -427,8 +427,10 @@ dependencies = [
  "dom-css-jsx-source",
  "indexmap",
  "js-sandbox",
+ "js-value",
  "pairdraw-scene-graph",
  "serde_json",
+ "svgpath",
 ]
 
 [[package]]

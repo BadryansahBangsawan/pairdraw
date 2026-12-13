@@ -145,3 +145,6 @@ rust/core-editor-e11-rs/cases.jsonl
 rust/mermaid-layers-rs/cases.jsonl
 rust/fig-patch-rs/cases.jsonl
 rust/rust/
+rust/fig-font-rs/cases.jsonl
+rust/fig-source-index-rs/cases.jsonl
+rust/fig-variable-rs/cases.jsonl

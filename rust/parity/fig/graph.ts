@@ -970,6 +970,16 @@ const figOps: ExtraOps = (name, op, run) => {
       return encode(variableMetadataNodeChange(variable, modeKey))
     }
 
+    case 'setImage': {
+      const value = op.bytes
+      if (!Array.isArray(value) && !(value instanceof Uint8Array))
+        throw new InvalidOpError('"bytes" must be an array')
+      run.graph.images.set(
+        text(op, 'hash'),
+        value instanceof Uint8Array ? value : Uint8Array.from(value)
+      )
+      return encode(undefined)
+    }
     default:
       return instanceOps(name, op, run) ?? variableOps(name, op, run)
   }

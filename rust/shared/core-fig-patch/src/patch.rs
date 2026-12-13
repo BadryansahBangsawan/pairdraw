@@ -1457,22 +1457,34 @@ pub fn export_fig_file_with_archive(
         if load_component_use_pages(session, tracker, &changes, &by_guid)? {
             by_guid = fig_checkpoint_records(&session.checkpoint()?);
         }
-        if let Some(patch) = build_patch(&session.graph, tracker, &changes, &by_guid)? {
-            // Check for new non-archived images.
-            let archived_images: HashSet<&str> = tracker
+        if let Some(mut patch) = build_patch(&session.graph, tracker, &changes, &by_guid)? {
+            // `nameImagesForFigma(built.patch.records, built.graph.images)`, then the archive
+            // gets each image under its Figma name that it does not already hold.
+            let images = JsValue::Map(
+                session
+                    .graph
+                    .images
+                    .iter()
+                    .map(|(name, bytes)| {
+                        (
+                            JsValue::String(name.0.clone()),
+                            JsValue::Bytes(bytes.clone()),
+                        )
+                    })
+                    .collect(),
+            );
+            let names =
+                fig_image_walk::rename::name_images_in_records(&mut patch.records, &images)?;
+            let archived_images: HashSet<String> = tracker
                 .info
                 .image_hashes
                 .iter()
-                .map(String::as_str)
+                .map(|hash| format!("images/{hash}"))
                 .collect();
-            let has_new_images = session
-                .graph
-                .images
-                .keys()
-                .any(|h| !archived_images.contains(h.to_string().as_str()));
-            if has_new_images {
-                return Err("Unported: images (slice E9 .fig write)".into());
-            }
+            let new_images = fig_image_walk::entries::fig_image_entries(&images, &names)?
+                .into_iter()
+                .filter(|(name, _)| !archived_images.contains(name))
+                .collect::<Vec<_>>();
             let (meta, level, board) = fig_extras_meta(&session.graph, options)?;
             let patched = patch_fig_archive(
                 &tracker.bytes,
@@ -1480,7 +1492,7 @@ pub fn export_fig_file_with_archive(
                 &FigPatchedArchiveInput {
                     thumbnail_png: &THUMBNAIL_1X1,
                     meta_json: &meta,
-                    images: Vec::new(),
+                    images: new_images,
                     fonts: None,
                     fonts_json: None,
                     compression_level: level,
@@ -1726,6 +1738,38 @@ pub fn edit_patchable(script: &mut Script, op: Op<'_>) -> R<String> {
                     }
                     if let Some(dk) = optional_text(sub_op, "documentKind")? {
                         doc.1.session.graph.document_kind = dk;
+                    }
+                    enc(&JsValue::Undefined)
+                }
+                "ioSetImage" => {
+                    let hash = text(sub_op, "hash")?;
+                    let Some(Json::Arr(items)) = field(sub_op, "bytes") else {
+                        return Err(invalid("\"bytes\" must be an array"));
+                    };
+                    let mut bytes = Vec::with_capacity(items.len());
+                    for item in items {
+                        let value = js_value::from_json(item)?;
+                        bytes.push(js_value::ops::to_uint8(js_value::ops::to_number(&value)?));
+                    }
+                    doc.1.session.graph.images.insert(hash, bytes);
+                    enc(&JsValue::Undefined)
+                }
+                "setAnnotationCategories" => {
+                    let Some(Json::Arr(items)) = field(sub_op, "categories") else {
+                        return Err(invalid("\"categories\" must be a list"));
+                    };
+                    for item in items {
+                        let JsValue::Object(category) = js_value::from_json(item)? else {
+                            return Err(invalid("each category must be an object"));
+                        };
+                        let Some(JsValue::String(id)) = category.get("id") else {
+                            return Err(invalid("each category must have an id"));
+                        };
+                        doc.1
+                            .session
+                            .graph
+                            .annotation_categories
+                            .insert(JsString(id.clone()), JsValue::Object(category));
                     }
                     enc(&JsValue::Undefined)
                 }

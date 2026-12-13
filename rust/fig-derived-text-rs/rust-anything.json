@@ -56,19 +56,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "buildNodeDerivedTextData",
-      "file": "packages/fig/src/node-change/derived-text/build.ts",
-      "line": 292,
-      "reason": "prints (`console.warn`): the recording only compares return values, not output"
-    },
-    {
-      "name": "buildDerivedTextData",
-      "file": "packages/fig/src/node-change/derived-text/data.ts",
-      "line": 16,
-      "reason": "uses `DerivedTextDataOptions`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

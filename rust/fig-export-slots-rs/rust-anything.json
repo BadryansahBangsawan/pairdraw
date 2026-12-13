@@ -26,19 +26,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "slotContentAssignment",
-      "file": "packages/fig/src/node-change/export/slots.ts",
-      "line": 63,
-      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
-    },
-    {
-      "name": "placeSlotContent",
-      "file": "packages/fig/src/node-change/export/slots.ts",
-      "line": 100,
-      "reason": "takes or returns a function"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

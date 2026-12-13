@@ -17,8 +17,6 @@ const FIG_FILE_PAYLOAD_VERSION: f64 = 1.0;
 const OUT_OF_VIEW: &str = "RangeError: Offset is outside the bounds of the DataView";
 const SET_OUT_OF_BOUNDS: &str = "RangeError: offset is out of bounds";
 const MAX_SAFE: f64 = 9_007_199_254_740_991.0;
-/// The largest buffer the port allocates; Node allocates larger ones lazily.
-const MAX_ALLOCATION: f64 = 2_147_483_648.0;
 
 /// A primitive a `+` chain holds: a number, or a string once a string joined it.
 #[derive(Clone, Debug)]
@@ -142,8 +140,18 @@ impl Frame {
         if target < 0.0 {
             return Err(SET_OUT_OF_BOUNDS.into());
         }
+        // A real byte buffer copies directly, so a payload above the old 2 GiB cap never
+        // materialises one enum value per byte first.
+        if let Js::Bytes(b) | Js::Buffer(b) = value {
+            if target + b.len() as f64 > self.bytes.len() as f64 {
+                return Err(SET_OUT_OF_BOUNDS.into());
+            }
+            let at = target as usize;
+            self.bytes[at..at + b.len()].copy_from_slice(b);
+            self.offset = add(self.offset.clone(), &byte_length(value)?)?;
+            return Ok(());
+        }
         let source: Vec<Js> = match value {
-            Js::Bytes(b) | Js::Buffer(b) => b.iter().map(|x| Js::Number(f64::from(*x))).collect(),
             Js::String(s) => s.iter().map(|u| Js::String(vec![*u])).collect(),
             Js::Array(items) => items.clone(),
             Js::Object(_) => {
@@ -179,10 +187,14 @@ fn allocate(length: &Prim) -> Result<Vec<u8>, String> {
             js_json::number_to_string(n)
         ));
     }
-    if index > MAX_ALLOCATION {
-        return Err("RangeError: Array buffer allocation failed".into());
-    }
-    Ok(vec![0; index as usize])
+    // V8 allocates lazily and throws only when the backing store cannot be made; so does this,
+    // without the fixed 2 GiB cap that failed where Node succeeded.
+    let size = index as usize;
+    let mut out = Vec::new();
+    out.try_reserve_exact(size)
+        .map_err(|_| "RangeError: Array buffer allocation failed".to_owned())?;
+    out.resize(size, 0);
+    Ok(out)
 }
 
 fn encode_payload(parts: &Js) -> Result<Js, String> {
@@ -313,6 +325,22 @@ mod tests {
         assert_eq!(
             encode_fig_file_payload(parts(json!("s"), "")).unwrap_err(),
             "TypeError: parts.images.map is not a function"
+        );
+    }
+
+    #[test]
+    fn allocation_matches_v8_limits() {
+        assert_eq!(
+            allocate(&Prim::Num(f64::from(1u32))).map(|b| b.len()),
+            Ok(1)
+        );
+        assert_eq!(
+            allocate(&Prim::Num(9_007_199_254_740_992.0)).unwrap_err(),
+            "RangeError: Invalid typed array length: 9007199254740992"
+        );
+        assert_eq!(
+            allocate(&Prim::Num(4_503_599_627_370_496.0)).unwrap_err(),
+            "RangeError: Array buffer allocation failed"
         );
     }
 

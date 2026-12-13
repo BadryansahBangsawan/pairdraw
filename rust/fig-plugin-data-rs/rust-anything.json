@@ -209,43 +209,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "readNodeChangePluginData",
-      "file": "packages/fig/src/node-change/plugin-data.ts",
-      "line": 44,
-      "reason": "uses `PluginDataField`, which has function members"
-    },
-    {
-      "name": "applyExportSettingsPluginData",
-      "file": "packages/fig/src/node-change/plugin-data.ts",
-      "line": 54,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "hasUnmodeledEffects",
-      "file": "packages/fig/src/node-change/plugin-data.ts",
-      "line": 160,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "extractExportSettings",
-      "file": "packages/fig/src/node-change/plugin-data.ts",
-      "line": 281,
-      "reason": "uses `ExportSetting`, which mentions `EXPORT_FORMAT_IDS`, a class or library type"
-    },
-    {
-      "name": "extractLibrarySource",
-      "file": "packages/fig/src/node-change/plugin-data.ts",
-      "line": 306,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "applyLibrarySourcePluginData",
-      "file": "packages/fig/src/node-change/plugin-data.ts",
-      "line": 310,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

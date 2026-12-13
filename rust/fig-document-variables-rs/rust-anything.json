@@ -26,19 +26,6 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "materializeVariableResources",
-      "file": "packages/fig/src/document/variables.ts",
-      "line": 217,
-      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "variableCollectionId",
-      "file": "packages/fig/src/document/variables.ts",
-      "line": 270,
-      "reason": "uses `ReturnType`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    }
-  ],
+  "js_only": [],
   "end_state": "scaffold"
 }

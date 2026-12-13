@@ -35,13 +35,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "serializeRuntimePropertyOverrides",
-      "file": "packages/fig/src/node-change/export/override-claims.ts",
-      "line": 232,
-      "reason": "takes or returns a function"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

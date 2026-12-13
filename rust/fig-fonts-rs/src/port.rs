@@ -104,11 +104,18 @@ fn read(entry: &Value, key: &str) -> Result<Value, String> {
 
 /// Port of `figFontsManifest` (`packages/fig/src/fonts.ts:62`).
 pub fn fig_fonts_manifest(entries: Value) -> Result<String, String> {
-    let Value::Array(entries) = entries else {
-        return Err("TypeError: entries.map is not a function".into());
+    let entries = match &entries {
+        Value::Array(items) => items,
+        Value::Null => {
+            return Err("TypeError: Cannot read properties of null (reading 'map')".into());
+        }
+        value if js::is_undefined(value) => {
+            return Err("TypeError: Cannot read properties of undefined (reading 'map')".into());
+        }
+        _ => return Err("TypeError: entries.map is not a function".into()),
     };
     let mut items = Vec::new();
-    for entry in &entries {
+    for entry in entries {
         let mut item = Map::new();
         item.insert("file".into(), read(entry, "name")?);
         item.insert("family".into(), read(entry, "family")?);
@@ -156,174 +163,41 @@ fn map_get<'a>(files: &'a Value, key: &str) -> Result<Option<&'a Value>, String>
 }
 
 fn truthy(v: &Value) -> bool {
+    if js::is_undefined(v) {
+        return false;
+    }
     match v {
         Value::Null => false,
         Value::Bool(b) => *b,
         Value::String(s) => !s.is_empty(),
-        _ => match js::as_number(v) {
-            Some(n) => n != 0.0 && !n.is_nan(),
-            None => !js::is_undefined(v),
-        },
+        _ => js::as_number(v).is_none_or(|n| n != 0.0 && !n.is_nan()),
     }
 }
 
-/// `JSON.parse`: serde_json refuses numbers past `f64`, which JavaScript reads as infinities.
-struct JsonParser<'a> {
-    text: &'a [u8],
-    at: usize,
-}
-
-impl JsonParser<'_> {
-    fn space(&mut self) {
-        while matches!(self.text.get(self.at), Some(b' ' | b'\t' | b'\n' | b'\r')) {
-            self.at += 1;
-        }
-    }
-
-    fn eat(&mut self, b: u8) -> bool {
-        self.space();
-        let found = self.text.get(self.at) == Some(&b);
-        self.at += usize::from(found);
-        found
-    }
-
-    fn value(&mut self, depth: usize) -> Option<Value> {
-        self.space();
-        if depth > 4096 {
-            return None;
-        }
-        let rest = &self.text[self.at..];
-        for (word, value) in [
-            ("true", json!(true)),
-            ("false", json!(false)),
-            ("null", Value::Null),
-        ] {
-            if rest.starts_with(word.as_bytes()) {
-                self.at += word.len();
-                return Some(value);
-            }
-        }
-        match rest.first()? {
-            b'"' => self.string().map(Value::String),
-            b'[' => {
-                self.at += 1;
-                let mut items = Vec::new();
-                if !self.eat(b']') {
-                    loop {
-                        items.push(self.value(depth + 1)?);
-                        if self.eat(b']') {
-                            break;
-                        }
-                        self.eat(b',').then_some(())?;
-                    }
-                }
-                Some(Value::Array(items))
-            }
-            b'{' => {
-                self.at += 1;
-                let mut map = Map::new();
-                if !self.eat(b'}') {
-                    loop {
-                        self.space();
-                        let key = self.string()?;
-                        self.eat(b':').then_some(())?;
-                        map.insert(key, self.value(depth + 1)?);
-                        if self.eat(b'}') {
-                            break;
-                        }
-                        self.eat(b',').then_some(())?;
-                    }
-                }
-                Some(Value::Object(map))
-            }
-            _ => self.number(),
-        }
-    }
-
-    fn number(&mut self) -> Option<Value> {
-        let start = self.at;
-        let digits = |p: &mut Self| {
-            let from = p.at;
-            while p.text.get(p.at).is_some_and(u8::is_ascii_digit) {
-                p.at += 1;
-            }
-            p.at > from
-        };
-        self.at += usize::from(self.text.get(self.at) == Some(&b'-'));
-        if self.text.get(self.at) == Some(&b'0') {
-            self.at += 1;
-        } else {
-            digits(self).then_some(())?;
-        }
-        if self.text.get(self.at) == Some(&b'.') {
-            self.at += 1;
-            digits(self).then_some(())?;
-        }
-        if matches!(self.text.get(self.at), Some(b'e' | b'E')) {
-            self.at += 1;
-            self.at += usize::from(matches!(self.text.get(self.at), Some(b'+' | b'-')));
-            digits(self).then_some(())?;
-        }
-        let text = std::str::from_utf8(&self.text[start..self.at]).ok()?;
-        Some(js::number(text.parse().ok()?))
-    }
-
-    fn string(&mut self) -> Option<String> {
-        (self.text.get(self.at) == Some(&b'"')).then_some(())?;
-        self.at += 1;
-        let mut units: Vec<u16> = Vec::new();
-        loop {
-            let b = *self.text.get(self.at)?;
-            self.at += 1;
-            match b {
-                b'"' => return Some(String::from_utf16_lossy(&units)),
-                0..0x20 => return None,
-                b'\\' => {
-                    let e = *self.text.get(self.at)?;
-                    self.at += 1;
-                    let unit = match e {
-                        b'"' | b'\\' | b'/' => u16::from(e),
-                        b'b' => 8,
-                        b'f' => 12,
-                        b'n' => 10,
-                        b'r' => 13,
-                        b't' => 9,
-                        b'u' => {
-                            let hex =
-                                std::str::from_utf8(self.text.get(self.at..self.at + 4)?).ok()?;
-                            self.at += 4;
-                            hex.bytes().all(|h| h.is_ascii_hexdigit()).then_some(())?;
-                            u16::from_str_radix(hex, 16).ok()?
-                        }
-                        _ => return None,
-                    };
-                    units.push(unit);
-                }
-                _ => {
-                    let len = match b {
-                        0xf0.. => 4,
-                        0xe0.. => 3,
-                        0xc0.. => 2,
-                        _ => 1,
-                    };
-                    let ch =
-                        std::str::from_utf8(self.text.get(self.at - 1..self.at - 1 + len)?).ok()?;
-                    units.extend(ch.encode_utf16());
-                    self.at += len - 1;
-                }
-            }
-        }
-    }
-}
-
+/// `JSON.parse(manifestText)`: JavaScript reads a number past `f64` as an infinity, so
+/// `serde_json`'s own parser would refuse text V8 accepts; `js-json` parses as V8 does.
 fn json_parse(text: &str) -> Option<Value> {
-    let mut parser = JsonParser {
-        text: text.as_bytes(),
-        at: 0,
-    };
-    let value = parser.value(0)?;
-    parser.space();
-    (parser.at == text.len()).then_some(value)
+    let units: Vec<u16> = text.encode_utf16().collect();
+    js_json::parse(&units).as_ref().map(serde_value)
+}
+
+fn serde_value(value: &js_json::Json) -> Value {
+    match value {
+        js_json::Json::Null => Value::Null,
+        js_json::Json::Bool(b) => Value::Bool(*b),
+        js_json::Json::Num(n) => match serde_json::Number::from_f64(*n) {
+            Some(number) => Value::Number(number),
+            None => Value::String(js::number_to_string(*n)),
+        },
+        js_json::Json::Str(units) => js::utf16_string(units),
+        js_json::Json::Arr(items) => Value::Array(items.iter().map(serde_value).collect()),
+        js_json::Json::Obj(entries) => Value::Object(
+            entries
+                .iter()
+                .map(|(key, value)| (String::from_utf16_lossy(key), serde_value(value)))
+                .collect(),
+        ),
+    }
 }
 
 /// Port of `resolveFigFonts` (`packages/fig/src/fonts.ts:73`).

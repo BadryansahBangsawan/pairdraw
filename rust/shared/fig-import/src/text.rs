@@ -88,7 +88,13 @@ pub fn import_paragraph_styles(
     if !truthy(lines.as_ref()) {
         return Ok(Vec::new());
     }
-    let overrides = defined(&overrides).cloned().unwrap_or_else(|| json!([]));
+    let overrides = match overrides {
+        Value::Null => {
+            return Err("TypeError: Cannot read properties of null (reading 'map')".into());
+        }
+        value if js::is_undefined(&value) => json!([]),
+        value => value,
+    };
     let Value::Array(overrides) = overrides else {
         return Err("TypeError: overrides.map is not a function".into());
     };

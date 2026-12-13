@@ -201,7 +201,18 @@ fn command_type(command: &Value) -> Result<Option<&str>, String> {
 }
 
 /// Port of `encodePathCommandsBlob` (`packages/fig/src/node-change/path/commands.ts:32`).
-pub fn encode_path_commands_blob(commands: Vec<Value>, scale: Value) -> Result<Value, String> {
+pub fn encode_path_commands_blob(commands: Value, scale: Value) -> Result<Value, String> {
+    // `commands.reduce(...)` reads the array; anything else throws V8's message first.
+    let commands = match commands {
+        Value::Array(items) => items,
+        Value::Null => {
+            return Err("TypeError: Cannot read properties of null (reading 'reduce')".into());
+        }
+        value if js::is_undefined(&value) => {
+            return Err("TypeError: Cannot read properties of undefined (reading 'reduce')".into());
+        }
+        _ => return Err("TypeError: commands.reduce is not a function".into()),
+    };
     let scale = match Js::from_value(&scale) {
         Js::Undefined => Js::Num(1.0),
         other => other,
@@ -349,6 +360,23 @@ pub fn bake_glyph_scale(
     let m00 = scale_x * cos * cos + scale_y * sin * sin;
     let m01 = (scale_y - scale_x) * sin * cos;
     let m11 = scale_x * sin * sin + scale_y * cos * cos;
+    // `blob.slice(...)` runs before any DataView is made: a value without `slice` throws there,
+    // and one with it (an array, a string) reaches the DataView's own type check.
+    let is_buffer = blob
+        .as_object()
+        .is_some_and(|o| o.contains_key("$bytes") || o.contains_key("$buffer"));
+    if !is_buffer {
+        return Err(match blob {
+            Value::Null => "TypeError: Cannot read properties of null (reading 'slice')".into(),
+            value if js::is_undefined(value) => {
+                "TypeError: Cannot read properties of undefined (reading 'slice')".into()
+            }
+            Value::Array(_) | Value::String(_) => {
+                "TypeError: First argument to DataView constructor must be an ArrayBuffer".into()
+            }
+            _ => "TypeError: blob.slice is not a function".into(),
+        });
+    }
     let (bytes, marker) = uint8_array(blob)?;
     let out = serde_json::json!({ marker: transform_geometry_blob(bytes, m00, m01, m01, m11) });
     if marker == "$buffer" {
@@ -382,7 +410,7 @@ mod tests {
             json!({"type": "Q", "x1": 16, "y1": 18, "x": 22, "y": 24}),
             json!({"type": "Z"}),
         ];
-        let out = encode_path_commands_blob(outline, json!(2)).unwrap_or_default();
+        let out = encode_path_commands_blob(json!(outline), json!(2)).unwrap_or_default();
         assert_eq!(
             hex(&out),
             "010000803f000000c0020000404000008040040000803f0000004000004040000080c00000a0400000c0c0040000e040000000c100001041000020c100003041000040c100"
@@ -395,7 +423,7 @@ mod tests {
         assert_eq!(string_to_number("0x10"), 16.0);
         assert!(string_to_number("inf").is_nan());
         assert_eq!(string_to_number(""), 0.0);
-        assert!(encode_path_commands_blob(vec![Value::Null], js::undefined()).is_err());
+        assert!(encode_path_commands_blob(json!([null]), js::undefined()).is_err());
     }
 
     #[test]

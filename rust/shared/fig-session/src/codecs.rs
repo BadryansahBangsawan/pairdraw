@@ -900,7 +900,10 @@ pub(crate) fn read(
         "STICKY" => read_sticky(graph, node, record, blobs),
         "SHAPE_WITH_TEXT" => read_shape_with_text(graph, node, record, blobs),
         "CONNECTOR" => read_connector(graph, node, record, blobs),
-        other => Err(format!("Unported: generated frame codec for {other}")),
+        // A type without a codec has nothing to read: `generatedFrameCodec` (`codecs.ts:15`)
+        // returns undefined for it and `materialize.ts:589` skips the read, as the caller here
+        // (`assemble.rs`, the three codec types) does.
+        _ => Ok(()),
     }
 }
 

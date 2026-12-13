@@ -90,14 +90,15 @@ fn spread_entries(map: &Value) -> Result<Vec<Value>, String> {
         }),
         _ => false,
     };
+    const NOT_ITERABLE: &str = "TypeError: ((intermediate value) ?? []) is not iterable";
     if has_method {
-        return Err(err("TypeError: entries is not iterable"));
+        return Err(NOT_ITERABLE.into());
     }
     let entries = opt_get(map, "entries");
     if jsv::is_nullish(Some(&entries)) {
         return Ok(Vec::new());
     }
-    jsv::iterate(&entries, "entries")
+    jsv::iterate(&entries, "entries").map_err(|_| NOT_ITERABLE.into())
 }
 
 /// Port of `referencesVariable` (`packages/fig/src/node-change/variable/bindings.ts:78`).
@@ -432,6 +433,18 @@ fn reference(v: &Value) -> Option<Value> {
     )
 }
 
+/// Valibot's `getReceived` text for a value its `looseObject` schema refused.
+fn valibot_received(v: &Value) -> String {
+    match v {
+        Value::Null => "null".into(),
+        value if jsv::is_undef(Some(value)) => "undefined".into(),
+        Value::Bool(b) => b.to_string(),
+        Value::Number(n) => js_json::number_to_string(n.as_f64().unwrap_or(f64::NAN)),
+        Value::String(text) => format!("\"{text}\""),
+        other => other.as_str().unwrap_or("Object").to_owned(),
+    }
+}
+
 fn data(v: &Value) -> Option<Value> {
     loose(
         v,
@@ -520,7 +533,15 @@ fn data_value(v: &Value) -> Option<Value> {
 
 /// Port of `unsupportedExpressionData` (`packages/fig/src/node-change/variable/unsupported.ts:93`).
 pub fn unsupported_expression_data(raw: Value) -> Result<Value, String> {
-    let parsed = data(&raw).ok_or_else(|| err("Invalid variable expression data"))?;
+    let parsed = match data(&raw) {
+        Some(parsed) => parsed,
+        None => {
+            return Err(err(&format!(
+                "ValiError: Invalid type: Expected Object but received {}",
+                valibot_received(&raw)
+            )));
+        }
+    };
     if parsed.get("dataType").and_then(Value::as_str) != Some("EXPRESSION")
         || !jsv::truthy(&opt_get(&opt_get(&parsed, "value"), "expressionValue"))
     {

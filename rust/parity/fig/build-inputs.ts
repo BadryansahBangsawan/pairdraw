@@ -4122,5 +4122,46 @@ scripts.push([
   { op: 'variableMetadataNodeChange', id: 'v:1', modes: 'bad' }
 ])
 
+// The replaced layer's image fill is renamed to the image's SHA-1 name when the instance's
+// records are written (`nameImagesForFigma`), from `graph.images` set by `setImage`.
+scripts.push([
+  // 0:3 = inner component, 0:4 = its box
+  { op: 'createNode', type: 'COMPONENT', parent: '0:1', overrides: { name: 'ImgInner' } },
+  { op: 'createNode', type: 'RECTANGLE', parent: '0:3', overrides: { name: 'Box', width: 20, height: 20 } },
+  // 0:5 = middle component; 0:6 = instance of 0:3 in it (0:7 = box copy)
+  { op: 'createNode', type: 'COMPONENT', parent: '0:1', overrides: { name: 'ImgMiddle' } },
+  { op: 'createInstance', componentId: '0:3', parent: '0:5' },
+  // 0:8 = replacement ellipse in 0:6, filled with an image
+  {
+    op: 'createNode',
+    type: 'ELLIPSE',
+    parent: '0:6',
+    overrides: {
+      name: 'ImageReplacement',
+      width: 30,
+      height: 30,
+      fills: [
+        {
+          type: 'IMAGE',
+          color: { r: 1, g: 1, b: 1, a: 1 },
+          opacity: 1,
+          visible: true,
+          imageHash: '0102030405060708'
+        }
+      ]
+    }
+  },
+  { op: 'replaceInstanceLayer', id: '0:7', replacement: '0:8' },
+  { op: 'setImage', hash: '0102030405060708', bytes: [1, 2, 3, 4, 5] },
+  { op: 'sceneNodeToKiwi', id: '0:6' }
+])
+
+// Inputs recovered from held-out seed gates, kept in the repository so `record` reproduces the
+// recording from the crate's inputs.jsonl alone.
+const extraScripts: string[] = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, 'extra-scripts.json'), 'utf8')
+)
+for (const script of extraScripts) scripts.push(JSON.parse(script))
+
 writeFileSync(OUT, `${scripts.map(line).join('\n')}\n`)
 console.log(`Wrote ${scripts.length} scripts to ${OUT}`)

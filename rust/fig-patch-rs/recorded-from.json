@@ -1,15 +1,15 @@
 {
   "unit": "fig-patch.ts",
   "files": 3809,
-  "fingerprint": "d5242936a85bee67",
+  "fingerprint": "b7bb292bbdf58592",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
     "messages": true
   },
-  "cases": 460,
-  "cases_hash": "55ad601157526f06",
-  "generated": 460,
+  "cases": 503,
+  "cases_hash": "54295f17f1cb0681",
+  "generated": 503,
   "dropped": 0,
   "inapplicable": 0
 }

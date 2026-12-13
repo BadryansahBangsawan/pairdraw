@@ -50,19 +50,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "fontFileExtension",
-      "file": "packages/fig/src/fonts.ts",
-      "line": 26,
-      "reason": "uses `FONT_EXTENSIONS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "figFontEntries",
-      "file": "packages/fig/src/fonts.ts",
-      "line": 48,
-      "reason": "checks `instanceof`: class identity does not survive the bridge"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

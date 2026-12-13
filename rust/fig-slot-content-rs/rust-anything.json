@@ -26,19 +26,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "releasedSlotContent",
-      "file": "packages/fig/src/record-patch/slot-content.ts",
-      "line": 41,
-      "reason": "takes or returns a function"
-    },
-    {
-      "name": "placeNewSlotContent",
-      "file": "packages/fig/src/record-patch/slot-content.ts",
-      "line": 80,
-      "reason": "checks `instanceof`: class identity does not survive the bridge"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

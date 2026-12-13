@@ -171,15 +171,7 @@ fn wire_io(
     })
 }
 
-static S_ENCODE_PATH_COMMANDS_BLOB_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
-    ("type", wire::Schema::Str16),
-    ("x", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("y", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("x1", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("y1", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("x2", wire::Schema::OptJs(&wire::Schema::Num)),
-    ("y2", wire::Schema::OptJs(&wire::Schema::Num)),
-]));
+static S_ENCODE_PATH_COMMANDS_BLOB_0: wire::Schema = wire::Schema::Dyn;
 static S_ENCODE_PATH_COMMANDS_BLOB_1: wire::Schema = wire::Schema::Dyn;
 static S_ENCODE_PATH_COMMANDS_BLOB_OUT: wire::Schema = wire::Schema::Dyn;
 
@@ -187,8 +179,7 @@ static S_ENCODE_PATH_COMMANDS_BLOB_OUT: wire::Schema = wire::Schema::Dyn;
 #[napi(js_name = "encodePathCommandsBlobWire")]
 pub fn encode_path_commands_blob_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
-        let commands: Vec<serde_json::Value> =
-            r.list(|r| wire::read_value(r, S_ENCODE_PATH_COMMANDS_BLOB_0.inner()))?;
+        let commands: serde_json::Value = wire::read_value(r, &S_ENCODE_PATH_COMMANDS_BLOB_0)?;
         let scale: serde_json::Value = wire::read_value(r, &S_ENCODE_PATH_COMMANDS_BLOB_1)?;
         let out = &port::encode_path_commands_blob(commands, scale)?;
         wire::write_value(w, out, &S_ENCODE_PATH_COMMANDS_BLOB_OUT)?;

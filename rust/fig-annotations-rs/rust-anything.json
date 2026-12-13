@@ -98,13 +98,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "measurementToChange",
-      "file": "packages/fig/src/node-change/annotations.ts",
-      "line": 141,
-      "reason": "takes or returns a function"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

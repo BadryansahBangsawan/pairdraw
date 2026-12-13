@@ -507,7 +507,11 @@ impl Run<'_> {
             ));
         }
         self.prepared.insert(current.index, converted);
-        if let Some(source) = self.options.source_children.get(&current.index)
+        if let Some(source) = self
+            .options
+            .source_children
+            .get(&current.index)
+            .filter(|s| !s.0.is_empty())
             && type_name(self.graph, source) != Some(node_type.as_str())
         {
             return err(format!("Invalid source child for {}", current.source_id));

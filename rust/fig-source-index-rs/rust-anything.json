@@ -170,31 +170,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "createSourceIndex",
-      "file": "packages/fig/src/instance-overrides/source-index.ts",
-      "line": 50,
-      "reason": "uses `SourceIndex`, which has function members"
-    },
-    {
-      "name": "findStaticSegment",
-      "file": "packages/fig/src/instance-overrides/source-index.ts",
-      "line": 106,
-      "reason": "uses `SourceIndex`, which has function members"
-    },
-    {
-      "name": "resolvesInSourceComponent",
-      "file": "packages/fig/src/instance-overrides/source-index.ts",
-      "line": 116,
-      "reason": "uses `SourceIndex`, which has function members"
-    },
-    {
-      "name": "terminalComponent",
-      "file": "packages/fig/src/instance-overrides/source-index.ts",
-      "line": 136,
-      "reason": "uses `SourceIndex`, which has function members"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

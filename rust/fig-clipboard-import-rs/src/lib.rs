@@ -167,3 +167,38 @@ pub fn figma_clipboard_payload_wire() -> napi::Result<f64> {
         Ok(())
     })
 }
+
+/// `figmaNodesBounds`.
+#[napi(js_name = "figmaNodesBounds")]
+pub fn figma_nodes_bounds(node_changes: String) -> napi::Result<String> {
+    run(move || {
+        let node_changes = crate::js::from_json(&node_changes)?;
+        let out = port::figma_nodes_bounds(node_changes)?;
+        crate::js::to_json(&out)
+    })
+}
+
+static S_FIGMA_NODES_BOUNDS_0: wire::Schema = wire::Schema::Dyn;
+static S_FIGMA_NODES_BOUNDS_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
+    ("x", wire::Schema::F64),
+    ("y", wire::Schema::F64),
+    ("w", wire::Schema::F64),
+    ("h", wire::Schema::F64),
+]));
+
+/// `figmaNodesBounds` over the binary wire.
+#[napi(js_name = "figmaNodesBoundsWire")]
+pub fn figma_nodes_bounds_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let node_changes: serde_json::Value = wire::read_value(r, &S_FIGMA_NODES_BOUNDS_0)?;
+        let out = &port::figma_nodes_bounds(node_changes)?;
+        match out {
+            Some(x0) => {
+                w.tag(1);
+                wire::write_value(w, x0, S_FIGMA_NODES_BOUNDS_OUT.inner())?;
+            }
+            None => w.tag(2),
+        }
+        Ok(())
+    })
+}

@@ -95,9 +95,39 @@ fn units_str(units: &[u16]) -> String {
     String::from_utf16_lossy(units)
 }
 
+/// A parsed number as `serde_json` would write it: whole values in range stay integers (a byte
+/// list is read back with `as_u64`), everything else is a float, and `-0` keeps its sign.
+fn json_number(n: f64) -> serde_json::Number {
+    let zero = n == 0.0;
+    if n.is_finite() && !(zero && n.is_sign_negative()) && n.fract() == 0.0 {
+        if (0.0..=u64::MAX as f64).contains(&n) {
+            return serde_json::Number::from(n as u64);
+        }
+        if (i64::MIN as f64..=i64::MAX as f64).contains(&n) {
+            return serde_json::Number::from(n as i64);
+        }
+    }
+    serde_json::Number::from_f64(n).unwrap_or_else(|| serde_json::Number::from(0))
+}
+
 fn json_of(value: &Json) -> R<serde_json::Value> {
-    let text = String::from_utf16_lossy(&js_json::stringify(value));
-    serde_json::from_str(&text).map_err(|e| e.to_string())
+    // Built directly rather than through `js_json::stringify`, whose `String(x)` prints `-0` as
+    // `0`: the script's `-0` must reach the port negative, as `JSON.parse` leaves it.
+    Ok(match value {
+        Json::Null => serde_json::Value::Null,
+        Json::Bool(b) => serde_json::Value::Bool(*b),
+        Json::Num(n) => serde_json::Value::Number(json_number(*n)),
+        Json::Str(units) => serde_json::Value::String(String::from_utf16_lossy(units)),
+        Json::Arr(items) => {
+            serde_json::Value::Array(items.iter().map(json_of).collect::<R<Vec<_>>>()?)
+        }
+        Json::Obj(entries) => serde_json::Value::Object(
+            entries
+                .iter()
+                .map(|(key, value)| Ok((String::from_utf16_lossy(key), json_of(value)?)))
+                .collect::<R<serde_json::Map<_, _>>>()?,
+        ),
+    })
 }
 
 fn json_value(op: Op<'_>, key: &str) -> R<serde_json::Value> {
@@ -1384,6 +1414,22 @@ fn fig_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
                     .collect(),
             );
             Ok(js_value::to_marker_json(&out))
+        })()),
+        "setImage" => Some((|| {
+            let hash = read::text(op, "hash")?;
+            let Some(raw) = read::field(op, "bytes") else {
+                return Err(read::invalid("\"bytes\" must be an array"));
+            };
+            let JsValue::Array(items) = js_value::from_json(raw)? else {
+                return Err(read::invalid("\"bytes\" must be an array"));
+            };
+            let mut bytes = Vec::with_capacity(items.len());
+            for item in &items {
+                // `Uint8Array.from`: ToNumber, then modulo 256 (`-7` becomes 249).
+                bytes.push(js_value::ops::to_uint8(js_value::ops::to_number(item)?));
+            }
+            g.images.insert(hash, bytes);
+            Ok(js_value::to_marker_json(&JsValue::Undefined))
         })()),
         "symbolDataOf" => Some((|| {
             let Some(raw) = read::field(op, "record") else {

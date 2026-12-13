@@ -123,6 +123,18 @@ pub fn apply_replaced_layers_plugin_data(
         return Ok(());
     }
     let node_id = node.id.value().cloned().unwrap_or_default();
+    let images = JsValue::Map(
+        ctx.graph
+            .images
+            .iter()
+            .map(|(name, bytes)| {
+                (
+                    JsValue::String(name.0.clone()),
+                    JsValue::Bytes(bytes.clone()),
+                )
+            })
+            .collect(),
+    );
     let mut stored: Vec<JsValue> = Vec::new();
     for layer in replaced_layers(ctx, &node_id) {
         let Some(path) = replaced_layer_path(ctx, node, &layer, counter) else {
@@ -145,11 +157,9 @@ pub fn apply_replaced_layers_plugin_data(
         );
         ctx.write_children = write_children;
         ctx.slot_content_records = slots;
-        let records = records?;
+        let mut records = records?;
         // Images go into the file under Figma's names (`nameImagesForFigma`).
-        if !ctx.graph.images.is_empty() {
-            return Err("Unported: replaced layers in a document with images".to_owned());
-        }
+        fig_image_walk::rename::name_images_in_records(&mut records, &images)?;
         let message = JsValue::Object(
             [
                 ("type", JsValue::string("NODE_CHANGES")),

@@ -26,61 +26,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "exportedStyleReference",
-      "file": "packages/fig/src/node-change/export/context.ts",
-      "line": 65,
-      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
-    },
-    {
-      "name": "resolveInstanceComponentId",
-      "file": "packages/fig/src/node-change/export/context.ts",
-      "line": 158,
-      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
-    },
-    {
-      "name": "getOrCreateNodeGuid",
-      "file": "packages/fig/src/node-change/export/context.ts",
-      "line": 173,
-      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
-    },
-    {
-      "name": "getOrCreatePropertyGuid",
-      "file": "packages/fig/src/node-change/export/context.ts",
-      "line": 211,
-      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
-    },
-    {
-      "name": "isDescendantOf",
-      "file": "packages/fig/src/node-change/export/context.ts",
-      "line": 226,
-      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
-    },
-    {
-      "name": "applyColorVariableBinding",
-      "file": "packages/fig/src/node-change/export/context.ts",
-      "line": 239,
-      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
-    },
-    {
-      "name": "createFillPaints",
-      "file": "packages/fig/src/node-change/export/context.ts",
-      "line": 264,
-      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
-    },
-    {
-      "name": "createStrokePaints",
-      "file": "packages/fig/src/node-change/export/context.ts",
-      "line": 271,
-      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
-    },
-    {
-      "name": "instanceGuidResolver",
-      "file": "packages/fig/src/node-change/export/context.ts",
-      "line": 283,
-      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

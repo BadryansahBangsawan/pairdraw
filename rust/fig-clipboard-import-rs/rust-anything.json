@@ -23,22 +23,28 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
-    }
-  ],
-  "classes": [],
-  "js_only": [
-    {
-      "name": "parseFigmaClipboard",
-      "file": "packages/fig/src/clipboard/import.ts",
-      "line": 40,
-      "reason": "checks `instanceof`: class identity does not survive the bridge"
     },
     {
       "name": "figmaNodesBounds",
       "file": "packages/fig/src/clipboard/import.ts",
       "line": 86,
-      "reason": "uses `KiwiNodeChange`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+      "params": [
+        {
+          "name": "nodeChanges",
+          "ts_type": "KiwiNodeChange[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ x: number; y: number; w: number; h: number } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

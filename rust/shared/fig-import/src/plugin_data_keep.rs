@@ -59,6 +59,17 @@ fn require_non_nullish(v: &Value, ctx: &str) -> Res<()> {
     Ok(())
 }
 
+/// `v[key]` on `null` or `undefined`: V8's text names the value and the property it read.
+fn require_prop_read(v: &Value, key: &str) -> Res<()> {
+    if v.is_null() || js::is_undefined(v) {
+        let what = if v.is_null() { "null" } else { "undefined" };
+        return Err(format!(
+            "TypeError: Cannot read properties of {what} (reading '{key}')"
+        ));
+    }
+    Ok(())
+}
+
 fn is_js_space(c: char) -> bool {
     c.is_whitespace() || c == '\u{feff}'
 }
@@ -81,7 +92,7 @@ fn is_mode_attribute(s: &str) -> bool {
 /// `nc.pluginData?.find(entry => entry.pluginID === 'pairdraw' && entry.key === key)?.value`,
 /// throwing `TypeError` wherever JS throws on malformed `nc` or `pluginData`.
 fn find_nc_plugin_data_value<'a>(nc: &'a Value, key: &str) -> Res<Option<&'a Value>> {
-    require_non_nullish(nc, "null or undefined")?;
+    require_prop_read(nc, "pluginData")?;
     let Some(pd) = gn(nc, "pluginData") else {
         return Ok(None);
     };
@@ -89,7 +100,7 @@ fn find_nc_plugin_data_value<'a>(nc: &'a Value, key: &str) -> Res<Option<&'a Val
         return Err("TypeError: nc.pluginData.find is not a function".to_owned());
     };
     for entry in entries {
-        require_non_nullish(entry, "null or undefined")?;
+        require_prop_read(entry, "pluginID")?;
         if get(entry, "pluginID").and_then(Value::as_str) == Some(PLUGIN_ID)
             && get(entry, "key").and_then(Value::as_str) == Some(key)
         {
@@ -110,13 +121,14 @@ fn parse_nc_json_field(nc: &Value, key: &str) -> Res<Option<Value>> {
 }
 
 fn is_pairdraw_entry(entry: &Value, keys: &[&str]) -> Res<bool> {
-    require_non_nullish(entry, "null or undefined")?;
+    require_prop_read(entry, "pluginId")?;
     let pid = get(entry, "pluginId").and_then(Value::as_str);
     let key = get(entry, "key").and_then(Value::as_str);
     Ok(matches!(pid, Some(PLUGIN_ID | LEGACY_PLUGIN_ID)) && key.is_some_and(|k| keys.contains(&k)))
 }
 
 fn without_plugin_data(entries: &Value, keys: &[&str]) -> Res<Vec<Value>> {
+    require_prop_read(entries, "filter")?;
     let Value::Array(list) = entries else {
         return Err("TypeError: entries.filter is not a function".to_owned());
     };
@@ -276,7 +288,7 @@ pub fn read_mode_attribute(nc: Value) -> Res<Value> {
 
 /// Port of `modeAttributePluginData` (`packages/fig/src/node-change/variable/token.ts:63`).
 pub fn mode_attribute_plugin_data(collection: Value) -> Res<Value> {
-    require_non_nullish(&collection, "null or undefined")?;
+    require_prop_read(&collection, "modeAttribute")?;
     let Some(attr) = gn(&collection, "modeAttribute").filter(|v| rec::truthy(v)) else {
         return Ok(js::undefined());
     };
@@ -292,7 +304,7 @@ pub fn mode_attribute_plugin_data(collection: Value) -> Res<Value> {
 
 /// Port of `applyTextPathBoxPluginData` (`packages/fig/src/node-change/plugin-data.ts:76`).
 pub fn apply_text_path_box_plugin_data(node: &mut Value, saved_in_figma_box: bool) -> Res<()> {
-    require_non_nullish(node, "null or undefined")?;
+    require_prop_read(node, "textPathBox")?;
     let Some(box_val) = gn(node, "textPathBox").filter(|v| rec::truthy(v)).cloned() else {
         return Ok(());
     };

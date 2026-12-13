@@ -10,6 +10,7 @@ description = "Rust port of packages/fig/src/node-change/convert.ts (nodeChangeT
 crate-type = ["rlib"]
 
 [dependencies]
+js-json = { path = "../js-json" }
 emit = { path = "../emit" }
 fig-font = { path = "../fig-font" }
 fig-paint = { path = "../fig-paint" }

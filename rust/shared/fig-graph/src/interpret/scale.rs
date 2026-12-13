@@ -328,20 +328,8 @@ impl Arena {
             let v = str_of(props.get("verticalConstraint")).map(str::to_owned);
             let is_vector = str_of(props.get("type")) == Some("VECTOR");
             let (sx, sy) = (to_number(get(&size, "x")), to_number(get(&size, "y")));
-            let x = constrained_axis(
-                to_number(get(&transform, "m02")),
-                sx,
-                before.0,
-                after.0,
-                h.as_deref(),
-            );
-            let y = constrained_axis(
-                to_number(get(&transform, "m12")),
-                sy,
-                before.1,
-                after.1,
-                v.as_deref(),
-            );
+            let x = constrained_axis(get(&transform, "m02"), sx, before.0, after.0, h.as_deref());
+            let y = constrained_axis(get(&transform, "m12"), sy, before.1, after.1, v.as_deref());
             self.resize_freeform(child, (sx, sy), (x.1, y.1));
             if is_vector && sx > 0.0 && sy > 0.0 {
                 self.grow_outline(child, x.1 / sx, y.1 / sy);
@@ -349,8 +337,8 @@ impl Arena {
             let props = &mut self.nodes[child].properties;
             set(props, "size", vec2(x.1, y.1));
             let mut next = spread(Some(&transform));
-            set(&mut next, "m02", num(x.0));
-            set(&mut next, "m12", num(y.0));
+            set(&mut next, "m02", x.0);
+            set(&mut next, "m12", y.0);
             set(props, "transform", Value::Object(next));
         }
     }
@@ -396,23 +384,26 @@ impl Arena {
     }
 }
 
-/// `constrainedAxis`: the new position and size on one axis.
+/// `constrainedAxis`: the new position and size on one axis. A position the branch leaves alone
+/// stays what it was, so a missing `m12` stays `undefined` as it does in JavaScript.
 fn constrained_axis(
-    position: f64,
+    position: Option<&Value>,
     size: f64,
     before: f64,
     after: f64,
     constraint: Option<&str>,
-) -> (f64, f64) {
+) -> (Value, f64) {
     let delta = after - before;
+    let unchanged = || position.cloned().unwrap_or_else(undef);
+    let number = || to_number(position);
     match constraint {
         Some("SCALE") if before > 0.0 => {
             let factor = after / before;
-            (position * factor, size * factor)
+            (num(number() * factor), size * factor)
         }
-        Some("MAX") => (position + delta, size),
-        Some("CENTER") => (position + delta / 2.0, size),
-        Some("STRETCH") => (position, fig_import::rec::js_max(0.0, size + delta)),
-        _ => (position, size),
+        Some("MAX") => (num(number() + delta), size),
+        Some("CENTER") => (num(number() + delta / 2.0), size),
+        Some("STRETCH") => (unchanged(), fig_import::rec::js_max(0.0, size + delta)),
+        _ => (unchanged(), size),
     }
 }

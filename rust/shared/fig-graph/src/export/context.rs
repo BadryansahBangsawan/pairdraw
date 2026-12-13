@@ -369,18 +369,19 @@ pub fn bytes_to_hex(bytes: &[u8]) -> String {
 }
 
 pub fn hex_to_bytes(hex: &str) -> Result<Vec<u8>, String> {
-    let bytes_in = hex.as_bytes();
-    if !bytes_in.len().is_multiple_of(2) {
+    // `hexToBytes` parses each pair with `Number.parseInt(pair, 16)`, which skips leading white
+    // space and a sign, so `" 8"` reads as 8 where a hex-digit test would reject it.
+    let units: Vec<u16> = hex.encode_utf16().collect();
+    if !units.len().is_multiple_of(2) {
         return Err("Error: Hex string must contain an even number of characters".to_string());
     }
-    let mut out = Vec::with_capacity(bytes_in.len() / 2);
-    for pair in bytes_in.as_chunks::<2>().0 {
-        let hi = (pair[0] as char).to_digit(16);
-        let lo = (pair[1] as char).to_digit(16);
-        match (hi, lo) {
-            (Some(h), Some(l)) => out.push(((h << 4) | l) as u8),
-            _ => return Err("Error: Hex string contains invalid characters".to_string()),
+    let mut out = Vec::with_capacity(units.len() / 2);
+    for pair in units.chunks(2) {
+        let byte = js_value::ops::parse_int(pair, 16);
+        if byte.is_nan() {
+            return Err("Error: Hex string contains invalid characters".to_string());
         }
+        out.push(byte as i64 as u8);
     }
     Ok(out)
 }

@@ -12,7 +12,9 @@ crate-type = ["rlib"]
 [dependencies]
 emit = { path = "../emit" }
 fflate = { path = "../fflate" }
+fig-image-walk = { path = "../fig-image-walk" }
 fig-kiwi = { path = "../fig-kiwi" }
+fig-paint = { path = "../fig-paint" }
 fig-patch = { path = "../fig-patch" }
 fig-session = { path = "../fig-session" }
 indexmap = "2"

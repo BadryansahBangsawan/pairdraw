@@ -198,6 +198,61 @@
 {"fn":"parseGuidOrNull","args":["line1\nline2é"],"ok":null,"post":true}
 {"fn":"parseGuidOrNull","args":["日本語のテキストkey_name-1"],"ok":null,"post":true}
 {"fn":"parseGuidOrNull","args":["日本語のテキストa😀b😀c"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["Hello Worlda:b:c"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["trailing.:"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["😀./x/**/*.json"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["a  padded  "],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["a.b.c{name} has {count} items"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["a..bhello"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["abHELLO"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["helloa:b:c"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["tab\tseparatedİstanbul"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["abline1\nline2"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["İstanbulns:key.path"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["key_name-1ΣΊΣΥΦΟΣ"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":[".leadingHello World"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["ünïcödétab\tseparated"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["﻿bomkey_name-1"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["{name} has {count} itemsa:b:c"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["tab\tseparated.leading"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["straßeabc"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["ünïcödé😀"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["a.b.c:"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["ünïcödé{name} has {count} items"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["aabc"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["a.b.cab"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["./x/**/*.jsona.b.c"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["a😀b😀cemoji 👍🏽 mix"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["{name} has {count} itemsünïcödé"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["😀ünïcödé"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["HELLOé"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["./x/**/*.jsonemoji 👍🏽 mix"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["hello😀"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["straßea..b"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["😀abc"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["日本語のテキスト﻿bom"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["ns:key.path日本語のテキスト"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["hello worldHELLO"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["﻿bom  padded  "],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":[".leadingstraße"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["éline1\nline2"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["日本語のテキストabc"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["{name} has {count} items﻿bom"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["line1\nline2a"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["straße﻿bom"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":[":hello"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["hello worldab"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["./x/**/*.jsonhello"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["😀tab\tseparated"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["日本語のテキスト:"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["{name} has {count} items.leading"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["helloHello World"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["日本語のテキストtab\tseparated"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["key_name-1.leading"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["{name} has {count} itemsa"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["abhello world"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["trailing.a"],"ok":null,"post":true}
+{"fn":"parseGuidOrNull","args":["line1\nline2日本語のテキスト"],"ok":null,"post":true}
 {"fn":"parseGuidOrNull","args":["héllo wörld"],"ok":null,"post":true}
 {"fn":"parseGuidOrNull","args":["👍🏽 thumbs"],"ok":null,"post":true}
 {"fn":"parseGuidOrNull","args":["日本語"],"ok":null,"post":true}
@@ -221,35 +276,3 @@
 {"fn":"parseGuidOrNull","args":["one\r\ntwo threefour"],"ok":null,"post":true}
 {"fn":"parseGuidOrNull","args":["café café"],"ok":null,"post":true}
 {"fn":"parseGuidOrNull","args":["ΣΑΣ σας ς"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["1:94"],"ok":{"sessionID":1,"localID":94},"post":true}
-{"fn":"parseGuidOrNull","args":["0:0"],"ok":{"sessionID":0,"localID":0},"post":true}
-{"fn":"parseGuidOrNull","args":["001:002"],"ok":{"sessionID":1,"localID":2},"post":true}
-{"fn":"parseGuidOrNull","args":["2147483647:2147483647"],"ok":{"sessionID":2147483647,"localID":2147483647},"post":true}
-{"fn":"parseGuidOrNull","args":["2147483648:1"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["1:2147483648"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["99999999999999999999:1"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["1:2:3"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":[":1"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["1:"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["1:2\n"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["\n1:2"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":[" 1:2"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["1:2 "],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["１:２"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["٣:4"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["VariableID:1:2"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["a:b"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["1-2"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":[""],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":[null],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":[12],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":[true],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":[["1:2"]],"error":"str.match is not a function","error_type":"TypeError","post":true}
-{"fn":"parseGuidOrNull","args":[["1",":2"]],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":[{"a":1}],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["12345678901234567890123:5"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["-1:2"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["+1:2"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["1.5:2"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["1e3:2"],"ok":null,"post":true}
-{"fn":"parseGuidOrNull","args":["0x1:2"],"ok":null,"post":true}

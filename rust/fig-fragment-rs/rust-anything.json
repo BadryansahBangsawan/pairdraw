@@ -32,13 +32,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "materializeFigFragment",
-      "file": "packages/fig/src/document/fragment.ts",
-      "line": 27,
-      "reason": "uses `FragmentMaterializationOptions`, which has function members"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

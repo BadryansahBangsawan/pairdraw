@@ -56,13 +56,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "bindSourceProperties",
-      "file": "packages/fig/src/instance-overrides/bindings/properties.ts",
-      "line": 92,
-      "reason": "takes or returns a function"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

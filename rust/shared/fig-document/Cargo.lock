@@ -36,6 +36,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 
 [[package]]
+name = "core-text"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-value",
+ "url",
+]
+
+[[package]]
 name = "cpufeatures"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -128,7 +137,11 @@ dependencies = [
 name = "fig-image-walk"
 version = "0.1.0"
 dependencies = [
+ "js-json",
  "js-value",
+ "sg-shaders",
+ "sha1",
+ "valibot",
 ]
 
 [[package]]
@@ -141,6 +154,7 @@ dependencies = [
  "fig-paint",
  "fig-style-runs",
  "fig-vector",
+ "js-json",
  "pairdraw-scene-graph",
  "serde_json",
  "url",
@@ -471,6 +485,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 name = "pairdraw-fig-graph"
 version = "0.1.0"
 dependencies = [
+ "core-text",
  "emit",
  "fig-image-walk",
  "fig-import",

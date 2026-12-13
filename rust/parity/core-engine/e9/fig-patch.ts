@@ -109,6 +109,23 @@ export function editPatchable(op: Op, run: Parameters<SliceOps>[2]): string {
       const dk = optionalText(item, 'documentKind')
       if (dk !== undefined) entry.graph.documentKind = dk as typeof entry.graph.documentKind
       results.push(encode(undefined))
+    } else if (subName === 'ioSetImage') {
+      const bytes = item.bytes
+      if (!Array.isArray(bytes) && !(bytes instanceof Uint8Array))
+        throw new InvalidOpError('"bytes" must be an array')
+      entry.graph.images.set(
+        text(item, 'hash'),
+        bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes)
+      )
+      results.push(encode(undefined))
+    } else if (subName === 'setAnnotationCategories') {
+      const list = item.categories
+      if (!Array.isArray(list)) throw new InvalidOpError('"categories" must be a list')
+      for (const category of list) {
+        if (!isRecord(category)) throw new InvalidOpError('each category must be an object')
+        entry.graph.annotationCategories.set(String(category.id), category as never)
+      }
+      results.push(encode(undefined))
     } else {
       results.push((view as unknown as { apply(o: unknown): string }).apply(item))
     }

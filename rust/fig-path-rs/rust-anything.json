@@ -68,13 +68,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "expandPathTextLayoutBox",
-      "file": "packages/fig/src/node-change/path/text-layout.ts",
-      "line": 83,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

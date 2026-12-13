@@ -59,7 +59,9 @@ version = "0.1.0"
 dependencies = [
  "emit",
  "fflate",
+ "fig-image-walk",
  "fig-kiwi",
+ "fig-paint",
  "fig-patch",
  "fig-session",
  "indexmap",
@@ -77,6 +79,15 @@ dependencies = [
  "sg-script",
  "sg-variable-ops",
  "sha2",
+]
+
+[[package]]
+name = "core-text"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-value",
+ "url",
 ]
 
 [[package]]
@@ -162,6 +173,7 @@ dependencies = [
 name = "emit"
 version = "0.1.0"
 dependencies = [
+ "esrap",
  "serde_json",
 ]
 
@@ -170,6 +182,13 @@ name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
+
+[[package]]
+name = "esrap"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "ferrigura-jsmath"
@@ -203,7 +222,11 @@ dependencies = [
 name = "fig-image-walk"
 version = "0.1.0"
 dependencies = [
+ "js-json",
  "js-value",
+ "sg-shaders",
+ "sha1",
+ "valibot",
 ]
 
 [[package]]
@@ -216,6 +239,7 @@ dependencies = [
  "fig-paint",
  "fig-style-runs",
  "fig-vector",
+ "js-json",
  "pairdraw-scene-graph",
  "serde_json",
  "url",
@@ -585,6 +609,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 name = "pairdraw-fig-graph"
 version = "0.1.0"
 dependencies = [
+ "core-text",
  "emit",
  "fig-image-walk",
  "fig-import",
@@ -776,6 +801,7 @@ dependencies = [
  "culori",
  "emit",
  "ferrigura-jsmath",
+ "js-json",
  "serde_json",
 ]
 

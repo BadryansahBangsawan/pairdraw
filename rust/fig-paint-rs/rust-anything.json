@@ -98,31 +98,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "setVariableColorResolver",
-      "file": "packages/fig/src/node-change/paint.ts",
-      "line": 131,
-      "reason": "takes or returns a function"
-    },
-    {
-      "name": "convertFills",
-      "file": "packages/fig/src/node-change/paint.ts",
-      "line": 219,
-      "reason": "reads the module-level variableColorResolver that setVariableColorResolver (kept in TS) sets"
-    },
-    {
-      "name": "convertStrokes",
-      "file": "packages/fig/src/node-change/paint.ts",
-      "line": 229,
-      "reason": "reads the module-level variableColorResolver that setVariableColorResolver (kept in TS) sets"
-    },
-    {
-      "name": "convertEffects",
-      "file": "packages/fig/src/node-change/paint.ts",
-      "line": 285,
-      "reason": "uses `KiwiEffect`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

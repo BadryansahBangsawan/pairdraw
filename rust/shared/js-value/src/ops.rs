@@ -303,6 +303,51 @@ pub fn parse_int10(text: &[u16]) -> f64 {
     sign * body[..end].parse::<f64>().unwrap_or(f64::NAN)
 }
 
+/// JavaScript's `StrWhiteSpaceChar`, which `parseInt` and `Number` trim.
+pub fn is_js_space_unit(u: u16) -> bool {
+    matches!(
+        u,
+        0x09 | 0x0A | 0x0B | 0x0C | 0x0D | 0x20 | 0xA0 | 0x1680 | 0x2000
+            ..=0x200A | 0x2028 | 0x2029 | 0x202F | 0x205F | 0x3000 | 0xFEFF
+    )
+}
+
+/// `Number.parseInt(s, radix)` for radix 10 or 16 over UTF-16 code units: leading white space,
+/// an optional sign, `0x` for 16, then digits up to the first character that is not one.
+pub fn parse_int(s: &[u16], radix: u32) -> f64 {
+    let mut i = s.iter().take_while(|&&u| is_js_space_unit(u)).count();
+    let mut sign = 1.0;
+    if let Some(&u) = s.get(i)
+        && (u == u16::from(b'+') || u == u16::from(b'-'))
+    {
+        if u == u16::from(b'-') {
+            sign = -1.0;
+        }
+        i += 1;
+    }
+    if radix == 16
+        && s.get(i) == Some(&u16::from(b'0'))
+        && matches!(s.get(i + 1), Some(&u) if u == u16::from(b'x') || u == u16::from(b'X'))
+    {
+        i += 2;
+    }
+    let digits: String = s[i.min(s.len())..]
+        .iter()
+        .map_while(|&u| char::from_u32(u32::from(u)).filter(|c| c.is_digit(radix)))
+        .collect();
+    if digits.is_empty() {
+        return f64::NAN;
+    }
+    let n = if radix == 10 {
+        digits.parse::<f64>().unwrap_or(f64::NAN)
+    } else {
+        digits.chars().fold(0.0, |acc, c| {
+            acc * f64::from(radix) + f64::from(c.to_digit(radix).unwrap_or(0))
+        })
+    };
+    sign * n
+}
+
 /// The canonical decimal of `digits` in `radix` (no sign, no leading zeros), any length.
 fn decimal_digits(digits: &str, radix: u32) -> Option<String> {
     if digits.is_empty() {

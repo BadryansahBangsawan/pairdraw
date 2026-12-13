@@ -161,13 +161,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "figmaStyleName",
-      "file": "packages/fig/src/node-change/font/style.ts",
-      "line": 37,
-      "reason": "takes or returns a function"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

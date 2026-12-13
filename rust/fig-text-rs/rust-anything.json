@@ -140,43 +140,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "fontVariationToKiwi",
-      "file": "packages/fig/src/node-change/text/data-export.ts",
-      "line": 11,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "textStyleOverrides",
-      "file": "packages/fig/src/node-change/text/data-export.ts",
-      "line": 96,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "characterStyleIDs",
-      "file": "packages/fig/src/node-change/text/data-export.ts",
-      "line": 103,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "exportTextData",
-      "file": "packages/fig/src/node-change/text/data-export.ts",
-      "line": 107,
-      "reason": "takes or returns a function"
-    },
-    {
-      "name": "exportTextLines",
-      "file": "packages/fig/src/node-change/text/lines.ts",
-      "line": 64,
-      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "applyTextRunReferences",
-      "file": "packages/fig/src/node-change/text/run-references.ts",
-      "line": 45,
-      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

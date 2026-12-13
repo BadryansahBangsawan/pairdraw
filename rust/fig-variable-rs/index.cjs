@@ -1849,11 +1849,18 @@ module.exports.modeAttributePluginData = function modeAttributePluginData (a0) {
 const guards = {
 
 }
-const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
+const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError|ValiError): ([\s\S]*)$/
 const jsError = e => {
   const message = typeof e?.message === 'string' ? e.message : ''
   const typed = JS_ERRORS.exec(message)
-  if (typed) return new globalThis[typed[1]](typed[2])
+  if (typed) {
+    if (typeof globalThis[typed[1]] !== 'function') {
+      const named = new Error(typed[2])
+      named.name = typed[1]
+      return named
+    }
+    return new globalThis[typed[1]](typed[2])
+  }
   if (/Expected$/.test(e?.code)) return Object.assign(new TypeError(message), { code: e.code })
   if (message.startsWith('Rust panic:')) e.code = 'RUST_PANIC'
   return e

@@ -258,6 +258,28 @@ pub fn name_images_for_figma(changes: &mut Js, images: &Js) -> Result<Js, String
     ))
 }
 
+/// `nameImagesForFigma(records, images)` over a writer's record list: the walk keeps every
+/// record an object and renames them in place, as the original writes them back.
+pub fn name_images_in_records(records: &mut Vec<JsObject>, images: &Js) -> Result<Js, String> {
+    let mut value = Js::Array(
+        std::mem::take(records)
+            .into_iter()
+            .map(Js::Object)
+            .collect(),
+    );
+    let names = name_images_for_figma(&mut value, images)?;
+    if let Js::Array(items) = value {
+        *records = items
+            .into_iter()
+            .filter_map(|item| match item {
+                Js::Object(record) => Some(record),
+                _ => None,
+            })
+            .collect();
+    }
+    Ok(names)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

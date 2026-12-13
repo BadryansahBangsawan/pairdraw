@@ -80,19 +80,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "scanRecord",
-      "file": "packages/fig/src/record-patch/record-pages.ts",
-      "line": 31,
-      "reason": "takes or returns a function"
-    },
-    {
-      "name": "figArchiveRecordPages",
-      "file": "packages/fig/src/record-patch/record-pages.ts",
-      "line": 134,
-      "reason": "keeps a module-level WeakMap cache keyed by the ArrayBuffer, and decodes the archive through readFigArchiveParts, inflate and the Kiwi schema runtime, separate units"
-    }
-  ],
+  "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

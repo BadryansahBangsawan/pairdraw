@@ -4,6 +4,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod entries;
 pub mod rename;
 
 use js_value::{JsObject, JsValue};

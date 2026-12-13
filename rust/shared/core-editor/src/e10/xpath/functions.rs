@@ -2852,7 +2852,14 @@ fn fontoxpath_call(
         "evaluate" => {
             let source = required_string(eval, args, 0, "evaluate")?;
             let _options = args.get(1);
-            let parsed = super::parser::parse(&source)?;
+            // Same mapping as the entry point: fontoxpath words a parse failure as its caret
+            // text (relative to the inner expression), never an internal marker.
+            // `fontoxpath:evaluate` parses its source as XQuery 3.1 (fontoxpath's `evaluate`
+            // passes `isXQuery`), so `switch` is a construct here where the entry point refuses it.
+            let parsed = super::parser::parse_xquery(&source).map_err(|failure| match failure {
+                Failure::Syntax => super::evaluate_syntax_failure(&source),
+                other => other,
+            })?;
             let focus = Focus::new(None, 1, 1);
             eval.eval(&parsed, &focus, &Vec::new())
         }

@@ -1027,7 +1027,7 @@ fn walk_image_references(
     }
 }
 
-fn name_images_for_figma(
+pub(super) fn name_images_for_figma(
     changes: &mut [JsObject],
     images: &IndexMap<JsString, Vec<u8>>,
 ) -> IndexMap<String, String> {
@@ -1043,7 +1043,7 @@ fn name_images_for_figma(
 }
 
 /// `figImageEntries` (`packages/fig/src/node-change/images.ts:104`).
-fn fig_image_entries(
+pub(super) fn fig_image_entries(
     images: &IndexMap<JsString, Vec<u8>>,
     names: &IndexMap<String, String>,
 ) -> Vec<(String, Vec<u8>)> {

@@ -1208,8 +1208,8 @@ fn tool_reply(
 }
 
 /// `design_memory` (`tools/design-memory`): get, check or record. The recorder's fixtures have no
-/// design memory, so the no-memory answers are the recorded ones; a document with one reports the
-/// checking/recording as unported until slice E7 exposes it.
+/// design memory, so the no-memory answers are the recorded ones; a document with one reads it,
+/// and check/record still answer `Unported: design_memory ... (slice E7)`.
 fn run_design_memory(g: &mut Graph, args: &serde_json::Map<String, Value>) -> ToolCallReply {
     let action = args
         .get("action")
@@ -1625,7 +1625,8 @@ fn run_render(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> 
 
 /// `import` with format `svg`: E9's `svgImport` creates the layers; the reply is the created
 /// `import` with format `svg`: E9's `svgImport` creates the layers; the reply is the created
-/// root's `{ id, name, type }`. The code format waits for HTML-to-layers (milestone 3).
+/// root's `{ id, name, type }`. The code format goes through `run_import_code` (HTML/JSX to
+/// layers).
 fn run_import(
     script: &mut Script,
     g: &mut Graph,

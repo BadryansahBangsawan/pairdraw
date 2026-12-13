@@ -18,8 +18,9 @@
 //!
 //! Slice E4 adds components, instances, variants, variations, statuses and play ([`e4`]).
 //!
-//! Not ported yet (each refused with an `Unported` error where TS would go on): measuring text a
-//! component property changed (text engine) and undoing an edit that changed the document node.
+//! Not ported yet (each refused with an `Unported` error where TS would go on): a boolean
+//! operation or flatten of text, which needs the font manager's loaded faces, and laying path text
+//! out along its path, which needs glyph outlines (milestone 3).
 
 #![forbid(unsafe_code)]
 
@@ -152,6 +153,21 @@ fn undefined_read(member: &str) -> String {
 /// The error for behaviour a later slice ports.
 pub fn unported(what: &str) -> String {
     format!("Unported: {what}")
+}
+
+/// `extractExportGraph(graph, target)` (`io/subgraph.ts`) for the CLI's `export` page and node
+/// scope: the extracted graph and the page it would render a thumbnail of.
+pub fn extract_export_scope(
+    graph: &Graph,
+    scope: &str,
+    ids: &[scene_graph::types::JsString],
+) -> R<(Graph, Option<scene_graph::types::JsString>)> {
+    let target = match scope {
+        "page" => e9::subgraph::Target::Page(ids.first().cloned().unwrap_or_default()),
+        _ => e9::subgraph::Target::Node(ids.first().cloned().unwrap_or_default()),
+    };
+    let extracted = e9::subgraph::extract_export_graph(graph, &target)?;
+    Ok((extracted.graph, extracted.page_id))
 }
 
 pub(crate) fn kind(node: &SceneNode) -> &'static str {

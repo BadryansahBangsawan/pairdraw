@@ -1094,8 +1094,9 @@ fn build_saved_derived_text_data(
 }
 
 /// Port of `buildDerivedTextData` (`packages/fig/src/node-change/derived-text/data.ts`): the
-/// record Figma reads saved glyphs from. `decorations` stays `None` until the shape pass
-/// (milestone 3) names the decoration ranges of saved glyphs, as the renderer does in TS.
+/// record Figma reads saved glyphs from. `decorations` stays `None` because the export runtime
+/// answers no decoration ranges (`EMPTY_EXPORT_RUNTIME.textDecorations` in
+/// `packages/fig/src/node-change/export/runtime.ts`), as TS writes it.
 pub fn build_derived_text_data(
     node: &SceneNode,
     baselines: Vec<JsValue>,

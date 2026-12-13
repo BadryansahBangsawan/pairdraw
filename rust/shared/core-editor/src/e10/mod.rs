@@ -3,8 +3,8 @@
 //! and JSON arguments in, its JSON result or its error out, on the script's editor and Figma API
 //! (`toolsCreate` makes the API, as slice E8's `figmaCreate` does).
 //!
-//! The slice keeps no state of its own, so `Editor` has no field for it. A tool not ported here
-//! fails with `InvalidOp: unknown tool "<name>"`; `UNPORTED` lists them.
+//! The slice keeps no state of its own, so `Editor` has no field for it. A tool the table does
+//! not hold fails with `InvalidOp: unknown tool "<name>"`.
 
 mod analyze;
 mod args;

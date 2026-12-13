@@ -89,6 +89,9 @@ fn refused(what: &str) -> Failure {
 struct Parser {
     tokens: Vec<Tok>,
     at: usize,
+    /// `fontoxpath:evaluate` parses its source as XQuery: `switch` and `typeswitch` are allowed,
+    /// where the entry point's XPath language refuses them.
+    xquery: bool,
 }
 
 type Q<T> = Result<T, Failure>;
@@ -165,7 +168,9 @@ impl Parser {
             Some("every") if matches!(self.peek_at(1), Some(Tok::Var(_))) => self.quantified(true),
             Some("if") if matches!(self.peek_at(1), Some(Tok::Sym("("))) => self.if_expr(),
             Some("switch") if matches!(self.peek_at(1), Some(Tok::Sym("("))) => {
-                if self.tokens[self.at..]
+                if self.xquery {
+                    self.switch_expr()
+                } else if self.tokens[self.at..]
                     .iter()
                     .any(|token| token.name() == Some("case"))
                 {
@@ -186,6 +191,32 @@ impl Parser {
             }
             _ => self.or_expr(),
         }
+    }
+
+    /// `SwitchExpr ::= "switch" "(" Expr ")" SwitchCaseClause+ "default" "return" ExprSingle`
+    /// (`SwitchCaseClause ::= ("case" SwitchCaseOperand)+ "return" ExprSingle`), XQuery only.
+    fn switch_expr(&mut self) -> Q<Expr> {
+        self.expect_word("switch")?;
+        self.expect("(")?;
+        let operand = self.expression()?;
+        self.expect(")")?;
+        let mut cases = Vec::new();
+        while self.word("case") {
+            let mut operands = vec![self.expr_single()?];
+            while self.word("case") {
+                operands.push(self.expr_single()?);
+            }
+            self.expect_word("return")?;
+            cases.push((operands, self.expr_single()?));
+        }
+        self.expect_word("default")?;
+        self.expect_word("return")?;
+        let default = self.expr_single()?;
+        Ok(Expr::Switch {
+            operand: Box::new(operand),
+            cases,
+            default: Box::new(default),
+        })
     }
 
     fn for_expr(&mut self) -> Q<Expr> {
@@ -1408,11 +1439,25 @@ fn descendant_or_self() -> Step {
 }
 
 pub(crate) fn parse(source: &str) -> Result<Expr, Failure> {
+    parse_in(source, false)
+}
+
+/// Parses `source` as `fontoxpath:evaluate` does: XQuery, so `switch` is a construct rather than
+/// a refusal.
+pub(crate) fn parse_xquery(source: &str) -> Result<Expr, Failure> {
+    parse_in(source, true)
+}
+
+fn parse_in(source: &str, xquery: bool) -> Result<Expr, Failure> {
     let tokens = lex(source)?;
     if tokens.is_empty() {
         return Err(Failure::Syntax);
     }
-    let mut parser = Parser { tokens, at: 0 };
+    let mut parser = Parser {
+        tokens,
+        at: 0,
+        xquery,
+    };
     let expr = parser.expression()?;
     if !parser.at_end() {
         return Err(Failure::Syntax);

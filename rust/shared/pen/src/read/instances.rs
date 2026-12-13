@@ -1,6 +1,6 @@
 //! `populateInstances` (`packages/pen/src/instances.ts`) for instances whose overrides set fields:
-//! an override that replaces a layer or its children (which swaps a component or detaches the
-//! instances holding it, both missing from the Rust graph) fails with `Unported: ...`.
+//! an override that replaces a layer or its children swaps the component or hooks the replaced
+//! layers, as that module's `swapLayer` and `overrideLayer` do.
 
 use js_value::JsValue;
 use scene_graph::instance_fields::INSTANCE_OVERRIDE_FIELDS;

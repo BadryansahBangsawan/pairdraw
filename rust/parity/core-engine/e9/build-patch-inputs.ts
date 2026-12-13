@@ -14,10 +14,11 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { deflateSync } from 'fflate'
+import { deflateSync, unzipSync, zipSync } from 'fflate'
 
 import { writeFigArchive } from '../../../../packages/fig/src/archive.ts'
 import { getCompiledSchema, getSchemaBytes } from '../../../../packages/kiwi/src/fig/codec.ts'
+import { computeImageHash } from '../../../../packages/scene-graph/src/images.ts'
 import { b64, canvas } from './build-fig-inputs.ts'
 
 type Op = Record<string, unknown>
@@ -49,6 +50,80 @@ add('patch unchanged slots', { op: 'figFile', name: 'f', data: slotsB64 }, open(
 add('patch unchanged slots rename', { op: 'figFile', name: 'f', data: slotsB64 }, open('f'), save({ documentName: 'Renamed Slots' }))
 add('patch unchanged design-system', { op: 'figFile', name: 'f', data: designSystemB64 }, open('f'), save({ reopen: false }))
 add('patch unchanged design-system rename', { op: 'figFile', name: 'f', data: designSystemB64 }, open('f'), save({ reopen: false, documentName: 'DS Copy' }))
+
+// --- 1b. Images: `writePatchedFigFile` names every image reference by its SHA-1 and writes the
+// images the archive lacks (`nameImagesForFigma` / `figImageEntries` / the archived-name filter) ---
+const archivedImageBytes = new Uint8Array([7, 8, 9])
+const archivedImageHash = computeImageHash(archivedImageBytes)
+const circleTextParts = unzipSync(new Uint8Array(readFileSync(join(FIXTURES, 'circle-text.fig'))))
+const withArchivedImage = Buffer.from(
+  zipSync({ ...circleTextParts, [`images/${archivedImageHash}`]: archivedImageBytes })
+).toString('base64')
+add(
+  'patch new image and shader paint',
+  { op: 'figFile', name: 'f', data: circleTextB64 },
+  open('f'),
+  edit(
+    { op: 'ioSetImage', hash: 'aabbccdd', bytes: [1, 2, 3] },
+    { op: 'ioSetImage', hash: 'unreferenced', bytes: [4, 5, 6] },
+    {
+      op: 'createNode',
+      type: 'RECTANGLE',
+      parent: '0:3',
+      overrides: {
+        name: 'Img',
+        width: 10,
+        height: 10,
+        fills: [
+          {
+            type: 'IMAGE',
+            imageHash: 'aabbccdd',
+            imageScaleMode: 'FILL',
+            color: { r: 1, g: 1, b: 1, a: 1 },
+            opacity: 1,
+            visible: true
+          }
+        ],
+        pluginData: [
+          {
+            pluginId: 'pairdraw',
+            key: 'shader',
+            value: JSON.stringify({
+              image: 'aabbccdd',
+              preset: { components: [{ type: 'Swirl', props: {} }] }
+            })
+          }
+        ]
+      }
+    }
+  ),
+  save()
+)
+add(
+  'patch image already in the archive',
+  { op: 'figFile', name: 'f', data: withArchivedImage },
+  open('f'),
+  edit(
+    { op: 'ioSetImage', hash: 'old-name', bytes: [7, 8, 9] },
+    {
+      op: 'updateNode',
+      id: '0:3',
+      changes: {
+        fills: [
+          {
+            type: 'IMAGE',
+            imageHash: 'old-name',
+            imageScaleMode: 'FILL',
+            color: { r: 1, g: 1, b: 1, a: 1 },
+            opacity: 1,
+            visible: true
+          }
+        ]
+      }
+    }
+  ),
+  save()
+)
 
 // --- 2. Real fixture edits: circle-text.fig ----------------------------------------------------
 add(

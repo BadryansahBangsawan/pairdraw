@@ -35,7 +35,8 @@ use crate::R;
 use super::fig_io::{file_of, object, parse_buffer_result, script_error};
 use super::fig_write::{
     Options as WriteOptions, Setup, SetupOptions, THUMBNAIL_1X1, append_variable_node_changes,
-    fig_extras_meta, needs_shaping, place_slot_content, write_fig_file_with_archive,
+    fig_extras_meta, fig_image_entries, name_images_for_figma, needs_shaping, place_slot_content,
+    write_fig_file_with_archive,
 };
 
 // --- Helpers -----------------------------------------------------------------------------------
@@ -1457,22 +1458,20 @@ pub fn export_fig_file_with_archive(
         if load_component_use_pages(session, tracker, &changes, &by_guid)? {
             by_guid = fig_checkpoint_records(&session.checkpoint()?);
         }
-        if let Some(patch) = build_patch(&session.graph, tracker, &changes, &by_guid)? {
-            // Check for new non-archived images.
-            let archived_images: HashSet<&str> = tracker
+        if let Some(mut patch) = build_patch(&session.graph, tracker, &changes, &by_guid)? {
+            // `writePatchedFigFile`: name every image reference by its SHA-1, then write the
+            // images the archive does not already hold.
+            let names = name_images_for_figma(&mut patch.records, &session.graph.images);
+            let archived_images: HashSet<String> = tracker
                 .info
                 .image_hashes
                 .iter()
-                .map(String::as_str)
+                .map(|hash| format!("images/{hash}"))
                 .collect();
-            let has_new_images = session
-                .graph
-                .images
-                .keys()
-                .any(|h| !archived_images.contains(h.to_string().as_str()));
-            if has_new_images {
-                return Err("Unported: images (slice E9 .fig write)".into());
-            }
+            let images: Vec<(String, Vec<u8>)> = fig_image_entries(&session.graph.images, &names)
+                .into_iter()
+                .filter(|(name, _)| !archived_images.contains(name))
+                .collect();
             let (meta, level, board) = fig_extras_meta(&session.graph, options)?;
             let patched = patch_fig_archive(
                 &tracker.bytes,
@@ -1480,7 +1479,7 @@ pub fn export_fig_file_with_archive(
                 &FigPatchedArchiveInput {
                     thumbnail_png: &THUMBNAIL_1X1,
                     meta_json: &meta,
-                    images: Vec::new(),
+                    images,
                     fonts: None,
                     fonts_json: None,
                     compression_level: level,

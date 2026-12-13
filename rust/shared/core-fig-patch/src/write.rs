@@ -3,9 +3,9 @@
 //! `rust/shared/fig-graph`'s `sceneNodeToKiwi` and `rust/shared/fig-kiwi`'s writers.
 //!
 //! Left to later work, each answered with `Unported: ...` where no recorded case reaches it:
-//! variable collections (`export/variables.ts`), images (`nameImagesForFigma`), text TS must
-//! shape with CanvasKit, the patched write and the reuse of an opened archive, which need the
-//! archive's session, and a rendered thumbnail (the placeholder is what a headless write gives).
+//! images (`nameImagesForFigma`), text TS must shape with CanvasKit, the patched write and the
+//! reuse of an opened archive, which need the archive's session, and a rendered thumbnail (the
+//! placeholder is what a headless write gives).
 
 use std::collections::{HashMap, HashSet};
 

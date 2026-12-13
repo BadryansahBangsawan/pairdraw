@@ -14,9 +14,8 @@
 //!   reaches them fails with the host's message.
 //! - `layout`: the host's (taffy with Yoga defaults, font host for text); a render without
 //!   `deferLayout` calls [`RenderHost::layout`] and fails when the host has none.
-//! - Own-layer elements (`renderStickyNode`, `renderShapeNode`, `renderConnectorNode`), Reka
-//!   behaviours and artwork (`icon`/`svg`/`createArtwork`) are not ported yet; each returns an
-//!   error naming what it needs instead of drawing something else.
+//! - Own-layer elements (`renderStickyNode`, `renderShapeNode`, `renderConnectorNode`) render
+//!   through `renderOwnLayerElement`, and Reka behaviours through `renderRekaNode`.
 
 #![forbid(unsafe_code)]
 

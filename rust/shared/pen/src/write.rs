@@ -2,11 +2,10 @@
 //! the warnings for what the file cannot hold.
 //!
 //! Layers are read as the JavaScript objects the driver encodes (`encode_node`), so each field is
-//! written under the name and in the order `write.ts` gives it. Not covered, and refused with
-//! `Unported: ...`: library components resolved through `imports` (`importedComponentIds`), which
-//! need the library roots the reader does not build yet. Image bytes come from
-//! `Graph::images` and enabled libraries from `Graph::enabled_libraries`. The graph's colour space is always sRGB,
-//! so the Display P3 warning is never given.
+//! written under the name and in the order `write.ts` gives it. Library components resolved
+//! through `imports` (`importedComponentIds`) are written from the graph's library links. Image
+//! bytes come from `Graph::images` and enabled libraries from `Graph::enabled_libraries`. The
+//! graph's colour space is always sRGB, so the Display P3 warning is never given.
 
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;

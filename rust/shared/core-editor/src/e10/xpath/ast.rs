@@ -174,6 +174,12 @@ pub(crate) enum Expr {
         then: Box<Expr>,
         otherwise: Box<Expr>,
     },
+    /// XQuery `switch`: each `(case operands, return expression)` in order, then a default.
+    Switch {
+        operand: Box<Expr>,
+        cases: Vec<(Vec<Expr>, Expr)>,
+        default: Box<Expr>,
+    },
     For {
         binds: Vec<VarBind>,
         body: Box<Expr>,

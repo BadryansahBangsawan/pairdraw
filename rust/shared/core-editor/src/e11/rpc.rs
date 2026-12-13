@@ -3,10 +3,9 @@
 //! (`V`), written by the driver with their keys sorted.
 //!
 //! `query` runs slice E10's XPath evaluator over the pages asked for. `tokens --format dtcg`
-//! writes the design-token files of `design_tokens::export` (the same port the CLI uses); a
-//! document with formula tokens or text/effect style tokens still declines there as `Unported`,
-//! as that port documents. `info` counts the reader diagnostics the driver registered for the
-//! graph (`registerReaderSession`), so a graph built by ops reports none.
+//! writes the design-token files of `design_tokens::export` (the same port the CLI uses),
+//! formula and text/effect style tokens included. `info` counts the reader diagnostics the driver
+//! registered for the graph (`registerReaderSession`), so a graph built by ops reports none.
 
 use js_json::{Json, number_to_string};
 use scene_graph::scene::Graph;

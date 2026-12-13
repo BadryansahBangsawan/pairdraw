@@ -5,7 +5,8 @@ use scene_graph::types::{
     Color, Effect, Fill, FillType, GradientStop, ShadowEffect, ShadowEffectType, Stroke, Vector,
 };
 
-/// `BLUR_SIGMA_PER_RADIUS` (`packages/scene-graph/src/geometry.ts`); not ported to a shared crate.
+/// `BLUR_SIGMA_PER_RADIUS` (`packages/scene-graph/src/geometry.ts`), the same constant as
+/// `core-html-import`'s shadows.
 const BLUR_SIGMA_PER_RADIUS: f64 = 0.43;
 
 /// `blurSigma`: the Gaussian sigma a Figma blur radius draws.

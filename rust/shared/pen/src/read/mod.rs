@@ -2,12 +2,12 @@
 //! graph the caller owns, without `layout` and `icons`, as the parity driver
 //! `rust/parity/pen/graph.ts` runs it.
 //!
-//! This port covers documents of plain layers (frames, components, rectangles, ellipses,
-//! polygons, lines, paths, groups, text, icon fonts, unknown types) with variables, themes,
-//! paints, strokes, effects, auto layout, placement, design memory and statuses. Documents that
-//! need the rest of the reader (component instances, icons, annotations, embeds, slots, images,
-//! bundled fonts, imports, library links, token sources, mesh paints) fail with `Unported: ...`
-//! before the graph changes.
+//! This port covers every kind the reader takes: plain layers (frames, components, rectangles,
+//! ellipses, polygons, lines, paths, groups, text, icon fonts) with variables, themes, paints,
+//! strokes, effects, auto layout, placement, design memory and statuses, and the rest of the
+//! reader (component instances, icons, annotations, embeds, slots, images, bundled fonts,
+//! imports, library links, token sources, mesh paints). An unknown node type becomes the
+//! `unknownNodeType` warning.
 
 pub mod annotations;
 pub mod icons;

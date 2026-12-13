@@ -1,6 +1,7 @@
 //! `exportDesignTokens` (`packages/core/src/io/formats/design-tokens/export.ts`): the document's
 //! variables as W3C design tokens, one file per collection mode, and a resolver that ties them
-//! together. Formula tokens and text/effect style tokens are not ported and decline the export.
+//! together. A formula variable that resolves to no value declines the export, and text and
+//! effect style tokens are written beside the collections (`styles.rs`).
 
 use std::collections::HashMap;
 
@@ -639,7 +640,7 @@ fn resolver_document(collections: &[CollectionFiles], styles_path: Option<&str>)
 }
 
 /// `exportDesignTokens(graph)`: one file per collection mode, and a resolver when anything is
-/// written. Text and effect style tokens are not ported, so a document with a style declines.
+/// written. Text and effect style tokens are written beside the collections (`styles.rs`).
 pub fn export_design_tokens(graph: &Graph) -> Result<DesignTokenExport, String> {
     let mut issues: Vec<Value> = Vec::new();
     let collections: Vec<&Collection> = graph

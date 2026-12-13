@@ -1,6 +1,6 @@
 //! `components/authoring/{index,context,values}.ts`: creating, linking, editing and removing a main
-//! component's text, boolean and swap properties. A property that drives a text layer needs the
-//! text engine to measure what it writes, so that path is `Unported`.
+//! component's text, boolean and swap properties. A text layer takes the text change plus the
+//! headless text engine's auto-resize changes; path text with glyphs stays `Unported`.
 
 use std::rc::Rc;
 

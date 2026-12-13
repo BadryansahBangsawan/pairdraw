@@ -1,5 +1,5 @@
 //! `play/islands.ts`: the layers a previewing canvas runs as live islands. (`play/states.ts`
-//! builds a private page-context graph through `io/subgraph`, which is not ported.)
+//! builds its private page-context graph through `e9::subgraph::extract_page_context`.)
 
 use scene_graph::scene::Graph;
 use scene_graph::types::{JsString, SceneNode};

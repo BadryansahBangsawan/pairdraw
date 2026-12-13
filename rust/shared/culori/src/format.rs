@@ -77,8 +77,8 @@ pub fn format_rgb(color: &Color) -> String {
     }
 }
 
-/// `formatCss` for the modes culori serializes as `color(<profile> …)`; `None` for the others,
-/// whose serializers are not ported.
+/// `formatCss` for the modes culori serializes as `color(<profile> …)`; every TS caller passes
+/// `mode: 'p3'`, so the other modes (whose serializers are not ported) never reach this.
 pub fn format_css(color: &Color) -> Option<String> {
     let profile = match color.mode {
         Mode::Rgb => "srgb",

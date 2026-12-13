@@ -187,6 +187,40 @@ impl<'t, 'g> Eval<'t, 'g> {
                     self.eval(otherwise, focus, env)?
                 }
             }
+            Expr::Switch {
+                operand,
+                cases,
+                default,
+            } => {
+                let value = self.eval(operand, focus, env)?;
+                let switch_atoms = atomize_all(&value, self.tree)?;
+                if switch_atoms.len() > 1 {
+                    return Err(Failure::Query(
+                        "XPTY0004: The switch operand must be a single atomic value.".to_owned(),
+                    ));
+                }
+                for (operands, result) in cases {
+                    let mut matched = false;
+                    for case in operands {
+                        let case_value = self.eval(case, focus, env)?;
+                        let case_atoms = atomize_all(&case_value, self.tree)?;
+                        matched = match (switch_atoms.as_slice(), case_atoms.as_slice()) {
+                            ([], []) => true,
+                            ([left], [right]) => {
+                                matches!(compare_atoms(left, right), Ok(Some(Ordering::Equal)))
+                            }
+                            _ => false,
+                        };
+                        if matched {
+                            break;
+                        }
+                    }
+                    if matched {
+                        return self.eval(result, focus, env);
+                    }
+                }
+                self.eval(default, focus, env)?
+            }
             Expr::For { binds, body } => self.for_expr(binds, body, focus, env)?,
             Expr::Let { binds, body } => {
                 let mut scope = env.clone();

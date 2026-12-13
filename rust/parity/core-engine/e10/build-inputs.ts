@@ -2925,7 +2925,7 @@ const XP_FUNCTIONS: string[] = [
   '//*[string(timezone-from-dateTime(xs:dateTime("2020-01-01T00:00:00Z"))) = "PT0S"]',
   '//*[string(current-date()) != ""]', '//*[string(implicit-timezone()) = "PT0S"]',
   '//*[exists(random-number-generator())]', '//*[fontoxpath:version() = "3.34.0"]',
-  '//*[fontoxpath:evaluate("1 + 1") = 2]',
+  '//*[fontoxpath:evaluate("1 + 1") = 2]', '//*[fontoxpath:evaluate("1 + 1", map{}) = 2]',
   '//*[math:pi() > 3]', '//*[math:abs(-2) = 2]', '//*[math:sqrt(9) = 3]', '//*[math:pow(2, 3) = 8]',
   '//*[math:exp(0) = 1]', '//*[math:log(1) = 0]', '//*[math:log10(100) = 2]', '//*[math:exp10(2) = 100]',
   '//*[math:sin(0) = 0]', '//*[math:cos(0) = 1]', '//*[math:tan(0) = 0]', '//*[math:asin(0) = 0]',
@@ -3048,7 +3048,12 @@ const XP_ERRORS: string[] = [
   '//*[replace("abc", "(", "x")]', '//*[replace("abc", "[z-a]", "x")]', '//*[replace("abc", "a*", "x")]',
   '//*[replace("abc", "b", "$$")]', '//*[replace("abc", "b", "$0")]', '//*[replace("abc", "b", "x", "i")]',
   '//*[tokenize("abc", ",", "i")]', '//*[tokenize("abc", "(")]', '//*[tokenize("abc", "[z-a]")]',
-  '//*[tokenize("abc", "a*")]', '//*[trace(map{"a":1})]'
+  '//*[tokenize("abc", "a*")]', '//*[trace(map{"a":1})]',
+  // Round 3: a parse failure inside fontoxpath:evaluate words fontoxpath's caret text relative
+  // to the inner expression, so no internal marker is reachable.
+  '//*[fontoxpath:evaluate("(", map{})]', '//*[fontoxpath:evaluate("for $x", map{})]',
+  '//*[fontoxpath:evaluate("", map{})]', '//*[fontoxpath:evaluate("1 +", map{})]',
+  '//*[fontoxpath:evaluate("switch (1) case 1 return 1 default return 2", map{})]'
 ]
 
 /** Deterministic fuzz (mulberry32) over paths, predicates, functions and literals. */

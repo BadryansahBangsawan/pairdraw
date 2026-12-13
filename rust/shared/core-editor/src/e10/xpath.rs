@@ -248,16 +248,23 @@ fn advance(chars: &[char], start: usize, token: &Tok) -> Option<usize> {
 /// The stalls fontoxpath words with an expectation list of its own instead of "end of input":
 /// inside unbalanced parentheses, at a token that cannot start an expression, and right after an
 /// operator inside a predicate (`//FRAME[@x=`), where peggy's caret sits at the token it wanted.
-fn stalled_failure(selector: &str) -> Option<Failure> {
+/// `expression` is `fontoxpath:evaluate`'s XQuery source, whose expression start expects an
+/// operand; the entry point's XPath script reports the prolog keywords it could start instead.
+fn stalled_failure(selector: &str, expression: bool) -> Option<Failure> {
     if selector.is_empty() {
-        return None;
+        return expression.then(|| message_at(selector, 0, EXPECTED_OPERAND));
     }
     let chars: Vec<char> = selector.chars().collect();
     if chars
         .iter()
         .all(|character| matches!(character, ' ' | '\t' | '\n' | '\r'))
     {
-        return Some(message_at(selector, chars.len(), EXPECTED_INPUT));
+        let expected = if expression {
+            EXPECTED_OPERAND
+        } else {
+            EXPECTED_INPUT
+        };
+        return Some(message_at(selector, chars.len(), expected));
     }
     let best = longest_complete(&chars);
     if best == 0 {
@@ -276,7 +283,12 @@ fn stalled_failure(selector: &str) -> Option<Failure> {
             }
         }
         if depth > 0 {
-            return Some(message_at(selector, chars.len(), EXPECTED_INPUT));
+            let expected = if expression {
+                EXPECTED_OPERAND
+            } else {
+                EXPECTED_INPUT
+            };
+            return Some(message_at(selector, chars.len(), expected));
         }
         if let Some(index) = first_close {
             return Some(message_at(selector, index, EXPECTED_INPUT));
@@ -296,6 +308,26 @@ fn stalled_failure(selector: &str) -> Option<Failure> {
     };
     if matches!(rest_tokens.first()?, Tok::Sym("*")) {
         // A name test followed by `*` (`//F*`) stalls at the end where an operand is expected.
+        return Some(message_at(selector, chars.len(), EXPECTED_OPERAND));
+    }
+    if expression && parser::is_operator(rest_tokens.first()?) {
+        // A complete expression followed by an operator (`1 +`) wants an operand: at the token
+        // that cannot start one (`1 + )`), else at the end.
+        let mut offset = 0;
+        let mut seen_operator = false;
+        for token in &rest_tokens {
+            offset = skip_space(&rest, offset);
+            let start = offset;
+            offset = advance(&rest, start, token)?;
+            if !seen_operator {
+                seen_operator = parser::is_operator(token);
+                continue;
+            }
+            if matches!(token, Tok::Sym(")") | Tok::Sym("]") | Tok::Sym(",")) {
+                return Some(message_at(selector, best + start, EXPECTED_OPERAND));
+            }
+            seen_operator = false;
+        }
         return Some(message_at(selector, chars.len(), EXPECTED_OPERAND));
     }
     if !matches!(rest_tokens.first()?, Tok::Sym("[")) {
@@ -427,19 +459,34 @@ fn lex_failure(selector: &str) -> Option<Failure> {
 }
 
 fn syntax_failure(selector: &str) -> Failure {
+    syntax_failure_with(selector, false)
+}
+
+/// `fontoxpath:evaluate` parses its source as XQuery 3.1, so an expression start expects an
+/// operand where the entry point's XPath script reports the prolog keywords it could start.
+fn evaluate_syntax_failure(selector: &str) -> Failure {
+    syntax_failure_with(selector, true)
+}
+
+fn syntax_failure_with(selector: &str, expression: bool) -> Failure {
     if let Some(failure) = keyword_failure(selector) {
         return failure;
     }
     if let Some(failure) = lex_failure(selector) {
         return failure;
     }
+    let operand = if expression {
+        EXPECTED_OPERAND
+    } else {
+        EXPECTED_INPUT
+    };
     if selector.trim() == "@" {
-        return message_at(selector, selector.chars().count(), EXPECTED_INPUT);
+        return message_at(selector, selector.chars().count(), operand);
     }
     if selector.trim() == "@@" {
-        return message_at(selector, 1, EXPECTED_INPUT);
+        return message_at(selector, 1, operand);
     }
-    if let Some(failure) = stalled_failure(selector) {
+    if let Some(failure) = stalled_failure(selector, expression) {
         return failure;
     }
     let chars: Vec<char> = selector.chars().collect();
@@ -532,7 +579,8 @@ pub(crate) fn query_ids(
 ) -> Result<Vec<JsString>, String> {
     query(g, selector, page_name, limit).map_err(|failure| match failure {
         Failure::Query(message) | Failure::Other(message) => message,
-        Failure::Syntax => "Unported: XPath syntax (slice E10)".to_owned(),
+        // Unreachable: every `parser::parse` caller maps `Failure::Syntax` to fontoxpath's text.
+        Failure::Syntax => "XPath syntax was not reported by the parser (internal)".to_owned(),
     })
 }
 
@@ -579,7 +627,10 @@ pub fn query_nodes(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             ]))
         }
         Err(Failure::Other(message)) => Err(message),
-        Err(Failure::Syntax) => Err("Unported: XPath syntax (slice E10)".to_owned()),
+        // Unreachable: every `parser::parse` caller maps `Failure::Syntax` to fontoxpath's text.
+        Err(Failure::Syntax) => {
+            Err("XPath syntax was not reported by the parser (internal)".to_owned())
+        }
         Err(Failure::Query(message)) => {
             let mut text = "XPath error: ".encode_utf16().collect::<Vec<u16>>();
             text.extend(message.encode_utf16());

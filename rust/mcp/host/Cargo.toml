@@ -8,6 +8,9 @@ description = "ToolHost implementation on the Rust core-editor for the Pairdraw 
 
 [dependencies]
 core-editor = { path = "../../shared/core-editor" }
+core-export = { path = "../../shared/core-export" }
+core-svg-export = { path = "../../shared/core-svg-export" }
+core-svg-layout = { path = "../../shared/core-svg-layout" }
 core-font-host = { path = "../../shared/core-font-host" }
 core-text = { path = "../../shared/core-text" }
 core-token-stylesheet = { path = "../../shared/core-token-stylesheet" }
@@ -20,6 +23,7 @@ pairdraw-mcp-manifest = { path = "../manifest" }
 pairdraw-mcp-server = { path = "../server" }
 pairdraw-pen = { path = "../../shared/pen" }
 pairdraw-scene-graph = { path = "../../shared/scene-graph" }
+base64 = "0.22"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 sg-script = { path = "../../shared/sg-script" }

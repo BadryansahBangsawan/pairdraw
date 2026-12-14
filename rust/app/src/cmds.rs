@@ -183,6 +183,11 @@ fn load_document(file: &str) -> R {
 /// The decline of [`load_document`], named after the command by [`run`].
 const NOT_WIRED: &str = "engine: command not wired after its checks";
 
+/// `loadDocument` on the Rust engine, exposed for `check`.
+pub(crate) fn open_document_for_check(file: &str) -> Result<Doc, Error> {
+    open_document(file)
+}
+
 /// `loadDocument` on the Rust engine: `.fig` files open; other formats are declined.
 fn open_document(file: &str) -> Result<Doc, Error> {
     let bytes = match fsx::read(file) {
@@ -684,7 +689,7 @@ fn dispatch(ctx: Ctx, out: &mut Out) -> R {
         ["tool", "call"] => tool_call(&ctx, out),
         ["tokens"] => tokens(&ctx, out),
         ["import"] => import(&ctx, out),
-        ["check"] => check(&ctx),
+        ["check"] => crate::check::run(&ctx, out),
         ["diff", "files"] => diff_files(&ctx, out),
         ["diff", "apply"] => {
             let patch = ctx.str("patch").unwrap_or_default();
@@ -898,19 +903,24 @@ fn tool_call(ctx: &Ctx, out: &mut Out) -> R {
             "{name} cannot write to \"path\" here; omit path to print the result, or write the file with `pairdraw export --format` {formats}"
         )));
     }
-    let call = serde_json::json!({
-        "op": "toolRun",
-        "name": name,
-        "args": serde_json::Value::Object(args),
-    });
-    let results = rpc::run_tool_ops(&mut doc, &[call]).map_err(Error::Decline)?;
-    let result = results.get(3).cloned().unwrap_or(Value::Null);
-    if let Some(error) = result.get("error").and_then(Value::as_str) {
-        let message = error.strip_prefix("Error: ").unwrap_or(error);
-        return Err(plain(message));
-    }
-    let mut value = result.get("ok").cloned().unwrap_or(Value::Null);
-    rpc::reorder_tool_result(&name, &mut value);
+    let value = if name == "render" {
+        run_render_tool(&mut doc, &args)?
+    } else {
+        let call = serde_json::json!({
+            "op": "toolRun",
+            "name": name,
+            "args": serde_json::Value::Object(args),
+        });
+        let results = rpc::run_tool_ops(&mut doc, &[call]).map_err(Error::Decline)?;
+        let result = results.get(3).cloned().unwrap_or(Value::Null);
+        if let Some(error) = result.get("error").and_then(Value::as_str) {
+            let message = error.strip_prefix("Error: ").unwrap_or(error);
+            return Err(plain(message));
+        }
+        let mut value = result.get("ok").cloned().unwrap_or(Value::Null);
+        rpc::reorder_tool_result(&name, &mut value);
+        value
+    };
     if let Some(error) = value.get("error").and_then(Value::as_str) {
         // `toolErrorMessage`: the result is printed, then the call fails.
         if ctx.flag("json") {
@@ -926,7 +936,7 @@ fn tool_call(ctx: &Ctx, out: &mut Out) -> R {
         out.line(&format_tool_result(&value));
     }
     let effect = definition["effect"].as_str().unwrap_or("");
-    if matches!(effect, "create" | "modify" | "delete") {
+    if matches!(effect, "write" | "create" | "modify" | "delete") {
         let out_path = ctx
             .some("output")
             .or_else(|| ctx.flag("write").then(|| file.clone()));
@@ -1341,17 +1351,31 @@ fn import_code(
             .flatten()?;
         let mut laid_out = build_graph(2_000_000_001).ok()?;
         let laid_pages = laid_out.get_pages(false);
-        core_editor::e9::layout_authored_nodes(&mut laid_out, &laid_pages).ok()?;
         let laid_page = laid_pages.first()?.clone();
-        let shot = pairdraw_renderer::export::thumbnail_frame(&mut laid_out, &laid_page, 512, 512)
-            .ok()
-            .flatten()?;
-        // A frame the layout changes makes the preview size depend on text metrics this port
-        // does not match yet; the guarded writer then leaves the case to the original.
-        if (shot.width, shot.height) != (meta.width, meta.height) {
-            return None;
-        }
-        fig_thumbnail_for_page(&mut laid_out, Some(&laid_page), out)
+        // `prepareForExport` (`raster/headless.ts:94`, `renderer/fonts.ts:185`): the preview is
+        // laid out with the renderer measuring the text, so `renderThumbnail` sizes the PNG from
+        // that measured layout while the records written above keep the unmeasured one.
+        let state = pairdraw_renderer::SkiaState::new();
+        let measurer = state.font_host.clone()?.install();
+        let mut layout_state = core_editor::layout::State::default();
+        let laid = core_editor::layout::compute_all_layouts(
+            &mut layout_state,
+            &mut laid_out,
+            Some(&laid_page),
+        );
+        drop(measurer);
+        laid.ok()?;
+        let shot = fig_thumbnail_for_page(&mut laid_out, Some(&laid_page), out)?;
+        Some(core_editor::e9::HeadlessThumbnail {
+            png: shot.png,
+            size: [f64::from(meta.width), f64::from(meta.height)],
+            region: [
+                meta.bounds.min_x,
+                meta.bounds.min_y,
+                meta.bounds.max_x - meta.bounds.min_x,
+                meta.bounds.max_y - meta.bounds.min_y,
+            ],
+        })
     });
     let page_names: Vec<Vec<u16>> = pages.iter().map(|page| page.0.clone()).collect();
     let root = graph.root_id().0.clone();
@@ -1481,9 +1505,23 @@ fn import(ctx: &Ctx, out: &mut Out) -> R {
     if ctx.some("tailwind").is_some() || ctx.some("tailwindFile").is_some() {
         return decline("HTML import: Tailwind styling needs the JS compiler");
     }
-    let (graph, styled) =
-        core_editor::e9::read_html_document(&text, css_text.as_deref(), Some(page_name))
-            .map_err(|error| Error::Decline(format!("html import: {error}")))?;
+    let make_ids = |session: u64| -> scene_graph::scene::IdGen {
+        let counter = Rc::new(std::cell::RefCell::new(0u64));
+        Rc::new(std::cell::RefCell::new(
+            move |_: &scene_graph::scene::Graph| {
+                let mut next = counter.borrow_mut();
+                *next += 1;
+                format!("{session}:{next}")
+            },
+        ))
+    };
+    let (mut graph, styled) = core_editor::e9::read_html_document_with_ids(
+        &text,
+        css_text.as_deref(),
+        Some(page_name.clone()),
+        make_ids(2_000_000_000),
+    )
+    .map_err(|error| Error::Decline(format!("html import: {error}")))?;
     let output = match ctx.some("output") {
         Some(output) => resolve_path(Path::new(&output)),
         None => {
@@ -1500,7 +1538,8 @@ fn import(ctx: &Ctx, out: &mut Out) -> R {
             FsError::Unknown(reason) => Error::Decline(reason),
         })?;
     }
-    let pages = graph.get_pages(false).len();
+    let page_ids = graph.get_pages(false);
+    let pages = page_ids.len();
     let root_elements = styled.children.len();
     if format == "json" {
         let mut json = crate::jsjson::pretty(&design_document_json(&styled));
@@ -1510,8 +1549,51 @@ fn import(ctx: &Ctx, out: &mut Out) -> R {
             FsError::Unknown(reason) => Error::Decline(reason),
         })?;
     } else {
-        let mut doc = Doc::from_graph(graph);
-        write_document_file(&mut doc, &output, "fig", None, out)?;
+        // `renderFigThumbnail` (`fig/export/setup.ts:97`): `meta.json` gets `thumbnailFrame` before
+        // `headlessRenderThumbnail`, while `prepareForExport` runs `computeAllLayouts` with the
+        // font measurer before drawing the PNG.
+        let thumbnail = page_ids.first().and_then(|page| {
+            let meta = pairdraw_renderer::export::thumbnail_frame(&mut graph, page, 512, 512)
+                .ok()
+                .flatten()?;
+            let mut laid_out = core_html_import::design_document_to_scene_graph(
+                &styled,
+                &core_html_import::Options {
+                    page_name: Some(page_name.clone()),
+                    available_families: None,
+                },
+                make_ids(2_000_000_001),
+            )
+            .ok()?;
+            let laid_pages = laid_out.get_pages(false);
+            core_editor::e9::layout_authored_nodes(&mut laid_out, &laid_pages).ok()?;
+            let laid_page = laid_pages.first()?.clone();
+            // `prepareForExport` (`raster/headless.ts:94`, `renderer/fonts.ts:185`): the preview
+            // is laid out with the renderer measuring the text, so `renderThumbnail` sizes the
+            // PNG from that measured layout while the records above keep the unmeasured one.
+            let state = pairdraw_renderer::SkiaState::new();
+            let measurer = state.font_host.clone()?.install();
+            let mut layout_state = core_editor::layout::State::default();
+            let laid = core_editor::layout::compute_all_layouts(
+                &mut layout_state,
+                &mut laid_out,
+                Some(&laid_page),
+            );
+            drop(measurer);
+            laid.ok()?;
+            let shot = fig_thumbnail_for_page(&mut laid_out, Some(&laid_page), out)?;
+            Some(core_editor::e9::HeadlessThumbnail {
+                png: shot.png,
+                size: [f64::from(meta.width), f64::from(meta.height)],
+                region: [
+                    meta.bounds.min_x,
+                    meta.bounds.min_y,
+                    meta.bounds.max_x - meta.bounds.min_x,
+                    meta.bounds.max_y - meta.bounds.min_y,
+                ],
+            })
+        });
+        write_graph_file(&mut graph, &output, "fig", None, thumbnail, out)?;
     }
     let summary = serde_json::json!({
         "input": path,
@@ -1539,25 +1621,258 @@ fn import(ctx: &Ctx, out: &mut Out) -> R {
     Ok(Outcome::Exit(0))
 }
 
-fn check(ctx: &Ctx) -> R {
-    let mut files: Vec<String> = ctx.rest.clone();
-    if files.is_empty()
-        && let Some(file) = file_arg(ctx)
-    {
-        files.push(file);
-    }
-    for path in &files {
-        let ext = Path::new(path)
-            .extension()
-            .map(|e| e.to_string_lossy().to_lowercase());
-        if !matches!(ext.as_deref(), Some("fig" | "pen")) {
-            return Ok(Outcome::Fail(
-                format!("{path} is not a design file: check reads .fig and .pen documents."),
-                2,
-            ));
+/// `packages/core/src/tools/create/render.ts` + `packages/core/src/design-jsx/placement.ts`:
+/// render a Design JSX string into the document's graph and lay out the rendered roots.
+fn run_render_tool(doc: &mut Doc, args: &serde_json::Map<String, Value>) -> Result<Value, Error> {
+    for key in args.keys() {
+        if !matches!(
+            key.as_str(),
+            "jsx" | "replace_id" | "parent_id" | "insert_index" | "x" | "y"
+        ) {
+            return Err(plain(format!("Unknown argument \"{key}\" for render")));
         }
     }
-    decline("check run")
+    let jsx = args
+        .get("jsx")
+        .and_then(Value::as_str)
+        .ok_or_else(|| plain("Invalid arguments for render: jsx must be a string"))?;
+    let opt_str = |key: &str| -> Result<Option<String>, Error> {
+        match args.get(key) {
+            None | Some(Value::Null) => Ok(None),
+            Some(Value::String(s)) => Ok(Some(s.clone())),
+            Some(_) => Err(plain(format!(
+                "Invalid arguments for render: {key} must be a string"
+            ))),
+        }
+    };
+    let opt_num = |key: &str| -> Result<Option<f64>, Error> {
+        match args.get(key) {
+            None | Some(Value::Null) => Ok(None),
+            Some(Value::Number(n)) => n.as_f64().map(Some).ok_or_else(|| {
+                plain(format!(
+                    "Invalid arguments for render: {key} must be a number"
+                ))
+            }),
+            Some(Value::String(s)) => {
+                let n = js_number(s);
+                if n.is_finite() {
+                    Ok(Some(n))
+                } else {
+                    Err(plain(format!(
+                        "Invalid arguments for render: {key} must be a number"
+                    )))
+                }
+            }
+            Some(_) => Err(plain(format!(
+                "Invalid arguments for render: {key} must be a number"
+            ))),
+        }
+    };
+    let replace_id_arg = opt_str("replace_id")?;
+    let parent_id_arg = opt_str("parent_id")?;
+    let insert_index_arg = opt_num("insert_index")?;
+    let x_arg = opt_num("x")?;
+    let y_arg = opt_num("y")?;
+
+    let graph = doc.graph();
+    let default_page = graph
+        .get_pages(false)
+        .into_iter()
+        .next()
+        .ok_or_else(|| plain("Render parent does not belong to a page"))?;
+
+    let replacement = replace_id_arg
+        .as_deref()
+        .and_then(|id| graph.node(&JsString::from(id)));
+    if replace_id_arg.is_some()
+        && replacement
+            .and_then(|n| n.parent_id.value().and_then(|p| p.as_ref()))
+            .is_none()
+    {
+        return Err(plain("Render replacement target does not exist"));
+    }
+    let replace_id = replacement.and_then(|n| n.id.value().cloned());
+    let parent_id = replacement
+        .and_then(|n| n.parent_id.value().and_then(|p| p.clone()))
+        .or_else(|| parent_id_arg.as_deref().map(JsString::from))
+        .unwrap_or(default_page);
+    let Some(parent) = graph.node(&parent_id) else {
+        return Err(plain("Render parent does not belong to a page"));
+    };
+    let page_id = if doc::kind(parent) == "CANVAS" {
+        Some(parent_id.clone())
+    } else {
+        let mut cursor = parent.parent_id.value().and_then(|p| p.clone());
+        let mut found = None;
+        while let Some(id) = cursor {
+            let Some(node) = graph.node(&id) else {
+                break;
+            };
+            if doc::kind(node) == "CANVAS" {
+                found = Some(id);
+                break;
+            }
+            cursor = node.parent_id.value().and_then(|p| p.clone());
+        }
+        found
+    };
+    if page_id.is_none() {
+        return Err(plain("Render parent does not belong to a page"));
+    }
+    let insert_index: Option<usize> = if let Some(ref rep_id) = replace_id {
+        let pos = parent
+            .child_ids
+            .value()
+            .and_then(|ids| ids.iter().position(|id| id == rep_id));
+        match pos {
+            Some(idx) => Some(idx),
+            None => {
+                return Err(plain(
+                    "Render insertion index must be a non-negative integer",
+                ));
+            }
+        }
+    } else if let Some(idx) = insert_index_arg {
+        if !idx.is_finite() || idx.fract() != 0.0 || idx < 0.0 {
+            return Err(plain(
+                "Render insertion index must be a non-negative integer",
+            ));
+        }
+        Some(idx as usize)
+    } else {
+        None
+    };
+    let x = x_arg.or_else(|| replacement.and_then(|n| n.x.value().copied()));
+    let y = y_arg.or_else(|| replacement.and_then(|n| n.y.value().copied()));
+
+    doc.graph_mut()
+        .assert_child_placement(&parent_id, "render")
+        .map_err(|e| plain(e.strip_prefix("Error: ").unwrap_or(&e)))?;
+
+    let sandbox = js_sandbox::Sandbox::new(js_sandbox::Limits::default())
+        .map_err(|e| Error::Decline(format!("render sandbox: {e}")))?;
+    let reply_text = sandbox
+        .render_design_jsx(jsx, None, Some(std::time::Duration::from_secs(30)))
+        .map_err(|e| Error::Decline(format!("render sandbox: {e}")))?;
+    let reply_units: Vec<u16> = reply_text.encode_utf16().collect();
+    let reply =
+        js_json::parse(&reply_units).ok_or_else(|| Error::Decline("render reply parse".into()))?;
+    let js_json::Json::Obj(entries) = &reply else {
+        return Err(Error::Decline("render reply was not an object".into()));
+    };
+    fn find_key<'a>(
+        entries: &'a [(Vec<u16>, js_json::Json)],
+        key: &str,
+    ) -> Option<&'a js_json::Json> {
+        entries
+            .iter()
+            .find(|(k, _)| String::from_utf16(k).is_ok_and(|s| s == key))
+            .map(|(_, v)| v)
+    }
+    if let Some(js_json::Json::Str(units)) = find_key(entries, "error") {
+        let msg = String::from_utf16_lossy(units);
+        return Err(plain(msg.strip_prefix("Error: ").unwrap_or(&msg)));
+    }
+    let Some(js_json::Json::Obj(ok_entries)) = find_key(entries, "ok") else {
+        return Err(Error::Decline("render reply missing ok payload".into()));
+    };
+    let Some(tree_json) = find_key(ok_entries, "tree") else {
+        return Err(plain("JSX must return a Figma element (Frame, Text, etc)"));
+    };
+    let Some(tree) = design_jsx::renderer::tree_from_json(tree_json) else {
+        return Err(plain("JSX must return a Figma element (Frame, Text, etc)"));
+    };
+    let mut helper_warnings = Vec::new();
+    if let Some(js_json::Json::Arr(items)) = find_key(ok_entries, "warnings") {
+        for item in items {
+            if let js_json::Json::Str(units) = item {
+                helper_warnings.push(String::from_utf16_lossy(units));
+            }
+        }
+    }
+
+    let results = design_jsx::renderer::render_roots(
+        &design_jsx::renderer::NoLayout,
+        doc.graph_mut(),
+        &tree,
+        &design_jsx::renderer::RenderOptions {
+            parent_id: Some(parent_id.clone()),
+            x,
+            y,
+            defer_layout: true,
+            ..Default::default()
+        },
+    )
+    .map_err(|e| plain(e.strip_prefix("Error: ").unwrap_or(&e)))?;
+    if results.is_empty() {
+        return Err(plain("JSX must return a Figma element (Frame, Text, etc)"));
+    }
+
+    if let Some(idx) = insert_index {
+        for (offset, res) in results.iter().enumerate() {
+            doc.graph_mut()
+                .insert_child_at(
+                    &JsString::from(res.id.as_str()),
+                    &parent_id,
+                    (idx + offset) as f64,
+                )
+                .map_err(|e| plain(e.strip_prefix("Error: ").unwrap_or(&e)))?;
+        }
+    }
+    if let Some(ref rep_id) = replace_id {
+        doc.graph_mut()
+            .delete_node(rep_id)
+            .map_err(|e| plain(e.strip_prefix("Error: ").unwrap_or(&e)))?;
+    }
+    let root_ids: Vec<JsString> = results
+        .iter()
+        .map(|r| JsString::from(r.id.as_str()))
+        .collect();
+    core_editor::e9::layout_authored_nodes(doc.graph_mut(), &root_ids)
+        .map_err(|e| Error::Decline(format!("render layout: {e}")))?;
+
+    let first = &results[0];
+    let mut warnings = Vec::new();
+    for w in helper_warnings
+        .into_iter()
+        .chain(first.warnings.iter().cloned())
+    {
+        if !warnings.contains(&w) {
+            warnings.push(w);
+        }
+    }
+    let mut response = serde_json::Map::new();
+    response.insert("id".into(), Value::String(first.id.clone()));
+    response.insert("name".into(), Value::String(first.name.clone()));
+    response.insert("type".into(), Value::String(first.node_type.clone()));
+    response.insert(
+        "children".into(),
+        Value::Array(first.child_ids.iter().cloned().map(Value::String).collect()),
+    );
+    if !warnings.is_empty() {
+        response.insert(
+            "warnings".into(),
+            Value::Array(warnings.into_iter().map(Value::String).collect()),
+        );
+    }
+    if results.len() > 1 {
+        response.insert(
+            "siblings".into(),
+            Value::Array(
+                results[1..]
+                    .iter()
+                    .map(|r| {
+                        serde_json::json!({
+                            "id": r.id,
+                            "name": r.name,
+                            "type": r.node_type,
+                        })
+                    })
+                    .collect(),
+            ),
+        );
+    }
+    Ok(Value::Object(response))
 }
 
 fn diff_files(ctx: &Ctx, out: &mut Out) -> R {
@@ -2910,7 +3225,7 @@ fn fig_thumbnail_for_document(
     out: &mut Out,
 ) -> Result<Option<core_editor::e9::HeadlessThumbnail>, Error> {
     let pages = doc.graph().get_pages(false);
-    let page = crate::render::fig_thumbnail_page(doc.graph(), &pages);
+    let page = core_export::fig_thumbnail_page(doc.graph(), &pages);
     if let Some(page) = &page {
         doc.load_page(page)
             .map_err(|e| Error::Decline(format!("page load: {e}")))?;
@@ -2925,7 +3240,7 @@ fn fig_thumbnail_for_page(
     page: Option<&scene_graph::types::JsString>,
     out: &mut Out,
 ) -> Option<core_editor::e9::HeadlessThumbnail> {
-    let (thumbnail, warning) = crate::render::fig_thumbnail(graph, page?);
+    let (thumbnail, warning) = core_export::fig_thumbnail(graph, page?);
     if let Some(warning) = warning {
         out.err_line(&format!(
             "[.fig] Could not draw the file preview: {warning}"
@@ -3194,7 +3509,7 @@ fn export_raster(
     out: &mut Out,
 ) -> R {
     let format_id = ctx.str("format").unwrap_or_default().to_lowercase();
-    let Some(format) = crate::render::raster_format(&format_id) else {
+    let Some(format) = core_export::raster_format(&format_id) else {
         return decline(format!("export {format_id}"));
     };
     let node_arg = ctx.some("node");
@@ -3305,7 +3620,7 @@ fn export_raster(
         // A page export trims its transparent margins; a layer is drawn as it is.
         trim_transparent: node_id.is_none(),
     };
-    let data = crate::render::render_nodes(
+    let data = core_export::render_nodes(
         doc.graph_mut(),
         &target_pid,
         node_id.as_ref(),

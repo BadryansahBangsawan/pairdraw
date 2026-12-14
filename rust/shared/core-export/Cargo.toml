@@ -1,0 +1,28 @@
+[package]
+name = "core-export"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Raster export on the Rust renderer: renderNodesToImage, the .fig thumbnail, export_image and the visual diff"
+
+[lib]
+name = "core_export"
+
+[dependencies]
+core-editor = { path = "../core-editor" }
+core-raster-export = { path = "../core-raster-export" }
+pairdraw-renderer = { path = "../../renderer" }
+pairdraw-scene-graph = { path = "../scene-graph" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+
+[dev-dependencies]
+sha2 = "0.10"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[workspace]

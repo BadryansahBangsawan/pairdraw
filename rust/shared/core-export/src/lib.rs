@@ -1,0 +1,739 @@
+//! Raster export on the Rust renderer: the CLI's `render -f png|jpg|webp` and `.fig` thumbnail
+//! (`rust/app/src/render.rs`, moved here so the MCP host draws the same pictures), the MCP
+//! `export_image` tool (`tools/vector/export.ts` `exportImage`) and the MCP visual diff
+//! (`tools/analyze/diff/visual.ts`, on the pixelmatch 7.2.0 algorithm).
+//!
+//! `renderNodesToImage` and `renderThumbnail` are `pairdraw_renderer::export`'s; this crate owns
+//! the graph it extracts (`extractExportGraph`), the tool-level bounds and scale, and the diff.
+
+#![forbid(unsafe_code)]
+
+use core_raster_export::{RgbaImage, decode_png, encode_rgba_png};
+use pairdraw_renderer::SkiaState;
+use pairdraw_renderer::export::{self, RenderOptions};
+use scene_graph::scene::Graph;
+use scene_graph::types::{JsString, SceneNode};
+
+pub use core_raster_export::RasterFormat;
+
+/// The `.fig` preview's size (`fig/export/setup.ts:63`).
+pub const THUMBNAIL_WIDTH: u32 = 512;
+pub const THUMBNAIL_HEIGHT: u32 = 512;
+
+/// `Math.max(a, b)` (`max` in `core-tools-vector-rs`): NaN wins, and `+0` is larger than `-0`.
+fn js_max(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        f64::NAN
+    } else if a == b {
+        if a.is_sign_positive() { a } else { b }
+    } else if a > b {
+        a
+    } else {
+        b
+    }
+}
+
+/// `Math.min(a, b)` (`min` in `core-tools-vector-rs`): NaN wins, and `-0` is smaller than `+0`.
+fn js_min(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        f64::NAN
+    } else if a == b {
+        if a.is_sign_negative() { a } else { b }
+    } else if a < b {
+        a
+    } else {
+        b
+    }
+}
+
+/// `Math.ceil` for a possibly negative value.
+fn js_ceil(value: f64) -> f64 {
+    value.ceil()
+}
+
+/// `Math.round(value)` (half toward positive infinity).
+fn js_round(value: f64) -> f64 {
+    if value.is_nan() || value.is_infinite() {
+        return value;
+    }
+    let floor = value.floor();
+    if value - floor >= 0.5 {
+        floor + 1.0
+    } else {
+        floor
+    }
+}
+
+/// `boundedRasterScale` (`packages/core/src/tools/vector/export.ts:58`): the requested scale,
+/// reduced so the longest edge fits `maxEdge`; 0 for empty content.
+pub fn bounded_raster_scale(width: f64, height: f64, scale: f64, max_edge: f64) -> f64 {
+    let longest_edge = js_max(width, height);
+    if longest_edge > 0.0 {
+        js_min(scale, max_edge / longest_edge)
+    } else {
+        0.0
+    }
+}
+
+fn text(value: &JsString) -> String {
+    String::from_utf16_lossy(&value.0)
+}
+
+fn visible(node: &SceneNode) -> bool {
+    node.visible.value().copied().unwrap_or(true)
+}
+
+/// The raster format a CLI `-f` name asks for.
+pub fn raster_format(id: &str) -> Option<RasterFormat> {
+    match id.to_uppercase().as_str() {
+        "PNG" => Some(RasterFormat::Png),
+        "JPG" => Some(RasterFormat::Jpg),
+        "WEBP" => Some(RasterFormat::Webp),
+        _ => None,
+    }
+}
+
+/// `renderNodesToImage` (`render.ts:349`) on the app's graph: a slice's own region, else the
+/// selection as `extractExportGraph` copies it and `prepareSelectionRenderGraph` moves it onto the
+/// page.
+pub fn render_nodes(
+    graph: &mut Graph,
+    page_id: &JsString,
+    node_id: Option<&JsString>,
+    node_ids: &[JsString],
+    options: &RenderOptions,
+) -> Result<Option<Vec<u8>>, String> {
+    let mut state = SkiaState::new();
+    // `prepareForExport` (`raster/headless.ts:74`, `:94`): every font is settled before an
+    // export draws, so a family the host lacks draws substituted instead of blank.
+    state.export_fonts_settled = true;
+    if export::slice_region(graph, node_ids)?.is_some() {
+        return export::render_nodes_to_image(&mut state, graph, page_id, node_ids, options);
+    }
+    let (scope, targets) = match node_id {
+        Some(id) => ("node", vec![id.clone()]),
+        None => ("page", vec![page_id.clone()]),
+    };
+    let (mut extracted, extracted_page) =
+        core_editor::extract_export_scope(graph, scope, &targets)?;
+    let page = extracted_page.unwrap_or_else(|| page_id.clone());
+    export::prepare_selection_render_graph(graph, &mut extracted, &page, node_ids)?;
+    export::render_nodes_to_image(&mut state, &mut extracted, &page, node_ids, options)
+}
+
+/// `renderNodesToImage` for a selection that may name several sibling (or nested) layers on one
+/// page: `selectionRenderGraph` copies each selection root onto the page, then the renderer draws
+/// the ids on the content's bounds.
+pub fn render_selection(
+    graph: &mut Graph,
+    page_id: &JsString,
+    node_ids: &[JsString],
+    options: &RenderOptions,
+) -> Result<Option<Vec<u8>>, String> {
+    let mut state = SkiaState::new();
+    state.export_fonts_settled = true;
+    if export::slice_region(graph, node_ids)?.is_some() {
+        return export::render_nodes_to_image(&mut state, graph, page_id, node_ids, options);
+    }
+    let (mut extracted, extracted_page) =
+        core_editor::extract_export_scope(graph, "page", std::slice::from_ref(page_id))?;
+    let page = extracted_page.unwrap_or_else(|| page_id.clone());
+    export::prepare_selection_render_graph(graph, &mut extracted, &page, node_ids)?;
+    export::render_nodes_to_image(&mut state, &mut extracted, &page, node_ids, options)
+}
+
+/// The result `export_image` returns to the MCP server, before base64.
+pub struct ImageExport {
+    pub bytes: Vec<u8>,
+    pub width: f64,
+    pub height: f64,
+    pub scale: f64,
+}
+
+/// `exportImage` (`tools/vector/export.ts:150`): the layers at a bounded scale, as PNG, JPG or
+/// WEBP. Bounds are the selection's `absoluteBoundingBox` union, which the reply reports; the
+/// picture itself is the content's visual bounds, as `renderNodesToImage` draws it.
+pub fn export_image(
+    graph: &mut Graph,
+    page_id: &JsString,
+    node_ids: &[JsString],
+    format: RasterFormat,
+    scale: f64,
+    max_edge: f64,
+    quality: Option<u32>,
+) -> Result<ImageExport, String> {
+    for id in node_ids {
+        if graph.node(id).is_none() {
+            return Err(format!("Node \"{}\" not found", text(id)));
+        }
+    }
+    if !node_ids.iter().filter_map(|id| graph.node(id)).any(visible) {
+        return Err("No visible nodes to export".to_owned());
+    }
+    let mut min_x = f64::INFINITY;
+    let mut min_y = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    let mut max_y = f64::NEG_INFINITY;
+    for id in node_ids {
+        let Some(node) = graph.node(id) else {
+            continue;
+        };
+        // `node.absoluteBoundingBox` (`getAxisAlignedWorldBounds`): the rotated layer's
+        // axis-aligned world box, not its layout x/y and size.
+        let bounds = graph.axis_aligned_world_bounds(node);
+        let x = bounds.x;
+        let y = bounds.y;
+        let width = bounds.width;
+        let height = bounds.height;
+        min_x = js_min(min_x, x);
+        min_y = js_min(min_y, y);
+        max_x = js_max(max_x, x + width);
+        max_y = js_max(max_y, y + height);
+    }
+    let width = max_x - min_x;
+    let height = max_y - min_y;
+    let bounded_scale = bounded_raster_scale(width, height, scale, max_edge);
+    if bounded_scale <= 0.0 {
+        return Err("No visible nodes to export".to_owned());
+    }
+    let options = RenderOptions {
+        scale: bounded_scale,
+        format,
+        // PNG is lossless, so a quality would only be ignored by the encoder.
+        quality: if format == RasterFormat::Png {
+            None
+        } else {
+            quality
+        },
+        trim_transparent: false,
+    };
+    let Some(bytes) = render_selection(graph, page_id, node_ids, &options)? else {
+        return Err("The renderer returned no image for these nodes".to_owned());
+    };
+    if bytes.is_empty() {
+        return Err("The renderer returned no image for these nodes".to_owned());
+    }
+    Ok(ImageExport {
+        bytes,
+        width: js_ceil(width * bounded_scale),
+        height: js_ceil(height * bounded_scale),
+        scale: bounded_scale,
+    })
+}
+
+/// What a `.fig` write stores as its preview (`FigThumbnail`, `fig/export/setup.ts:69`).
+pub struct FigThumbnail {
+    pub png: Vec<u8>,
+    pub size: [f64; 2],
+    pub region: [f64; 4],
+}
+
+/// `renderThumbnail` (`render.ts:444`) fitted into the 512-wide preview, or `None` for the 1×1
+/// placeholder: the page has nothing to draw, or the renderer failed (the error, which a save
+/// warns about rather than failing on).
+pub fn fig_thumbnail(
+    graph: &mut Graph,
+    page_id: &JsString,
+) -> (Option<FigThumbnail>, Option<String>) {
+    let frame = match export::thumbnail_frame(graph, page_id, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT) {
+        Ok(Some(frame)) => frame,
+        Ok(None) => return (None, None),
+        Err(error) => return (None, Some(error)),
+    };
+    let mut state = SkiaState::new();
+    state.export_fonts_settled = true;
+    let png = match export::render_thumbnail(
+        &mut state,
+        graph,
+        page_id,
+        THUMBNAIL_WIDTH,
+        THUMBNAIL_HEIGHT,
+        RasterFormat::Png,
+        100,
+    ) {
+        Ok(Some(png)) => png,
+        Ok(None) => return (None, None),
+        Err(error) => return (None, Some(error)),
+    };
+    (
+        Some(FigThumbnail {
+            png,
+            size: [f64::from(frame.width), f64::from(frame.height)],
+            region: [
+                frame.bounds.min_x,
+                frame.bounds.min_y,
+                frame.bounds.max_x - frame.bounds.min_x,
+                frame.bounds.max_y - frame.bounds.min_y,
+            ],
+        }),
+        None,
+    )
+}
+
+/// `figThumbnailPageId(pages)` (`io/formats/fig/thumbnail-page.ts`): the Cover page, else the
+/// first page.
+pub fn fig_thumbnail_page(graph: &Graph, pages: &[JsString]) -> Option<JsString> {
+    let named: Vec<(&JsString, String)> = pages
+        .iter()
+        .map(|id| {
+            let name = graph
+                .node(id)
+                .and_then(|page| page.name.value().cloned())
+                .map(|name| String::from_utf16_lossy(&name.0))
+                .unwrap_or_default();
+            (id, name.trim().to_lowercase())
+        })
+        .collect();
+    named
+        .iter()
+        .find(|(_, name)| name == "cover")
+        .or_else(|| named.iter().find(|(_, name)| name.contains("cover")))
+        .map(|(id, _)| (*id).clone())
+        .or_else(|| pages.first().cloned())
+}
+
+// --- visual diff (`tools/analyze/diff/visual.ts`) ---
+
+/// The changed region in source-node coordinates, `changedBounds` in `diff_visual`'s result.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ChangedBounds {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// `diff_visual`'s rendered comparison, before base64.
+pub struct VisualDiff {
+    pub png: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
+    pub scale: f64,
+    pub changed_pixels: u32,
+    pub total_pixels: u32,
+    pub changed_ratio: f64,
+    pub changed_bounds: Option<ChangedBounds>,
+    pub size_changed: bool,
+}
+
+/// One side of the comparison: the decoded render and where its pixel (0,0) sits in the world.
+struct Rendered {
+    image: RgbaImage,
+    origin_x: f64,
+    origin_y: f64,
+}
+
+fn render_node(graph: &mut Graph, id: &JsString, scale: f64) -> Result<Rendered, String> {
+    let Some(page_id) = graph.page_of(id) else {
+        return Err(format!("Node \"{}\" has no visible content", text(id)));
+    };
+    let Some(bounds) = export::compute_content_bounds(graph, std::slice::from_ref(id))? else {
+        return Err(format!("Node \"{}\" has no visible content", text(id)));
+    };
+    let options = RenderOptions {
+        scale,
+        format: RasterFormat::Png,
+        quality: None,
+        trim_transparent: false,
+    };
+    let bytes = render_selection(graph, &page_id, std::slice::from_ref(id), &options)
+        .map_err(|_| format!("Node \"{}\" could not be rendered", text(id)))?;
+    let image = bytes
+        .as_deref()
+        .and_then(|bytes| decode_png(bytes).ok())
+        .ok_or_else(|| format!("Node \"{}\" could not be rendered", text(id)))?;
+    Ok(Rendered {
+        image,
+        origin_x: bounds.min_x,
+        origin_y: bounds.min_y,
+    })
+}
+
+/// `padImage`: copy into a transparent canvas of the given size, so differently sized renders
+/// compare.
+fn pad_image(image: &RgbaImage, width: u32, height: u32) -> Vec<u8> {
+    if image.width == width && image.height == height {
+        return image.data.clone();
+    }
+    let mut data = vec![0u8; width as usize * height as usize * 4];
+    let row = image.width as usize * 4;
+    for y in 0..image.height as usize {
+        let start = y * row;
+        let at = y * width as usize * 4;
+        data[at..at + row].copy_from_slice(&image.data[start..start + row]);
+    }
+    data
+}
+
+fn changed_pixel_bounds(output: &[u8], width: u32, height: u32) -> Option<(u32, u32, u32, u32)> {
+    let (mut min_x, mut min_y) = (width, height);
+    let (mut max_x, mut max_y) = (0u32, 0u32);
+    let mut found = false;
+    for y in 0..height {
+        for x in 0..width {
+            let at = ((y * width + x) * 4) as usize;
+            if output[at] != 255 || output[at + 1] != 0 || output[at + 2] != 0 {
+                continue;
+            }
+            found = true;
+            min_x = min_x.min(x);
+            min_y = min_y.min(y);
+            max_x = max_x.max(x + 1);
+            max_y = max_y.max(y + 1);
+        }
+    }
+    found.then_some((min_x, min_y, max_x, max_y))
+}
+
+/// `round(value)` in `visual.ts`: `Math.round(value * 100) / 100`.
+fn round2(value: f64) -> f64 {
+    js_round(value * 100.0) / 100.0
+}
+
+/// `diff_visual` (`visual.ts:74`): render both layers at one scale, pad to the larger size, and
+/// paint pixelmatch's mismatches in red over a faded grayscale copy of `from`.
+pub fn visual_diff(
+    graph: &mut Graph,
+    from: &JsString,
+    to: &JsString,
+    scale: f64,
+    max_edge: f64,
+    threshold: f64,
+) -> Result<VisualDiff, String> {
+    if graph.node(from).is_none() {
+        return Err(format!("Node \"{}\" not found", text(from)));
+    }
+    if graph.node(to).is_none() {
+        return Err(format!("Node \"{}\" not found", text(to)));
+    }
+    let Some(from_bounds) = export::compute_content_bounds(graph, std::slice::from_ref(from))?
+    else {
+        return Err("Both nodes need visible content to compare".to_owned());
+    };
+    let Some(to_bounds) = export::compute_content_bounds(graph, std::slice::from_ref(to))? else {
+        return Err("Both nodes need visible content to compare".to_owned());
+    };
+    let scale = bounded_raster_scale(
+        js_max(
+            from_bounds.max_x - from_bounds.min_x,
+            to_bounds.max_x - to_bounds.min_x,
+        ),
+        js_max(
+            from_bounds.max_y - from_bounds.min_y,
+            to_bounds.max_y - to_bounds.min_y,
+        ),
+        scale,
+        max_edge,
+    );
+    if scale <= 0.0 {
+        return Err("Both nodes need visible content to compare".to_owned());
+    }
+
+    let before = render_node(graph, from, scale)?;
+    let after = render_node(graph, to, scale)?;
+
+    let width = before.image.width.max(after.image.width);
+    let height = before.image.height.max(after.image.height);
+    let before_padded = pad_image(&before.image, width, height);
+    let after_padded = pad_image(&after.image, width, height);
+    let mut output = vec![0u8; width as usize * height as usize * 4];
+    let changed_pixels = pixelmatch(
+        &before_padded,
+        &after_padded,
+        &mut output,
+        width,
+        height,
+        threshold,
+    )?;
+    let png = encode_rgba_png(&RgbaImage {
+        width,
+        height,
+        data: output.clone(),
+    })
+    .map_err(|_| "Visual diff image could not be encoded".to_owned())?;
+
+    let pixels = changed_pixel_bounds(&output, width, height);
+    let (origin_x, origin_y) = graph.get_absolute_position(from);
+    let total_pixels = width as u64 * height as u64;
+    let changed_ratio = if total_pixels > 0 {
+        js_round(changed_pixels as f64 / total_pixels as f64 * 10_000.0) / 10_000.0
+    } else {
+        0.0
+    };
+    Ok(VisualDiff {
+        png,
+        width,
+        height,
+        scale,
+        changed_pixels,
+        total_pixels: u32::try_from(total_pixels).unwrap_or(u32::MAX),
+        changed_ratio,
+        changed_bounds: pixels.map(|(min_x, min_y, max_x, max_y)| ChangedBounds {
+            x: round2(before.origin_x - origin_x + f64::from(min_x) / scale),
+            y: round2(before.origin_y - origin_y + f64::from(min_y) / scale),
+            width: round2(f64::from(max_x - min_x) / scale),
+            height: round2(f64::from(max_y - min_y) / scale),
+        }),
+        size_changed: before.image.width != after.image.width
+            || before.image.height != after.image.height,
+    })
+}
+
+/// `Uint8Array` assignment (`ToUint8`): truncate toward zero, then wrap modulo 256.
+fn to_byte(value: f64) -> u8 {
+    if value.is_nan() {
+        return 0;
+    }
+    let truncated = value.trunc();
+    (truncated as i64).rem_euclid(256) as u8
+}
+
+fn draw_pixel(output: &mut [u8], pos: usize, r: u8, g: u8, b: u8) {
+    output[pos] = r;
+    output[pos + 1] = g;
+    output[pos + 2] = b;
+    output[pos + 3] = 255;
+}
+
+fn draw_gray_pixel(img: &[u8], pos: usize, alpha: f64, output: &mut [u8]) {
+    let luminance = f64::from(img[pos]) * 0.29889531
+        + f64::from(img[pos + 1]) * 0.58662247
+        + f64::from(img[pos + 2]) * 0.11448223;
+    let value = 255.0 + (luminance - 255.0) * alpha * f64::from(img[pos + 3]) / 255.0;
+    let value = to_byte(value);
+    draw_pixel(output, pos, value, value, value);
+}
+
+fn checker_background(pos: usize) -> (f64, f64, f64) {
+    let k = pos as f64;
+    let rb = 48.0 + 159.0 * (pos % 2) as f64;
+    let gb = 48.0 + 159.0 * (((k / std::f64::consts::GOLDEN_RATIO) as i64 % 2) as f64);
+    let bb = 48.0 + 159.0 * (((k / 2.618_033_988_749_895) as i64 % 2) as f64);
+    (rb, gb, bb)
+}
+
+fn color_delta(img1: &[u8], img2: &[u8], k: usize, m: usize) -> f64 {
+    let r1 = f64::from(img1[k]);
+    let g1 = f64::from(img1[k + 1]);
+    let b1 = f64::from(img1[k + 2]);
+    let a1 = f64::from(img1[k + 3]);
+    let r2 = f64::from(img2[m]);
+    let g2 = f64::from(img2[m + 1]);
+    let b2 = f64::from(img2[m + 2]);
+    let a2 = f64::from(img2[m + 3]);
+
+    let mut dr = r1 - r2;
+    let mut dg = g1 - g2;
+    let mut db = b1 - b2;
+    let da = a1 - a2;
+
+    if a1 < 255.0 || a2 < 255.0 {
+        let (rb, gb, bb) = checker_background(k);
+        dr = (r1 * a1 - r2 * a2 - rb * da) / 255.0;
+        dg = (g1 * a1 - g2 * a2 - gb * da) / 255.0;
+        db = (b1 * a1 - b2 * a2 - bb * da) / 255.0;
+    }
+
+    let y = dr * 0.29889531 + dg * 0.58662247 + db * 0.11448223;
+    let i = dr * 0.59597799 - dg * 0.27417610 - db * 0.32180189;
+    let q = dr * 0.21147017 - dg * 0.52261711 + db * 0.31114694;
+    let delta = 0.5053 * y * y + 0.299 * i * i + 0.1957 * q * q;
+    if y > 0.0 { -delta } else { delta }
+}
+
+fn brightness_delta(img: &[u8], k: usize, m: usize, center: (u8, u8, u8, u8)) -> f64 {
+    let (r1, g1, b1, a1) = center;
+    let r2 = img[m];
+    let g2 = img[m + 1];
+    let b2 = img[m + 2];
+    let a2 = img[m + 3];
+
+    let mut dr = f64::from(r1) - f64::from(r2);
+    let mut dg = f64::from(g1) - f64::from(g2);
+    let mut db = f64::from(b1) - f64::from(b2);
+    let da = f64::from(a1) - f64::from(a2);
+    if dr == 0.0 && dg == 0.0 && db == 0.0 && da == 0.0 {
+        return 0.0;
+    }
+    if a1 < 255 || a2 < 255 {
+        let (rb, gb, bb) = checker_background(k);
+        dr = (f64::from(r1) * f64::from(a1) - f64::from(r2) * f64::from(a2) - rb * da) / 255.0;
+        dg = (f64::from(g1) * f64::from(a1) - f64::from(g2) * f64::from(a2) - gb * da) / 255.0;
+        db = (f64::from(b1) * f64::from(a1) - f64::from(b2) * f64::from(a2) - bb * da) / 255.0;
+    }
+    dr * 0.29889531 + dg * 0.58662247 + db * 0.11448223
+}
+
+fn has_many_siblings(img: &[u8], x1: u32, y1: u32, width: u32, height: u32) -> bool {
+    let x0 = x1.saturating_sub(1);
+    let y0 = y1.saturating_sub(1);
+    let x2 = (x1 + 1).min(width - 1);
+    let y2 = (y1 + 1).min(height - 1);
+    let pixel = |x: u32, y: u32| {
+        let at = ((y * width + x) * 4) as usize;
+        &img[at..at + 4]
+    };
+    let value = pixel(x1, y1);
+    let mut zeroes = u32::from(x1 == x0 || x1 == x2 || y1 == y0 || y1 == y2);
+    for x in x0..=x2 {
+        for y in y0..=y2 {
+            if x == x1 && y == y1 {
+                continue;
+            }
+            zeroes += u32::from(value == pixel(x, y));
+            if zeroes > 2 {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn antialiased(img: &[u8], other: &[u8], x1: u32, y1: u32, width: u32, height: u32) -> bool {
+    let x0 = x1.saturating_sub(1);
+    let y0 = y1.saturating_sub(1);
+    let x2 = (x1 + 1).min(width - 1);
+    let y2 = (y1 + 1).min(height - 1);
+    let pos4 = ((y1 * width + x1) * 4) as usize;
+    let center = (img[pos4], img[pos4 + 1], img[pos4 + 2], img[pos4 + 3]);
+    let mut zeroes = u32::from(x1 == x0 || x1 == x2 || y1 == y0 || y1 == y2);
+    let mut min = 0.0f64;
+    let mut max = 0.0f64;
+    let (mut min_x, mut min_y) = (0u32, 0u32);
+    let (mut max_x, mut max_y) = (0u32, 0u32);
+
+    for x in x0..=x2 {
+        for y in y0..=y2 {
+            if x == x1 && y == y1 {
+                continue;
+            }
+            let delta = brightness_delta(img, pos4, ((y * width + x) * 4) as usize, center);
+            if delta == 0.0 {
+                zeroes += 1;
+                if zeroes > 2 {
+                    return false;
+                }
+            } else if delta < min {
+                min = delta;
+                min_x = x;
+                min_y = y;
+            } else if delta > max {
+                max = delta;
+                max_x = x;
+                max_y = y;
+            }
+        }
+    }
+    if min == 0.0 || max == 0.0 {
+        return false;
+    }
+    (has_many_siblings(img, min_x, min_y, width, height)
+        && has_many_siblings(other, min_x, min_y, width, height))
+        || (has_many_siblings(img, max_x, max_y, width, height)
+            && has_many_siblings(other, max_x, max_y, width, height))
+}
+
+/// pixelmatch 7.2.0 (`node_modules/pixelmatch/index.js`) with `diffColor [255,0,0]`,
+/// `includeAA` off, `alpha 0.1`, `checkerboard` on and `diffColorAlt` the diff color: the
+/// options `visual.ts` passes.
+fn pixelmatch(
+    img1: &[u8],
+    img2: &[u8],
+    output: &mut [u8],
+    width: u32,
+    height: u32,
+    threshold: f64,
+) -> Result<u32, String> {
+    let expected = width as usize * height as usize * 4;
+    if img1.len() != img2.len() || img1.len() != expected || output.len() != expected {
+        return Err("Image sizes do not match.".to_owned());
+    }
+    let len = width as usize * height as usize;
+    let mut identical = true;
+    for i in 0..len {
+        let at = i * 4;
+        if img1[at..at + 4] != img2[at..at + 4] {
+            identical = false;
+            break;
+        }
+    }
+    if identical {
+        for i in 0..len {
+            draw_gray_pixel(img1, i * 4, 0.1, output);
+        }
+        return Ok(0);
+    }
+
+    let max_delta = 35215.0 * threshold * threshold;
+    let mut diff = 0u32;
+    for i in 0..len {
+        let pos = i * 4;
+        let delta = if img1[pos..pos + 4] == img2[pos..pos + 4] {
+            0.0
+        } else {
+            color_delta(img1, img2, pos, pos)
+        };
+        let x = (i % width as usize) as u32;
+        let y = (i / width as usize) as u32;
+        if delta.abs() > max_delta {
+            let excluded = antialiased(img1, img2, x, y, width, height)
+                || antialiased(img2, img1, x, y, width, height);
+            if excluded {
+                draw_pixel(output, pos, 255, 255, 0);
+            } else {
+                draw_pixel(output, pos, 255, 0, 0);
+                diff += 1;
+            }
+        } else {
+            draw_gray_pixel(img1, pos, 0.1, output);
+        }
+    }
+    Ok(diff)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::pixelmatch;
+    use sha2::{Digest, Sha256};
+
+    /// pixelmatch 7.2.0's output on a seeded 37x23 pair, as the JS package computes it
+    /// (`bun` run of the package with the same generator): 758 red pixels, this output hash.
+    #[test]
+    fn pixelmatch_matches_the_package() {
+        let mut state: u32 = 123_456_789;
+        let mut rnd = || {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            state >> 24
+        };
+        let width = 37u32;
+        let height = 23u32;
+        let mut make = |noise: bool| {
+            let mut pixels = vec![0u8; (width * height * 4) as usize];
+            for (i, pixel) in pixels.iter_mut().enumerate() {
+                let mut value = rnd();
+                if i % 4 == 3 {
+                    value = if value < 60 { 0 } else { 255 };
+                } else if i % 4 != 0 {
+                    value = if value < 20 { 255 } else { value };
+                }
+                let value = if noise && i % 7 == 0 {
+                    value.wrapping_add(40) & 255
+                } else {
+                    value
+                };
+                *pixel = value as u8;
+            }
+            pixels
+        };
+        let img1 = make(false);
+        let img2 = make(true);
+        let mut output = vec![0u8; (width * height * 4) as usize];
+        let changed = pixelmatch(&img1, &img2, &mut output, width, height, 0.1).expect("diff");
+        assert_eq!(changed, 758);
+        let digest = Sha256::digest(&output);
+        assert_eq!(
+            format!("{digest:x}"),
+            "af14240dacfebfb7f6d2e6008317163a4a7a2822b8d22e3c28ac5d3ed6e4ee00"
+        );
+    }
+}

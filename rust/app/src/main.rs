@@ -4,13 +4,13 @@
 //! which makes it fail with exit code 70 instead (to measure what Rust answers alone).
 
 mod analyze;
+mod check;
 mod citty;
 mod cmds;
 mod doc;
 mod fsx;
 mod jsjson;
 mod original;
-mod render;
 mod rpc;
 mod shell_terminal;
 mod spec;

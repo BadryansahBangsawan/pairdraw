@@ -2,7 +2,7 @@
 
 Build: `sh rust/parity/cli-canon.sh sh rust/parity/cli-rust.sh`
 
-Passed: 685/704
+Passed: 702/704
 
 Fallback rate: 0.0% (0/704 cases answered by the original)
 
@@ -10,237 +10,37 @@ Fallback rate: 0.0% (0/704 cases answered by the original)
 
 | Cases | Id | Where | Kind |
 | ---: | --- | --- | --- |
-| 4 | `49c088c6` | `stdout` | lines missing |
-| 4 | `5b873203` | `stdout $[].height` | value |
-| 3 | `a5209fc3` | `stderr` | text |
-| 3 | `16313d5a` | `stdout $[].width` | value |
-| 2 | `71dd031a` | `status` | 2→70 |
-| 2 | `160c08c3` | `file pairdraw-report/report.json` | not written |
-| 2 | `c7e37d6d` | `file pairdraw-report/report.md` | not written |
-| 2 | `4892d381` | `stdout` | text |
-| 1 | `80d645dc` | `stdout $.clusters[].nodes[].height` | value |
+| 1 | `99123aed` | `stderr` | lines missing |
+| 1 | `4892d381` | `stdout` | text |
 | 1 | `f00c96da` | `file out/simple.fig` | text |
-| 1 | `e43727c8` | `file out/pensimple-svg.svg` | text |
-| 1 | `d2062a70` | `file out/changelog.fig` | text |
-| 1 | `501b002f` | `file out/prose.fig` | text |
-| 1 | `ff46f175` | `status` | 0→70 |
-| 1 | `dae662bd` | `stderr` | lines added |
-| 1 | `c7d8f446` | `file out/login.fig` | not written |
-| 1 | `224de552` | `stdout $.height` | value |
-| 1 | `5fd922fc` | `status` | 0→1 |
-| 1 | `9abc9bf4` | `stdout $.children[].h` | value |
-| 1 | `e5053e7d` | `stdout $[].children[].width` | value |
 
 ## Failing cases
 
-### analyze-clusters-pensimple
+### convert-pen-to-fig
 
-Arguments: `analyze clusters rust/parity/fixtures/pencil_simple.pen --json`
+Arguments: `convert rust/parity/fixtures/pencil_simple.pen -f fig -o out/c.fig`
 
-at stdout $.clusters[2].nodes[0].height (value): expected 60, got 56
-
-stdout:
-
-```diff
-  ⋮
-            "name": "row1",
-            "type": "FRAME",
-            "width": 1440,
--           "height": 60,
-+           "height": 56,
-            "childCount": 4
-          },
-          {
-  ⋮
-            "name": "row2",
-            "type": "FRAME",
-            "width": 1440,
--           "height": 60,
-+           "height": 56,
-            "childCount": 4
-          },
-          {
-  ⋮
-            "name": "row3",
-            "type": "FRAME",
-            "width": 1440,
--           "height": 60,
-+           "height": 56,
-            "childCount": 4
-          },
-          {
-  ⋮
-            "name": "row4",
-            "type": "FRAME",
-            "width": 1440,
--           "height": 60,
-+           "height": 56,
-            "childCount": 4
-          }
-        ]
-  ⋮
-            "name": "cell1_1",
-            "type": "FRAME",
-            "width": 160,
--           "height": 60,
-+           "height": 56,
-            "childCount": 1
-          },
-          {
-  ⋮
-            "name": "cell2_1",
-            "type": "FRAME",
-            "width": 160,
--           "height": 60,
-+           "height": 56,
-            "childCount": 1
-          },
-          {
-  ⋮
-            "name": "cell3_1",
-            "type": "FRAME",
-            "width": 160,
--           "height": 60,
-+           "height": 56,
-            "childCount": 1
-          },
-          {
-  ⋮
-            "name": "cell4_1",
-            "type": "FRAME",
-            "width": 160,
--           "height": 60,
-+           "height": 56,
-            "childCount": 1
-+         }
-+       ]
-+     },
-+     {
-+       "signature": "FRAME:70x30|FRAME:1,TEXT:1",
-+       "nodes": [
-+         {
-+           "id": "bBwqn",
-+           "name": "label2",
-+           "type": "FRAME",
-+           "width": 67,
-+           "height": 32,
-+           "childCount": 2
-+         },
-+         {
-+           "id": "m4d8M",
-+           "name": "label3",
-+           "type": "FRAME",
-+           "width": 67,
-+           "height": 32,
-+           "childCount": 2
-          }
-        ]
-      }
-  ⋮
-```
-
-### example-075-check
-
-Arguments: `check designs/home.pen designs/settings.fig --out pairdraw-report`
-
-at status (2→70)
-
-status:
-
-```diff
-expected exit code 2, got exit code 70
-```
-
-at stdout (lines missing), line 1, length 93 expected, 0 got
-
-stdout:
-
-```diff
-- ✗ 0 of 2 files checked: 0 errors, 0 warnings, 0 new design-memory findings, 0 drifted tokens
-```
-
-at stderr, line 1, column 1, char 0: expected "⟨R⟩eport written to…", got "⟨✗⟩ Not ported to R…"
+at stderr (lines missing), line 1, length 129 expected, 82 got
 
 stderr:
 
 ```diff
-- Report written to pairdraw-report
-+ ✗ Not ported to Rust yet: check run
-```
-
-at file pairdraw-report/report.json (not written)
-
-file pairdraw-report/report.json:
-
-```diff
-not written
-```
-
-at file pairdraw-report/report.md (not written)
-
-file pairdraw-report/report.md:
-
-```diff
-not written
-```
-
-### example-076-check
-
-Arguments: `check designs/home.pen --base .pairdraw-base --fail-on error`
-
-at status (2→70)
-
-status:
-
-```diff
-expected exit code 2, got exit code 70
-```
-
-at stdout (lines missing), line 1, length 93 expected, 0 got
-
-stdout:
-
-```diff
-- ✗ 0 of 1 files checked: 0 errors, 0 warnings, 0 new design-memory findings, 0 drifted tokens
-```
-
-at stderr, line 1, column 1, char 0: expected "⟨R⟩eport written to…", got "⟨✗⟩ Not ported to R…"
-
-stderr:
-
-```diff
-- Report written to pairdraw-report
-+ ✗ Not ported to Rust yet: check run
-```
-
-at file pairdraw-report/report.json (not written)
-
-file pairdraw-report/report.json:
-
-```diff
-not written
-```
-
-at file pairdraw-report/report.md (not written)
-
-file pairdraw-report/report.md:
-
-```diff
-not written
+- ✗ Font substitution: Geist Regular, JetBrains Mono Regular
+  ✗ ENOENT: no such file or directory, open '[CWD]/out/.c.fig.18f1274f105adf08.tmp'
 ```
 
 ### export-fig-from-pen
 
 Arguments: `export rust/parity/fixtures/pencil_simple.pen -f fig -o out/simple.fig`
 
-at stdout, line 1, column 34, char 33: expected "…out/simple.fig (⟨5⟩8.7 KB)", got "…out/simple.fig (⟨4⟩1.6 KB)"
+at stdout, line 1, column 34, char 33: expected "…out/simple.fig (⟨5⟩9.5 KB)", got "…out/simple.fig (⟨4⟩3.0 KB)"
 
 stdout:
 
 ```diff
-- ✓ Exported [CWD]/out/simple.fig (58.7 KB)
+- ✓ Exported [CWD]/out/simple.fig (59.5 KB)
 - ✓ Target: whole document
-+ ✓ Exported [CWD]/out/simple.fig (41.6 KB)
++ ✓ Exported [CWD]/out/simple.fig (43.0 KB)
 + ✓ Target: first page
 ```
 
@@ -12106,6 +11906,7 @@ file out/simple.fig:
 -  "fontsJSON": "[]",
 -  "thumbnail": {
 -   "width": 5S22,
+-   "height": 95
 +  "figKiwiVersion": S10S1,
 +  "kind": "design",
 +  "meta": {
@@ -12118,13 +11919,13 @@ file out/simple.fig:
 +    },
 +    "thumbnail_size": {
 +     "width": 5S12,
-+     "height": 95
++     "height": S10S1
 +    },
 +    "render_coordinates": {
 +     "x": -342.4820S13977S1605,
 +     "y": 300,
 +     "width": S1440,
-+     "height": 268
++     "height": 284
 +    }
 +   },
 +   "file_name": "simple",
@@ -13211,7 +13012,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S1440,
-+     "y": 268
++     "y": 284
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -13277,7 +13078,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S1440,
-+     "y": 268
++     "y": 284
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -14325,7 +14126,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S1440,
-+     "y": 56
++     "y": 60
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -14413,7 +14214,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S160,
-+     "y": 56
++     "y": 60
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -14462,8 +14263,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 42,
-+     "y": 32
++     "x": S16,
++     "y": 36
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -14748,8 +14549,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 26,
-+     "y": S16
++     "x": 0,
++     "y": 20
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -14873,7 +14674,7 @@ file out/simple.fig:
 +     "m02": S160,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 6
++     "mS12": 8
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -14950,7 +14751,7 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": S10S1,
++     "x": 0,
 +     "y": 20
 +    },
 +    "transform": {
@@ -15075,7 +14876,7 @@ file out/simple.fig:
 +     "m02": 400,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 6
++     "mS12": 8
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -15153,7 +14954,7 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 454,
++     "x": 0,
 +     "y": 20
 +    },
 +    "transform": {
@@ -15278,7 +15079,7 @@ file out/simple.fig:
 +     "m02": S1200,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 6
++     "mS12": 8
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -15355,7 +15156,7 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 59,
++     "x": 0,
 +     "y": 20
 +    },
 +    "transform": {
@@ -15472,7 +15273,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S1440,
-+     "y": 56
++     "y": 60
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -15480,7 +15281,7 @@ file out/simple.fig:
 +     "m02": 0,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": S100
++     "mS12": S104
 +    },
 +    "strokeWeight": S1,
 +    "strokeAlign": "INSIDE",
@@ -15560,7 +15361,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S160,
-+     "y": 56
++     "y": 60
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -15609,8 +15410,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 67,
-+     "y": 32
++     "x": S16,
++     "y": 36
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -15895,8 +15696,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 5S1,
-+     "y": S16
++     "x": 0,
++     "y": 20
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -16020,7 +15821,7 @@ file out/simple.fig:
 +     "m02": S160,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 6
++     "mS12": 8
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -16097,7 +15898,7 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 93,
++     "x": 0,
 +     "y": 20
 +    },
 +    "transform": {
@@ -16222,7 +16023,7 @@ file out/simple.fig:
 +     "m02": 400,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 6
++     "mS12": 8
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -16300,7 +16101,7 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 496,
++     "x": 0,
 +     "y": 20
 +    },
 +    "transform": {
@@ -16425,7 +16226,7 @@ file out/simple.fig:
 +     "m02": S1200,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 6
++     "mS12": 8
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -16502,7 +16303,7 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 59,
++     "x": 0,
 +     "y": 20
 +    },
 +    "transform": {
@@ -16619,7 +16420,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S1440,
-+     "y": 56
++     "y": 60
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -16627,7 +16428,7 @@ file out/simple.fig:
 +     "m02": 0,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": S156
++     "mS12": S164
 +    },
 +    "strokeWeight": S1,
 +    "strokeAlign": "INSIDE",
@@ -16707,7 +16508,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S160,
-+     "y": 56
++     "y": 60
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -16756,8 +16557,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 67,
-+     "y": 32
++     "x": S16,
++     "y": 36
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -17042,8 +16843,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 5S1,
-+     "y": S16
++     "x": 0,
++     "y": 20
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -17167,7 +16968,7 @@ file out/simple.fig:
 +     "m02": S160,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 6
++     "mS12": 8
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -17244,7 +17045,7 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": S1S18,
++     "x": 0,
 +     "y": 20
 +    },
 +    "transform": {
@@ -17369,7 +17170,7 @@ file out/simple.fig:
 +     "m02": 400,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 6
++     "mS12": 8
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -17447,7 +17248,7 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 420,
++     "x": 0,
 +     "y": 20
 +    },
 +    "transform": {
@@ -17572,7 +17373,7 @@ file out/simple.fig:
 +     "m02": S1200,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 6
++     "mS12": 8
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -17649,7 +17450,7 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 59,
++     "x": 0,
 +     "y": 20
 +    },
 +    "transform": {
@@ -17766,7 +17567,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S1440,
-+     "y": 56
++     "y": 60
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -17774,7 +17575,7 @@ file out/simple.fig:
 +     "m02": 0,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 2S12
++     "mS12": 224
 +    },
 +    "strokeWeight": S1,
 +    "strokeAlign": "INSIDE",
@@ -17854,7 +17655,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S160,
-+     "y": 56
++     "y": 60
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -17903,8 +17704,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": S109,
-+     "y": 32
++     "x": S16,
++     "y": 36
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -18189,8 +17990,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 93,
-+     "y": S16
++     "x": 0,
++     "y": 20
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -18314,7 +18115,7 @@ file out/simple.fig:
 +     "m02": S160,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 6
++     "mS12": 8
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -18391,7 +18192,7 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 68,
++     "x": 0,
 +     "y": 20
 +    },
 +    "transform": {
@@ -18516,7 +18317,7 @@ file out/simple.fig:
 +     "m02": 400,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 6
++     "mS12": 8
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -18594,7 +18395,7 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 387,
++     "x": 0,
 +     "y": 20
 +    },
 +    "transform": {
@@ -18719,7 +18520,7 @@ file out/simple.fig:
 +     "m02": S1200,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 6
++     "mS12": 8
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -18796,7 +18597,7 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 9,
++     "x": 0,
 +     "y": 20
 +    },
 +    "transform": {
@@ -18918,2487 +18719,7 @@ file out/simple.fig:
 +  "fontsJSON": "[]",
 +  "thumbnail": {
 +   "width": 5S12,
-    "height": 95
++   "height": S10S1
    }
   }
-```
-
-### export-svg-pensimple
-
-Arguments: `export rust/parity/fixtures/pencil_simple.pen -f svg -o out/pensimple-svg.svg`
-
-at stdout, line 1, column 43, char 42: expected "…mple-svg.svg (7.⟨2⟩ KB)", got "…mple-svg.svg (7.⟨3⟩ KB)"
-
-stdout:
-
-```diff
-- ✓ Exported [CWD]/out/pensimple-svg.svg (7.2 KB)
-+ ✓ Exported [CWD]/out/pensimple-svg.svg (7.3 KB)
-  ✓ Target: first page
-```
-
-at file out/pensimple-svg.svg, line 2, column 106, char 144: expected "…\"1440\" height=\"2⟨8⟩4\" viewBox=\"0 0 …", got "…\"1440\" height=\"2⟨6⟩8\" viewBox=\"0 0 …"
-
-file out/pensimple-svg.svg:
-
-```diff
-  <?xml version="1.0" encoding="UTF-8"?>
-- <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="284" viewBox="0 0 1440 284">
-+ <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="268" viewBox="0 0 1440 268">
-    <defs>
-      <clipPath id="clip0">
--       <rect width="1440" height="284"/>
-+       <rect width="1440" height="268"/>
-      </clipPath>
-      <clipPath id="clip1">
--       <path d="M0 0L1440 0L1440 284L0 284L0 0Z"/>
-+       <path d="M0 0L1440 0L1440 268L0 268L0 0Z"/>
-      </clipPath>
-      <clipPath id="clip2">
-        <path d="M0 0L1440 0L1440 44L0 44L0 0Z"/>
-      </clipPath>
-      <clipPath id="clip3">
--       <path d="M0 0L1440 0L1440 60L0 60L0 0Z"/>
-+       <path d="M0 0L1440 0L1440 56L0 56L0 0Z"/>
-      </clipPath>
-      <clipPath id="clip4">
--       <path d="M0 0L1440 0L1440 60L0 60L0 0Z"/>
-+       <path d="M0 0L1440 0L1440 56L0 56L0 0Z"/>
-      </clipPath>
-      <clipPath id="clip5">
--       <path d="M0 0L1440 0L1440 60L0 60L0 0Z"/>
-+       <path d="M0 0L1440 0L1440 56L0 56L0 0Z"/>
-      </clipPath>
-      <clipPath id="clip6">
--       <path d="M0 0L1440 0L1440 60L0 60L0 0Z"/>
-+       <path d="M0 0L1440 0L1440 56L0 56L0 0Z"/>
-      </clipPath>
-    </defs>
-    <g clip-path="url(#clip0)">
-      <g>
--       <rect width="1440" height="284" fill="#111111"/>
--       <path d="M0 0L1440 0L1440 284L0 284L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip1)"/>
-+       <rect width="1440" height="268" fill="#111111"/>
-+       <path d="M0 0L1440 0L1440 268L0 268L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip1)"/>
-        <g>
-          <path d="M0 0L1440 0L1440 44L0 44L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip2)"/>
-          <g transform="translate(12, 12)">
--           <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.04">Status</tspan></text>
-+           <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.09">Status</tspan></text>
-          </g>
-          <g transform="translate(160, 0)">
-            <g transform="translate(12, 12)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.04">Name</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.09">Name</tspan></text>
-            </g>
-          </g>
-          <g transform="translate(400, 0)">
-            <g transform="translate(12, 12)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.04">Description</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.09">Description</tspan></text>
-            </g>
-          </g>
-          <g transform="translate(1200, 0)">
-            <g transform="translate(12, 12)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.04">Return date</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.09">Return date</tspan></text>
-            </g>
-          </g>
-        </g>
-        <g transform="translate(0, 44)">
--         <path d="M0 0L1440 0L1440 60L0 60L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip3)"/>
-+         <path d="M0 0L1440 0L1440 56L0 56L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip3)"/>
-          <g transform="translate(12, 12)">
--           <rect width="16" height="36" rx="8" ry="8" fill="#222924"/>
-+           <rect width="42" height="32" rx="16" ry="16" fill="#222924"/>
-            <g transform="translate(8, 8)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#B6FFCE" xml:space="preserve"><tspan x="0" y="13.04">New</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#B6FFCE" xml:space="preserve"><tspan x="0" y="13.09">New</tspan></text>
-            </g>
-          </g>
--         <g transform="translate(160, 8)">
-+         <g transform="translate(160, 6)">
-            <g transform="translate(12, 12)">
--             <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.87">Aurora Scout</tspan></text>
-+             <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Aurora Scout</tspan></text>
-            </g>
-          </g>
--         <g transform="translate(400, 8)">
-+         <g transform="translate(400, 6)">
-            <g transform="translate(12, 12)">
--             <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.87">Lightweight rover ideal for high-speed reconnaissance.</tspan></text>
-+             <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Lightweight rover ideal for high-speed reconnaissance.</tspan></text>
-            </g>
-          </g>
--         <g transform="translate(1200, 8)">
-+         <g transform="translate(1200, 6)">
-            <g transform="translate(12, 12)">
--             <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.87">Sol 543</tspan></text>
-+             <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Sol 543</tspan></text>
-            </g>
-          </g>
-        </g>
--       <g transform="translate(0, 104)">
--         <path d="M0 0L1440 0L1440 60L0 60L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip4)"/>
-+       <g transform="translate(0, 100)">
-+         <path d="M0 0L1440 0L1440 56L0 56L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip4)"/>
-          <g transform="translate(12, 12)">
--           <rect width="16" height="36" rx="8" ry="8" fill="#291C0F"/>
-+           <rect width="67" height="32" rx="16" ry="16" fill="#291C0F"/>
-            <g transform="translate(8, 8)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#FF8400" xml:space="preserve"><tspan x="0" y="13.04">Active</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#FF8400" xml:space="preserve"><tspan x="0" y="13.09">Active</tspan></text>
-            </g>
-          </g>
--         <g transform="translate(160, 8)">
-+         <g transform="translate(160, 6)">
-            <g transform="translate(12, 12)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Curiosity-X</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Curiosity-X</tspan></text>
-            </g>
-          </g>
--         <g transform="translate(400, 8)">
-+         <g transform="translate(400, 6)">
-            <g transform="translate(12, 12)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Reliable all-rounder for exploration and sample collection.</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Reliable all-rounder for exploration and sample collection.</tspan></text>
-            </g>
-          </g>
--         <g transform="translate(1200, 8)">
-+         <g transform="translate(1200, 6)">
-            <g transform="translate(12, 12)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Sol 527</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Sol 527</tspan></text>
-            </g>
-          </g>
-        </g>
--       <g transform="translate(0, 164)">
--         <path d="M0 0L1440 0L1440 60L0 60L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip5)"/>
-+       <g transform="translate(0, 156)">
-+         <path d="M0 0L1440 0L1440 56L0 56L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip5)"/>
-          <g transform="translate(12, 12)">
--           <rect width="16" height="36" rx="8" ry="8" fill="#291C0F"/>
-+           <rect width="67" height="32" rx="16" ry="16" fill="#291C0F"/>
-            <g transform="translate(8, 8)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#FF8400" xml:space="preserve"><tspan x="0" y="13.04">Active</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#FF8400" xml:space="preserve"><tspan x="0" y="13.09">Active</tspan></text>
-            </g>
-          </g>
--         <g transform="translate(160, 8)">
-+         <g transform="translate(160, 6)">
-            <g transform="translate(12, 12)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Pathfinder Neo</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Pathfinder Neo</tspan></text>
-            </g>
-          </g>
--         <g transform="translate(400, 8)">
-+         <g transform="translate(400, 6)">
-            <g transform="translate(12, 12)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Compact model for short-range geological missions.</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Compact model for short-range geological missions.</tspan></text>
-            </g>
-          </g>
--         <g transform="translate(1200, 8)">
-+         <g transform="translate(1200, 6)">
-            <g transform="translate(12, 12)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Sol 519</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Sol 519</tspan></text>
-            </g>
-          </g>
-        </g>
--       <g transform="translate(0, 224)">
--         <path d="M0 0L1440 0L1440 60L0 60L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip6)"/>
-+       <g transform="translate(0, 212)">
-+         <path d="M0 0L1440 0L1440 56L0 56L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip6)"/>
-          <g transform="translate(12, 12)">
--           <rect width="16" height="36" rx="8" ry="8" fill="#2E2E2E"/>
-+           <rect width="109" height="32" rx="16" ry="16" fill="#2E2E2E"/>
-            <g transform="translate(8, 8)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.04">Maintenance</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.09">Maintenance</tspan></text>
-            </g>
-          </g>
--         <g transform="translate(160, 8)">
-+         <g transform="translate(160, 6)">
-            <g transform="translate(12, 12)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Spirit-9</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Spirit-9</tspan></text>
-            </g>
-          </g>
--         <g transform="translate(400, 8)">
-+         <g transform="translate(400, 6)">
-            <g transform="translate(12, 12)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Completed mapping of Sector D-12 successfully.</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Completed mapping of Sector D-12 successfully.</tspan></text>
-            </g>
-          </g>
--         <g transform="translate(1200, 8)">
-+         <g transform="translate(1200, 6)">
-            <g transform="translate(12, 12)">
--             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">—</tspan></text>
-+             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">—</tspan></text>
-            </g>
-          </g>
-        </g>
-  ⋮
-```
-
-### find-limit
-
-Arguments: `find rust/parity/fixtures/pencil_simple.pen --limit 2 --json`
-
-at stdout $[0].height (value): expected 284, got 268
-
-stdout:
-
-```diff
-  ⋮
-      "name": "Step 2 Frame",
-      "type": "FRAME",
-      "width": 1440,
--     "height": 284
-+     "height": 268
-    },
-    {
-      "id": "8vM6Y",
-      "name": "table",
-      "type": "FRAME",
-      "width": 1440,
--     "height": 284
-+     "height": 268
-    }
-  ]
-```
-
-### find-penbutton
-
-Arguments: `find rust/parity/fixtures/pencil_button.pen --json`
-
-at stdout $[0].width (value): expected 78, got 129
-
-stdout:
-
-```diff
-  ⋮
-      "id": "T3Um0",
-      "name": "Button/Large/Default",
-      "type": "COMPONENT",
--     "width": 78,
-+     "width": 129,
-      "height": 48
-    },
-    {
-  ⋮
-      "id": "8RtfK",
-      "name": "Button",
-      "type": "TEXT",
--     "width": 0,
--     "height": 20
-+     "width": 51,
-+     "height": 22
-    }
-  ]
-```
-
-### find-pensimple
-
-Arguments: `find rust/parity/fixtures/pencil_simple.pen --json`
-
-at stdout $[0].height (value): expected 284, got 268
-
-stdout:
-
-```diff
-  ⋮
-      "name": "Step 2 Frame",
-      "type": "FRAME",
-      "width": 1440,
--     "height": 284
-+     "height": 268
-    },
-    {
-      "id": "8vM6Y",
-      "name": "table",
-      "type": "FRAME",
-      "width": 1440,
--     "height": 284
-+     "height": 268
-    },
-    {
-      "id": "yenJQ",
-  ⋮
-      "name": "row1",
-      "type": "FRAME",
-      "width": 1440,
--     "height": 60
-+     "height": 56
-    },
-    {
-      "id": "xyh1A",
-      "name": "cell1_1",
-      "type": "FRAME",
-      "width": 160,
--     "height": 60
-+     "height": 56
-    },
-    {
-      "id": "7sf3L",
-      "name": "label1",
-      "type": "FRAME",
--     "width": 16,
--     "height": 36
-+     "width": 42,
-+     "height": 32
-    },
-    {
-      "id": "hQfg7",
-  ⋮
-      "id": "vyafU",
-      "name": "Text",
-      "type": "TEXT",
--     "width": 0,
--     "height": 20
-+     "width": 26,
-+     "height": 16
-    },
-    {
-      "id": "KcWns",
-  ⋮
-      "id": "dmRQr",
-      "name": "text1_2",
-      "type": "TEXT",
--     "width": 0,
-+     "width": 101,
-      "height": 20
-    },
-    {
-  ⋮
-      "id": "C5Srv",
-      "name": "text1_3",
-      "type": "TEXT",
--     "width": 0,
-+     "width": 454,
-      "height": 20
-    },
-    {
-  ⋮
-      "id": "8V0iw",
-      "name": "text1_4",
-      "type": "TEXT",
--     "width": 0,
-+     "width": 59,
-      "height": 20
-    },
-    {
-  ⋮
-      "name": "row2",
-      "type": "FRAME",
-      "width": 1440,
--     "height": 60
-+     "height": 56
-    },
-    {
-      "id": "IXh0q",
-      "name": "cell2_1",
-      "type": "FRAME",
-      "width": 160,
--     "height": 60
-+     "height": 56
-    },
-    {
-      "id": "bBwqn",
-      "name": "label2",
-      "type": "FRAME",
--     "width": 16,
--     "height": 36
-+     "width": 67,
-+     "height": 32
-    },
-    {
-      "id": "kuVAj",
-  ⋮
-      "id": "f8lmB",
-      "name": "Text",
-      "type": "TEXT",
--     "width": 0,
--     "height": 20
-+     "width": 51,
-+     "height": 16
-    },
-    {
-      "id": "Aq6nR",
-  ⋮
-      "id": "QcQDZ",
-      "name": "text2_2",
-      "type": "TEXT",
--     "width": 0,
-+     "width": 93,
-      "height": 20
-    },
-    {
-  ⋮
-      "id": "GAr4U",
-      "name": "text2_3",
-      "type": "TEXT",
--     "width": 0,
-+     "width": 496,
-      "height": 20
-    },
-    {
-  ⋮
-      "id": "2yr9Q",
-      "name": "text2_4",
-      "type": "TEXT",
--     "width": 0,
-+     "width": 59,
-      "height": 20
-    },
-    {
-  ⋮
-      "name": "row3",
-      "type": "FRAME",
-      "width": 1440,
--     "height": 60
-+     "height": 56
-    },
-    {
-      "id": "0V1hD",
-      "name": "cell3_1",
-      "type": "FRAME",
-      "width": 160,
--     "height": 60
-+     "height": 56
-    },
-    {
-      "id": "m4d8M",
-      "name": "label3",
-      "type": "FRAME",
--     "width": 16,
--     "height": 36
-+     "width": 67,
-+     "height": 32
-    },
-    {
-      "id": "xtD4B",
-  ⋮
-      "id": "4CH4H",
-      "name": "Text",
-      "type": "TEXT",
--     "width": 0,
--     "height": 20
-+     "width": 51,
-+     "height": 16
-    },
-    {
-      "id": "ISiZP",
-  ⋮
-      "id": "89Sn8",
-      "name": "text3_2",
-      "type": "TEXT",
--     "width": 0,
-+     "width": 118,
-      "height": 20
-    },
-    {
-  ⋮
-      "id": "OlqlE",
-      "name": "text3_3",
-      "type": "TEXT",
--     "width": 0,
-+     "width": 420,
-      "height": 20
-    },
-    {
-  ⋮
-      "id": "XvQPg",
-      "name": "text3_4",
-      "type": "TEXT",
--     "width": 0,
-+     "width": 59,
-      "height": 20
-    },
-    {
-  ⋮
-      "name": "row4",
-      "type": "FRAME",
-      "width": 1440,
--     "height": 60
-+     "height": 56
-    },
-    {
-      "id": "DuO65",
-      "name": "cell4_1",
-      "type": "FRAME",
-      "width": 160,
--     "height": 60
-+     "height": 56
-    },
-    {
-      "id": "zPJ49",
-      "name": "label4",
-      "type": "FRAME",
--     "width": 16,
--     "height": 36
-+     "width": 109,
-+     "height": 32
-    },
-    {
-      "id": "HGqBt",
-  ⋮
-      "id": "VpMV3",
-      "name": "Text",
-      "type": "TEXT",
--     "width": 0,
--     "height": 20
-+     "width": 93,
-+     "height": 16
-    },
-    {
-      "id": "KBNRC",
-  ⋮
-      "id": "UP7Sw",
-      "name": "text4_2",
-      "type": "TEXT",
--     "width": 0,
-+     "width": 68,
-      "height": 20
-    },
-    {
-  ⋮
-      "id": "iU8Zz",
-      "name": "text4_3",
-      "type": "TEXT",
--     "width": 0,
-+     "width": 387,
-      "height": 20
-    },
-    {
-  ⋮
-      "id": "WWEhL",
-      "name": "text4_4",
-      "type": "TEXT",
--     "width": 0,
-+     "width": 9,
-      "height": 20
-    }
-  ]
-```
-
-### find-penvars
-
-Arguments: `find rust/parity/fixtures/pen-variables.pen --json`
-
-at stdout $[1].width (value): expected 0, got 172
-
-stdout:
-
-```diff
-  ⋮
-      "id": "literal-text",
-      "name": "text",
-      "type": "TEXT",
--     "width": 0,
--     "height": 20
-+     "width": 172,
-+     "height": 31
-    },
-    {
-      "id": "plain",
-  ⋮
-      "id": "plain-text",
-      "name": "text",
-      "type": "TEXT",
--     "width": 0,
--     "height": 20
-+     "width": 172,
-+     "height": 31
-    },
-    {
-      "id": "dashed",
-  ⋮
-      "id": "dashed-text",
-      "name": "text",
-      "type": "TEXT",
--     "width": 0,
--     "height": 20
-+     "width": 172,
-+     "height": 31
-    }
-  ]
-```
-
-### import-html
-
-Arguments: `import rust/parity/fixtures/plain-changelog.html -o out/changelog.fig --json`
-
-at file out/changelog.fig, line 51, column 18, char 867: expected "…    \"value\": \"\\\"⟨S⟩1:1\\\"\",", got "…    \"value\": \"\\\"⟨0⟩:1\\\"\","
-
-file out/changelog.fig:
-
-```diff
-  ⋮
-     "pluginData": [
-      {
-       "pluginID": "pairdraw",
--      "value": "\"S1:1\"",
-+      "value": "\"0:1\"",
-       "key": "documentId"
-      }
-     ],
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 2
-     },
-     "phase": "CREATED",
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 3
-     },
-     "phase": "CREATED",
-     "parentIndex": {
-      "guid": {
--      "sessionID": S1,
-+      "sessionID": 0,
-       "localID": 2
-      },
-      "position": "!"
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 4
-     },
-     "phase": "CREATED",
-     "parentIndex": {
-      "guid": {
--      "sessionID": S1,
-+      "sessionID": 0,
-       "localID": 3
-      },
-      "position": "!"
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 5
-     },
-     "phase": "CREATED",
-     "parentIndex": {
-      "guid": {
--      "sessionID": S1,
-+      "sessionID": 0,
-       "localID": 3
-      },
-      "position": "\""
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 6
-     },
-     "phase": "CREATED",
-     "parentIndex": {
-      "guid": {
--      "sessionID": S1,
-+      "sessionID": 0,
-       "localID": 3
-      },
-      "position": "#"
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 7
-     },
-     "phase": "CREATED",
-     "parentIndex": {
-      "guid": {
--      "sessionID": S1,
-+      "sessionID": 0,
-       "localID": 3
-      },
-      "position": "$"
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 8
-     },
-     "phase": "CREATED",
-     "parentIndex": {
-      "guid": {
--      "sessionID": S1,
-+      "sessionID": 0,
-       "localID": 7
-      },
-      "position": "!"
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 9
-     },
-     "phase": "CREATED",
-     "parentIndex": {
-      "guid": {
--      "sessionID": S1,
-+      "sessionID": 0,
-       "localID": 7
-      },
-      "position": "\""
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 10
-     },
-     "phase": "CREATED",
-     "parentIndex": {
-      "guid": {
--      "sessionID": S1,
-+      "sessionID": 0,
-       "localID": 3
-      },
-      "position": "%"
-  ⋮
-      "entries": [
-       {
-        "id": {
--        "sessionID": S1,
-+        "sessionID": 0,
-         "localID": 2130706432
-        },
-        "position": "!"
-       },
-       {
-        "id": {
--        "sessionID": S1,
-+        "sessionID": 0,
-         "localID": 2130706433
-        },
-        "position": "\""
-  ⋮
-      "entries": [
-       {
-        "id": {
--        "sessionID": S1,
-+        "sessionID": 0,
-         "localID": 2130706432
-        },
-        "trackSize": {
-  ⋮
-       },
-       {
-        "id": {
--        "sessionID": S1,
-+        "sessionID": 0,
-         "localID": 2130706433
-        },
-        "trackSize": {
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 11
-     },
-     "phase": "CREATED",
-     "parentIndex": {
-      "guid": {
--      "sessionID": S1,
-+      "sessionID": 0,
-       "localID": 10
-      },
-      "position": "!"
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 12
-     },
-     "phase": "CREATED",
-     "parentIndex": {
-      "guid": {
--      "sessionID": S1,
-+      "sessionID": 0,
-       "localID": 11
-      },
-      "position": "!"
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 13
-     },
-     "phase": "CREATED",
-     "parentIndex": {
-      "guid": {
--      "sessionID": S1,
-+      "sessionID": 0,
-       "localID": 10
-      },
-      "position": "\""
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 14
-     },
-     "phase": "CREATED",
-     "parentIndex": {
-      "guid": {
--      "sessionID": S1,
-+      "sessionID": 0,
-       "localID": 13
-      },
-      "position": "!"
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 15
-     },
-     "phase": "CREATED",
-     "parentIndex": {
-      "guid": {
--      "sessionID": S1,
-+      "sessionID": 0,
-       "localID": 3
-      },
-      "position": "&"
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 16
-     },
-     "phase": "CREATED",
-     "parentIndex": {
-      "guid": {
--      "sessionID": S1,
-+      "sessionID": 0,
-       "localID": 15
-      },
-      "position": "!"
-  ⋮
-   "fontsJSON": "[]",
-   "thumbnail": {
-    "width": 512,
--   "height": 336
-+   "height": 302
-   }
-  }
-```
-
-### import-prose
-
-Arguments: `import rust/parity/fixtures/negative-prose.txt -o out/prose.fig`
-
-at file out/prose.fig, line 51, column 18, char 865: expected "…    \"value\": \"\\\"⟨S⟩1:1\\\"\",", got "…    \"value\": \"\\\"⟨0⟩:1\\\"\","
-
-file out/prose.fig:
-
-```diff
-  ⋮
-     "pluginData": [
-      {
-       "pluginID": "pairdraw",
--      "value": "\"S1:1\"",
-+      "value": "\"0:1\"",
-       "key": "documentId"
-      }
-     ],
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 2
-     },
-     "phase": "CREATED",
-  ⋮
-    },
-    {
-     "guid": {
--     "sessionID": S1,
-+     "sessionID": 0,
-      "localID": 3
-     },
-     "phase": "CREATED",
-     "parentIndex": {
-      "guid": {
--      "sessionID": S1,
-+      "sessionID": 0,
-       "localID": 2
-      },
-      "position": "!"
-  ⋮
-```
-
-### import-tsx
-
-Arguments: `import rust/parity/fixtures/login-page.tsx -o out/login.fig --json`
-
-at status (0→70)
-
-status:
-
-```diff
-expected exit code 0, got exit code 70
-```
-
-at stdout (lines missing), line 1, length 383 expected, 0 got
-
-stdout:
-
-```diff
-- {
--   "input": "rust/parity/fixtures/login-page.tsx",
--   "output": "[CWD]/out/login.fig",
--   "format": "fig",
--   "pages": 1,
--   "rootElements": 1,
--   "report": {
--     "placeholders": 0,
--     "componentsAsFrames": 2,
--     "droppedProps": 1,
--     "approximations": 0,
--     "imagesAsPlaceholders": 0,
--     "layers": 7,
--     "variantsStripped": 1,
--     "tokensBound": 0,
--     "tokensAmbiguous": 0
--   }
-- }
-```
-
-at stderr (lines added), line 1, length 0 expected, 107 got
-
-stderr:
-
-```diff
-+ ✗ Not ported to Rust yet: fig write: Unported: text the writer shapes with CanvasKit (slice E9 .fig write)
-```
-
-at file out/login.fig (not written)
-
-file out/login.fig:
-
-```diff
-not written
-```
-
-### node-pen
-
-Arguments: `node rust/parity/fixtures/pencil_simple.pen --id tMcTy --json`
-
-at stdout $.height (value): expected 284, got 268
-
-stdout:
-
-```diff
-  ⋮
-    "x": -342,
-    "y": 300,
-    "width": 1440,
--   "height": 284,
-+   "height": 268,
-    "visible": true,
-    "locked": false,
-    "opacity": 1,
-  ⋮
-```
-
-### query-frame
-
-Arguments: `query rust/parity/fixtures/pencil_simple.pen '//FRAME[@width > 300]' --json`
-
-at stdout $[0].height (value): expected 284, got 268
-
-stdout:
-
-```diff
-  ⋮
-      "x": -342,
-      "y": 300,
-      "width": 1440,
--     "height": 284
-+     "height": 268
-    },
-    {
-      "id": "8vM6Y",
-  ⋮
-      "x": 0,
-      "y": 0,
-      "width": 1440,
--     "height": 284
-+     "height": 268
-    },
-    {
-      "id": "yenJQ",
-  ⋮
-      "x": 0,
-      "y": 44,
-      "width": 1440,
--     "height": 60
-+     "height": 56
-    },
-    {
-      "id": "gfjMN",
-      "name": "cell1_3",
-      "type": "FRAME",
-      "x": 400,
--     "y": 8,
-+     "y": 6,
-      "width": 800,
-      "height": 44
-    },
-  ⋮
-      "name": "row2",
-      "type": "FRAME",
-      "x": 0,
--     "y": 104,
-+     "y": 100,
-      "width": 1440,
--     "height": 60
-+     "height": 56
-    },
-    {
-      "id": "op4VX",
-      "name": "cell2_3",
-      "type": "FRAME",
-      "x": 400,
--     "y": 8,
-+     "y": 6,
-      "width": 800,
-      "height": 44
-    },
-  ⋮
-      "name": "row3",
-      "type": "FRAME",
-      "x": 0,
--     "y": 164,
-+     "y": 156,
-      "width": 1440,
--     "height": 60
-+     "height": 56
-    },
-    {
-      "id": "byVdB",
-      "name": "cell3_3",
-      "type": "FRAME",
-      "x": 400,
--     "y": 8,
-+     "y": 6,
-      "width": 800,
-      "height": 44
-    },
-  ⋮
-      "name": "row4",
-      "type": "FRAME",
-      "x": 0,
--     "y": 224,
-+     "y": 212,
-      "width": 1440,
--     "height": 60
-+     "height": 56
-    },
-    {
-      "id": "aXh0R",
-      "name": "cell4_3",
-      "type": "FRAME",
-      "x": 400,
--     "y": 8,
-+     "y": 6,
-      "width": 800,
-      "height": 44
-    }
-  ⋮
-```
-
-### tool-call-render
-
-Arguments: `tool call render rust/parity/fixtures/pencil_simple.pen --args-file -`
-
-at status (0→1)
-
-status:
-
-```diff
-expected exit code 0, got exit code 1
-```
-
-at stdout (lines missing), line 1, length 94 expected, 0 got
-
-stdout:
-
-```diff
-- {
--   "id": "[..]:80",
--   "name": "Card",
--   "type": "FRAME",
--   "children": [
--     "[..]:81"
--   ]
-- }
-```
-
-at stderr, line 1, column 1, char 0: expected "⟨⚠⟩ Changes were no…", got "⟨✗⟩ InvalidOp: unkn…"
-
-stderr:
-
-```diff
-- ⚠ Changes were not saved; pass --write or --output
-+ ✗ InvalidOp: unknown tool "render"
-```
-
-### tool-call-tree
-
-Arguments: `tool call get_page_tree rust/parity/fixtures/pencil_simple.pen --args-file -`
-
-at stdout $.children[0].h (value): expected 284, got 268
-
-stdout:
-
-```diff
-  {
--   "page": "Step 2 Frame",
-    "children": [
-      {
--       "id": "tMcTy",
--       "type": "FRAME",
--       "name": "Step 2 Frame",
--       "w": 1440,
--       "h": 284,
-        "children": [
-          {
--           "id": "8vM6Y",
--           "type": "FRAME",
--           "name": "table",
--           "w": 1440,
--           "h": 284,
-            "children": [
-              {
--               "id": "yenJQ",
--               "type": "FRAME",
--               "name": "headerRow",
--               "w": 1440,
--               "h": 44,
-                "children": [
-                  {
--                   "id": "sqVKX",
--                   "type": "FRAME",
--                   "name": "statusHeader",
--                   "w": 160,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "lmf6z",
--                       "type": "TEXT",
-                        "name": "Label",
--                       "w": 136,
--                       "h": 20,
--                       "text": "Status"
-+                       "text": "Status",
-+                       "type": "TEXT",
-+                       "w": 136
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "sqVKX",
-+                   "name": "statusHeader",
-+                   "type": "FRAME",
-+                   "w": 160
-                  },
-                  {
--                   "id": "ezfCh",
--                   "type": "FRAME",
--                   "name": "nameHeader",
--                   "w": 240,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "MyCud",
--                       "type": "TEXT",
-                        "name": "Label",
--                       "w": 216,
--                       "h": 20,
--                       "text": "Name"
-+                       "text": "Name",
-+                       "type": "TEXT",
-+                       "w": 216
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "ezfCh",
-+                   "name": "nameHeader",
-+                   "type": "FRAME",
-+                   "w": 240
-                  },
-                  {
--                   "id": "0ldrD",
--                   "type": "FRAME",
--                   "name": "descHeader",
--                   "w": 800,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "TcZUY",
--                       "type": "TEXT",
-                        "name": "Label",
--                       "w": 776,
--                       "h": 20,
--                       "text": "Description"
-+                       "text": "Description",
-+                       "type": "TEXT",
-+                       "w": 776
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "0ldrD",
-+                   "name": "descHeader",
-+                   "type": "FRAME",
-+                   "w": 800
-                  },
-                  {
--                   "id": "xZ35W",
--                   "type": "FRAME",
--                   "name": "dateHeader",
--                   "w": 240,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "fn6Yp",
--                       "type": "TEXT",
-                        "name": "Label",
--                       "w": 216,
--                       "h": 20,
--                       "text": "Return date"
-+                       "text": "Return date",
-+                       "type": "TEXT",
-+                       "w": 216
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "xZ35W",
-+                   "name": "dateHeader",
-+                   "type": "FRAME",
-+                   "w": 240
-                  }
--               ]
-+               ],
-+               "h": 44,
-+               "id": "yenJQ",
-+               "name": "headerRow",
-+               "type": "FRAME",
-+               "w": 1440
-              },
-              {
--               "id": "xQYgw",
--               "type": "FRAME",
--               "name": "row1",
--               "w": 1440,
--               "h": 60,
-                "children": [
-                  {
--                   "id": "xyh1A",
--                   "type": "FRAME",
--                   "name": "cell1_1",
--                   "w": 160,
--                   "h": 60,
-                    "children": [
-                      {
--                       "id": "7sf3L",
--                       "type": "FRAME",
--                       "name": "label1",
--                       "w": 16,
--                       "h": 36,
-                        "children": [
-                          {
--                           "id": "hQfg7",
--                           "type": "FRAME",
--                           "name": "icon-Star-2",
--                           "w": 16,
--                           "h": 16,
-                            "children": [
-                              {
-+                               "h": 12.250665664672852,
-                                "id": "bfsaA",
--                               "type": "VECTOR",
-                                "name": "Vector 2134",
--                               "w": 12.25,
--                               "h": 12.250665664672852
-+                               "type": "VECTOR",
-+                               "w": 12.25
-                              }
--                           ]
-+                           ],
-+                           "h": 16,
-+                           "id": "hQfg7",
-+                           "name": "icon-Star-2",
-+                           "type": "FRAME",
-+                           "w": 16
-                          },
-                          {
-+                           "h": 16,
-                            "id": "vyafU",
--                           "type": "TEXT",
-                            "name": "Text",
--                           "w": 0,
--                           "h": 20,
--                           "text": "New"
-+                           "text": "New",
-+                           "type": "TEXT",
-+                           "w": 26
-                          }
--                       ]
-+                       ],
-+                       "h": 32,
-+                       "id": "7sf3L",
-+                       "name": "label1",
-+                       "type": "FRAME",
-+                       "w": 42
-                      }
--                   ]
-+                   ],
-+                   "h": 56,
-+                   "id": "xyh1A",
-+                   "name": "cell1_1",
-+                   "type": "FRAME",
-+                   "w": 160
-                  },
-                  {
--                   "id": "KcWns",
--                   "type": "FRAME",
--                   "name": "cell1_2",
--                   "w": 240,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "dmRQr",
--                       "type": "TEXT",
-                        "name": "text1_2",
--                       "w": 0,
--                       "h": 20,
--                       "text": "Aurora Scout"
-+                       "text": "Aurora Scout",
-+                       "type": "TEXT",
-+                       "w": 101
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "KcWns",
-+                   "name": "cell1_2",
-+                   "type": "FRAME",
-+                   "w": 240
-                  },
-                  {
--                   "id": "gfjMN",
--                   "type": "FRAME",
--                   "name": "cell1_3",
--                   "w": 800,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "C5Srv",
--                       "type": "TEXT",
-                        "name": "text1_3",
--                       "w": 0,
--                       "h": 20,
--                       "text": "Lightweight rover ideal for high-speed reconnaissance."
-+                       "text": "Lightweight rover ideal for high-speed reconnaissance.",
-+                       "type": "TEXT",
-+                       "w": 454
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "gfjMN",
-+                   "name": "cell1_3",
-+                   "type": "FRAME",
-+                   "w": 800
-                  },
-                  {
--                   "id": "eQLRn",
--                   "type": "FRAME",
--                   "name": "cell1_4",
--                   "w": 240,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "8V0iw",
--                       "type": "TEXT",
-                        "name": "text1_4",
--                       "w": 0,
--                       "h": 20,
--                       "text": "Sol 543"
-+                       "text": "Sol 543",
-+                       "type": "TEXT",
-+                       "w": 59
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "eQLRn",
-+                   "name": "cell1_4",
-+                   "type": "FRAME",
-+                   "w": 240
-                  }
--               ]
-+               ],
-+               "h": 56,
-+               "id": "xQYgw",
-+               "name": "row1",
-+               "type": "FRAME",
-+               "w": 1440
-              },
-              {
--               "id": "fBU8e",
--               "type": "FRAME",
--               "name": "row2",
--               "w": 1440,
--               "h": 60,
-                "children": [
-                  {
--                   "id": "IXh0q",
--                   "type": "FRAME",
--                   "name": "cell2_1",
--                   "w": 160,
--                   "h": 60,
-                    "children": [
-                      {
--                       "id": "bBwqn",
--                       "type": "FRAME",
--                       "name": "label2",
--                       "w": 16,
--                       "h": 36,
-                        "children": [
-                          {
--                           "id": "kuVAj",
--                           "type": "FRAME",
--                           "name": "icon-Star-2",
--                           "w": 16,
--                           "h": 16,
-                            "children": [
-                              {
-+                               "h": 12.250665664672852,
-                                "id": "xpHWn",
--                               "type": "VECTOR",
-                                "name": "Vector 2134",
--                               "w": 12.25,
--                               "h": 12.250665664672852
-+                               "type": "VECTOR",
-+                               "w": 12.25
-                              }
--                           ]
-+                           ],
-+                           "h": 16,
-+                           "id": "kuVAj",
-+                           "name": "icon-Star-2",
-+                           "type": "FRAME",
-+                           "w": 16
-                          },
-                          {
-+                           "h": 16,
-                            "id": "f8lmB",
--                           "type": "TEXT",
-                            "name": "Text",
--                           "w": 0,
--                           "h": 20,
--                           "text": "Active"
-+                           "text": "Active",
-+                           "type": "TEXT",
-+                           "w": 51
-                          }
--                       ]
-+                       ],
-+                       "h": 32,
-+                       "id": "bBwqn",
-+                       "name": "label2",
-+                       "type": "FRAME",
-+                       "w": 67
-                      }
--                   ]
-+                   ],
-+                   "h": 56,
-+                   "id": "IXh0q",
-+                   "name": "cell2_1",
-+                   "type": "FRAME",
-+                   "w": 160
-                  },
-                  {
--                   "id": "Aq6nR",
--                   "type": "FRAME",
--                   "name": "cell2_2",
--                   "w": 240,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "QcQDZ",
--                       "type": "TEXT",
-                        "name": "text2_2",
--                       "w": 0,
--                       "h": 20,
--                       "text": "Curiosity-X"
-+                       "text": "Curiosity-X",
-+                       "type": "TEXT",
-+                       "w": 93
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "Aq6nR",
-+                   "name": "cell2_2",
-+                   "type": "FRAME",
-+                   "w": 240
-                  },
-                  {
--                   "id": "op4VX",
--                   "type": "FRAME",
--                   "name": "cell2_3",
--                   "w": 800,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "GAr4U",
--                       "type": "TEXT",
-                        "name": "text2_3",
--                       "w": 0,
--                       "h": 20,
--                       "text": "Reliable all-rounder for exploration and sample collection."
-+                       "text": "Reliable all-rounder for exploration and sample collection.",
-+                       "type": "TEXT",
-+                       "w": 496
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "op4VX",
-+                   "name": "cell2_3",
-+                   "type": "FRAME",
-+                   "w": 800
-                  },
-                  {
--                   "id": "8hHaO",
--                   "type": "FRAME",
--                   "name": "cell2_4",
--                   "w": 240,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "2yr9Q",
--                       "type": "TEXT",
-                        "name": "text2_4",
--                       "w": 0,
--                       "h": 20,
--                       "text": "Sol 527"
-+                       "text": "Sol 527",
-+                       "type": "TEXT",
-+                       "w": 59
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "8hHaO",
-+                   "name": "cell2_4",
-+                   "type": "FRAME",
-+                   "w": 240
-                  }
--               ]
-+               ],
-+               "h": 56,
-+               "id": "fBU8e",
-+               "name": "row2",
-+               "type": "FRAME",
-+               "w": 1440
-              },
-              {
--               "id": "lCEOB",
--               "type": "FRAME",
--               "name": "row3",
--               "w": 1440,
--               "h": 60,
-                "children": [
-                  {
--                   "id": "0V1hD",
--                   "type": "FRAME",
--                   "name": "cell3_1",
--                   "w": 160,
--                   "h": 60,
-                    "children": [
-                      {
--                       "id": "m4d8M",
--                       "type": "FRAME",
--                       "name": "label3",
--                       "w": 16,
--                       "h": 36,
-                        "children": [
-                          {
--                           "id": "xtD4B",
--                           "type": "FRAME",
--                           "name": "icon-Star-2",
--                           "w": 16,
--                           "h": 16,
-                            "children": [
-                              {
-+                               "h": 12.250665664672852,
-                                "id": "RUy24",
--                               "type": "VECTOR",
-                                "name": "Vector 2134",
--                               "w": 12.25,
--                               "h": 12.250665664672852
-+                               "type": "VECTOR",
-+                               "w": 12.25
-                              }
--                           ]
-+                           ],
-+                           "h": 16,
-+                           "id": "xtD4B",
-+                           "name": "icon-Star-2",
-+                           "type": "FRAME",
-+                           "w": 16
-                          },
-                          {
-+                           "h": 16,
-                            "id": "4CH4H",
--                           "type": "TEXT",
-                            "name": "Text",
--                           "w": 0,
--                           "h": 20,
--                           "text": "Active"
-+                           "text": "Active",
-+                           "type": "TEXT",
-+                           "w": 51
-                          }
--                       ]
-+                       ],
-+                       "h": 32,
-+                       "id": "m4d8M",
-+                       "name": "label3",
-+                       "type": "FRAME",
-+                       "w": 67
-                      }
--                   ]
-+                   ],
-+                   "h": 56,
-+                   "id": "0V1hD",
-+                   "name": "cell3_1",
-+                   "type": "FRAME",
-+                   "w": 160
-                  },
-                  {
--                   "id": "ISiZP",
--                   "type": "FRAME",
--                   "name": "cell3_2",
--                   "w": 240,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "89Sn8",
--                       "type": "TEXT",
-                        "name": "text3_2",
--                       "w": 0,
--                       "h": 20,
--                       "text": "Pathfinder Neo"
-+                       "text": "Pathfinder Neo",
-+                       "type": "TEXT",
-+                       "w": 118
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "ISiZP",
-+                   "name": "cell3_2",
-+                   "type": "FRAME",
-+                   "w": 240
-                  },
-                  {
--                   "id": "byVdB",
--                   "type": "FRAME",
--                   "name": "cell3_3",
--                   "w": 800,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "OlqlE",
--                       "type": "TEXT",
-                        "name": "text3_3",
--                       "w": 0,
--                       "h": 20,
--                       "text": "Compact model for short-range geological missions."
-+                       "text": "Compact model for short-range geological missions.",
-+                       "type": "TEXT",
-+                       "w": 420
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "byVdB",
-+                   "name": "cell3_3",
-+                   "type": "FRAME",
-+                   "w": 800
-                  },
-                  {
--                   "id": "i5v93",
--                   "type": "FRAME",
--                   "name": "cell3_4",
--                   "w": 240,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "XvQPg",
--                       "type": "TEXT",
-                        "name": "text3_4",
--                       "w": 0,
--                       "h": 20,
--                       "text": "Sol 519"
-+                       "text": "Sol 519",
-+                       "type": "TEXT",
-+                       "w": 59
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "i5v93",
-+                   "name": "cell3_4",
-+                   "type": "FRAME",
-+                   "w": 240
-                  }
--               ]
-+               ],
-+               "h": 56,
-+               "id": "lCEOB",
-+               "name": "row3",
-+               "type": "FRAME",
-+               "w": 1440
-              },
-              {
--               "id": "vs7w0",
--               "type": "FRAME",
--               "name": "row4",
--               "w": 1440,
--               "h": 60,
-                "children": [
-                  {
--                   "id": "DuO65",
--                   "type": "FRAME",
--                   "name": "cell4_1",
--                   "w": 160,
--                   "h": 60,
-                    "children": [
-                      {
--                       "id": "zPJ49",
--                       "type": "FRAME",
--                       "name": "label4",
--                       "w": 16,
--                       "h": 36,
-                        "children": [
-                          {
--                           "id": "HGqBt",
--                           "type": "FRAME",
--                           "name": "icon-Star-2",
--                           "w": 16,
--                           "h": 16,
-                            "children": [
-                              {
-+                               "h": 12.250665664672852,
-                                "id": "Y9iKG",
--                               "type": "VECTOR",
-                                "name": "Vector 2134",
--                               "w": 12.25,
--                               "h": 12.250665664672852
-+                               "type": "VECTOR",
-+                               "w": 12.25
-                              }
--                           ]
-+                           ],
-+                           "h": 16,
-+                           "id": "HGqBt",
-+                           "name": "icon-Star-2",
-+                           "type": "FRAME",
-+                           "w": 16
-                          },
-                          {
-+                           "h": 16,
-                            "id": "VpMV3",
--                           "type": "TEXT",
-                            "name": "Text",
--                           "w": 0,
--                           "h": 20,
--                           "text": "Maintenance"
-+                           "text": "Maintenance",
-+                           "type": "TEXT",
-+                           "w": 93
-                          }
--                       ]
-+                       ],
-+                       "h": 32,
-+                       "id": "zPJ49",
-+                       "name": "label4",
-+                       "type": "FRAME",
-+                       "w": 109
-                      }
--                   ]
-+                   ],
-+                   "h": 56,
-+                   "id": "DuO65",
-+                   "name": "cell4_1",
-+                   "type": "FRAME",
-+                   "w": 160
-                  },
-                  {
--                   "id": "KBNRC",
--                   "type": "FRAME",
--                   "name": "cell4_2",
--                   "w": 240,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "UP7Sw",
--                       "type": "TEXT",
-                        "name": "text4_2",
--                       "w": 0,
--                       "h": 20,
--                       "text": "Spirit-9"
-+                       "text": "Spirit-9",
-+                       "type": "TEXT",
-+                       "w": 68
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "KBNRC",
-+                   "name": "cell4_2",
-+                   "type": "FRAME",
-+                   "w": 240
-                  },
-                  {
--                   "id": "aXh0R",
--                   "type": "FRAME",
--                   "name": "cell4_3",
--                   "w": 800,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "iU8Zz",
--                       "type": "TEXT",
-                        "name": "text4_3",
--                       "w": 0,
--                       "h": 20,
--                       "text": "Completed mapping of Sector D-12 successfully."
-+                       "text": "Completed mapping of Sector D-12 successfully.",
-+                       "type": "TEXT",
-+                       "w": 387
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "aXh0R",
-+                   "name": "cell4_3",
-+                   "type": "FRAME",
-+                   "w": 800
-                  },
-                  {
--                   "id": "xboou",
--                   "type": "FRAME",
--                   "name": "cell4_4",
--                   "w": 240,
--                   "h": 44,
-                    "children": [
-                      {
-+                       "h": 20,
-                        "id": "WWEhL",
--                       "type": "TEXT",
-                        "name": "text4_4",
--                       "w": 0,
--                       "h": 20,
--                       "text": "—"
-+                       "text": "—",
-+                       "type": "TEXT",
-+                       "w": 9
-                      }
--                   ]
-+                   ],
-+                   "h": 44,
-+                   "id": "xboou",
-+                   "name": "cell4_4",
-+                   "type": "FRAME",
-+                   "w": 240
-                  }
--               ]
-+               ],
-+               "h": 56,
-+               "id": "vs7w0",
-+               "name": "row4",
-+               "type": "FRAME",
-+               "w": 1440
-              }
--           ]
-+           ],
-+           "h": 268,
-+           "id": "8vM6Y",
-+           "name": "table",
-+           "type": "FRAME",
-+           "w": 1440
-          }
--       ]
-+       ],
-+       "h": 268,
-+       "id": "tMcTy",
-+       "name": "Step 2 Frame",
-+       "type": "FRAME",
-+       "w": 1440
-      }
--   ]
-+   ],
-+   "page": "Step 2 Frame"
-  }
-```
-
-### tree-penbutton
-
-Arguments: `tree rust/parity/fixtures/pencil_button.pen --json`
-
-at stdout $[0].width (value): expected 78, got 129
-
-stdout:
-
-```diff
-  ⋮
-      "type": "COMPONENT",
-      "x": 463,
-      "y": 258,
--     "width": 78,
-+     "width": 129,
-      "height": 48,
-      "children": [
-        {
-  ⋮
-          "name": "Button",
-          "type": "TEXT",
-          "x": 54,
--         "y": 14,
--         "width": 0,
--         "height": 20
-+         "y": 13,
-+         "width": 51,
-+         "height": 22
-        }
-      ]
-    }
-  ⋮
-```
-
-### tree-pensimple
-
-Arguments: `tree rust/parity/fixtures/pencil_simple.pen --json`
-
-at stdout $[0].height (value): expected 284, got 268
-
-stdout:
-
-```diff
-  ⋮
-      "x": -342,
-      "y": 300,
-      "width": 1440,
--     "height": 284,
-+     "height": 268,
-      "children": [
-        {
-          "id": "8vM6Y",
-  ⋮
-          "x": 0,
-          "y": 0,
-          "width": 1440,
--         "height": 284,
-+         "height": 268,
-          "children": [
-            {
-              "id": "yenJQ",
-  ⋮
-              "x": 0,
-              "y": 44,
-              "width": 1440,
--             "height": 60,
-+             "height": 56,
-              "children": [
-                {
-                  "id": "xyh1A",
-  ⋮
-                  "x": 0,
-                  "y": 0,
-                  "width": 160,
--                 "height": 60,
-+                 "height": 56,
-                  "children": [
-                    {
-                      "id": "7sf3L",
-  ⋮
-                      "type": "FRAME",
-                      "x": 12,
-                      "y": 12,
--                     "width": 16,
--                     "height": 36,
-+                     "width": 42,
-+                     "height": 32,
-                      "children": [
-                        {
-                          "id": "hQfg7",
-  ⋮
-                          "type": "TEXT",
-                          "x": 8,
-                          "y": 8,
--                         "width": 0,
--                         "height": 20
-+                         "width": 26,
-+                         "height": 16
-                        }
-                      ]
-                    }
-  ⋮
-                  "name": "cell1_2",
-                  "type": "FRAME",
-                  "x": 160,
--                 "y": 8,
-+                 "y": 6,
-                  "width": 240,
-                  "height": 44,
-                  "children": [
-  ⋮
-                      "type": "TEXT",
-                      "x": 12,
-                      "y": 12,
--                     "width": 0,
-+                     "width": 101,
-                      "height": 20
-                    }
-                  ]
-  ⋮
-                  "name": "cell1_3",
-                  "type": "FRAME",
-                  "x": 400,
--                 "y": 8,
-+                 "y": 6,
-                  "width": 800,
-                  "height": 44,
-                  "children": [
-  ⋮
-                      "type": "TEXT",
-                      "x": 12,
-                      "y": 12,
--                     "width": 0,
-+                     "width": 454,
-                      "height": 20
-                    }
-                  ]
-  ⋮
-                  "name": "cell1_4",
-                  "type": "FRAME",
-                  "x": 1200,
--                 "y": 8,
-+                 "y": 6,
-                  "width": 240,
-                  "height": 44,
-                  "children": [
-  ⋮
-                      "type": "TEXT",
-                      "x": 12,
-                      "y": 12,
--                     "width": 0,
-+                     "width": 59,
-                      "height": 20
-                    }
-                  ]
-  ⋮
-              "name": "row2",
-              "type": "FRAME",
-              "x": 0,
--             "y": 104,
-+             "y": 100,
-              "width": 1440,
--             "height": 60,
-+             "height": 56,
-              "children": [
-                {
-                  "id": "IXh0q",
-  ⋮
-                  "x": 0,
-                  "y": 0,
-                  "width": 160,
--                 "height": 60,
-+                 "height": 56,
-                  "children": [
-                    {
-                      "id": "bBwqn",
-  ⋮
-                      "type": "FRAME",
-                      "x": 12,
-                      "y": 12,
--                     "width": 16,
--                     "height": 36,
-+                     "width": 67,
-+                     "height": 32,
-                      "children": [
-                        {
-                          "id": "kuVAj",
-  ⋮
-                          "type": "TEXT",
-                          "x": 8,
-                          "y": 8,
--                         "width": 0,
--                         "height": 20
-+                         "width": 51,
-+                         "height": 16
-                        }
-                      ]
-                    }
-  ⋮
-                  "name": "cell2_2",
-                  "type": "FRAME",
-                  "x": 160,
--                 "y": 8,
-+                 "y": 6,
-                  "width": 240,
-                  "height": 44,
-                  "children": [
-  ⋮
-                      "type": "TEXT",
-                      "x": 12,
-                      "y": 12,
--                     "width": 0,
-+                     "width": 93,
-                      "height": 20
-                    }
-                  ]
-  ⋮
-                  "name": "cell2_3",
-                  "type": "FRAME",
-                  "x": 400,
--                 "y": 8,
-+                 "y": 6,
-                  "width": 800,
-                  "height": 44,
-                  "children": [
-  ⋮
-                      "type": "TEXT",
-                      "x": 12,
-                      "y": 12,
--                     "width": 0,
-+                     "width": 496,
-                      "height": 20
-                    }
-                  ]
-  ⋮
-                  "name": "cell2_4",
-                  "type": "FRAME",
-                  "x": 1200,
--                 "y": 8,
-+                 "y": 6,
-                  "width": 240,
-                  "height": 44,
-                  "children": [
-  ⋮
-                      "type": "TEXT",
-                      "x": 12,
-                      "y": 12,
--                     "width": 0,
-+                     "width": 59,
-                      "height": 20
-                    }
-                  ]
-  ⋮
-              "name": "row3",
-              "type": "FRAME",
-              "x": 0,
--             "y": 164,
-+             "y": 156,
-              "width": 1440,
--             "height": 60,
-+             "height": 56,
-              "children": [
-                {
-                  "id": "0V1hD",
-  ⋮
-                  "x": 0,
-                  "y": 0,
-                  "width": 160,
--                 "height": 60,
-+                 "height": 56,
-                  "children": [
-                    {
-                      "id": "m4d8M",
-  ⋮
-                      "type": "FRAME",
-                      "x": 12,
-                      "y": 12,
--                     "width": 16,
--                     "height": 36,
-+                     "width": 67,
-+                     "height": 32,
-                      "children": [
-                        {
-                          "id": "xtD4B",
-  ⋮
-                          "type": "TEXT",
-                          "x": 8,
-                          "y": 8,
--                         "width": 0,
--                         "height": 20
-+                         "width": 51,
-+                         "height": 16
-                        }
-                      ]
-                    }
-  ⋮
-                  "name": "cell3_2",
-                  "type": "FRAME",
-                  "x": 160,
--                 "y": 8,
-+                 "y": 6,
-                  "width": 240,
-                  "height": 44,
-                  "children": [
-  ⋮
-                      "type": "TEXT",
-                      "x": 12,
-                      "y": 12,
--                     "width": 0,
-+                     "width": 118,
-                      "height": 20
-                    }
-                  ]
-  ⋮
-                  "name": "cell3_3",
-                  "type": "FRAME",
-                  "x": 400,
--                 "y": 8,
-+                 "y": 6,
-                  "width": 800,
-                  "height": 44,
-                  "children": [
-  ⋮
-                      "type": "TEXT",
-                      "x": 12,
-                      "y": 12,
--                     "width": 0,
-+                     "width": 420,
-                      "height": 20
-                    }
-                  ]
-  ⋮
-                  "name": "cell3_4",
-                  "type": "FRAME",
-                  "x": 1200,
--                 "y": 8,
-+                 "y": 6,
-                  "width": 240,
-                  "height": 44,
-                  "children": [
-  ⋮
-                      "type": "TEXT",
-                      "x": 12,
-                      "y": 12,
--                     "width": 0,
-+                     "width": 59,
-                      "height": 20
-                    }
-                  ]
-  ⋮
-              "name": "row4",
-              "type": "FRAME",
-              "x": 0,
--             "y": 224,
-+             "y": 212,
-              "width": 1440,
--             "height": 60,
-+             "height": 56,
-              "children": [
-                {
-                  "id": "DuO65",
-  ⋮
-                  "x": 0,
-                  "y": 0,
-                  "width": 160,
--                 "height": 60,
-+                 "height": 56,
-                  "children": [
-                    {
-                      "id": "zPJ49",
-  ⋮
-                      "type": "FRAME",
-                      "x": 12,
-                      "y": 12,
--                     "width": 16,
--                     "height": 36,
-+                     "width": 109,
-+                     "height": 32,
-                      "children": [
-                        {
-                          "id": "HGqBt",
-  ⋮
-                          "type": "TEXT",
-                          "x": 8,
-                          "y": 8,
--                         "width": 0,
--                         "height": 20
-+                         "width": 93,
-+                         "height": 16
-                        }
-                      ]
-                    }
-  ⋮
-                  "name": "cell4_2",
-                  "type": "FRAME",
-                  "x": 160,
--                 "y": 8,
-+                 "y": 6,
-                  "width": 240,
-                  "height": 44,
-                  "children": [
-  ⋮
-                      "type": "TEXT",
-                      "x": 12,
-                      "y": 12,
--                     "width": 0,
-+                     "width": 68,
-                      "height": 20
-                    }
-                  ]
-  ⋮
-                  "name": "cell4_3",
-                  "type": "FRAME",
-                  "x": 400,
--                 "y": 8,
-+                 "y": 6,
-                  "width": 800,
-                  "height": 44,
-                  "children": [
-  ⋮
-                      "type": "TEXT",
-                      "x": 12,
-                      "y": 12,
--                     "width": 0,
-+                     "width": 387,
-                      "height": 20
-                    }
-                  ]
-  ⋮
-                  "name": "cell4_4",
-                  "type": "FRAME",
-                  "x": 1200,
--                 "y": 8,
-+                 "y": 6,
-                  "width": 240,
-                  "height": 44,
-                  "children": [
-  ⋮
-                      "type": "TEXT",
-                      "x": 12,
-                      "y": 12,
--                     "width": 0,
-+                     "width": 9,
-                      "height": 20
-                    }
-                  ]
-  ⋮
-```
-
-### tree-penvars
-
-Arguments: `tree rust/parity/fixtures/pen-variables.pen --json`
-
-at stdout $[0].children[0].width (value): expected 0, got 172
-
-stdout:
-
-```diff
-  ⋮
-          "type": "TEXT",
-          "x": 0,
-          "y": 0,
--         "width": 0,
--         "height": 20
-+         "width": 172,
-+         "height": 31
-        }
-      ]
-    },
-  ⋮
-          "type": "TEXT",
-          "x": 0,
-          "y": 0,
--         "width": 0,
--         "height": 20
-+         "width": 172,
-+         "height": 31
-        }
-      ]
-    },
-  ⋮
-          "type": "TEXT",
-          "x": 0,
-          "y": 0,
--         "width": 0,
--         "height": 20
-+         "width": 172,
-+         "height": 31
-        }
-      ]
-    }
-  ⋮
 ```

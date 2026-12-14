@@ -5,6 +5,7 @@ use std::rc::Rc;
 use std::sync::mpsc;
 use std::thread;
 
+use base64::Engine as _;
 use core_editor::e9::read_pen_document;
 use core_editor::e10::table::tools;
 use core_editor::e11::run_op;
@@ -1015,6 +1016,17 @@ fn handle_request(
     if tool_name == "render" {
         return run_render(script, g, &raw_args_map);
     }
+    // The export and diff tools the E10 table leaves to the renderer: the SVG layout and the
+    // raster export run on the Rust renderer with the font host this session installed.
+    if matches!(tool_name, "export" | "export_svg") {
+        return run_export_svg(script, g, &raw_args_map);
+    }
+    if tool_name == "export_image" {
+        return run_export_image(script, g, &raw_args_map);
+    }
+    if matches!(tool_name, "diff" | "diff_visual") {
+        return run_diff_visual(script, g, &raw_args_map);
+    }
     // A page-tree read seed: its reply is not recorded, and the replay session's graph holds
     // the state. A page switch runs as the core tool, since later calls read its page.
     if tool_name == "tree" {
@@ -1847,6 +1859,194 @@ fn run_render(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> 
 /// `import` with format `svg`: E9's `svgImport` creates the layers; the reply is the created
 /// root's `{ id, name, type }`. The code format goes through `run_import_code` (HTML/JSX to
 /// layers).
+/// The ids an export argument names, in order.
+fn export_ids(args: &Map<String, Value>, key: &str) -> Vec<JsString> {
+    args.get(key)
+        .and_then(Value::as_array)
+        .map(|ids| {
+            ids.iter()
+                .filter_map(Value::as_str)
+                .map(|id| JsString(id.encode_utf16().collect()))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// `figma.currentPage`: the editor's page, with the first page as the graph's own fallback.
+fn export_page(script: &mut Script, g: &Graph) -> Option<JsString> {
+    current_page(script, g)
+}
+
+/// The page's top-level ids, slices included (`figma.currentPage.children`).
+fn page_child_ids(g: &Graph, page: &JsString) -> Vec<JsString> {
+    g.node(page)
+        .and_then(|node| node.child_ids.value().cloned())
+        .unwrap_or_default()
+}
+
+/// `export` (`shim.ts` `export` family) with `format: "svg"`: `export_svg`'s body.
+fn run_export_svg(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> ToolCallReply {
+    let format = args.get("format").and_then(Value::as_str).unwrap_or("svg");
+    if format != "svg" {
+        return ToolCallReply::err("Unported: export_pdf");
+    }
+    let Some(page) = export_page(script, g) else {
+        return ToolCallReply::err("No visible nodes to export");
+    };
+    let mut ids = export_ids(args, "ids");
+    if ids.is_empty() {
+        ids = page_child_ids(g, &page);
+    }
+    if ids.is_empty() {
+        return ToolCallReply::err("No visible nodes to export");
+    }
+    let color_space = if String::from_utf16_lossy(&g.document_color_space.0) == "display-p3" {
+        core_svg_export::RenderColorSpace::DisplayP3
+    } else {
+        core_svg_export::RenderColorSpace::Srgb
+    };
+    let options = core_svg_export::SvgExportOptions {
+        color_space,
+        ..Default::default()
+    };
+    // A host of this session's own, not `install_shared`: that guard is never dropped, and the
+    // replay runner reuses one thread for every session, so a leaked shared host would measure the
+    // next session's document (the estimate the recordings hold) away.
+    let host = match core_font_host::FontHost::new() {
+        Ok(host) => host,
+        Err(error) => return ToolCallReply::err(error),
+    };
+    match core_svg_layout::render_nodes_to_laid_out_svg(g, &page, &ids, &options, &host) {
+        Ok(Some(svg)) => {
+            let mut out = Map::new();
+            out.insert("svg".to_owned(), Value::String(svg));
+            ToolCallReply::ok(Value::Object(out))
+        }
+        Ok(None) => ToolCallReply::err("No visible nodes to export"),
+        Err(error) => ToolCallReply::err(error),
+    }
+}
+
+/// `export_image` (`tools/vector/export.ts` `exportImage`): a raster of the layers at a bounded
+/// scale, the reply the server turns into an image content block.
+fn run_export_image(
+    script: &mut Script,
+    g: &mut Graph,
+    args: &Map<String, Value>,
+) -> ToolCallReply {
+    let Some(page) = export_page(script, g) else {
+        return ToolCallReply::err("No visible nodes to export");
+    };
+    let mut ids = export_ids(args, "ids");
+    if ids.is_empty() {
+        ids = page_child_ids(g, &page)
+            .into_iter()
+            .filter(|id| {
+                g.node(id).and_then(|node| node.type_.value().copied())
+                    != Some(scene_graph::types::NodeType::Slice)
+            })
+            .collect();
+    }
+    let format_name = args
+        .get("format")
+        .and_then(Value::as_str)
+        .unwrap_or("PNG")
+        .to_uppercase();
+    let Some(format) = core_export::raster_format(&format_name) else {
+        return ToolCallReply::err(format!("Unsupported image format: {format_name}"));
+    };
+    let scale = args.get("scale").and_then(args_number).unwrap_or(1.0);
+    let max_edge = args.get("maxEdge").and_then(args_number).unwrap_or(1280.0);
+    let quality = args
+        .get("quality")
+        .and_then(args_number)
+        .map(|quality| quality as u32);
+    match core_export::export_image(g, &page, &ids, format, scale, max_edge, quality) {
+        Ok(image) => {
+            let mime = match format {
+                core_export::RasterFormat::Png => "image/png",
+                core_export::RasterFormat::Jpg => "image/jpeg",
+                core_export::RasterFormat::Webp => "image/webp",
+            };
+            let mut out = Map::new();
+            out.insert("mimeType".to_owned(), Value::String(mime.to_owned()));
+            out.insert(
+                "base64".to_owned(),
+                Value::String(base64::engine::general_purpose::STANDARD.encode(&image.bytes)),
+            );
+            out.insert("byteLength".to_owned(), Value::from(image.bytes.len()));
+            out.insert("width".to_owned(), Value::from(image.width));
+            out.insert("height".to_owned(), Value::from(image.height));
+            out.insert("scale".to_owned(), Value::from(image.scale));
+            if let Some(quality) = quality.filter(|_| format != core_export::RasterFormat::Png) {
+                out.insert("quality".to_owned(), Value::from(u64::from(quality)));
+            }
+            ToolCallReply::ok(Value::Object(out))
+        }
+        Err(error) => ToolCallReply::err(error),
+    }
+}
+
+/// `diff` (`shim.ts` `diff` family) with `mode: "visual"`: `diff_visual`'s body.
+fn run_diff_visual(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> ToolCallReply {
+    flush_pending_layout_events(script, g);
+    let Some(from) = args.get("from").and_then(Value::as_str) else {
+        return ToolCallReply::err(
+            "Invalid arguments for diff:\n× Missing required argument \"from\"\n  → at from",
+        );
+    };
+    let Some(to) = args.get("to").and_then(Value::as_str) else {
+        return ToolCallReply::err(
+            "Invalid arguments for diff:\n× Missing required argument \"to\"\n  → at to",
+        );
+    };
+    let from = JsString(from.encode_utf16().collect());
+    let to = JsString(to.encode_utf16().collect());
+    let scale = args.get("scale").and_then(args_number).unwrap_or(1.0);
+    let max_edge = args.get("maxEdge").and_then(args_number).unwrap_or(1280.0);
+    let threshold = args.get("threshold").and_then(args_number).unwrap_or(0.1);
+    match core_export::visual_diff(g, &from, &to, scale, max_edge, threshold) {
+        Ok(diff) => {
+            let mut out = Map::new();
+            out.insert("mimeType".to_owned(), Value::String("image/png".to_owned()));
+            out.insert(
+                "base64".to_owned(),
+                Value::String(base64::engine::general_purpose::STANDARD.encode(&diff.png)),
+            );
+            out.insert("byteLength".to_owned(), Value::from(diff.png.len()));
+            out.insert("width".to_owned(), Value::from(f64::from(diff.width)));
+            out.insert("height".to_owned(), Value::from(f64::from(diff.height)));
+            out.insert("scale".to_owned(), Value::from(diff.scale));
+            out.insert(
+                "changedPixels".to_owned(),
+                Value::from(u64::from(diff.changed_pixels)),
+            );
+            out.insert(
+                "totalPixels".to_owned(),
+                Value::from(u64::from(diff.total_pixels)),
+            );
+            out.insert("changedRatio".to_owned(), Value::from(diff.changed_ratio));
+            out.insert(
+                "changedBounds".to_owned(),
+                match diff.changed_bounds {
+                    Some(bounds) => {
+                        let mut value = Map::new();
+                        value.insert("x".to_owned(), Value::from(bounds.x));
+                        value.insert("y".to_owned(), Value::from(bounds.y));
+                        value.insert("width".to_owned(), Value::from(bounds.width));
+                        value.insert("height".to_owned(), Value::from(bounds.height));
+                        Value::Object(value)
+                    }
+                    None => Value::Null,
+                },
+            );
+            out.insert("sizeChanged".to_owned(), Value::Bool(diff.size_changed));
+            ToolCallReply::ok(Value::Object(out))
+        }
+        Err(error) => ToolCallReply::err(error),
+    }
+}
+
 fn run_import(
     script: &mut Script,
     g: &mut Graph,

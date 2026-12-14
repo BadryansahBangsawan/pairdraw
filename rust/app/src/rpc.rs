@@ -655,9 +655,45 @@ fn reorder_paints(value: &mut Value) {
     }
 }
 
-/// `get_node` builds a tree of node results; the driver's encoder sorts its keys, so the CLI
-/// restores the order the TS tool builds.
+/// `get_page_tree`'s tree entries, in the order `get_page_tree` builds them (`read.ts:326`).
+fn reorder_page_tree(value: &mut Value) {
+    fn entry(value: &mut Value) {
+        if !value.is_object() {
+            return;
+        }
+        reorder(value, &["id", "type", "name", "w", "h", "text", "children"]);
+        if let Some(children) = value.get_mut("children").and_then(Value::as_array_mut) {
+            for child in children {
+                entry(child);
+            }
+        }
+    }
+    if value.get("id").is_some() {
+        entry(value);
+        return;
+    }
+    if value.get("root").is_some() || value.get("tree").is_some() {
+        reorder(value, &["root", "tree"]);
+        if let Some(tree) = value.get_mut("tree") {
+            entry(tree);
+        }
+        return;
+    }
+    reorder(value, &["page", "children"]);
+    if let Some(children) = value.get_mut("children").and_then(Value::as_array_mut) {
+        for child in children {
+            entry(child);
+        }
+    }
+}
+
+/// Restores the tool result's key order where the driver's encoder sorted it: `get_node`'s node
+/// results and `get_page_tree`'s tree, as the TS tools build them.
 pub fn reorder_tool_result(tool: &str, value: &mut Value) {
+    if tool == "get_page_tree" {
+        reorder_page_tree(value);
+        return;
+    }
     if tool != "get_node" {
         return;
     }

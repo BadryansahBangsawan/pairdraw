@@ -16,6 +16,7 @@ core-font-host = { path = "../shared/core-font-host" }
 core-library = { path = "../shared/core-library" }
 core-mermaid-layers = { path = "../shared/core-mermaid-layers" }
 core-diff-documents = { path = "../shared/core-diff-documents" }
+core-export = { path = "../shared/core-export" }
 core-font-readiness = { path = "../shared/core-font-readiness" }
 core-token-stylesheet = { path = "../shared/core-token-stylesheet" }
 core-overlaps-graph = { path = "../shared/core-overlaps-graph" }

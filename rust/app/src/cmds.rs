@@ -950,7 +950,9 @@ fn tool_call(ctx: &Ctx, out: &mut Out) -> R {
                     )));
                 };
                 write_document_file(&mut doc, &resolved, format, None, out)?;
-                out.err_line(&format!("Written to {}", resolved.display()));
+                if !ctx.flag("json") {
+                    out.err_line(&format!("Written to {}", resolved.display()));
+                }
             }
             None if !ctx.flag("json") => {
                 out.err_line("⚠ Changes were not saved; pass --write or --output");
@@ -3391,9 +3393,13 @@ fn write_graph_file_preview(
     // import, whose text the TS write also leaves unshaped) writes no glyphs.
     type Shaper = Box<dyn Fn(&SceneNode) -> Option<core_editor::e9::ShapedText>>;
     let shaper: Option<Shaper> = core_font_host::shared().map(|host| {
-        Box::new(move |node: &SceneNode| crate::fig_shape::shape_text(host.faces(), &host, node))
-            as Shaper
+        Box::new(move |node: &SceneNode| {
+            pairdraw_renderer::text::shape::shape_text(host.faces(), &host, node)
+        }) as Shaper
     });
+    // `settleFontDigestMap`: the digests every text record's `fontMetaData` carries.
+    let digests = core_font_host::shared()
+        .map(|host| crate::fig_fonts::document_font_digests(graph, host.faces()));
     let (bytes, warnings) = match core_editor::e9::write_document_bytes_with_preview(
         graph,
         format,
@@ -3401,6 +3407,7 @@ fn write_graph_file_preview(
         thumbnail,
         shaper.as_deref(),
         preview,
+        digests,
     ) {
         Ok(written) => written,
         Err(error) => {

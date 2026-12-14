@@ -17,6 +17,7 @@ core-font-host = { path = "../shared/core-font-host" }
 core-text = { path = "../shared/core-text" }
 core-raster-export = { path = "../shared/core-raster-export" }
 core-skia-paths = { path = "../shared/core-skia-paths" }
+pairdraw-fig-graph = { path = "../shared/fig-graph" }
 ferrigura-jsmath = "0.11"
 js-value = { path = "../shared/js-value" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
@@ -25,7 +26,6 @@ sg-color = { path = "../shared/sg-color" }
 sg-gradient = { path = "../shared/sg-gradient" }
 sg-parse-path = { path = "../shared/sg-parse-path" }
 sg-shaders = { path = "../shared/sg-shaders" }
-unicode-segmentation = "1"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

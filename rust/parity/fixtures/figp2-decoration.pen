@@ -1,0 +1,38 @@
+{
+  "version": "2.8",
+  "children": [
+    {
+      "type": "frame",
+      "id": "figp2-decoration-frame",
+      "name": "Decoration Page",
+      "width": 420,
+      "height": 200,
+      "fill": "#ffffff",
+      "layout": "none",
+      "children": [
+        {
+          "type": "text",
+          "id": "figp2-underline",
+          "name": "Underlined",
+          "content": "Underlined text",
+          "x": 24,
+          "y": 32,
+          "fontFamily": "Inter",
+          "fontSize": 28,
+          "fill": "#111111"
+        },
+        {
+          "type": "text",
+          "id": "figp2-strike",
+          "name": "Struck",
+          "content": "Struck-through text",
+          "x": 24,
+          "y": 96,
+          "fontFamily": "Inter",
+          "fontSize": 28,
+          "fill": "#111111"
+        }
+      ]
+    }
+  ]
+}

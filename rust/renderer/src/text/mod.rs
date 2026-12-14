@@ -7,6 +7,7 @@ pub mod derived;
 pub mod ink;
 pub mod outlines;
 pub mod placed;
+pub mod shape;
 
 use std::collections::HashMap;
 

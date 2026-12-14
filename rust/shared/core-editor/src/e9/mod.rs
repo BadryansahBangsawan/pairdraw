@@ -71,6 +71,7 @@ pub fn write_document_bytes_with_shaper<'a>(
         headless_thumbnail,
         shape_text,
         None,
+        None,
     )
 }
 
@@ -83,6 +84,7 @@ pub fn write_document_bytes_with_preview<'a>(
     headless_thumbnail: Option<fig_write::HeadlessThumbnail>,
     shape_text: Option<&'a ShapeTextFn<'a>>,
     preview: Option<&mut fig_write::PreviewFn<'_>>,
+    font_digest_map: Option<indexmap::IndexMap<scene_graph::types::JsString, Vec<u8>>>,
 ) -> R<(Vec<u8>, Vec<String>)> {
     match format {
         "fig" => {
@@ -90,6 +92,7 @@ pub fn write_document_bytes_with_preview<'a>(
                 document_name: document_name.map(|name| JsString(name.encode_utf16().collect())),
                 thumbnail_page_id: None,
                 headless_thumbnail,
+                font_digest_map: font_digest_map.clone(),
             };
             let (bytes, _) = match preview {
                 Some(preview) => {
@@ -844,6 +847,7 @@ fn fig_write_result(g: &Graph, op: Op<'_>) -> R<String> {
         document_name: optional_text(op, "documentName")?,
         thumbnail_page_id: optional_text(op, "thumbnailPageId")?,
         headless_thumbnail: None,
+        font_digest_map: None,
     };
     let write = |graph: &Graph| fig_write::export_fig_file(graph, &options);
     let written = match optional_text(op, "opened")? {

@@ -5,8 +5,7 @@
 //! glyphs out along a curve and its caret quads are not part of that state, so the path-text caret
 //! branch of the TS draw is not represented here (no fixture reaches it).
 
-use unicode_segmentation::UnicodeSegmentation;
-
+use core_text::graphemes::previous_grapheme_boundary;
 use scene_graph::scene::Graph;
 use scene_graph::scene::values::num;
 use scene_graph::types::{FillType, JsString, SceneNode};
@@ -20,23 +19,6 @@ use crate::overlays::state::TextEditorSnapshot;
 const TEXT_SELECTION_ALPHA: f64 = 0.3;
 const TEXT_CARET_WIDTH: f64 = 1.0;
 const TEXT_CARET_COLOR: Color4f = Color4f::new(0.0, 0.0, 0.0, 1.0);
-
-/// `previousGraphemeBoundary(text, index)` (`text/graphemes.ts:18`) over UTF-16 offsets.
-fn previous_grapheme_boundary(text: &str, index: usize) -> usize {
-    if index == 0 {
-        return 0;
-    }
-    let mut offset = 0;
-    let mut end_of_previous = 0;
-    for grapheme in text.graphemes(true) {
-        offset += grapheme.encode_utf16().count();
-        if offset >= index {
-            return end_of_previous;
-        }
-        end_of_previous = offset;
-    }
-    end_of_previous
-}
 
 /// `textCaretColor(node, index)` (`text-edit.ts:17`): the fill of the character before the caret
 /// when that is one visible solid fill, black otherwise.

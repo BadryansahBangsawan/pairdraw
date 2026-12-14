@@ -885,14 +885,26 @@ pub struct ShapedBaseline {
     pub line_ascent: f64,
 }
 
+/// `TextDecorationRecord` (`packages/fig/src/node-change/export/runtime.ts`): one underline or
+/// strikethrough on one line, by the first character it decorates.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ShapedDecoration {
+    pub first_character: f64,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
 /// `ShapedText` (`packages/fig/src/node-change/export/runtime.ts`): text laid out at the node's
-/// width, as the renderer draws it.
+/// width, as the renderer draws it, with the decorations Figma saves for it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ShapedText {
     pub glyphs: Vec<ShapedGlyph>,
     pub baselines: Vec<ShapedBaseline>,
     /// One entry per UTF-16 character: its x offset from the start of its line.
     pub logical_index_to_character_offset_map: Vec<f64>,
+    pub decorations: Vec<ShapedDecoration>,
 }
 
 /// `encodePathCommandsBlob(commands, scale)` (`node-change/path/commands.ts`): close 0, move 1,
@@ -1001,15 +1013,13 @@ fn derived_font_meta(node: &SceneNode, digest_map: &IndexMap<JsString, Vec<u8>>)
                 }
             })
             .map(ToString::to_string);
-        let face_key = format!(
-            "{}|{}",
-            sg_font_style::face_load_key(weight, italic),
-            range_fs
-                .as_deref()
-                .map(sg_font_style::style_spelling)
-                .unwrap_or_default()
+        // `documentFontKeys` (`kiwi/fig/node-change/font/digests.ts`): the family as the node
+        // spells it and the style `textFontFace` names.
+        let style = range_fs.as_deref().map_or_else(
+            || sg_font_style::face_load_key(weight, italic),
+            sg_font_style::style_spelling,
         );
-        let digest_key = JsString::from(format!("{normalized}|{face_key}").as_str());
+        let digest_key = JsString::from(format!("{fam_raw}|{style}").as_str());
         let mut key_obj = JsObject::new();
         key_obj.insert("family", JsValue::string(&normalized));
         key_obj.insert("style", JsValue::string(&name));
@@ -1110,10 +1120,49 @@ fn build_shaped_derived_text_data(
         node,
         baselines,
         glyph_records,
-        None,
+        shaped_decorations(node, shaped),
         fonts,
         shaped.logical_index_to_character_offset_map.clone(),
     )
+}
+
+/// `derivedDecorations` (`derived-text/build.ts:261`): the underlines and strikethroughs Figma
+/// draws a shaped text with, grouped by the style of the character each starts at.
+fn shaped_decorations(node: &SceneNode, shaped: &ShapedText) -> Option<JsValue> {
+    if shaped.decorations.is_empty() {
+        return None;
+    }
+    let style_ids = collect_text_style_overrides(node).0;
+    let mut by_style: IndexMap<usize, Vec<JsValue>> = IndexMap::new();
+    for record in &shaped.decorations {
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "a character index"
+        )]
+        let character = record.first_character.max(0.0) as usize;
+        let style_id = style_ids.get(character).copied().unwrap_or(0);
+        let mut rect = JsObject::new();
+        rect.insert("x", JsValue::Number(record.x));
+        rect.insert("y", JsValue::Number(record.y));
+        rect.insert("w", JsValue::Number(record.width));
+        rect.insert("h", JsValue::Number(record.height));
+        by_style
+            .entry(style_id)
+            .or_default()
+            .push(JsValue::Object(rect));
+    }
+    Some(JsValue::Array(
+        by_style
+            .into_iter()
+            .map(|(style_id, rects)| {
+                let mut group = JsObject::new();
+                group.insert("rects", JsValue::Array(rects));
+                group.insert("styleID", JsValue::Number(style_id as f64));
+                JsValue::Object(group)
+            })
+            .collect(),
+    ))
 }
 
 /// Port of `buildNodeDerivedTextData` (`packages/fig/src/node-change/derived-text/build.ts`): the
@@ -1566,4 +1615,72 @@ pub fn serialize_text(
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod shaped_decoration_tests {
+    use super::{ShapedDecoration, ShapedText, shaped_decorations};
+    use js_value::JsValue;
+    use scene_graph::types::{CharacterStyleOverride, Field, JsString, SceneNode, StyleRun};
+
+    #[test]
+    fn decorations_group_by_the_style_of_their_first_character() {
+        let node = SceneNode {
+            text: Field::Value(JsString("ab".encode_utf16().collect())),
+            style_runs: Field::Value(vec![StyleRun {
+                start: 1.0,
+                length: 1.0,
+                style: CharacterStyleOverride::default(),
+            }]),
+            ..SceneNode::default()
+        };
+        let shaped = ShapedText {
+            glyphs: Vec::new(),
+            baselines: Vec::new(),
+            logical_index_to_character_offset_map: vec![0.0, 0.0],
+            decorations: vec![
+                ShapedDecoration {
+                    first_character: 0.0,
+                    x: 1.0,
+                    y: 2.0,
+                    width: 3.0,
+                    height: 4.0,
+                },
+                ShapedDecoration {
+                    first_character: 1.0,
+                    x: 5.0,
+                    y: 6.0,
+                    width: 7.0,
+                    height: 8.0,
+                },
+            ],
+        };
+        let JsValue::Array(groups) = shaped_decorations(&node, &shaped).expect("decorations")
+        else {
+            panic!("an array");
+        };
+        assert_eq!(groups.len(), 2);
+        let ids: Vec<f64> = groups
+            .iter()
+            .map(|group| match group {
+                JsValue::Object(object) => match object.get("styleID") {
+                    Some(JsValue::Number(id)) => *id,
+                    other => panic!("styleID: {other:?}"),
+                },
+                other => panic!("an object: {other:?}"),
+            })
+            .collect();
+        assert_eq!(ids, vec![0.0, 1.0]);
+        let JsValue::Object(group) = &groups[0] else {
+            panic!("an object");
+        };
+        let JsValue::Array(rects) = group.get("rects").expect("rects") else {
+            panic!("rects array");
+        };
+        let JsValue::Object(rect) = &rects[0] else {
+            panic!("a rect object");
+        };
+        assert_eq!(rect.get("w"), Some(&JsValue::Number(3.0)));
+        assert_eq!(rect.get("h"), Some(&JsValue::Number(4.0)));
+    }
 }

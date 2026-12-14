@@ -49,6 +49,9 @@ pub enum Ink {
         /// The design axes the face is drawn at, as the paragraph draws it.
         variations: Vec<(String, f64)>,
     },
+    /// A shaped outline in pixels with y down, as `outlineInk` takes it: font-unit commands
+    /// whose y goes up from the baseline.
+    Shaped(Vec<core_font_host::OutlineCommand>),
     None,
 }
 
@@ -85,6 +88,7 @@ impl DecoratedGlyph {
                 let commands = glyph_outline(faces, family, style, variations, *id)?;
                 outline_ink(&commands, *font_size / upem, self.x, self.y, top, bottom)
             }
+            Ink::Shaped(commands) => outline_ink(commands, 1.0, self.x, self.y, top, bottom),
             Ink::None => None,
         }
     }
@@ -101,6 +105,8 @@ struct LineSpan<'a> {
 /// One underline or strikethrough on one line, as Figma saves it.
 #[derive(Clone, Debug)]
 pub struct TextDecorationRect {
+    /// The first character the rect decorates, whose style a `.fig` write records it under.
+    pub first_character: usize,
     pub x: f64,
     pub y: f64,
     pub width: f64,
@@ -412,6 +418,7 @@ fn decoration_metrics(faces: &Faces, family: &str, style_key: &str) -> FontDecor
 
 fn decoration_rects(
     style: &CharacterStyle,
+    first_character: usize,
     faces: &Faces,
     node: &SceneNode,
     lines: &[LineSpan<'_>],
@@ -451,6 +458,7 @@ fn decoration_rects(
         };
         for (x1, x2) in without_gaps(line.x1, line.x2, &gaps, min_width) {
             rects.push(TextDecorationRect {
+                first_character,
                 x: x1,
                 y: core_font_host::js_round(line.baseline) + top,
                 width: x2 - x1,
@@ -506,7 +514,7 @@ pub fn text_decoration_rects(
             end += 1;
         }
         let lines = line_spans(glyphs, &by_character, start, end);
-        rects.extend(decoration_rects(style, faces, node, &lines));
+        rects.extend(decoration_rects(style, start, faces, node, &lines));
         start = end;
     }
     let _ = strings(units);
@@ -637,14 +645,14 @@ pub fn draw_keycap_frame(canvas: &Canvas, x: f64, y: f64, size: f64, paint: &Pai
 /// The combining enclosing keycap, which draws a frame around the character before it.
 pub const COMBINING_KEYCAP: u16 = 0x20e3;
 
-enum KeycapCommand {
+pub enum KeycapCommand {
     Move { x: f64, y: f64 },
     Line { x: f64, y: f64 },
     Quad { x1: f64, y1: f64, x: f64, y: f64 },
     Close,
 }
 
-const KEYCAP_FRAME: &[KeycapCommand] = &[
+pub const KEYCAP_FRAME: &[KeycapCommand] = &[
     KeycapCommand::Move { x: -0.335, y: 0.01 },
     KeycapCommand::Quad {
         x1: -0.374,

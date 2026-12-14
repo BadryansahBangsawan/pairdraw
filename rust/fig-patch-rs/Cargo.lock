@@ -103,6 +103,7 @@ dependencies = [
  "js-json",
  "js-value",
  "pairdraw-scene-graph",
+ "unicode-segmentation",
  "url",
 ]
 

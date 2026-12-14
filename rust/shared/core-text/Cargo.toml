@@ -14,6 +14,7 @@ js-json = { path = "../js-json" }
 js-value = { path = "../js-value" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 url = "2"
+unicode-segmentation = "1"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

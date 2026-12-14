@@ -1198,6 +1198,7 @@ fn baseline_records(
         record_owners: Some(record_owners),
         archive_resource_ids: None,
         unread_variables: &[],
+        font_digest_map: None,
     };
     let mut setup = Setup::prepare_with(&graph, &setup_opts)?;
     let mut ids: IndexSet<JsString> = IndexSet::new();
@@ -1389,6 +1390,7 @@ fn build_patch(
         record_owners: Some(by_guid),
         archive_resource_ids: Some(&changes.resource_ids),
         unread_variables: &tracker.info.unread_variables,
+        font_digest_map: None,
     };
     let mut setup = Setup::prepare_with(source, &setup_opts)?;
     let Some(mut records) = write_records(&mut setup, &plan, true)? else {
@@ -1472,7 +1474,7 @@ pub fn export_fig_file_with_archive(
                 .into_iter()
                 .filter(|(name, _)| !archived_images.contains(name))
                 .collect();
-            let (meta, level, board) = fig_extras_meta(&session.graph, options)?;
+            let (meta, level, board) = fig_extras_meta(&session.graph, options, None)?;
             let patched = patch_fig_archive(
                 &tracker.bytes,
                 &patch,
@@ -1868,6 +1870,7 @@ pub fn save_patchable(script: &mut Script, op: Op<'_>) -> R<String> {
         document_name: optional_text(op, "documentName")?,
         thumbnail_page_id: optional_text(op, "thumbnailPageId")?,
         headless_thumbnail: None,
+        font_digest_map: None,
     };
     let mut doc = PATCHABLE
         .with(|list| {

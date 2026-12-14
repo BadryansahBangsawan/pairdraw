@@ -37,10 +37,10 @@ pub fn laid_out_glyphs(
     offset_y: f64,
 ) -> Option<Vec<LaidOutGlyph>> {
     let shaped = layout.shaped_lines();
-    let metrics: Vec<(f64, f64)> = layout
+    let metrics: Vec<(f64, f64, f64)> = layout
         .lines()
         .iter()
-        .map(|line| (line.baseline, line.left))
+        .map(|line| (line.baseline, line.left, line.width))
         .collect();
     if shaped.is_empty() || shaped.len() != metrics.len() {
         return None;
@@ -50,18 +50,21 @@ pub fn laid_out_glyphs(
     let character_at = |offset: usize| utf16.get(offset).copied().unwrap_or(text.len());
     let mut glyphs = Vec::new();
     for (line_index, line) in shaped.iter().enumerate() {
-        let (baseline, left) = metrics[line_index];
+        let (baseline, left, width) = metrics[line_index];
         let y = baseline + offset_y;
-        for run in &line.runs {
+        for (run_index, run) in line.runs.iter().enumerate() {
+            // CanvasKit's positions carry one more entry than glyphs: the run's end pen, the
+            // next run's first position, or the line's right edge for the line's last run.
+            let run_end = line.runs.get(run_index + 1).map_or(run.advance_x, |next| {
+                next.positions.first().copied().unwrap_or(left + width)
+            });
             for index in 0..run.glyphs.len() {
                 let x = run.positions.get(index * 2).copied().unwrap_or(0.0);
-                // CanvasKit gives each run one pen position more than it has glyphs; Skia's
-                // shaped run gives a position per glyph, so its total advance ends the last one.
                 let next_x = run
                     .positions
                     .get((index + 1) * 2)
                     .copied()
-                    .unwrap_or_else(|| run.positions.first().copied().unwrap_or(x) + run.advance_x);
+                    .unwrap_or(run_end);
                 let offset = run.utf8_starts.get(index).copied().unwrap_or(0);
                 let source = character_at(offset);
                 let run_style = node.style_runs.value().and_then(|runs| {

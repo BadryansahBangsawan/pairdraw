@@ -1,0 +1,483 @@
+{
+ "figKiwiVersion": S20S2,
+ "kind": "design",
+ "meta": {
+  "client_meta": {
+   "background_color": {
+    "r": 0.9599999785423279,
+    "g": 0.9599999785423279,
+    "b": 0.9599999785423279,
+    "a": S2
+   },
+   "thumbnail_size": {
+    "width": 5S22,
+    "height": 236
+   },
+   "render_coordinates": {
+    "x": 0,
+    "y": 0,
+    "width": 520,
+    "height": 240
+   }
+  },
+  "file_name": "emoji",
+  "developer_related_links": []
+ },
+ "nodeChanges": [
+  {
+   "guid": {
+    "sessionID": 0,
+    "localID": 0
+   },
+   "phase": "CREATED",
+   "type": "DOCUMENT",
+   "name": "Document",
+   "visible": true,
+   "opacity": S2,
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 0,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 0
+   },
+   "strokeWeight": S2,
+   "strokeAlign": "CENTER",
+   "strokeJoin": "MITER",
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "\"SS2:S2\"",
+     "key": "documentId"
+    }
+   ],
+   "documentColorProfile": "SRGB"
+  },
+  {
+   "guid": {
+    "sessionID": SS2,
+    "localID": 3
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": 0,
+     "localID": 0
+    },
+    "position": "!"
+   },
+   "type": "CANVAS",
+   "name": "Emoji Page",
+   "visible": true,
+   "opacity": S2,
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 0,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 0
+   },
+   "backgroundOpacity": S2,
+   "strokeWeight": S2,
+   "strokeAlign": "CENTER",
+   "strokeJoin": "MITER",
+   "backgroundColor": {
+    "r": 0.9599999785423279,
+    "g": 0.9599999785423279,
+    "b": 0.9599999785423279,
+    "a": S2
+   },
+   "backgroundEnabled": true,
+   "pageType": "DESIGN"
+  },
+  {
+   "guid": {
+    "sessionID": S2,
+    "localID": 2
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": SS2,
+     "localID": 3
+    },
+    "position": "!"
+   },
+   "type": "FRAME",
+   "name": "Emoji Page",
+   "visible": true,
+   "opacity": S2,
+   "size": {
+    "x": 520,
+    "y": 240
+   },
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 0,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 0
+   },
+   "strokeAlign": "INSIDE",
+   "fillPaints": [
+    {
+     "type": "SOLID",
+     "color": {
+      "r": S2,
+      "g": S2,
+      "b": S2,
+      "a": S2
+     },
+     "opacity": S2,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "frameMaskDisabled": true
+  },
+  {
+   "guid": {
+    "sessionID": S2,
+    "localID": 3
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S2,
+     "localID": 2
+    },
+    "position": "!"
+   },
+   "type": "TEXT",
+   "name": "Emoji",
+   "fontSize": 32,
+   "textAlignHorizontal": "LEFT",
+   "textAlignVertical": "TOP",
+   "lineHeight": {
+    "value": S200,
+    "units": "PERCENT"
+   },
+   "fontName": {
+    "family": "Geist",
+    "style": "Regular",
+    "postscript": ""
+   },
+   "textData": {
+    "characters": "👍🏽 👨‍👩‍👧‍👦 🇯🇵 S2️⃣ 🫨",
+    "lines": [
+     {
+      "lineType": "PLAIN",
+      "styleId": 0,
+      "indentationLevel": 0,
+      "sourceDirectionality": "AUTO",
+      "listStartOffset": 0,
+      "isFirstLineOfList": false
+     }
+    ]
+   },
+   "derivedTextData": {
+    "layoutSize": {
+     "x": 0,
+     "y": 20
+    },
+    "baselines": [
+     {
+      "position": {
+       "x": 0,
+       "y": 3S2.S2875
+      },
+      "width": S277.02000427246094,
+      "lineY": 0.S2875,
+      "lineHeight": 39,
+      "lineAscent": 3S2,
+      "firstCharacter": 0,
+      "endCharacter": 28
+     }
+    ],
+    "glyphs": [
+     {
+      "commandsBlob": 0,
+      "position": {
+       "x": 0,
+       "y": 3S2.S2875
+      },
+      "fontSize": 32,
+      "firstCharacter": 0,
+      "advance": S2,
+      "emojiCodePoints": [
+       S228077,
+       S227997
+      ],
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S2,
+      "position": {
+       "x": 32,
+       "y": 3S2.S2875
+      },
+      "fontSize": 32,
+      "firstCharacter": 4,
+      "advance": 0.28S225,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 0,
+      "position": {
+       "x": 4S2,
+       "y": 3S2.S2875
+      },
+      "fontSize": 32,
+      "firstCharacter": 5,
+      "advance": S2,
+      "emojiCodePoints": [
+       S228S204,
+       8205,
+       S228S205,
+       8205,
+       S228S203,
+       8205,
+       S228S202
+      ],
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S2,
+      "position": {
+       "x": 73,
+       "y": 3S2.S2875
+      },
+      "fontSize": 32,
+      "firstCharacter": S26,
+      "advance": 0.28S225,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 0,
+      "position": {
+       "x": 82,
+       "y": 3S2.S2875
+      },
+      "fontSize": 32,
+      "firstCharacter": S27,
+      "advance": S2,
+      "emojiCodePoints": [
+       S22747S2,
+       S227477
+      ],
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S2,
+      "position": {
+       "x": S2S24,
+       "y": 3S2.S2875
+      },
+      "fontSize": 32,
+      "firstCharacter": 2S2,
+      "advance": 0.28S225,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 2,
+      "position": {
+       "x": S223,
+       "y": 3S2.S2875
+      },
+      "fontSize": 32,
+      "firstCharacter": 22,
+      "advance": 0.40673828S225,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S2,
+      "position": {
+       "x": S236.0S25625,
+       "y": 3S2.S2875
+      },
+      "fontSize": 32,
+      "firstCharacter": 23,
+      "advance": 0,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 3,
+      "position": {
+       "x": S236.0S25625,
+       "y": 3S2.S2875
+      },
+      "fontSize": 32,
+      "firstCharacter": 24,
+      "advance": 0,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S2,
+      "position": {
+       "x": S236.0S25625,
+       "y": 3S2.S2875
+      },
+      "fontSize": 32,
+      "firstCharacter": 25,
+      "advance": 0.28S225,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 0,
+      "position": {
+       "x": S245.0S25625,
+       "y": 3S2.S2875
+      },
+      "fontSize": 32,
+      "firstCharacter": 26,
+      "advance": S2,
+      "emojiCodePoints": [
+       S229768
+      ],
+      "rotation": 0
+     }
+    ],
+    "fontMetaData": [
+     {
+      "key": {
+       "family": "Geist",
+       "style": "Regular",
+       "postscript": ""
+      },
+      "fontLineHeight": S2.2000000476837S258,
+      "fontStyle": "NORMAL",
+      "fontWeight": 400
+     }
+    ],
+    "truncationStartIndex": -S2,
+    "truncatedHeight": -S2,
+    "logicalIndexToCharacterOffsetMap": [
+     0,
+     0,
+     0,
+     0,
+     32,
+     4S2,
+     4S2,
+     4S2,
+     4S2,
+     4S2,
+     4S2,
+     4S2,
+     4S2,
+     4S2,
+     4S2,
+     4S2,
+     73,
+     82,
+     82,
+     82,
+     82,
+     S2S24,
+     S223,
+     S236.0S25625,
+     S236.0S25625,
+     S236.0S25625,
+     S245.0S25625,
+     S245.0S25625
+    ],
+    "derivedLines": [
+     {
+      "directionality": "LTR"
+     }
+    ]
+   },
+   "fontVariantCommonLigatures": true,
+   "fontVariantContextualLigatures": true,
+   "letterSpacing": {
+    "value": 0,
+    "units": "PERCENT"
+   },
+   "fontVersion": "",
+   "textUserLayoutVersion": 4,
+   "textExplicitLayoutVersion": S2,
+   "textBidiVersion": S2,
+   "emojiImageSet": "APPLE",
+   "visible": true,
+   "opacity": S2,
+   "size": {
+    "x": 0,
+    "y": 20
+   },
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 24,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 40
+   },
+   "strokeAlign": "OUTSIDE",
+   "fillPaints": [
+    {
+     "type": "SOLID",
+     "color": {
+      "r": 0,
+      "g": 0,
+      "b": 0,
+      "a": S2
+     },
+     "opacity": S2,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "textDecorationSkipInk": true,
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "textDirection"
+    },
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "textAutoResize": "WIDTH_AND_HEIGHT",
+   "frameMaskDisabled": true,
+   "detachOpticalSizeFromFontSize": true
+  }
+ ],
+ "blobs": [
+  {
+   "bytes": 46,
+   "sha256": "0ffS2S2c8d0aeccS228080f5fed074S28efa98943983bfeS2d9S2e0273c4f8b7667fee"
+  },
+  {
+   "bytes": S2,
+   "sha256": "6e340b9cffb37a989ca544e6bb780a2c7890S2d3fb337387685S2S2a306S27afa0S2d"
+  },
+  {
+   "bytes": 82,
+   "sha256": "9382S2bS24a750S2d4e9a6c4283289S23c7a0deaaecS2S2604f7285be0798b02dcf92f"
+  },
+  {
+   "bytes": 68S2,
+   "sha256": "0640daa249dd9da70S282acb0b8f5S256de8ac29dbe62a05bf84857f305d849e4d"
+  }
+ ],
+ "images": [],
+ "fonts": [],
+ "fontsJSON": "[]",
+ "thumbnail": {
+  "width": 5S22,
+  "height": 236
+ }
+}

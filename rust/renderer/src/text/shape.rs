@@ -1,19 +1,27 @@
-//! `canvas/text/shape.ts`'s `shapeText` as the CLI's `.fig` write runs it: the glyphs a text
-//! node draws with at its own width, on the process's font host, for the `derivedTextData` a
-//! write stores in place of saved glyphs.
+//! `canvas/text/shape.ts`'s `shapeText`: the glyphs a text node draws with at its own width, on
+//! the process's font host, for the `derivedTextData` a `.fig` write stores in place of saved
+//! glyphs, and the `textDecorations` Figma draws its underlines and strikethroughs from.
 //!
-//! The pieces are the engine's ports of the same path: `laidOutGlyphs` (`canvas/text/placed.ts`,
-//! copied from `rust/renderer/src/text/placed.rs`), each glyph's outline in font units
-//! (`text/font/glyphs.ts`'s `glyphCommands` through the HarfBuzz shim), and the emoji and keycap
-//! marks Figma saves as marks of their own.
+//! The pieces are the renderer's ports of the same path: `laidOutGlyphs`
+//! (`canvas/text/placed.ts`), each glyph's outline in font units (`text/font/glyphs.ts`'s
+//! `glyphCommands` through the HarfBuzz shim), the emoji and keycap marks Figma saves as marks
+//! of their own, and `textDecorationRects` (`canvas/text/decorations.ts`).
 
-use core_editor::e9::{ShapeCommand, ShapedBaseline, ShapedGlyph, ShapedText};
 use core_font_host::{
-    EMOJI_METRICS_FAMILY, Faces, FontHost, ParagraphOptions, TextLayout, drawn_face, glyph_outline,
-    shown_text,
+    EMOJI_METRICS_FAMILY, Faces, FontHost, OutlineCommand, ParagraphOptions, TextLayout,
+    drawn_face, glyph_outline, shown_text,
+};
+use core_text::emoji::is_emoji_presentation;
+use core_text::graphemes::next_grapheme_boundary;
+use fig_graph::export::text::{
+    ShapeCommand, ShapedBaseline, ShapedDecoration, ShapedGlyph, ShapedText,
 };
 use scene_graph::scene::geometry::text_overflow::text_vertical_offset;
 use scene_graph::types::SceneNode;
+
+use crate::text::decorations::{
+    DecoratedGlyph, Ink, KEYCAP_FRAME, KeycapCommand, has_decoration, text_decoration_rects,
+};
 
 /// The combining enclosing keycap, which draws a frame around the character before it
 /// (`canvas/text/keycap.ts`).
@@ -29,10 +37,14 @@ struct PlacedGlyph {
     first_character: Option<usize>,
     advance: f64,
     line_left: f64,
+    /// The face `runOutline` outlines the glyph from: the family chain's first face that maps its
+    /// character, or else the first loaded one, so a mark no face covers (U+FE0F) still gets its
+    /// fallback's outline, as an empty-character run does in TS.
+    face: Option<(String, String)>,
     /// The design axes the drawn face is set at.
     variations: Vec<(String, f64)>,
-    /// The loaded face whose glyphs the paragraph draws it with, from the family chain.
-    drawn: Option<(String, String)>,
+    /// Whether `characterFace` resolves its character to the emoji metrics font.
+    emoji: bool,
 }
 
 /// `resolveParagraphFontFamilies`: the family in the face it draws the face in, the default
@@ -98,10 +110,10 @@ fn laid_out_glyphs(
     offset_y: f64,
 ) -> Option<Vec<PlacedGlyph>> {
     let shaped = layout.shaped_lines();
-    let metrics: Vec<(f64, f64)> = layout
+    let metrics: Vec<(f64, f64, f64)> = layout
         .lines()
         .iter()
-        .map(|line| (line.baseline, line.left))
+        .map(|line| (line.baseline, line.left, line.width))
         .collect();
     if shaped.is_empty() || shaped.len() != metrics.len() {
         return None;
@@ -110,18 +122,21 @@ fn laid_out_glyphs(
     let character_at = |offset: usize| utf16.get(offset).copied().unwrap_or(utf16[text.len()]);
     let mut glyphs = Vec::new();
     for (line_index, line) in shaped.iter().enumerate() {
-        let (baseline, left) = metrics[line_index];
+        let (baseline, left, width) = metrics[line_index];
         let y = baseline + offset_y;
-        for run in &line.runs {
+        for (run_index, run) in line.runs.iter().enumerate() {
+            // CanvasKit's positions carry one more entry than glyphs: the run's end pen, the
+            // next run's first position, or the line's right edge for the line's last run.
+            let run_end = line.runs.get(run_index + 1).map_or(run.advance_x, |next| {
+                next.positions.first().copied().unwrap_or(left + width)
+            });
             for index in 0..run.glyphs.len() {
                 let x = run.positions.get(index * 2).copied().unwrap_or(0.0);
-                // Skia's shaped run gives a position per glyph, so its total advance ends the
-                // last one.
                 let next_x = run
                     .positions
                     .get((index + 1) * 2)
                     .copied()
-                    .unwrap_or_else(|| run.positions.first().copied().unwrap_or(x) + run.advance_x);
+                    .unwrap_or(run_end);
                 let offset = run.utf8_starts.get(index).copied().unwrap_or(0);
                 let source = character_at(offset);
                 let run_style = node.style_runs.value().and_then(|runs| {
@@ -159,8 +174,20 @@ fn laid_out_glyphs(
                     .and_then(|style| style.italic.value().copied())
                     .or_else(|| node.italic.value().copied())
                     .unwrap_or(false);
-                let drawn = text[offset..].chars().next().and_then(|character| {
+                let mapped = text[offset..].chars().next().and_then(|character| {
                     character_face(faces, character, &family, &style, weight, italic)
+                });
+                let emoji = mapped
+                    .as_ref()
+                    .is_some_and(|(face, _)| face == EMOJI_METRICS_FAMILY);
+                let face = mapped.or_else(|| {
+                    paragraph_source_families(faces, &family, &style)
+                        .into_iter()
+                        .find_map(|candidate| {
+                            faces.loaded_face(&candidate, weight, italic, &style)?;
+                            let loaded = faces.drawn_style_key(&candidate, weight, italic, &style);
+                            Some((candidate, loaded))
+                        })
                 });
                 glyphs.push(PlacedGlyph {
                     id: run.glyphs[index],
@@ -170,66 +197,14 @@ fn laid_out_glyphs(
                     first_character: Some(source),
                     advance: next_x - x,
                     line_left: left,
+                    face,
                     variations,
-                    drawn,
+                    emoji,
                 });
             }
         }
     }
     Some(glyphs)
-}
-
-/// `nextGraphemeBoundary(text, start)`: where the character cluster starting at `start` ends.
-/// Variation selectors, emoji modifiers and a zero-width-joiner sequence belong to it.
-fn next_grapheme_boundary(units: &[u16], start: usize) -> usize {
-    let mut at = start.saturating_add(
-        if (0xd800..0xdc00).contains(&units[start.min(units.len() - 1)]) {
-            2
-        } else {
-            1
-        },
-    );
-    while at < units.len() {
-        let unit = u32::from(units[at]);
-        let extends = matches!(unit, 0xfe0e | 0xfe0f | 0x20e3 | 0x200d)
-            || (0x1f3fb..=0x1f3ff).contains(&unit)
-            || (0xe0020..=0xe007f).contains(&unit);
-        if !extends {
-            break;
-        }
-        at += 1;
-        if unit == 0x200d && at < units.len() {
-            at += if (0xd800..0xdc00).contains(&units[at]) {
-                2
-            } else {
-                1
-            };
-        }
-    }
-    at.min(units.len())
-}
-
-/// Whether the code point shows as an emoji without a variation selector
-/// (`/\p{Emoji_Presentation}/u`), over the blocks Unicode gives that property.
-fn is_emoji_presentation(code: u32) -> bool {
-    matches!(code,
-        0x231a | 0x231b | 0x23e9..=0x23ec | 0x23f0 | 0x23f3 | 0x25fd | 0x25fe | 0x2614 | 0x2615
-        | 0x2648..=0x2653 | 0x267f | 0x2693 | 0x26a1 | 0x26aa | 0x26ab | 0x26bd | 0x26be
-        | 0x26c4 | 0x26c5 | 0x26ce | 0x26d4 | 0x26ea | 0x26f2 | 0x26f3 | 0x26f5 | 0x26fa
-        | 0x26fd | 0x2705 | 0x270a | 0x270b | 0x2728 | 0x274c | 0x274e | 0x2753..=0x2755
-        | 0x2757 | 0x2795..=0x2797 | 0x27b0 | 0x27bf | 0x2b1b | 0x2b1c | 0x2b50 | 0x2b55
-        | 0x1f004 | 0x1f0cf | 0x1f18e | 0x1f191..=0x1f19a | 0x1f201 | 0x1f21a | 0x1f22f
-        | 0x1f232..=0x1f236 | 0x1f238..=0x1f23a | 0x1f250 | 0x1f251 | 0x1f300..=0x1f320
-        | 0x1f32d..=0x1f335 | 0x1f337..=0x1f37c | 0x1f37e..=0x1f393 | 0x1f3a0..=0x1f3ca
-        | 0x1f3cf..=0x1f3d3 | 0x1f3e0..=0x1f3f0 | 0x1f3f4 | 0x1f3f8..=0x1f43e | 0x1f440
-        | 0x1f442..=0x1f4fc | 0x1f4ff..=0x1f53d | 0x1f54b..=0x1f54e | 0x1f550..=0x1f567
-        | 0x1f57a | 0x1f595 | 0x1f596 | 0x1f5a4 | 0x1f5fb..=0x1f64f | 0x1f680..=0x1f6c5
-        | 0x1f6cc | 0x1f6d0..=0x1f6d2 | 0x1f6d5..=0x1f6d7 | 0x1f6eb | 0x1f6ec
-        | 0x1f6f4..=0x1f6fc | 0x1f7e0..=0x1f7eb | 0x1f90c..=0x1f93a | 0x1f93c..=0x1f945
-        | 0x1f947..=0x1f978 | 0x1f97a..=0x1f9cb | 0x1f9cd..=0x1f9ff | 0x1fa70..=0x1fa74
-        | 0x1fa78..=0x1fa7a | 0x1fa80..=0x1fa86 | 0x1fa90..=0x1faa8 | 0x1fab0..=0x1fab6
-        | 0x1fac0..=0x1fac2 | 0x1fad0..=0x1fad6
-    )
 }
 
 /// The square Figma saves for an emoji, in pixels at `size` with y down: 1 em wide, from 0.07 em
@@ -249,24 +224,22 @@ fn emoji_placeholder(size: f64) -> Vec<ShapeCommand> {
 
 /// The emoji a glyph starts, when the layout gave it to the emoji metrics font: its code points,
 /// with the selector that asks for an emoji's emoji form as Figma saves such a character.
-fn saved_emoji(units: &[u16], glyph: &PlacedGlyph) -> Option<(Vec<f64>, usize)> {
+fn saved_emoji(text: &str, units: &[u16], glyph: &PlacedGlyph) -> Option<(Vec<f64>, usize)> {
     let start = glyph.first_character?;
-    if glyph.drawn.as_ref().map(|(family, _)| family.as_str()) != Some(EMOJI_METRICS_FAMILY) {
+    if !glyph.emoji {
         return None;
     }
-    let end = next_grapheme_boundary(units, start);
+    let end = next_grapheme_boundary(text, start);
     let emoji = String::from_utf16_lossy(&units[start..end.min(units.len())]);
-    let mut code_points: Vec<f64> = emoji.chars().map(|c| f64::from(c as u32)).collect();
-    if code_points.len() == 1 {
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "an emoji code point is a scalar value"
-        )]
-        let code = code_points[0] as u32;
-        if !is_emoji_presentation(code) {
-            code_points.push(f64::from(u32::from(VARIATION_SELECTOR_16)));
-        }
+    let characters: Vec<char> = emoji.chars().collect();
+    let mut code_points: Vec<f64> = characters
+        .iter()
+        .map(|character| f64::from(u32::from(*character)))
+        .collect();
+    if let [only] = characters.as_slice()
+        && !is_emoji_presentation(*only)
+    {
+        code_points.push(f64::from(u32::from(VARIATION_SELECTOR_16)));
     }
     Some((code_points, end))
 }
@@ -287,14 +260,9 @@ fn saved_outline(
         return Some(emoji_placeholder(glyph.font_size));
     }
     if keycap {
-        return Some(
-            KEYCAP_FRAME
-                .iter()
-                .map(|command| scaled_command(*command, glyph.font_size))
-                .collect(),
-        );
+        return Some(keycap_commands(glyph.font_size));
     }
-    let (family, style) = glyph.drawn.as_ref()?;
+    let (family, style) = glyph.face.as_ref()?;
     let upem = faces
         .typeface(family, style)?
         .units_per_em()
@@ -344,18 +312,38 @@ fn outline_command(command: &core_font_host::OutlineCommand, scale: f64) -> Opti
     }
 }
 
-/// `keycapFrame(size)`: the frame's commands at `size`.
-fn scaled_command(command: ShapeCommand, size: f64) -> ShapeCommand {
+/// `keycapFrame(size)`: the frame's commands at `size`, in pixels with y down.
+fn keycap_commands(size: f64) -> Vec<ShapeCommand> {
     let v = |value: f64| value * size;
+    KEYCAP_FRAME
+        .iter()
+        .map(|command| match *command {
+            KeycapCommand::Move { x, y } => ShapeCommand::Move { x: v(x), y: v(y) },
+            KeycapCommand::Line { x, y } => ShapeCommand::Line { x: v(x), y: v(y) },
+            KeycapCommand::Quad { x1, y1, x, y } => ShapeCommand::Quad {
+                x1: v(x1),
+                y1: v(y1),
+                x: v(x),
+                y: v(y),
+            },
+            KeycapCommand::Close => ShapeCommand::Close,
+        })
+        .collect()
+}
+
+/// A shaped glyph's outline in pixels, y down, as `outlineInk` takes it: font-unit commands
+/// whose y goes up from the baseline.
+fn shaped_ink_command(command: &ShapeCommand) -> OutlineCommand {
+    let outline = |kind: u8, count: u8, coords: [f64; 6]| OutlineCommand {
+        kind,
+        count,
+        coords,
+    };
     match command {
-        ShapeCommand::Move { x, y } => ShapeCommand::Move { x: v(x), y: v(y) },
-        ShapeCommand::Line { x, y } => ShapeCommand::Line { x: v(x), y: v(y) },
-        ShapeCommand::Quad { x1, y1, x, y } => ShapeCommand::Quad {
-            x1: v(x1),
-            y1: v(y1),
-            x: v(x),
-            y: v(y),
-        },
+        ShapeCommand::Close => outline(0, 0, [0.0; 6]),
+        ShapeCommand::Move { x, y } => outline(1, 2, [*x, -*y, 0.0, 0.0, 0.0, 0.0]),
+        ShapeCommand::Line { x, y } => outline(2, 2, [*x, -*y, 0.0, 0.0, 0.0, 0.0]),
+        ShapeCommand::Quad { x1, y1, x, y } => outline(3, 4, [*x1, -*y1, *x, -*y, 0.0, 0.0]),
         ShapeCommand::Cubic {
             x1,
             y1,
@@ -363,15 +351,7 @@ fn scaled_command(command: ShapeCommand, size: f64) -> ShapeCommand {
             y2,
             x,
             y,
-        } => ShapeCommand::Cubic {
-            x1: v(x1),
-            y1: v(y1),
-            x2: v(x2),
-            y2: v(y2),
-            x: v(x),
-            y: v(y),
-        },
-        ShapeCommand::Close => ShapeCommand::Close,
+        } => outline(4, 6, [*x1, -*y1, *x2, -*y2, *x, -*y]),
     }
 }
 
@@ -409,7 +389,7 @@ pub fn shape_text(faces: &Faces, host: &FontHost, node: &SceneNode) -> Option<Sh
         let emoji = if inside_emoji {
             None
         } else {
-            saved_emoji(&units, glyph)
+            saved_emoji(&text, &units, glyph)
         };
         if let Some((_, end)) = &emoji
             && let Some(start) = start
@@ -433,6 +413,38 @@ pub fn shape_text(faces: &Faces, host: &FontHost, node: &SceneNode) -> Option<Sh
             glyph.commands = None;
         }
     }
+    // `textDecorations`: Figma draws a shaped text's underlines from these rects, over the
+    // outlines the glyphs were just saved with.
+    let decorations: Vec<ShapedDecoration> = if has_decoration(node) {
+        let decorated: Vec<DecoratedGlyph> = glyphs
+            .iter()
+            .map(|glyph| DecoratedGlyph {
+                x: glyph.x,
+                y: glyph.y,
+                first_character: glyph.first_character.map(|character| character as usize),
+                advance: Some(glyph.advance),
+                scale_x: None,
+                ink: match &glyph.commands {
+                    Some(commands) => {
+                        Ink::Shaped(commands.iter().map(shaped_ink_command).collect())
+                    }
+                    None => Ink::None,
+                },
+            })
+            .collect();
+        text_decoration_rects(node, &decorated, faces)
+            .into_iter()
+            .map(|rect| ShapedDecoration {
+                first_character: rect.first_character as f64,
+                x: rect.x,
+                y: rect.y,
+                width: rect.width,
+                height: rect.height,
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
     let baselines: Vec<ShapedBaseline> = layout
         .lines()
         .iter()
@@ -463,198 +475,43 @@ pub fn shape_text(faces: &Faces, host: &FontHost, node: &SceneNode) -> Option<Sh
         glyphs,
         baselines,
         logical_index_to_character_offset_map,
+        decorations,
     })
 }
 
-/// The frame Figma draws a keycap with: Noto Sans Symbols' combining enclosing keycap (U+20E3),
-/// in em with y down from the baseline (`text/keycap.ts`, generated from the font there).
-const KEYCAP_FRAME: [ShapeCommand; 41] = [
-    ShapeCommand::Move { x: -0.335, y: 0.01 },
-    ShapeCommand::Quad {
-        x1: -0.374,
-        y1: 0.01,
-        x: -0.398,
-        y: -0.0135,
-    },
-    ShapeCommand::Quad {
-        x1: -0.422,
-        y1: -0.037,
-        x: -0.422,
-        y: -0.076,
-    },
-    ShapeCommand::Line {
-        x: -0.422,
-        y: -0.746,
-    },
-    ShapeCommand::Quad {
-        x1: -0.422,
-        y1: -0.785,
-        x: -0.398,
-        y: -0.8085,
-    },
-    ShapeCommand::Quad {
-        x1: -0.374,
-        y1: -0.832,
-        x: -0.335,
-        y: -0.832,
-    },
-    ShapeCommand::Line {
-        x: 0.336,
-        y: -0.832,
-    },
-    ShapeCommand::Quad {
-        x1: 0.375,
-        y1: -0.832,
-        x: 0.3985,
-        y: -0.8085,
-    },
-    ShapeCommand::Quad {
-        x1: 0.422,
-        y1: -0.785,
-        x: 0.422,
-        y: -0.746,
-    },
-    ShapeCommand::Line {
-        x: 0.422,
-        y: -0.076,
-    },
-    ShapeCommand::Quad {
-        x1: 0.422,
-        y1: -0.037,
-        x: 0.3985,
-        y: -0.0135,
-    },
-    ShapeCommand::Quad {
-        x1: 0.375,
-        y1: 0.01,
-        x: 0.336,
-        y: 0.01,
-    },
-    ShapeCommand::Line { x: -0.335, y: 0.01 },
-    ShapeCommand::Close,
-    ShapeCommand::Move {
-        x: -0.197,
-        y: -0.122,
-    },
-    ShapeCommand::Line {
-        x: 0.198,
-        y: -0.122,
-    },
-    ShapeCommand::Quad {
-        x1: 0.236,
-        y1: -0.122,
-        x: 0.251,
-        y: -0.137,
-    },
-    ShapeCommand::Quad {
-        x1: 0.266,
-        y1: -0.152,
-        x: 0.266,
-        y: -0.19,
-    },
-    ShapeCommand::Line {
-        x: 0.266,
-        y: -0.631,
-    },
-    ShapeCommand::Quad {
-        x1: 0.266,
-        y1: -0.669,
-        x: 0.251,
-        y: -0.6845,
-    },
-    ShapeCommand::Quad {
-        x1: 0.236,
-        y1: -0.7,
-        x: 0.198,
-        y: -0.7,
-    },
-    ShapeCommand::Line { x: -0.197, y: -0.7 },
-    ShapeCommand::Quad {
-        x1: -0.234,
-        y1: -0.7,
-        x: -0.2495,
-        y: -0.684,
-    },
-    ShapeCommand::Quad {
-        x1: -0.265,
-        y1: -0.668,
-        x: -0.265,
-        y: -0.631,
-    },
-    ShapeCommand::Line {
-        x: -0.265,
-        y: -0.19,
-    },
-    ShapeCommand::Quad {
-        x1: -0.265,
-        y1: -0.153,
-        x: -0.2495,
-        y: -0.1375,
-    },
-    ShapeCommand::Quad {
-        x1: -0.234,
-        y1: -0.122,
-        x: -0.197,
-        y: -0.122,
-    },
-    ShapeCommand::Close,
-    ShapeCommand::Move {
-        x: 0.398,
-        y: -0.052,
-    },
-    ShapeCommand::Line {
-        x: 0.398,
-        y: -0.733,
-    },
-    ShapeCommand::Quad {
-        x1: 0.398,
-        y1: -0.765,
-        x: 0.3785,
-        y: -0.7865,
-    },
-    ShapeCommand::Quad {
-        x1: 0.359,
-        y1: -0.808,
-        x: 0.327,
-        y: -0.808,
-    },
-    ShapeCommand::Line {
-        x: -0.355,
-        y: -0.808,
-    },
-    ShapeCommand::Line {
-        x: -0.282,
-        y: -0.748,
-    },
-    ShapeCommand::Line {
-        x: 0.247,
-        y: -0.748,
-    },
-    ShapeCommand::Quad {
-        x1: 0.27,
-        y1: -0.748,
-        x: 0.2845,
-        y: -0.7405,
-    },
-    ShapeCommand::Quad {
-        x1: 0.299,
-        y1: -0.733,
-        x: 0.3065,
-        y: -0.7175,
-    },
-    ShapeCommand::Quad {
-        x1: 0.314,
-        y1: -0.702,
-        x: 0.314,
-        y: -0.678,
-    },
-    ShapeCommand::Line {
-        x: 0.314,
-        y: -0.093,
-    },
-    ShapeCommand::Line {
-        x: 0.398,
-        y: -0.052,
-    },
-    ShapeCommand::Close,
-];
+#[cfg(test)]
+mod tests {
+    use super::{Faces, FontHost, shape_text};
+    use scene_graph::types::{Field, JsString, NodeType, SceneNode, TextDecoration};
+
+    fn text_node(content: &str) -> SceneNode {
+        SceneNode {
+            type_: Field::Value(NodeType::Text),
+            text: Field::Value(JsString(content.encode_utf16().collect())),
+            font_size: Field::Value(32.0),
+            width: Field::Value(400.0),
+            height: Field::Value(80.0),
+            text_decoration: Field::Value(TextDecoration::Underline),
+            ..SceneNode::default()
+        }
+    }
+
+    #[test]
+    fn shaped_text_saves_decorations_and_whole_emoji_clusters() {
+        let faces = Faces::new().expect("faces");
+        let host = FontHost::new().expect("host");
+        let underlined = shape_text(&faces, &host, &text_node("Underlined")).expect("shaped");
+        assert!(!underlined.glyphs.is_empty());
+        assert!(!underlined.decorations.is_empty());
+        assert_eq!(underlined.decorations[0].first_character, 0.0);
+        // 👍🏽 is U+1F44D U+1F3FD: the modifier is a surrogate pair, so a table over single
+        // UTF-16 units ends the cluster after the thumbs up alone.
+        let emoji = shape_text(&faces, &host, &text_node("👍🏽")).expect("shaped");
+        let points = emoji
+            .glyphs
+            .iter()
+            .find_map(|glyph| glyph.emoji_code_points.as_ref())
+            .expect("an emoji glyph");
+        assert_eq!(points, &[0x1F44D as f64, 0x1F3FD as f64]);
+    }
+}

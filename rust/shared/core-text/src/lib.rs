@@ -5,6 +5,9 @@
 
 #![forbid(unsafe_code)]
 
+pub mod emoji;
+mod emoji_data;
+pub mod graphemes;
 pub mod lists;
 pub mod measure;
 

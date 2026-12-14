@@ -843,6 +843,10 @@
       "digest": "54528a00ce403ac5fbcd76b3ac993d93dfd79651c438b43cfc198fe8535814cf",
       "wild": []
     },
+    "export-figp2-emoji": {
+      "digest": "33afa4d2103bd2799a8ed303643c8c63c047a7de4fac256052563813c171ab63",
+      "wild": []
+    },
     "export-help": {
       "digest": "7d61fa21531c5e8a7ced47691bc050de975667c6c04a30a39904f9365992b42a",
       "wild": []
@@ -929,6 +933,14 @@
     },
     "export-tailwind-jsx-slots": {
       "digest": "6c4581eff60e69d7453e639a018cd2c10482c8a58bc0d47f84025d03486a32a2",
+      "wild": []
+    },
+    "figp2-strikethrough": {
+      "digest": "d94e3c4df7f7cd4bb6fa40616980a3660409c9f306e011701b21fd585b1d59a0",
+      "wild": []
+    },
+    "figp2-underline": {
+      "digest": "66ee11340b70150ec8211b4eb6207588e6acc815a4b2b2a14ea978d0f749f869",
       "wild": []
     },
     "find-circle": {

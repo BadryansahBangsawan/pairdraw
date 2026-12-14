@@ -195,6 +195,8 @@ pub(crate) struct CanvasEntry {
 #[derive(Default)]
 pub(crate) struct SetupOptions<'a> {
     pub(crate) archive_record_ids: &'a [String],
+    /// `settleFontDigestMap`'s digests, by `family|style` (`documentFontKeys`).
+    pub(crate) font_digest_map: Option<IndexMap<JsString, Vec<u8>>>,
     pub(crate) next_local_id: Option<f64>,
     pub(crate) blobs: Option<Vec<Vec<u8>>>,
     pub(crate) record_owners: Option<&'a IndexMap<JsString, JsString>>,
@@ -668,7 +670,7 @@ impl<'g> Setup<'g> {
             mode_id_to_guid,
             property_id_to_guid,
             plugin_data_overrides,
-            font_digest_map: IndexMap::new(),
+            font_digest_map: options.font_digest_map.clone().unwrap_or_default(),
             glyph_blob_map: HashMap::new(),
             blob_index_by_hex: HashMap::new(),
             component_defs: fig_graph::export_index::build_component_prop_index(g),
@@ -1340,6 +1342,9 @@ pub struct Options {
     pub thumbnail_page_id: Option<JsString>,
     /// A headless thumbnail; `None` writes the 1x1 placeholder and refuses unshaped text.
     pub headless_thumbnail: Option<HeadlessThumbnail>,
+    /// `settleFontDigestMap`'s digests, by `family|style` (`documentFontKeys`,
+    /// `kiwi/fig/node-change/font/digests.ts`).
+    pub font_digest_map: Option<IndexMap<JsString, Vec<u8>>>,
 }
 
 /// `exportFigFile(graph, options)` for a graph with no archive: `(bytes, extension)`.
@@ -1379,7 +1384,7 @@ pub(crate) fn write_fig_file_with_archive_and_shaper<'a>(
         .headless_thumbnail
         .as_ref()
         .map(|thumbnail| thumbnail.png.as_slice());
-    finish_fig(message, g, options, png)
+    finish_fig(message, g, options, png, None)
 }
 
 /// `exportFigFile` as the CLI writes a document: the records are encoded first, then the
@@ -1393,12 +1398,31 @@ pub fn export_fig_file_with_preview<'a>(
 ) -> R<(Vec<u8>, &'static str)> {
     let message = build_fig_message(g, options, &[], None, shape_text)?;
     let png = preview(g);
-    finish_fig(message, &*g, options, png.as_deref())
+    finish_fig(
+        message,
+        &*g,
+        options,
+        png.as_deref(),
+        preview_meta_size(png.is_some(), options.headless_thumbnail.as_ref()),
+    )
 }
 
 /// A `.fig` preview renderer (`renderFigThumbnailPNG`): the page preview's PNG, drawn on the
 /// layout the preview itself settles.
 pub type PreviewFn<'a> = dyn FnMut(&mut Graph) -> Option<Vec<u8>> + 'a;
+
+/// `renderFigThumbnail` (`setup.ts:97`): a preview that draws nothing leaves the 1x1 placeholder,
+/// whose size and empty region `meta.json` records; one that draws keeps the frame's.
+fn preview_meta_size(
+    drew: bool,
+    thumbnail: Option<&HeadlessThumbnail>,
+) -> Option<([f64; 2], [f64; 4])> {
+    if drew {
+        thumbnail.map(|thumbnail| (thumbnail.size, thumbnail.region))
+    } else {
+        Some(([1.0, 1.0], [0.0, 0.0, 0.0, 0.0]))
+    }
+}
 
 /// What a `.fig` write holds after `encodeMessage`: the schema, the encoded records and the
 /// images beside them.
@@ -1420,6 +1444,7 @@ fn build_fig_message<'a>(
     }
     let setup_opts = SetupOptions {
         unread_variables: unread,
+        font_digest_map: options.font_digest_map.clone(),
         ..SetupOptions::default()
     };
     let mut setup = Setup::prepare_with(g, &setup_opts)?.with_shaper(shape_text);
@@ -1527,13 +1552,16 @@ fn build_fig_message<'a>(
     })
 }
 
+/// `size` overrides the thumbnail size and region `meta.json` records; `None` takes the write's
+/// headless thumbnail.
 fn finish_fig(
     message: FigMessage,
     g: &Graph,
     options: &Options,
     thumbnail_png: Option<&[u8]>,
+    size: Option<([f64; 2], [f64; 4])>,
 ) -> R<(Vec<u8>, &'static str)> {
-    let (meta, level, board) = fig_extras_meta(g, options)?;
+    let (meta, level, board) = fig_extras_meta(g, options, size)?;
     let bytes = write_fig_archive(&ArchiveInput {
         schema_deflated: &message.schema_deflated,
         kiwi_data: &message.kiwi_data,
@@ -1552,7 +1580,11 @@ fn finish_fig(
 }
 
 /// Shared `meta.json`, compression level, and `board` flag for both fresh and patched writes.
-pub(crate) fn fig_extras_meta(g: &Graph, options: &Options) -> R<(String, i32, bool)> {
+pub(crate) fn fig_extras_meta(
+    g: &Graph,
+    options: &Options,
+    thumbnail: Option<([f64; 2], [f64; 4])>,
+) -> R<(String, i32, bool)> {
     let page_id = options.thumbnail_page_id.clone().or_else(|| {
         let pages: Vec<(JsString, JsString)> = g
             .get_pages(false)
@@ -1573,12 +1605,14 @@ pub(crate) fn fig_extras_meta(g: &Graph, options: &Options) -> R<(String, i32, b
         .as_ref()
         .filter(|name| !name.0.is_empty())
         .map_or_else(|| UNTITLED_FILE_NAME.to_owned(), |name| name.to_string());
-    let (size, region) = options
-        .headless_thumbnail
-        .as_ref()
-        .map_or(([1.0, 1.0], [0.0, 0.0, 0.0, 0.0]), |thumbnail| {
-            (thumbnail.size, thumbnail.region)
-        });
+    let (size, region) = thumbnail
+        .or_else(|| {
+            options
+                .headless_thumbnail
+                .as_ref()
+                .map(|thumbnail| (thumbnail.size, thumbnail.region))
+        })
+        .unwrap_or(([1.0, 1.0], [0.0, 0.0, 0.0, 0.0]));
     let meta = meta_json_sized(&name, color, size, region);
     let board = g.document_kind.to_string() == "board";
     let level = fig::compression_level(g) as i32;
@@ -2318,4 +2352,51 @@ pub(crate) fn append_variable_node_changes(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{HeadlessThumbnail, Options, fig_extras_meta, preview_meta_size};
+    use crate::e9::pen_io::fresh_pen_graph;
+
+    #[test]
+    fn a_failed_preview_records_the_placeholder_size() {
+        let graph = fresh_pen_graph().expect("graph");
+        let options = Options {
+            document_name: None,
+            thumbnail_page_id: None,
+            headless_thumbnail: Some(HeadlessThumbnail {
+                png: vec![1],
+                size: [512.0, 256.0],
+                region: [0.0, 0.0, 520.0, 240.0],
+            }),
+            font_digest_map: None,
+        };
+        // `renderFigThumbnail` (`setup.ts:97`): a render that throws or draws nothing writes the
+        // 1x1 placeholder and its empty region, not the frame the preview would have shown.
+        let (meta, _, _) = fig_extras_meta(
+            &graph,
+            &options,
+            preview_meta_size(false, options.headless_thumbnail.as_ref()),
+        )
+        .expect("meta");
+        assert!(
+            meta.contains("\"thumbnail_size\":{\"width\":1,\"height\":1}"),
+            "{meta}"
+        );
+        assert!(
+            meta.contains("\"render_coordinates\":{\"x\":0,\"y\":0,\"width\":0,\"height\":0}"),
+            "{meta}"
+        );
+        let (meta, _, _) = fig_extras_meta(
+            &graph,
+            &options,
+            preview_meta_size(true, options.headless_thumbnail.as_ref()),
+        )
+        .expect("meta");
+        assert!(
+            meta.contains("\"thumbnail_size\":{\"width\":512,\"height\":256}"),
+            "{meta}"
+        );
+    }
 }

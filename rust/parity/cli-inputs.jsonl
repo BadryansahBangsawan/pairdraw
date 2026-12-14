@@ -298,3 +298,6 @@
 {"name": "non-ascii-path", "args": ["info", "rust/parity/fixtures/ünïcode 👋.fig"]}
 {"name": "export-fig-page", "args": ["export", "rust/parity/fixtures/design-system.fig", "--page", "Examples", "-f", "fig", "-o", "out/page.fig"]}
 {"name": "export-fig-node", "args": ["export", "rust/parity/fixtures/slots.fig", "--node", "13:5", "-f", "fig", "-o", "out/node.fig"]}
+{"name": "export-figp2-emoji", "args": ["export", "rust/parity/fixtures/figp2-emoji.pen", "-f", "fig", "-o", "out/emoji.fig"]}
+{"name": "figp2-underline", "args": ["tool", "call", "set_text_properties", "rust/parity/fixtures/figp2-decoration.pen", "--args", "{\"id\":\"figp2-underline\",\"text_decoration\":\"UNDERLINE\"}", "--output", "out/underline.fig", "--json"], "files": {"out/.keep": ""}}
+{"name": "figp2-strikethrough", "args": ["tool", "call", "set_text_properties", "rust/parity/fixtures/figp2-decoration.pen", "--args", "{\"id\":\"figp2-strike\",\"text_decoration\":\"STRIKETHROUGH\"}", "--output", "out/strike.fig", "--json"], "files": {"out/.keep": ""}}

@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/figp2-emoji.pen", "-f", "fig", "-o", "out/emoji.fig"]
+status.code = 0
+fs.sandbox = true

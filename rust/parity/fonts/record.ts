@@ -38,10 +38,18 @@ interface CacheSeed {
   file: string
 }
 
+interface HostCatalogEntry {
+  family: string
+  faces: Array<{ weight: number; italic: boolean; style: string }>
+}
+
 interface CaseSpec {
   name: string
   providers: Partial<Record<WebFontProviderId, boolean>>
   cacheSeed?: CacheSeed[]
+  registeredFonts?: CacheSeed[]
+  hostCatalog?: HostCatalogEntry[]
+  listFamilies?: boolean
   requests: FontRequest[]
   sample: {
     family: string
@@ -81,6 +89,8 @@ interface CaseRecord {
     }>
   }
   measured: { width: number; height: number } | null
+  familyOptions?: Array<{ family: string; source: string }>
+  families?: string[]
 }
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -141,6 +151,18 @@ async function runSingleCase(spec: CaseSpec): Promise<CaseRecord> {
     })
   }
 
+  if (spec.hostCatalog && spec.hostCatalog.length > 0) {
+    fontManager.setHostFontCatalog(spec.hostCatalog)
+  }
+
+  if (spec.registeredFonts && spec.registeredFonts.length > 0) {
+    for (const reg of spec.registeredFonts) {
+      const buf = readFileSync(join(RESPONSES_DIR, reg.file))
+      const data = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
+      await fontManager.markLoaded(reg.family, reg.style, data)
+    }
+  }
+
   const graph = new SceneGraph()
   const pageId = graph.getPages()[0].id
   const node = graph.createNode('TEXT', pageId, {
@@ -188,6 +210,8 @@ async function runSingleCase(spec: CaseSpec): Promise<CaseRecord> {
     })
   }
 
+  const familyOptions = spec.listFamilies ? await fontManager.listFamilyOptions() : undefined
+  const families = spec.listFamilies ? await fontManager.listFamilies() : undefined
   const readiness = readFontReadiness(graph, [pageId])
   const measured = renderer.measureTextNode(node)
   renderer.destroy()
@@ -209,7 +233,9 @@ async function runSingleCase(spec: CaseSpec): Promise<CaseRecord> {
         substituteFamily: f.substituteFamily
       }))
     },
-    measured: measured ? { width: measured.width, height: measured.height } : null
+    measured: measured ? { width: measured.width, height: measured.height } : null,
+    ...(familyOptions ? { familyOptions } : {}),
+    ...(families ? { families } : {})
   }
 }
 

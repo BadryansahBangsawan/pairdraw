@@ -368,5 +368,101 @@
       "fontSize": 16,
       "text": "Aa"
     }
+  },
+  {
+    "name": "list_families_providers_off",
+    "providers": {},
+    "listFamilies": true,
+    "requests": [],
+    "sample": {
+      "family": "Inter",
+      "weight": 400,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  },
+  {
+    "name": "list_families_providers_on_shared",
+    "providers": {
+      "google": true,
+      "fontsource": true,
+      "bunny": true,
+      "fontshare": true
+    },
+    "listFamilies": true,
+    "requests": [],
+    "sample": {
+      "family": "Inter",
+      "weight": 400,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  },
+  {
+    "name": "list_families_registered_document_font",
+    "providers": {
+      "google": true
+    },
+    "registeredFonts": [
+      {
+        "family": "Doc Custom",
+        "style": "Regular",
+        "file": "fonts/InterRegular-Faces.ttf"
+      },
+      {
+        "family": "Stub Sans",
+        "style": "Regular",
+        "file": "fonts/InterRegular-Faces.ttf"
+      }
+    ],
+    "listFamilies": true,
+    "requests": [],
+    "sample": {
+      "family": "Inter",
+      "weight": 400,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  },
+  {
+    "name": "list_families_host_local_overrides_web",
+    "providers": {
+      "google": true,
+      "fontsource": true
+    },
+    "hostCatalog": [
+      {
+        "family": "Stub Sans",
+        "faces": [
+          {
+            "weight": 400,
+            "italic": false,
+            "style": "Regular"
+          }
+        ]
+      },
+      {
+        "family": "Host Local Mono",
+        "faces": [
+          {
+            "weight": 400,
+            "italic": false,
+            "style": "Regular"
+          }
+        ]
+      }
+    ],
+    "listFamilies": true,
+    "requests": [],
+    "sample": {
+      "family": "Inter",
+      "weight": 400,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa"
+    }
   }
 ]

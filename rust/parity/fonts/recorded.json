@@ -672,5 +672,280 @@
       "width": 20,
       "height": 19
     }
+  },
+  {
+    "name": "list_families_providers_off",
+    "urls": [],
+    "outcomes": [],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Inter",
+          "style": "Regular",
+          "name": "Regular",
+          "status": "available",
+          "source": "bundled",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 20,
+      "height": 19
+    },
+    "familyOptions": [
+      {
+        "family": "Inter",
+        "source": "bundled"
+      }
+    ],
+    "families": [
+      "Inter"
+    ]
+  },
+  {
+    "name": "list_families_providers_on_shared",
+    "urls": [
+      "https://fonts.google.com/metadata/fonts",
+      "https://fonts.google.com/metadata/icons?key=material_symbols&incomplete=true",
+      "https://api.fontsource.org/v1/fonts",
+      "https://fonts.bunny.net/list",
+      "https://api.fontshare.com/v2/fonts?offset=0&limit=100"
+    ],
+    "outcomes": [],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Inter",
+          "style": "Regular",
+          "name": "Regular",
+          "status": "available",
+          "source": "bundled",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 20,
+      "height": 19
+    },
+    "familyOptions": [
+      {
+        "family": "Inter",
+        "source": "bundled"
+      },
+      {
+        "family": "Material Symbols Rounded",
+        "source": "google"
+      },
+      {
+        "family": "Noto Color Emoji",
+        "source": "google"
+      },
+      {
+        "family": "Stub Bunny",
+        "source": "bunny"
+      },
+      {
+        "family": "Stub Named",
+        "source": "google"
+      },
+      {
+        "family": "Stub Sans",
+        "source": "google"
+      },
+      {
+        "family": "Stub Shards",
+        "source": "google"
+      },
+      {
+        "family": "Stub Share",
+        "source": "fontshare"
+      },
+      {
+        "family": "Stub Source Static",
+        "source": "fontsource"
+      },
+      {
+        "family": "Stub Source VF",
+        "source": "fontsource"
+      },
+      {
+        "family": "Stub Variable",
+        "source": "google"
+      }
+    ],
+    "families": [
+      "Inter",
+      "Material Symbols Rounded",
+      "Noto Color Emoji",
+      "Stub Bunny",
+      "Stub Named",
+      "Stub Sans",
+      "Stub Shards",
+      "Stub Share",
+      "Stub Source Static",
+      "Stub Source VF",
+      "Stub Variable"
+    ]
+  },
+  {
+    "name": "list_families_registered_document_font",
+    "urls": [
+      "https://fonts.google.com/metadata/fonts",
+      "https://fonts.google.com/metadata/icons?key=material_symbols&incomplete=true"
+    ],
+    "outcomes": [],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Inter",
+          "style": "Regular",
+          "name": "Regular",
+          "status": "available",
+          "source": "bundled",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 20,
+      "height": 19
+    },
+    "familyOptions": [
+      {
+        "family": "Doc Custom",
+        "source": "document"
+      },
+      {
+        "family": "Inter",
+        "source": "bundled"
+      },
+      {
+        "family": "Material Symbols Rounded",
+        "source": "google"
+      },
+      {
+        "family": "Noto Color Emoji",
+        "source": "google"
+      },
+      {
+        "family": "Stub Named",
+        "source": "google"
+      },
+      {
+        "family": "Stub Sans",
+        "source": "document"
+      },
+      {
+        "family": "Stub Shards",
+        "source": "google"
+      },
+      {
+        "family": "Stub Variable",
+        "source": "google"
+      }
+    ],
+    "families": [
+      "Doc Custom",
+      "Inter",
+      "Material Symbols Rounded",
+      "Noto Color Emoji",
+      "Stub Named",
+      "Stub Sans",
+      "Stub Shards",
+      "Stub Variable"
+    ]
+  },
+  {
+    "name": "list_families_host_local_overrides_web",
+    "urls": [
+      "https://fonts.google.com/metadata/fonts",
+      "https://fonts.google.com/metadata/icons?key=material_symbols&incomplete=true",
+      "https://api.fontsource.org/v1/fonts"
+    ],
+    "outcomes": [],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Inter",
+          "style": "Regular",
+          "name": "Regular",
+          "status": "available",
+          "source": "bundled",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 20,
+      "height": 19
+    },
+    "familyOptions": [
+      {
+        "family": "Host Local Mono",
+        "source": "local"
+      },
+      {
+        "family": "Inter",
+        "source": "bundled"
+      },
+      {
+        "family": "Material Symbols Rounded",
+        "source": "google"
+      },
+      {
+        "family": "Noto Color Emoji",
+        "source": "google"
+      },
+      {
+        "family": "Stub Named",
+        "source": "google"
+      },
+      {
+        "family": "Stub Sans",
+        "source": "local"
+      },
+      {
+        "family": "Stub Shards",
+        "source": "google"
+      },
+      {
+        "family": "Stub Source Static",
+        "source": "fontsource"
+      },
+      {
+        "family": "Stub Source VF",
+        "source": "fontsource"
+      },
+      {
+        "family": "Stub Variable",
+        "source": "google"
+      }
+    ],
+    "families": [
+      "Host Local Mono",
+      "Inter",
+      "Material Symbols Rounded",
+      "Noto Color Emoji",
+      "Stub Named",
+      "Stub Sans",
+      "Stub Shards",
+      "Stub Source Static",
+      "Stub Source VF",
+      "Stub Variable"
+    ]
   }
 ]

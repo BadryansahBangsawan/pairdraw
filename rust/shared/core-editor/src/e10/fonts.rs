@@ -366,12 +366,18 @@ pub fn list_fonts(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     ]))
 }
 
-/// `list_available_fonts` (`tools/read/fonts.ts` + `figma-api/fonts/list.ts`): offline hermetic
-/// mode (ADR-043) has only the default bundled family (`Inter`) in `listFamilyOptions`.
+/// `list_available_fonts` (`tools/read/fonts.ts` + `figma-api/fonts/list.ts`): queries the
+/// session's installed font host (`FontManager.listFamilies`), deduplicates, applies the optional
+/// case-insensitive substring `family` filter, and sorts with `localeCompare`.
 pub fn list_available_fonts(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let _ = host;
     let family_filter = args::text(input, "family").map(|u| text_str(&u));
-    let mut families = vec![DEFAULT_FONT_FAMILY.to_owned()];
+    let mut families = core_text::measure::current()
+        .and_then(|measurer| measurer.list_families())
+        // `listFamilyOptions` always holds the bundled default family, font host or not.
+        .unwrap_or_else(|| vec![DEFAULT_FONT_FAMILY.to_owned()]);
+    let mut seen = std::collections::HashSet::with_capacity(families.len());
+    families.retain(|family| seen.insert(family.clone()));
     if let Some(q) = family_filter.as_deref().filter(|q| !q.is_empty()) {
         let q_lower = q.to_lowercase();
         families.retain(|family| family.to_lowercase().contains(&q_lower));

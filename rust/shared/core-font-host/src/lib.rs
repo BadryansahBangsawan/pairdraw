@@ -46,11 +46,16 @@ pub use prepare::{
     read_font_readiness, resolve_font_readiness,
 };
 pub use variation::Axis;
-pub use web::{DownloadedFontCache, LoadedSource, NOTO_COLOR_EMOJI_FAMILY, WebFontManager};
+pub use web::{
+    DownloadedFontCache, FamilySource, FontFamilyOption, LoadedSource, LocalFontSource,
+    NOTO_COLOR_EMOJI_FAMILY, WebFontManager,
+};
 
-/// The running font host: one provider, the loaded faces, and their paragraph collections.
+/// The running font host: one provider, the loaded faces, their paragraph collections, and the
+/// family catalog (`listFamilyOptions` / `listFamilies`).
 pub struct FontHost {
     faces: fonts::Faces,
+    catalog: std::cell::RefCell<web::FontCatalog>,
 }
 
 impl FontHost {
@@ -59,7 +64,53 @@ impl FontHost {
     pub fn new() -> Result<Self, String> {
         Ok(FontHost {
             faces: fonts::Faces::new()?,
+            catalog: std::cell::RefCell::new(web::FontCatalog::new_offline()),
         })
+    }
+
+    /// `setOnlineFontProviders`: enables or disables online font providers on this host's catalog.
+    pub fn set_online_font_providers(&self, settings: &[(core_web_font::ProviderId, bool)]) {
+        self.catalog
+            .borrow_mut()
+            .set_online_font_providers(settings);
+    }
+
+    /// `setWebFontFetch`: installs the HTTP/stub fetcher used by online providers on this host.
+    pub fn set_web_font_fetch(&self, fetcher: Option<Box<dyn core_web_font::WebFontFetch>>) {
+        self.catalog.borrow_mut().set_web_font_fetch(fetcher);
+    }
+
+    /// `setHostFontCatalog` (family names): system font families supplied by the desktop host.
+    pub fn set_host_font_families(&self, families: Vec<String>) {
+        self.catalog.borrow_mut().set_host_font_families(families);
+    }
+
+    /// Installs the desktop local-font source seam (`localFonts.list()`).
+    pub fn set_local_font_source(&self, source: Option<Box<dyn LocalFontSource>>) {
+        self.catalog.borrow_mut().set_local_font_source(source);
+    }
+
+    /// Registers a document font file on this host and records its family as `document` source.
+    pub fn register_font_file(
+        &mut self,
+        family: &str,
+        style: &str,
+        data: &[u8],
+    ) -> Result<(), String> {
+        let font_data = FontData::Owned(std::sync::Arc::from(data.to_vec()));
+        self.faces.register_data(family, style, &font_data)?;
+        self.catalog.borrow_mut().mark_registered_family(family);
+        Ok(())
+    }
+
+    /// `fontManager.listFamilyOptions()`.
+    pub fn list_family_options(&self) -> Vec<FontFamilyOption> {
+        self.catalog.borrow_mut().list_family_options()
+    }
+
+    /// `fontManager.listFamilies()`.
+    pub fn list_families(&self) -> Vec<String> {
+        self.catalog.borrow_mut().list_families()
     }
 
     /// `fontManager.loadFont(family, style)` for a bundled face: registers it and refreshes the
@@ -128,6 +179,10 @@ impl FontHost {
 impl core_text::measure::TextMeasurer for FontHost {
     fn measure(&self, node: &SceneNode, max_width: Option<f64>) -> Option<TextSize> {
         self.measure_text(node, max_width)
+    }
+
+    fn list_families(&self) -> Option<Vec<String>> {
+        Some(self.list_families())
     }
 }
 

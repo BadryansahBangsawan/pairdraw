@@ -11,7 +11,8 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use core_font_host::{
-    DownloadedFontCache, FaceUse, WebFontManager, read_font_readiness, resolve_font_readiness,
+    DownloadedFontCache, FaceUse, FontData, LoadedSource, WebFontManager, read_font_readiness,
+    resolve_font_readiness,
 };
 use core_web_font::{FetchError, FetchInit, FetchResponse, ProviderId, WebFontFetch};
 use scene_graph::scene::fields;
@@ -193,6 +194,37 @@ fn run_case(case: &Value) -> Value {
         }
         manager.set_downloaded_font_cache(Some(Box::new(SeedCache { files })));
     }
+    if let Some(host_catalog) = case.get("hostCatalog").and_then(Value::as_array) {
+        let families: Vec<String> = host_catalog
+            .iter()
+            .filter_map(|entry| {
+                entry
+                    .get("family")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+            })
+            .collect();
+        manager.set_host_font_families(families);
+    }
+    if let Some(registered) = case.get("registeredFonts").and_then(Value::as_array) {
+        let root = fonts_dir().join("responses");
+        for reg in registered {
+            let family = reg.get("family").and_then(Value::as_str).unwrap_or("");
+            let style = reg
+                .get("style")
+                .and_then(Value::as_str)
+                .unwrap_or("Regular");
+            let file = reg.get("file").and_then(Value::as_str).unwrap_or("");
+            if let Ok(bytes) = std::fs::read(root.join(file)) {
+                manager.mark_loaded(
+                    family,
+                    style,
+                    FontData::Owned(std::sync::Arc::from(bytes)),
+                    LoadedSource::Registered,
+                );
+            }
+        }
+    }
 
     let node = sample_node(&sample);
     let mut outcomes = Vec::new();
@@ -250,10 +282,25 @@ fn run_case(case: &Value) -> Value {
         }
     }
 
+    let list_families_flag = case
+        .get("listFamilies")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let family_options = if list_families_flag {
+        Some(manager.list_family_options())
+    } else {
+        None
+    };
+    let families = if list_families_flag {
+        Some(manager.list_families())
+    } else {
+        None
+    };
+
     let face = sample_face(&sample);
     let readiness = read_font_readiness(&manager, std::slice::from_ref(&face));
     let measured = manager.measure_text(&node, None);
-    json!({
+    let mut record = json!({
         "name": name,
         "urls": urls.borrow().clone(),
         "outcomes": outcomes,
@@ -276,7 +323,30 @@ fn run_case(case: &Value) -> Value {
             "width": number(size.width),
             "height": number(size.height),
         })),
-    })
+    });
+    if let (Some(options), Some(obj)) = (family_options, record.as_object_mut()) {
+        obj.insert(
+            "familyOptions".to_owned(),
+            Value::Array(
+                options
+                    .into_iter()
+                    .map(|opt| {
+                        json!({
+                            "family": opt.family,
+                            "source": opt.source.as_str(),
+                        })
+                    })
+                    .collect(),
+            ),
+        );
+    }
+    if let (Some(families), Some(obj)) = (families, record.as_object_mut()) {
+        obj.insert(
+            "families".to_owned(),
+            Value::Array(families.into_iter().map(Value::String).collect()),
+        );
+    }
+    record
 }
 
 fn main() {

@@ -8,6 +8,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use core_web_font::{ProviderId, WebFontFetch, WebFontResolver, normalized_coverage_text};
+use scene_graph::scene::components::locale_compare;
 use sg_font_style::{names_weight, normalize_font_family, parse};
 
 use crate::fonts::{DEFAULT_FONT_FAMILY, Faces, FontData, bundled_data};
@@ -20,6 +21,186 @@ pub const NOTO_COLOR_EMOJI_FAMILY: &str = "Noto Color Emoji";
 pub trait DownloadedFontCache {
     fn read(&mut self, family: &str, style: &str, characters: &str) -> Option<Vec<u8>>;
     fn write(&mut self, family: &str, style: &str, data: &[u8], characters: &str);
+}
+
+/// Seam for the desktop app (milestone 4) to supply installed system font families
+/// (`localFonts.list()` in TS). Headless hosts install none.
+pub trait LocalFontSource {
+    fn list_families(&mut self) -> Vec<String>;
+}
+
+/// Where a listed family comes from (`FontFamilySource` in `text/font/sources.ts`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FamilySource {
+    Local,
+    Bundled,
+    Fallback,
+    Document,
+    Web(ProviderId),
+}
+
+impl FamilySource {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            FamilySource::Local => "local",
+            FamilySource::Bundled => "bundled",
+            FamilySource::Fallback => "fallback",
+            FamilySource::Document => "document",
+            FamilySource::Web(ProviderId::Google) => "google",
+            FamilySource::Web(ProviderId::Fontsource) => "fontsource",
+            FamilySource::Web(ProviderId::Bunny) => "bunny",
+            FamilySource::Web(ProviderId::Fontshare) => "fontshare",
+        }
+    }
+}
+
+/// One family entry returned by `list_family_options` (`FontFamilyOption`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FontFamilyOption {
+    pub family: String,
+    pub source: FamilySource,
+}
+
+fn cmp_locale(a: &str, b: &str) -> std::cmp::Ordering {
+    let a_units: Vec<u16> = a.encode_utf16().collect();
+    let b_units: Vec<u16> = b.encode_utf16().collect();
+    locale_compare(&a_units, &b_units)
+        .partial_cmp(&0.0)
+        .unwrap_or(std::cmp::Ordering::Equal)
+}
+
+/// Shared merge of `FontManager.listFamilyOptions` (`packages/core/src/text/font/manager.ts:378-398`):
+/// bundled default, enabled online providers (first provider wins), local/host families (override
+/// web and bundled), and registered document families (override everything), sorted by
+/// `localeCompare`.
+fn merge_family_options(
+    resolver: &mut WebFontResolver,
+    local_families: Vec<String>,
+    host_families: &[String],
+    registered: Vec<FontFamilyOption>,
+) -> Vec<FontFamilyOption> {
+    let providers = resolver.enabled_providers();
+    let web_families: Vec<(ProviderId, Vec<String>)> = providers
+        .into_iter()
+        .map(|provider| (provider, resolver.list_families(provider)))
+        .collect();
+
+    let mut by_family: HashMap<String, FontFamilyOption> = HashMap::new();
+    by_family.insert(
+        DEFAULT_FONT_FAMILY.to_owned(),
+        FontFamilyOption {
+            family: DEFAULT_FONT_FAMILY.to_owned(),
+            source: FamilySource::Bundled,
+        },
+    );
+    for (provider, families) in web_families {
+        for family in families {
+            by_family
+                .entry(family.clone())
+                .or_insert_with(|| FontFamilyOption {
+                    family,
+                    source: FamilySource::Web(provider),
+                });
+        }
+    }
+    for family in local_families
+        .into_iter()
+        .chain(host_families.iter().cloned())
+    {
+        by_family.insert(
+            family.clone(),
+            FontFamilyOption {
+                family,
+                source: FamilySource::Local,
+            },
+        );
+    }
+    for option in registered {
+        by_family.insert(option.family.clone(), option);
+    }
+    let mut options: Vec<FontFamilyOption> = by_family.into_values().collect();
+    options.sort_by(|a, b| cmp_locale(&a.family, &b.family));
+    options
+}
+
+/// Lightweight font-family catalog owned by [`crate::FontHost`] so headless sessions can answer
+/// `list_family_options` / `list_families` without duplicating Skia's `Faces`.
+pub(crate) struct FontCatalog {
+    resolver: WebFontResolver,
+    local_fonts: Option<Box<dyn LocalFontSource>>,
+    host_families: Vec<String>,
+    registered_families: Vec<String>,
+}
+
+impl FontCatalog {
+    /// Offline hermetic default (ADR-043): online providers disabled until a host enables them.
+    pub(crate) fn new_offline() -> Self {
+        let mut resolver = WebFontResolver::new();
+        resolver.set_enabled(&[]);
+        Self {
+            resolver,
+            local_fonts: None,
+            host_families: Vec::new(),
+            registered_families: Vec::new(),
+        }
+    }
+
+    pub(crate) fn set_online_font_providers(&mut self, settings: &[(ProviderId, bool)]) {
+        self.resolver.set_enabled(settings);
+    }
+
+    pub(crate) fn set_web_font_fetch(&mut self, fetcher: Option<Box<dyn WebFontFetch>>) {
+        self.resolver.set_remote_fetch(fetcher);
+    }
+
+    pub(crate) fn set_host_font_families(&mut self, families: Vec<String>) {
+        self.host_families = families;
+    }
+
+    pub(crate) fn set_local_font_source(&mut self, source: Option<Box<dyn LocalFontSource>>) {
+        self.local_fonts = source;
+    }
+
+    pub(crate) fn mark_registered_family(&mut self, family: &str) {
+        if !self.registered_families.iter().any(|f| f == family) {
+            self.registered_families.push(family.to_owned());
+        }
+    }
+
+    pub(crate) fn registered_family_options(&self) -> Vec<FontFamilyOption> {
+        let mut options: Vec<FontFamilyOption> = self
+            .registered_families
+            .iter()
+            .map(|family| FontFamilyOption {
+                family: family.clone(),
+                source: FamilySource::Document,
+            })
+            .collect();
+        options.sort_by(|a, b| cmp_locale(&a.family, &b.family));
+        options
+    }
+
+    pub(crate) fn list_family_options(&mut self) -> Vec<FontFamilyOption> {
+        let local_families = self
+            .local_fonts
+            .as_mut()
+            .map(|source| source.list_families())
+            .unwrap_or_default();
+        let registered = self.registered_family_options();
+        merge_family_options(
+            &mut self.resolver,
+            local_families,
+            &self.host_families,
+            registered,
+        )
+    }
+
+    pub(crate) fn list_families(&mut self) -> Vec<String> {
+        self.list_family_options()
+            .into_iter()
+            .map(|option| option.family)
+            .collect()
+    }
 }
 
 /// Where a loaded face's file came from, as `FontLoadedSource`.
@@ -94,6 +275,8 @@ pub struct WebFontManager {
     faces: Faces,
     resolver: WebFontResolver,
     cache: Option<Box<dyn DownloadedFontCache>>,
+    local_fonts: Option<Box<dyn LocalFontSource>>,
+    host_families: Vec<String>,
     loaded: HashMap<String, FontData>,
     loaded_family_names: HashSet<String>,
     sources: HashMap<String, LoadedSource>,
@@ -112,6 +295,8 @@ impl WebFontManager {
             faces: Faces::new()?,
             resolver: WebFontResolver::new(),
             cache: None,
+            local_fonts: None,
+            host_families: Vec::new(),
             loaded: HashMap::new(),
             loaded_family_names: HashSet::new(),
             sources: HashMap::new(),
@@ -174,6 +359,74 @@ impl WebFontManager {
     /// `resetWebFontFailures`.
     pub fn reset_web_font_failures(&mut self, family: Option<&str>, style: Option<&str>) {
         self.resolver.reset_failures(family, style);
+    }
+
+    /// `setHostFontCatalog` (family names): the system font families a desktop host lists.
+    pub fn set_host_font_families(&mut self, families: Vec<String>) {
+        self.host_families = families;
+    }
+
+    /// Installs the desktop local-font source seam (`localFonts.list()`).
+    pub fn set_local_font_source(&mut self, source: Option<Box<dyn LocalFontSource>>) {
+        self.local_fonts = source;
+    }
+
+    /// `markLoaded(family, style, data, source)`: registers a font file the caller already has.
+    pub fn mark_loaded(
+        &mut self,
+        family: &str,
+        style: &str,
+        data: FontData,
+        source: LoadedSource,
+    ) -> FontData {
+        self.register_and_cache(family, style, data, Some(source))
+    }
+
+    /// `registeredFamilyOptions`: families loaded from font files (`LoadedSource::Registered`),
+    /// reported with source `Document`, sorted by `localeCompare`.
+    pub fn registered_family_options(&self) -> Vec<FontFamilyOption> {
+        let mut options: Vec<FontFamilyOption> = Vec::new();
+        let mut seen: HashSet<&str> = HashSet::new();
+        for held in self.loaded.keys() {
+            let Some(sep) = held.rfind('|') else {
+                continue;
+            };
+            let family = &held[..sep];
+            if seen.contains(family) || self.sources.get(held) != Some(&LoadedSource::Registered) {
+                continue;
+            }
+            seen.insert(family);
+            options.push(FontFamilyOption {
+                family: family.to_owned(),
+                source: FamilySource::Document,
+            });
+        }
+        options.sort_by(|a, b| cmp_locale(&a.family, &b.family));
+        options
+    }
+
+    /// `listFamilyOptions` (`packages/core/src/text/font/manager.ts:378-398`).
+    pub fn list_family_options(&mut self) -> Vec<FontFamilyOption> {
+        let local_families = self
+            .local_fonts
+            .as_mut()
+            .map(|source| source.list_families())
+            .unwrap_or_default();
+        let registered = self.registered_family_options();
+        merge_family_options(
+            &mut self.resolver,
+            local_families,
+            &self.host_families,
+            registered,
+        )
+    }
+
+    /// `listFamilies` (`packages/core/src/text/font/manager.ts:355-358`).
+    pub fn list_families(&mut self) -> Vec<String> {
+        self.list_family_options()
+            .into_iter()
+            .map(|option| option.family)
+            .collect()
     }
 
     /// `loadFont(family, style, characters)`: the file a text draws in, from whatever source has

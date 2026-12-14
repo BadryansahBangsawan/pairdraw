@@ -18,5 +18,15 @@
     "defSubset": "latin",
     "variable": false,
     "category": "sans-serif"
+  },
+  {
+    "id": "stub-sans",
+    "family": "Stub Sans",
+    "subsets": ["latin"],
+    "weights": [400, 700],
+    "styles": ["normal"],
+    "defSubset": "latin",
+    "variable": false,
+    "category": "sans-serif"
   }
 ]

@@ -17,6 +17,12 @@ pub struct TextSize {
 /// `(node, maxWidth) => { width, height } | null`: `None` while the text's fonts are not prepared.
 pub trait TextMeasurer {
     fn measure(&self, node: &SceneNode, max_width: Option<f64>) -> Option<TextSize>;
+
+    /// `fontManager.listFamilies()`: font families this host can render, sorted as `localeCompare`.
+    /// `None` when the installed measurer does not own a font catalog (e.g., an estimate closure).
+    fn list_families(&self) -> Option<Vec<String>> {
+        None
+    }
 }
 
 impl<F> TextMeasurer for F

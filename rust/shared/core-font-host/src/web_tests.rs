@@ -154,3 +154,66 @@ fn a_web_face_measures_the_recorded_size() {
         .expect("the text measures");
     assert_eq!((measured.width, measured.height), (20.0, 19.0));
 }
+
+struct StubLocalFonts(Vec<String>);
+
+impl crate::LocalFontSource for StubLocalFonts {
+    fn list_families(&mut self) -> Vec<String> {
+        self.0.clone()
+    }
+}
+
+#[test]
+fn font_host_list_families_uses_providers_local_seam_and_registered_document() {
+    use crate::{FamilySource, FontHost, TextMeasurer};
+
+    let mut host = FontHost::new().expect("bundled faces read");
+    assert_eq!(host.list_families(), vec!["Inter".to_owned()]);
+
+    // Enable Google + Fontsource with stubbed fetch: Google wins for shared "Stub Sans".
+    let urls = Rc::new(RefCell::new(Vec::new()));
+    host.set_online_font_providers(&[(ProviderId::Google, true), (ProviderId::Fontsource, true)]);
+    host.set_web_font_fetch(Some(Box::new(StubFetch::new(urls))));
+    let options = host.list_family_options();
+    assert!(options.iter().any(
+        |opt| opt.family == "Stub Sans" && opt.source == FamilySource::Web(ProviderId::Google)
+    ));
+    assert!(options.iter().any(|opt| opt.family == "Stub Source VF"
+        && opt.source == FamilySource::Web(ProviderId::Fontsource)));
+
+    // LocalFontSource seam overrides web family.
+    host.set_local_font_source(Some(Box::new(StubLocalFonts(vec![
+        "Stub Sans".to_owned(),
+        "System Sans".to_owned(),
+    ]))));
+    let options = host.list_family_options();
+    assert!(
+        options
+            .iter()
+            .any(|opt| opt.family == "Stub Sans" && opt.source == FamilySource::Local)
+    );
+    assert!(
+        options
+            .iter()
+            .any(|opt| opt.family == "System Sans" && opt.source == FamilySource::Local)
+    );
+
+    // Registered document font overrides local/web.
+    let bytes = std::fs::read(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../parity/fonts/responses/fonts/InterRegular-Faces.ttf"),
+    )
+    .expect("fixture font reads");
+    host.register_font_file("Stub Sans", "Regular", &bytes)
+        .expect("document font registers");
+    let options = host.list_family_options();
+    assert!(
+        options
+            .iter()
+            .any(|opt| opt.family == "Stub Sans" && opt.source == FamilySource::Document)
+    );
+
+    // Exposed through the TextMeasurer trait for e10::fonts::list_available_fonts.
+    let listed = host.list_families();
+    assert_eq!(TextMeasurer::list_families(&host), Some(listed));
+}

@@ -654,6 +654,10 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 - Consequences: a Rust PDF must equal the TS PDF exactly, recorded with a fixed clock under the
   ADR-043 hermetic fonts; a PDF that cannot match is a port bug, not a tolerance. The sandbox grows
   by two bundles; nothing first-party runs there.
+- Amendment (2026-12-15): the PDF oracle runs on Bun (JavaScriptCore), whose `Math.tan` is the
+  system libm, while the sandbox's `Math` is V8's fdlibm (one ulp apart on svgpath's arc step).
+  The PDF prelude alone routes `Math.tan` to the host's `f64::tan`; other sandboxed libraries keep
+  the V8 math their Chromium-recorded oracles used.
 
 ## ADR-046: WebP is encoded with libwebp 1.6.0, the version CanvasKit 0.41.1 ships
 

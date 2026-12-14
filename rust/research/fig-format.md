@@ -321,6 +321,9 @@ heap. Rust peak memory was **not measured**.
 
 ## Open questions for the owner
 
+Answered: 1 by ADR-014 (identical content, compared after decoding); 2 and 3 by ADR-039
+(Deflated `meta.json`; an unknown enum value decodes as absent, as in TS).
+
 1. Equivalence bar for `.fig`: (a) byte-identical Kiwi message, schema bytes, framing and `.pen`
    text, with compressed chunks and ZIP compared after decoding (recommended); (b) also
    byte-identical zstd (feasible with `bulk::compress`, but forbids the streaming encoder and

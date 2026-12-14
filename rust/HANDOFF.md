@@ -503,7 +503,7 @@ Held for the owner, not committed (crates stay in the worktree):
 Open differences no recorded case reaches: for `Object.prototype` keys such as `constructor`,
 `shared-styles-rs` returns `undefined`, and `layout-rs`/`paints-rs` keyword lookups return a
 string, where TS returns the prototype's value, and `source-metadata-rs` `staleFigmaRawFields(["constructor"])` returns an empty set where TS holds `Object`. No caller passes such keys. `fig-fonts-rs` turns a lone surrogate in a family name into U+FFFD.
-In `sg-css-rs`, `sg-color-rs` and `sg-color-fit-rs`, 14 of culori's 16 non-standard `color(--…)` profiles (`--hsv`, `--xyb`, `--okhsl`, ...; Jzazbz and Jzczhz are ported) return an error where TS returns a color (about 450-550 more lines in `shared/culori`); `parseOkHCLPayload` rejects `1e999` and lone-surrogate escapes that V8 accepts, and `serializeOkHCLPayload(undefined)` gives `"null"` where TS gives `undefined`; in `read-rs`, a style key holding a lone surrogate becomes U+FFFD, and a budget whose `remaining` is a `Date` gives NaN where TS uses the timestamp (as in `inflate-rs`); `genericFontFamilyClass('constructor')` returns null where TS returns a function; in `sg-layout-rs`, a numeric-string grid count is not Auto where TS compares it as a number.
+Closed 2026-12-13 by `1194f0be90` (these now match TS): in `sg-css-rs`, `sg-color-rs` and `sg-color-fit-rs`, 14 of culori's 16 non-standard `color(--…)` profiles (`--hsv`, `--xyb`, `--okhsl`, ...; Jzazbz and Jzczhz are ported) return an error where TS returns a color (about 450-550 more lines in `shared/culori`); `parseOkHCLPayload` rejects `1e999` and lone-surrogate escapes that V8 accepts, and `serializeOkHCLPayload(undefined)` gives `"null"` where TS gives `undefined`; in `read-rs`, a style key holding a lone surrogate becomes U+FFFD, and a budget whose `remaining` is a `Date` gives NaN where TS uses the timestamp (as in `inflate-rs`); `genericFontFamilyClass('constructor')` returns null where TS returns a function; in `sg-layout-rs`, a numeric-string grid count is not Auto where TS compares it as a number.
 In `core-icons-rs`, an SVG clipPath that refers to itself recurses without end in both; TS
 likely throws a `RangeError` where Rust overflows the stack and aborts the process (not run), and
 an entity reference to a lone surrogate (`&#xD800;`) becomes U+FFFD. `scalePathInfos` with a number or boolean `d` throws a TypeError where TS
@@ -669,31 +669,25 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-RESUME HERE (2026-12-14, after commit `374368222d`). Milestones 1 and 2 are closed on the
-headless path: 231 crates diff exact (344,524 cases), MCP replay 727 match / 30 text height /
+RESUME HERE (2026-12-14, after the A1-A3 commits). Milestones 1 and 2 are closed on the
+headless path: 231 crates diff exact (344,524 cases), MCP replay 729 match / 30 text height /
 200 unported, CLI Rust-only 655/704. Work the items in order; an item is done only when its
 check passes. Lanes never write git, docs or memory; the lead commits, pushes to `mine` only,
 and updates this file and MAP.
 
 ### A. Milestone 2 leftovers (finish before milestone 3)
 
-1. **Consolidated undo labels on the real app.** `history.jsonl` proves `set_fill` and
-   `record_design_decision` labels on the real app, but the consolidated `set_appearance` and
-   `design_memory record` labels only by host unit tests (`write_call_label` tests in
-   `rust/mcp/host/src/host.rs`). The shim (`parity/mcp/shim.ts`) runs consolidated tools only on
-   a headless document, and the app knows only core tools. Decide from the spec
-   (`../docs/specs/rust-mcp-surface.md`, ADR-033) what the app-side oracle for a consolidated
-   write is (one atomic step per call), then either teach the shim to send its steps over RPC and
-   record `appearance_fill_undo` / `action_record_undo` with `app-record.ts`, or record why unit
-   tests are the evidence as an ADR. Check: the cases replay in both harnesses, or the ADR exists.
-2. **Recorder lint.** `bunx oxlint rust/parity/mcp/record.ts rust/parity/mcp/app-record.ts`
-   warns three times (unused `TINY_PNG_DATA_URL`, two needless spreads). Fix them, then re-record
-   with `record.ts` into a scratch folder and `cmp` every transcript against the committed ones
-   (only intended changes may differ). Check: oxlint clean, transcripts byte-identical.
-3. **Open questions in MAP.** Settle each with the owner's rule (fidelity takes the exact match):
-   the 14 non-standard culori `color(--…)` profiles (port), `.fig` `meta.json` storage and unknown
-   enum values (row 1.2), and drop the parse5 row ADR-036 already closed. Check: the MAP table
-   holds only questions that wait for the owner (render tolerance, row 3.1).
+1. Done 2026-12-14 (ADR-038): the shim's app mode sends a consolidated write's one core step to
+   the app; `appearance_fill_undo` and `action_record_undo` are recorded on the real app (two runs
+   byte-identical, the 46 earlier cases unchanged) and replay in the host and stdio harnesses.
+2. Done 2026-12-14: oxlint is clean on `record.ts`, `app-record.ts` and `shim.ts`; a re-record is
+   byte-identical to the recorder at HEAD across all 38 transcripts. `record.ts` must run under
+   node with the id preload, not bun (bun leaves ids random):
+   `env -u CI node --conditions=bun --import="$(sh rust/parity/node-tools.sh)" --import="$PWD/rust/parity/raw/load.mjs" --import="$PWD/rust/parity/ids/load.mjs" rust/parity/mcp/record.ts <dir>`.
+   `history.jsonl` and `list_documents.jsonl` hold real-app cases from `app-record.ts`, so they
+   differ from `record.ts` output by design.
+3. Done 2026-12-14: the culori profiles were already ported (`1194f0be90`); the `.fig` questions
+   are ADR-039; the parse5 row is gone. MAP's open questions hold only the render tolerance.
 4. **Closing review of milestone 2** against `../docs/specs/rust-rewrite.md`: an independent
    read-only reviewer (agy `gemini-4-neon-medium`, as `review-agy-1.md`) over
    `git diff c69c5143bb..HEAD`; verify every finding before fixing. Check: findings fixed or
@@ -732,6 +726,7 @@ and updates this file and MAP.
 - Commit through a detached verification worktree when lanes are still writing (stage an explicit
   path list, apply it there, verify, commit); `bun run check:commits --last` before every push.
 - The real-app MCP recorder runs here with the single-process recipe in "State on 2026-12-14".
+  When another dev server holds port 1420, set `PAIRDRAW_RECORD_APP_PORT` (for example 1431).
 
 ## Environment notes
 

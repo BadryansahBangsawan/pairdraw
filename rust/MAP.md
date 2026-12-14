@@ -14,7 +14,7 @@ product.
 
 | File | What it holds |
 |---|---|
-| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-034) |
+| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-039) |
 | `plan.md` | `rust-anything analyze --whole-app` output: every unit, its risks, waves |
 | `research/*.md` | Evidence behind each decision, with sources |
 | `GLOSSARY.md` | Pairdraw terms and their Rust names |
@@ -69,6 +69,8 @@ product.
 | 035 | Layout: the pinned Yoga fork ported to Rust, no accepted layout differences |
 | 036 | HTML: parse5 8.0.1 ported to Rust, no accepted parser differences |
 | 037 | CLI shell: rustyline for Tab completion and Ctrl+C/Ctrl+D, proven in a PTY against the TS shell |
+| 038 | A consolidated write is judged on the real app through the one core tool the shim sends |
+| 039 | `.fig` `meta.json` Deflated; an unknown enum value decodes as absent, as in TS |
 
 ## Work, by milestone
 
@@ -113,7 +115,7 @@ estimates.
 | 2.1 Core engine | `packages/core` minus `canvas/` (editor, layout on `shared/yoga`, text, vector, io, tools, figma-api, design memory, lint) | ~120 | ~85,000 | in progress 2026-12-13: plain-value helpers in 69 `core-*` crates gated (`core-*` crates, plus overlaps, token stylesheet, font readiness, document diff, token export, library revisions); the editor is ported in slices E1-E11 (table below, ADR-032), all on the headless path; left: the milestone 3 parts (CanvasKit text shaping and measurement, raster, the font host) and the `Unported` items each slice row names |
 | 2.2 CLI | `packages/cli` minus `agent`, `models`, `eval` | 20 | 7,320 | done on the headless path 2026-12-13: Rust CLI in `rust/app` (every command, flag, help and error text); 704 cases (692 + 3 library + 5 `.mmd` + 4 `export fig` page/node scopes); Rust-only replay 655/704 (2026-12-14); the 4 scope cases differ only in the thumbnail PNG the TS renders (milestone 3). The interactive `shell` reads lines with rustyline (ADR-037), proven against the TS shell in a PTY (`parity/cli/pty-shell.py`). The 45 Rust-only failures are classified in `rust/target/lanes/lane-CLI9.md` and all need milestone 3 (33 `.pen` reads measure text with CanvasKit, 5 SVG text lines, 4 `.fig` writes shape text, 2 `check` renders PNGs, 1 `tool call render`); `analyze-overlaps-gold` passes since the CLI path computes overlaps with the platform libm, as Bun's JavaScriptCore does (`compute_overlaps_for_cli`). Prepared by ADR-031 (39 cases out of scope, `.fig` cases compare a decoded dump) |
 | 2.3 MCP spec | consolidated surface, approved by the owner (ADR-005) | — | — | done 2026-12-11: `../docs/specs/rust-mcp-surface.md` approved (ADR-033) |
-| 2.4 MCP server | `packages/mcp` minus agents, as a Rust stdio bridge + in-app server | 17 | 5,415 | done on the headless path 2026-12-13: Rust stdio bridge, in-app server and editor `ToolHost` (`rust/mcp/`); the 937 recorded transcripts replay through the host and end to end over stdio: 705 match, 30 differ only in text height (E6 metrics, milestone 3), 202 unported: export/raster/fonts/`set_text`/`diff_visual` (milestone 3), `document`/`list_documents`/`browser`/image AI (milestone 4); `history` runs the app's `undo`/`redo` RPC with a checkpoint stack, recorded against the real app (`parity/mcp/app-record.ts`). 2026-12-14: design memory get/check/record and the edit guard run in the host, also as the app's core tools `get_design_memory`/`record_design_decision`; `switch_page` and `list_documents` run; the real-app recording now runs in the agent session (single-process Chromium, HANDOFF) and adds the editor-step and vector-edit refusals and the `set_fill`/`record_design_decision` undo labels (`history` 45 cases); `list_documents` without an app is recorded through the product's stdio bridge; totals 727 match, 30 text height, 200 unported |
+| 2.4 MCP server | `packages/mcp` minus agents, as a Rust stdio bridge + in-app server | 17 | 5,415 | done on the headless path 2026-12-13: Rust stdio bridge, in-app server and editor `ToolHost` (`rust/mcp/`); the 937 recorded transcripts replay through the host and end to end over stdio: 705 match, 30 differ only in text height (E6 metrics, milestone 3), 202 unported: export/raster/fonts/`set_text`/`diff_visual` (milestone 3), `document`/`list_documents`/`browser`/image AI (milestone 4); `history` runs the app's `undo`/`redo` RPC with a checkpoint stack, recorded against the real app (`parity/mcp/app-record.ts`). 2026-12-14: design memory get/check/record and the edit guard run in the host, also as the app's core tools `get_design_memory`/`record_design_decision`; `switch_page` and `list_documents` run; the real-app recording now runs in the agent session (single-process Chromium, HANDOFF) and adds the editor-step and vector-edit refusals and the `set_fill`/`record_design_decision` undo labels (`history` 45 cases); `list_documents` without an app is recorded through the product's stdio bridge; the consolidated `set_appearance` fill and `design_memory` record are judged on the real app through the core step the shim sends (ADR-038, `history` 47 cases); totals 729 match, 30 text height, 200 unported |
 
 #### Row 2.1, Core engine slices (ADR-032; measurement and recipe in `research/core-engine.md`)
 
@@ -163,10 +165,7 @@ The UI is rewritten, not ported unit by unit (`src/`, `packages/vue`: 602 units,
 
 | Question | Who decides | When |
 |---|---|---|
-| `.fig`: how to store `meta.json`; unknown enum values | owner | row 1.2 |
-| 14 non-standard culori `color(--…)` profiles: port (about 500 lines) or leave unreached | owner | any time |
 | Render tolerance per fixture class | owner | row 3.1 |
-| HTML parser differences from parse5 (`<select>` content under the 2025 rules; a `thead`-first fragment with a nested `tbody`): accept or port parse5's rules (ADR-034) | owner | before E9 HTML to layers is done |
 
 ## Out of scope
 

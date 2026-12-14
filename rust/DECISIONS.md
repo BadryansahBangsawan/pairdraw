@@ -508,3 +508,35 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   one and several matches, Ctrl+C mid-line and on an empty line, and Ctrl+D; all five match on the
   rendered screen. The raw control bytes differ (readline redraws with `ESC[1G ESC[0J`, rustyline
   with `CR ESC[K`), so the comparison is of what the terminal shows, not the byte stream.
+
+## ADR-038: The real app judges a consolidated write through the one core tool it sends
+
+- Status: Accepted, 2026-12-14 (lead decision under the owner's rule: fidelity takes the closest match)
+- Context: the spec (`../docs/specs/rust-mcp-surface.md`, ADR-033) defines every consolidated tool
+  as old TS tool calls, one undo entry per call. The TS app knows only the core tools, so the undo
+  label of `set_appearance` and `design_memory record` was proven only by host unit tests
+  (`write_call_label` in `rust/mcp/host/src/host.rs`).
+- Decision: the shim gains an app mode (`ShimRuntime.app`): a consolidated write sends its core
+  step to the running app over RPC as `pairdraw-mcp` sends a core tool, and the app's own undo
+  history labels it. `app-record.ts` records `appearance_fill_undo` and `action_record_undo` that
+  way; both Rust harnesses replay them. Only a one-step call has an app oracle: the app records
+  each core tool as its own undo entry, so a call with several steps (fill and stroke together) is
+  refused in app mode, and its single undo entry stays proven by the headless transcripts' rollback
+  cases and the host's unit tests.
+- Consequences: the real-app `history` transcript holds 47 cases. A new consolidated write family
+  adds its own one-step app case the same way.
+
+## ADR-039: `.fig` `meta.json` is Deflated; unknown enum values decode as absent
+
+- Status: Accepted, 2026-12-14 (lead decision under the owner's rule: fidelity takes the exact match)
+- Context: `research/fig-format.md` asked the owner two `.fig` questions (row 1.2): store or
+  deflate `meta.json` in the ZIP (the TS desktop save stores it, the CLI, browser and patch path
+  deflate it with fflate, as Figma does), and whether an enum value the schema does not name keeps
+  TS's silent drop.
+- Decision: match the TS path the recordings come from. `meta.json` is Deflated
+  (`rust/shared/fig-kiwi/src/write.rs`, `rust/shared/fig-patch/src/archive_extra.rs`); the desktop
+  store path belongs to the Tauri shell the Rust app replaces. An unknown enum value decodes as
+  `undefined`, so the field disappears on resave, as `interpreter.ts:276` does
+  (`rust/shared/kiwi/src/compiled.rs`, the `Ty::Enum` decode).
+- Consequences: both questions leave MAP's open list. File compatibility stays ADR-014's
+  identical content, compared after decoding.

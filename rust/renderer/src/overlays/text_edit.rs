@@ -9,7 +9,7 @@ use core_text::graphemes::previous_grapheme_boundary;
 use scene_graph::scene::Graph;
 use scene_graph::scene::values::num;
 use scene_graph::types::{FillType, JsString, SceneNode};
-use skia_safe::{Canvas, Color4f, Rect};
+use skia_safe::{Canvas, Color4f, PathBuilder, Rect};
 
 use crate::SkiaState;
 use crate::overlays::outline::{in_node_space, screen_matrix, with_screen_stroke};
@@ -70,6 +70,7 @@ pub fn draw_text_edit_overlay(
     outset: f64,
 ) {
     if node.text_path_data.value().is_some_and(Option::is_some) {
+        draw_path_text_caret(state, canvas, node, editor);
         return;
     }
     let width = num(&node.width);
@@ -124,6 +125,82 @@ pub fn draw_text_edit_overlay(
     }
 }
 
+/// `drawPathTextCaret(r, canvas, node, editor)` (`text-edit.ts:83`): text on a path while it is
+/// edited: its lettering outlined, each selected glyph covered, and the caret between characters
+/// square to the path.
+fn draw_path_text_caret(
+    state: &mut SkiaState,
+    canvas: &Canvas,
+    node: &SceneNode,
+    editor: &TextEditorSnapshot,
+) {
+    let corners: Vec<(f64, f64)> = editor
+        .path_text_quads
+        .iter()
+        .flatten()
+        .map(|point| (point.x, point.y))
+        .collect();
+    if !corners.is_empty() {
+        let mut min_x = f64::INFINITY;
+        let mut min_y = f64::INFINITY;
+        let mut max_x = f64::NEG_INFINITY;
+        let mut max_y = f64::NEG_INFINITY;
+        for (x, y) in corners {
+            min_x = min_x.min(x);
+            min_y = min_y.min(y);
+            max_x = max_x.max(x);
+            max_y = max_y.max(y);
+        }
+        let color = state.sel_color(1.0);
+        with_screen_stroke(state, color, 1.0, None, |paint| {
+            canvas.draw_rect(
+                Rect::new(min_x as f32, min_y as f32, max_x as f32, max_y as f32),
+                paint,
+            );
+        });
+    }
+
+    if !editor.path_selection_quads.is_empty() {
+        // One path, so boxes overlapping where the path bends are not tinted twice.
+        let mut builder = PathBuilder::new();
+        for quad in &editor.path_selection_quads {
+            let Some((first, rest)) = quad.split_first() else {
+                continue;
+            };
+            builder.move_to((first.x as f32, first.y as f32));
+            for point in rest {
+                builder.line_to((point.x as f32, point.y as f32));
+            }
+            builder.close();
+        }
+        let path = builder.detach();
+        state
+            .paints
+            .aux_fill
+            .set_color4f(state.sel_color(TEXT_SELECTION_ALPHA), None);
+        canvas.draw_path(&path, &state.paints.aux_fill);
+    }
+
+    if !editor.caret_visible || editor.has_selection {
+        return;
+    }
+    let Some(caret) = editor.path_caret else {
+        return;
+    };
+    state
+        .paints
+        .aux_stroke
+        .set_stroke_width((TEXT_CARET_WIDTH / state.zoom) as f32);
+    let color = text_caret_color(node, editor.caret_index.unwrap_or(0));
+    state.paints.aux_stroke.set_color4f(color, None);
+    state.paints.aux_stroke.set_path_effect(None);
+    canvas.draw_line(
+        (caret.from.x as f32, caret.from.y as f32),
+        (caret.to.x as f32, caret.to.y as f32),
+        &state.paints.aux_stroke,
+    );
+}
+
 /// `drawEditingText` (`feedback.ts:169`): the text being typed into, in its own frame.
 pub fn draw_editing_text(
     state: &mut SkiaState,
@@ -144,8 +221,23 @@ pub fn draw_editing_text(
     } else {
         0.0
     };
+    // A connector label is outlined by its plate, as FigJam outlines it, and shows its
+    // placeholder while it is empty.
+    let placeholder = crate::placeholder::connector_label_placeholder_node(
+        graph,
+        node,
+        state.connector_label_placeholder.as_deref(),
+        node.id.value(),
+    );
     let matrix = screen_matrix(graph, node, preview, state.pan_x, state.pan_y, state.zoom);
     in_node_space(canvas, &matrix, || {
+        if let Some(placeholder) = &placeholder {
+            let fills = placeholder.fills.value().map_or(&[][..], Vec::as_slice);
+            let mut draw = |state: &mut SkiaState, fill: &scene_graph::types::Fill| {
+                crate::text::render_text(state, canvas, placeholder, Some(fill));
+            };
+            crate::fills::paint_fills(state, fills, placeholder, graph, &mut draw);
+        }
         draw_text_edit_overlay(state, canvas, node, editor, outset);
     });
 }

@@ -66,6 +66,8 @@ pub fn render_overlays_layer(
     };
 
     canvas.clear(Color::TRANSPARENT);
+    // `pipeline.ts:265`: every render starts a fresh status-label list for hit testing.
+    state.status_labels.clear();
 
     let dpr = screen.dpr as f32;
     let rotation_preview = screen.overlays.rotation_preview();
@@ -247,6 +249,7 @@ fn draw_overlay_pass(
             overlays.hovered_node_id.as_ref(),
         );
     }
+    feedback::draw_flashes(state, canvas, graph);
     if let Some(redline) = overlays
         .guides
         .as_ref()

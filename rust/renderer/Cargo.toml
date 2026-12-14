@@ -17,6 +17,7 @@ core-font-host = { path = "../shared/core-font-host" }
 core-text = { path = "../shared/core-text" }
 core-raster-export = { path = "../shared/core-raster-export" }
 core-skia-paths = { path = "../shared/core-skia-paths" }
+core-vector = { path = "../shared/core-vector" }
 pairdraw-fig-graph = { path = "../shared/fig-graph" }
 ferrigura-jsmath = "0.11"
 js-value = { path = "../shared/js-value" }

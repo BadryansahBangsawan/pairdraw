@@ -1898,6 +1898,7 @@ dependencies = [
  "core-raster-export",
  "core-skia-paths",
  "core-text",
+ "core-vector",
  "ferrigura-jsmath",
  "js-value",
  "pairdraw-fig-graph",

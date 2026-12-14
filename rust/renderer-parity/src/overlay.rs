@@ -6,12 +6,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use pairdraw_renderer::overlays::state::{
     AutoLayoutHover, CaretRect, ConnectorTarget, DesignIssueHighlight, GradientEdit,
     GuideOverlayState, GuidePreview, GuideRedline, GuideSelection, ImageEdit,
-    LayoutInsertIndicator, LayoutSpacing, MeasurementMode, NodeEditState, PenSegment, PenState,
-    PencilState, PresenceCursor, RectF, ScreenOverlays, ScreenState, ShapeHandleHover, SnapGuide,
-    TextEditorSnapshot, Vec2,
+    LayoutInsertIndicator, LayoutSpacing, MeasurementMode, NodeEditState, PathTextCaret,
+    PenSegment, PenState, PencilState, PresenceCursor, RectF, ScreenOverlays, ScreenState,
+    ShapeHandleHover, SnapGuide, TextEditorSnapshot, Vec2,
 };
 use pairdraw_renderer::{RulerTheme, SelectionTheme};
-use scene_graph::types::{Color, JsString};
+use scene_graph::types::{Color, JsString, VectorRegion};
 use serde::Deserialize;
 
 fn color(value: &ColorJson) -> Color {
@@ -76,6 +76,29 @@ pub struct RectJson {
 pub struct VectorJson {
     x: f64,
     y: f64,
+    /// A vertex's own corner radius, when the capture recorded one (`region-hatch.ts`).
+    #[serde(default)]
+    corner_radius: Option<f64>,
+}
+
+#[derive(Deserialize)]
+pub struct PathCaretJson {
+    from: VectorJson,
+    to: VectorJson,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FlashJson {
+    pub node_id: String,
+    pub start_time: f64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RegionJson {
+    loops: Vec<Vec<f64>>,
+    winding_rule: String,
 }
 
 #[derive(Deserialize)]
@@ -108,13 +131,19 @@ pub struct TextEditorJson {
     node_id: String,
     text: String,
     cursor: usize,
-    selection_anchor: usize,
+    selection_anchor: Option<usize>,
     text_direction: String,
     caret_visible: bool,
     caret_index: Option<usize>,
     has_selection: bool,
     caret_rect: Option<CaretRectJson>,
     selection_rects: Vec<RectJson>,
+    #[serde(default)]
+    path_text_quads: Vec<Vec<VectorJson>>,
+    #[serde(default)]
+    path_selection_quads: Vec<Vec<VectorJson>>,
+    #[serde(default)]
+    path_caret: Option<PathCaretJson>,
 }
 
 #[derive(Deserialize)]
@@ -229,6 +258,8 @@ pub struct HandleInfoJson {
 pub struct NodeEditJson {
     node_id: String,
     vertices: Vec<VectorJson>,
+    #[serde(default)]
+    regions: Vec<RegionJson>,
     segments: Vec<PenSegmentJson>,
     #[serde(default)]
     selected_vertex_indices: Vec<usize>,
@@ -347,6 +378,12 @@ pub struct OverlaysJson {
 #[serde(rename_all = "camelCase")]
 pub struct OverlayFile {
     pub page_id: String,
+    #[serde(default)]
+    pub connector_label_placeholder: Option<String>,
+    #[serde(default)]
+    pub now_ms: Option<f64>,
+    #[serde(default)]
+    pub flashes: Vec<FlashJson>,
     pub width: usize,
     pub height: usize,
     viewport_width: f64,
@@ -466,7 +503,7 @@ impl OverlayFile {
                         node_id: id(&editor.node_id),
                         text: JsString::from(editor.text.as_str()),
                         cursor: editor.cursor,
-                        selection_anchor: editor.selection_anchor,
+                        selection_anchor: editor.selection_anchor.unwrap_or(0),
                         text_direction: editor.text_direction.clone(),
                         caret_visible: editor.caret_visible,
                         caret_index: editor.caret_index,
@@ -477,6 +514,20 @@ impl OverlayFile {
                             y1: caret.y1,
                         }),
                         selection_rects: editor.selection_rects.iter().map(rect).collect(),
+                        path_text_quads: editor
+                            .path_text_quads
+                            .iter()
+                            .map(|quad| quad.iter().map(vec2).collect())
+                            .collect(),
+                        path_selection_quads: editor
+                            .path_selection_quads
+                            .iter()
+                            .map(|quad| quad.iter().map(vec2).collect())
+                            .collect(),
+                        path_caret: editor.path_caret.as_ref().map(|caret| PathTextCaret {
+                            from: vec2(&caret.from),
+                            to: vec2(&caret.to),
+                        }),
                     }),
                 marquee: overlays.marquee.as_ref().map(rect),
                 snap_guides: overlays
@@ -551,6 +602,24 @@ impl OverlayFile {
                 node_edit_state: overlays.node_edit_state.as_ref().map(|edit| NodeEditState {
                     node_id: id(&edit.node_id),
                     vertices: edit.vertices.iter().map(vec2).collect(),
+                    vertex_corner_radii: edit
+                        .vertices
+                        .iter()
+                        .map(|vertex| vertex.corner_radius)
+                        .collect(),
+                    regions: edit
+                        .regions
+                        .iter()
+                        .map(|region| VectorRegion {
+                            loops: region.loops.clone(),
+                            winding_rule: if region.winding_rule == "EVENODD" {
+                                scene_graph::types::WindingRule::Evenodd
+                            } else {
+                                scene_graph::types::WindingRule::Nonzero
+                            },
+                            key_order: scene_graph::types::KeyOrder::default(),
+                        })
+                        .collect(),
                     segments: segments(&edit.segments),
                     selected_vertex_indices: set_of(&edit.selected_vertex_indices),
                     selected_segment_indices: edit

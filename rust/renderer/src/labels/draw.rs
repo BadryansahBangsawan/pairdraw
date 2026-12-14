@@ -15,10 +15,12 @@ use crate::labels::layout::{
     LabelKind, LabelLayout, LabelTextMetrics, label_layout, label_viewport,
 };
 use crate::labels::paragraph::{build_label_paragraph, draw_label_paragraph};
+use crate::labels::status::{
+    SECTION_STATUS_ROOM, SECTION_TITLE_RADIUS, SectionTitleColors, StatusState, TITLE_STATUS_ROOM,
+    draw_section_status, draw_status_dot, place_status_label, status_dot_center,
+    status_dot_hit_rect,
+};
 use crate::labels::transform::{frame_label_placement, label_screen_matrix, label_transform};
-
-/// `SECTION_TITLE_RADIUS` (`core/src/constants.ts:114`).
-const SECTION_TITLE_RADIUS: f64 = 5.0;
 /// `FRAME_TITLE_ALPHA` (`labels/style.ts:24`).
 const FRAME_TITLE_ALPHA_DARK: f64 = 0.23;
 const FRAME_TITLE_ALPHA_LIGHT: f64 = 0.5;
@@ -267,8 +269,17 @@ fn draw_section_title(
     nested: bool,
     inputs: &LabelPassInputs<'_>,
 ) {
-    // A title leaves room for its status; statuses are drawn in a later step of this lane.
-    let title_width = num(&node.width) * state.zoom;
+    let status = graph
+        .shown_status_state(node)
+        .as_ref()
+        .and_then(StatusState::from_js_value);
+    // A title leaves room for its status, so zooming out cuts the title short, not the status.
+    let title_width = num(&node.width) * state.zoom
+        - if status.is_some() {
+            SECTION_STATUS_ROOM
+        } else {
+            0.0
+        };
     let Some(initial_layout) = label_layout(LabelKind::Section, title_width, nested, None) else {
         return;
     };
@@ -313,6 +324,26 @@ fn draw_section_title(
     canvas.draw_rrect(bounds, &state.paints.aux_stroke);
     set_fill_color(state, foreground);
     draw_label_paragraph(&text.paragraph, canvas, layout.text.0, layout.text.1);
+    if let Some(status) = status
+        && let Some(node_id) = node.id.value().cloned()
+    {
+        let colors = SectionTitleColors {
+            background,
+            foreground,
+            border,
+        };
+        draw_section_status(
+            state,
+            canvas,
+            host,
+            &status,
+            layout.bounds,
+            &colors,
+            num(&node.width) * state.zoom,
+            &node_id,
+            &matrix,
+        );
+    }
     canvas.restore();
 }
 
@@ -342,9 +373,18 @@ pub fn draw_component_labels(
     for label in components {
         let node = label.node;
         let transform = label_transform(graph, node, inputs.rotation_preview, (0.0, 0.0));
+        let status = graph
+            .shown_status_state(node)
+            .as_ref()
+            .and_then(StatusState::from_js_value);
+        let room = if status.is_some() {
+            TITLE_STATUS_ROOM
+        } else {
+            0.0
+        };
         let Some(layout) = label_layout(
             LabelKind::Component,
-            num(&node.width) * state.zoom,
+            num(&node.width) * state.zoom - room,
             false,
             None,
         ) else {
@@ -394,6 +434,16 @@ pub fn draw_component_labels(
             )
         {
             draw_label_paragraph(&text.paragraph, canvas, layout.text.0, layout.text.1);
+            draw_title_status(
+                state,
+                canvas,
+                graph,
+                node,
+                &layout,
+                text.width,
+                num(&node.width) * state.zoom,
+                &matrix,
+            );
         }
         canvas.restore();
     }
@@ -421,9 +471,21 @@ pub fn draw_frame_titles(
             continue;
         }
         let placement = frame_label_placement(graph, node, inputs.rotation_preview, (0.0, 0.0));
-        let Some(layout) =
-            label_layout(LabelKind::Frame, placement.width * state.zoom, false, None)
-        else {
+        let status = graph
+            .shown_status_state(node)
+            .as_ref()
+            .and_then(StatusState::from_js_value);
+        let room = if status.is_some() {
+            TITLE_STATUS_ROOM
+        } else {
+            0.0
+        };
+        let Some(layout) = label_layout(
+            LabelKind::Frame,
+            placement.width * state.zoom - room,
+            false,
+            None,
+        ) else {
             continue;
         };
         let highlighted = node
@@ -460,8 +522,56 @@ pub fn draw_frame_titles(
             layout.font_weight,
         ) {
             draw_label_paragraph(&text.paragraph, canvas, layout.text.0, layout.text.1);
+            draw_title_status(
+                state,
+                canvas,
+                graph,
+                node,
+                &layout,
+                text.width,
+                placement.width * state.zoom,
+                &matrix,
+            );
         }
         canvas.restore();
+    }
+}
+
+/// `drawTitleStatus(r, canvas, graph, node, layout, textWidth, screenWidth, matrix)`
+/// (`draw.ts:109`): a frame's or component's status dot after its name, recorded for hit testing.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the TS drawTitleStatus takes the same inputs"
+)]
+fn draw_title_status(
+    state: &mut SkiaState,
+    canvas: &Canvas,
+    graph: &Graph,
+    node: &SceneNode,
+    layout: &LabelLayout,
+    text_width: f64,
+    screen_width: f64,
+    matrix: &[f64; 9],
+) {
+    let Some(status) = graph
+        .shown_status_state(node)
+        .as_ref()
+        .and_then(StatusState::from_js_value)
+    else {
+        return;
+    };
+    let Some(center) = status_dot_center(
+        layout.text.0,
+        layout.text.1,
+        text_width,
+        layout.font_size,
+        screen_width,
+    ) else {
+        return;
+    };
+    draw_status_dot(state, canvas, &status, center);
+    if let Some(node_id) = node.id.value().cloned() {
+        place_status_label(state, &node_id, matrix, status_dot_hit_rect(center));
     }
 }
 

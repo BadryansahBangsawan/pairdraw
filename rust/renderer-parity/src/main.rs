@@ -51,6 +51,9 @@ struct Scene {
     supersampled_output: Option<[f64; 9]>,
     #[serde(rename = "documentColorSpace")]
     document_color_space: Option<String>,
+    /// `stickyPlaceholder`: the text an editing capture draws an empty sticky's body as.
+    #[serde(rename = "stickyPlaceholder", default)]
+    sticky_placeholder: Option<String>,
     images: BTreeMap<String, String>,
     script: String,
 }
@@ -212,6 +215,16 @@ fn render_overlay(file: &OverlayFile) -> Result<Vec<u8>, String> {
     let mut state = SkiaState::new();
     state.use_document_color_space(Some(&graph.document_color_space));
     state.export_fonts_settled = true;
+    state.connector_label_placeholder = file.connector_label_placeholder.clone();
+    state.now_ms = file.now_ms;
+    state.flashes = file
+        .flashes
+        .iter()
+        .map(|flash| pairdraw_renderer::Flash {
+            node_id: JsString::from(flash.node_id.as_str()),
+            start_time: flash.start_time,
+        })
+        .collect();
     let row_bytes = file.width * 4;
     let mut pixels = vec![0u8; row_bytes * file.height];
     let info = ImageInfo::new(
@@ -262,6 +275,7 @@ fn render(scene: &Scene) -> Result<Vec<u8>, String> {
     let mut state = SkiaState::new();
     state.use_document_color_space(Some(&graph.document_color_space));
     state.supersampled_output = scene.supersampled_output;
+    state.sticky_placeholder = scene.sticky_placeholder.clone();
     // The capture renders the raster export (`headlessRenderNodes` → `prepareForExport`), so its
     // fonts are settled: `exportFontsSettled` is true there.
     state.export_fonts_settled = true;

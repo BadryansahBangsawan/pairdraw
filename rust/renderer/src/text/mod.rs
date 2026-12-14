@@ -4,6 +4,7 @@
 
 pub mod decorations;
 pub mod derived;
+pub mod emoji;
 pub mod ink;
 pub mod outlines;
 pub mod placed;

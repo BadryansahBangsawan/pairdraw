@@ -1,0 +1,184 @@
+//! `canvas/text/placeholder.ts`: the text a canvas draws for an empty sticky note or an empty
+//! connector label while it is typed into. An export draws nothing there.
+
+use scene_graph::scene::Graph;
+use scene_graph::types::{Color, Field, Fill, FillType, JsString, KeyOrder, SceneNode};
+
+/// `BLACK` (`scene-graph/src/constants.ts`).
+const BLACK: Color = Color {
+    r: 0.0,
+    g: 0.0,
+    b: 0.0,
+    a: 1.0,
+};
+
+/// The generated frame kinds (`generated/index.ts`): a sticky note, a connector, a shape with
+/// text. Their sublayers belong to the frame, not to the document's tree.
+fn is_generated_frame(node: &SceneNode) -> bool {
+    matches!(
+        node.type_.value().map(|kind| kind.as_str()),
+        Some("SHAPE_WITH_TEXT" | "STICKY" | "CONNECTOR")
+    )
+}
+
+/// `generatedFrameOwner(graph, node)` (`generated/index.ts:42`): the closest generated frame
+/// around the layer.
+fn generated_frame_owner<'a>(graph: &'a Graph, node: &SceneNode) -> Option<&'a SceneNode> {
+    let mut parent = node
+        .parent_id
+        .value()
+        .and_then(Option::as_ref)
+        .and_then(|id| graph.node(id));
+    while let Some(current) = parent {
+        if is_generated_frame(current) {
+            return Some(current);
+        }
+        parent = current
+            .parent_id
+            .value()
+            .and_then(Option::as_ref)
+            .and_then(|id| graph.node(id));
+    }
+    None
+}
+
+/// `withPlaceholder(node, placeholder)`: the layer drawn as `placeholder`, black at 30%, as
+/// FigJam draws its placeholders.
+pub fn with_placeholder(node: &SceneNode, placeholder: &str) -> SceneNode {
+    let mut copy = node.clone();
+    copy.text = Field::Value(JsString::from(placeholder));
+    copy.style_runs = Field::Value(Vec::new());
+    copy.text_paragraphs = Field::Value(Vec::new());
+    copy.derived_text_glyphs = Field::Value(None);
+    copy.fills = Field::Value(vec![Fill {
+        blend_mode: Field::Absent,
+        color: BLACK,
+        custom_effect_id: Field::Absent,
+        density: Field::Absent,
+        filters: Field::Absent,
+        gradient_stops: Field::Absent,
+        gradient_transform: Field::Absent,
+        horizontal_alignment: Field::Absent,
+        image_hash: Field::Absent,
+        image_rotation: Field::Absent,
+        image_scale_mode: Field::Absent,
+        image_transform: Field::Absent,
+        mesh_columns: Field::Absent,
+        mesh_points: Field::Absent,
+        mesh_rows: Field::Absent,
+        noise_size: Field::Absent,
+        noise_type: Field::Absent,
+        opacity: 0.3,
+        pattern_spacing: Field::Absent,
+        pattern_tile_type: Field::Absent,
+        scale: Field::Absent,
+        source_node_id: Field::Absent,
+        spacing: Field::Absent,
+        type_: FillType::Solid,
+        vertical_alignment: Field::Absent,
+        visible: true,
+        key_order: KeyOrder::default(),
+    }]);
+    copy
+}
+
+/// `connectorLabelPlaceholderNode(graph, node, placeholder, editingTextId)`: an empty connector
+/// label while it is typed into, `placeholder` in the label's style, black at 30%. A label not
+/// being edited stays empty and undrawn.
+pub fn connector_label_placeholder_node(
+    graph: &Graph,
+    node: &SceneNode,
+    placeholder: Option<&str>,
+    editing_text_id: Option<&JsString>,
+) -> Option<SceneNode> {
+    let placeholder = placeholder.filter(|text| !text.is_empty())?;
+    if editing_text_id != node.id.value() {
+        return None;
+    }
+    if !node.text.value().is_some_and(|text| text.0.is_empty()) {
+        return None;
+    }
+    graph
+        .labelled_connector(node)
+        .is_some()
+        .then(|| with_placeholder(node, placeholder))
+}
+
+/// `stickyPlaceholderNode(graph, node, placeholder)`: the body of an empty sticky note as an
+/// editing canvas draws it, `placeholder` in the body's style, black at 30%.
+pub fn sticky_placeholder_node(
+    graph: &Graph,
+    node: &SceneNode,
+    placeholder: Option<&str>,
+) -> Option<SceneNode> {
+    let placeholder = placeholder.filter(|text| !text.is_empty())?;
+    if node.type_.value().map(|kind| kind.as_str()) != Some("TEXT") {
+        return None;
+    }
+    if !node.text.value().is_some_and(|text| text.0.is_empty()) {
+        return None;
+    }
+    let sticky = generated_frame_owner(graph, node)?;
+    if sticky.type_.value().map(|kind| kind.as_str()) != Some("STICKY") {
+        return None;
+    }
+    let sticky_id = sticky.id.value()?;
+    let (body, _author) = graph.sticky_sublayers(sticky_id)?;
+    (node.id.value() == Some(&body)).then(|| with_placeholder(node, placeholder))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use super::with_placeholder;
+    use scene_graph::scene::{Graph, IdGen};
+    use scene_graph::types::{Field, decode_node_patch};
+
+    fn text_node() -> (Graph, scene_graph::types::JsString) {
+        let mut n = 0;
+        let generator: IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            n += 1;
+            format!("0:{n}")
+        }));
+        let mut graph = Graph::new(generator).unwrap_or_else(|error| panic!("{error}"));
+        graph.drain();
+        let page = graph.get_pages(false).remove(0);
+        let fields =
+            decode_node_patch(r#"{"name":"Note","x":0,"y":0,"width":100,"height":40,"text":""}"#)
+                .unwrap_or_else(|error| panic!("{error}"));
+        let id = graph
+            .create_node("TEXT", &page, &fields)
+            .unwrap_or_else(|error| panic!("{error}"));
+        (graph, id)
+    }
+
+    #[test]
+    fn a_placeholder_replaces_the_text_and_its_runs() {
+        let (graph, id) = text_node();
+        let node = graph.node(&id).expect("the text node");
+        let placeholder = with_placeholder(node, "Type something…");
+        assert_eq!(
+            placeholder.text.value().map(|text| text.0.as_slice()),
+            Some(
+                "Type something…"
+                    .encode_utf16()
+                    .collect::<Vec<u16>>()
+                    .as_slice()
+            )
+        );
+        assert!(placeholder.style_runs.value().is_some_and(Vec::is_empty));
+        assert!(
+            placeholder
+                .text_paragraphs
+                .value()
+                .is_some_and(Vec::is_empty)
+        );
+        assert_eq!(placeholder.derived_text_glyphs, Field::Value(None));
+        let fills = placeholder.fills.value().expect("one fill");
+        assert_eq!(fills.len(), 1);
+        assert_eq!(fills[0].opacity, 0.3);
+        assert!(fills[0].visible);
+    }
+}

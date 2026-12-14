@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use scene_graph::types::{Color, JsString};
+use scene_graph::types::{Color, JsString, VectorRegion};
 
 use crate::{RulerTheme, SelectionTheme};
 
@@ -58,6 +58,14 @@ pub struct CaretRect {
     pub y1: f64,
 }
 
+/// A caret along a text path: its two endpoints, in the node's flat text space
+/// (`text/path/caret.ts` `PathTextCaret`).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PathTextCaret {
+    pub from: Vec2,
+    pub to: Vec2,
+}
+
 /// `TextEditor`'s serialized state (`overlay-capture.ts` `serializeTextEditor`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextEditorSnapshot {
@@ -71,6 +79,12 @@ pub struct TextEditorSnapshot {
     pub has_selection: bool,
     pub caret_rect: Option<CaretRect>,
     pub selection_rects: Vec<RectF>,
+    /// `getPathTextQuads()`: the boxes of every glyph along a text path.
+    pub path_text_quads: Vec<Vec<Vec2>>,
+    /// `getPathSelectionQuads()`: the selected glyphs along a text path.
+    pub path_selection_quads: Vec<Vec<Vec2>>,
+    /// `getPathCaret()`: the caret along a text path.
+    pub path_caret: Option<PathTextCaret>,
 }
 
 /// `SnapGuide` (`scene-graph/src/snap.ts:7`).
@@ -166,7 +180,11 @@ pub struct PencilState {
 pub struct NodeEditState {
     pub node_id: JsString,
     pub vertices: Vec<Vec2>,
+    /// Each vertex's own corner radius in local units, when it has one (`region-hatch.ts:39`).
+    pub vertex_corner_radii: Vec<Option<f64>>,
     pub segments: Vec<PenSegment>,
+    /// The edited network's regions, which the hatch covers (`node-edit-overlay.ts:33`).
+    pub regions: Vec<VectorRegion>,
     pub selected_vertex_indices: BTreeSet<usize>,
     pub selected_segment_indices: BTreeSet<usize>,
     pub selected_handles: BTreeSet<usize>,

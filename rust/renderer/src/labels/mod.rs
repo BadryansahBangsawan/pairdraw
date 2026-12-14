@@ -6,4 +6,5 @@ pub mod draw;
 pub mod layout;
 pub mod paragraph;
 pub mod selection;
+pub mod status;
 pub mod transform;

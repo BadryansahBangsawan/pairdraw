@@ -655,6 +655,9 @@ pub fn paint_shape_content(
             },
         );
     }
+    if kind_of(node) == "TEXT" {
+        crate::text::emoji::draw_text_emoji(state, canvas, node);
+    }
     if after_fills {
         crate::shadows::render_effects(
             state,
@@ -832,10 +835,20 @@ pub fn render_node(
     if !draws_node(found, overlays) {
         return Ok(());
     }
-    // `playSceneGraph` draws a frame a playing prototype changed from its play scene (milestone 4),
-    // and `stickyPlaceholderNode` swaps a sticky's content for its placeholder while the canvas
-    // asks for one (R7). R1 draws the node the document holds.
-    let node = found;
+    // `playSceneGraph` draws a frame a playing prototype changed from its play scene (milestone 4);
+    // an editing canvas swaps an empty sticky's body for its placeholder (`scene.ts:451`).
+    let placeholder;
+    let node = match crate::placeholder::sticky_placeholder_node(
+        graph,
+        found,
+        state.sticky_placeholder.as_deref(),
+    ) {
+        Some(placeholder_node) => {
+            placeholder = placeholder_node;
+            &placeholder
+        }
+        None => found,
+    };
 
     state.node_count += 1;
 

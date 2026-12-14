@@ -14,6 +14,7 @@ pub mod effects;
 pub mod export;
 pub mod fills;
 pub mod gradients;
+pub mod highlight_rect;
 pub mod images;
 pub mod labels;
 pub mod layout_grids;
@@ -22,6 +23,7 @@ pub mod noise;
 pub mod overlays;
 pub mod paths;
 pub mod patterns;
+pub mod placeholder;
 pub mod scene;
 pub mod shaders;
 pub mod shadows;
@@ -45,7 +47,9 @@ use skia_safe::paint::Style;
 use skia_safe::{Color4f, Image, ImageFilter, MaskFilter, Matrix, Paint, RuntimeEffect, Surface};
 
 use crate::blend::BlenderCache;
+use crate::labels::status::PlacedStatusLabel;
 use crate::shaders::compile::CompiledShader;
+use crate::text::emoji::EmojiImageCache;
 
 use crate::colors::ColorProfile;
 use crate::paths::cache::PathCaches;
@@ -311,8 +315,20 @@ pub struct SkiaState {
     /// `supersampledOutput`: the export's output-from-world matrix at 2×, read by image sampling
     /// (R4, `canvas/images/sampling.ts`).
     pub supersampled_output: Option<[f64; 9]>,
-    /// `stickyPlaceholder`: a canvas may draw a sticky's note as its placeholder (R7).
-    pub sticky_placeholder: bool,
+    /// `stickyPlaceholder`: the text a canvas draws an empty sticky's note as, or `None` on an
+    /// export or a canvas that shows no placeholders (`text/placeholder.ts`).
+    pub sticky_placeholder: Option<String>,
+    /// `connectorLabelPlaceholder`: the text an empty connector label being typed into shows.
+    pub connector_label_placeholder: Option<String>,
+    /// `_flashes`: the layer highlights that fade in, hold and fade out (`highlight-rect.ts`).
+    pub flashes: Vec<Flash>,
+    /// `_flashPaint`: the highlight's stroke paint, built once (`highlight-rect.ts:9`).
+    pub flash_paint: Option<Paint>,
+    /// The clock `drawFlashes` reads, in milliseconds. A replay sets it so a flash's phase is
+    /// the one the capture drew; a screen canvas leaves it `None` and reads the wall clock.
+    pub now_ms: Option<f64>,
+    /// `statusLabels`: where the status labels drawn last put their layer, for hit testing.
+    pub status_labels: Vec<PlacedStatusLabel>,
     /// `_nodeCount` and `_culledCount`, the profiler's counters.
     pub node_count: u64,
     pub culled_count: u64,
@@ -334,6 +350,8 @@ pub struct SkiaState {
     pub noise_grain_effect: Option<Option<RuntimeEffect>>,
     /// The font host text draws on (`loadFonts`): the faces, paragraphs and shaped lines.
     pub font_host: Option<Rc<core_font_host::FontHost>>,
+    /// `emojiImageCache`: the images colour emoji are drawn from (`canvas/text/emoji/index.ts`).
+    pub emoji_image_cache: EmojiImageCache,
     /// `imageFilterCache`: the drop shadows, blurs and decal blurs built once per renderer
     /// (`canvas/renderer.ts`).
     pub image_filter_cache: HashMap<String, ImageFilter>,
@@ -388,6 +406,13 @@ pub struct SkiaState {
     pub surface: Option<Surface>,
 }
 
+/// One entry of `_flashes` (`canvas/renderer.ts:324`): a layer highlighted for a moment.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Flash {
+    pub node_id: JsString,
+    pub start_time: f64,
+}
+
 /// One entry of `effectRasterCache` (`canvas/renderer.ts`).
 pub struct EffectRaster {
     pub image: Image,
@@ -411,7 +436,12 @@ impl Default for SkiaState {
             bound_effect_layers_to_viewport: false,
             document_color_space: ColorProfile::Srgb,
             supersampled_output: None,
-            sticky_placeholder: false,
+            sticky_placeholder: None,
+            connector_label_placeholder: None,
+            flashes: Vec::new(),
+            flash_paint: None,
+            now_ms: None,
+            status_labels: Vec::new(),
             node_count: 0,
             culled_count: 0,
             draw_failures: Vec::new(),
@@ -423,6 +453,7 @@ impl Default for SkiaState {
             image_adjustments_effect: None,
             noise_grain_effect: None,
             font_host: render_font_host(),
+            emoji_image_cache: EmojiImageCache::default(),
             image_filter_cache: HashMap::new(),
             mask_filter_cache: HashMap::new(),
             blenders: BlenderCache::default(),

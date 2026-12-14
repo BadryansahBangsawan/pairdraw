@@ -1,0 +1,190 @@
+//! `canvas/text/emoji/raster.ts`: the square image a colour emoji is drawn from, rasterized with
+//! Noto Color Emoji, or by the platform's own emoji font through the browser's 2D canvas.
+
+use core_font_host::{Faces, NOTO_COLOR_EMOJI_FAMILY};
+use skia_safe::textlayout::{ParagraphBuilder, ParagraphStyle, TextStyle};
+use skia_safe::{AlphaType, Color, ColorSpace, ColorType, Data, Image, ImageInfo};
+
+/// Emoji are drawn from square images this many pixels wide, as Figma draws its own.
+pub const EMOJI_IMAGE_SIZE: i32 = 160;
+
+/// Where the platform's emoji font puts its pen in an image `EMOJI_IMAGE_SIZE` wide at that font
+/// size: the baseline this far down. Measured against Figma's Apple images, which Apple Color
+/// Emoji draws to within a pixel at this offset.
+pub const PLATFORM_BASELINE: f64 = 0.8775;
+
+/// `imageFromPixels`: a `EMOJI_IMAGE_SIZE` square image of unpremultiplied sRGB pixels.
+pub fn image_from_pixels(pixels: &[u8]) -> Option<Image> {
+    let row_bytes = (EMOJI_IMAGE_SIZE * 4) as usize;
+    let length = row_bytes * EMOJI_IMAGE_SIZE as usize;
+    if pixels.len() < length {
+        return None;
+    }
+    let info = ImageInfo::new(
+        (EMOJI_IMAGE_SIZE, EMOJI_IMAGE_SIZE),
+        ColorType::RGBA8888,
+        AlphaType::Unpremul,
+        Some(ColorSpace::new_srgb()),
+    );
+    skia_safe::images::raster_from_data(&info, Data::new_copy(&pixels[..length]), row_bytes)
+}
+
+/// `rasterizePlatformEmoji`: the browser draws the emoji with the OS emoji font through a 2D
+/// canvas (`"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"`, baseline at
+/// [`PLATFORM_BASELINE`]). The native app has no 2D canvas; milestone 4 draws that font through
+/// Skia's system font manager into a `EMOJI_IMAGE_SIZE` surface and passes its pixels through
+/// [`image_from_pixels`], and this branch is proven against a browser recording then.
+pub fn rasterize_platform_emoji(_text: &str) -> Result<Image, String> {
+    Err("Unported: platform emoji rasterization (native app, milestone 4)".to_owned())
+}
+
+/// The emoji drawn with Noto Color Emoji, once loaded into the host's provider. Noto's glyphs are
+/// wider than they are tall; the glyph's advance fills the image's width, centred on its height.
+pub fn rasterize_noto_emoji(faces: &Faces, text: &str) -> Option<Image> {
+    // CanvasKit's `TypefaceFontProvider` leaves character fallback to the named families, so a
+    // paragraph asking for a face the provider does not load has no typeface and no advance. The
+    // font host's collection names a default face, so the family is checked here instead.
+    faces.family(NOTO_COLOR_EMOJI_FAMILY)?;
+    let mut text_style = TextStyle::new();
+    text_style.set_font_families(&[NOTO_COLOR_EMOJI_FAMILY]);
+    text_style.set_font_size(EMOJI_IMAGE_SIZE as f32);
+    text_style.set_color(Color::BLACK);
+    let mut style = ParagraphStyle::new();
+    style.set_text_style(&text_style);
+    let mut builder = ParagraphBuilder::new(&style, faces.collection(false));
+    builder.add_text(text);
+    let mut paragraph = builder.build();
+    paragraph.layout((EMOJI_IMAGE_SIZE * 4) as f32);
+    let advance = paragraph.max_intrinsic_width();
+    if advance <= 0.0 {
+        return None;
+    }
+    let scale = EMOJI_IMAGE_SIZE as f64 / advance as f64;
+    let mut surface = skia_safe::surfaces::raster_n32_premul((EMOJI_IMAGE_SIZE, EMOJI_IMAGE_SIZE))?;
+    let canvas = surface.canvas();
+    canvas.clear(Color::TRANSPARENT);
+    canvas.translate((
+        0.0,
+        ((EMOJI_IMAGE_SIZE as f64 - paragraph.height() as f64 * scale) / 2.0) as f32,
+    ));
+    canvas.scale((scale as f32, scale as f32));
+    paragraph.paint(canvas, skia_safe::Point::new(0.0, 0.0));
+    Some(surface.image_snapshot())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core_font_host::{FontHost, bundled_faces};
+    use skia_safe::{ColorType, Paint, Pixmap, surfaces};
+
+    /// Reads a raster surface back as unpremultiplied RGBA.
+    fn read_surface(surface: &mut skia_safe::Surface) -> Vec<u8> {
+        let (width, height) = (surface.width() as usize, surface.height() as usize);
+        let info = ImageInfo::new(
+            (width as i32, height as i32),
+            ColorType::RGBA8888,
+            AlphaType::Unpremul,
+            Some(ColorSpace::new_srgb()),
+        );
+        let mut pixels = vec![0u8; width * height * 4];
+        let pixmap = Pixmap::new(&info, &mut pixels, width * 4).expect("pixmap");
+        assert!(surface.read_pixels_to_pixmap(&pixmap, (0, 0)));
+        drop(pixmap);
+        pixels
+    }
+
+    #[test]
+    fn image_from_pixels_is_a_160_pixel_square() {
+        let mut pixels = vec![0u8; (EMOJI_IMAGE_SIZE * EMOJI_IMAGE_SIZE * 4) as usize];
+        for [red, green, blue, alpha] in pixels.as_chunks_mut::<4>().0 {
+            (*red, *green, *blue, *alpha) = (255, 0, 0, 255);
+        }
+        let image = image_from_pixels(&pixels).expect("an image");
+        assert_eq!((image.width(), image.height()), (160, 160));
+        assert!(image_from_pixels(&pixels[..3]).is_none(), "short pixels");
+    }
+
+    #[test]
+    fn draw_emoji_square_places_one_em_from_seven_percent_below_the_baseline() {
+        let mut pixels = vec![0u8; (EMOJI_IMAGE_SIZE * EMOJI_IMAGE_SIZE * 4) as usize];
+        for [red, green, blue, alpha] in pixels.as_chunks_mut::<4>().0 {
+            (*red, *green, *blue, *alpha) = (255, 0, 0, 255);
+        }
+        let image = image_from_pixels(&pixels).expect("an image");
+        let mut surface = surfaces::raster_n32_premul((200, 200)).expect("a surface");
+        surface.canvas().clear(Color::TRANSPARENT);
+        let mut paint = Paint::default();
+        paint.set_anti_alias(true);
+        super::super::draw_emoji_square(surface.canvas(), &image, 100.0, &paint);
+        let drawn = read_surface(&mut surface);
+        let at = |x: usize, y: usize| {
+            let index = (y * 200 + x) * 4;
+            (
+                drawn[index],
+                drawn[index + 1],
+                drawn[index + 2],
+                drawn[index + 3],
+            )
+        };
+        assert_eq!(at(50, 3), (255, 0, 0, 255), "inside the square");
+        assert_eq!(at(50, 10).3, 0, "below 0.07 em");
+        assert_eq!(at(110, 3).3, 0, "right of 1 em");
+    }
+
+    #[test]
+    fn rasterize_noto_emoji_fills_the_width_with_the_advance_and_centres_it() {
+        let mut host = FontHost::new().expect("a host");
+        let face = bundled_faces()
+            .iter()
+            .find(|face| face.family == "Inter" && face.style == "Regular")
+            .expect("the bundled Inter face");
+        host.register_font_file("Noto Color Emoji", "Regular", face.data)
+            .expect("registered");
+        assert!(
+            rasterize_noto_emoji(host.faces(), "").is_none(),
+            "empty text has no advance"
+        );
+        let image = rasterize_noto_emoji(host.faces(), "AAAA").expect("an image");
+        assert_eq!((image.width(), image.height()), (160, 160));
+        let mut surface = surfaces::raster_n32_premul((160, 160)).expect("a surface");
+        surface.canvas().clear(Color::TRANSPARENT);
+        surface.canvas().draw_image(&image, (0, 0), None);
+        let drawn = read_surface(&mut surface);
+        let mut left = 160usize;
+        let mut right = 0usize;
+        for y in 0..160usize {
+            for x in 0..160usize {
+                if drawn[(y * 160 + x) * 4 + 3] > 0 {
+                    left = left.min(x);
+                    right = right.max(x);
+                }
+            }
+        }
+        assert!(right > left, "the glyphs are drawn");
+        assert!(
+            right - left > 100,
+            "the advance fills the image's width (ink {left}..{right})"
+        );
+        let centre = (left + right) as f64 / 2.0;
+        assert!(
+            (centre - 80.0).abs() < 20.0,
+            "the glyphs are centred on the image's height (centre {centre})"
+        );
+    }
+
+    #[test]
+    fn the_default_host_has_no_noto_face() {
+        let host = FontHost::new().expect("a host");
+        assert!(
+            rasterize_noto_emoji(host.faces(), "🎨").is_none(),
+            "Noto Color Emoji is not loaded, so the paragraph has no advance"
+        );
+    }
+
+    #[test]
+    fn platform_emoji_is_unported() {
+        let message = rasterize_platform_emoji("⭐").expect_err("not ported");
+        assert!(message.starts_with("Unported:"));
+    }
+}

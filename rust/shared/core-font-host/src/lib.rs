@@ -28,6 +28,7 @@ use skia_safe::Rect;
 use skia_safe::textlayout::Paragraph;
 
 pub use core_text::measure::{Installed, TextMeasurer, TextSize};
+pub use emoji::{may_hold_emoji, may_hold_emoji_char};
 pub use fonts::{
     DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, EMOJI_METRICS_FAMILY, Faces, Family, FontData,
     LoadedFace, SECTION_TITLE_FONT_FAMILY, bundled_faces,

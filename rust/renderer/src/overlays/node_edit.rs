@@ -2,8 +2,8 @@
 //! live shape, the technical outline over it, selected segments, tangent handles, the transform
 //! box and the vertex circles.
 //!
-//! The captured edit state carries vertices, segments and selected indices; the region hatch needs
-//! the node's `regions`, which the capture does not record (no fixture reaches it).
+//! The captured edit state carries vertices, segments, regions and selected indices; the region
+//! hatch covers each selected or hovered region (`region-hatch.ts`).
 
 use std::collections::BTreeSet;
 
@@ -12,9 +12,9 @@ use scene_graph::scene::Graph;
 use scene_graph::scene::values::num;
 use scene_graph::types::{
     Field, HandleMirroring, SceneNode, Vector, VectorNetwork, VectorRegion, VectorSegment,
-    VectorVertex,
+    VectorVertex, WindingRule,
 };
-use skia_safe::{Canvas, Color4f, Paint, PaintStyle, PathBuilder, Rect};
+use skia_safe::{Canvas, ClipOp, Color4f, Paint, PaintStyle, PathBuilder, Rect};
 
 use crate::SkiaState;
 use crate::overlays::selection::has_transform_handles;
@@ -546,6 +546,8 @@ pub fn draw_node_edit_overlay(
     );
 
     draw_live_shape(state, canvas, graph, edit);
+    // Hatch the hovered and selected regions, as Figma does.
+    draw_region_hatch(state, canvas, graph, edit);
     draw_tech_stroke(state, canvas, graph, edit, &mut paints);
     draw_selected_segments(state, canvas, edit, &paints);
 
@@ -582,9 +584,146 @@ pub fn draw_node_edit_overlay(
     }
 }
 
+/// Width of a hatch line in screen pixels, as Figma's shaded-region shader covers it.
+const HATCH_LINE_WIDTH: f64 = 1.4;
+
+/// The c values of the lines `x + y = c` that cover `[left, right] × [top, bottom]`, a period
+/// apart across the lines (`region-hatch.ts:57`).
+fn hatch_positions(
+    left: f64,
+    top: f64,
+    right: f64,
+    bottom: f64,
+    ox: f64,
+    oy: f64,
+    step: f64,
+) -> Vec<f64> {
+    let first = ((left + top - ox - oy) / step).floor();
+    let last = ((right + bottom - ox - oy) / step).ceil();
+    let mut out = Vec::new();
+    let mut k = first;
+    while k <= last {
+        out.push(ox + oy + k * step);
+        k += 1.0;
+    }
+    out
+}
+
+/// `drawRegionHatch(r, canvas, graph, editState)` (`region-hatch.ts:20`): Figma's shaded regions,
+/// 45° lines running "/" in screen space, anchored at the node's origin and clipped to each
+/// region by its fill rule.
+fn draw_region_hatch(state: &SkiaState, canvas: &Canvas, graph: &Graph, edit: &NodeEditState) {
+    let mut hatched = edit.selected_regions.clone();
+    if let Some(hovered) = edit.hovered_region {
+        hatched.insert(hovered);
+    }
+    if hatched.is_empty() {
+        return;
+    }
+    let Some(node) = graph.node(&edit.node_id) else {
+        return;
+    };
+
+    // The edit session's network is in canvas coordinates; draw it in screen pixels.
+    let zoom = state.zoom;
+    let vertices: Vec<VectorVertex> = edit
+        .vertices
+        .iter()
+        .enumerate()
+        .map(|(index, vertex)| VectorVertex {
+            // A point's own radius is in the same units as its position, so it scales with them.
+            corner_radius: edit
+                .vertex_corner_radii
+                .get(index)
+                .copied()
+                .flatten()
+                .map_or(Field::Absent, |radius| Field::Value(radius * zoom)),
+            handle_mirroring: Field::Absent,
+            stroke_cap: Field::Absent,
+            stroke_join: Field::Absent,
+            x: vertex.x * zoom + state.pan_x,
+            y: vertex.y * zoom + state.pan_y,
+        })
+        .collect();
+    let segments: Vec<VectorSegment> = edit
+        .segments
+        .iter()
+        .map(|segment| VectorSegment {
+            start: segment.start as f64,
+            end: segment.end as f64,
+            tangent_start: Vector {
+                x: segment.tangent_start.x * zoom,
+                y: segment.tangent_start.y * zoom,
+            },
+            tangent_end: Vector {
+                x: segment.tangent_end.x * zoom,
+                y: segment.tangent_end.y * zoom,
+            },
+        })
+        .collect();
+    let world = crate::scene::world_matrix(graph, node, None);
+    let (origin_x, origin_y) = map_point(&world, 0.0, 0.0);
+    let ox = origin_x * zoom + state.pan_x;
+    let oy = origin_y * zoom + state.pan_y;
+    // Lines x + y = c, a period apart across them, so √2 periods apart along either axis.
+    let period = core_vector::region_hatch_period(serde_json::json!(zoom)).unwrap_or_default();
+    let step = period.as_f64().unwrap_or(8.0) * std::f64::consts::SQRT_2;
+
+    let mut paint = Paint::default();
+    paint.set_anti_alias(true);
+    paint.set_style(PaintStyle::Stroke);
+    paint.set_stroke_width(HATCH_LINE_WIDTH as f32);
+    paint.set_color4f(state.sel_color(1.0), None);
+
+    for index in hatched {
+        let Some(region) = edit.regions.get(index) else {
+            continue;
+        };
+        let mut builder = PathBuilder::new();
+        // The vertices are in screen pixels, so the layer's radius scales with the zoom too.
+        for loop_ in &region.loops {
+            if crate::paths::add_loop_to_path(
+                &mut builder,
+                loop_,
+                &segments,
+                &vertices,
+                num(&node.corner_radius) * zoom,
+            )
+            .is_err()
+            {
+                continue;
+            }
+        }
+        let mut path = builder.detach();
+        path.set_fill_type(if region.winding_rule == WindingRule::Evenodd {
+            skia_safe::PathFillType::EvenOdd
+        } else {
+            skia_safe::PathFillType::Winding
+        });
+        // Lines only where the region is on screen.
+        let bounds = path.bounds();
+        let left = f64::from(bounds.left).max(0.0);
+        let top = f64::from(bounds.top).max(0.0);
+        let right = f64::from(bounds.right).min(state.viewport_width);
+        let bottom = f64::from(bounds.bottom).min(state.viewport_height);
+        if left < right && top < bottom {
+            canvas.save();
+            canvas.clip_path(&path, ClipOp::Intersect, true);
+            for c in hatch_positions(left, top, right, bottom, ox, oy, step) {
+                canvas.draw_line(
+                    ((c - top) as f32, top as f32),
+                    ((c - bottom) as f32, bottom as f32),
+                    &paint,
+                );
+            }
+            canvas.restore();
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{handle_visible_vertices, transform_box_corners};
+    use super::{handle_visible_vertices, hatch_positions, transform_box_corners};
     use crate::SkiaState;
     use crate::overlays::state::{NodeEditState, PenSegment, Vec2};
     use std::collections::BTreeSet;
@@ -606,6 +745,7 @@ mod tests {
                 Vec2 { x: 110.0, y: 0.0 },
                 Vec2 { x: 220.0, y: 120.0 },
             ],
+            vertex_corner_radii: Vec::new(),
             segments: vec![segment(0, 1), segment(1, 2)],
             selected_vertex_indices: BTreeSet::new(),
             selected_segment_indices: BTreeSet::new(),
@@ -616,6 +756,7 @@ mod tests {
             cut_tool: false,
             points_transformable: true,
             transform_box: Vec::new(),
+            regions: Vec::new(),
         }
     }
 
@@ -632,6 +773,16 @@ mod tests {
             handle_visible_vertices(&BTreeSet::new(), &BTreeSet::from([1usize]), &segments),
             BTreeSet::from([0usize, 1])
         );
+    }
+
+    #[test]
+    fn hatch_lines_span_the_region_at_their_period() {
+        // x + y ranges 0..40, so with a 10 step the lines sit at c = 0, 10, 20, 30, 40.
+        let positions = hatch_positions(0.0, 0.0, 20.0, 20.0, 0.0, 0.0, 10.0);
+        assert_eq!(positions, vec![0.0, 10.0, 20.0, 30.0, 40.0]);
+        // The region's origin moves the lines with it: c = 5 + k·10 covers 0..40.
+        let moved = hatch_positions(0.0, 0.0, 20.0, 20.0, 5.0, 0.0, 10.0);
+        assert_eq!(moved, vec![-5.0, 5.0, 15.0, 25.0, 35.0, 45.0]);
     }
 
     #[test]

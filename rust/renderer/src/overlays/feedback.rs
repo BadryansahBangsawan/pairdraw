@@ -4,6 +4,7 @@
 use skia_safe::{Canvas, Color4f, Paint, Rect};
 
 use crate::SkiaState;
+use crate::highlight_rect::draw_node_highlight_rect;
 use crate::overlays::outline::outline_node;
 use crate::overlays::spacing::{draw_spacing_guide, guide_screen_line};
 use crate::overlays::state::{LayoutInsertIndicator, SnapGuide};
@@ -24,6 +25,11 @@ const DROP_HIGHLIGHT_ALPHA: f64 = 0.8;
 const DROP_HIGHLIGHT_STROKE: f64 = 2.0;
 /// `LAYOUT_INDICATOR_STROKE` (:90).
 const LAYOUT_INDICATOR_STROKE: f64 = 2.0;
+/// `FLASH_ATTACK_MS`, `FLASH_HOLD_MS`, `FLASH_RELEASE_MS` and `FLASH_OVERSHOOT` (:139).
+const FLASH_ATTACK_MS: f64 = 200.0;
+const FLASH_HOLD_MS: f64 = 400.0;
+const FLASH_RELEASE_MS: f64 = 300.0;
+const FLASH_OVERSHOOT: f64 = 30.0;
 
 fn snap_paint(state: &mut SkiaState) -> &Paint {
     state.paints.snap.set_style(skia_safe::paint::Style::Stroke);
@@ -132,6 +138,57 @@ pub fn draw_marquee(
     canvas.draw_rect(rect, &state.paints.aux_stroke);
 }
 
+/// The wall clock `performance.now()` reads, in milliseconds.
+fn wall_clock_ms() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |duration| duration.as_secs_f64() * 1000.0)
+}
+
+/// The flash's opacity and overshoot at `elapsed` milliseconds (`feedback.ts:105`).
+pub fn flash_phase(elapsed: f64) -> (f64, f64) {
+    if elapsed < FLASH_ATTACK_MS {
+        let t = elapsed / FLASH_ATTACK_MS;
+        let ease = if t < 0.5 {
+            2.0 * t * t
+        } else {
+            let remaining = -2.0 * t + 2.0;
+            1.0 - remaining * remaining / 2.0
+        };
+        (ease, (1.0 - ease) * FLASH_OVERSHOOT)
+    } else if elapsed < FLASH_ATTACK_MS + FLASH_HOLD_MS {
+        (1.0, 0.0)
+    } else {
+        let t = (elapsed - FLASH_ATTACK_MS - FLASH_HOLD_MS) / FLASH_RELEASE_MS;
+        (1.0 - t * t, 0.0)
+    }
+}
+
+/// `drawFlashes(r, canvas, graph)` (`feedback.ts:85`): the layer highlights that fade in, hold
+/// and fade out, each dropped once it has finished or its layer is gone.
+pub fn draw_flashes(state: &mut SkiaState, canvas: &Canvas, graph: &scene_graph::scene::Graph) {
+    if state.flashes.is_empty() {
+        return;
+    }
+    let now = state.now_ms.unwrap_or_else(wall_clock_ms);
+    let total = FLASH_ATTACK_MS + FLASH_HOLD_MS + FLASH_RELEASE_MS;
+    let mut index = state.flashes.len();
+    while index > 0 {
+        index -= 1;
+        let elapsed = now - state.flashes[index].start_time;
+        if elapsed > total {
+            state.flashes.remove(index);
+            continue;
+        }
+        let (opacity, extra_pad) = flash_phase(elapsed);
+        let node_id = state.flashes[index].node_id.clone();
+        let color = state.selection_theme.color.clone();
+        if !draw_node_highlight_rect(state, canvas, graph, &node_id, &color, opacity, extra_pad) {
+            state.flashes.remove(index);
+        }
+    }
+}
+
 /// `drawLayoutInsertIndicator(r, canvas, indicator)` (`feedback.ts:132`).
 pub fn draw_layout_insert_indicator(
     state: &mut SkiaState,
@@ -188,4 +245,21 @@ pub fn draw_drop_target(
         DROP_HIGHLIGHT_STROKE,
         preview,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::flash_phase;
+
+    #[test]
+    fn a_flash_attacks_holds_and_releases() {
+        // The first half of the attack: 2t² with t = 0.25, padding (1 - ease) * 30.
+        assert_eq!(flash_phase(50.0), (0.125, 26.25));
+        // The hold is fully opaque with no overshoot.
+        assert_eq!(flash_phase(300.0), (1.0, 0.0));
+        // The release drops t²: t = 100/300.
+        let (opacity, pad) = flash_phase(700.0);
+        assert!((opacity - (1.0 - (100.0f64 / 300.0).powi(2))).abs() < 1e-12);
+        assert_eq!(pad, 0.0);
+    }
 }

@@ -1,0 +1,823 @@
+//! Port of Pairdraw's raster export finishing steps (`packages/core/src/io/formats/raster/*`).
+//!
+//! Takes premultiplied RGBA pixels drawn on the export surface (2× supersampled or 1×), performs
+//! linear downsampling, optional transparent-margin trimming, and encoding (PNG, JPEG, WebP) on
+//! `skia-safe` matching CanvasKit's `renderToSurface`, `renderThumbnail`, `findAlphaBounds`,
+//! `exportRenderScale`, `assertExportSize`, and `encodeImage`.
+
+use std::fmt;
+
+use skia_safe::canvas::SrcRectConstraint;
+use skia_safe::{
+    AlphaType, Color, ColorSpace, ColorType, Data, FilterMode, IRect, Image, ImageInfo, MipmapMode,
+    Paint, Rect, SamplingOptions, Surface, images, jpeg_encoder, named_gamut, named_transfer_fn,
+    png_encoder, surfaces, webp_encoder,
+};
+
+/// Pixels an export may hold before it is refused (`render.ts:27`).
+pub const MAX_EXPORT_PIXELS: u64 = 150_000_000;
+
+/// Intermediate pixels above which 2× supersampling is dropped (`render.ts:29`).
+pub const SUPERSAMPLE_PIXELS: u64 = 150_000_000;
+
+/// Minimum transparent margin on any side required to trigger trimming (`render.ts:98`).
+pub const MIN_TRANSPARENT_TRIM_INSET: i32 = 2;
+
+/// Document colour profile (`colors.ts:19-21`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DocumentColorSpace {
+    #[default]
+    Srgb,
+    DisplayP3,
+}
+
+impl DocumentColorSpace {
+    /// Parses a Pairdraw `ColorProfile` string (`'display-p3'` -> `DisplayP3`, else `Srgb`).
+    pub fn from_profile(profile: Option<&str>) -> Self {
+        match profile {
+            Some("display-p3") => Self::DisplayP3,
+            _ => Self::Srgb,
+        }
+    }
+
+    /// Maps to Skia's `ColorSpace`, matching `skColorSpace` (`colors.ts:19-21`).
+    pub fn to_skia(self) -> ColorSpace {
+        match self {
+            Self::DisplayP3 => {
+                ColorSpace::new_rgb(&named_transfer_fn::SRGB, &named_gamut::DISPLAY_P3)
+                    .unwrap_or_else(ColorSpace::new_srgb)
+            }
+            Self::Srgb => ColorSpace::new_srgb(),
+        }
+    }
+}
+
+/// Output raster format (`render.ts:15,57-66`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum RasterFormat {
+    #[default]
+    Png,
+    Jpg,
+    Webp,
+}
+
+/// Options for finishing a raster export (`render.ts:18-24,140-151`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RasterExportOptions {
+    pub format: RasterFormat,
+    /// Encoder quality (`0..=100`). Defaults to 100 for PNG, 90 for JPG/WEBP (`render.ts:387`).
+    pub quality: u32,
+    /// Trim transparent margins of at least 2 px on any side (`render.ts:98-113,229-243`).
+    pub trim_transparent: bool,
+}
+
+impl Default for RasterExportOptions {
+    fn default() -> Self {
+        Self {
+            format: RasterFormat::Png,
+            quality: 100,
+            trim_transparent: false,
+        }
+    }
+}
+
+impl RasterExportOptions {
+    /// Default options for a given format (`render.ts:387,503`).
+    pub fn for_format(format: RasterFormat) -> Self {
+        Self {
+            format,
+            quality: match format {
+                RasterFormat::Png => 100,
+                RasterFormat::Jpg | RasterFormat::Webp => 90,
+            },
+            trim_transparent: false,
+        }
+    }
+}
+
+/// Options for finishing a thumbnail export (`renderThumbnail`, `render.ts:444-453`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ThumbnailExportOptions {
+    pub format: RasterFormat,
+    /// Encoder quality (`0..=100`). Defaults to 100 (`render.ts:452`).
+    pub quality: u32,
+}
+
+impl Default for ThumbnailExportOptions {
+    fn default() -> Self {
+        Self {
+            format: RasterFormat::Png,
+            quality: 100,
+        }
+    }
+}
+
+/// Tight bounding box of non-transparent pixels, inclusive start / exclusive end (`render.ts:95`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AlphaBounds {
+    pub min_x: i32,
+    pub min_y: i32,
+    pub max_x: i32,
+    pub max_y: i32,
+}
+
+/// Unpremultiplied sRGB RGBA pixels, row-major with no padding (`pixels.ts:4-8`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RgbaImage {
+    pub width: u32,
+    pub height: u32,
+    pub data: Vec<u8>,
+}
+
+/// Errors returned by raster export finishing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RasterExportError {
+    ExportTooLarge { width: u32, height: u32, limit: u64 },
+    InvalidDimensions { width: u32, height: u32 },
+    PixelBufferLength { expected: usize, actual: usize },
+    SurfaceAllocation { width: u32, height: u32 },
+    ImageCreation,
+    PixelReadFailed,
+    EncodeFailed,
+    DecodeFailed,
+}
+
+impl fmt::Display for RasterExportError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::ExportTooLarge {
+                width,
+                height,
+                limit,
+            } => write!(
+                f,
+                "Export is too large: {width}×{height} pixels (limit {limit}). Reduce the scale."
+            ),
+            Self::InvalidDimensions { width, height } => {
+                write!(f, "Invalid raster export dimensions: {width}×{height}")
+            }
+            Self::PixelBufferLength { expected, actual } => write!(
+                f,
+                "Pixel buffer length mismatch: expected {expected} bytes, got {actual}"
+            ),
+            Self::SurfaceAllocation { width, height } => {
+                write!(f, "Could not allocate a {width}×{height} export surface.")
+            }
+            Self::ImageCreation => write!(f, "Could not create Skia raster image from pixels."),
+            Self::PixelReadFailed => write!(f, "Could not read pixels from raster surface."),
+            Self::EncodeFailed => write!(f, "Could not encode raster image."),
+            Self::DecodeFailed => write!(f, "Could not decode raster image."),
+        }
+    }
+}
+
+impl std::error::Error for RasterExportError {}
+
+/// Refuses exports larger than `MAX_EXPORT_PIXELS` (`render.ts:32-38`).
+pub fn assert_export_size(width: u32, height: u32) -> Result<(), RasterExportError> {
+    if u64::from(width) * u64::from(height) > MAX_EXPORT_PIXELS {
+        return Err(RasterExportError::ExportTooLarge {
+            width,
+            height,
+            limit: MAX_EXPORT_PIXELS,
+        });
+    }
+    Ok(())
+}
+
+/// Returns 2 while the 2× intermediate surface stays within `SUPERSAMPLE_PIXELS`, else 1 (`render.ts:41-43`).
+pub fn export_render_scale(width: u32, height: u32) -> u32 {
+    if u64::from(width) * u64::from(height) * 4 <= SUPERSAMPLE_PIXELS {
+        2
+    } else {
+        1
+    }
+}
+
+/// Fitted pixel dimensions and scale for a thumbnail (`thumbnailFrame`, `render.ts:431-441`).
+///
+/// Returns `(pixel_width, pixel_height, scale)` or `None` when `content_width`/`content_height`
+/// are non-positive or non-finite.
+pub fn thumbnail_dimensions(
+    content_width: f64,
+    content_height: f64,
+    max_width: u32,
+    max_height: u32,
+) -> Option<(u32, u32, f64)> {
+    if !content_width.is_finite()
+        || !content_height.is_finite()
+        || content_width <= 0.0
+        || content_height <= 0.0
+    {
+        return None;
+    }
+    let scale = (f64::from(max_width) / content_width).min(f64::from(max_height) / content_height);
+    if !scale.is_finite() || scale < 0.0 {
+        return None;
+    }
+    // JS `Math.round(x)` for non-negative `x` is `(x + 0.5).floor()`.
+    let width = ((content_width * scale) + 0.5).floor().max(1.0) as u32;
+    let height = ((content_height * scale) + 0.5).floor().max(1.0) as u32;
+    Some((width, height, scale))
+}
+
+/// Finds the tight bounding box of pixels with `alpha != 0` in unpremultiplied RGBA8888 pixels
+/// (`render.ts:78-95`).
+pub fn find_alpha_bounds_in_pixels(pixels: &[u8], width: u32, height: u32) -> Option<AlphaBounds> {
+    let w = usize::try_from(width).ok()?;
+    let h = usize::try_from(height).ok()?;
+    let expected = w.checked_mul(h)?.checked_mul(4)?;
+    if pixels.len() < expected {
+        return None;
+    }
+    let w_i32 = i32::try_from(width).ok()?;
+    let h_i32 = i32::try_from(height).ok()?;
+
+    let mut min_x = w_i32;
+    let mut min_y = h_i32;
+    let mut max_x: i32 = -1;
+    let mut max_y: i32 = -1;
+
+    for y in 0..h {
+        let row = y * w * 4;
+        let y_i32 = i32::try_from(y).ok()?;
+        for x in 0..w {
+            if pixels[row + x * 4 + 3] == 0 {
+                continue;
+            }
+            let x_i32 = i32::try_from(x).ok()?;
+            min_x = min_x.min(x_i32);
+            min_y = min_y.min(y_i32);
+            max_x = max_x.max(x_i32 + 1);
+            max_y = max_y.max(y_i32 + 1);
+        }
+    }
+
+    if max_x < min_x || max_y < min_y {
+        return None;
+    }
+    Some(AlphaBounds {
+        min_x,
+        min_y,
+        max_x,
+        max_y,
+    })
+}
+
+/// Reads unpremultiplied sRGB RGBA pixels from `surface` and computes `AlphaBounds` (`render.ts:68-96`).
+pub fn find_alpha_bounds(
+    surface: &mut Surface,
+    width: u32,
+    height: u32,
+) -> Result<Option<AlphaBounds>, RasterExportError> {
+    let (w_i32, h_i32) = checked_i32_dims(width, height)?;
+    let row_bytes = checked_row_bytes(width)?;
+    let buf_len = checked_buf_len(row_bytes, height)?;
+    let info = ImageInfo::new(
+        (w_i32, h_i32),
+        ColorType::RGBA8888,
+        AlphaType::Unpremul,
+        Some(ColorSpace::new_srgb()),
+    );
+    let mut pixels = vec![0u8; buf_len];
+    if !surface.read_pixels(&info, &mut pixels, row_bytes, (0, 0)) {
+        return Err(RasterExportError::PixelReadFailed);
+    }
+    Ok(find_alpha_bounds_in_pixels(&pixels, width, height))
+}
+
+/// Returns `true` when at least one side has a transparent margin of `>= 2` px (`render.ts:100-113`).
+pub fn should_trim_alpha_bounds(bounds: AlphaBounds, width: u32, height: u32) -> bool {
+    let Ok(w) = i32::try_from(width) else {
+        return false;
+    };
+    let Ok(h) = i32::try_from(height) else {
+        return false;
+    };
+    bounds
+        .min_x
+        .max(bounds.min_y)
+        .max(w - bounds.max_x)
+        .max(h - bounds.max_y)
+        >= MIN_TRANSPARENT_TRIM_INSET
+}
+
+/// Encodes a Skia `Image` into PNG, JPEG, or WebP bytes (`render.ts:116-127,244-245`).
+pub fn encode_image(
+    image: &Image,
+    format: RasterFormat,
+    quality: u32,
+) -> Result<Vec<u8>, RasterExportError> {
+    let data = match format {
+        RasterFormat::Png => {
+            png_encoder::encode_image(None, image, &png_encoder::Options::default())
+        }
+        RasterFormat::Jpg => {
+            let opts = jpeg_encoder::Options {
+                quality: quality.min(100),
+                ..Default::default()
+            };
+            jpeg_encoder::encode_image(None, image, &opts)
+        }
+        RasterFormat::Webp => {
+            let opts = webp_encoder::Options {
+                quality: quality.min(100) as f32,
+                ..Default::default()
+            };
+            webp_encoder::encode_image(None, image, &opts)
+        }
+    };
+    data.map(|d| d.as_bytes().to_vec())
+        .ok_or(RasterExportError::EncodeFailed)
+}
+
+/// Finishes a raster export from an already-drawn Skia `Image` snapshot (`render.ts:191-277`).
+///
+/// Mirrors `renderToSurface` from `surface.makeImageSnapshot()` onward:
+/// - When the image already has `(output_width, output_height)` and `trim_transparent` is `false`,
+///   encodes directly without allocating a second surface (`render.ts:194-198`).
+/// - Otherwise allocates a premultiplied `RGBA8888` surface in `color_space`, clears it to
+///   transparent, draws the source image with `FilterMode::Linear` + `MipmapMode::None`,
+///   optionally trims transparent margins >= 2 px, and encodes the snapshot (`render.ts:199-277`).
+pub fn finish_raster_export_from_image(
+    high_res_image: &Image,
+    output_width: u32,
+    output_height: u32,
+    color_space: DocumentColorSpace,
+    options: RasterExportOptions,
+) -> Result<Vec<u8>, RasterExportError> {
+    let (out_w_i32, out_h_i32) = checked_i32_dims(output_width, output_height)?;
+    let render_w = high_res_image.width();
+    let render_h = high_res_image.height();
+    if render_w <= 0 || render_h <= 0 {
+        return Err(RasterExportError::InvalidDimensions {
+            width: u32::try_from(render_w).unwrap_or(0),
+            height: u32::try_from(render_h).unwrap_or(0),
+        });
+    }
+
+    // Fast path at 1× without trimming (`render.ts:194-198`).
+    if render_w == out_w_i32 && render_h == out_h_i32 && !options.trim_transparent {
+        return encode_image(high_res_image, options.format, options.quality);
+    }
+
+    let row_bytes = checked_row_bytes(output_width)?;
+    let dst_info = ImageInfo::new(
+        (out_w_i32, out_h_i32),
+        ColorType::RGBA8888,
+        AlphaType::Premul,
+        Some(color_space.to_skia()),
+    );
+    let mut downsample_surface = surfaces::raster(&dst_info, Some(row_bytes), None).ok_or(
+        RasterExportError::SurfaceAllocation {
+            width: output_width,
+            height: output_height,
+        },
+    )?;
+
+    let src_rect = Rect::from_ltrb(0.0, 0.0, render_w as f32, render_h as f32);
+    let dst_rect = Rect::from_ltrb(0.0, 0.0, out_w_i32 as f32, out_h_i32 as f32);
+    let sampling = SamplingOptions::new(FilterMode::Linear, MipmapMode::None);
+    let paint = Paint::default();
+    {
+        let canvas = downsample_surface.canvas();
+        canvas.clear(Color::TRANSPARENT);
+        canvas.draw_image_rect_with_sampling_options(
+            high_res_image,
+            Some((&src_rect, SrcRectConstraint::Fast)),
+            dst_rect,
+            sampling,
+            &paint,
+        );
+    }
+
+    let alpha_bounds = if options.trim_transparent {
+        find_alpha_bounds(&mut downsample_surface, output_width, output_height)?
+            .filter(|b| should_trim_alpha_bounds(*b, output_width, output_height))
+    } else {
+        None
+    };
+
+    let final_image = match alpha_bounds {
+        Some(bounds) => downsample_surface
+            .image_snapshot_with_bounds(IRect::from_ltrb(
+                bounds.min_x,
+                bounds.min_y,
+                bounds.max_x,
+                bounds.max_y,
+            ))
+            .ok_or(RasterExportError::ImageCreation)?,
+        None => downsample_surface.image_snapshot(),
+    };
+
+    encode_image(&final_image, options.format, options.quality)
+}
+
+/// Finishes a raster export from raw premultiplied RGBA8888 pixels drawn on the export surface.
+///
+/// `render_pixels` has size `render_width × render_height × 4` in `color_space` (either 2×
+/// supersampled or 1×). `output_width` and `output_height` are the target export dimensions.
+pub fn finish_raster_export(
+    render_pixels: &[u8],
+    render_width: u32,
+    render_height: u32,
+    output_width: u32,
+    output_height: u32,
+    color_space: DocumentColorSpace,
+    options: RasterExportOptions,
+) -> Result<Vec<u8>, RasterExportError> {
+    let (src_w_i32, src_h_i32) = checked_i32_dims(render_width, render_height)?;
+    let _ = checked_i32_dims(output_width, output_height)?;
+    let src_row_bytes = checked_row_bytes(render_width)?;
+    let expected_len = checked_buf_len(src_row_bytes, render_height)?;
+    if render_pixels.len() != expected_len {
+        return Err(RasterExportError::PixelBufferLength {
+            expected: expected_len,
+            actual: render_pixels.len(),
+        });
+    }
+
+    let src_info = ImageInfo::new(
+        (src_w_i32, src_h_i32),
+        ColorType::RGBA8888,
+        AlphaType::Premul,
+        Some(color_space.to_skia()),
+    );
+    let high_res_image =
+        images::raster_from_data(&src_info, Data::new_copy(render_pixels), src_row_bytes)
+            .ok_or(RasterExportError::ImageCreation)?;
+
+    finish_raster_export_from_image(
+        &high_res_image,
+        output_width,
+        output_height,
+        color_space,
+        options,
+    )
+}
+
+/// Thumbnail finishing variant (`renderThumbnail`, `render.ts:444-468`): always untrimmed,
+/// defaulting to PNG quality 100 in TS.
+pub fn finish_thumbnail_export(
+    render_pixels: &[u8],
+    render_width: u32,
+    render_height: u32,
+    output_width: u32,
+    output_height: u32,
+    color_space: DocumentColorSpace,
+    options: ThumbnailExportOptions,
+) -> Result<Vec<u8>, RasterExportError> {
+    finish_raster_export(
+        render_pixels,
+        render_width,
+        render_height,
+        output_width,
+        output_height,
+        color_space,
+        RasterExportOptions {
+            format: options.format,
+            quality: options.quality,
+            trim_transparent: false,
+        },
+    )
+}
+
+/// Decodes encoded image bytes into unpremultiplied sRGB RGBA8888 pixels (`pixels.ts:33-46`).
+pub fn decode_png(bytes: &[u8]) -> Result<RgbaImage, RasterExportError> {
+    let image = images::deferred_from_encoded_data(Data::new_copy(bytes), None)
+        .ok_or(RasterExportError::DecodeFailed)?;
+    let width = u32::try_from(image.width()).map_err(|_| RasterExportError::DecodeFailed)?;
+    let height = u32::try_from(image.height()).map_err(|_| RasterExportError::DecodeFailed)?;
+    let (w_i32, h_i32) = checked_i32_dims(width, height)?;
+    let row_bytes = checked_row_bytes(width)?;
+    let buf_len = checked_buf_len(row_bytes, height)?;
+    let info = ImageInfo::new(
+        (w_i32, h_i32),
+        ColorType::RGBA8888,
+        AlphaType::Unpremul,
+        Some(ColorSpace::new_srgb()),
+    );
+    let mut data = vec![0u8; buf_len];
+    if !image.read_pixels(
+        &info,
+        &mut data,
+        row_bytes,
+        (0, 0),
+        skia_safe::image::CachingHint::Allow,
+    ) {
+        return Err(RasterExportError::PixelReadFailed);
+    }
+    Ok(RgbaImage {
+        width,
+        height,
+        data,
+    })
+}
+
+/// Encodes unpremultiplied sRGB RGBA8888 pixels as a PNG (`pixels.ts:47-56`).
+pub fn encode_rgba_png(image: &RgbaImage) -> Result<Vec<u8>, RasterExportError> {
+    let (w_i32, h_i32) = checked_i32_dims(image.width, image.height)?;
+    let row_bytes = checked_row_bytes(image.width)?;
+    let expected_len = checked_buf_len(row_bytes, image.height)?;
+    if image.data.len() != expected_len {
+        return Err(RasterExportError::PixelBufferLength {
+            expected: expected_len,
+            actual: image.data.len(),
+        });
+    }
+    let info = ImageInfo::new(
+        (w_i32, h_i32),
+        ColorType::RGBA8888,
+        AlphaType::Unpremul,
+        Some(ColorSpace::new_srgb()),
+    );
+    let sk_image = images::raster_from_data(&info, Data::new_copy(&image.data), row_bytes)
+        .ok_or(RasterExportError::ImageCreation)?;
+    encode_image(&sk_image, RasterFormat::Png, 100)
+}
+
+fn checked_i32_dims(width: u32, height: u32) -> Result<(i32, i32), RasterExportError> {
+    if width == 0 || height == 0 {
+        return Err(RasterExportError::InvalidDimensions { width, height });
+    }
+    let w =
+        i32::try_from(width).map_err(|_| RasterExportError::InvalidDimensions { width, height })?;
+    let h = i32::try_from(height)
+        .map_err(|_| RasterExportError::InvalidDimensions { width, height })?;
+    Ok((w, h))
+}
+
+fn checked_row_bytes(width: u32) -> Result<usize, RasterExportError> {
+    usize::try_from(width)
+        .ok()
+        .and_then(|w| w.checked_mul(4))
+        .ok_or(RasterExportError::InvalidDimensions { width, height: 0 })
+}
+
+fn checked_buf_len(row_bytes: usize, height: u32) -> Result<usize, RasterExportError> {
+    usize::try_from(height)
+        .ok()
+        .and_then(|h| row_bytes.checked_mul(h))
+        .ok_or(RasterExportError::InvalidDimensions { width: 0, height })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn solid_premul(width: u32, height: u32, rgba: [u8; 4]) -> Vec<u8> {
+        let mut buf = Vec::with_capacity((width * height * 4) as usize);
+        for _ in 0..(width * height) {
+            buf.extend_from_slice(&rgba);
+        }
+        buf
+    }
+
+    #[test]
+    fn export_size_and_scale_match_ts_limits() {
+        assert!(assert_export_size(10_000, 15_000).is_ok());
+        let err = assert_export_size(10_000, 15_001).err();
+        assert_eq!(
+            err.map(|e| e.to_string()),
+            Some(
+                "Export is too large: 10000×15001 pixels (limit 150000000). Reduce the scale."
+                    .to_string()
+            )
+        );
+        // 37_500_000 * 4 == 150_000_000 -> 2x
+        assert_eq!(export_render_scale(7_500, 5_000), 2);
+        // 37_500_001 * 4 > 150_000_000 -> 1x
+        assert_eq!(export_render_scale(37_500_001, 1), 1);
+    }
+
+    #[test]
+    fn thumbnail_dimensions_fit_and_clamp() {
+        assert_eq!(
+            thumbnail_dimensions(200.0, 100.0, 512, 512),
+            Some((512, 256, 2.56))
+        );
+        assert_eq!(
+            thumbnail_dimensions(100.0, 400.0, 200, 200),
+            Some((50, 200, 0.5))
+        );
+        // Very thin shape clamps to at least 1 px.
+        let tiny = thumbnail_dimensions(1000.0, 1.0, 100, 100);
+        assert_eq!(tiny, Some((100, 1, 0.1)));
+        assert_eq!(thumbnail_dimensions(0.0, 10.0, 100, 100), None);
+        assert_eq!(thumbnail_dimensions(-5.0, 10.0, 100, 100), None);
+        assert_eq!(thumbnail_dimensions(f64::NAN, 10.0, 100, 100), None);
+    }
+
+    #[test]
+    fn alpha_bounds_and_trim_threshold() {
+        // 10x10 transparent with a 2x3 opaque block at (3, 2)..(5, 5).
+        let mut px = vec![0u8; 10 * 10 * 4];
+        for y in 2..5 {
+            for x in 3..5 {
+                let idx = (y * 10 + x) * 4;
+                px[idx..idx + 4].copy_from_slice(&[255, 0, 0, 255]);
+            }
+        }
+        let bounds = find_alpha_bounds_in_pixels(&px, 10, 10);
+        assert_eq!(
+            bounds,
+            Some(AlphaBounds {
+                min_x: 3,
+                min_y: 2,
+                max_x: 5,
+                max_y: 5,
+            })
+        );
+        assert!(should_trim_alpha_bounds(
+            AlphaBounds {
+                min_x: 3,
+                min_y: 2,
+                max_x: 5,
+                max_y: 5,
+            },
+            10,
+            10
+        ));
+        // Margin of 1 on all sides -> do NOT trim (threshold is 2).
+        assert!(!should_trim_alpha_bounds(
+            AlphaBounds {
+                min_x: 1,
+                min_y: 1,
+                max_x: 9,
+                max_y: 9,
+            },
+            10,
+            10
+        ));
+        // Margin of 2 on right edge only -> trim.
+        assert!(should_trim_alpha_bounds(
+            AlphaBounds {
+                min_x: 0,
+                min_y: 0,
+                max_x: 8,
+                max_y: 10,
+            },
+            10,
+            10
+        ));
+        // Fully transparent -> None.
+        assert_eq!(find_alpha_bounds_in_pixels(&[0u8; 4 * 4 * 4], 4, 4), None);
+    }
+
+    #[test]
+    fn downsample_2x_and_decode_roundtrip() -> Result<(), RasterExportError> {
+        let pixels = solid_premul(8, 6, [120, 60, 30, 255]);
+        let png = finish_raster_export(
+            &pixels,
+            8,
+            6,
+            4,
+            3,
+            DocumentColorSpace::Srgb,
+            RasterExportOptions::default(),
+        )?;
+        assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
+        let decoded = decode_png(&png)?;
+        assert_eq!((decoded.width, decoded.height), (4, 3));
+        assert_eq!(&decoded.data[0..4], &[120, 60, 30, 255]);
+        Ok(())
+    }
+
+    #[test]
+    fn direct_1x_fast_path_preserves_pixels() -> Result<(), RasterExportError> {
+        let pixels = solid_premul(5, 4, [10, 200, 150, 255]);
+        let png = finish_raster_export(
+            &pixels,
+            5,
+            4,
+            5,
+            4,
+            DocumentColorSpace::Srgb,
+            RasterExportOptions::default(),
+        )?;
+        let decoded = decode_png(&png)?;
+        assert_eq!((decoded.width, decoded.height), (5, 4));
+        assert_eq!(&decoded.data[0..4], &[10, 200, 150, 255]);
+        Ok(())
+    }
+
+    #[test]
+    fn trim_transparent_crops_when_inset_at_least_two() -> Result<(), RasterExportError> {
+        // 16x16 at 2x -> 8x8 output, with opaque 4x4 square in the middle (2..6, 2..6 at 1x).
+        let mut pixels = vec![0u8; 16 * 16 * 4];
+        for y in 4..12 {
+            for x in 4..12 {
+                let idx = (y * 16 + x) * 4;
+                pixels[idx..idx + 4].copy_from_slice(&[20, 40, 220, 255]);
+            }
+        }
+        let png = finish_raster_export(
+            &pixels,
+            16,
+            16,
+            8,
+            8,
+            DocumentColorSpace::Srgb,
+            RasterExportOptions {
+                format: RasterFormat::Png,
+                quality: 100,
+                trim_transparent: true,
+            },
+        )?;
+        let decoded = decode_png(&png)?;
+        assert_eq!((decoded.width, decoded.height), (4, 4));
+        assert_eq!(&decoded.data[0..4], &[20, 40, 220, 255]);
+        Ok(())
+    }
+
+    #[test]
+    fn trim_transparent_1x_does_not_crop_when_inset_one() -> Result<(), RasterExportError> {
+        // 6x6 at 1x with 4x4 opaque center (1..5, 1..5): margin is 1 on every side.
+        let mut pixels = vec![0u8; 6 * 6 * 4];
+        for y in 1..5 {
+            for x in 1..5 {
+                let idx = (y * 6 + x) * 4;
+                pixels[idx..idx + 4].copy_from_slice(&[200, 100, 50, 255]);
+            }
+        }
+        let png = finish_raster_export(
+            &pixels,
+            6,
+            6,
+            6,
+            6,
+            DocumentColorSpace::Srgb,
+            RasterExportOptions {
+                format: RasterFormat::Png,
+                quality: 100,
+                trim_transparent: true,
+            },
+        )?;
+        let decoded = decode_png(&png)?;
+        assert_eq!((decoded.width, decoded.height), (6, 6));
+        Ok(())
+    }
+
+    #[test]
+    fn thumbnail_and_display_p3_encode_valid_png() -> Result<(), RasterExportError> {
+        let pixels = solid_premul(8, 8, [255, 0, 0, 255]);
+        let png = finish_thumbnail_export(
+            &pixels,
+            8,
+            8,
+            4,
+            4,
+            DocumentColorSpace::DisplayP3,
+            ThumbnailExportOptions::default(),
+        )?;
+        let decoded = decode_png(&png)?;
+        assert_eq!((decoded.width, decoded.height), (4, 4));
+        Ok(())
+    }
+
+    #[test]
+    fn encode_rgba_png_roundtrips() -> Result<(), RasterExportError> {
+        let img = RgbaImage {
+            width: 2,
+            height: 2,
+            data: vec![
+                255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 128, 64, 32, 128,
+            ],
+        };
+        let png = encode_rgba_png(&img)?;
+        let decoded = decode_png(&png)?;
+        assert_eq!(decoded, img);
+        Ok(())
+    }
+
+    #[test]
+    fn rejects_invalid_dimensions_and_buffer_size() {
+        assert!(matches!(
+            finish_raster_export(
+                &[],
+                0,
+                4,
+                0,
+                2,
+                DocumentColorSpace::Srgb,
+                RasterExportOptions::default()
+            ),
+            Err(RasterExportError::InvalidDimensions { .. })
+        ));
+        assert!(matches!(
+            finish_raster_export(
+                &[0u8; 8],
+                2,
+                2,
+                1,
+                1,
+                DocumentColorSpace::Srgb,
+                RasterExportOptions::default()
+            ),
+            Err(RasterExportError::PixelBufferLength {
+                expected: 16,
+                actual: 8
+            })
+        ));
+    }
+}

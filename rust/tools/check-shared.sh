@@ -10,12 +10,16 @@ export CARGO_TARGET_DIR="$ROOT/rust/target/ra"
 status=0
 for crate in "$@"; do
   name=$(basename "$crate")
+  profile=""
+  if grep -q 'skia-safe' "$crate/Cargo.toml"; then
+    profile="--release"
+  fi
   if (cd "$crate" &&
       cargo fmt --check &&
-      cargo clippy --all-targets -q -- -D warnings &&
-      cargo clippy --lib -q -- -D warnings -D clippy::unwrap_used -D clippy::expect_used \
+      cargo clippy $profile --all-targets -q -- -D warnings &&
+      cargo clippy $profile --lib -q -- -D warnings -D clippy::unwrap_used -D clippy::expect_used \
         -D clippy::panic -D clippy::todo -D clippy::unimplemented &&
-      cargo test -q >/dev/null); then
+      cargo test $profile -q >/dev/null); then
     echo "pass  $name"
   else
     echo "FAIL  $name"

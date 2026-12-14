@@ -6,7 +6,7 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
 ## State on 2026-12-15 (milestone 3 in progress)
 
 - **Counts.** MCP transcripts 872 match / 2 differ / 85 unported of 959; CLI Rust-only replay
-  704/704; renderer parity (ADR-042) scene 55/55 and overlays 35/35 played exact, 55/55 scene
+  707/707; renderer parity (ADR-042) scene 55/55 and overlays 35/35 played exact, 55/55 scene
   PNGs byte-identical; path-ops 21/21; web fonts 20/20; `pdf-parity` 20/20.
   Drivers E2 1040, E5 1959, E6 821, E9 5588, E10 1793, fig-graph 3004, fig-patch 503 diff exact.
 - **New crates.** `shared/core-export` (render nodes, `prepare_for_export`: settles only the
@@ -15,8 +15,11 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   with `refresh-pdf.sh`), `core-raster-export` gains `webp160` (ADR-046, symbols `pd_webp160_*`)
   and the scalar unpremul (ADR-047); `core-font-host` compiles a second, subset-only HarfBuzz
   15.0.0 in namespace `pd_hb1500` with a generated prefix header (ADR-048; regenerate with
-  `tools/gen-symbol-prefix.sh`; Windows linking unverified). `rust/app/src/fig_shape.rs` shapes `.fig` text (to move to
-  the renderer, lane FIGP2).
+  `tools/gen-symbol-prefix.sh`; Windows linking unverified). `.fig` text is shaped by `rust/renderer/src/text/shape.rs`;
+  `core-text` owns `graphemes.ts` (unicode-segmentation over UTF-16 indices) and a generated
+  `Emoji_Presentation` table at Unicode 17.0.0, the oracle Bun 1.4.2's version (regenerate with
+  `rust/tools/unicode/emoji-presentation.py`); the `.fig` writer settles font digests (SHA-1) for
+  loaded families (`rust/app/src/fig_fonts.rs`).
 - **Harnesses.**
   - Renderer: `rust/target/ra/release/renderer-parity <dir>`, count `grep -c ": exact$"`;
     dirs `rust/target/render-parity/lead` (55) and `m3-ov` (35).
@@ -43,6 +46,9 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   `rust/target/skia-src` (no Skia rebuild) and the git-ignored `cases.jsonl` of the drivers you
   diff, and build with `CARGO_TARGET_DIR=rust/target/ra`; commit the files and the lockfiles cargo
   wrote there (`git hash-object -w` + `update-index`), so other lanes' edits stay out.
+- **CLI re-record.** Recording new CLI cases re-runs every case and re-adds the 39 out-of-scope
+  cases at the top of `rust/app-cases`: move them back to `rust/app-cases/out-of-scope/` and out
+  of `rust-anything{,.cases}.json`, then review the whole `rust/app-cases` diff.
 - **Never** install a process-wide measurer (`install_shared`) inside an MCP session: a replay
   thread leaked it into later cases (24 mismatches); sessions own a `FontHost`.
 - **Lossy amplification.** `export_image/rand_5` (WebP) and `rand_10` (JPEG): the pixels before
@@ -771,9 +777,10 @@ and updates this file and MAP.
 
 7. Rows 3.2 and 3.3 in MAP (in progress 2026-12-15: done are the E6 text heights, the CLI cases,
    the MCP export/raster/font/`set_text`/`diff_visual` tools, `.fig` text shaping, E5 TEXT booleans
-   and E6 path text; open are the `.fig` shaper's
-   placement, graphemes, emoji property and decorations (lane FIGP2), and the coverage ledger of
-   the TS canvas (lane COV)). They also close: the 30 MCP text-height differences (E6 metrics), the
+   and E6 path text; open are the 25 functions the coverage ledger
+   `research/render-coverage.md` lists as not ported (lanes GAP1 color emoji, GAP2 statuses,
+   flashes, path-text caret, region hatch, placeholders) and the 25 ported but unreached (SVG
+   import, grain, metadata)). They also close: the 30 MCP text-height differences (E6 metrics), the
    49 CLI cases left in `lane-STILLOPEN.md` (raster export, 512 px `.fig` thumbnails), the MCP
    unported export/raster/font/`set_text`/`diff_visual` tools, text shaping in `.fig` write and
    patch, E5 TEXT booleans, E6 path text, and E10's text and font tools; the renderer lane

@@ -30,21 +30,21 @@
       <g>
         <path d="M0 0L1440 0L1440 44L0 44L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip2)"/>
         <g transform="translate(12, 12)">
-          <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.04">Status</tspan></text>
+          <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.09" font-family="Inter">Status</tspan></text>
         </g>
         <g transform="translate(160, 0)">
           <g transform="translate(12, 12)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.04">Name</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.09" font-family="Inter">Name</tspan></text>
           </g>
         </g>
         <g transform="translate(400, 0)">
           <g transform="translate(12, 12)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.04">Description</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.09" font-family="Inter">Description</tspan></text>
           </g>
         </g>
         <g transform="translate(1200, 0)">
           <g transform="translate(12, 12)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.04">Return date</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.09" font-family="Inter">Return date</tspan></text>
           </g>
         </g>
       </g>
@@ -53,22 +53,22 @@
         <g transform="translate(12, 12)">
           <rect width="16" height="36" rx="8" ry="8" fill="#222924"/>
           <g transform="translate(8, 8)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#B6FFCE" xml:space="preserve"><tspan x="0" y="13.04">New</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#B6FFCE" xml:space="preserve"><tspan x="0" y="13.09" font-family="Inter">New</tspan></text>
           </g>
         </g>
         <g transform="translate(160, 8)">
           <g transform="translate(12, 12)">
-            <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.87">Aurora Scout</tspan></text>
+            <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62" font-family="Inter">Aurora Scout</tspan></text>
           </g>
         </g>
         <g transform="translate(400, 8)">
           <g transform="translate(12, 12)">
-            <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.87">Lightweight rover ideal for high-speed reconnaissance.</tspan></text>
+            <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62" font-family="Inter">Lightweight rover ideal for high-speed reconnaissance.</tspan></text>
           </g>
         </g>
         <g transform="translate(1200, 8)">
           <g transform="translate(12, 12)">
-            <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.87">Sol 543</tspan></text>
+            <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62" font-family="Inter">Sol 543</tspan></text>
           </g>
         </g>
       </g>
@@ -77,22 +77,22 @@
         <g transform="translate(12, 12)">
           <rect width="16" height="36" rx="8" ry="8" fill="#291C0F"/>
           <g transform="translate(8, 8)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#FF8400" xml:space="preserve"><tspan x="0" y="13.04">Active</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#FF8400" xml:space="preserve"><tspan x="0" y="13.09" font-family="Inter">Active</tspan></text>
           </g>
         </g>
         <g transform="translate(160, 8)">
           <g transform="translate(12, 12)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Curiosity-X</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62" font-family="Inter">Curiosity-X</tspan></text>
           </g>
         </g>
         <g transform="translate(400, 8)">
           <g transform="translate(12, 12)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Reliable all-rounder for exploration and sample collection.</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62" font-family="Inter">Reliable all-rounder for exploration and sample collection.</tspan></text>
           </g>
         </g>
         <g transform="translate(1200, 8)">
           <g transform="translate(12, 12)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Sol 527</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62" font-family="Inter">Sol 527</tspan></text>
           </g>
         </g>
       </g>
@@ -101,22 +101,22 @@
         <g transform="translate(12, 12)">
           <rect width="16" height="36" rx="8" ry="8" fill="#291C0F"/>
           <g transform="translate(8, 8)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#FF8400" xml:space="preserve"><tspan x="0" y="13.04">Active</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#FF8400" xml:space="preserve"><tspan x="0" y="13.09" font-family="Inter">Active</tspan></text>
           </g>
         </g>
         <g transform="translate(160, 8)">
           <g transform="translate(12, 12)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Pathfinder Neo</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62" font-family="Inter">Pathfinder Neo</tspan></text>
           </g>
         </g>
         <g transform="translate(400, 8)">
           <g transform="translate(12, 12)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Compact model for short-range geological missions.</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62" font-family="Inter">Compact model for short-range geological missions.</tspan></text>
           </g>
         </g>
         <g transform="translate(1200, 8)">
           <g transform="translate(12, 12)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Sol 519</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62" font-family="Inter">Sol 519</tspan></text>
           </g>
         </g>
       </g>
@@ -125,22 +125,22 @@
         <g transform="translate(12, 12)">
           <rect width="16" height="36" rx="8" ry="8" fill="#2E2E2E"/>
           <g transform="translate(8, 8)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.04">Maintenance</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.09" font-family="Inter">Maintenance</tspan></text>
           </g>
         </g>
         <g transform="translate(160, 8)">
           <g transform="translate(12, 12)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Spirit-9</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62" font-family="Inter">Spirit-9</tspan></text>
           </g>
         </g>
         <g transform="translate(400, 8)">
           <g transform="translate(12, 12)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Completed mapping of Sector D-12 successfully.</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62" font-family="Inter">Completed mapping of Sector D-12 successfully.</tspan></text>
           </g>
         </g>
         <g transform="translate(1200, 8)">
           <g transform="translate(12, 12)">
-            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">—</tspan></text>
+            <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62" font-family="Inter">—</tspan></text>
           </g>
         </g>
       </g>

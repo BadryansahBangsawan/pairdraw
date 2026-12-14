@@ -240,7 +240,7 @@
       "wild": []
     },
     "convert-pen-to-fig": {
-      "digest": "acf67340d099ccfcc334d7994d6090fb8754071b4b937d0ad786627e1123460c",
+      "digest": "8856505d73eafebae00a183ce97bd47254deb2c883c2de14cb287c79b1c5b09d",
       "wild": [
         "stderr"
       ]
@@ -824,7 +824,7 @@
       "wild": []
     },
     "export-fig-from-pen": {
-      "digest": "1fe62a0f7745dec49f3e9ad554a5ee75013870716ef4872ecb8a7a4cf0fd4eef",
+      "digest": "b5fb4486d24dd646fea96042933be557adbd06a2991681fcbecb424a5b9ad825",
       "wild": []
     },
     "export-fig-node": {
@@ -908,7 +908,7 @@
       "wild": []
     },
     "export-svg-pensimple": {
-      "digest": "e1e663f31f70c03a529d4ed9318f480723cde8d545bc3dc114256ce07b16be24",
+      "digest": "0392928ecd2bf0bc48f67a100398dc71f6383497a2f52eff09d535870f9dbcac",
       "wild": []
     },
     "export-svg-slots": {

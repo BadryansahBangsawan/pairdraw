@@ -9,6 +9,7 @@ import { computeAllLayouts } from '@pairdraw/core/layout'
 import { fontManager } from '@pairdraw/core/text'
 
 import { CLI_IO_FORMATS, populateWholeDocument } from '../../../packages/cli/src/headless.ts'
+import { hermeticFontManagers, installHermeticFonts } from '../fonts-hermetic.ts'
 import { createHeadlessFigma, type HeadlessToolDocument } from '../../../packages/cli/src/tool-data.ts'
 import { createStdioRPCBridge } from '../../../packages/mcp/src/stdio/bridge.ts'
 import { dumpGraphState } from './dump.ts'
@@ -24,8 +25,11 @@ import {
 // Offline fonts & E11-matched text sizing: no online providers, no web-font fetch, no CanvasKit
 // text measurer installed, and drop loaded faces after each call so TS sizes text with the
 // glyph-width estimate like the Rust headless editor (milestone 3 adds CanvasKit measurement).
-fontManager.setOnlineFontProviders({})
-fontManager.setWebFontFetch(null)
+// `installHermeticFonts` covers every fontManager this process can reach, not only the one this
+// file imports: `packages/cli/src/headless.ts` resolves `@pairdraw/core/*` to `dist`, so under a
+// runtime that does not read the tsconfig paths there is a second manager with the default
+// providers on, and it is the one that fetches.
+installHermeticFonts()
 
 const LOADED_FONT_RECORDS = [
   'loadedFamilies',
@@ -53,9 +57,11 @@ function detachFaceListeners(): () => void {
 }
 
 function dropLoadedFonts(): void {
-  for (const name of LOADED_FONT_RECORDS) {
-    const record: unknown = Reflect.get(fontManager, name)
-    if (record instanceof Map || record instanceof Set) record.clear()
+  for (const manager of hermeticFontManagers()) {
+    for (const name of LOADED_FONT_RECORDS) {
+      const record: unknown = Reflect.get(manager, name)
+      if (record instanceof Map || record instanceof Set) record.clear()
+    }
   }
 }
 

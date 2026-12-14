@@ -57,6 +57,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "canvas-pure"
+version = "0.1.0"
+dependencies = [
+ "ferrigura-jsmath",
+ "js-json",
+ "js-object",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde",
+ "serde_json",
+ "sg-color",
+]
+
+[[package]]
 name = "cc"
 version = "1.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -97,6 +111,26 @@ name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
+
+[[package]]
+name = "core-font-host"
+version = "0.1.0"
+dependencies = [
+ "core-text",
+ "pairdraw-scene-graph",
+ "sg-font-style",
+ "skia-safe",
+]
+
+[[package]]
+name = "core-text"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "url",
+]
 
 [[package]]
 name = "cpufeatures"
@@ -522,9 +556,15 @@ dependencies = [
 name = "pairdraw-renderer"
 version = "0.1.0"
 dependencies = [
+ "canvas-pure",
+ "cc",
+ "core-font-host",
  "ferrigura-jsmath",
+ "js-value",
  "pairdraw-scene-graph",
  "sg-color",
+ "sg-gradient",
+ "sg-shaders",
  "skia-safe",
 ]
 
@@ -721,6 +761,14 @@ dependencies = [
  "js-json",
  "serde_json",
 ]
+
+[[package]]
+name = "sg-font-style"
+version = "0.1.0"
+
+[[package]]
+name = "sg-gradient"
+version = "0.1.0"
 
 [[package]]
 name = "sg-script"

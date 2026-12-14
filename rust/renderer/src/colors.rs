@@ -60,6 +60,11 @@ pub fn drawn_color(color: &Color, graph: &Graph) -> Color {
     to_extended_srgb(color, ColorProfile::of(&graph.document_color_space))
 }
 
+/// `renderColor(color)` (`renderer.ts:820`): the colour as the canvas's document profile draws it.
+pub fn render_color(state: &crate::SkiaState, color: &Color) -> Color {
+    to_extended_srgb(color, state.document_color_space)
+}
+
 /// The sRGB transfer curve, mirrored below zero as extended sRGB and culori's `lrgb` take it.
 fn decode_srgb(channel: f64) -> f64 {
     let magnitude = channel.abs();
@@ -92,7 +97,7 @@ fn id_of(node: &SceneNode) -> JsString {
 
 /// `storedColor(node, list, index, graph, fallback)` (`colors.ts:58`): the colour a paint stores,
 /// or the colour its variable binding resolves to before a write records one.
-fn stored_color(
+pub(crate) fn stored_color(
     node: &SceneNode,
     list: &str,
     index: usize,
@@ -148,6 +153,118 @@ pub fn resolve_stroke_color(
         &stored_color(node, "strokes", stroke_index, graph, &stroke.color),
         graph,
     )
+}
+
+/// `paintBindingTarget(field)` (`variables/fields.ts:120`): the paint a `fills/0/color` binding
+/// names.
+fn paint_binding_target(field: &str) -> Option<(&'static str, usize)> {
+    let rest = field.strip_suffix("/color")?;
+    let mut parts = rest.split('/');
+    let list = match parts.next()? {
+        "fills" => "fills",
+        "strokes" => "strokes",
+        _ => return None,
+    };
+    let index = parts.next()?;
+    if parts.next().is_some()
+        || index.is_empty()
+        || !index.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return None;
+    }
+    Some((list, index.parse::<usize>().ok()?))
+}
+
+/// The JS `String(value)` of a shader uniform value, for the cache key.
+fn uniform_key_text(value: &sg_shaders::directives::ShaderUniformValue) -> String {
+    use sg_shaders::directives::ShaderUniformValue;
+    match value {
+        ShaderUniformValue::Boolean(flag) => flag.to_string(),
+        ShaderUniformValue::Number(number) => number.to_string(),
+        ShaderUniformValue::String(text) => text.clone(),
+        ShaderUniformValue::Array(values) => values
+            .iter()
+            .map(|value| value.to_string())
+            .collect::<Vec<String>>()
+            .join(","),
+    }
+}
+
+fn append_shader_uniform_bindings(parts: &mut Vec<String>, node: &SceneNode, graph: &Graph) {
+    let fills = node.fills.value().map_or(&[][..], Vec::as_slice);
+    for (index, fill) in fills.iter().enumerate() {
+        if !fill.visible || fill.type_ != scene_graph::types::FillType::Image {
+            continue;
+        }
+        if fill.image_hash.value().is_none() {
+            continue;
+        }
+        let Some(shader) = crate::shaders::shader_of_paint(node, fill) else {
+            continue;
+        };
+        if shader.uniform_bindings.0.is_empty() {
+            continue;
+        }
+        let node_id = node.id.value().cloned().unwrap_or_default();
+        let values = crate::shaders::bound_uniform_values(
+            &shader.uniforms,
+            &shader.uniform_bindings,
+            graph,
+            &node_id,
+        );
+        for (name, _) in &shader.uniform_bindings.0 {
+            let name = name.to_rust().unwrap_or_default();
+            let value = values.get(&name).map(uniform_key_text).unwrap_or_default();
+            parts.push(format!("fills/{index}/uniforms/{name}={value}"));
+        }
+    }
+}
+
+/// `boundPaintKey(node, graph)` (`colors.ts:170`): a fingerprint of the variable-bound paints a
+/// per-layer effect cache keys on, or null when the node has none.
+pub fn bound_paint_key(node: &SceneNode, graph: &Graph) -> Option<String> {
+    let mut parts: Option<Vec<String>> = None;
+    if let Some(bound) = node.bound_variables.value() {
+        for (field, _) in &bound.0 {
+            let field = field.to_rust().unwrap_or_default();
+            let Some((list, index)) = paint_binding_target(&field) else {
+                continue;
+            };
+            let entry = if list == "fills" {
+                node.fills
+                    .value()
+                    .and_then(|paints| paints.get(index))
+                    .map(|paint| (paint.visible, &paint.color, paint.opacity))
+            } else {
+                node.strokes
+                    .value()
+                    .and_then(|paints| paints.get(index))
+                    .map(|paint| (paint.visible, &paint.color, paint.opacity))
+            };
+            let Some((visible, paint_color, opacity)) = entry else {
+                continue;
+            };
+            if !visible {
+                continue;
+            }
+            let color = stored_color(node, list, index, graph, paint_color);
+            let parts = parts.get_or_insert_with(Vec::new);
+            parts.push(format!(
+                "{field}={},{},{},{},{}",
+                color.r, color.g, color.b, color.a, opacity
+            ));
+        }
+    }
+    if node
+        .plugin_data
+        .value()
+        .is_some_and(|data| !data.is_empty())
+    {
+        let mut list = parts.unwrap_or_default();
+        append_shader_uniform_bindings(&mut list, node, graph);
+        parts = (!list.is_empty()).then_some(list);
+    }
+    parts.map(|parts| parts.join(";"))
 }
 
 #[cfg(test)]

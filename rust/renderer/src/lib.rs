@@ -9,9 +9,21 @@
 
 pub mod blend;
 pub mod colors;
+pub mod effects;
 pub mod fills;
+pub mod gradients;
+pub mod images;
+pub mod masks;
+pub mod noise;
+pub mod paths;
+pub mod patterns;
 pub mod scene;
+pub mod shaders;
+pub mod shadows;
 pub mod shapes;
+pub mod strokes;
+pub mod text;
+pub mod texture;
 pub mod visual_bounds;
 
 pub use scene::{
@@ -19,11 +31,18 @@ pub use scene::{
     render_scene_to_canvas,
 };
 
+use std::collections::HashMap;
+use std::rc::Rc;
+
 use scene_graph::types::JsString;
 use skia_safe::paint::Style;
-use skia_safe::{Matrix, Paint};
+use skia_safe::{Image, ImageFilter, MaskFilter, Matrix, Paint, RuntimeEffect, Surface};
+
+use crate::blend::BlenderCache;
+use crate::shaders::compile::CompiledShader;
 
 use crate::colors::ColorProfile;
+use crate::paths::cache::PathCaches;
 
 /// The scratch paints a `SkiaRenderer` keeps (`canvas/renderer/paints.ts`). The fill and stroke
 /// paints are anti-aliased fills and strokes; the layer paints start blank, as CanvasKit makes
@@ -33,6 +52,8 @@ pub struct Paints {
     pub stroke: Paint,
     pub opacity: Paint,
     pub effect_layer: Paint,
+    /// `auxFill`: the paint a shadow, mask blur or shader effect draws with.
+    pub aux_fill: Paint,
 }
 
 impl Default for Paints {
@@ -43,11 +64,15 @@ impl Default for Paints {
         let mut stroke = Paint::default();
         stroke.set_style(Style::Stroke);
         stroke.set_anti_alias(true);
+        let mut aux_fill = Paint::default();
+        aux_fill.set_style(Style::Fill);
+        aux_fill.set_anti_alias(true);
         Paints {
             fill,
             stroke,
             opacity: Paint::default(),
             effect_layer: Paint::default(),
+            aux_fill,
         }
     }
 }
@@ -120,6 +145,67 @@ pub struct SkiaState {
     pub culled_count: u64,
     /// The draw failures `reportNodeDrawFailure` collected, one per node and message.
     pub draw_failures: Vec<DrawFailure>,
+    /// `nodePaths`: the paths built for each node, shared with the strokes and their outlines.
+    pub node_paths: PathCaches,
+    /// `imageCache`: decoded mipmapped images keyed by image hash (`canvas/fills.ts`).
+    pub image_cache: HashMap<JsString, Image>,
+    /// `noiseTileCache`: cached 1024x1024 noise level and colour tiles (`canvas/noise/tile.ts`).
+    pub noise_tile_cache: HashMap<String, Image>,
+    /// `textureNoiseCache`: cached 256x256 displacement tiles (`canvas/texture.ts`).
+    pub texture_noise_cache: HashMap<String, Image>,
+    /// `diamondGradientEffect`: compiled diamond gradient SkSL (`canvas/gradients/diamond.ts`).
+    pub diamond_gradient_effect: Option<RuntimeEffect>,
+    /// Compiled image adjustments SkSL (`canvas/images/adjustments.ts`).
+    pub image_adjustments_effect: Option<RuntimeEffect>,
+    /// Compiled noise grain SkSL; `Some(None)` caches a compile failure (`canvas/noise/render.ts`).
+    pub noise_grain_effect: Option<Option<RuntimeEffect>>,
+    /// The font host text draws on (`loadFonts`): the faces, paragraphs and shaped lines.
+    pub font_host: Option<Rc<core_font_host::FontHost>>,
+    /// `imageFilterCache`: the drop shadows, blurs and decal blurs built once per renderer
+    /// (`canvas/renderer.ts`).
+    pub image_filter_cache: HashMap<String, ImageFilter>,
+    /// `maskFilterCache`: the mask blurs built once per renderer.
+    pub mask_filter_cache: HashMap<u64, MaskFilter>,
+    /// `linearBurnBlender` and `linearDodgeBlender`, the runtime blenders built once per renderer.
+    pub blenders: BlenderCache,
+    /// `shaderCache`: compiled user shaders keyed by source, with the order they were added.
+    pub shader_cache: HashMap<String, Rc<CompiledShader>>,
+    pub shader_cache_order: Vec<String>,
+    /// `lastGood`: the source each paint last compiled from, so a broken edit keeps drawing.
+    pub shader_last_good: HashMap<String, String>,
+    pub shader_last_good_order: Vec<String>,
+    /// The SDF images of the layers currently drawn, newest last (`canvas/shaders/sdf.ts`).
+    pub sdf_cache: HashMap<String, Image>,
+    pub sdf_cache_order: Vec<String>,
+    /// `renderingSceneBacking`: whether the canvas keeps its scene drawing on GPU backing, where
+    /// the effect raster cache may reuse a rasterized layer (`renderer.ts`).
+    pub rendering_scene_backing: bool,
+    /// `zoom` and `dpr`: how many device pixels one world unit spans, which the effect raster
+    /// cache keys on.
+    pub zoom: f64,
+    pub dpr: f64,
+    /// `fontGeneration`: bumped when fonts change, which invalidates cached pictures of text.
+    pub font_generation: u64,
+    /// `nodePictureCache`: each layer's recorded picture, and the paint key it was drawn under.
+    pub node_picture_cache: HashMap<JsString, skia_safe::Picture>,
+    pub node_picture_cache_generations: HashMap<JsString, u64>,
+    pub node_picture_cache_paint_keys: HashMap<JsString, Option<String>>,
+    /// `effectRasterCache`: the rasterized picture of a shadowed layer, keyed by node.
+    pub effect_raster_cache: HashMap<JsString, EffectRaster>,
+    /// `surface`: the canvas a screen renderer draws into; an export draws into the caller's.
+    pub surface: Option<Surface>,
+}
+
+/// One entry of `effectRasterCache` (`canvas/renderer.ts`).
+pub struct EffectRaster {
+    pub image: Image,
+    pub left: f64,
+    pub top: f64,
+    pub width: f64,
+    pub height: f64,
+    pub scale: f64,
+    pub font_generation: u64,
+    pub paint_key: Option<String>,
 }
 
 impl Default for SkiaState {
@@ -137,8 +223,46 @@ impl Default for SkiaState {
             node_count: 0,
             culled_count: 0,
             draw_failures: Vec::new(),
+            node_paths: PathCaches::new(),
+            image_cache: HashMap::new(),
+            noise_tile_cache: HashMap::new(),
+            texture_noise_cache: HashMap::new(),
+            diamond_gradient_effect: None,
+            image_adjustments_effect: None,
+            noise_grain_effect: None,
+            font_host: render_font_host(),
+            image_filter_cache: HashMap::new(),
+            mask_filter_cache: HashMap::new(),
+            blenders: BlenderCache::default(),
+            shader_cache: HashMap::new(),
+            shader_cache_order: Vec::new(),
+            shader_last_good: HashMap::new(),
+            shader_last_good_order: Vec::new(),
+            sdf_cache: HashMap::new(),
+            sdf_cache_order: Vec::new(),
+            rendering_scene_backing: false,
+            zoom: 1.0,
+            dpr: 1.0,
+            font_generation: 0,
+            node_picture_cache: HashMap::new(),
+            node_picture_cache_generations: HashMap::new(),
+            node_picture_cache_paint_keys: HashMap::new(),
+            effect_raster_cache: HashMap::new(),
+            surface: None,
         }
     }
+}
+
+/// The renderer's font host: the bundled faces every Inter weight draws from, as the TS
+/// `fontManager.loadFont` loads them on demand, plus the faces `loadFonts` starts with.
+fn render_font_host() -> Option<std::rc::Rc<core_font_host::FontHost>> {
+    let mut host = core_font_host::FontHost::new().ok()?;
+    for face in core_font_host::bundled_faces() {
+        if let Err(message) = host.load_bundled(face.family, face.style) {
+            eprintln!("font {} {}: {message}", face.family, face.style);
+        }
+    }
+    Some(std::rc::Rc::new(host))
 }
 
 impl SkiaState {

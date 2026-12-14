@@ -22,8 +22,12 @@ use skia_safe::{Canvas, Rect, Vector};
 
 use crate::SkiaState;
 use crate::blend::{needs_isolated_blend_layer, set_paint_blend_mode};
-use crate::fills::{draw_node_fill, paint_fills};
+use crate::fills::{
+    PaintFillsOptions, draw_node_fill, draw_vector_multi_style_fills, paint_fills_with_options,
+};
 use crate::shapes::clip_node_shape;
+use crate::strokes::render::{for_visible_strokes, paint_node_strokes};
+use crate::texture::with_texture_effect;
 use crate::visual_bounds::{clips_children, map_visual_bounds, sk_rect, subtree_visual_bounds};
 use crate::{Viewport, sk_matrix};
 
@@ -197,7 +201,7 @@ pub fn is_culled(
 }
 
 /// `applyNodeTransforms(canvas, node, overlays)` (`scene.ts:156`).
-fn apply_node_transforms(canvas: &Canvas, node: &SceneNode, overlays: &RenderOverlays) {
+pub(crate) fn apply_node_transforms(canvas: &Canvas, node: &SceneNode, overlays: &RenderOverlays) {
     canvas.concat(&sk_matrix(&orientation_matrix(
         node,
         overlays.rotation_preview,
@@ -269,26 +273,224 @@ fn node_isolation_layer_bounds(
 }
 
 /// `drawLayoutGrids` draws the layout grids of a frame the canvas shows them on (R10).
-fn render_node_content(
+pub(crate) fn render_node_content(
     state: &mut SkiaState,
     canvas: &Canvas,
     graph: &Graph,
     node: &SceneNode,
     overlays: &RenderOverlays,
-) {
+) -> Result<(), String> {
     // R7 draws a SECTION with `renderSection`, a COMPONENT_SET with `renderComponentSet` (its
     // dashed editing border) and a BOOLEAN_OPERATION with `renderBooleanOperation`; every other
     // type draws through `renderShape`, which is where all of them start.
     let _ = overlays;
-    render_shape(state, canvas, node, graph);
+    render_shape(state, canvas, node, graph)
 }
 
-/// `renderShape(r, canvas, node, graph)` (`scene.ts:685`). Its effect raster cache and node
-/// picture cache key on the layer's effects and the canvas's zoom, which R5 adds with
-/// `renderEffects`; a layer with no effects goes straight to `renderShapeUncached`, as it does in
-/// the export renderer R1 is proven on.
-pub fn render_shape(state: &mut SkiaState, canvas: &Canvas, node: &SceneNode, graph: &Graph) {
-    render_shape_uncached(state, canvas, node, graph);
+fn node_id_of(node: &SceneNode) -> JsString {
+    node.id.value().cloned().unwrap_or_default()
+}
+
+/// `shapeEffects(node)`'s rasterizable subset: a layer whose only effects are its own shadows can
+/// keep a picture of them (`canRasterCacheEffects`, `scene.ts:668`).
+fn can_raster_cache_effects(node: &SceneNode) -> bool {
+    let effects = crate::shadows::silhouette::shape_effects(node);
+    !effects.is_empty()
+        && effects.iter().all(|effect| match effect {
+            scene_graph::types::Effect::ShadowEffect(shadow) => {
+                matches!(shadow.type_.as_str(), "DROP_SHADOW" | "INNER_SHADOW")
+            }
+            _ => false,
+        })
+}
+
+/// `effectOverflow(node)` (`renderer.ts:475`): how far a layer's effects draw past its box.
+fn effect_overflow(node: &SceneNode) -> f64 {
+    let mut expand = 0.0_f64;
+    for effect in items(&node.effects) {
+        match effect {
+            scene_graph::types::Effect::ShadowEffect(shadow) => {
+                if !shadow.visible {
+                    continue;
+                }
+                let blur = shadow.radius;
+                let spread = shadow.spread;
+                let ox = shadow.offset.x.abs();
+                let oy = shadow.offset.y.abs();
+                expand = expand.max(blur + spread + ox).max(blur + spread + oy);
+            }
+            scene_graph::types::Effect::TextureEffect(texture) => {
+                if !texture.visible {
+                    continue;
+                }
+                if !texture.texture.clip_to_shape {
+                    expand = expand.max(texture.radius);
+                }
+            }
+            _ => {}
+        }
+    }
+    expand
+}
+
+/// `renderShape(r, canvas, node, graph)` (`scene.ts:685`): a layer with effects keeps the picture
+/// it drew, and a canvas that draws its scene on backing may rasterize the layer instead.
+pub fn render_shape(
+    state: &mut SkiaState,
+    canvas: &Canvas,
+    node: &SceneNode,
+    graph: &Graph,
+) -> Result<(), String> {
+    let has_effects = !crate::shadows::silhouette::shape_effects(node).is_empty();
+    // A reduced-effects canvas and an export draw these nodes differently, so neither may reuse
+    // the other's picture.
+    if state.viewport_image_rendering
+        || !has_effects
+        || (crate::shadows::effects_reduced(state) && crate::effects::has_reducible_effects(node))
+    {
+        return render_shape_uncached(state, canvas, node, graph);
+    }
+
+    let paint_key = crate::colors::bound_paint_key(node, graph);
+    let can_raster_cache = state.rendering_scene_backing && can_raster_cache_effects(node);
+    // Cheap effects keep their cached shadows at one pixel per unit however far the scene zooms.
+    let target_scale =
+        canvas_pure::renderer::effect_raster_scale(if crate::shadows::effects_reduced(state) {
+            1.0
+        } else {
+            state.zoom * state.dpr
+        });
+    let key = node_id_of(node);
+    if can_raster_cache && let Some(cached) = state.effect_raster_cache.get(&key) {
+        let matches = cached.font_generation == state.font_generation
+            && cached.paint_key == paint_key
+            && canvas_pure::renderer::effect_raster_scale_matches(cached.scale, target_scale);
+        if !matches {
+            state.effect_raster_cache.remove(&key);
+        } else {
+            let image = cached.image.clone();
+            let (left, top, width, height) = (cached.left, cached.top, cached.width, cached.height);
+            draw_cached_effect(canvas, &image, left, top, width, height);
+            return Ok(());
+        }
+    }
+
+    let margin = effect_overflow(node).max(
+        scene_graph::scene::geometry::arrow_caps::arrow_cap_overflow(
+            items(&node.strokes),
+            &node.stroke_cap,
+            node.vector_network.value().and_then(Option::as_ref),
+        ),
+    );
+    let width = num(&node.width) + margin * 2.0;
+    let height = num(&node.height) + margin * 2.0;
+    let scale = target_scale;
+    if can_raster_cache
+        && canvas_pure::renderer::can_cache_effect_raster(width, height, scale)
+        && let Some(mut surface) = state.surface.clone()
+    {
+        let info = skia_safe::ImageInfo::new(
+            (
+                (width * scale).ceil() as i32,
+                (height * scale).ceil() as i32,
+            ),
+            skia_safe::ColorType::RGBA8888,
+            skia_safe::AlphaType::Premul,
+            Some(crate::noise::sk_color_space(state.document_color_space)),
+        );
+        if let Some(mut raster_surface) = surface.new_surface(&info) {
+            {
+                let raster_canvas = raster_surface.canvas();
+                raster_canvas.clear(skia_safe::Color::TRANSPARENT);
+                raster_canvas.scale((scale as f32, scale as f32));
+                raster_canvas.translate((margin as f32, margin as f32));
+                render_shape_uncached(state, raster_canvas, node, graph)?;
+            }
+            let image = raster_surface.image_snapshot();
+            draw_cached_effect(canvas, &image, -margin, -margin, width, height);
+            state.effect_raster_cache.insert(
+                key,
+                crate::EffectRaster {
+                    image,
+                    left: -margin,
+                    top: -margin,
+                    width,
+                    height,
+                    scale,
+                    font_generation: state.font_generation,
+                    paint_key,
+                },
+            );
+            return Ok(());
+        }
+    }
+
+    let cached = state.node_picture_cache.get(&key).cloned();
+    let cached_generation = state.node_picture_cache_generations.get(&key).copied();
+    let cached_paint_key = state
+        .node_picture_cache_paint_keys
+        .get(&key)
+        .cloned()
+        .unwrap_or(None);
+    if let Some(picture) = cached
+        && cached_generation == Some(state.font_generation)
+        && cached_paint_key == paint_key
+    {
+        canvas.draw_picture(&picture, None, None);
+        return Ok(());
+    }
+    state.node_picture_cache.remove(&key);
+    state.node_picture_cache_generations.remove(&key);
+    state.node_picture_cache_paint_keys.remove(&key);
+
+    let bounds = Rect::new(
+        (-margin) as f32,
+        (-margin) as f32,
+        (num(&node.width) + margin) as f32,
+        (num(&node.height) + margin) as f32,
+    );
+    let mut recorder = skia_safe::PictureRecorder::new();
+    {
+        let rec_canvas = recorder.begin_recording(bounds, false);
+        render_shape_uncached(state, rec_canvas, node, graph)?;
+    }
+    if let Some(picture) = recorder.finish_recording_as_picture(Some(&bounds)) {
+        state
+            .node_picture_cache
+            .insert(key.clone(), picture.clone());
+        state
+            .node_picture_cache_generations
+            .insert(key.clone(), state.font_generation);
+        state.node_picture_cache_paint_keys.insert(key, paint_key);
+        canvas.draw_picture(&picture, None, None);
+    }
+    Ok(())
+}
+
+/// `drawImageRectOptions(image, ..., FilterMode.Linear, MipmapMode.None, null)`.
+fn draw_cached_effect(
+    canvas: &Canvas,
+    image: &skia_safe::Image,
+    left: f64,
+    top: f64,
+    width: f64,
+    height: f64,
+) {
+    let src = Rect::new(0.0, 0.0, image.width() as f32, image.height() as f32);
+    let dst = Rect::new(
+        left as f32,
+        top as f32,
+        (left + width) as f32,
+        (top + height) as f32,
+    );
+    let paint = skia_safe::Paint::default();
+    canvas.draw_image_rect_with_sampling_options(
+        image,
+        Some((&src, skia_safe::canvas::SrcRectConstraint::Fast)),
+        dst,
+        skia_safe::SamplingOptions::new(skia_safe::FilterMode::Linear, skia_safe::MipmapMode::None),
+        &paint,
+    );
 }
 
 /// `renderShapeUncached(r, canvas, node, graph)` (`scene.ts:1166`): a shape with its own effects,
@@ -298,28 +500,98 @@ pub fn render_shape_uncached(
     canvas: &Canvas,
     node: &SceneNode,
     graph: &Graph,
-) {
-    // `renderEffects(behind)` and `renderEffects(front)` draw the drop and inner shadows (R5), and
-    // `withTextureEffect` a texture fill (R4).
-    paint_shape_content(state, canvas, node, graph);
+) -> Result<(), String> {
+    crate::shadows::render_effects(
+        state,
+        canvas,
+        node,
+        graph,
+        crate::shadows::EffectPass::Behind,
+    )?;
+    if !with_texture_effect(state, canvas, node, |state, canvas| {
+        paint_shape_content_with_effects(state, canvas, node, graph)
+    })? {
+        paint_shape_content_with_effects(state, canvas, node, graph)?;
+    }
+    crate::shadows::render_effects(
+        state,
+        canvas,
+        node,
+        graph,
+        crate::shadows::EffectPass::Front,
+    )?;
+    Ok(())
+}
+
+fn paint_shape_content_with_effects(
+    state: &mut SkiaState,
+    canvas: &Canvas,
+    node: &SceneNode,
+    graph: &Graph,
+) -> Result<(), String> {
+    paint_shape_content(state, canvas, node, graph, true)
 }
 
 /// `paintShapeContent(r, canvas, node, graph, afterFills)` (`scene.ts:1180`): a shape's fills, and
-/// between them and the strokes the inner shadows of `afterFills` (R5).
+/// between them and the strokes the inner shadows of `afterFills`.
 pub fn paint_shape_content(
     state: &mut SkiaState,
     canvas: &Canvas,
     node: &SceneNode,
     graph: &Graph,
-) {
-    // `getStrokeGeometry`, `getVectorPaths` and `vectorStrokePaths` are R2's and R3's cached paths,
-    // `paintNodeStrokes` draws a stroke with its alignment, dashes and arrow heads (R2), and
-    // `drawVectorMultiStyleFills` a vector's per-region fills (R3). `drawTextEmoji` draws a text's
-    // emoji over whatever fills it (R6).
-    let fills = items(&node.fills);
-    paint_fills(state, fills, node, graph, &mut |state, fill| {
-        draw_node_fill(state, canvas, node, fill);
-    });
+    after_fills: bool,
+) -> Result<(), String> {
+    // `drawVectorMultiStyleFills` draws a vector's per-region fills (R3); otherwise the layer's own
+    // fills paint. `paintNodeStrokes` draws a stroke with its alignment, dashes and arrow heads
+    // (R2). A reflowed path text draws its glyph stroke silhouettes before its fills.
+    let reflowed_path_text = crate::text::derived::is_reflowed_path_text(node);
+    if reflowed_path_text
+        && for_visible_strokes(state, node, graph, &mut |state, stroke, color| {
+            crate::text::derived::draw_reflowed_path_text_silhouettes(
+                state, canvas, node, stroke, color,
+            );
+            Ok(())
+        })
+        .is_err()
+    {
+        return Ok(());
+    }
+    let isolated = after_fills && crate::shadows::isolates_inner_shadows(node);
+    if isolated {
+        canvas.save_layer(&SaveLayerRec::default());
+    }
+    if !draw_vector_multi_style_fills(state, canvas, node, graph) {
+        let fills = items(&node.fills);
+        paint_fills_with_options(
+            state,
+            fills,
+            node,
+            graph,
+            &mut |state, fill| {
+                draw_node_fill(state, canvas, node, fill);
+            },
+            PaintFillsOptions {
+                canvas: Some(canvas),
+                ..PaintFillsOptions::default()
+            },
+        );
+    }
+    if after_fills {
+        crate::shadows::render_effects(
+            state,
+            canvas,
+            node,
+            graph,
+            crate::shadows::EffectPass::Inner,
+        )?;
+    }
+    if isolated {
+        canvas.restore();
+    }
+    if !reflowed_path_text {
+        paint_node_strokes(state, canvas, node, graph);
+    }
+    Ok(())
 }
 
 /// `renderChildren(r, canvas, graph, node, overlays, absX, absY, hasTransformedAncestor)`
@@ -328,7 +600,7 @@ pub fn paint_shape_content(
     clippy::too_many_arguments,
     reason = "the signature is canvas/scene.ts's renderChildren, so the port stays a line-by-line match"
 )]
-fn render_children(
+pub(crate) fn render_children(
     state: &mut SkiaState,
     canvas: &Canvas,
     graph: &Graph,
@@ -337,15 +609,15 @@ fn render_children(
     abs_x: f64,
     abs_y: f64,
     has_transformed_ancestor: bool,
-) {
+) -> Result<(), String> {
     if kind_of(node) == "BOOLEAN_OPERATION" {
-        return;
+        return Ok(());
     }
     let is_clippable_container = matches!(kind_of(node), "FRAME" | "COMPONENT" | "INSTANCE");
     let child_ids = drawn_child_ids(node);
     if is_clippable_container && clips_children(node) && !child_ids.is_empty() {
         canvas.save();
-        clip_node_shape(canvas, node);
+        clip_node_shape(state, canvas, node)?;
         // A frame a playing prototype scrolled draws its content moved by the offset, inside the
         // clip (`overlays.playScroll`, milestone 4).
         render_child_ids(
@@ -371,6 +643,7 @@ fn render_children(
             has_transformed_ancestor,
         );
     }
+    Ok(())
 }
 
 /// `renderChildIds(r, canvas, graph, childIds, overlays, absX, absY, hasTransformedAncestor,
@@ -389,25 +662,73 @@ pub fn render_child_ids(
     abs_y: f64,
     has_transformed_ancestor: bool,
 ) {
-    // R5 owns masks: `renderMaskedChildIds` (`canvas/masks.ts`) takes the five callbacks this loop
-    // is (is the child a mask, draw a child, draw a mask, a mask's silhouette, the mask's run) and
-    // draws a visible mask and the children it covers through them. With no mask it draws every
-    // child in order, which is what R1 does; `liftedChildIds`, the order a scrolled prototype
-    // frame draws its fixed children above the content, waits for milestone 4's play overlays.
-    for child_id in child_ids {
-        if let Err(message) = render_node(
-            state,
-            canvas,
-            graph,
-            child_id,
-            overlays,
-            abs_x,
-            abs_y,
-            has_transformed_ancestor,
-        ) {
-            state.report_draw_failure(child_id, &message);
-        }
-    }
+    // `liftedChildIds`, the order a scrolled prototype frame draws its fixed children above the
+    // content, and the scroll offsets wait for milestone 4's play overlays.
+    let get_mask_type =
+        |graph: &Graph, child_id: &JsString| -> Option<scene_graph::types::MaskType> {
+            let child = graph.node(child_id)?;
+            (child.visible.value().copied().unwrap_or(false)
+                && child.is_mask.value().copied().unwrap_or(false))
+            .then(|| {
+                child
+                    .mask_type
+                    .value()
+                    .copied()
+                    .unwrap_or(scene_graph::types::MaskType::Alpha)
+            })
+        };
+    let mut draw_child =
+        |state: &mut SkiaState, canvas: &Canvas, graph: &Graph, child_id: &JsString| {
+            if let Err(message) = render_node(
+                state,
+                canvas,
+                graph,
+                child_id,
+                overlays,
+                abs_x,
+                abs_y,
+                has_transformed_ancestor,
+            ) {
+                state.report_draw_failure(child_id, &message);
+            }
+        };
+    let mut draw_mask =
+        |state: &mut SkiaState, canvas: &Canvas, graph: &Graph, child_id: &JsString| {
+            if let Some(child) = graph.node(child_id)
+                && let Err(message) = crate::masks::render_mask_node_content(
+                    state, canvas, graph, child, overlays, abs_x, abs_y,
+                )
+            {
+                state.report_draw_failure(child_id, &message);
+            }
+        };
+    let get_child_bounds = |graph: &Graph, child_id: &JsString| -> Option<crate::masks::RectBox> {
+        let child = graph.node(child_id)?;
+        // A mask covers what its silhouette does: a text's lines run past a fixed-size box.
+        let silhouette = crate::shadows::silhouette::silhouette_bounds(graph, child, false)
+            .unwrap_or(crate::masks::RectBox {
+                x: 0.0,
+                y: 0.0,
+                width: num(&child.width),
+                height: num(&child.height),
+            });
+        Some(crate::masks::RectBox {
+            x: num(&child.x) + silhouette.x,
+            y: num(&child.y) + silhouette.y,
+            width: silhouette.width,
+            height: silhouette.height,
+        })
+    };
+    crate::masks::render_masked_child_ids(
+        state,
+        canvas,
+        graph,
+        child_ids,
+        &get_mask_type,
+        &mut draw_child,
+        &mut draw_mask,
+        Some(&get_child_bounds),
+    );
 }
 
 /// `renderNode(r, canvas, graph, nodeId, overlays, parentAbsX, parentAbsY, hasTransformedAncestor)`
@@ -477,33 +798,148 @@ pub fn render_node(
                         .paints
                         .effect_layer
                         .set_image_filter(None::<skia_safe::ImageFilter>);
+                    state
+                        .paints
+                        .effect_layer
+                        .set_color_filter(None::<skia_safe::ColorFilter>);
+                    state
+                        .paints
+                        .effect_layer
+                        .set_blend_mode(skia_safe::BlendMode::SrcOver);
+                    state
+                        .paints
+                        .opacity
+                        .set_image_filter(None::<skia_safe::ImageFilter>);
                     return Err(message);
                 }
             };
         state.paints.opacity.set_alpha_f(num(&node.opacity) as f32);
-        set_paint_blend_mode(&mut state.paints.opacity, blend);
+        set_paint_blend_mode(&mut state.blenders, &mut state.paints.opacity, blend);
         let record = SaveLayerRec::default()
             .bounds(&layer_bounds)
             .paint(&state.paints.opacity);
         canvas.save_layer(&record);
     }
 
-    // `layerBlur` opens a second layer whose paint carries `getCachedBlur(blurSigma(radius))`, with
-    // the layer padding a fixed-size box's lines reach past it (R5, `shadows/`).
+    let layer_blur = items(&node.effects).iter().find_map(|effect| match effect {
+        scene_graph::types::Effect::ShadowEffect(shadow)
+            if shadow.visible
+                && matches!(shadow.type_.as_str(), "LAYER_BLUR" | "FOREGROUND_BLUR") =>
+        {
+            Some(shadow.clone())
+        }
+        _ => None,
+    });
+    if let Some(blur) = &layer_blur {
+        // Entry guard: reset shared paint to known state.
+        crate::effects::reset_effect_layer_paint(state);
+
+        let sigma = scene_graph::scene::geometry::visual::blur_sigma(blur.radius);
+        let filter = crate::effects::get_cached_blur(state, sigma);
+        state.paints.effect_layer.set_image_filter(filter);
+        let blur_padding = blur.radius * 2.0;
+        // A fixed-size box lets its lines run past it, and the blur covers them where they draw.
+        let lines_reach = text_lines_reach(node);
+        let bounds =
+            viewport_layer_bounds(state, graph, node, blur_padding, overlays.rotation_preview)
+                .unwrap_or_else(|| {
+                    Rect::new(
+                        (-blur_padding) as f32,
+                        (lines_reach.0 - blur_padding) as f32,
+                        (num(&node.width) + blur_padding) as f32,
+                        (lines_reach.1 + blur_padding) as f32,
+                    )
+                });
+        let record = SaveLayerRec::default()
+            .bounds(&bounds)
+            .paint(&state.paints.effect_layer);
+        canvas.save_layer(&record);
+    }
+
     apply_node_transforms(canvas, node, overlays);
-    render_node_content(state, canvas, graph, node, overlays);
-    render_children(
+    crate::shadows::render_layer_shadows(
         state,
         canvas,
         graph,
         node,
-        overlays,
-        abs_x,
-        abs_y,
-        has_transformed_ancestor || has_node_transform(node, overlays.rotation_preview),
-    );
-    // `renderLayerShadows(r, canvas, graph, node, 'front')` draws a container's shadows over its
-    // children (R5).
+        crate::shadows::LayerPass::Behind,
+    )?;
+    let shader_effects: Vec<scene_graph::types::ShaderEffect> = items(&node.effects)
+        .iter()
+        .filter_map(|effect| match effect {
+            scene_graph::types::Effect::ShaderEffect(shader) if shader.visible => {
+                Some(shader.clone())
+            }
+            _ => None,
+        })
+        .collect();
+    let mut content = |state: &mut SkiaState, target: &Canvas| -> Result<(), String> {
+        render_node_content(state, target, graph, node, overlays)?;
+        // `drawLayoutGrids` draws the layout grids of a frame the canvas shows them on (R10).
+        render_children(
+            state,
+            target,
+            graph,
+            node,
+            overlays,
+            abs_x,
+            abs_y,
+            has_transformed_ancestor || has_node_transform(node, overlays.rotation_preview),
+        )
+    };
+    let drawn = if shader_effects.is_empty() {
+        content(state, canvas)
+    } else {
+        crate::shaders::effect::draw_shader_effect_chain(
+            state,
+            canvas,
+            graph,
+            node,
+            &shader_effects,
+            &mut content,
+        )
+    };
+    let drawn = drawn.and_then(|()| {
+        crate::shadows::render_layer_shadows(
+            state,
+            canvas,
+            graph,
+            node,
+            crate::shadows::LayerPass::Front,
+        )
+    });
+    if let Err(message) = drawn {
+        // A throw skips the exit guards, so the next layer must not inherit their paints
+        // (`scene.ts:531`'s catch).
+        canvas.restore_to_count(depth);
+        state.paints.opacity.set_alpha_f(1.0);
+        state
+            .paints
+            .opacity
+            .set_blend_mode(skia_safe::BlendMode::SrcOver);
+        state
+            .paints
+            .effect_layer
+            .set_image_filter(None::<skia_safe::ImageFilter>);
+        state
+            .paints
+            .effect_layer
+            .set_color_filter(None::<skia_safe::ColorFilter>);
+        state
+            .paints
+            .effect_layer
+            .set_blend_mode(skia_safe::BlendMode::SrcOver);
+        state
+            .paints
+            .opacity
+            .set_image_filter(None::<skia_safe::ImageFilter>);
+        return Err(message);
+    }
+    if layer_blur.is_some() {
+        canvas.restore();
+        // Exit guard: ensure shared paint is in clean state.
+        crate::effects::reset_effect_layer_paint(state);
+    }
     if needs_node_layer {
         canvas.restore();
         state.paints.opacity.set_alpha_f(1.0);
@@ -524,7 +960,8 @@ pub fn render_scene_to_canvas(
     graph: &Graph,
     page_id: &JsString,
 ) {
-    // `r.nodePaths.releaseUncached()` is R2's path caches.
+    // `r.nodePaths.releaseUncached()` frees the paths a cache refused; this port keeps every
+    // built path for the renderer's life, so an export has nothing to release.
     let prev_viewport = state.world_viewport;
     let preview_mode = state.viewport_image_rendering;
     let previous_full_effects = state.drawing_full_effects;

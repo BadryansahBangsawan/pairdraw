@@ -1,6 +1,29 @@
 //! `canvas/blend.ts`: Figma's blend modes as Skia paints them.
 
-use skia_safe::{BlendMode, Paint};
+use skia_safe::{BlendMode, Blender, Paint};
+
+/// `linearBurnBlender` and `linearDodgeBlender`: the runtime blenders compiled once per renderer.
+#[derive(Default)]
+pub struct BlenderCache {
+    pub linear_burn: Option<Blender>,
+    pub linear_dodge: Option<Blender>,
+}
+
+impl BlenderCache {
+    /// `linearBlender(r, mode)`: the cached blender, compiled on first use.
+    fn linear(&mut self, mode: &str) -> Option<Blender> {
+        let slot = match mode {
+            "LINEAR_BURN" => &mut self.linear_burn,
+            _ => &mut self.linear_dodge,
+        };
+        if let Some(blender) = slot {
+            return Some(blender.clone());
+        }
+        let compiled = compile_linear_blender(mode)?;
+        *slot = Some(compiled.clone());
+        Some(compiled)
+    }
+}
 
 /// `figmaBlendModeToSkia` (`blend.ts:25`): the Skia mode for a Figma one, source-over for none.
 pub fn figma_blend_mode_to_skia(mode: Option<&str>) -> BlendMode {
@@ -26,12 +49,11 @@ pub fn figma_blend_mode_to_skia(mode: Option<&str>) -> BlendMode {
 
 /// `setPaintBlendMode(r, paint, mode)` (`blend.ts:65`).
 ///
-/// Skia has no mode for Figma's plus darker and plus lighter: they are runtime blenders that R5
-/// compiles once per renderer (`linearBurnBlender`, `linearDodgeBlender`) and builds here until
-/// then, so the mode is never silently drawn as source-over.
-pub fn set_paint_blend_mode(paint: &mut Paint, mode: Option<&str>) {
+/// Skia has no mode for Figma's plus darker and plus lighter: they are runtime blenders, compiled
+/// once per renderer.
+pub fn set_paint_blend_mode(cache: &mut BlenderCache, paint: &mut Paint, mode: Option<&str>) {
     if let Some(mode @ ("LINEAR_BURN" | "LINEAR_DODGE")) = mode {
-        if let Some(blender) = linear_blender(mode) {
+        if let Some(blender) = cache.linear(mode) {
             paint.set_blender(Some(blender));
         }
         return;
@@ -56,7 +78,7 @@ fn linear_blend_source(mode: &str) -> String {
 
 /// `compileLinearBlender` (`blend.ts:79`): the runtime blender, or none when Skia refuses the
 /// effect, where TypeScript throws the compile message.
-fn linear_blender(mode: &str) -> Option<skia_safe::Blender> {
+fn compile_linear_blender(mode: &str) -> Option<Blender> {
     let effect =
         skia_safe::RuntimeEffect::make_for_blender(linear_blend_source(mode), None).ok()?;
     effect.make_blender(skia_safe::Data::new_empty(), None)
@@ -89,5 +111,16 @@ mod tests {
             figma_blend_mode_to_skia(Some("SOFT_LIGHT")),
             BlendMode::SoftLight
         );
+    }
+
+    #[test]
+    fn linear_blenders_are_compiled_once() {
+        let mut cache = BlenderCache::default();
+        let mut paint = Paint::default();
+        set_paint_blend_mode(&mut cache, &mut paint, Some("LINEAR_BURN"));
+        assert!(cache.linear_burn.is_some());
+        assert!(cache.linear_dodge.is_none());
+        set_paint_blend_mode(&mut cache, &mut paint, Some("LINEAR_DODGE"));
+        assert!(cache.linear_dodge.is_some());
     }
 }

@@ -1,18 +1,37 @@
 //! `canvas/shapes.ts`: a layer's outline as Skia draws it fastest, and the smoothed box Figma
 //! rounds.
 
-use ferrigura_jsmath::node::{sin, tan};
-use scene_graph::scene::coordinate::js_max;
-use scene_graph::scene::values::num;
-use scene_graph::types::SceneNode;
-use skia_safe::{Canvas, ClipOp, Paint, Path, PathBuilder, RRect, Rect, Vector};
+use std::rc::Rc;
 
-/// A layer's outline: its box, its rounded box, its oval, or paths.
+use scene_graph::scene::coordinate::js_max;
+use scene_graph::scene::polygon::{OutlineCommand, polygon_outline};
+use scene_graph::scene::values::num;
+use scene_graph::types::{GeometryPath, SceneNode, ShapeWithTextType};
+use skia_safe::path_builder::ArcSize;
+use skia_safe::{
+    Canvas, ClipOp, Paint, Path, PathBuilder, PathDirection, Point, RRect, Rect, Vector,
+};
+
+use crate::SkiaState;
+use crate::paths::shape_with_text::shape_with_text_geometry;
+use crate::paths::{geometry_blob_to_path, is_whole_arc, vector_network_to_path};
+use crate::strokes::{StrokeOptions, make_stroked};
+
+/// A layer's outline: its box, its rounded box, its oval, or paths. Paths the renderer caches are
+/// shared, as `NodeOutline`'s borrowed ones are.
 pub enum NodeOutline {
     Rect(Rect),
     RRect(RRect),
     Oval(Rect),
-    Paths(Vec<Path>),
+    Paths(Rc<Vec<Path>>),
+}
+
+/// The node's id as its path cache key.
+pub(crate) fn node_key(node: &SceneNode) -> String {
+    node.id
+        .value()
+        .and_then(|id| id.to_rust())
+        .unwrap_or_default()
 }
 
 fn kind_of(node: &SceneNode) -> &str {
@@ -48,7 +67,8 @@ fn bool_field(field: &scene_graph::types::Field<bool>) -> bool {
     field.value().copied().unwrap_or(false)
 }
 
-/// `makeSmoothRRectPath(r, node, spread)` (`shapes.ts:37`).
+/// `makeSmoothRRectPath(r, node, spread)` (`shapes.ts:37`): the rectangle with Figma's smoothed
+/// corners, traced by `shared/canvas-pure`'s `traceSmoothRect`.
 pub fn make_smooth_rrect_path(node: &SceneNode, spread: f64) -> Path {
     let mut path = PathBuilder::new();
     let left = 0.0 - spread;
@@ -67,13 +87,19 @@ pub fn make_smooth_rrect_path(node: &SceneNode, spread: f64) -> Path {
         path.add_rect(rect, None, None);
         return path.detach();
     }
-    let box_ = SmoothRectBox {
+    let box_ = canvas_pure::paths::SmoothRectBox {
         left,
         top,
         right,
         bottom,
     };
-    if !trace_smooth_rect(&mut path, node, &box_, spread) {
+    let traced = canvas_pure::paths::trace_smooth_rect(
+        &mut PathSink(&mut path),
+        &smooth_node(node),
+        box_,
+        spread,
+    );
+    if !traced {
         path.add_rect(
             Rect::new(left as f32, top as f32, right as f32, bottom as f32),
             None,
@@ -122,13 +148,57 @@ pub fn make_rrect_with_spread(node: &SceneNode, spread: f64) -> RRect {
     RRect::new_rect_xy(rect, corner, corner)
 }
 
+/// `pathWithSpread(r, path, spread)` (`shapes.ts:53`): `path` grown by `spread`, or shrunk when
+/// it is negative, by a round-joined ring around it. Null when Skia cannot build the ring.
+fn path_with_spread(path: &Path, spread: f64) -> Option<Path> {
+    if spread == 0.0 {
+        return Some(path.clone());
+    }
+    let ring = make_stroked(
+        path,
+        &StrokeOptions {
+            width: (spread.abs() * 2.0) as f32,
+            join: skia_safe::paint::Join::Round,
+            ..StrokeOptions::default()
+        },
+    )?;
+    skia_safe::op(
+        path,
+        &ring,
+        if spread > 0.0 {
+            skia_safe::PathOp::Union
+        } else {
+            skia_safe::PathOp::Difference
+        },
+    )
+}
+
+/// `pathsOutline(r, paths, spread, owned)` (`shapes.ts:67`): `paths` grown by `spread`.
+fn paths_outline_cached(paths: Rc<Vec<Path>>, spread: f64) -> NodeOutline {
+    if spread == 0.0 {
+        return NodeOutline::Paths(paths);
+    }
+    let grown: Vec<Path> = paths
+        .iter()
+        .filter_map(|path| path_with_spread(path, spread))
+        .collect();
+    NodeOutline::Paths(Rc::new(grown))
+}
+
+/// `pathsOutline` over paths a call built: null entries, which it filters, are absent here.
+fn paths_outline(paths: Vec<Path>, spread: f64) -> NodeOutline {
+    paths_outline_cached(Rc::new(paths), spread)
+}
+
 /// The outline a layer fills and clips to, grown by `spread` (`shapes.ts:102`): saved fill
 /// geometry first, as Figma gave it, then an arc, a polygon, star, or shape with text, a vector's
-/// paths, and a box with its corners. Boxes and ovals grow as boxes and ovals.
-///
-/// R3 fills in the geometry branches: a vector's paths (`getVectorPaths`), saved fill geometry
-/// (`getFillGeometry`), arcs (`makeArcPath`) and polygons (`makePolygonPath`).
-pub fn node_outline(node: &SceneNode, spread: f64) -> NodeOutline {
+/// paths, and a box with its corners. Boxes and ovals grow as boxes and ovals; paths grow by a
+/// round-joined ring.
+pub fn node_outline(
+    state: &mut SkiaState,
+    node: &SceneNode,
+    spread: f64,
+) -> Result<NodeOutline, String> {
     // `0 - spread` rather than `-spread`: a spread of 0 must not put -0 into flattened geometry.
     let rect = Rect::new(
         (0.0 - spread) as f32,
@@ -137,22 +207,53 @@ pub fn node_outline(node: &SceneNode, spread: f64) -> NodeOutline {
         (num(&node.height) + spread) as f32,
     );
     match kind_of(node) {
-        "VECTOR" | "ELLIPSE" | "POLYGON" | "STAR" | "SHAPE_WITH_TEXT" => {
-            if kind_of(node) == "ELLIPSE" {
-                return NodeOutline::Oval(rect);
+        "VECTOR" => {
+            let paths = match get_fill_geometry(state, node) {
+                Some(paths) => Some(paths),
+                None => get_vector_paths(state, node)?,
+            };
+            Ok(match paths {
+                Some(paths) => paths_outline_cached(paths, spread),
+                None => NodeOutline::Paths(Rc::new(Vec::new())),
+            })
+        }
+        "ELLIPSE" => {
+            if let Some(geometry) = get_fill_geometry(state, node) {
+                return Ok(paths_outline_cached(geometry, spread));
             }
-            NodeOutline::Paths(Vec::new())
+            if node.arc_data.value().and_then(|arc| arc.as_ref()).is_some() {
+                let paths = make_arc_path(node).into_iter().collect();
+                return Ok(paths_outline(paths, spread));
+            }
+            Ok(NodeOutline::Oval(rect))
+        }
+        "POLYGON" | "STAR" | "SHAPE_WITH_TEXT" => {
+            Ok(paths_outline(vec![make_polygon_path(node)], spread))
         }
         _ => {
             if node_has_smooth_corners(node) {
-                return NodeOutline::Paths(vec![make_smooth_rrect_path(node, spread)]);
+                return Ok(NodeOutline::Paths(Rc::new(vec![make_smooth_rrect_path(
+                    node, spread,
+                )])));
             }
             if node_has_radius(node) {
-                return NodeOutline::RRect(make_rrect_with_spread(node, spread));
+                return Ok(NodeOutline::RRect(make_rrect_with_spread(node, spread)));
             }
-            NodeOutline::Rect(rect)
+            Ok(NodeOutline::Rect(rect))
         }
     }
+}
+
+/// `withNodeOutline(r, node, use, spread)` (`shapes.ts:137`): runs `use` with the layer's outline
+/// grown by `spread`. A Rust path frees itself, so the `finally` has nothing to do.
+pub fn with_node_outline<T>(
+    state: &mut SkiaState,
+    node: &SceneNode,
+    spread: f64,
+    use_: impl FnOnce(&NodeOutline) -> T,
+) -> Result<T, String> {
+    let outline = node_outline(state, node, spread)?;
+    Ok(use_(&outline))
 }
 
 /// `drawOutline(canvas, outline, paint)` (`shapes.ts:144`).
@@ -168,11 +269,86 @@ pub fn draw_outline(canvas: &Canvas, outline: &NodeOutline, paint: &Paint) {
             canvas.draw_oval(rect, paint);
         }
         NodeOutline::Paths(paths) => {
-            for path in paths {
+            for path in paths.iter() {
                 canvas.draw_path(path, paint);
             }
         }
     }
+}
+
+/// `makeNodeShapePath(r, node, spread)` (`shapes.ts:181`): the layer's outline grown by `spread`,
+/// as one path the caller owns.
+pub fn make_node_shape_path(
+    state: &mut SkiaState,
+    node: &SceneNode,
+    spread: f64,
+) -> Result<Path, String> {
+    with_node_outline(state, node, spread, outline_to_path)
+}
+
+/// `outlinePath(r, commands)` (`shapes.ts:186`).
+fn outline_path(commands: &[OutlineCommand]) -> Path {
+    let mut builder = PathBuilder::new();
+    for command in commands {
+        match command {
+            OutlineCommand::M(x, y) => {
+                builder.move_to(Vector::new(*x as f32, *y as f32));
+            }
+            OutlineCommand::L(x, y) => {
+                builder.line_to(Vector::new(*x as f32, *y as f32));
+            }
+            OutlineCommand::C(points) => {
+                builder.cubic_to(
+                    Vector::new(points[0] as f32, points[1] as f32),
+                    Vector::new(points[2] as f32, points[3] as f32),
+                    Vector::new(points[4] as f32, points[5] as f32),
+                );
+            }
+            OutlineCommand::Z => {
+                builder.close();
+            }
+        }
+    }
+    builder.detach()
+}
+
+/// The shape a shape with text's `shapeWithTextType` asks the geometry for; a node without one is
+/// the rectangle its type falls back to.
+fn shape_with_text_kind(node: &SceneNode) -> ShapeWithTextType {
+    node.shape_with_text_type
+        .value()
+        .copied()
+        .unwrap_or(ShapeWithTextType::Square)
+}
+
+/// `makePolygonPath(r, node)` (`shapes.ts:196`): the polygon or star with its corner radius and
+/// smoothing, as Figma draws it, or the outline of a shape with text.
+pub fn make_polygon_path(node: &SceneNode) -> Path {
+    if kind_of(node) == "SHAPE_WITH_TEXT" {
+        let geometry = shape_with_text_geometry(
+            shape_with_text_kind(node),
+            num(&node.width),
+            num(&node.height),
+            num(&node.corner_radius),
+        );
+        return outline_path(&geometry.outline);
+    }
+    outline_path(&polygon_outline(node))
+}
+
+/// `makeShapeWithTextDetailsPath(r, node)` (`shapes.ts:210`): a shape with text's stroke-only
+/// inner lines, such as a database's front rim, if it has any.
+pub fn make_shape_with_text_details_path(node: &SceneNode) -> Option<Path> {
+    if kind_of(node) != "SHAPE_WITH_TEXT" {
+        return None;
+    }
+    let geometry = shape_with_text_geometry(
+        shape_with_text_kind(node),
+        num(&node.width),
+        num(&node.height),
+        0.0,
+    );
+    (!geometry.details.is_empty()).then(|| outline_path(&geometry.details))
 }
 
 /// `outlineToPath(r, outline)` (`shapes.ts:161`): `outline` as one path the caller owns.
@@ -194,7 +370,7 @@ fn outline_to_path(outline: &NodeOutline) -> Path {
             path.add_oval(rect, None, None);
         }
         NodeOutline::Paths(paths) => {
-            for source in paths {
+            for source in paths.iter() {
                 path.add_path(source, None);
             }
         }
@@ -203,8 +379,12 @@ fn outline_to_path(outline: &NodeOutline) -> Path {
 }
 
 /// `clipNodeShape(r, canvas, node)` (`shapes.ts:262`).
-pub fn clip_node_shape(canvas: &Canvas, node: &SceneNode) {
-    let outline = node_outline(node, 0.0);
+pub fn clip_node_shape(
+    state: &mut SkiaState,
+    canvas: &Canvas,
+    node: &SceneNode,
+) -> Result<(), String> {
+    let outline = node_outline(state, node, 0.0)?;
     match &outline {
         NodeOutline::Rect(rect) => {
             canvas.clip_rect(rect, ClipOp::Intersect, true);
@@ -220,364 +400,182 @@ pub fn clip_node_shape(canvas: &Canvas, node: &SceneNode) {
             canvas.clip_path(&path, ClipOp::Intersect, true);
         }
     }
+    Ok(())
+}
+
+/// `getVectorPaths(r, node)` (`shapes.ts:281`): a vector network's paths, cached by node id.
+pub fn get_vector_paths(
+    state: &mut SkiaState,
+    node: &SceneNode,
+) -> Result<Option<Rc<Vec<Path>>>, String> {
+    let Some(network) = node
+        .vector_network
+        .value()
+        .and_then(|network| network.as_ref())
+    else {
+        return Ok(None);
+    };
+    let key = node_key(node);
+    if let Some(cached) = state.node_paths.vector.get(&key) {
+        return Ok(Some(cached));
+    }
+    let paths = vector_network_to_path(network, num(&node.corner_radius))?;
+    Ok(Some(state.node_paths.vector.store(key, paths)))
+}
+
+/// `getFillGeometry(r, node)` (`shapes.ts:289`): the saved fill geometry as paths.
+pub fn get_fill_geometry(state: &mut SkiaState, node: &SceneNode) -> Option<Rc<Vec<Path>>> {
+    let geometry = node.fill_geometry.value()?;
+    if geometry.is_empty() {
+        return None;
+    }
+    let key = node_key(node);
+    if let Some(cached) = state.node_paths.fill_geometry.get(&key) {
+        return Some(cached);
+    }
+    let paths = geometry_paths(geometry);
+    Some(state.node_paths.fill_geometry.store(key, paths))
+}
+
+/// `getStrokeGeometry(r, node)` (`shapes.ts:298`): the saved stroke geometry as paths.
+pub fn get_stroke_geometry(state: &mut SkiaState, node: &SceneNode) -> Option<Rc<Vec<Path>>> {
+    let geometry = node.stroke_geometry.value()?;
+    if geometry.is_empty() {
+        return None;
+    }
+    let key = node_key(node);
+    if let Some(cached) = state.node_paths.stroke_geometry.get(&key) {
+        return Some(cached);
+    }
+    let paths = geometry_paths(geometry);
+    Some(state.node_paths.stroke_geometry.store(key, paths))
+}
+
+/// `node.fillGeometry.map(g => geometryBlobToPath(...))`.
+fn geometry_paths(geometry: &[GeometryPath]) -> Vec<Path> {
+    geometry
+        .iter()
+        .map(|path| geometry_blob_to_path(&path.commands_blob, &path.winding_rule))
+        .collect()
+}
+
+/// `makeArcPath(r, node)` (`shapes.ts:307`): an arc or a ring, or null without arc data.
+pub fn make_arc_path(node: &SceneNode) -> Option<Path> {
+    let arc = node.arc_data.value().and_then(|arc| arc.as_ref())?;
+    let width = num(&node.width);
+    let height = num(&node.height);
+    let cx = width / 2.0;
+    let cy = height / 2.0;
+    let rx = width / 2.0;
+    let ry = height / 2.0;
+    let inner_rx = rx * arc.inner_radius;
+    let inner_ry = ry * arc.inner_radius;
+    let start_deg = arc.starting_angle * (180.0 / std::f64::consts::PI);
+    let end_deg = arc.ending_angle * (180.0 / std::f64::consts::PI);
+    let sweep_deg = end_deg - start_deg;
+    let mut builder = PathBuilder::new();
+    let oval = Rect::new(0.0, 0.0, width as f32, height as f32);
+    let whole = is_whole_arc(arc);
+    if arc.inner_radius > 0.0 {
+        let inner_oval = Rect::new(
+            (cx - inner_rx) as f32,
+            (cy - inner_ry) as f32,
+            (cx + inner_rx) as f32,
+            (cy + inner_ry) as f32,
+        );
+        if whole {
+            // Two loops wound in opposite directions, so the hole stays empty under nonzero fill.
+            builder.add_oval(oval, PathDirection::CW, 1);
+            builder.add_oval(inner_oval, PathDirection::CCW, 1);
+        } else {
+            // One outline whose ends run straight across the ring.
+            builder.arc_to(oval, start_deg as f32, sweep_deg as f32, true);
+            builder.arc_to(
+                inner_oval,
+                (start_deg + sweep_deg) as f32,
+                -sweep_deg as f32,
+                false,
+            );
+        }
+        builder.close();
+        return Some(builder.detach());
+    }
+    if whole {
+        builder.add_oval(oval, PathDirection::CW, 1);
+    } else {
+        builder.move_to(Vector::new(cx as f32, cy as f32));
+        builder.arc_to(oval, start_deg as f32, sweep_deg as f32, false);
+        builder.close();
+    }
+    Some(builder.detach())
 }
 
 // ---------------------------------------------------------------------------------------------
-// `paths/smooth-corners.ts`
+// `paths/smooth-corners.ts`, which `shared/canvas-pure` owns
 
-/// Where a smoothed rectangle is traced: `paths/smooth-corners.ts`'s `SmoothCornerSink`, for the
-/// `PathBuilder` the fill and clip paths are built in.
-pub struct SmoothRectBox {
-    left: f64,
-    top: f64,
-    right: f64,
-    bottom: f64,
+/// The corners `traceSmoothRect` reads off a node (`SmoothRectNode`).
+fn smooth_node(node: &SceneNode) -> canvas_pure::paths::SmoothRectNode {
+    canvas_pure::paths::SmoothRectNode {
+        corner_radius: num(&node.corner_radius),
+        corner_smoothing: num(&node.corner_smoothing),
+        independent_corners: bool_field(&node.independent_corners),
+        top_left_radius: num(&node.top_left_radius),
+        top_right_radius: num(&node.top_right_radius),
+        bottom_right_radius: num(&node.bottom_right_radius),
+        bottom_left_radius: num(&node.bottom_left_radius),
+    }
 }
 
-/// One corner's clipped radius and the budget its smoothing may spend.
-#[derive(Clone, Copy)]
-struct SmoothCorner {
-    radius: f64,
-    budget: f64,
-}
+/// A `PathBuilder` as the sink `traceSmoothRect` traces into.
+struct PathSink<'a>(&'a mut PathBuilder);
 
-#[derive(Clone, Copy)]
-struct SmoothCornerPathParams {
-    a: f64,
-    b: f64,
-    c: f64,
-    d: f64,
-    p: f64,
-    radius: f64,
-}
-
-/// The four corners in the order `smoothCornerRadii` sorts and indexes them.
-#[derive(Clone, Copy)]
-struct SmoothCorners {
-    top_left: SmoothCorner,
-    top_right: SmoothCorner,
-    bottom_right: SmoothCorner,
-    bottom_left: SmoothCorner,
-}
-
-fn degrees_to_radians(degrees: f64) -> f64 {
-    (degrees * std::f64::consts::PI) / 180.0
-}
-
-/// `smoothCornerRadii(node, width, height, spread)` (`smooth-corners.ts:52`).
-fn smooth_corner_radii(node: &SceneNode, width: f64, height: f64, spread: f64) -> SmoothCorners {
-    let radius = |value: f64| js_max(0.0, value + spread);
-    let mut radii = if bool_field(&node.independent_corners) {
-        [
-            radius(num(&node.top_left_radius)),
-            radius(num(&node.top_right_radius)),
-            radius(num(&node.bottom_right_radius)),
-            radius(num(&node.bottom_left_radius)),
-        ]
-    } else {
-        let corner = radius(num(&node.corner_radius));
-        [corner, corner, corner, corner]
-    };
-
-    if radii[0] == radii[1] && radii[1] == radii[2] && radii[2] == radii[3] {
-        let budget = width.min(height) / 2.0;
-        let clamped = radii[0].min(budget);
-        let corner = SmoothCorner {
-            radius: clamped,
-            budget,
-        };
-        return SmoothCorners {
-            top_left: corner,
-            top_right: corner,
-            bottom_right: corner,
-            bottom_left: corner,
-        };
+impl canvas_pure::paths::SmoothCornerSink for PathSink<'_> {
+    fn move_to(&mut self, x: f64, y: f64) {
+        self.0.move_to(Point::new(x as f32, y as f32));
     }
 
-    let mut budgets = [-1.0; 4];
-    // `adjacentByCorner`: each corner with its two neighbours and the side they share.
-    let adjacent: [[(usize, f64); 2]; 4] = [
-        [(1, width), (3, height)],
-        [(0, width), (2, height)],
-        [(3, width), (1, height)],
-        [(2, width), (0, height)],
-    ];
-    let mut order = [0, 1, 2, 3];
-    // `sort((a, b) => radii[b] - radii[a])`: the largest radius first, ties in corner order.
-    order.sort_by(|a, b| {
-        let diff = radii[*b] - radii[*a];
-        if diff.is_nan() {
-            std::cmp::Ordering::Equal
-        } else {
-            diff.partial_cmp(&0.0).unwrap_or(std::cmp::Ordering::Equal)
-        }
-    });
-    for corner in order {
-        let corner_radius = radii[corner];
-        let mut budget = f64::INFINITY;
-        for (neighbour, side_length) in adjacent[corner] {
-            let adjacent_radius = radii[neighbour];
-            let candidate = if corner_radius == 0.0 && adjacent_radius == 0.0 {
-                0.0
-            } else if budgets[neighbour] >= 0.0 {
-                side_length - budgets[neighbour]
+    fn line_to(&mut self, x: f64, y: f64) {
+        self.0.line_to(Point::new(x as f32, y as f32));
+    }
+
+    fn cubic_to(&mut self, x1: f64, y1: f64, x2: f64, y2: f64, x: f64, y: f64) {
+        self.0.cubic_to(
+            Point::new(x1 as f32, y1 as f32),
+            Point::new(x2 as f32, y2 as f32),
+            Point::new(x as f32, y as f32),
+        );
+    }
+
+    fn arc_to_rotated(
+        &mut self,
+        rx: f64,
+        ry: f64,
+        x_axis_rotate: f64,
+        use_small_arc: bool,
+        is_ccw: bool,
+        x: f64,
+        y: f64,
+    ) {
+        self.0.arc_to_radius(
+            Vector::new(rx as f32, ry as f32),
+            x_axis_rotate as f32,
+            if use_small_arc {
+                ArcSize::Small
             } else {
-                (corner_radius / (corner_radius + adjacent_radius)) * side_length
-            };
-            budget = budget.min(candidate);
-        }
-        budgets[corner] = budget;
-        radii[corner] = corner_radius.min(budget);
+                ArcSize::Large
+            },
+            if is_ccw {
+                PathDirection::CCW
+            } else {
+                PathDirection::CW
+            },
+            Point::new(x as f32, y as f32),
+        );
     }
 
-    SmoothCorners {
-        top_left: SmoothCorner {
-            radius: radii[0],
-            budget: budgets[0],
-        },
-        top_right: SmoothCorner {
-            radius: radii[1],
-            budget: budgets[1],
-        },
-        bottom_right: SmoothCorner {
-            radius: radii[2],
-            budget: budgets[2],
-        },
-        bottom_left: SmoothCorner {
-            radius: radii[3],
-            budget: budgets[3],
-        },
+    fn close(&mut self) {
+        self.0.close();
     }
-}
-
-/// `smoothCornerPathParams(corner, smoothing)` (`smooth-corners.ts:144`).
-fn smooth_corner_path_params(corner: SmoothCorner, smoothing: f64) -> SmoothCornerPathParams {
-    let mut corner_smoothing = smoothing;
-    let mut p = (1.0 + corner_smoothing) * corner.radius;
-    if corner.radius > 0.0 {
-        let max_smoothing = corner.budget / corner.radius - 1.0;
-        corner_smoothing = corner_smoothing.min(max_smoothing);
-        p = p.min(corner.budget);
-    }
-
-    let arc_measure = 90.0 * (1.0 - corner_smoothing);
-    let arc_section_length =
-        sin(degrees_to_radians(arc_measure / 2.0)) * corner.radius * 2.0_f64.sqrt();
-    let angle_alpha = (90.0 - arc_measure) / 2.0;
-    let p3_to_p4_distance = corner.radius * tan(degrees_to_radians(angle_alpha / 2.0));
-    let angle_beta = 45.0 * corner_smoothing;
-    let c = p3_to_p4_distance * ferrigura_jsmath::node::cos(degrees_to_radians(angle_beta));
-    let d = c * tan(degrees_to_radians(angle_beta));
-    let b = (p - arc_section_length - c - d) / 3.0;
-
-    SmoothCornerPathParams {
-        a: 2.0 * b,
-        b,
-        c,
-        d,
-        p,
-        radius: corner.radius,
-    }
-}
-
-/// `arcToRotated(radius, radius, 0, true, false, x, y)` of the smooth-corner sink.
-fn arc_to_rotated(builder: &mut PathBuilder, radius: f64, x: f64, y: f64) {
-    builder.arc_to_radius(
-        Vector::new(radius as f32, radius as f32),
-        0.0,
-        skia_safe::path_builder::ArcSize::Small,
-        skia_safe::path_types::PathDirection::CW,
-        Vector::new(x as f32, y as f32),
-    );
-}
-
-fn draw_top_right_smooth_corner(
-    builder: &mut PathBuilder,
-    corner: SmoothCornerPathParams,
-    x: f64,
-    y: f64,
-) {
-    if corner.radius == 0.0 {
-        builder.line_to(Vector::new((x + corner.p) as f32, y as f32));
-        return;
-    }
-    builder.cubic_to(
-        Vector::new((x + corner.a) as f32, y as f32),
-        Vector::new((x + corner.a + corner.b) as f32, y as f32),
-        Vector::new(
-            (x + corner.a + corner.b + corner.c) as f32,
-            (y + corner.d) as f32,
-        ),
-    );
-    arc_to_rotated(
-        builder,
-        corner.radius,
-        x + corner.p - corner.d,
-        y + corner.p - corner.a - corner.b - corner.c,
-    );
-    builder.cubic_to(
-        Vector::new(
-            (x + corner.p) as f32,
-            (y + corner.p - corner.a - corner.b) as f32,
-        ),
-        Vector::new((x + corner.p) as f32, (y + corner.p - corner.a) as f32),
-        Vector::new((x + corner.p) as f32, (y + corner.p) as f32),
-    );
-}
-
-fn draw_bottom_right_smooth_corner(
-    builder: &mut PathBuilder,
-    corner: SmoothCornerPathParams,
-    x: f64,
-    y: f64,
-) {
-    if corner.radius == 0.0 {
-        builder.line_to(Vector::new(x as f32, (y + corner.p) as f32));
-        return;
-    }
-    builder.cubic_to(
-        Vector::new(x as f32, (y + corner.a) as f32),
-        Vector::new(x as f32, (y + corner.a + corner.b) as f32),
-        Vector::new(
-            (x - corner.d) as f32,
-            (y + corner.a + corner.b + corner.c) as f32,
-        ),
-    );
-    arc_to_rotated(
-        builder,
-        corner.radius,
-        x - corner.p + corner.a + corner.b + corner.c,
-        y + corner.p - corner.d,
-    );
-    builder.cubic_to(
-        Vector::new(
-            (x - corner.p + corner.a + corner.b) as f32,
-            (y + corner.p) as f32,
-        ),
-        Vector::new((x - corner.p + corner.a) as f32, (y + corner.p) as f32),
-        Vector::new((x - corner.p) as f32, (y + corner.p) as f32),
-    );
-}
-
-fn draw_bottom_left_smooth_corner(
-    builder: &mut PathBuilder,
-    corner: SmoothCornerPathParams,
-    x: f64,
-    y: f64,
-) {
-    if corner.radius == 0.0 {
-        builder.line_to(Vector::new((x - corner.p) as f32, y as f32));
-        return;
-    }
-    builder.cubic_to(
-        Vector::new((x - corner.a) as f32, y as f32),
-        Vector::new((x - corner.a - corner.b) as f32, y as f32),
-        Vector::new(
-            (x - corner.a - corner.b - corner.c) as f32,
-            (y - corner.d) as f32,
-        ),
-    );
-    arc_to_rotated(
-        builder,
-        corner.radius,
-        x - corner.p + corner.d,
-        y - corner.p + corner.a + corner.b + corner.c,
-    );
-    builder.cubic_to(
-        Vector::new(
-            (x - corner.p) as f32,
-            (y - corner.p + corner.a + corner.b) as f32,
-        ),
-        Vector::new((x - corner.p) as f32, (y - corner.p + corner.a) as f32),
-        Vector::new((x - corner.p) as f32, (y - corner.p) as f32),
-    );
-}
-
-fn draw_top_left_smooth_corner(
-    builder: &mut PathBuilder,
-    corner: SmoothCornerPathParams,
-    x: f64,
-    y: f64,
-) {
-    if corner.radius == 0.0 {
-        builder.line_to(Vector::new(x as f32, (y - corner.p) as f32));
-        return;
-    }
-    builder.cubic_to(
-        Vector::new(x as f32, (y - corner.a) as f32),
-        Vector::new(x as f32, (y - corner.a - corner.b) as f32),
-        Vector::new(
-            (x + corner.d) as f32,
-            (y - corner.a - corner.b - corner.c) as f32,
-        ),
-    );
-    arc_to_rotated(
-        builder,
-        corner.radius,
-        x + corner.p - corner.a - corner.b - corner.c,
-        y - corner.p + corner.d,
-    );
-    builder.cubic_to(
-        Vector::new(
-            (x + corner.p - corner.a - corner.b) as f32,
-            (y - corner.p) as f32,
-        ),
-        Vector::new((x + corner.p - corner.a) as f32, (y - corner.p) as f32),
-        Vector::new((x + corner.p) as f32, (y - corner.p) as f32),
-    );
-}
-
-/// `traceSmoothRect(path, node, box, spread)` (`smooth-corners.ts:325`): a rectangle with smoothed
-/// corners, traced into `path` as Figma rounds them. False, with nothing traced, when no corner is
-/// rounded, so the caller can draw a plain rectangle.
-pub fn trace_smooth_rect(
-    builder: &mut PathBuilder,
-    node: &SceneNode,
-    box_: &SmoothRectBox,
-    spread: f64,
-) -> bool {
-    let smoothing = num(&node.corner_smoothing).clamp(0.0, 1.0);
-    let corners = smooth_corner_radii(node, box_.right - box_.left, box_.bottom - box_.top, spread);
-    let top_left = smooth_corner_path_params(corners.top_left, smoothing);
-    let top_right = smooth_corner_path_params(corners.top_right, smoothing);
-    let bottom_right = smooth_corner_path_params(corners.bottom_right, smoothing);
-    let bottom_left = smooth_corner_path_params(corners.bottom_left, smoothing);
-
-    if top_left.radius == 0.0
-        && top_right.radius == 0.0
-        && bottom_right.radius == 0.0
-        && bottom_left.radius == 0.0
-    {
-        return false;
-    }
-
-    builder.move_to(Vector::new(
-        (box_.right - top_right.p) as f32,
-        box_.top as f32,
-    ));
-    draw_top_right_smooth_corner(builder, top_right, box_.right - top_right.p, box_.top);
-    builder.line_to(Vector::new(
-        box_.right as f32,
-        (box_.bottom - bottom_right.p) as f32,
-    ));
-    draw_bottom_right_smooth_corner(
-        builder,
-        bottom_right,
-        box_.right,
-        box_.bottom - bottom_right.p,
-    );
-    builder.line_to(Vector::new(
-        (box_.left + bottom_left.p) as f32,
-        box_.bottom as f32,
-    ));
-    draw_bottom_left_smooth_corner(builder, bottom_left, box_.left + bottom_left.p, box_.bottom);
-    builder.line_to(Vector::new(
-        box_.left as f32,
-        (box_.top + top_left.p) as f32,
-    ));
-    draw_top_left_smooth_corner(builder, top_left, box_.left, box_.top + top_left.p);
-    builder.close();
-    true
 }
 
 #[cfg(test)]
@@ -597,12 +595,17 @@ mod tests {
         node
     }
 
+    fn outline(node: &SceneNode) -> NodeOutline {
+        let mut state = SkiaState::new();
+        node_outline(&mut state, node, 0.0).expect("an outline")
+    }
+
     #[test]
     fn a_box_without_corners_is_a_rect() {
         let node = node_with(0.0, 0.6);
         assert!(!node_has_radius(&node));
         assert!(!node_has_smooth_corners(&node));
-        assert!(matches!(node_outline(&node, 0.0), NodeOutline::Rect(_)));
+        assert!(matches!(outline(&node), NodeOutline::Rect(_)));
     }
 
     #[test]
@@ -610,18 +613,65 @@ mod tests {
         let node = node_with(12.0, 0.0);
         assert!(node_has_radius(&node));
         assert!(!node_has_smooth_corners(&node));
-        assert!(matches!(node_outline(&node, 0.0), NodeOutline::RRect(_)));
+        assert!(matches!(outline(&node), NodeOutline::RRect(_)));
     }
 
     #[test]
     fn a_smoothed_box_is_a_path() {
         let node = node_with(12.0, 0.6);
         assert!(node_has_smooth_corners(&node));
-        let NodeOutline::Paths(paths) = node_outline(&node, 0.0) else {
+        let NodeOutline::Paths(paths) = outline(&node) else {
             panic!("a smoothed box traces a path");
         };
         assert_eq!(paths.len(), 1);
         assert!(paths[0].count_points() > 4, "the corners are curves");
+    }
+
+    fn geometry_node(kind: &str) -> SceneNode {
+        let mut node = create_default_node(JsString::from("0:3"), kind, &NodePatch::default())
+            .expect("a default node");
+        node.width = Field::Value(100.0);
+        node.height = Field::Value(80.0);
+        node
+    }
+
+    #[test]
+    fn an_ellipse_with_arc_data_is_a_path() {
+        use scene_graph::types::ArcData;
+        let mut node = geometry_node("ELLIPSE");
+        node.arc_data = Field::Value(Some(ArcData {
+            ending_angle: std::f64::consts::PI,
+            inner_radius: 0.0,
+            starting_angle: 0.0,
+        }));
+        let NodeOutline::Paths(paths) = outline(&node) else {
+            panic!("an arc is a path");
+        };
+        assert_eq!(paths.len(), 1);
+        assert!(paths[0].count_points() >= 3);
+    }
+
+    #[test]
+    fn a_ring_keeps_its_hole() {
+        use scene_graph::types::ArcData;
+        let mut node = geometry_node("ELLIPSE");
+        node.arc_data = Field::Value(Some(ArcData {
+            ending_angle: std::f64::consts::TAU,
+            inner_radius: 0.5,
+            starting_angle: 0.0,
+        }));
+        let path = make_arc_path(&node).expect("a ring");
+        // Two ovals wound the other way round, so the hole stays empty under the nonzero fill.
+        assert!(path.count_points() > 8, "the ring holds an inner oval");
+    }
+
+    #[test]
+    fn a_polygon_outlines_its_points() {
+        let mut node = geometry_node("POLYGON");
+        node.point_count = Field::Value(6.0);
+        let path = make_polygon_path(&node);
+        assert!(path.count_points() >= 6);
+        assert!(matches!(outline(&node), NodeOutline::Paths(_)));
     }
 
     #[test]

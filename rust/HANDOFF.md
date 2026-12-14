@@ -3,6 +3,53 @@
 Read `MAP.md` first. This file says where the last session stopped; the next session starts at
 "Next steps" (RESUME HERE).
 
+## State on 2026-12-15 (milestone 3 in progress)
+
+- **Counts.** MCP transcripts 872 match / 2 differ / 85 unported of 959; CLI Rust-only replay
+  704/704; renderer parity (ADR-042) scene 55/55 and overlays 35/35 played exact, 55/55 scene
+  PNGs byte-identical; path-ops 21/21; web fonts 20/20; `pdf-parity` 12/17 (text fixtures open).
+  Drivers E2 1040, E5 1959, E6 821, E9 5588, E10 1793, fig-graph 3004, fig-patch 503 diff exact.
+- **New crates.** `shared/core-export` (render nodes, `prepare_for_export`: settles only the
+  faces of the `prepareIds` nodes, faces demanded while drawing settle for later renders in the
+  session), `shared/core-pdf-export` (ADR-045; vendored `vendor/pdf/pdf.bundle.js.txt`, refresh
+  with `refresh-pdf.sh`), `core-raster-export` gains `webp160` (ADR-046, symbols `pd_webp160_*`)
+  and the scalar unpremul (ADR-047). `rust/app/src/fig_shape.rs` shapes `.fig` text (to move to
+  the renderer, lane FIGP2).
+- **Harnesses.**
+  - Renderer: `rust/target/ra/release/renderer-parity <dir>`, count `grep -c ": exact$"`;
+    dirs `rust/target/render-parity/lead` (55) and `m3-ov` (35).
+  - Path ops: record `sh rust/parity/path-ops/capture.sh <out>` (ADR-043 hermetic), replay
+    `rust/target/ra/release/path-ops-parity <jsonl>`.
+  - Fonts: `env -u CI bun rust/parity/fonts/record.ts --out <f>` writes
+    `rust/parity/fonts/recorded.json`; replay `cargo run --release --manifest-path
+    rust/shared/core-font-host/Cargo.toml --example web_font_replay`.
+  - PDF: record `sh rust/parity/pdf/capture.sh [<out> [<prefix>]]` (pins `2026-01-02T03:04:05Z`,
+    `Math.random` 0.5; Bun, so the oracle's math is JavaScriptCore's: ADR-045 amendment), replay
+    `rust/target/ra/release/pdf-parity rust/target/pdf-parity/capture`. The MCP recording pins
+    `2026-12-11T00:00:00Z`, offset 540, seed `0x12345678`.
+  - MCP: `RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=$PWD/rust/target/ra sh rust/tools/build-slot.sh
+    cargo test --release --manifest-path rust/mcp/host/Cargo.toml --test transcripts -- --nocapture`;
+    the TOTAL line is match / mismatch / unported, and the test fails while any mismatch is left.
+    The recorder now writes `useMcpRoot`, the bytes of files a call writes (`writtenFiles`,
+    compared by ADR-044 for rasters, byte for byte otherwise) and resets font state per case.
+  - CLI: from a path without spaces (`ln -sfn <worktree> <scratch>/pdwt`) and with a private copy of
+    the binary (another lane's build can replace `rust/target/ra/release/pairdraw` mid-run):
+    `env -u CI PAIRDRAW_RUST_ONLY=1 PAIRDRAW_RUST_BIN=<copy> sh rust/ra.sh app replay . --build
+    "sh rust/parity/cli-canon.sh sh rust/parity/cli-rust.sh" --json`.
+- **Verifying a lane alone.** Lanes share one tree; to prove one lane's files, check out HEAD in a
+  detached worktree under `rust/target/`, copy only that lane's files in, symlink
+  `rust/target/skia-src` (no Skia rebuild) and the git-ignored `cases.jsonl` of the drivers you
+  diff, and build with `CARGO_TARGET_DIR=rust/target/ra`; commit the files and the lockfiles cargo
+  wrote there (`git hash-object -w` + `update-index`), so other lanes' edits stay out.
+- **Never** install a process-wide measurer (`install_shared`) inside an MCP session: a replay
+  thread leaked it into later cases (24 mismatches); sessions own a `FontHost`.
+- **Lossy amplification.** `export_image/rand_5` (WebP) and `rand_10` (JPEG): the pixels before
+  encoding are within ADR-040, and TS's own picture played on Skia m158 encodes to Rust's bytes;
+  lossy compression grows the 1-unit drift past 2. They stay recorded mismatches.
+- **agy quota.** On a 429, a relaunch stays on the same account; switch with
+  `agyp use best --refresh` run through `hc exec` (PATH must include `~/.local/bin`), which
+  refuses while any agy process runs (another session's too: ask before closing it).
+
 ## State on 2026-12-14 (milestones 1 and 2 closing)
 
 - **Inventory.** `rust/target/lanes/openinv/inventory.sh` lists everything still open by the
@@ -672,9 +719,9 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-RESUME HERE (2026-12-14, section A, B.5 and B.6 on macOS done; start at C.7). Milestones 1 and 2 are closed on the
-headless path: 231 crates diff exact (344,524 cases), MCP replay 729 match / 30 text height /
-200 unported, CLI Rust-only 655/704. Work the items in order; an item is done only when its
+RESUME HERE (2026-12-15, C.7 in progress: see "State on 2026-12-15"). Milestones 1 and 2 are closed on the
+headless path: 231 crates diff exact (344,524 cases); since milestone 3 the MCP replay is 872 match /
+2 differ / 85 unported and the CLI Rust-only replay 704/704. Work the items in order; an item is done only when its
 check passes. Lanes never write git, docs or memory; the lead commits, pushes to `mine` only,
 and updates this file and MAP.
 
@@ -720,7 +767,11 @@ and updates this file and MAP.
 
 ### C. Milestone 3 (renderer, fonts, text)
 
-7. Rows 3.2 and 3.3 in MAP. They also close: the 30 MCP text-height differences (E6 metrics), the
+7. Rows 3.2 and 3.3 in MAP (in progress 2026-12-15: done are the E6 text heights, the CLI cases,
+   the MCP export/raster/font/`set_text`/`diff_visual` tools, `.fig` text shaping, E5 TEXT booleans
+   and E6 path text; open are the PDF text layout and font embedding (lane PDF3), the `.fig` shaper's
+   placement, graphemes, emoji property and decorations (lane FIGP2), and the coverage ledger of
+   the TS canvas (lane COV)). They also close: the 30 MCP text-height differences (E6 metrics), the
    49 CLI cases left in `lane-STILLOPEN.md` (raster export, 512 px `.fig` thumbnails), the MCP
    unported export/raster/font/`set_text`/`diff_visual` tools, text shaping in `.fig` write and
    patch, E5 TEXT booleans, E6 path text, and E10's text and font tools; the renderer lane

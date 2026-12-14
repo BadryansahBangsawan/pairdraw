@@ -46,6 +46,13 @@ no earlier fixture regressed.
 | R9    | SVG and PDF export (`io/formats/svg`, `io/formats/pdf`)                                                                                                                                                         | —                                            | open  |
 | R10   | screen passes: overlays, labels, rulers, guides, layout grids, pixel grid (`overlays/`, `labels/`, `rulers.ts`, `guides/`)                                                                                      | `r10-*`                                      | open  |
 
+Status 2026-12-15: R0-R10 done (scene 55/55 and overlays 35/35 played exact; overlays are captured
+with editor state, `rust/parity/render/`); R8 raster export with libwebp 1.6.0 (ADR-046) and the
+scalar unpremul (ADR-047), 55/55 scene PNGs byte-identical, CLI 704/704; R9 SVG done, PDF in
+progress (`pdf-parity` 12/17: PDF text layout and font embedding open). Pieces P and T done
+(path-ops 21/21, MCP text heights and E6 metrics match). A coverage ledger of every TS function in
+scope against a proof decides when rows 3.2 and 3.3 close.
+
 ## Engine pieces (parallel to the slices)
 
 | Piece                        | Done when                                                                                                                                                                               | State |

@@ -675,3 +675,21 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 - Consequences: a WebP export from the same pixels equals the TS bytes. Pixels that differ within
   ADR-040 can still grow under lossy compression; such a case stays a recorded mismatch with its
   numbers, not a tolerance. A later libwebp bump in TS is matched the same way.
+
+## ADR-047: exported pixels are unpremultiplied with CanvasKit's scalar pipeline rule
+
+- Status: Accepted, 2026-12-15 (decided by the agent under the owner's standing delegation)
+- Context: lanes DIFF and UNP (`rust/target/lanes/lane-DIFF.md`, `lane-UNP.md`) traced
+  `diff/rand_14` to translucent pixels whose PNG channels differed by 1 although both renders were
+  equal premultiplied; pixelmatch's threshold then turned 1 into 4. CanvasKit 0.41.1 is WASM
+  without SIMD, so `SkConvertPixels` runs Skia's `SKRP_CPU_SCALAR` highp pipeline (`load_8888` as
+  `c * (1/255)` in f32, `unpremul` as `c * (1/a)`, `store_8888` with `to_unorm`); Skia m158 on
+  arm64 takes the NEON lowp swizzle and rounds differently. Integer round-half-up is not the rule
+  either (161 of 65,536 `(c, a)` pairs differ).
+- Decision: `core-raster-export` unpremultiplies premultiplied pixels with the scalar highp rule
+  before PNG and WebP encoding, and decodes PNG/WebP straight to unpremultiplied pixels. JPEG keeps
+  Skia's blend over black. The rule is checked on all 65,536 pairs.
+- Consequences: PNG exports of translucent pixels equal CanvasKit's bytes (55/55 scene PNGs
+  byte-identical). The same applies to any later path that reads premultiplied Skia pixels into
+  RGBA bytes the TS side got through CanvasKit.
+

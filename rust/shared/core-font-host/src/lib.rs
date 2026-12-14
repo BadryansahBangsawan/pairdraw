@@ -150,6 +150,17 @@ impl FontHost {
             .flatten()
     }
 
+    /// `estimateTextSize` -> `measureTextWithFont` (`text/font/glyphs.ts:128-152`): unshaped
+    /// default-instance `hmtx` glyph advances for headless measurement without a CanvasKit
+    /// measurer, or `None` when the requested face is not loaded.
+    pub fn measure_text_with_font(
+        &self,
+        node: &SceneNode,
+        max_width: Option<f64>,
+    ) -> Option<TextSize> {
+        measure::measure_text_with_font(&self.faces, node, max_width)
+    }
+
     /// The paragraph's shaped lines as `getShapedLines()` visits them, laid out at the node's own
     /// width.
     pub fn shaped_lines(&self, node: &SceneNode) -> Result<Vec<ShapedLine>, String> {

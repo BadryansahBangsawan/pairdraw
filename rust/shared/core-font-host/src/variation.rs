@@ -55,6 +55,13 @@ fn sfnt_table(data: &[u8], tag: &str) -> Option<TableRange> {
     None
 }
 
+/// `fontTableView(bytes, tag)` (`text/font/variation.ts`): the slice of `tag` in `data`, or
+/// `None` when absent or out of bounds.
+pub(crate) fn table_bytes<'a>(data: &'a [u8], tag: &str) -> Option<&'a [u8]> {
+    let range = sfnt_table(data, tag)?;
+    data.get(range.offset..range.offset + range.length)
+}
+
 /// `fixed(view, offset)`: a 16.16 fixed-point number.
 fn fixed(data: &[u8], offset: usize) -> Option<f64> {
     i32_at(data, offset).map(|value| f64::from(value) / 65536.0)

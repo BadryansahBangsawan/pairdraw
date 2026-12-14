@@ -215,3 +215,108 @@ pub fn measure_text(
         height: layout.height().ceil(),
     }))
 }
+
+fn be_u16(bytes: &[u8], offset: usize) -> Option<u16> {
+    let slice = bytes.get(offset..offset.checked_add(2)?)?;
+    Some(u16::from_be_bytes([slice[0], slice[1]]))
+}
+
+fn be_i16(bytes: &[u8], offset: usize) -> Option<i16> {
+    let slice = bytes.get(offset..offset.checked_add(2)?)?;
+    Some(i16::from_be_bytes([slice[0], slice[1]]))
+}
+
+/// `estimateTextSize` -> `measureTextWithFont` (`layout/text-measurement.ts:16-28`,
+/// `text/font/glyphs.ts:113-152`): sums unshaped default-instance `hmtx` glyph advances in font
+/// units, scales in `f64`, and takes `Math.ceil`. Returns `None` when the requested face is not
+/// loaded or its sfnt tables lack metrics.
+pub fn measure_text_with_font(
+    faces: &Faces,
+    node: &SceneNode,
+    max_width: Option<f64>,
+) -> Option<TextSize> {
+    let raw_size = node.font_size.value().copied().unwrap_or(0.0);
+    let font_size = if raw_size == 0.0 || raw_size.is_nan() {
+        crate::fonts::DEFAULT_FONT_SIZE
+    } else {
+        raw_size
+    };
+    let (family, style) = text_font_face(node, None);
+    let loaded = faces.family(&family)?;
+    let bytes = loaded
+        .styles
+        .iter()
+        .find(|(key, _)| key == &style)
+        .map(|(_, data)| data.bytes())?;
+    let typeface = loaded
+        .typefaces
+        .iter()
+        .find(|(key, _)| key == &style)
+        .map(|(_, face)| face)?;
+
+    let head = crate::variation::table_bytes(bytes, "head")?;
+    let upem = be_u16(head, 18)?;
+    if upem == 0 {
+        return None;
+    }
+    let hhea = crate::variation::table_bytes(bytes, "hhea")?;
+    let (ascender, descender) = if hhea.len() >= 8 {
+        (be_i16(hhea, 4)?, be_i16(hhea, 6)?)
+    } else {
+        (0, 0)
+    };
+    let num_h_metrics = usize::from(be_u16(hhea, 34)?);
+    if num_h_metrics == 0 {
+        return None;
+    }
+    let os2 = crate::variation::table_bytes(bytes, "OS/2");
+    let line_gap = os2
+        .and_then(|table| (table.len() >= 74).then(|| be_i16(table, 72)).flatten())
+        .unwrap_or(0);
+    let hmtx = crate::variation::table_bytes(bytes, "hmtx")?;
+
+    let scale = font_size / f64::from(upem);
+    let own_line_h = match node.line_height.value() {
+        Some(Some(length)) if length.unit.as_str() == "PIXELS" => length.value,
+        Some(Some(length)) => crate::paragraph::js_round(length.value / 100.0 * font_size),
+        _ => 0.0,
+    };
+    let line_h = if own_line_h > 0.0 {
+        own_line_h
+    } else {
+        (f64::from(i32::from(ascender) - i32::from(descender) + i32::from(line_gap)) * scale).ceil()
+    };
+
+    let text = node
+        .text
+        .value()
+        .map(|s| String::from_utf16_lossy(&s.0))
+        .unwrap_or_default();
+    let mut units = 0.0_f64;
+    for ch in text.chars() {
+        let gid = usize::from(typeface.unichar_to_glyph(ch as i32));
+        let idx = if gid < num_h_metrics {
+            gid
+        } else {
+            num_h_metrics - 1
+        };
+        let adv = be_u16(hmtx, idx.checked_mul(4)?)?;
+        units += f64::from(adv);
+    }
+    let single_line_width = units * scale;
+
+    if let Some(max) = max_width
+        && max > 0.0
+        && single_line_width > max
+    {
+        let lines = (single_line_width / max).ceil();
+        return Some(TextSize {
+            width: max,
+            height: (lines * line_h).ceil(),
+        });
+    }
+    Some(TextSize {
+        width: single_line_width.ceil(),
+        height: line_h,
+    })
+}

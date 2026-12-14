@@ -556,3 +556,42 @@ fn outline_layout_aligns_horizontally_and_vertically_across_hard_lines() {
         layout.glyphs[0].x
     );
 }
+
+#[test]
+fn measure_text_with_font_matches_glyph_advances_for_item_12() {
+    let host = host();
+    // InterVariable.ttf upem=2048; "Item 12" advances sum to 6866 -> 6866 * 14 / 2048 = 46.9355... -> ceil 47.
+    let item12 = host
+        .measure_text_with_font(&text_node("Item 12", 14.0), None)
+        .expect("Inter Regular measures");
+    assert_eq!(
+        item12,
+        TextSize {
+            width: 47.0,
+            height: 17.0,
+        }
+    );
+    let hi = host
+        .measure_text_with_font(&text_node("Hi", 14.0), None)
+        .expect("Inter Regular measures");
+    assert_eq!(
+        hi,
+        TextSize {
+            width: 14.0,
+            height: 17.0,
+        }
+    );
+    let wrapped = host
+        .measure_text_with_font(&text_node("Item 12", 14.0), Some(20.0))
+        .expect("wrapping measures");
+    assert_eq!(
+        wrapped,
+        TextSize {
+            width: 20.0,
+            height: 51.0,
+        }
+    );
+    let mut missing = text_node("Item 12", 14.0);
+    missing.font_family = Field::Value(JsString::from("No Such Family"));
+    assert!(host.measure_text_with_font(&missing, None).is_none());
+}

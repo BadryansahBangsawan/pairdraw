@@ -1822,7 +1822,14 @@ fn run_render(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> 
         .iter()
         .map(|result| JsString(result.id.encode_utf16().collect()))
         .collect();
-    if let Err(error) = core_editor::e9::layout_authored_nodes(g, &ids) {
+    let glyph_measurer = match make_font_glyph_measurer(g, &ids) {
+        Ok(measurer) => measurer,
+        Err(error) => return ToolCallReply::err(error),
+    };
+    let layout_res = core_text::measure::with(glyph_measurer, || {
+        core_editor::e9::layout_authored_nodes(g, &ids)
+    });
+    if let Err(error) = layout_res {
         return ToolCallReply::err(strip_error(&error));
     }
     let Some(first) = results.first() else {
@@ -2388,6 +2395,47 @@ fn space_beside_content(g: &Graph, parent: &JsString, width: f64, height: f64) -
     (start, anchor.y)
 }
 
+/// Builds a session-local `estimateTextSize` -> `measureTextWithFont` measurer
+/// (`packages/core/src/layout/text-measurement.ts:16-39`, `text/font/glyphs.ts:128-152`) with any
+/// bundled faces referenced under `root_ids` loaded, matching TS's headless recorder (`record.ts`)
+/// where no CanvasKit measurer is installed.
+fn make_font_glyph_measurer(
+    g: &Graph,
+    root_ids: &[JsString],
+) -> Result<Rc<dyn core_text::measure::TextMeasurer>, String> {
+    let mut font_host = core_font_host::FontHost::new()?;
+    let bundled = core_font_host::bundled_faces();
+    let mut stack: Vec<JsString> = root_ids.to_vec();
+    while let Some(id) = stack.pop() {
+        let Some(node) = g.node(&id) else {
+            continue;
+        };
+        if let Some(children) = node.child_ids.value() {
+            stack.extend(children.iter().cloned());
+        }
+        if node.type_.value().copied() != Some(scene_graph::types::NodeType::Text) {
+            continue;
+        }
+        for face in core_editor::e10::fonts::collect_named_node_font_faces(node) {
+            if bundled
+                .iter()
+                .any(|b| b.family == face.family && b.style == face.style)
+            {
+                let _ = font_host.load_bundled(&face.family, &face.style);
+            }
+        }
+    }
+    Ok(Rc::new(
+        move |node: &scene_graph::types::SceneNode, max_width: Option<f64>| {
+            if let Some(size) = font_host.measure_text_with_font(node, max_width) {
+                return Some(size);
+            }
+            let (width, height) = core_editor::e6::text_size(node, max_width);
+            Some(core_text::measure::TextSize { width, height })
+        },
+    ))
+}
+
 /// The x or y a transfer patch already carries.
 fn patch_number(patch: &scene_graph::types::NodePatch, name: &str) -> Option<f64> {
     match patch.field(name)? {
@@ -2510,7 +2558,19 @@ fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
     if let Err(error) = scene_graph::scene::transfer::apply_graph_transfer(g, &plan) {
         return ToolCallReply::err(strip_error(&error));
     }
-    {
+    // In TS, `import_code.loadFonts` is a no-op so `import_code.execute` runs without loaded fonts
+    // (`estimateTextSize`), and `codeLayerNodes` reads through `figma.graph`'s `freshRead` proxy,
+    // flushing pending layout from `applyGraphTransfer` before `layoutAuthoredNodes`. Then
+    // `editDocument` (`shim.ts:401-405`) resolves fonts and calls `sizeAutoResizingText` on the
+    // created TEXT nodes under `measureTextWithFont`.
+    let estimate: Rc<dyn core_text::measure::TextMeasurer> = Rc::new(
+        |node: &scene_graph::types::SceneNode, max_width: Option<f64>| {
+            let (width, height) = core_editor::e6::text_size(node, max_width);
+            Some(core_text::measure::TextSize { width, height })
+        },
+    );
+    let layer_ids = core_text::measure::with(estimate, || -> Result<Vec<JsString>, String> {
+        flush_pending_layout_events(script, g);
         // `bindCodeTokens(codeLayerNodes(graph, ids), graph, report)`: the layers now hold the
         // document's own variable IDs.
         let layer_ids = dom_css_code_import::tokens::code_layer_nodes(g, &plan.root_ids);
@@ -2518,9 +2578,30 @@ fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
         dom_css_code_import::tokens::bind_code_tokens(g, &layer_ids, &mut tokens_report);
         report.tokens_bound = tokens_report.tokens_bound;
         report.tokens_ambiguous = tokens_report.tokens_ambiguous;
-    }
-    if let Err(error) = core_editor::e9::layout_authored_nodes(g, &plan.root_ids) {
-        return ToolCallReply::err(strip_error(&error));
+        core_editor::e9::layout_authored_nodes(g, &plan.root_ids).map_err(|e| strip_error(&e))?;
+        Ok(layer_ids)
+    });
+    let layer_ids = match layer_ids {
+        Ok(ids) => ids,
+        Err(error) => return ToolCallReply::err(error),
+    };
+    let text_ids: Vec<JsString> = layer_ids
+        .into_iter()
+        .filter(|id| {
+            g.node(id).and_then(|node| node.type_.value().copied())
+                == Some(scene_graph::types::NodeType::Text)
+        })
+        .collect();
+    if !text_ids.is_empty() {
+        let glyph_measurer = match make_font_glyph_measurer(g, &text_ids) {
+            Ok(measurer) => measurer,
+            Err(error) => return ToolCallReply::err(error),
+        };
+        core_text::measure::with(glyph_measurer, || {
+            for id in &text_ids {
+                let _ = core_editor::e6::size_auto_resizing_text(g, id, false);
+            }
+        });
     }
     let mut ids_json = Vec::new();
     let mut layers = Vec::new();
@@ -3006,5 +3087,117 @@ mod tests {
             decision.get("author"),
             Some(JsValue::String(author)) if String::from_utf16_lossy(author) == "agent"
         ));
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn import_code_marks_layout_width_height_before_derived_fields() {
+        let runner = CachedEditorRunner::new();
+        let host = runner.start_session(None).expect("session");
+        let (tx, rx) = oneshot::channel();
+        host.dispatch(
+            ToolCallRequest {
+                command: "tool".to_owned(),
+                args: serde_json::json!({
+                    "name": "import",
+                    "args": {
+                        "format": "code",
+                        "source": "<div style=\"width:100px;height:50px;background:#00ff00\">Hi</div>",
+                        "language": "html"
+                    }
+                }),
+                cancelled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            },
+            tx,
+        );
+        let reply = rx.await.expect("reply");
+        assert!(reply.ok, "import failed: {:?}", reply.error);
+
+        let dump = host.dump_state().await.expect("dump");
+        let nodes = dump
+            .get("nodes")
+            .and_then(Value::as_array)
+            .expect("nodes array");
+        let text_node = nodes
+            .iter()
+            .find(|n| {
+                n.get("type").and_then(Value::as_str) == Some("TEXT")
+                    && n.get("text").and_then(Value::as_str) == Some("Hi")
+            })
+            .expect("imported TEXT node");
+        assert_eq!(text_node.get("width").and_then(Value::as_f64), Some(100.0));
+        assert_eq!(text_node.get("height").and_then(Value::as_f64), Some(17.0));
+        let edited: Vec<&str> = text_node
+            .pointer("/source/editedFields")
+            .and_then(Value::as_array)
+            .expect("editedFields")
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        assert_eq!(
+            edited,
+            vec![
+                "width",
+                "height",
+                "derivedLayout",
+                "derivedTextGlyphs",
+                "derivedTextHeight",
+            ]
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn render_measures_item_12_width_as_47() {
+        let runner = CachedEditorRunner::new();
+        let host = runner.start_session(None).expect("session");
+        let (tx, rx) = oneshot::channel();
+        host.dispatch(
+            ToolCallRequest {
+                command: "tool".to_owned(),
+                args: serde_json::json!({
+                    "name": "render",
+                    "args": {
+                        "jsx": "<Frame name=\"Box_12\" width={294} height={136} fill=\"#111111\"><Text>Item 12</Text></Frame>",
+                        "x": -97,
+                        "y": -10
+                    }
+                }),
+                cancelled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            },
+            tx,
+        );
+        let reply = rx.await.expect("reply");
+        assert!(reply.ok, "render failed: {:?}", reply.error);
+
+        let dump = host.dump_state().await.expect("dump");
+        let nodes = dump
+            .get("nodes")
+            .and_then(Value::as_array)
+            .expect("nodes array");
+        let text_node = nodes
+            .iter()
+            .find(|n| {
+                n.get("type").and_then(Value::as_str) == Some("TEXT")
+                    && n.get("text").and_then(Value::as_str) == Some("Item 12")
+            })
+            .expect("rendered TEXT node");
+        assert_eq!(text_node.get("width").and_then(Value::as_f64), Some(47.0));
+        assert_eq!(text_node.get("height").and_then(Value::as_f64), Some(17.0));
+        let edited: Vec<&str> = text_node
+            .pointer("/source/editedFields")
+            .and_then(Value::as_array)
+            .expect("editedFields")
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        assert_eq!(
+            edited,
+            vec![
+                "derivedLayout",
+                "derivedTextGlyphs",
+                "derivedTextHeight",
+                "width",
+                "height",
+            ]
+        );
     }
 }

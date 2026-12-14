@@ -929,43 +929,12 @@ async fn replay_all_mcp_transcripts() {
         }
     }
 
-    // The font host measures imported TEXT in Inter (17 tall), which the estimate got at 20 or
-    // 40; the 30 such dumps are gone. Two classes remain, each asserted so it cannot grow:
-    // - the import transfer records the layout's derived fields before the authored width and
-    //   height, where the recording has them first; the values are identical (9 cases);
-    // - one 1 px text width from the pinned Skia metrics against the recording's CanvasKit
-    //   build, inside the calibration drift ADR-040 bounds (1 case).
-    const KNOWN_ORDER_DIFF: &str = " finalDump: at finalDump.nodes[9].source.editedFields[0]: expected \"width\", got \"derivedLayout\"";
-    const KNOWN_DRIFT_DIFF: &str = " finalDump: at finalDump.nodes[9].width: expected 47, got 48";
-    let (order_diffs, rest): (Vec<String>, Vec<String>) = dump_mismatches
-        .into_iter()
-        .partition(|mismatch| mismatch.contains(KNOWN_ORDER_DIFF));
-    let (drift_diffs, unexpected_dumps): (Vec<String>, Vec<String>) = rest
-        .into_iter()
-        .partition(|mismatch| mismatch.contains(KNOWN_DRIFT_DIFF));
-    println!(
-        "Known finalDump differences: {} source-order, {} text-metric drift (reported, not failures)",
-        order_diffs.len(),
-        drift_diffs.len()
-    );
-    assert_eq!(
-        order_diffs.len(),
-        9,
-        "known import source-order dump differences"
-    );
-    assert_eq!(
-        drift_diffs.len(),
-        1,
-        "known text-metric drift dump difference"
-    );
-    let total_mismatches = reply_mismatches.len() + unexpected_dumps.len();
+    let total_mismatches = reply_mismatches.len() + dump_mismatches.len();
     assert!(
         total_mismatches == 0,
-        "{total_mismatches} transcript mismatch(es) found ({} reply, {} finalDump) plus {} known \
-         finalDump differences",
+        "{total_mismatches} transcript mismatch(es) found ({} reply, {} finalDump)",
         reply_mismatches.len(),
-        unexpected_dumps.len(),
-        order_diffs.len() + drift_diffs.len()
+        dump_mismatches.len(),
     );
 }
 

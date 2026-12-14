@@ -14,7 +14,7 @@ product.
 
 | File | What it holds |
 |---|---|
-| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-042) |
+| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-043) |
 | `plan.md` | `rust-anything analyze --whole-app` output: every unit, its risks, waves |
 | `research/*.md` | Evidence behind each decision, with sources |
 | `GLOSSARY.md` | Pairdraw terms and their Rust names |
@@ -74,6 +74,7 @@ product.
 | 040 | Render parity tolerance: each channel within 2 on every pixel, all classes |
 | 041 | Slint's Skia renderer crate replaced by an empty stand-in (one linked Skia) |
 | 042 | Renderer verified by exact pixels against the TS picture played on the same Skia; slices R1-R10 |
+| 043 | TS oracle recorded offline on every font manager; web fonts ported behind a stubbed fetch |
 
 ## Work, by milestone
 

@@ -588,3 +588,31 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 - Consequences: the reference needs no tolerance and no tracing layer; a call sequence that
   differs but draws the same pixels passes, which is the behaviour that matters. GPU drawing on
   screen is not compared by pixels (milestone 4 checks it by flows).
+
+## ADR-043: The TS oracle is recorded offline, and web fonts are ported behind a stubbed fetch
+
+- Status: Accepted, 2026-12-14 (decided by the agent under the owner's standing delegation)
+- Context: every recording preloads `tests/helpers/fonts/offline.ts` so that no web font is
+  fetched. Lane ORC (`rust/target/lanes/lane-ORC.md`) proved that the preload switches off only
+  the `fontManager` of `packages/core/src`, while the CLI imports `packages/core/dist` (its own
+  tsconfig paths), whose Google and Fontsource providers stay on. The code itself is the frozen
+  reference (all 809 embedded sources of `dist` equal `003ed1ce49`). With the network blocked, 3
+  of 704 CLI cases (`export-svg-pensimple`, `convert-pen-to-fig`, `export-fig-from-pen`) and one
+  render capture (`r6-text-emoji-complex`) change; MCP transcripts and overlay captures do not.
+  The emoji capture also has a timing race (the bundled emoji metrics face registers on first
+  use). The TS app, online, does fetch Google and Fontsource faces.
+- Decision: the recording wrappers (`ts-cli.sh`, `capture.sh`, `overlay-capture.sh`, the MCP
+  recorder) preload `rust/parity/fonts-hermetic.ts`, which switches off the providers of every
+  `fontManager` the process can reach and rejects every non-local `fetch`; the render preload also
+  registers the bundled emoji metrics and Inter faces before the first fixture. The CLI cases are
+  re-recorded with it (the count may not drop; only the three cases above may change). Web-font
+  loading (`packages/core/src/text/web-font`) is still ported in milestone 3, as TS behaves online,
+  and is verified by TS recordings whose `fetch` is stubbed with fixed responses (as TS's own tests
+  use `setWebFontFetch`), never by the live network.
+- Consequences: every reference is reproducible run to run (ORC: 704/704 CLI cases, 221/221
+  capture files and 38/38 transcripts identical across two hermetic runs). The 7 `.pen` read
+  differences (`find-pen*`, `tree-pen*`, height 284 vs 268) and the `.pen` PNG differences are not
+  network effects and stay open as port bugs. Three `packages/scene-graph/src` files differ from
+  `003ed1ce49` (commit `1194f0be90`, type annotations inlined for bridging; `autoLayoutSizingFields`
+  keeps its behaviour because `primaryAxis` is `mode === 'VERTICAL' ? 'VERTICAL' : 'HORIZONTAL'`);
+  the MCP recorder reads them, so no further edit to TS sources is allowed (ADR-011).

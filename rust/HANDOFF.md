@@ -672,7 +672,7 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-RESUME HERE (2026-12-14, section A done; start at B.5). Milestones 1 and 2 are closed on the
+RESUME HERE (2026-12-14, section A done, B.5 measured; waiting on the owner's tolerance). Milestones 1 and 2 are closed on the
 headless path: 231 crates diff exact (344,524 cases), MCP replay 729 match / 30 text height /
 200 unported, CLI Rust-only 655/704. Work the items in order; an item is done only when its
 check passes. Lanes never write git, docs or memory; the lead commits, pushes to `mine` only,
@@ -702,9 +702,14 @@ and updates this file and MAP.
 
 ### B. Before milestone 3
 
-5. **Calibration run (row 3.1, ADR-020).** Measure Skia m149 (CanvasKit 0.41.1) against the pinned
-   m158 build on the render fixtures per class (shapes, effects, text, images) and give the owner
-   the drift table; the owner sets the tolerance per class. This is an owner gate: stop and ask.
+5. **Calibration run (row 3.1, ADR-020).** Measured 2026-12-14 (`research/render-calibration.md`,
+   recipe `parity/render/calib/README.md`): Skia m158 at the ADR-013 pin builds from source here
+   (shallow rust-skia checkout in `rust/target/skia-src`, the network is too slow for cargo's
+   full Skia fetch) and draws the 30 captured pictures within 2 of CanvasKit's export pixels
+   (text, images, documents within 1); m150 matches m158 on shapes and effects, so the drift is
+   WebAssembly against native, not milestones. **Owner gate open: the tolerance** (options in the
+   research note; recommended: every channel within 2 on every pixel). Not measured on Windows
+   and Linux yet.
 6. **Slint canvas spike (row 4.1, ADR-017)**: Skia in a wgpu texture on Metal first.
 
 ### C. Milestone 3 (renderer, fonts, text)

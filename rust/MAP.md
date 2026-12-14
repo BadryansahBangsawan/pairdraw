@@ -140,7 +140,7 @@ is `shared/core-editor`. Slices chain E1's ops (recipe in HANDOFF). TS lines are
 
 | Row | Source | Units | Lines | State |
 |---|---|---:|---:|---|
-| 3.1 Calibration | m149 vs m158 drift per fixture class; owner sets tolerances (ADR-020) | — | — | open |
+| 3.1 Calibration | m149 vs m158 drift per fixture class; owner sets tolerances (ADR-020) | — | — | measured 2026-12-14 on macOS (`research/render-calibration.md`, tools in `parity/render/calib/`): 30 fixtures, Skia m158 within 2 of CanvasKit on every pixel (text, images, documents within 1); waits for the owner's tolerance |
 | 3.2 Renderer | `packages/core/src/canvas` minus `renderer/tiles`, `issues` | ~25 | ~24,000 | open |
 | 3.3 Raster, SVG and PDF export | `packages/core/src/io/formats/{raster,svg,pdf}` | — | 5,709 | open |
 

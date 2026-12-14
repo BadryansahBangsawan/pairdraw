@@ -1,0 +1,21 @@
+[package]
+name = "i-slint-renderer-skia"
+version = "1.19.1"
+edition = "2021"
+publish = false
+description = "Empty stand-in for Slint's Skia renderer, which stays off (ADR-017): the real crate puts skia-safe 0.157 in the lockfile through optional and other-OS dependencies, and only one Skia may link (`links = \"skia\"`)"
+
+[features]
+default = []
+softbuffer = []
+wgpu-29 = []
+wgpu-30 = []
+image-pixel-format-gray8 = []
+image-pixel-format-rgb565 = []
+kms = []
+opengl = []
+unstable-wgpu-29 = []
+unstable-wgpu-30 = []
+vulkan = []
+wayland = []
+x11 = []

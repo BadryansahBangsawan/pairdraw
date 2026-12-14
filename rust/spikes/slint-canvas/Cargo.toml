@@ -1,0 +1,16 @@
+[package]
+name = "spike-slint-canvas"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Row 4.1 spike (ADR-017): skia-safe draws the canvas into a wgpu texture that a Slint window shows"
+
+[dependencies]
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility", "backend-winit", "renderer-femtovg-wgpu", "unstable-wgpu-30"] }
+wgpu = "30"
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+
+[workspace]
+
+[patch.crates-io]
+i-slint-renderer-skia = { path = "no-slint-skia" }

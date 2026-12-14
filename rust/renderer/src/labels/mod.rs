@@ -5,4 +5,5 @@ pub mod cache;
 pub mod draw;
 pub mod layout;
 pub mod paragraph;
+pub mod selection;
 pub mod transform;

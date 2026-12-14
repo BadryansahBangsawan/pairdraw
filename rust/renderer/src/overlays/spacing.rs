@@ -57,8 +57,7 @@ pub fn draw_pill(
     let Some(font) = size_font(state) else {
         return;
     };
-    let units: Vec<u16> = text.encode_utf16().collect();
-    let width = measure_label_text(&font, &units) + MEASUREMENT_PILL_PADDING_X * 2.0;
+    let width = measure_label_text(&font, text) + MEASUREMENT_PILL_PADDING_X * 2.0;
     let rect = Rect::new(
         (x - width / 2.0) as f32,
         (y - MEASUREMENT_PILL_HEIGHT / 2.0) as f32,
@@ -78,7 +77,7 @@ pub fn draw_pill(
     let paint = white_text_paint();
     draw_text(
         canvas,
-        &units,
+        text,
         x - width / 2.0 + MEASUREMENT_PILL_PADDING_X,
         y + MEASUREMENT_TEXT_BASELINE,
         &paint,

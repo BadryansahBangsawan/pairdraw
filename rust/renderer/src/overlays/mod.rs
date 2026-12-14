@@ -2,12 +2,16 @@
 //! overlays and chrome a canvas draws over the scene (slice R10). The entry point is
 //! [`render_overlays_layer`], which draws the `overlays` layer of `renderFromEditorState`.
 
+pub mod component_sets;
 pub mod feedback;
 pub mod guides;
 pub mod hover;
 pub mod measurement;
 pub mod outline;
 pub mod pixel_grid;
+pub mod rulers;
+pub mod selection;
+pub mod shape_handles;
 pub mod spacing;
 pub mod state;
 pub mod text;
@@ -36,6 +40,7 @@ pub fn render_overlays_layer(
     state.viewport_width = screen.viewport_width;
     state.viewport_height = screen.viewport_height;
     state.show_rulers = screen.show_rulers;
+    state.edit_handles = screen.edit_handles;
     state.page_color = screen.page_color.clone();
     state.selection_theme = screen.selection_theme.clone();
     state.ruler_theme = screen.ruler_theme.clone();
@@ -69,7 +74,7 @@ pub fn render_overlays_layer(
     canvas.save();
     canvas.scale((dpr, dpr));
     if !screen.playing {
-        draw_overlay_pass(state, canvas, graph, screen, rotation_preview);
+        draw_overlay_pass(state, canvas, graph, screen, cache, rotation_preview);
     }
     draw_chrome_pass(state, canvas, graph, screen, rotation_preview);
     canvas.restore();
@@ -81,12 +86,14 @@ fn draw_overlay_pass(
     canvas: &Canvas,
     graph: &Graph,
     screen: &state::ScreenState,
+    cache: &LabelCache,
     rotation_preview: Option<crate::RotationPreview<'_>>,
 ) {
     let overlays = &screen.overlays;
     if overlays.show_pixel_grid == Some(true) {
         let _ = pixel_grid::draw_pixel_grid(state, canvas);
     }
+    component_sets::draw_component_set_borders(state, canvas, graph, cache, rotation_preview);
     hover::draw_code_focus(
         state,
         canvas,
@@ -108,6 +115,17 @@ fn draw_overlay_pass(
         overlays.drop_target_id.as_ref(),
         rotation_preview,
     );
+    selection::draw_selection(state, canvas, graph, &screen.selected_ids, overlays);
+    if !overlays.transforming && state.edit_handles {
+        shape_handles::draw_shape_handles(
+            state,
+            canvas,
+            graph,
+            &screen.selected_ids,
+            overlays.shape_handle_hover.as_ref(),
+            rotation_preview,
+        );
+    }
     if let Some(redline) = overlays
         .guides
         .as_ref()
@@ -140,5 +158,14 @@ fn draw_chrome_pass(
     screen: &state::ScreenState,
     rotation_preview: Option<crate::RotationPreview<'_>>,
 ) {
-    let _ = (state, canvas, graph, screen, rotation_preview);
+    let _ = rotation_preview;
+    if state.show_rulers {
+        rulers::draw_rulers(
+            state,
+            canvas,
+            graph,
+            &screen.selected_ids,
+            screen.overlays.guides.as_ref(),
+        );
+    }
 }

@@ -75,7 +75,8 @@ pub fn build_label_paragraph(
         .map_err(|error| format!("the label holds a lone surrogate: {error}"))?;
     let families = label_font_families(faces, weight);
     let mut text_style = TextStyle::new();
-    text_style.set_color(color.to_color());
+    // CanvasKit rounds a paragraph colour to 8 bits (`SkColor4f::toSkColor`); `to_color` truncates.
+    text_style.set_color(crate::color4f_to_sk_color(color));
     text_style.set_font_size(font_size as f32);
     text_style.set_font_style(FontStyle::new(
         Weight::from(weight.round() as i32),

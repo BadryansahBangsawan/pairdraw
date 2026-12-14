@@ -290,6 +290,8 @@ pub struct ScreenState {
     pub pan_y: f64,
     pub zoom: f64,
     pub show_rulers: bool,
+    /// `r.editHandles = edits` (`pipeline.ts:115`): the editor profile's handles.
+    pub edit_handles: bool,
     pub page_color: Color,
     pub ruler_theme: Option<RulerTheme>,
     pub selection_theme: SelectionTheme,

@@ -18,7 +18,11 @@ pub fn chrome_font(state: &SkiaState, size: f64) -> Option<Font> {
 }
 
 /// `measureLabelText(font, text)` (`labels/text.ts:5`): the sum of the glyph advances.
-pub fn measure_label_text(font: &Font, text: &[u16]) -> f64 {
+///
+/// `text` is UTF-8. A `&[u16]` reaching `Font::text_to_glyphs_vec` would be read as glyph ids, not
+/// as text (skia-safe's `EncodedText`), so measured widths would not match the drawn ones.
+/// CanvasKit's `Font` keeps linear metrics off, so each glyph's advance is a whole pixel, as here.
+pub fn measure_label_text(font: &Font, text: &str) -> f64 {
     let glyphs = font.text_to_glyphs_vec(text);
     let mut widths = vec![0.0f32; glyphs.len()];
     font.get_widths(&glyphs, &mut widths);
@@ -28,14 +32,13 @@ pub fn measure_label_text(font: &Font, text: &[u16]) -> f64 {
 /// `canvas.drawText(text, x, y, paint, font)`.
 pub fn draw_text(
     canvas: &Canvas,
-    text: &[u16],
+    text: &str,
     x: f64,
     y: f64,
     paint: &skia_safe::Paint,
     font: &Font,
 ) {
-    let text = String::from_utf16_lossy(text);
-    canvas.draw_str(&text, (x as f32, y as f32), font, paint);
+    canvas.draw_str(text, (x as f32, y as f32), font, paint);
 }
 
 /// `r.sizeFont`, made once.
@@ -49,4 +52,21 @@ pub fn white_text_paint() -> skia_safe::Paint {
     paint.set_anti_alias(true);
     paint.set_color4f(Color4f::new(1.0, 1.0, 1.0, 1.0), None);
     paint
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// CanvasKit's `Font.getGlyphWidths(font.getGlyphIDs('140'))` for the bundled Inter at
+    /// `SIZE_FONT_SIZE`: `[4, 7, 7]`, the measured widths the spacing pill subtracts from 32.
+    #[test]
+    fn size_font_measuring_matches_canvaskit() {
+        let state = SkiaState::new();
+        let font = size_font(&state).expect("the bundled Inter face");
+        assert_eq!(font.text_to_glyphs_vec("140"), vec![1342, 1346, 1341]);
+        assert!(!font.is_linear_metrics());
+        assert_eq!(measure_label_text(&font, "140"), 18.0);
+        assert_eq!(measure_label_text(&font, ""), 0.0);
+    }
 }

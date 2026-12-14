@@ -41,13 +41,56 @@ use std::rc::Rc;
 
 use scene_graph::types::JsString;
 use skia_safe::paint::Style;
-use skia_safe::{Image, ImageFilter, MaskFilter, Matrix, Paint, RuntimeEffect, Surface};
+use skia_safe::{Color4f, Image, ImageFilter, MaskFilter, Matrix, Paint, RuntimeEffect, Surface};
 
 use crate::blend::BlenderCache;
 use crate::shaders::compile::CompiledShader;
 
 use crate::colors::ColorProfile;
 use crate::paths::cache::PathCaches;
+
+/// `SkColor4f::toSkColor()`: the 8-bit colour Skia rounds a paint's float colour to. skia-safe's
+/// `Color4f::to_color` truncates each channel instead, which leaves a colour whose product with
+/// 255 is fractional one level low (`0.23` alpha draws 58, CanvasKit draws 59). Paints take
+/// `set_color4f` and keep the float, so this is only for APIs that demand an 8-bit colour, such as
+/// a paragraph's `TextStyle::set_color`.
+pub fn color4f_to_sk_color(color: skia_safe::Color4f) -> skia_safe::Color {
+    fn channel(value: f32) -> u8 {
+        (value.clamp(0.0, 1.0) * 255.0).round() as u8
+    }
+    skia_safe::Color::from_argb(
+        channel(color.a),
+        channel(color.r),
+        channel(color.g),
+        channel(color.b),
+    )
+}
+
+#[cfg(test)]
+mod color_tests {
+    use super::color4f_to_sk_color;
+    use skia_safe::Color4f;
+
+    #[test]
+    fn color4f_to_sk_color_rounds_like_skia() {
+        // The frame title's 0.23 alpha: Skia rounds 58.65 to 59, `Color4f::to_color` truncates.
+        let title = color4f_to_sk_color(Color4f::new(0.0, 0.0, 0.0, 0.23));
+        assert_eq!(skia_safe::Color::a(title), 59);
+        assert_eq!(
+            skia_safe::Color::a(Color4f::new(0.0, 0.0, 0.0, 0.23).to_color()),
+            58
+        );
+        // A half step rounds up, as `SkScalarRoundToInt` does.
+        assert_eq!(
+            skia_safe::Color::a(color4f_to_sk_color(Color4f::new(0.0, 0.0, 0.0, 0.5))),
+            128
+        );
+        assert_eq!(
+            skia_safe::Color::r(color4f_to_sk_color(Color4f::new(1.0, 0.5, 0.0, 1.0))),
+            255
+        );
+    }
+}
 
 /// The scratch paints a `SkiaRenderer` keeps (`canvas/renderer/paints.ts`). The fill and stroke
 /// paints are anti-aliased fills and strokes; the layer paints start blank, as CanvasKit makes
@@ -61,8 +104,18 @@ pub struct Paints {
     pub aux_fill: Paint,
     /// `auxStroke`: the chrome stroke labels and outlines draw with.
     pub aux_stroke: Paint,
+    /// `selectionPaint`: the selection outline and its handles (`paints.ts:24`).
+    pub selection: Paint,
     /// `snapPaint`: the colour alignment guides draw in.
     pub snap: Paint,
+    /// The rulers' background, ticks, text, highlight, edge badges and badge labels
+    /// (`paints.ts:38`).
+    pub ruler_bg: Paint,
+    pub ruler_tick: Paint,
+    pub ruler_text: Paint,
+    pub ruler_highlight: Paint,
+    pub ruler_badge: Paint,
+    pub ruler_label: Paint,
 }
 
 impl Default for Paints {
@@ -79,6 +132,26 @@ impl Default for Paints {
         let mut aux_stroke = Paint::default();
         aux_stroke.set_style(Style::Stroke);
         aux_stroke.set_anti_alias(true);
+        let mut selection = Paint::default();
+        selection.set_style(Style::Stroke);
+        selection.set_stroke_width(1.0);
+        selection.set_anti_alias(true);
+        let mut ruler_bg = Paint::default();
+        ruler_bg.set_color4f(Color4f::new(0.14, 0.14, 0.14, 1.0), None);
+        let mut ruler_tick = Paint::default();
+        ruler_tick.set_color4f(Color4f::new(0.4, 0.4, 0.4, 1.0), None);
+        ruler_tick.set_stroke_width(1.0);
+        ruler_tick.set_anti_alias(true);
+        let mut ruler_text = Paint::default();
+        ruler_text.set_color4f(Color4f::new(0.55, 0.55, 0.55, 1.0), None);
+        ruler_text.set_anti_alias(true);
+        let mut ruler_highlight = Paint::default();
+        ruler_highlight.set_anti_alias(true);
+        let mut ruler_badge = Paint::default();
+        ruler_badge.set_anti_alias(true);
+        let mut ruler_label = Paint::default();
+        ruler_label.set_color(skia_safe::Color::WHITE);
+        ruler_label.set_anti_alias(true);
         Paints {
             fill,
             stroke,
@@ -86,6 +159,13 @@ impl Default for Paints {
             effect_layer: Paint::default(),
             aux_fill,
             aux_stroke,
+            selection,
+            ruler_bg,
+            ruler_tick,
+            ruler_text,
+            ruler_highlight,
+            ruler_badge,
+            ruler_label,
             snap: Paint::default(),
         }
     }
@@ -243,6 +323,9 @@ pub struct SkiaState {
     pub viewport_width: f64,
     pub viewport_height: f64,
     pub show_rulers: bool,
+    /// `editHandles`: the editor profile's handles, which a selected layer draws
+    /// (`renderer.ts:226`, `pipeline.ts:115`).
+    pub edit_handles: bool,
     /// `pageColor`: the colour behind the page, which a frame title's faded text reads against.
     pub page_color: scene_graph::types::Color,
     pub selection_theme: SelectionTheme,
@@ -314,6 +397,7 @@ impl Default for SkiaState {
             viewport_width: 0.0,
             viewport_height: 0.0,
             show_rulers: true,
+            edit_handles: true,
             page_color: scene_graph::types::Color {
                 r: 0.96,
                 g: 0.96,

@@ -352,6 +352,7 @@ pub struct OverlayFile {
     selection_theme: Option<SelectionThemeJson>,
     document_color_space: Option<String>,
     edit_chrome: bool,
+    edit_handles: bool,
     playing: bool,
     scene_version: i64,
     selected_ids: Vec<String>,
@@ -403,6 +404,7 @@ impl OverlayFile {
             pan_y: self.pan_y,
             zoom: self.zoom,
             show_rulers: self.show_rulers,
+            edit_handles: self.edit_handles,
             page_color: color(&self.page_color),
             ruler_theme: self.ruler_theme.as_ref().map(|theme| RulerTheme {
                 background: color(&theme.background),

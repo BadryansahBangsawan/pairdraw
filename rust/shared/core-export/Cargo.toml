@@ -16,6 +16,7 @@ core-raster-export = { path = "../core-raster-export" }
 core-text = { path = "../core-text" }
 pairdraw-renderer = { path = "../../renderer" }
 pairdraw-scene-graph = { path = "../scene-graph" }
+sg-font-style = { path = "../sg-font-style" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 
 [dev-dependencies]

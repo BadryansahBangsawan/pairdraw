@@ -424,6 +424,7 @@ dependencies = [
  "pairdraw-renderer",
  "pairdraw-scene-graph",
  "serde_json",
+ "sg-font-style",
 ]
 
 [[package]]

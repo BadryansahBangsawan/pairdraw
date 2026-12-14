@@ -8,9 +8,13 @@
 
 #![forbid(unsafe_code)]
 
+use std::cell::RefCell;
+use std::collections::HashSet;
 use std::rc::Rc;
 
-use core_font_host::{FontHost, ParagraphOptions, layout_width};
+use core_font_host::{
+    DEFAULT_FONT_FAMILY, FontHost, ParagraphOptions, layout_width, text_font_face,
+};
 use core_raster_export::decode_png;
 use core_text::measure::{self, TextMeasurer, TextSize};
 use pairdraw_renderer::SkiaState;
@@ -154,10 +158,124 @@ pub fn raster_format(id: &str) -> Option<RasterFormat> {
     }
 }
 
-/// `measureTextNode` during `prepareForExport` (`canvas/renderer/fonts.ts:185`,
-/// `canvas/text/index.ts:190`): once export fonts are settled, unavailable faces substitute to the
-/// default family and measure with Skia rather than falling back to the glyph-width estimate.
-struct ExportMeasurer(FontHost);
+fn page_child_ids(graph: &Graph, page_id: &JsString) -> Vec<JsString> {
+    graph
+        .node(page_id)
+        .and_then(|node| node.child_ids.value().cloned())
+        .unwrap_or_default()
+}
+
+/// `fontFaceDemand(family, style).key` (`text/resolver/index.ts:21-27`).
+fn face_demand_key(family: &str, style: &str) -> String {
+    format!(
+        "face:{}:{}",
+        family.trim().to_lowercase(),
+        style.to_lowercase()
+    )
+}
+
+/// `requiredNodeFaces` / `collectNodeFontFaces` (`canvas/text/index.ts:40-48`,
+/// `text/requirements/collect.ts:31-38`): the base face plus every style-run face, deduplicated.
+fn required_node_faces(node: &SceneNode) -> Vec<(String, String)> {
+    let mut faces = Vec::new();
+    let mut push = |face: (String, String)| {
+        if !faces.contains(&face) {
+            faces.push(face);
+        }
+    };
+    push(text_font_face(node, None));
+    if let Some(runs) = node.style_runs.value() {
+        for run in runs {
+            push(text_font_face(node, Some(&run.style)));
+        }
+    }
+    faces
+}
+
+/// `collectGraphFontRequirements` + `collectNodeFontFaces` (`text/requirements/collect.ts:67-86`):
+/// every face needed by `TEXT` nodes inside the subtrees rooted at `node_ids`.
+fn collect_export_faces(graph: &Graph, node_ids: &[JsString]) -> Vec<(String, String)> {
+    fn visit(graph: &Graph, id: &JsString, faces: &mut Vec<(String, String)>) {
+        let Some(node) = graph.node(id) else {
+            return;
+        };
+        if matches!(node.type_.value(), Some(NodeType::Text)) {
+            for face in required_node_faces(node) {
+                if !faces.contains(&face) {
+                    faces.push(face);
+                }
+            }
+        }
+        if let Some(children) = node.child_ids.value() {
+            for child_id in children {
+                visit(graph, child_id, faces);
+            }
+        }
+    }
+    let mut faces = Vec::new();
+    for id in node_ids {
+        visit(graph, id, &mut faces);
+    }
+    faces
+}
+
+fn is_style_loaded(host: &FontHost, family: &str, style: &str) -> bool {
+    host.faces()
+        .family(family)
+        .is_some_and(|loaded| loaded.is_style_loaded(style))
+}
+
+/// `isNodeFontLoaded` during `prepareForExport` (`canvas/text/index.ts:66-85, 171-188`):
+/// a face that is neither loaded nor settled (`exhausted` by `resolveFontReadiness`) stays
+/// `pending`, so `measureTextNode` returns `None` and layout keeps the glyph-width estimate.
+/// With `exportFontsSettled = true`, `observedGlyphReadiness` always resolves to `ready` or
+/// `substituted` once required faces are ready or substituted.
+fn is_node_font_loaded(
+    host: &FontHost,
+    settled: &HashSet<String>,
+    demanded: &RefCell<HashSet<String>>,
+    node: &SceneNode,
+) -> bool {
+    let mut pending = false;
+    let mut exhausted = false;
+    for (family, style) in required_node_faces(node) {
+        if is_style_loaded(host, &family, &style) {
+            continue;
+        }
+        let key = face_demand_key(&family, &style);
+        if settled.contains(&key) {
+            if host.faces().family(&family).is_some() {
+                continue;
+            }
+            exhausted = true;
+        } else {
+            // `demandFace` (`canvas/text/index.ts:74`): kicks off async `fontResolver.demandForNode`
+            // while returning `'pending'` for the current synchronous layout pass; offline, the
+            // demand settles to `'exhausted'` before the next `await` (e.g. the second render in
+            // `diff_visual`).
+            demanded.borrow_mut().insert(key);
+            pending = true;
+        }
+    }
+    if pending {
+        return false;
+    }
+    if exhausted {
+        return is_style_loaded(host, DEFAULT_FONT_FAMILY, "Regular");
+    }
+    true
+}
+
+/// `measureTextNode` during `prepareForExport` (`canvas/renderer/fonts.ts:185-199`,
+/// `canvas/text/index.ts:190-213`): measures with Skia only when every required face of the node
+/// is loaded or was settled for `prepareIds`; unsettled faces return `None` so layout keeps the
+/// glyph-width estimate, while recording the async face demand for subsequent exports in the same
+/// session.
+struct ExportMeasurer {
+    host: FontHost,
+    settled: HashSet<String>,
+    demanded: Rc<RefCell<HashSet<String>>>,
+}
 
 impl TextMeasurer for ExportMeasurer {
     fn measure(&self, node: &SceneNode, max_width: Option<f64>) -> Option<TextSize> {
@@ -167,9 +285,12 @@ impl TextMeasurer for ExportMeasurer {
         if node.text.value().is_none_or(|text| text.0.is_empty()) {
             return None;
         }
+        if !is_node_font_loaded(&self.host, &self.settled, &self.demanded, node) {
+            return None;
+        }
         let width = layout_width(node, max_width);
-        let mut layout = self.0.layout(node, &ParagraphOptions::default()).ok()?;
-        layout.layout(self.0.faces(), width).ok()?;
+        let mut layout = self.host.layout(node, &ParagraphOptions::default()).ok()?;
+        layout.layout(self.host.faces(), width).ok()?;
         Some(TextSize {
             width: layout.longest_line().ceil(),
             height: layout.height().ceil(),
@@ -177,20 +298,58 @@ impl TextMeasurer for ExportMeasurer {
     }
 }
 
-/// `prepareForExport` (`canvas/renderer/fonts.ts:185`): lays `page_id` out as derived layout with
-/// the export text measurer so text boxes reflect the settled faces before rasterising.
-fn prepare_for_export(graph: &mut Graph, page_id: &JsString) -> Result<(), String> {
-    let host = FontHost::new()?;
-    let _guard = measure::install(Rc::new(ExportMeasurer(host)));
-    let mut layout_state = core_editor::layout::State::default();
-    graph.apply_derived_layout_during(|g| {
-        core_editor::layout::compute_all_layouts(&mut layout_state, g, Some(page_id))
-    })
+/// `prepareForExport(graph, pageId, prepareIds)` (`canvas/renderer/fonts.ts:185-199`,
+/// `text/prepare.ts:52-112`): loads bundled faces and default substitutes for `prepare_ids`,
+/// marks unavailable faces of `prepare_ids` as settled (`exhausted`), then lays `page_id` out as
+/// derived layout with `ExportMeasurer`.
+fn prepare_for_export(
+    graph: &mut Graph,
+    page_id: &JsString,
+    prepare_ids: &[JsString],
+    settled: &mut HashSet<String>,
+) -> Result<(), String> {
+    let mut host = FontHost::new()?;
+    let faces = collect_export_faces(graph, prepare_ids);
+    for (family, style) in &faces {
+        let _ = host.load_bundled(family, style)?;
+    }
+    for (family, style) in &faces {
+        if family == DEFAULT_FONT_FAMILY || host.faces().family(family).is_some() {
+            continue;
+        }
+        let (weight, italic) = sg_font_style::parse(style);
+        let default_style = sg_font_style::face_load_key(weight, italic);
+        let _ = host.load_bundled(DEFAULT_FONT_FAMILY, &default_style)?;
+    }
+    let mut any_unavailable = false;
+    for (family, style) in &faces {
+        if !is_style_loaded(&host, family, style) {
+            any_unavailable = true;
+            settled.insert(face_demand_key(family, style));
+        }
+    }
+    if any_unavailable || !settled.is_empty() {
+        let _ = host.load_bundled(DEFAULT_FONT_FAMILY, "Regular")?;
+    }
+    let demanded = Rc::new(RefCell::new(HashSet::new()));
+    let result = {
+        let _guard = measure::install(Rc::new(ExportMeasurer {
+            host,
+            settled: settled.clone(),
+            demanded: Rc::clone(&demanded),
+        }));
+        let mut layout_state = core_editor::layout::State::default();
+        graph.apply_derived_layout_during(|g| {
+            core_editor::layout::compute_all_layouts(&mut layout_state, g, Some(page_id))
+        })
+    };
+    settled.extend(demanded.borrow().iter().cloned());
+    result
 }
 
-/// `renderNodesToImage` (`render.ts:349`) on the app's graph: a slice's own region, else the
-/// selection as `extractExportGraph` copies it and `prepareSelectionRenderGraph` moves it onto the
-/// page.
+/// `renderNodesToImage` (`render.ts:349`, `headless.ts:73-74`) on the app's graph: a slice's own
+/// region, else the selection as `extractExportGraph` copies it and `prepareSelectionRenderGraph`
+/// moves it onto the page.
 pub fn render_nodes(
     graph: &mut Graph,
     page_id: &JsString,
@@ -198,12 +357,19 @@ pub fn render_nodes(
     node_ids: &[JsString],
     options: &RenderOptions,
 ) -> Result<Option<Vec<u8>>, String> {
-    prepare_for_export(graph, page_id)?;
+    let is_slice = export::slice_region(graph, node_ids)?.is_some();
+    let prepare_ids = if is_slice {
+        page_child_ids(graph, page_id)
+    } else {
+        node_ids.to_vec()
+    };
+    let mut settled = HashSet::new();
+    prepare_for_export(graph, page_id, &prepare_ids, &mut settled)?;
     let mut state = SkiaState::new();
     // `prepareForExport` (`raster/headless.ts:74`, `:94`): every font is settled before an
     // export draws, so a family the host lacks draws substituted instead of blank.
     state.export_fonts_settled = true;
-    if export::slice_region(graph, node_ids)?.is_some() {
+    if is_slice {
         return export::render_nodes_to_image(&mut state, graph, page_id, node_ids, options);
     }
     let (scope, targets) = match node_id {
@@ -226,10 +392,27 @@ pub fn render_selection(
     node_ids: &[JsString],
     options: &RenderOptions,
 ) -> Result<Option<Vec<u8>>, String> {
-    prepare_for_export(graph, page_id)?;
+    let mut settled = HashSet::new();
+    render_selection_with_settled(graph, page_id, node_ids, options, &mut settled)
+}
+
+fn render_selection_with_settled(
+    graph: &mut Graph,
+    page_id: &JsString,
+    node_ids: &[JsString],
+    options: &RenderOptions,
+    settled: &mut HashSet<String>,
+) -> Result<Option<Vec<u8>>, String> {
+    let is_slice = export::slice_region(graph, node_ids)?.is_some();
+    let prepare_ids = if is_slice {
+        page_child_ids(graph, page_id)
+    } else {
+        node_ids.to_vec()
+    };
+    prepare_for_export(graph, page_id, &prepare_ids, settled)?;
     let mut state = SkiaState::new();
     state.export_fonts_settled = true;
-    if export::slice_region(graph, node_ids)?.is_some() {
+    if is_slice {
         return export::render_nodes_to_image(&mut state, graph, page_id, node_ids, options);
     }
     let (mut extracted, extracted_page) =
@@ -332,7 +515,9 @@ pub fn fig_thumbnail(
     graph: &mut Graph,
     page_id: &JsString,
 ) -> (Option<FigThumbnail>, Option<String>) {
-    if let Err(error) = prepare_for_export(graph, page_id) {
+    let prepare_ids = page_child_ids(graph, page_id);
+    let mut settled = HashSet::new();
+    if let Err(error) = prepare_for_export(graph, page_id, &prepare_ids, &mut settled) {
         return (None, Some(error));
     }
     let frame = match export::thumbnail_frame(graph, page_id, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT) {
@@ -423,7 +608,12 @@ struct Rendered {
     origin_y: f64,
 }
 
-fn render_node(graph: &mut Graph, id: &JsString, scale: f64) -> Result<Rendered, String> {
+fn render_node(
+    graph: &mut Graph,
+    id: &JsString,
+    scale: f64,
+    settled: &mut HashSet<String>,
+) -> Result<Rendered, String> {
     let Some(page_id) = graph.page_of(id) else {
         return Err(format!("Node \"{}\" has no visible content", text(id)));
     };
@@ -436,8 +626,9 @@ fn render_node(graph: &mut Graph, id: &JsString, scale: f64) -> Result<Rendered,
         quality: None,
         trim_transparent: false,
     };
-    let bytes = render_selection(graph, &page_id, std::slice::from_ref(id), &options)
-        .map_err(|_| format!("Node \"{}\" could not be rendered", text(id)))?;
+    let bytes =
+        render_selection_with_settled(graph, &page_id, std::slice::from_ref(id), &options, settled)
+            .map_err(|_| format!("Node \"{}\" could not be rendered", text(id)))?;
     let image = bytes
         .as_deref()
         .and_then(|bytes| decode_png(bytes).ok())
@@ -529,8 +720,9 @@ pub fn visual_diff(
         return Err("Both nodes need visible content to compare".to_owned());
     }
 
-    let before = render_node(graph, from, scale)?;
-    let after = render_node(graph, to, scale)?;
+    let mut settled = HashSet::new();
+    let before = render_node(graph, from, scale, &mut settled)?;
+    let after = render_node(graph, to, scale, &mut settled)?;
 
     let width = before.image.width.max(after.image.width);
     let height = before.image.height.max(after.image.height);
@@ -834,6 +1026,141 @@ mod tests {
         assert_eq!(
             format!("{digest:x}"),
             "af14240dacfebfb7f6d2e6008317163a4a7a2822b8d22e3c28ac5d3ed6e4ee00"
+        );
+    }
+
+    #[test]
+    fn prepare_for_export_settles_only_prepare_ids_faces() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        use scene_graph::types::{
+            AxisSizingMode, JsString, LayoutMode, NodeField, NodePatch, Slot, TextAutoResize,
+        };
+
+        let next_id = RefCell::new(0u32);
+        let id_gen: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &_| {
+            let mut n = next_id.borrow_mut();
+            let id = format!("0:{}", *n);
+            *n += 1;
+            id
+        }));
+        let mut graph = scene_graph::scene::Graph::new(id_gen).expect("graph");
+        let page_id = graph.get_pages(false)[0].clone();
+
+        let make_frame_with_text =
+            |g: &mut scene_graph::scene::Graph, family: &str, text: &str| -> (JsString, JsString) {
+                let fp = NodePatch(vec![
+                    NodeField::Layoutmode(Slot::Value(LayoutMode::Horizontal)),
+                    NodeField::Primaryaxissizing(Slot::Value(AxisSizingMode::Hug)),
+                    NodeField::Counteraxissizing(Slot::Value(AxisSizingMode::Hug)),
+                ]);
+                let frame = g.create_node("FRAME", &page_id, &fp).expect("frame");
+
+                let tp = NodePatch(vec![
+                    NodeField::Text(Slot::Value(JsString::from(text))),
+                    NodeField::Fontfamily(Slot::Value(JsString::from(family))),
+                    NodeField::Fontsize(Slot::Value(14.0)),
+                    NodeField::Fontweight(Slot::Value(400.0)),
+                    NodeField::Textautoresize(Slot::Value(TextAutoResize::WidthAndHeight)),
+                ]);
+                let text_node = g.create_node("TEXT", &frame, &tp).expect("text");
+                (frame, text_node)
+            };
+
+        let (frame_a, text_a) = make_frame_with_text(&mut graph, "Geist", "Status");
+        let (frame_b, text_b) = make_frame_with_text(&mut graph, "JetBrains Mono", "Status");
+        let (frame_c, text_c) = make_frame_with_text(&mut graph, "Inter", "Status");
+
+        // Initial headless sizing (before any export) sizes every auto-resizing text with the
+        // glyph-width estimate.
+        for id in [&text_a, &text_b, &text_c] {
+            core_editor::e6::size_auto_resizing_text(&mut graph, id, false).expect("initial size");
+        }
+
+        let estimate = core_editor::e6::text_size(graph.node(&text_b).expect("b"), None);
+        let skia_host = super::FontHost::new().expect("host");
+        let skia_size = {
+            let mut layout = skia_host
+                .layout(
+                    graph.node(&text_c).expect("c"),
+                    &super::ParagraphOptions::default(),
+                )
+                .expect("layout");
+            layout
+                .layout(
+                    skia_host.faces(),
+                    super::layout_width(graph.node(&text_c).expect("c"), None),
+                )
+                .expect("shape");
+            (layout.longest_line().ceil(), layout.height().ceil())
+        };
+        assert_ne!(
+            estimate.0, skia_size.0,
+            "test text must distinguish glyph-width estimate from Skia measurement"
+        );
+
+        // Export only frame_a ("Geist"): frame_a settles to Skia (Inter substitute),
+        // frame_b ("JetBrains Mono") stays unsettled and keeps the glyph-width estimate,
+        // frame_c ("Inter") is already loaded and measures with Skia.
+        let mut settled = std::collections::HashSet::new();
+        super::prepare_for_export(
+            &mut graph,
+            &page_id,
+            std::slice::from_ref(&frame_a),
+            &mut settled,
+        )
+        .expect("prepare");
+
+        assert_eq!(
+            graph.node(&text_a).expect("a").width.value().copied(),
+            Some(skia_size.0),
+            "exported Geist should use Skia"
+        );
+        assert_eq!(
+            graph.node(&frame_a).expect("fa").width.value().copied(),
+            Some(skia_size.0),
+            "exported Geist hug frame should use Skia"
+        );
+        assert_eq!(
+            graph.node(&text_b).expect("b").width.value().copied(),
+            Some(estimate.0),
+            "non-exported JetBrains Mono should keep estimate on first export"
+        );
+        assert_eq!(
+            graph.node(&frame_b).expect("fb").width.value().copied(),
+            Some(estimate.0),
+            "non-exported JetBrains Mono hug frame should keep estimate on first export"
+        );
+        assert_eq!(
+            graph.node(&text_c).expect("c").width.value().copied(),
+            Some(skia_size.0),
+            "loaded Inter should use Skia"
+        );
+        assert_eq!(
+            graph.node(&frame_c).expect("fc").width.value().copied(),
+            Some(skia_size.0),
+            "loaded Inter hug frame should use Skia"
+        );
+
+        // A second prepare_for_export in the same session (like diff_visual's second render)
+        // sees the JetBrains Mono face that the first pass's demandFace settled asynchronously.
+        super::prepare_for_export(
+            &mut graph,
+            &page_id,
+            std::slice::from_ref(&frame_a),
+            &mut settled,
+        )
+        .expect("second prepare");
+        assert_eq!(
+            graph.node(&text_b).expect("b").width.value().copied(),
+            Some(skia_size.0),
+            "second export sees demanded JetBrains Mono as settled"
+        );
+        assert_eq!(
+            graph.node(&frame_b).expect("fb").width.value().copied(),
+            Some(skia_size.0),
+            "second export updates hug frame for demanded JetBrains Mono"
         );
     }
 }

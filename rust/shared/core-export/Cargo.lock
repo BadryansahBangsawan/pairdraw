@@ -306,6 +306,7 @@ dependencies = [
  "pairdraw-renderer",
  "pairdraw-scene-graph",
  "serde_json",
+ "sg-font-style",
  "sha2",
 ]
 
@@ -364,6 +365,7 @@ dependencies = [
 name = "core-raster-export"
 version = "0.1.0"
 dependencies = [
+ "cc",
  "skia-safe",
 ]
 

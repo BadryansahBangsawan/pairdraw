@@ -3,11 +3,12 @@
 //!    ADR-013) for glyph outlines, glyph coverage and segment shaping.
 //! 2. `src/hb1500_shim.cc` against the vendored HarfBuzz 15.0.0 subsetter (matching harfbuzzjs
 //!    1.6.4's `harfbuzz-subset.wasm` with `HB_TINY`, `HB_USE_INTERNAL_QSORT`, and
-//!    `config-override-subset.h`), with all internal symbols localized so zero symbols collide
-//!    with Skia's HarfBuzz 14.5.1.
+//!    `config-override-subset.h`). Its objects define no symbol Skia's HarfBuzz 14.5.1 does:
+//!    every C++ symbol is inside `namespace pd_hb1500`, the C API is `HB_EXTERN static`, and
+//!    `vendor/harfbuzz-15.0.0/symbol_prefix.h` renames the `extern "C"` internals a namespace
+//!    cannot, so no target needs `ld -r`/`objcopy`/`ar` localization.
 use std::env;
 use std::path::PathBuf;
-use std::process::Command;
 
 fn main() {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap_or_default());
@@ -27,8 +28,10 @@ fn main() {
     let hb1500 = manifest.join("vendor/harfbuzz-15.0.0");
     let hb1500_src = hb1500.join("src");
     let shim_cc = manifest.join("src/hb1500_shim.cc");
+    let prefix_h = hb1500.join("symbol_prefix.h");
     let config_h = hb1500.join("config-override-subset.h");
     println!("cargo:rerun-if-changed={}", shim_cc.display());
+    println!("cargo:rerun-if-changed={}", prefix_h.display());
     println!("cargo:rerun-if-changed={}", config_h.display());
 
     let mut sub = cc::Build::new();
@@ -39,9 +42,9 @@ fn main() {
         .include(&hb1500_src)
         .file(&shim_cc);
 
-    let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
-    let target_env = env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
-    if target_env != "msvc" {
+    // MSVC has none of these flags and needs none: the namespace and `HB_EXTERN static` do the
+    // isolation, not visibility.
+    if env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default() != "msvc" {
         sub.flag("-fno-exceptions")
             .flag("-fno-rtti")
             .flag("-fno-threadsafe-statics")
@@ -49,59 +52,7 @@ fn main() {
             .flag("-fvisibility-inlines-hidden");
     }
 
-    if target_os == "macos" || target_os == "linux" {
-        let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap_or_default());
-        let objs = sub.compile_intermediates();
-        let raw_obj = &objs[0];
-        let localized_obj = out_dir.join("pd_hb1500_localized.o");
-
-        let status = if target_os == "macos" {
-            Command::new("ld")
-                .args([
-                    "-r",
-                    "-exported_symbol",
-                    "_pd_hb1500_static_font_instance",
-                    "-exported_symbol",
-                    "_pd_hb1500_free",
-                ])
-                .arg(raw_obj)
-                .arg("-o")
-                .arg(&localized_obj)
-                .status()
-        } else {
-            Command::new("objcopy")
-                .args([
-                    "--keep-global-symbol=pd_hb1500_static_font_instance",
-                    "--keep-global-symbol=pd_hb1500_free",
-                ])
-                .arg(raw_obj)
-                .arg(&localized_obj)
-                .status()
-        };
-        assert!(
-            status.is_ok_and(|s| s.success()),
-            "failed to localize HarfBuzz 15.0.0 symbols"
-        );
-
-        let lib_path = out_dir.join("libpd_hb1500.a");
-        let _ = std::fs::remove_file(&lib_path);
-        let ar_status = Command::new("ar")
-            .arg("rcs")
-            .arg(&lib_path)
-            .arg(&localized_obj)
-            .status();
-        assert!(
-            ar_status.is_ok_and(|s| s.success()),
-            "failed to archive libpd_hb1500.a"
-        );
-        println!("cargo:rustc-link-search=native={}", out_dir.display());
-        println!("cargo:rustc-link-lib=static=pd_hb1500");
-        if target_os == "macos" {
-            println!("cargo:rustc-link-lib=c++");
-        } else {
-            println!("cargo:rustc-link-lib=stdc++");
-        }
-    } else {
-        sub.compile("pd_hb1500");
-    }
+    // The shim exports only `pd_hb1500_static_font_instance` and `pd_hb1500_free`. cc reports the
+    // C++ standard library for `cpp(true)`, so no extra link flag is needed on any target.
+    sub.compile("pd_hb1500");
 }

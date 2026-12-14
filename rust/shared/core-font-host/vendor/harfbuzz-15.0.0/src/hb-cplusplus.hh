@@ -201,6 +201,12 @@ HB_DEFINE_VTABLE (gpu_draw, nullptr);
 /* Workaround for GCC < 7, see:
  * https://gcc.gnu.org/bugzilla/show_bug.cgi?id=56480
  * https://stackoverflow.com/a/25594741 */
+
+/* Pairdraw: the vendored copy is compiled inside `namespace pd_hb1500` so its symbols cannot
+ * clash with Skia's HarfBuzz (ADR-048). A nested `namespace std` cannot specialize `::std::hash`,
+ * so this block is skipped there; no subsetter code hashes an `hb::shared_ptr`/`hb::unique_ptr`.
+ * Keep this the only change to the vendored sources. */
+#ifndef PD_HB1500_HB_NAMESPACED
 namespace std {
 
 
@@ -226,6 +232,7 @@ struct hash<hb::unique_ptr<T>>
 
 
 } // namespace std
+#endif /* PD_HB1500_HB_NAMESPACED */
 
 #endif /* __cplusplus */
 

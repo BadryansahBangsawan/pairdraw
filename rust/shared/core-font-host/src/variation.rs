@@ -190,6 +190,22 @@ pub fn instance_variations(data: &[u8], instance: usize) -> Option<Vec<(String, 
     Some(out)
 }
 
+/// `hasNamedInstance(data, style)`: the family's variable file names the style as an instance.
+pub fn has_named_instance(data: &[u8], style: &str) -> bool {
+    let Some(table) = variation_table(data) else {
+        return false;
+    };
+    let Some(name) = table.name else {
+        return false;
+    };
+    let requested = sg_font_style::style_spelling(style);
+    table.instances.iter().any(|instance| {
+        u16_at(data, *instance)
+            .and_then(|id| font_name(data, name, id))
+            .is_some_and(|instance_name| sg_font_style::style_spelling(&instance_name) == requested)
+    })
+}
+
 /// `namedInstanceVariations(data, style)`: the named instance spelled like `style`, otherwise the
 /// style's weight clamped to the `wght` axis; `None` for a static font.
 pub fn named_instance_variations(data: &[u8], style: &str) -> Option<Vec<(String, f64)>> {

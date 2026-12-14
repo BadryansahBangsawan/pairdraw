@@ -10,6 +10,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use skia_safe::textlayout::{FontCollection, TypefaceFontProvider};
 use skia_safe::{Data, FontMgr, Typeface};
@@ -205,27 +206,59 @@ pub struct LoadedFace {
     pub italic: bool,
 }
 
+/// One font file: a bundled one the binary holds, or bytes a download brought.
+#[derive(Clone, Debug)]
+pub enum FontData {
+    Static(&'static [u8]),
+    Owned(Arc<[u8]>),
+}
+
+impl FontData {
+    /// The file's bytes.
+    pub fn bytes(&self) -> &[u8] {
+        match self {
+            FontData::Static(data) => data,
+            FontData::Owned(data) => data,
+        }
+    }
+
+    /// Whether both are the same file object, as CanvasKit keeps one typeface per registration.
+    pub fn same_identity(&self, other: &FontData) -> bool {
+        match (self, other) {
+            (FontData::Static(left), FontData::Static(right)) => std::ptr::eq(*left, *right),
+            (FontData::Owned(left), FontData::Owned(right)) => Arc::ptr_eq(left, right),
+            _ => false,
+        }
+    }
+
+    /// `sameFontFile`: equal bytes, however they arrived.
+    pub fn same_bytes(&self, other: &FontData) -> bool {
+        self.same_identity(other) || self.bytes() == other.bytes()
+    }
+}
+
 /// A family with at least one loaded face, by style key.
 #[derive(Clone, Debug)]
 pub struct Family {
     pub name: String,
     /// The style keys loaded for it, with the file that draws each.
-    pub styles: Vec<(String, &'static [u8])>,
+    pub styles: Vec<(String, FontData)>,
     /// The typeface made from each file, for the glyph outlines and metrics text drawing reads.
     pub typefaces: Vec<(String, Typeface)>,
 }
 
 impl Family {
-    fn is_style_loaded(&self, style: &str) -> bool {
+    /// Whether a style of the family is loaded.
+    pub fn is_style_loaded(&self, style: &str) -> bool {
         self.styles.iter().any(|(loaded, _)| loaded == style)
     }
 
     /// `loadedData(family, style)`.
-    fn data(&self, style: &str) -> Option<&'static [u8]> {
+    fn data(&self, style: &str) -> Option<&FontData> {
         self.styles
             .iter()
             .find(|(loaded, _)| loaded == style)
-            .map(|(_, data)| *data)
+            .map(|(_, data)| data)
     }
 
     /// `fontManager.loadedFace(family, weight, italic, style)`: that face, the nearest loaded
@@ -253,25 +286,22 @@ impl Family {
     /// style is not loaded or its file is static.
     pub fn named_instance_variations(&self, style: &str) -> Option<Vec<(String, f64)>> {
         let data = self.data(style)?;
-        named_instance_variations(data, style)
+        named_instance_variations(data.bytes(), style)
     }
 
     /// `familyVariation(family, italic)`: the axes and named-instance data of a loaded variable
     /// file, the requested slant first.
-    pub fn variation(
-        &self,
-        italic: Option<bool>,
-    ) -> Option<(&'static [u8], Vec<crate::variation::Axis>)> {
-        let mut other: Option<(&'static [u8], Vec<crate::variation::Axis>)> = None;
+    pub fn variation(&self, italic: Option<bool>) -> Option<(&[u8], Vec<crate::variation::Axis>)> {
+        let mut other: Option<(&[u8], Vec<crate::variation::Axis>)> = None;
         for (style, data) in &self.styles {
-            let Some(axes) = crate::variation::axes_of(data) else {
+            let Some(axes) = crate::variation::axes_of(data.bytes()) else {
                 continue;
             };
             let (_weight, slant) = sg_font_style::parse(style);
             if italic.is_none_or(|wanted| wanted == slant) {
-                return Some((*data, axes));
+                return Some((data.bytes(), axes));
             }
-            other.get_or_insert((*data, axes));
+            other.get_or_insert((data.bytes(), axes));
         }
         other
     }
@@ -281,6 +311,8 @@ impl Family {
 /// `TypefaceFontProvider.Make()` and `FontCollection.Make()`, filled with the loaded faces.
 pub struct Faces {
     pub families: Vec<Family>,
+    /// Files registered under a name of their own (a family's shards, a style's own file name).
+    named: Vec<(String, FontData)>,
     /// Paragraph collections: one per half-leading setting, as TS shares one per provider
     /// (`makeParagraphBuilder`) because a collection's paragraph cache ignores half leading.
     normal: FontCollection,
@@ -300,6 +332,7 @@ impl Faces {
         let provider = TypefaceFontProvider::new();
         let mut faces = Faces {
             families: Vec::new(),
+            named: Vec::new(),
             normal: FontCollection::new(),
             half_leading: FontCollection::new(),
             provider: Rc::new(RefCell::new(provider)),
@@ -330,10 +363,52 @@ impl Faces {
         style: &str,
         data: &'static [u8],
     ) -> Result<(), String> {
+        self.register_data(family, style, &FontData::Static(data))
+    }
+
+    /// Registers bytes a download brought under a family and style key.
+    pub fn register_owned(
+        &mut self,
+        family: &str,
+        style: &str,
+        data: Arc<[u8]>,
+    ) -> Result<(), String> {
+        self.register_data(family, style, &FontData::Owned(data))
+    }
+
+    /// Registers one file under a name of its own, such as a family's coverage shard or a style's
+    /// own file name: CanvasKit draws it as a fallback of that name.
+    pub fn register_named(&mut self, name: &str, data: &FontData) {
+        let known = self
+            .named
+            .iter()
+            .any(|(held, file)| held == name && file.same_identity(data));
+        if known {
+            return;
+        }
+        if let Some(typeface) = self.typeface_from(data) {
+            self.provider
+                .borrow_mut()
+                .register_typeface(typeface, Some(name));
+            self.named.push((name.to_owned(), data.clone()));
+            self.reset_collections();
+        }
+    }
+
+    fn typeface_from(&self, data: &FontData) -> Option<Typeface> {
+        self.manager
+            .new_from_data(Data::new_copy(data.bytes()), None)
+    }
+
+    pub fn register_data(
+        &mut self,
+        family: &str,
+        style: &str,
+        data: &FontData,
+    ) -> Result<(), String> {
         let typeface = self
-            .manager
-            .new_from_data(Data::new_copy(data), None)
-            .ok_or_else(|| format!("The bundled font for {family} {style} could not be read"))?;
+            .typeface_from(data)
+            .ok_or_else(|| format!("The font for {family} {style} could not be read"))?;
         // One registration per family and file, as CanvasKit keeps one typeface per family and
         // a file registered again replaces nothing.
         let file_known = self
@@ -344,7 +419,7 @@ impl Faces {
                 loaded
                     .styles
                     .iter()
-                    .any(|(_, loaded_data)| std::ptr::eq(*loaded_data, data))
+                    .any(|(_, loaded_data)| loaded_data.same_identity(data))
             });
         if !file_known {
             self.provider
@@ -358,7 +433,7 @@ impl Faces {
         {
             Some(loaded) => {
                 if !loaded.is_style_loaded(style) {
-                    loaded.styles.push((style.to_owned(), data));
+                    loaded.styles.push((style.to_owned(), data.clone()));
                 }
                 if !loaded.typefaces.iter().any(|(loaded, _)| loaded == style) {
                     loaded.typefaces.push((style.to_owned(), typeface));
@@ -366,7 +441,7 @@ impl Faces {
             }
             None => self.families.push(Family {
                 name: family.to_owned(),
-                styles: vec![(style.to_owned(), data)],
+                styles: vec![(style.to_owned(), data.clone())],
                 typefaces: vec![(style.to_owned(), typeface)],
             }),
         }
@@ -422,9 +497,23 @@ impl Faces {
         self.family(family)?.named_instance_variations(style)
     }
 
-    /// `loadedData(family, style)`: the file that draws the style, when it is loaded.
+    /// `loadedData(family, style)` for a bundled file: the renderer's HarfBuzz path needs a file
+    /// the binary holds, and only bundled faces draw there.
     pub fn loaded_data(&self, family: &str, style: &str) -> Option<&'static [u8]> {
-        self.family(family)?.data(style)
+        match self.family(family)?.data(style)? {
+            FontData::Static(data) => Some(data),
+            FontData::Owned(_) => None,
+        }
+    }
+
+    /// `loadedData(family, style)`: the bytes of the file that draws the style, when loaded.
+    pub fn loaded_bytes(&self, family: &str, style: &str) -> Option<&[u8]> {
+        self.family(family)?.data(style).map(FontData::bytes)
+    }
+
+    /// The files registered under a name of their own, as `renderShardFamilies` names them.
+    pub fn named_files(&self) -> &[(String, FontData)] {
+        &self.named
     }
 
     /// The typeface that draws `family` in `style`, or the family's first file when the style

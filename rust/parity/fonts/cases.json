@@ -1,0 +1,372 @@
+[
+  {
+    "name": "providers_off",
+    "providers": {},
+    "requests": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Sans",
+        "style": "Regular",
+        "characters": ""
+      }
+    ],
+    "sample": {
+      "family": "Stub Sans",
+      "weight": 400,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Hello"
+    }
+  },
+  {
+    "name": "google_static_regular_woff2",
+    "providers": {
+      "google": true
+    },
+    "requests": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Sans",
+        "style": "Regular",
+        "characters": ""
+      }
+    ],
+    "sample": {
+      "family": "Stub Sans",
+      "weight": 400,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  },
+  {
+    "name": "google_static_bold_ttf",
+    "providers": {
+      "google": true
+    },
+    "requests": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Sans",
+        "style": "Bold",
+        "characters": ""
+      }
+    ],
+    "sample": {
+      "family": "Stub Sans",
+      "weight": 700,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  },
+  {
+    "name": "google_variable_shared_weight",
+    "providers": {
+      "google": true
+    },
+    "requests": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Variable",
+        "style": "Regular",
+        "characters": ""
+      },
+      {
+        "kind": "loadFont",
+        "family": "Stub Variable",
+        "style": "Bold",
+        "characters": ""
+      }
+    ],
+    "sample": {
+      "family": "Stub Variable",
+      "weight": 700,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  },
+  {
+    "name": "google_variable_named_instance_reject_unknown",
+    "providers": {
+      "google": true
+    },
+    "requests": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Named",
+        "style": "Thin",
+        "characters": ""
+      },
+      {
+        "kind": "loadFont",
+        "family": "Stub Named",
+        "style": "NonexistentStyle",
+        "characters": ""
+      }
+    ],
+    "sample": {
+      "family": "Stub Named",
+      "style": "Thin",
+      "weight": 100,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  },
+  {
+    "name": "google_glyph_subset_and_coverage_refetch",
+    "providers": {
+      "google": true
+    },
+    "requests": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Shards",
+        "style": "Regular",
+        "characters": "Hello"
+      },
+      {
+        "kind": "loadFont",
+        "family": "Stub Shards",
+        "style": "Regular",
+        "characters": "He"
+      },
+      {
+        "kind": "loadFont",
+        "family": "Stub Shards",
+        "style": "Regular",
+        "characters": "World"
+      }
+    ],
+    "sample": {
+      "family": "Stub Shards",
+      "weight": 400,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  },
+  {
+    "name": "google_icons_material_symbols",
+    "providers": {
+      "google": true
+    },
+    "requests": [
+      {
+        "kind": "loadFont",
+        "family": "Material Symbols Rounded",
+        "style": "ExtraLight",
+        "characters": ""
+      }
+    ],
+    "sample": {
+      "family": "Material Symbols Rounded",
+      "weight": 200,
+      "italic": false,
+      "fontSize": 24,
+      "text": "home"
+    }
+  },
+  {
+    "name": "fontsource_variable_shards_covered",
+    "providers": {
+      "fontsource": true
+    },
+    "requests": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Source VF",
+        "style": "Regular",
+        "characters": "A\u30dc"
+      }
+    ],
+    "sample": {
+      "family": "Stub Source VF",
+      "weight": 400,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  },
+  {
+    "name": "fontsource_variable_shards_uncovered_default",
+    "providers": {
+      "fontsource": true
+    },
+    "requests": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Source VF",
+        "style": "Regular",
+        "characters": "\u8a9e"
+      }
+    ],
+    "sample": {
+      "family": "Stub Source VF",
+      "weight": 400,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  },
+  {
+    "name": "fontsource_static_bold_italic",
+    "providers": {
+      "fontsource": true
+    },
+    "requests": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Source Static",
+        "style": "Bold Italic",
+        "characters": ""
+      }
+    ],
+    "sample": {
+      "family": "Stub Source Static",
+      "weight": 700,
+      "italic": true,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  },
+  {
+    "name": "bunny_static_bold",
+    "providers": {
+      "bunny": true
+    },
+    "requests": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Bunny",
+        "style": "Bold",
+        "characters": ""
+      }
+    ],
+    "sample": {
+      "family": "Stub Bunny",
+      "weight": 700,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  },
+  {
+    "name": "fontshare_variable",
+    "providers": {
+      "fontshare": true
+    },
+    "requests": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Share",
+        "style": "Regular",
+        "characters": ""
+      }
+    ],
+    "sample": {
+      "family": "Stub Share",
+      "weight": 400,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  },
+  {
+    "name": "provider_fallback_google_to_fontsource",
+    "providers": {
+      "google": true,
+      "fontsource": true
+    },
+    "requests": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Source Static",
+        "style": "Bold Italic",
+        "characters": ""
+      }
+    ],
+    "sample": {
+      "family": "Stub Source Static",
+      "weight": 700,
+      "italic": true,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  },
+  {
+    "name": "failure_caching",
+    "providers": {
+      "google": true
+    },
+    "requests": [
+      {
+        "kind": "loadFont",
+        "family": "No Such Family",
+        "style": "Regular",
+        "characters": ""
+      },
+      {
+        "kind": "loadFont",
+        "family": "No Such Family",
+        "style": "Regular",
+        "characters": ""
+      }
+    ],
+    "sample": {
+      "family": "No Such Family",
+      "weight": 400,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  },
+  {
+    "name": "noto_color_emoji_prepare",
+    "providers": {
+      "google": true
+    },
+    "requests": [
+      {
+        "kind": "resolveFontReadiness"
+      }
+    ],
+    "sample": {
+      "family": "Inter",
+      "weight": 400,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa \ud83d\ude00"
+    }
+  },
+  {
+    "name": "downloaded_font_cache_hit",
+    "providers": {
+      "google": true
+    },
+    "cacheSeed": [
+      {
+        "family": "Stub Cached",
+        "style": "Regular",
+        "file": "fonts/InterRegular-Faces.ttf"
+      }
+    ],
+    "requests": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Cached",
+        "style": "Regular",
+        "characters": ""
+      }
+    ],
+    "sample": {
+      "family": "Stub Cached",
+      "weight": 400,
+      "italic": false,
+      "fontSize": 16,
+      "text": "Aa"
+    }
+  }
+]

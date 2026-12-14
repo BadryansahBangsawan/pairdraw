@@ -1,0 +1,27 @@
+{
+  "has_more": false,
+  "fonts": [
+    {
+      "slug": "stub-share",
+      "name": "Stub Share",
+      "category": "Sans",
+      "axes": [
+        { "property": "wght", "range_left": 200, "range_right": 800, "range_default": 400 }
+      ],
+      "styles": [
+        {
+          "is_italic": false,
+          "is_variable": false,
+          "default": true,
+          "weight": { "number": 400, "weight": 400 }
+        },
+        {
+          "is_italic": false,
+          "is_variable": true,
+          "default": false,
+          "weight": { "number": 1, "weight": 400 }
+        }
+      ]
+    }
+  ]
+}

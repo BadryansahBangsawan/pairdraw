@@ -1,0 +1,8 @@
+/* latin */
+@font-face {
+  font-family: 'Stub Shards';
+  font-style: normal;
+  font-weight: 400;
+  src: url(https://fonts.gstatic.com/s/stubshards/v1/latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF;
+}

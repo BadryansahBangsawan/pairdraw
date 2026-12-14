@@ -1,0 +1,169 @@
+{
+  "exact": {
+    "https://fonts.google.com/metadata/fonts": {
+      "status": 200,
+      "contentType": "application/json",
+      "file": "google-meta.json"
+    },
+    "https://fonts.google.com/metadata/icons?key=material_symbols&incomplete=true": {
+      "status": 200,
+      "contentType": "text/plain",
+      "file": "google-icons-meta.txt"
+    },
+    "https://api.fontsource.org/v1/fonts": {
+      "status": 200,
+      "contentType": "application/json",
+      "file": "fontsource-meta.json"
+    },
+    "https://api.fontsource.org/v1/variable/stub-source-vf": {
+      "status": 200,
+      "contentType": "application/json",
+      "file": "fontsource-vf-axes.json"
+    },
+    "https://api.fontsource.org/v1/fonts/stub-source-vf": {
+      "status": 200,
+      "contentType": "application/json",
+      "file": "fontsource-vf-detail.json"
+    },
+    "https://api.fontsource.org/v1/fonts/stub-source-static": {
+      "status": 200,
+      "contentType": "application/json",
+      "file": "fontsource-static-detail.json"
+    },
+    "https://fonts.bunny.net/list": {
+      "status": 200,
+      "contentType": "application/json",
+      "file": "bunny-meta.json"
+    },
+    "https://api.fontshare.com/v2/fonts?offset=0&limit=100": {
+      "status": 200,
+      "contentType": "application/json",
+      "file": "fontshare-meta.json"
+    },
+    "https://fonts.googleapis.com/css2?family=Stub Sans:ital,wght@0,400": {
+      "status": 200,
+      "contentType": "text/css",
+      "file": "css/google-stub-sans-400.css"
+    },
+    "https://fonts.googleapis.com/css2?family=Stub Sans:ital,wght@0,700": {
+      "status": 200,
+      "contentType": "text/css",
+      "file": "css/google-stub-sans-700.css"
+    },
+    "https://fonts.googleapis.com/css2?family=Stub Variable:ital,opsz,wght@0,14..32,100..900": {
+      "status": 200,
+      "contentType": "text/css",
+      "file": "css/google-stub-variable.css"
+    },
+    "https://fonts.googleapis.com/css2?family=Stub Named:ital,wght@0,100..900": {
+      "status": 200,
+      "contentType": "text/css",
+      "file": "css/google-stub-named.css"
+    },
+    "https://fonts.googleapis.com/css2?family=Stub Shards:ital,wght@0,400": {
+      "status": 200,
+      "contentType": "text/css",
+      "file": "css/google-stub-shards.css"
+    },
+    "https://fonts.googleapis.com/css2?family=Stub Shards:ital,wght@0,400&text=Helo": {
+      "status": 200,
+      "contentType": "text/css",
+      "file": "css/google-stub-shards-text.css"
+    },
+    "https://fonts.googleapis.com/css2?family=Stub Shards:ital,wght@0,400&text=HWdelor": {
+      "status": 200,
+      "contentType": "text/css",
+      "file": "css/google-stub-shards-text.css"
+    },
+    "https://fonts.googleapis.com/css2?family=Noto Color Emoji:ital,wght@0,400": {
+      "status": 200,
+      "contentType": "text/css",
+      "file": "css/google-noto-emoji.css"
+    },
+    "https://fonts.googleapis.com/css2?family=Noto Color Emoji:ital,wght@0,400&text=%F0%9F%98%80": {
+      "status": 200,
+      "contentType": "text/css",
+      "file": "css/google-noto-emoji.css"
+    },
+    "https://fonts.googleapis.com/css2?family=Material Symbols Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200": {
+      "status": 200,
+      "contentType": "text/css",
+      "file": "css/google-material-symbols.css"
+    },
+    "https://fonts.bunny.net/css?family=stub-bunny:700": {
+      "status": 200,
+      "contentType": "text/css",
+      "file": "css/bunny-stub-bunny.css"
+    },
+    "https://api.fontshare.com/v2/css?f[]=stub-share@1": {
+      "status": 200,
+      "contentType": "text/css",
+      "file": "css/fontshare-stub-share.css"
+    },
+    "https://fonts.gstatic.com/s/stubsans/v1/regular.woff2": {
+      "status": 200,
+      "contentType": "font/woff2",
+      "file": "fonts/InterVariable-Faces.woff2"
+    },
+    "https://fonts.gstatic.com/s/stubsans/v1/bold.ttf": {
+      "status": 200,
+      "contentType": "font/ttf",
+      "file": "fonts/InterRegular-Faces.ttf"
+    },
+    "https://fonts.gstatic.com/s/stubvariable/v1/var.woff2": {
+      "status": 200,
+      "contentType": "font/woff2",
+      "file": "fonts/InterVariable-Faces.woff2"
+    },
+    "https://fonts.gstatic.com/s/stubnamed/v1/named.ttf": {
+      "status": 200,
+      "contentType": "font/ttf",
+      "file": "fonts/InterVariable-Named.ttf"
+    },
+    "https://fonts.gstatic.com/s/stubshards/v1/latin.woff2": {
+      "status": 200,
+      "contentType": "font/woff2",
+      "file": "fonts/InterVariable-Faces.woff2"
+    },
+    "https://fonts.gstatic.com/s/stubshards/v1/subset.woff2": {
+      "status": 200,
+      "contentType": "font/woff2",
+      "file": "fonts/InterVariable-Faces.woff2"
+    },
+    "https://fonts.gstatic.com/s/notocoloremoji/v1/noto-emoji.ttf": {
+      "status": 200,
+      "contentType": "font/ttf",
+      "file": "fonts/InterRegular-Faces.ttf"
+    },
+    "https://fonts.gstatic.com/s/materialsymbolsrounded/v1/icons.ttf": {
+      "status": 200,
+      "contentType": "font/ttf",
+      "file": "fonts/MaterialSymbolsRounded-home-dark_mode.ttf"
+    },
+    "https://cdn.jsdelivr.net/fontsource/fonts/stub-source-vf:vf@latest/latin-wght-normal.woff2": {
+      "status": 200,
+      "contentType": "font/woff2",
+      "file": "fonts/InterVariable-Faces.woff2"
+    },
+    "https://cdn.jsdelivr.net/fontsource/fonts/stub-source-vf:vf@latest/1-wght-normal.woff2": {
+      "status": 200,
+      "contentType": "font/woff2",
+      "file": "fonts/InterVariable-Faces.woff2"
+    },
+    "https://cdn.jsdelivr.net/fontsource/fonts/stub-source-static@latest/latin-700-italic.woff2": {
+      "status": 200,
+      "contentType": "font/woff2",
+      "file": "fonts/InterVariable-Faces.woff2"
+    },
+    "https://fonts.bunny.net/stub-bunny/files/stub-bunny-latin-700-normal.woff2": {
+      "status": 200,
+      "contentType": "font/woff2",
+      "file": "fonts/InterVariable-Faces.woff2"
+    },
+    "https://cdn.fontshare.com/wf/stub-share-var.woff2": {
+      "status": 200,
+      "contentType": "font/woff2",
+      "file": "fonts/InterVariable-Faces.woff2"
+    }
+  }
+}

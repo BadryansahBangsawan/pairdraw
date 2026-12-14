@@ -1,0 +1,26 @@
+The Noto fixture fonts in this folder are distributed under the SIL Open Font License, Version 1.1.
+
+Copyright notices, as the fonts' own name tables state them:
+
+  NotoNaskhArabic-Regular.ttf
+    Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
+  NotoSansDevanagari-Test.ttf
+    Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)
+  NotoSansHebrew-Regular.ttf
+    Copyright 2024 The Noto Project Authors (https://github.com/notofonts/hebrew)
+  NotoSansThai-Test.ttf
+    Copyright 2022 The Noto Project Authors (https://github.com/notofonts/thai)
+
+Each is licensed under the SIL Open Font License, Version 1.1, whose text is in
+OFL.txt beside this file. The license is also available with a FAQ at
+https://openfontlicense.org.
+
+NotoSansDevanagari-Test.ttf and NotoSansThai-Test.ttf are modified subsets of
+Noto Sans Devanagari and Noto Sans Thai, cut with fonttools: the recommended
+glyphs and every layout feature are kept so conjuncts, matras and Thai clusters
+still shape. Nothing else was changed.
+
+NotoSansCJK-Test.otf and NotoSansSC-Regular.ttf are Source Han Sans/Noto Sans SC
+builds from Adobe, and their copyright and license are the ones in OFL.txt:
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name
+'Source'. NotoSansSC-Regular.ttf is a subset of that build.

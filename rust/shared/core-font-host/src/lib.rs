@@ -8,11 +8,16 @@
 #![forbid(unsafe_code)]
 
 mod blocks;
+mod emoji;
 mod fonts;
 mod layout;
 mod measure;
 mod paragraph;
+mod prepare;
 mod variation;
+mod web;
+#[cfg(test)]
+mod web_tests;
 
 use std::rc::Rc;
 
@@ -22,8 +27,8 @@ use skia_safe::textlayout::Paragraph;
 
 pub use core_text::measure::{Installed, TextMeasurer, TextSize};
 pub use fonts::{
-    DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, EMOJI_METRICS_FAMILY, Faces, Family, LoadedFace,
-    SECTION_TITLE_FONT_FAMILY, bundled_faces,
+    DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, EMOJI_METRICS_FAMILY, Faces, Family, FontData,
+    LoadedFace, SECTION_TITLE_FONT_FAMILY, bundled_faces,
 };
 pub use layout::{LayoutLine, TextLayout, TextLayoutMarker};
 pub use paragraph::{
@@ -31,7 +36,12 @@ pub use paragraph::{
     drawn_face, js_round, laid_out_text, layout_width, shown_text, shown_text_slice,
     text_font_face, text_length_pixels,
 };
+pub use prepare::{
+    FaceReadiness, FaceUse, FontReadiness, ReadinessStatus, can_draw_platform_emoji,
+    read_font_readiness, resolve_font_readiness,
+};
 pub use variation::Axis;
+pub use web::{DownloadedFontCache, LoadedSource, NOTO_COLOR_EMOJI_FAMILY, WebFontManager};
 
 /// The running font host: one provider, the loaded faces, and their paragraph collections.
 pub struct FontHost {

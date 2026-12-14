@@ -11,10 +11,14 @@ crate-type = ["rlib"]
 
 [dependencies]
 core-text = { path = "../core-text" }
+core-web-font = { path = "../core-web-font" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 sg-font-style = { path = "../sg-font-style" }
 # The ADR-013 pin and feature list (shared with every Skia crate; built in rust/target/ra).
 skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+
+[dev-dependencies]
+serde_json = "1"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

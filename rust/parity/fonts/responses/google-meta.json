@@ -1,0 +1,44 @@
+{
+  "familyMetadataList": [
+    {
+      "family": "Stub Sans",
+      "category": "Sans Serif",
+      "subsets": ["latin", "latin-ext"],
+      "axes": [],
+      "fonts": { "400": {}, "700": {}, "400i": {} }
+    },
+    {
+      "family": "Stub Variable",
+      "category": "Sans Serif",
+      "subsets": ["latin", "latin-ext"],
+      "axes": [
+        { "tag": "opsz", "min": 14, "max": 32, "defaultValue": 14 },
+        { "tag": "wght", "min": 100, "max": 900, "defaultValue": 400 }
+      ],
+      "fonts": { "400": {}, "700": {} }
+    },
+    {
+      "family": "Stub Named",
+      "category": "Sans Serif",
+      "subsets": ["latin"],
+      "axes": [
+        { "tag": "wght", "min": 100, "max": 900, "defaultValue": 400 }
+      ],
+      "fonts": { "400": {} }
+    },
+    {
+      "family": "Stub Shards",
+      "category": "Sans Serif",
+      "subsets": ["latin", "japanese"],
+      "axes": [],
+      "fonts": { "400": {} }
+    },
+    {
+      "family": "Noto Color Emoji",
+      "category": "Sans Serif",
+      "subsets": ["emoji", "latin"],
+      "axes": [],
+      "fonts": { "400": {} }
+    }
+  ]
+}

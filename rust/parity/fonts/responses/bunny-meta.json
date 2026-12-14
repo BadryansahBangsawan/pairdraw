@@ -1,0 +1,9 @@
+{
+  "stub-bunny": {
+    "familyName": "Stub Bunny",
+    "category": "sans-serif",
+    "weights": [400, 700],
+    "styles": ["normal", "italic"],
+    "variants": { "latin": {} }
+  }
+}

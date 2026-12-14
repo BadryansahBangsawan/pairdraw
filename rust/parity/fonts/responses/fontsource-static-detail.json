@@ -1,0 +1,26 @@
+{
+  "unicodeRange": {
+    "latin": "U+0000-00ff"
+  },
+  "variants": {
+    "400": {
+      "normal": {
+        "latin": {
+          "url": {
+            "woff2": "https://cdn.jsdelivr.net/fontsource/fonts/stub-source-static@latest/latin-400-normal.woff2",
+            "ttf": "https://cdn.jsdelivr.net/fontsource/fonts/stub-source-static@latest/latin-400-normal.ttf"
+          }
+        }
+      }
+    },
+    "700": {
+      "italic": {
+        "latin": {
+          "url": {
+            "woff2": "https://cdn.jsdelivr.net/fontsource/fonts/stub-source-static@latest/latin-700-italic.woff2"
+          }
+        }
+      }
+    }
+  }
+}

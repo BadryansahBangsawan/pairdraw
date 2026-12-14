@@ -1,0 +1,676 @@
+[
+  {
+    "name": "providers_off",
+    "urls": [],
+    "outcomes": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Sans",
+        "style": "Regular",
+        "loaded": false,
+        "source": null,
+        "renderFamily": "Stub Sans",
+        "renderShardFamilies": []
+      }
+    ],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": false,
+      "faces": [
+        {
+          "family": "Stub Sans",
+          "style": "Regular",
+          "name": "Regular",
+          "status": "substituted",
+          "source": null,
+          "substituteFamily": "Inter"
+        }
+      ]
+    },
+    "measured": null
+  },
+  {
+    "name": "google_static_regular_woff2",
+    "urls": [
+      "https://fonts.google.com/metadata/fonts",
+      "https://fonts.googleapis.com/css2?family=Stub Sans:ital,wght@0,400",
+      "https://fonts.googleapis.com/css2?family=Stub Sans:ital,wght@0,400",
+      "https://fonts.googleapis.com/css2?family=Stub Sans:ital,wght@0,400",
+      "https://fonts.gstatic.com/s/stubsans/v1/regular.woff2"
+    ],
+    "outcomes": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Sans",
+        "style": "Regular",
+        "loaded": true,
+        "source": "google",
+        "renderFamily": "Stub Sans",
+        "renderShardFamilies": []
+      }
+    ],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Stub Sans",
+          "style": "Regular",
+          "name": "Regular",
+          "status": "available",
+          "source": "google",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 20,
+      "height": 19
+    }
+  },
+  {
+    "name": "google_static_bold_ttf",
+    "urls": [
+      "https://fonts.google.com/metadata/fonts",
+      "https://fonts.googleapis.com/css2?family=Stub Sans:ital,wght@0,700",
+      "https://fonts.googleapis.com/css2?family=Stub Sans:ital,wght@0,700",
+      "https://fonts.googleapis.com/css2?family=Stub Sans:ital,wght@0,700",
+      "https://fonts.gstatic.com/s/stubsans/v1/bold.ttf"
+    ],
+    "outcomes": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Sans",
+        "style": "Bold",
+        "loaded": true,
+        "source": "google",
+        "renderFamily": "Stub Sans",
+        "renderShardFamilies": []
+      }
+    ],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Stub Sans",
+          "style": "Bold",
+          "name": "Bold",
+          "status": "available",
+          "source": "google",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 20,
+      "height": 19
+    }
+  },
+  {
+    "name": "google_variable_shared_weight",
+    "urls": [
+      "https://fonts.google.com/metadata/fonts",
+      "https://fonts.googleapis.com/css2?family=Stub Variable:ital,opsz,wght@0,14..32,100..900",
+      "https://fonts.googleapis.com/css2?family=Stub Variable:ital,opsz,wght@0,14..32,100..900",
+      "https://fonts.googleapis.com/css2?family=Stub Variable:ital,opsz,wght@0,14..32,100..900",
+      "https://fonts.gstatic.com/s/stubvariable/v1/var.woff2"
+    ],
+    "outcomes": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Variable",
+        "style": "Regular",
+        "loaded": true,
+        "source": "google",
+        "renderFamily": "Stub Variable",
+        "renderShardFamilies": []
+      },
+      {
+        "kind": "loadFont",
+        "family": "Stub Variable",
+        "style": "Bold",
+        "loaded": true,
+        "source": "google",
+        "renderFamily": "Stub Variable",
+        "renderShardFamilies": []
+      }
+    ],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Stub Variable",
+          "style": "Bold",
+          "name": "Bold",
+          "status": "available",
+          "source": "google",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 22,
+      "height": 19
+    }
+  },
+  {
+    "name": "google_variable_named_instance_reject_unknown",
+    "urls": [
+      "https://fonts.google.com/metadata/fonts",
+      "https://fonts.googleapis.com/css2?family=Stub Named:ital,wght@0,100..900",
+      "https://fonts.googleapis.com/css2?family=Stub Named:ital,wght@0,100..900",
+      "https://fonts.googleapis.com/css2?family=Stub Named:ital,wght@0,100..900",
+      "https://fonts.gstatic.com/s/stubnamed/v1/named.ttf",
+      "https://fonts.gstatic.com/s/stubnamed/v1/named.ttf"
+    ],
+    "outcomes": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Named",
+        "style": "Thin",
+        "loaded": true,
+        "source": "google",
+        "renderFamily": "Stub Named",
+        "renderShardFamilies": []
+      },
+      {
+        "kind": "loadFont",
+        "family": "Stub Named",
+        "style": "NonexistentStyle",
+        "loaded": false,
+        "source": null,
+        "renderFamily": "Stub Named",
+        "renderShardFamilies": []
+      }
+    ],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Stub Named",
+          "style": "Thin",
+          "name": "Thin",
+          "status": "available",
+          "source": "google",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 19,
+      "height": 19
+    }
+  },
+  {
+    "name": "google_glyph_subset_and_coverage_refetch",
+    "urls": [
+      "https://fonts.google.com/metadata/fonts",
+      "https://fonts.googleapis.com/css2?family=Stub Shards:ital,wght@0,400",
+      "https://fonts.googleapis.com/css2?family=Stub Shards:ital,wght@0,400&text=Helo",
+      "https://fonts.googleapis.com/css2?family=Stub Shards:ital,wght@0,400",
+      "https://fonts.googleapis.com/css2?family=Stub Shards:ital,wght@0,400&text=Helo",
+      "https://fonts.googleapis.com/css2?family=Stub Shards:ital,wght@0,400",
+      "https://fonts.googleapis.com/css2?family=Stub Shards:ital,wght@0,400&text=Helo",
+      "https://fonts.gstatic.com/s/stubshards/v1/subset.woff2",
+      "https://fonts.googleapis.com/css2?family=Stub Shards:ital,wght@0,400",
+      "https://fonts.googleapis.com/css2?family=Stub Shards:ital,wght@0,400&text=HWdelor",
+      "https://fonts.googleapis.com/css2?family=Stub Shards:ital,wght@0,400",
+      "https://fonts.googleapis.com/css2?family=Stub Shards:ital,wght@0,400&text=HWdelor",
+      "https://fonts.googleapis.com/css2?family=Stub Shards:ital,wght@0,400",
+      "https://fonts.googleapis.com/css2?family=Stub Shards:ital,wght@0,400&text=HWdelor",
+      "https://fonts.gstatic.com/s/stubshards/v1/subset.woff2"
+    ],
+    "outcomes": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Shards",
+        "style": "Regular",
+        "loaded": true,
+        "source": "google",
+        "renderFamily": "Stub Shards",
+        "renderShardFamilies": []
+      },
+      {
+        "kind": "loadFont",
+        "family": "Stub Shards",
+        "style": "Regular",
+        "loaded": true,
+        "source": "google",
+        "renderFamily": "Stub Shards",
+        "renderShardFamilies": []
+      },
+      {
+        "kind": "loadFont",
+        "family": "Stub Shards",
+        "style": "Regular",
+        "loaded": true,
+        "source": "google",
+        "renderFamily": "Stub Shards",
+        "renderShardFamilies": []
+      }
+    ],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Stub Shards",
+          "style": "Regular",
+          "name": "Regular",
+          "status": "available",
+          "source": "google",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 20,
+      "height": 19
+    }
+  },
+  {
+    "name": "google_icons_material_symbols",
+    "urls": [
+      "https://fonts.google.com/metadata/fonts",
+      "https://fonts.google.com/metadata/icons?key=material_symbols&incomplete=true",
+      "https://fonts.googleapis.com/css2?family=Material Symbols Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200",
+      "https://fonts.googleapis.com/css2?family=Material Symbols Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200",
+      "https://fonts.googleapis.com/css2?family=Material Symbols Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200",
+      "https://fonts.gstatic.com/s/materialsymbolsrounded/v1/icons.ttf"
+    ],
+    "outcomes": [
+      {
+        "kind": "loadFont",
+        "family": "Material Symbols Rounded",
+        "style": "ExtraLight",
+        "loaded": true,
+        "source": "google",
+        "renderFamily": "Material Symbols Rounded",
+        "renderShardFamilies": []
+      }
+    ],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Material Symbols Rounded",
+          "style": "ExtraLight",
+          "name": "ExtraLight",
+          "status": "available",
+          "source": "google",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 25,
+      "height": 29
+    }
+  },
+  {
+    "name": "fontsource_variable_shards_covered",
+    "urls": [
+      "https://api.fontsource.org/v1/fonts",
+      "https://api.fontsource.org/v1/variable/stub-source-vf",
+      "https://api.fontsource.org/v1/fonts/stub-source-vf",
+      "https://cdn.jsdelivr.net/fontsource/fonts/stub-source-vf:vf@latest/latin-wght-normal.woff2",
+      "https://cdn.jsdelivr.net/fontsource/fonts/stub-source-vf:vf@latest/1-wght-normal.woff2"
+    ],
+    "outcomes": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Source VF",
+        "style": "Regular",
+        "loaded": true,
+        "source": "fontsource",
+        "renderFamily": "Stub Source VF",
+        "renderShardFamilies": [
+          "__pairdraw_font__Stub_Source_VF__file_1"
+        ]
+      }
+    ],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Stub Source VF",
+          "style": "Regular",
+          "name": "Regular",
+          "status": "available",
+          "source": "fontsource",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 20,
+      "height": 19
+    }
+  },
+  {
+    "name": "fontsource_variable_shards_uncovered_default",
+    "urls": [
+      "https://api.fontsource.org/v1/fonts",
+      "https://api.fontsource.org/v1/variable/stub-source-vf",
+      "https://api.fontsource.org/v1/fonts/stub-source-vf",
+      "https://cdn.jsdelivr.net/fontsource/fonts/stub-source-vf:vf@latest/latin-wght-normal.woff2"
+    ],
+    "outcomes": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Source VF",
+        "style": "Regular",
+        "loaded": true,
+        "source": "fontsource",
+        "renderFamily": "Stub Source VF",
+        "renderShardFamilies": []
+      }
+    ],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Stub Source VF",
+          "style": "Regular",
+          "name": "Regular",
+          "status": "available",
+          "source": "fontsource",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 20,
+      "height": 19
+    }
+  },
+  {
+    "name": "fontsource_static_bold_italic",
+    "urls": [
+      "https://api.fontsource.org/v1/fonts",
+      "https://api.fontsource.org/v1/fonts/stub-source-static",
+      "https://cdn.jsdelivr.net/fontsource/fonts/stub-source-static@latest/latin-700-italic.woff2"
+    ],
+    "outcomes": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Source Static",
+        "style": "Bold Italic",
+        "loaded": true,
+        "source": "fontsource",
+        "renderFamily": "Stub Source Static",
+        "renderShardFamilies": []
+      }
+    ],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Stub Source Static",
+          "style": "Bold Italic",
+          "name": "Bold Italic",
+          "status": "available",
+          "source": "fontsource",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 22,
+      "height": 19
+    }
+  },
+  {
+    "name": "bunny_static_bold",
+    "urls": [
+      "https://fonts.bunny.net/list",
+      "https://fonts.bunny.net/css?family=stub-bunny:700",
+      "https://fonts.bunny.net/stub-bunny/files/stub-bunny-latin-700-normal.woff2"
+    ],
+    "outcomes": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Bunny",
+        "style": "Bold",
+        "loaded": true,
+        "source": "bunny",
+        "renderFamily": "Stub Bunny",
+        "renderShardFamilies": []
+      }
+    ],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Stub Bunny",
+          "style": "Bold",
+          "name": "Bold",
+          "status": "available",
+          "source": "bunny",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 22,
+      "height": 19
+    }
+  },
+  {
+    "name": "fontshare_variable",
+    "urls": [
+      "https://api.fontshare.com/v2/fonts?offset=0&limit=100",
+      "https://api.fontshare.com/v2/css?f[]=stub-share@1",
+      "https://cdn.fontshare.com/wf/stub-share-var.woff2"
+    ],
+    "outcomes": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Share",
+        "style": "Regular",
+        "loaded": true,
+        "source": "fontshare",
+        "renderFamily": "Stub Share",
+        "renderShardFamilies": []
+      }
+    ],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Stub Share",
+          "style": "Regular",
+          "name": "Regular",
+          "status": "available",
+          "source": "fontshare",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 20,
+      "height": 19
+    }
+  },
+  {
+    "name": "provider_fallback_google_to_fontsource",
+    "urls": [
+      "https://fonts.google.com/metadata/fonts",
+      "https://fonts.google.com/metadata/icons?key=material_symbols&incomplete=true",
+      "https://api.fontsource.org/v1/fonts",
+      "https://api.fontsource.org/v1/fonts/stub-source-static",
+      "https://cdn.jsdelivr.net/fontsource/fonts/stub-source-static@latest/latin-700-italic.woff2"
+    ],
+    "outcomes": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Source Static",
+        "style": "Bold Italic",
+        "loaded": true,
+        "source": "fontsource",
+        "renderFamily": "Stub Source Static",
+        "renderShardFamilies": []
+      }
+    ],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Stub Source Static",
+          "style": "Bold Italic",
+          "name": "Bold Italic",
+          "status": "available",
+          "source": "fontsource",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 22,
+      "height": 19
+    }
+  },
+  {
+    "name": "failure_caching",
+    "urls": [
+      "https://fonts.google.com/metadata/fonts",
+      "https://fonts.google.com/metadata/icons?key=material_symbols&incomplete=true"
+    ],
+    "outcomes": [
+      {
+        "kind": "loadFont",
+        "family": "No Such Family",
+        "style": "Regular",
+        "loaded": false,
+        "source": null,
+        "renderFamily": "No Such Family",
+        "renderShardFamilies": []
+      },
+      {
+        "kind": "loadFont",
+        "family": "No Such Family",
+        "style": "Regular",
+        "loaded": false,
+        "source": null,
+        "renderFamily": "No Such Family",
+        "renderShardFamilies": []
+      }
+    ],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": false,
+      "faces": [
+        {
+          "family": "No Such Family",
+          "style": "Regular",
+          "name": "Regular",
+          "status": "substituted",
+          "source": null,
+          "substituteFamily": "Inter"
+        }
+      ]
+    },
+    "measured": null
+  },
+  {
+    "name": "noto_color_emoji_prepare",
+    "urls": [
+      "https://fonts.google.com/metadata/fonts",
+      "https://fonts.googleapis.com/css2?family=Noto Color Emoji:ital,wght@0,400",
+      "https://fonts.googleapis.com/css2?family=Noto Color Emoji:ital,wght@0,400&text=%F0%9F%98%80",
+      "https://fonts.googleapis.com/css2?family=Noto Color Emoji:ital,wght@0,400",
+      "https://fonts.googleapis.com/css2?family=Noto Color Emoji:ital,wght@0,400&text=%F0%9F%98%80",
+      "https://fonts.googleapis.com/css2?family=Noto Color Emoji:ital,wght@0,400",
+      "https://fonts.googleapis.com/css2?family=Noto Color Emoji:ital,wght@0,400&text=%F0%9F%98%80",
+      "https://fonts.gstatic.com/s/notocoloremoji/v1/noto-emoji.ttf"
+    ],
+    "outcomes": [
+      {
+        "kind": "resolveFontReadiness",
+        "family": "Inter",
+        "style": "Regular",
+        "loaded": true,
+        "source": "bundled",
+        "renderFamily": "Inter",
+        "renderShardFamilies": []
+      }
+    ],
+    "notoEmojiLoaded": true,
+    "notoEmojiSource": "google",
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Inter",
+          "style": "Regular",
+          "name": "Regular",
+          "status": "available",
+          "source": "bundled",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 41,
+      "height": 19
+    }
+  },
+  {
+    "name": "downloaded_font_cache_hit",
+    "urls": [],
+    "outcomes": [
+      {
+        "kind": "loadFont",
+        "family": "Stub Cached",
+        "style": "Regular",
+        "loaded": true,
+        "source": "cache",
+        "renderFamily": "Stub Cached",
+        "renderShardFamilies": []
+      }
+    ],
+    "notoEmojiLoaded": false,
+    "notoEmojiSource": null,
+    "readiness": {
+      "faithful": true,
+      "faces": [
+        {
+          "family": "Stub Cached",
+          "style": "Regular",
+          "name": "Regular",
+          "status": "available",
+          "source": "cache",
+          "substituteFamily": null
+        }
+      ]
+    },
+    "measured": {
+      "width": 20,
+      "height": 19
+    }
+  }
+]

@@ -13,6 +13,8 @@ use js_value::{JsObject, JsValue, ops};
 use sha1::{Digest, Sha1};
 use valibot::{self as vb, Item, Schema};
 
+pub mod directives;
+
 /// `SHADER_SOURCE_MAX_BYTES`: the most UTF-8 bytes of shader code a paint holds.
 pub const SHADER_SOURCE_MAX_BYTES: usize = 16 * 1024;
 

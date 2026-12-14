@@ -78,6 +78,20 @@ fn casting(effect: &Effect) -> Option<&ShadowEffect> {
     }
 }
 
+/// `BLUR_SIGMA_PER_RADIUS` (`geometry.ts:216`): the Gaussian sigma a Figma blur radius draws.
+const BLUR_SIGMA_PER_RADIUS: f64 = 0.43;
+
+/// `blurSigma(radius)` (`geometry.ts:223`): layer blur, both shadows and background blur fall off
+/// as a Gaussian of 0.43 x radius, measured on Figma 126.
+pub fn blur_sigma(radius: f64) -> f64 {
+    js_max(0.0, radius) * BLUR_SIGMA_PER_RADIUS
+}
+
+/// `blurRadiusForSigma(sigma)` (`geometry.ts:227`): the Figma blur radius that draws `sigma`.
+pub fn blur_radius_for_sigma(sigma: f64) -> f64 {
+    js_max(0.0, sigma) / BLUR_SIGMA_PER_RADIUS
+}
+
 /// `effectOverflow(effects)` (geometry.ts:232): left, right, top and bottom.
 pub fn effect_overflow(effects: &[Effect]) -> [f64; 4] {
     let mut out = [0.0; 4];

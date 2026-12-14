@@ -68,10 +68,26 @@ pub struct SceneNodeToKiwiContext<'g> {
     /// `pluginData` the export wrote onto live graph nodes (as property assignments, no events),
     /// for the caller to apply: a generated frame's text label is serialized as it stands.
     pub live_plugin_data: Vec<(JsString, Vec<PluginDataEntry>)>,
+    /// `withFigExportRuntime`'s `shapeText`: text the write has no saved glyphs for is shaped
+    /// by the caller's shaper; without one such text is written without derived data.
+    pub shape_text: Option<&'g ShapeTextFn<'g>>,
 }
+
+/// `shapeText(node)`: the glyphs a text node draws with at its own width and the lines it lays
+/// out to (`packages/core/src/canvas/text/shape.ts`).
+pub type ShapeTextFn<'a> = dyn Fn(&SceneNode) -> Option<crate::export::text::ShapedText> + 'a;
 
 impl<'g> SceneNodeToKiwiContext<'g> {
     pub fn new(graph: &'g Graph, blobs: Vec<Vec<u8>>, options: SceneNodeToKiwiOptions) -> Self {
+        Self::new_with_shaper(graph, blobs, options, None)
+    }
+
+    pub fn new_with_shaper(
+        graph: &'g Graph,
+        blobs: Vec<Vec<u8>>,
+        options: SceneNodeToKiwiOptions,
+        shape_text: Option<&'g ShapeTextFn<'g>>,
+    ) -> Self {
         let component_property_definitions_by_id = options
             .component_property_definitions_by_id
             .unwrap_or_else(|| build_component_prop_index(graph));
@@ -106,6 +122,7 @@ impl<'g> SceneNodeToKiwiContext<'g> {
             sibling_order_key_cache: HashMap::new(),
             overlay_placements: None,
             live_plugin_data: Vec::new(),
+            shape_text,
         }
     }
 }

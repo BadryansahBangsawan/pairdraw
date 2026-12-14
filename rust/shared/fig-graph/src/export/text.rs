@@ -831,14 +831,141 @@ fn append_glyph_blob(ctx: &mut SceneNodeToKiwiContext<'_>, blob: Vec<u8>) -> usi
     idx
 }
 
-/// Port of `buildNodeDerivedTextData` (`packages/fig/src/node-change/derived-text/build.ts`): the
-/// derived-text record of a node whose saved glyphs are written back unchanged.
-fn build_saved_derived_text_data(
-    ctx: &mut SceneNodeToKiwiContext<'_>,
-    node: &SceneNode,
-    saved: &[DerivedTextGlyph],
-) -> JsObject {
-    let digest_map = ctx.font_digest_map.clone().unwrap_or_default();
+/// One command of a shaped glyph's outline, in pixels at the glyph's size with y down
+/// (`OutlineCommand` of `packages/fig/src/node-change/path/commands.ts`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ShapeCommand {
+    Move {
+        x: f64,
+        y: f64,
+    },
+    Line {
+        x: f64,
+        y: f64,
+    },
+    Quad {
+        x1: f64,
+        y1: f64,
+        x: f64,
+        y: f64,
+    },
+    Cubic {
+        x1: f64,
+        y1: f64,
+        x2: f64,
+        y2: f64,
+        x: f64,
+        y: f64,
+    },
+    Close,
+}
+
+/// One glyph of a laid-out text (`ShapedTextGlyph`, `node-change/export/runtime.ts`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ShapedGlyph {
+    pub commands: Option<Vec<ShapeCommand>>,
+    pub x: f64,
+    pub y: f64,
+    pub font_size: f64,
+    pub first_character: Option<f64>,
+    pub advance: f64,
+    pub emoji_code_points: Option<Vec<f64>>,
+}
+
+/// One line of a laid-out text (`DerivedTextBaseline`, `derived-text/build.ts`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ShapedBaseline {
+    pub first_character: f64,
+    pub end_character: f64,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub line_y: f64,
+    pub line_height: f64,
+    pub line_ascent: f64,
+}
+
+/// `ShapedText` (`packages/fig/src/node-change/export/runtime.ts`): text laid out at the node's
+/// width, as the renderer draws it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ShapedText {
+    pub glyphs: Vec<ShapedGlyph>,
+    pub baselines: Vec<ShapedBaseline>,
+    /// One entry per UTF-16 character: its x offset from the start of its line.
+    pub logical_index_to_character_offset_map: Vec<f64>,
+}
+
+/// `encodePathCommandsBlob(commands, scale)` (`node-change/path/commands.ts`): close 0, move 1,
+/// line 2, cubic 4; a quadratic becomes the cubic that draws it; y is stored up.
+fn encode_path_commands_blob(commands: &[ShapeCommand], scale: f64) -> Vec<u8> {
+    const CMD_CLOSE: u8 = 0;
+    const CMD_MOVE_TO: u8 = 1;
+    const CMD_LINE_TO: u8 = 2;
+    const CMD_CUBIC_TO: u8 = 4;
+    let mut bytes = Vec::with_capacity(commands.len() * 9);
+    let push_float = |bytes: &mut Vec<u8>, value: f64| {
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "the blob stores float32 as Figma reads it"
+        )]
+        let value = (value / scale) as f32;
+        bytes.extend_from_slice(&value.to_le_bytes());
+    };
+    let (mut cur_x, mut cur_y) = (0.0_f64, 0.0_f64);
+    for command in commands {
+        match *command {
+            ShapeCommand::Move { x, y } => {
+                bytes.push(CMD_MOVE_TO);
+                push_float(&mut bytes, x);
+                push_float(&mut bytes, -y);
+                cur_x = x;
+                cur_y = y;
+            }
+            ShapeCommand::Line { x, y } => {
+                bytes.push(CMD_LINE_TO);
+                push_float(&mut bytes, x);
+                push_float(&mut bytes, -y);
+                cur_x = x;
+                cur_y = y;
+            }
+            ShapeCommand::Cubic {
+                x1,
+                y1,
+                x2,
+                y2,
+                x,
+                y,
+            } => {
+                bytes.push(CMD_CUBIC_TO);
+                push_float(&mut bytes, x1);
+                push_float(&mut bytes, -y1);
+                push_float(&mut bytes, x2);
+                push_float(&mut bytes, -y2);
+                push_float(&mut bytes, x);
+                push_float(&mut bytes, -y);
+                cur_x = x;
+                cur_y = y;
+            }
+            ShapeCommand::Quad { x1, y1, x, y } => {
+                bytes.push(CMD_CUBIC_TO);
+                push_float(&mut bytes, cur_x + (2.0 / 3.0) * (x1 - cur_x));
+                push_float(&mut bytes, -(cur_y + (2.0 / 3.0) * (y1 - cur_y)));
+                push_float(&mut bytes, x + (2.0 / 3.0) * (x1 - x));
+                push_float(&mut bytes, -(y + (2.0 / 3.0) * (y1 - y)));
+                push_float(&mut bytes, x);
+                push_float(&mut bytes, -y);
+                cur_x = x;
+                cur_y = y;
+            }
+            ShapeCommand::Close => bytes.push(CMD_CLOSE),
+        }
+    }
+    bytes
+}
+
+/// `fontMetaData(node, digestMap, nameFace)` (`derived-text/build.ts`): the faces the text asks
+/// for, each with its digest when the export settled one.
+fn derived_font_meta(node: &SceneNode, digest_map: &IndexMap<JsString, Vec<u8>>) -> Vec<JsValue> {
     let mut fonts = Vec::new();
     let mut seen = HashSet::new();
     let mut add_font = |style: Option<&CharacterStyleOverride>| {
@@ -908,6 +1035,95 @@ fn build_saved_derived_text_data(
             add_font(Some(&r.style));
         }
     }
+    fonts
+}
+
+/// `shapedGlyphRecords` + `buildDerivedTextData` for text the export runtime shaped.
+fn build_shaped_derived_text_data(
+    ctx: &mut SceneNodeToKiwiContext<'_>,
+    node: &SceneNode,
+    shaped: &ShapedText,
+) -> JsObject {
+    let fonts = derived_font_meta(node, &ctx.font_digest_map.clone().unwrap_or_default());
+    // Figma stores a whitespace glyph as a lone close command.
+    const EMPTY_GLYPH_COMMANDS: [ShapeCommand; 1] = [ShapeCommand::Close];
+    let mut glyph_records = Vec::with_capacity(shaped.glyphs.len());
+    for glyph in &shaped.glyphs {
+        let mut rec = JsObject::new();
+        if let Some(commands) = &glyph.commands {
+            let commands: &[ShapeCommand] = if commands.is_empty() {
+                &EMPTY_GLYPH_COMMANDS
+            } else {
+                commands
+            };
+            let blob = encode_path_commands_blob(commands, glyph.font_size);
+            let index = append_glyph_blob(ctx, blob);
+            rec.insert("commandsBlob", JsValue::Number(index as f64));
+        }
+        let mut pos = JsObject::new();
+        pos.insert("x", JsValue::Number(glyph.x));
+        pos.insert("y", JsValue::Number(glyph.y));
+        rec.insert("position", JsValue::Object(pos));
+        rec.insert("fontSize", JsValue::Number(glyph.font_size));
+        rec.insert(
+            "firstCharacter",
+            glyph
+                .first_character
+                .map_or(JsValue::Undefined, JsValue::Number),
+        );
+        rec.insert(
+            "advance",
+            JsValue::Number(if glyph.font_size > 0.0 {
+                glyph.advance / glyph.font_size
+            } else {
+                0.0
+            }),
+        );
+        rec.insert("rotation", JsValue::Number(0.0));
+        if let Some(code_points) = glyph.emoji_code_points.as_ref().filter(|c| !c.is_empty()) {
+            rec.insert(
+                "emojiCodePoints",
+                JsValue::Array(code_points.iter().copied().map(JsValue::Number).collect()),
+            );
+        }
+        glyph_records.push(JsValue::Object(rec));
+    }
+    let baselines = shaped
+        .baselines
+        .iter()
+        .map(|line| {
+            let mut pos = JsObject::new();
+            pos.insert("x", JsValue::Number(line.x));
+            pos.insert("y", JsValue::Number(line.y));
+            let mut b = JsObject::new();
+            b.insert("position", JsValue::Object(pos));
+            b.insert("width", JsValue::Number(line.width));
+            b.insert("lineY", JsValue::Number(line.line_y));
+            b.insert("lineHeight", JsValue::Number(line.line_height));
+            b.insert("lineAscent", JsValue::Number(line.line_ascent));
+            b.insert("firstCharacter", JsValue::Number(line.first_character));
+            b.insert("endCharacter", JsValue::Number(line.end_character));
+            JsValue::Object(b)
+        })
+        .collect();
+    build_derived_text_data(
+        node,
+        baselines,
+        glyph_records,
+        None,
+        fonts,
+        shaped.logical_index_to_character_offset_map.clone(),
+    )
+}
+
+/// Port of `buildNodeDerivedTextData` (`packages/fig/src/node-change/derived-text/build.ts`): the
+/// derived-text record of a node whose saved glyphs are written back unchanged.
+fn build_saved_derived_text_data(
+    ctx: &mut SceneNodeToKiwiContext<'_>,
+    node: &SceneNode,
+    saved: &[DerivedTextGlyph],
+) -> JsObject {
+    let fonts = derived_font_meta(node, &ctx.font_digest_map.clone().unwrap_or_default());
 
     let has_list = node
         .text_paragraphs
@@ -1272,14 +1488,31 @@ pub fn serialize_text(
         nc.insert("hangingList", JsValue::Bool(true));
     }
     if ctx.font_digest_map.is_some() {
-        // The export runtime shapes no text, so glyphs the node does not carry give `undefined`.
         match node.derived_text_glyphs.value() {
             Some(Some(saved)) if !saved.is_empty() => {
                 let dtd = build_saved_derived_text_data(ctx, node, saved);
                 nc.insert("derivedTextData", JsValue::Object(dtd));
             }
             _ => {
-                nc.insert("derivedTextData", JsValue::Undefined);
+                // No saved glyphs: `buildNodeDerivedTextData` shapes at the node's width, unless
+                // the text is laid along a path or a glyph has no outline — such text is written
+                // without derived data at all, so Figma lays it out itself instead of drawing
+                // holes.
+                let path_text = node.text_path_data.value().is_some_and(Option::is_some);
+                let shaped = if path_text {
+                    None
+                } else {
+                    ctx.shape_text.and_then(|shape| shape(node))
+                };
+                match shaped {
+                    Some(shaped) if shaped.glyphs.iter().all(|glyph| glyph.commands.is_some()) => {
+                        let dtd = build_shaped_derived_text_data(ctx, node, &shaped);
+                        nc.insert("derivedTextData", JsValue::Object(dtd));
+                    }
+                    _ => {
+                        nc.insert("derivedTextData", JsValue::Undefined);
+                    }
+                }
             }
         }
     }

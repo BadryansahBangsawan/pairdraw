@@ -10,7 +10,7 @@ mod fig_io;
 mod fig_open;
 mod fig_patch;
 pub(crate) mod fig_write;
-pub use fig_write::{HeadlessThumbnail, png_with_size};
+pub use fig_write::{HeadlessThumbnail, PreviewFn, png_with_size};
 mod code;
 mod html;
 mod layout;
@@ -29,6 +29,12 @@ pub use pen_io::{
 };
 pub use tokens_sync::{plan_drift, read_token_source_files, token_source_for_files};
 
+/// The glyph data a `.fig` write stores for text it shaped (`derived-text/build.ts`).
+pub use fig_graph::export::text::{ShapeCommand, ShapedBaseline, ShapedGlyph, ShapedText};
+/// `withFigExportRuntime`'s `shapeText`: the shaper a `.fig` write installs for text with no
+/// saved glyphs.
+pub type ShapeTextFn<'a> = fig_graph::export::context::ShapeTextFn<'a>;
+
 /// `writeDocument` for the CLI: the bytes a document format writes, and the warnings it prints.
 /// `document_name` is the archive's file name (the export path's, when it is named after one).
 pub fn write_document_bytes(
@@ -46,17 +52,51 @@ pub fn write_document_bytes_with_thumbnail(
     document_name: Option<&str>,
     headless_thumbnail: Option<fig_write::HeadlessThumbnail>,
 ) -> R<(Vec<u8>, Vec<String>)> {
+    write_document_bytes_with_shaper(g, format, document_name, headless_thumbnail, None)
+}
+
+/// `writeDocument` with `withFigExportRuntime`'s `shapeText` for a `.fig` whose text has no saved
+/// glyphs (`shape_text`), and a headless thumbnail (see [`fig_write::HeadlessThumbnail`]).
+pub fn write_document_bytes_with_shaper<'a>(
+    g: &'a mut Graph,
+    format: &str,
+    document_name: Option<&str>,
+    headless_thumbnail: Option<fig_write::HeadlessThumbnail>,
+    shape_text: Option<&'a ShapeTextFn<'a>>,
+) -> R<(Vec<u8>, Vec<String>)> {
+    write_document_bytes_with_preview(
+        g,
+        format,
+        document_name,
+        headless_thumbnail,
+        shape_text,
+        None,
+    )
+}
+
+/// `writeDocument` with a `.fig` preview that draws after the records are encoded
+/// (`figFileExtras` after `encodeMessage`), so its layout pass never reaches them.
+pub fn write_document_bytes_with_preview<'a>(
+    g: &'a mut Graph,
+    format: &str,
+    document_name: Option<&str>,
+    headless_thumbnail: Option<fig_write::HeadlessThumbnail>,
+    shape_text: Option<&'a ShapeTextFn<'a>>,
+    preview: Option<&mut fig_write::PreviewFn<'_>>,
+) -> R<(Vec<u8>, Vec<String>)> {
     match format {
         "fig" => {
-            let (bytes, _) = fig_write::export_fig_file(
-                g,
-                &fig_write::Options {
-                    document_name: document_name
-                        .map(|name| JsString(name.encode_utf16().collect())),
-                    thumbnail_page_id: None,
-                    headless_thumbnail,
-                },
-            )?;
+            let options = fig_write::Options {
+                document_name: document_name.map(|name| JsString(name.encode_utf16().collect())),
+                thumbnail_page_id: None,
+                headless_thumbnail,
+            };
+            let (bytes, _) = match preview {
+                Some(preview) => {
+                    fig_write::export_fig_file_with_preview(g, &options, shape_text, preview)?
+                }
+                None => fig_write::export_fig_file_with_shaper(g, &options, shape_text)?,
+            };
             Ok((bytes, Vec::new()))
         }
         "pen" => {

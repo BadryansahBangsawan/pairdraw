@@ -155,6 +155,15 @@ impl Doc {
         // `loadDocument` measures a format that lays out as it is read (`headless.ts`
         // `measureTextHeadlessly`): the bundled faces' paragraphs size its text from the read on.
         core_font_host::install_shared()?;
+        // `ids.ts` seeds each process with a random session from 2 up, so the layers a process
+        // adds never share an ID with a copy another process wrote; the parity hooks pin it.
+        if pen::read::ids::session() == 0 {
+            use std::hash::BuildHasher as _;
+            let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+            std::hash::Hasher::write_u64(&mut hasher, 0);
+            let session = 2 + std::hash::Hasher::finish(&hasher) % 0x7fff_fffe;
+            pen::read::ids::reset(session);
+        }
         let mut graph = core_editor::e9::fresh_pen_graph()?;
         // The host reads the images and libraries the document names, confined the way the TS
         // host confines them: its own folder, or the working directory when the document is in

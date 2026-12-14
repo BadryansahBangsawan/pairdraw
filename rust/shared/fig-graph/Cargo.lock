@@ -41,6 +41,7 @@ version = "0.1.0"
 dependencies = [
  "js-json",
  "js-value",
+ "pairdraw-scene-graph",
  "url",
 ]
 

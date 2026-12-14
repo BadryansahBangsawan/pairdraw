@@ -2978,6 +2978,57 @@ fn lint(ctx: &Ctx, out: &mut Out) -> R {
 
 const FONT_POLICIES: &[&str] = &["allow", "strict", "warn"];
 
+/// `reportFontStatus` (`export/font-policy.ts`): the faces a document could not load, reported
+/// as `policy` asks — a warning, a failure before anything is written, or nothing.
+fn report_font_status(
+    graph: &Graph,
+    roots: &[JsString],
+    policy: &str,
+    out: &mut Out,
+) -> Result<(), Error> {
+    if policy == "allow" {
+        return Ok(());
+    }
+    let readiness = core_font_readiness::font_readiness(graph, roots)
+        .map_err(|error| Error::Decline(format!("font readiness: {error}")))?;
+    let core_font_readiness::V::Obj(entries) = readiness else {
+        return Ok(());
+    };
+    let field = |name: &str| {
+        entries
+            .iter()
+            .find(|(key, _)| *key == name)
+            .map(|(_, value)| value)
+    };
+    if matches!(field("faithful"), Some(core_font_readiness::V::Bool(true))) {
+        return Ok(());
+    }
+    let Some(core_font_readiness::V::Arr(issues)) = field("issues") else {
+        return Ok(());
+    };
+    let text = |issue: &core_font_readiness::V, name: &str| match issue {
+        core_font_readiness::V::Obj(fields) => fields
+            .iter()
+            .find(|(key, _)| *key == name)
+            .map(|(_, value)| match value {
+                core_font_readiness::V::Str(units) => String::from_utf16_lossy(units),
+                _ => String::new(),
+            })
+            .unwrap_or_default(),
+        _ => String::new(),
+    };
+    let names: Vec<String> = issues
+        .iter()
+        .map(|issue| format!("{} {}", text(issue, "family"), text(issue, "name")))
+        .collect();
+    let message = format!("Font substitution: {}", names.join(", "));
+    if policy == "strict" {
+        return Err(plain(message));
+    }
+    out.fail(&message);
+    Ok(())
+}
+
 fn convert(ctx: &Ctx, out: &mut Out) -> R {
     let format_arg = ctx.str("format").unwrap_or_default();
     let format = format_arg.to_lowercase();
@@ -3006,8 +3057,15 @@ fn convert(ctx: &Ctx, out: &mut Out) -> R {
         .filter(|format| !format.is_empty())
         .unwrap_or_else(|| "fig".into())
         .to_lowercase();
-    // A format that lays out as it is read (`.pen`, draw.io) is laid out again with its text
-    // measured in its own fonts; that measurement is CanvasKit's, so the read's layout is kept.
+    // A format that lays out as it is read (`.pen`) was laid out as it was read, with its text
+    // measured. The output keeps those sizes, so the faces it cannot load are reported and it is
+    // laid out again, as the app and raster export draw it.
+    if document_format(&file) == Some("pen") {
+        let roots = doc.graph().get_pages(true);
+        report_font_status(doc.graph(), &roots, &policy, out)?;
+        core_editor::e9::layout_authored_nodes(doc.graph_mut(), &roots)
+            .map_err(|error| Error::Decline(format!("layout: {error}")))?;
+    }
     let output = match ctx.some("output") {
         Some(output) => resolve_path(Path::new(&output)),
         None => default_document_output(&file, &format),
@@ -3210,31 +3268,69 @@ fn write_document_file(
     document_name: Option<&str>,
     out: &mut Out,
 ) -> Result<usize, Error> {
-    let thumbnail = if format == "fig" {
-        fig_thumbnail_for_document(doc, out)?
-    } else {
-        None
-    };
-    write_graph_file(doc.graph_mut(), file, format, document_name, thumbnail, out)
-}
-
-/// `writeDocumentFile` (`headless.ts:193`): a `.fig` write draws its preview first, of the Cover
-/// page, which it loads for the picture.
-fn fig_thumbnail_for_document(
-    doc: &mut Doc,
-    out: &mut Out,
-) -> Result<Option<core_editor::e9::HeadlessThumbnail>, Error> {
-    let pages = doc.graph().get_pages(false);
-    let page = core_export::fig_thumbnail_page(doc.graph(), &pages);
-    if let Some(page) = &page {
-        doc.load_page(page)
-            .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    if format == "fig" {
+        // `renderFigThumbnail` (`fig/export/setup.ts:97`): the frame the preview reports is read
+        // before it draws, and `figFileExtras` runs after the records are encoded, so the
+        // preview's own layout pass never reaches them.
+        let pages = doc.graph().get_pages(false);
+        let page = core_export::fig_thumbnail_page(doc.graph(), &pages);
+        if let Some(page) = &page {
+            doc.load_page(page)
+                .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+        }
+        let meta = match &page {
+            Some(page) => fig_thumbnail_meta(doc.graph_mut(), page),
+            None => None,
+        };
+        let mut warnings: Vec<String> = Vec::new();
+        let mut preview = |graph: &mut scene_graph::scene::Graph| {
+            fig_thumbnail_preview(graph, page.as_ref(), &mut warnings)
+        };
+        let written = write_graph_file_preview(
+            doc.graph_mut(),
+            file,
+            format,
+            document_name,
+            meta,
+            Some(&mut preview),
+            out,
+        );
+        drop(preview);
+        for warning in warnings {
+            out.err_line(&warning);
+        }
+        return written;
     }
-    Ok(fig_thumbnail_for_page(doc.graph_mut(), page.as_ref(), out))
+    write_graph_file(doc.graph_mut(), file, format, document_name, None, out)
 }
 
-/// `renderFigThumbnail` (`fig/export/setup.ts:97`): the 512-wide page preview, or `None` for the
-/// 1×1 placeholder; a renderer that fails to draw it warns instead of failing the write.
+/// The frame a `.fig` preview reports (`thumbnailFrame`), read before the preview draws: the
+/// 512-wide page rectangle the archive's `thumbnail_size` and `render_coordinates` name.
+fn fig_thumbnail_meta(
+    graph: &mut scene_graph::scene::Graph,
+    page: &scene_graph::types::JsString,
+) -> Option<core_editor::e9::HeadlessThumbnail> {
+    let frame = pairdraw_renderer::export::thumbnail_frame(
+        graph,
+        page,
+        core_export::THUMBNAIL_WIDTH,
+        core_export::THUMBNAIL_HEIGHT,
+    )
+    .ok()??;
+    Some(core_editor::e9::HeadlessThumbnail {
+        png: Vec::new(),
+        size: [f64::from(frame.width), f64::from(frame.height)],
+        region: [
+            frame.bounds.min_x,
+            frame.bounds.min_y,
+            frame.bounds.max_x - frame.bounds.min_x,
+            frame.bounds.max_y - frame.bounds.min_y,
+        ],
+    })
+}
+
+/// `renderFigThumbnail` (`fig/export/setup.ts:97`) when the caller has no records to keep: the
+/// preview's PNG with the frame it reports.
 fn fig_thumbnail_for_page(
     graph: &mut scene_graph::scene::Graph,
     page: Option<&scene_graph::types::JsString>,
@@ -3253,6 +3349,21 @@ fn fig_thumbnail_for_page(
     })
 }
 
+/// `renderFigThumbnailPNG` (`fig/export/setup.ts:83`): the page preview's PNG after its own
+/// layout pass, or `None` for the 1×1 placeholder; a renderer that fails to draw it warns
+/// instead of failing the write.
+fn fig_thumbnail_preview(
+    graph: &mut scene_graph::scene::Graph,
+    page: Option<&scene_graph::types::JsString>,
+    warnings: &mut Vec<String>,
+) -> Option<Vec<u8>> {
+    let (thumbnail, warning) = core_export::fig_thumbnail(graph, page?);
+    if let Some(warning) = warning {
+        warnings.push(format!("[.fig] Could not draw the file preview: {warning}"));
+    }
+    thumbnail.map(|thumbnail| thumbnail.png)
+}
+
 /// [`write_document_file`] for a graph built beside the document, such as an export's subgraph.
 fn write_graph_file(
     graph: &mut scene_graph::scene::Graph,
@@ -3262,11 +3373,34 @@ fn write_graph_file(
     thumbnail: Option<core_editor::e9::HeadlessThumbnail>,
     out: &mut Out,
 ) -> Result<usize, Error> {
-    let (bytes, warnings) = match core_editor::e9::write_document_bytes_with_thumbnail(
+    write_graph_file_preview(graph, file, format, document_name, thumbnail, None, out)
+}
+
+/// [`write_graph_file`] with a `.fig` preview that draws after the records are encoded.
+fn write_graph_file_preview(
+    graph: &mut scene_graph::scene::Graph,
+    file: &Path,
+    format: &str,
+    document_name: Option<&str>,
+    thumbnail: Option<core_editor::e9::HeadlessThumbnail>,
+    preview: Option<&mut core_editor::e9::PreviewFn<'_>>,
+    out: &mut Out,
+) -> Result<usize, Error> {
+    // `withFigExportRuntime`: a write of text with no saved glyphs shapes it with the process's
+    // font host, exactly as the canvas draws it. A process that never installed the host (an
+    // import, whose text the TS write also leaves unshaped) writes no glyphs.
+    type Shaper = Box<dyn Fn(&SceneNode) -> Option<core_editor::e9::ShapedText>>;
+    let shaper: Option<Shaper> = core_font_host::shared().map(|host| {
+        Box::new(move |node: &SceneNode| crate::fig_shape::shape_text(host.faces(), &host, node))
+            as Shaper
+    });
+    let (bytes, warnings) = match core_editor::e9::write_document_bytes_with_preview(
         graph,
         format,
         document_name,
         thumbnail,
+        shaper.as_deref(),
+        preview,
     ) {
         Ok(written) => written,
         Err(error) => {
@@ -3320,7 +3454,11 @@ fn export_target_label(
     page: Option<&Page>,
     page_id: Option<&scene_graph::types::JsString>,
     node: Option<&str>,
+    whole_document: bool,
 ) -> String {
+    if whole_document {
+        return "whole document".to_owned();
+    }
     if let Some(id) = node {
         return format!("node {id}");
     }
@@ -3404,7 +3542,7 @@ fn export_jsx(
     }
     let output = resolve_export_output(file, ctx.some("output"), "jsx", None);
     write_export_file(&output, data.as_bytes(), out)?;
-    let label = export_target_label(doc, page, page_id, node_arg.as_deref());
+    let label = export_target_label(doc, page, page_id, node_arg.as_deref(), false);
     out.line(&format!("✓ Target: {label}"));
     Ok(Outcome::Exit(0))
 }
@@ -3493,7 +3631,7 @@ fn export_svg(
     };
     let output = resolve_export_output(file, ctx.some("output"), "svg", None);
     write_export_file(&output, data.as_bytes(), out)?;
-    let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref());
+    let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref(), false);
     out.line(&format!("✓ Target: {label}"));
     Ok(Outcome::Exit(0))
 }
@@ -3578,7 +3716,7 @@ fn export_raster(
         };
         let output = resolve_export_output(file, ctx.some("output"), &format_id, None);
         write_export_file(&output, &image, out)?;
-        let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref());
+        let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref(), false);
         out.line(&format!("✓ Target: {label}"));
         return Ok(Outcome::Exit(0));
     }
@@ -3633,7 +3771,7 @@ fn export_raster(
     };
     let output = resolve_export_output(file, ctx.some("output"), &format_id, Some(scale));
     write_export_file(&output, &data, out)?;
-    let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref());
+    let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref(), false);
     out.line(&format!("✓ Target: {label}"));
     Ok(Outcome::Exit(0))
 }
@@ -3693,7 +3831,7 @@ fn export_fig(
     ));
     out.line(&format!(
         "✓ Target: {}",
-        export_target_label(doc, page, page_id, node_arg.as_deref())
+        export_target_label(doc, page, page_id, node_arg.as_deref(), whole_document)
     ));
     Ok(Outcome::Exit(0))
 }
@@ -3911,7 +4049,7 @@ fn export_html(
     if assets > 0 {
         out.line(&format!("✓ Assets: {assets} files"));
     }
-    let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref());
+    let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref(), false);
     out.line(&format!("✓ Target: {label}"));
     Ok(Outcome::Exit(0))
 }
@@ -3949,7 +4087,7 @@ fn export_tailwind_jsx(
     }
     let output = resolve_export_output(file, ctx.some("output"), "jsx", None);
     write_export_file(&output, jsx.as_bytes(), out)?;
-    let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref());
+    let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref(), false);
     out.line(&format!("✓ Target: {label}"));
     Ok(Outcome::Exit(0))
 }

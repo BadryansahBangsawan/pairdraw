@@ -8,6 +8,7 @@ mod check;
 mod citty;
 mod cmds;
 mod doc;
+mod fig_shape;
 mod fsx;
 mod jsjson;
 mod original;

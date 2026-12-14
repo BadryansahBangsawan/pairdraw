@@ -222,6 +222,8 @@ pub(crate) struct Setup<'g> {
     pub(crate) blob_index_by_hex: HashMap<String, usize>,
     pub(crate) component_defs: IndexMap<JsString, ComponentPropertyDefinition>,
     pub(crate) record_owners: Option<IndexMap<JsString, JsString>>,
+    /// The export runtime's `shapeText`; `None` writes text without saved glyphs unshaped.
+    pub(crate) shape_text: Option<&'g fig_graph::export::context::ShapeTextFn<'g>>,
 }
 
 fn source_id(node: &SceneNode) -> Option<&JsString> {
@@ -671,7 +673,18 @@ impl<'g> Setup<'g> {
             blob_index_by_hex: HashMap::new(),
             component_defs: fig_graph::export_index::build_component_prop_index(g),
             record_owners: options.record_owners.cloned(),
+            shape_text: None,
         })
+    }
+
+    /// The runtime `withFigExportRuntime` installs for the write: its `shapeText`, or none when
+    /// the caller has no shaper.
+    pub(crate) fn with_shaper(
+        mut self,
+        shape_text: Option<&'g fig_graph::export::context::ShapeTextFn<'g>>,
+    ) -> Self {
+        self.shape_text = shape_text;
+        self
     }
 
     /// `sceneNodeToKiwi(node, parent, index, counter, graph, blobs, recordOptions)` over the
@@ -702,7 +715,8 @@ impl<'g> Setup<'g> {
             write_children,
         };
         let blobs = std::mem::take(&mut self.blobs);
-        let mut ctx = SceneNodeToKiwiContext::new(self.g, blobs, options);
+        let mut ctx =
+            SceneNodeToKiwiContext::new_with_shaper(self.g, blobs, options, self.shape_text);
         let mut counter = self.local_id;
         let records = scene_node_to_kiwi_with_context(node, parent, index, &mut counter, &mut ctx);
         self.local_id = counter;
@@ -1333,6 +1347,16 @@ pub fn export_fig_file(g: &Graph, options: &Options) -> R<(Vec<u8>, &'static str
     write_fig_file_with_archive(g, options, &[], None)
 }
 
+/// `exportFigFile` with `withFigExportRuntime`'s `shapeText` installed, for a write whose text
+/// has no saved glyphs.
+pub fn export_fig_file_with_shaper(
+    g: &Graph,
+    options: &Options,
+    shape_text: Option<&fig_graph::export::context::ShapeTextFn<'_>>,
+) -> R<(Vec<u8>, &'static str)> {
+    write_fig_file_with_archive_and_shaper(g, options, &[], None, shape_text)
+}
+
 /// `writeFigFile(sourceGraph, runtime, options)` with optional archive unread variables & original bytes.
 pub(crate) fn write_fig_file_with_archive(
     g: &Graph,
@@ -1340,14 +1364,65 @@ pub(crate) fn write_fig_file_with_archive(
     unread: &[FigUnreadVariable],
     original_archive: Option<&[u8]>,
 ) -> R<(Vec<u8>, &'static str)> {
-    if needs_shaping(g) && options.headless_thumbnail.is_none() {
+    write_fig_file_with_archive_and_shaper(g, options, unread, original_archive, None)
+}
+
+pub(crate) fn write_fig_file_with_archive_and_shaper<'a>(
+    g: &'a Graph,
+    options: &Options,
+    unread: &[FigUnreadVariable],
+    original_archive: Option<&[u8]>,
+    shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
+) -> R<(Vec<u8>, &'static str)> {
+    let message = build_fig_message(g, options, unread, original_archive, shape_text)?;
+    let png = options
+        .headless_thumbnail
+        .as_ref()
+        .map(|thumbnail| thumbnail.png.as_slice());
+    finish_fig(message, g, options, png)
+}
+
+/// `exportFigFile` as the CLI writes a document: the records are encoded first, then the
+/// preview draws on the layout it settles (`figFileExtras` runs after `encodeMessage`), so the
+/// preview's layout pass never reaches the records.
+pub fn export_fig_file_with_preview<'a>(
+    g: &'a mut Graph,
+    options: &Options,
+    shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
+    preview: &mut PreviewFn<'_>,
+) -> R<(Vec<u8>, &'static str)> {
+    let message = build_fig_message(g, options, &[], None, shape_text)?;
+    let png = preview(g);
+    finish_fig(message, &*g, options, png.as_deref())
+}
+
+/// A `.fig` preview renderer (`renderFigThumbnailPNG`): the page preview's PNG, drawn on the
+/// layout the preview itself settles.
+pub type PreviewFn<'a> = dyn FnMut(&mut Graph) -> Option<Vec<u8>> + 'a;
+
+/// What a `.fig` write holds after `encodeMessage`: the schema, the encoded records and the
+/// images beside them.
+struct FigMessage {
+    schema_deflated: Vec<u8>,
+    kiwi_data: Vec<u8>,
+    images: Vec<(String, Vec<u8>)>,
+}
+
+fn build_fig_message<'a>(
+    g: &'a Graph,
+    options: &Options,
+    unread: &[FigUnreadVariable],
+    original_archive: Option<&[u8]>,
+    shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
+) -> R<FigMessage> {
+    if needs_shaping(g) && options.headless_thumbnail.is_none() && shape_text.is_none() {
         return Err(unported("text the writer shapes with CanvasKit"));
     }
     let setup_opts = SetupOptions {
         unread_variables: unread,
         ..SetupOptions::default()
     };
-    let mut setup = Setup::prepare_with(g, &setup_opts)?;
+    let mut setup = Setup::prepare_with(g, &setup_opts)?.with_shaper(shape_text);
     // exportSchema(graph): a document opened from a file keeps that file's schema.
     let (schema, schema_deflated) = match &g.fig_schema_deflated {
         Some(deflated) => {
@@ -1445,17 +1520,28 @@ pub(crate) fn write_fig_file_with_archive(
         let chunks = fig_record_bytes(&parts.schema_deflated, &parts.data_raw, &ids)?;
         kiwi_data = append_fig_record_bytes(&parts.schema_deflated, &kiwi_data, &chunks)?;
     }
+    Ok(FigMessage {
+        schema_deflated,
+        kiwi_data,
+        images: fig_image_entries(&g.images, &image_names),
+    })
+}
 
+fn finish_fig(
+    message: FigMessage,
+    g: &Graph,
+    options: &Options,
+    thumbnail_png: Option<&[u8]>,
+) -> R<(Vec<u8>, &'static str)> {
     let (meta, level, board) = fig_extras_meta(g, options)?;
     let bytes = write_fig_archive(&ArchiveInput {
-        schema_deflated: &schema_deflated,
-        kiwi_data: &kiwi_data,
-        thumbnail_png: options
-            .headless_thumbnail
-            .as_ref()
-            .map_or(&THUMBNAIL_1X1, |thumbnail| &thumbnail.png),
+        schema_deflated: &message.schema_deflated,
+        kiwi_data: &message.kiwi_data,
+        thumbnail_png: thumbnail_png
+            .filter(|png| !png.is_empty())
+            .unwrap_or(&THUMBNAIL_1X1),
         meta_json: &meta,
-        images: fig_image_entries(&g.images, &image_names),
+        images: message.images,
         fonts: Vec::new(),
         fonts_json: Some("[]"),
         fig_kiwi_version: g.fig_kiwi_version,

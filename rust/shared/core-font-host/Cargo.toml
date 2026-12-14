@@ -17,6 +17,9 @@ sg-font-style = { path = "../sg-font-style" }
 # The ADR-013 pin and feature list (shared with every Skia crate; built in rust/target/ra).
 skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
 
+[build-dependencies]
+cc = "1"
+
 [dev-dependencies]
 serde_json = "1"
 
@@ -24,6 +27,6 @@ serde_json = "1"
 all = { level = "warn", priority = -1 }
 
 [lints.rust]
-unsafe_code = "forbid"
+unsafe_code = "deny"
 unused_lifetimes = "warn"
 trivial_numeric_casts = "warn"

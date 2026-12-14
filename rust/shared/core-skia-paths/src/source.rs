@@ -47,6 +47,19 @@ pub trait ShapeSource {
     fn text_outline(&self, _node: &SceneNode) -> Option<Path> {
         None
     }
+
+    /// `getTextOutlineSupport(node).supported` (`text/outlines.ts`): whether the loaded faces can
+    /// outline this text. A source that knows without building the path overrides this; the
+    /// default asks for the path itself.
+    fn text_outline_supported(&self, node: &SceneNode) -> bool {
+        self.text_outline(node).is_some()
+    }
+
+    /// `textGlyphPaths(node)` (`canvas/text/outlines.ts`): each glyph the text draws as a path of
+    /// its own, or `None` while no font host can shape it.
+    fn text_glyph_paths(&self, _node: &SceneNode) -> Option<Vec<Path>> {
+        None
+    }
 }
 
 /// The Skia cap a stored `StrokeCap` names (`getStrokeCapEntity`, `canvas/strokes.ts:37`). Arrow
@@ -92,7 +105,7 @@ fn has_visible_image_fill(node: &SceneNode) -> bool {
 /// `canMakeTextSourcePath(node)`: a text layer can give its glyph outlines, and has no image fill
 /// over them.
 fn can_make_text_source_path(source: &dyn ShapeSource, node: &SceneNode) -> bool {
-    source.text_outline(node).is_some() && !has_visible_image_fill(node)
+    source.text_outline_supported(node) && !has_visible_image_fill(node)
 }
 
 /// `canMakeBooleanSourcePath(node)` (`canvas/boolean.ts:39`).

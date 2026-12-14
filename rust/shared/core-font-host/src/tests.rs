@@ -380,3 +380,43 @@ fn the_drawn_style_key_follows_the_loaded_faces() {
         "the asked key when nothing is loaded"
     );
 }
+
+/// The support rules of `getTextOutlineSupport` on the bundled faces, without a paragraph.
+#[test]
+fn outlines_supported_text_and_refuses_what_it_cannot() {
+    let face = host();
+    let faces = face.faces();
+    assert!(text_outline_supported(faces, &text_node("Hello", 14.0)));
+    assert!(!text_outline_supported(faces, &text_node("", 14.0)));
+    // A character Inter has no glyph for: missing-glyph, as the TS refuses a face's .notdef.
+    assert!(!text_outline_supported(faces, &text_node("Hi 漢", 14.0)));
+    // A complex script is refused before any glyph is looked up.
+    assert!(!text_outline_supported(faces, &text_node("مرحبا", 14.0)));
+    let mut shape = fields::empty_node();
+    fields::set(
+        &mut shape,
+        NodeField::Type(Slot::Value(NodeType::Rectangle)),
+    );
+    assert!(!text_outline_supported(faces, &shape));
+    // A face that is not loaded is missing-font.
+    let mut unloaded = text_node("Hello", 14.0);
+    unloaded.font_family = Field::Value(JsString::from("Geist"));
+    assert!(!text_outline_supported(faces, &unloaded));
+}
+
+#[test]
+fn reads_a_glyph_outline_and_its_coverage() {
+    let face = host();
+    let faces = face.faces();
+    assert!(font_has_glyph(faces, "Inter", "Regular", 'A'));
+    assert!(!font_has_glyph(faces, "Inter", "Regular", '漢'));
+    let commands = glyph_outline(faces, "Inter", "Regular", &[], 36).expect("glyph 36 draws");
+    assert!(commands.len() > 2, "{}", commands.len());
+    assert!(commands.iter().any(|command| command.kind == 1), "a move");
+    // The face's outline is in font units, so Inter's 2816 units per em scale it up.
+    let width = faces
+        .typeface("Inter", "Regular")
+        .and_then(|face| face.units_per_em())
+        .expect("upem");
+    assert!(width > 0);
+}

@@ -653,3 +653,97 @@ pub struct OutlineStep {
     made: Vec<OutlineMade>,
     prev_selection: Vec<JsString>,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::paths::{OutlinedLayer, PathBackend, install};
+    use scene_graph::scene::IdGen;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    /// A host that knows one shape without Skia: every layer gives a box, and only text is one it
+    /// can outline. It stands in for the renderer's `PathBackend` host on a headless machine.
+    struct TextBackend;
+
+    impl PathBackend for TextBackend {
+        fn text_outline_supported(&self, node: &SceneNode) -> bool {
+            kind(node) == "TEXT"
+        }
+
+        fn can_make_boolean_source_node(&self, _graph: &Graph, node: &SceneNode) -> R<bool> {
+            Ok(kind(node) == "TEXT")
+        }
+
+        fn flatten_layer(&self, _graph: &Graph, _node: &SceneNode) -> Option<NodePatch> {
+            Some(patch(vec![
+                NodeField::Name(Slot::Value(JsString::from("Flatten"))),
+                NodeField::X(Slot::Value(1.0)),
+                NodeField::Y(Slot::Value(2.0)),
+                NodeField::Width(Slot::Value(3.0)),
+                NodeField::Height(Slot::Value(4.0)),
+            ]))
+        }
+
+        fn flatten_nodes(&self, _graph: &Graph, _nodes: &[SceneNode]) -> Option<NodePatch> {
+            None
+        }
+
+        fn can_outline_stroke(&self, _node: &SceneNode) -> bool {
+            false
+        }
+
+        fn outline_stroke(&self, _graph: &Graph, _node: &SceneNode) -> Option<OutlinedLayer> {
+            None
+        }
+
+        fn layers_to_outline(&self, _graph: &Graph, _selected: &[SceneNode]) -> Vec<SceneNode> {
+            Vec::new()
+        }
+
+        fn boolean_result_bounds(&self, _graph: &Graph, _node: &SceneNode) -> Option<Bounds> {
+            None
+        }
+    }
+
+    /// A page holding one text layer, the way `createNode` makes it.
+    fn text_graph() -> (Graph, JsString) {
+        let counter = Rc::new(RefCell::new(0_u64));
+        let ids: IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            let mut next = counter.borrow_mut();
+            *next += 1;
+            format!("0:{next}")
+        }));
+        let mut g = Graph::new(ids).expect("graph");
+        let page = g.get_pages(false).into_iter().next().expect("page");
+        let props = decode_node_patch(r#"{"text":"Hi","width":40,"height":20}"#).expect("props");
+        let text = g.create_node("TEXT", &page, &props).expect("text");
+        let next = g.node(&page).map_or(0.0, |node| {
+            node.child_ids.value().map_or(0.0, |ids| ids.len() as f64)
+        });
+        g.insert_child_at(&text, &page, next).expect("insert");
+        (g, text)
+    }
+
+    #[test]
+    fn text_flattens_through_the_installed_backend() {
+        let (mut g, text) = text_graph();
+        let node = g.node(&text).cloned().expect("text");
+        // Headless (no renderer) keeps the TS answer for a missing font manager.
+        let headless = can_make_boolean_source(&g, &node);
+        assert!(
+            headless
+                .as_ref()
+                .is_err_and(|message| message.contains("Unported")),
+            "{headless:?}"
+        );
+        let mut editor = Editor::new(&g).expect("editor");
+        let guard = install(Rc::new(TextBackend));
+        let made = editor.flatten_selected(&mut g, vec![node]);
+        drop(guard);
+        let made = made.expect("flatten").expect("a vector");
+        let layer = g.node(&made).expect("layer");
+        assert_eq!(kind(layer), "VECTOR");
+        assert!(g.node(&text).is_none());
+    }
+}

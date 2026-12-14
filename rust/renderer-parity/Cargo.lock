@@ -170,6 +170,7 @@ checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 name = "core-font-host"
 version = "0.1.0"
 dependencies = [
+ "cc",
  "core-text",
  "core-web-font",
  "pairdraw-scene-graph",
@@ -703,7 +704,6 @@ name = "pairdraw-renderer"
 version = "0.1.0"
 dependencies = [
  "canvas-pure",
- "cc",
  "core-font-host",
  "core-raster-export",
  "core-skia-paths",

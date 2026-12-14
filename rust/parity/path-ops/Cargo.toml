@@ -8,6 +8,8 @@ description = "Replays the path-op recording (`rust/parity/path-ops/capture.ts`)
 
 [dependencies]
 pairdraw-renderer = { path = "../../renderer" }
+core-editor = { path = "../../shared/core-editor" }
+core-font-host = { path = "../../shared/core-font-host" }
 core-skia-paths = { path = "../../shared/core-skia-paths" }
 pairdraw-scene-graph = { path = "../../shared/scene-graph" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }

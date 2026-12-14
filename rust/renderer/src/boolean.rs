@@ -45,6 +45,21 @@ impl ShapeSource for RenderShapeSource<'_> {
     fn fill_geometry(&self, node: &SceneNode) -> Option<Vec<Path>> {
         get_fill_geometry(&mut self.state.borrow_mut(), node).map(|paths| (*paths).clone())
     }
+
+    fn text_outline_supported(&self, node: &SceneNode) -> bool {
+        let host = self.state.borrow().font_host.clone();
+        host.is_some_and(|host| core_font_host::text_outline_supported(host.faces(), node))
+    }
+
+    fn text_outline(&self, node: &SceneNode) -> Option<Path> {
+        let host = self.state.borrow().font_host.clone()?;
+        crate::text::outlines::text_outline_path(&host, node)
+    }
+
+    fn text_glyph_paths(&self, node: &SceneNode) -> Option<Vec<Path>> {
+        let host = self.state.borrow().font_host.clone()?;
+        crate::text::outlines::text_glyph_paths(&host, node)
+    }
 }
 
 /// `makeBooleanOperationPath(r, node, graph)` (`canvas/boolean.ts:419`): the operation's visible

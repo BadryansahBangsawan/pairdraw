@@ -4,7 +4,10 @@
  * (`canvas/boolean.ts`) through the TS renderer at `003ed1ce49`, with CanvasKit and the bundled
  * fonts loaded (`headlessRenderer`), on generated graphs.
  *
- *     bun rust/parity/path-ops/capture.ts [out.jsonl]
+ *     sh rust/parity/path-ops/capture.sh [out.jsonl]
+ *
+ * The script runs the ADR-043 hermetic font preload (no web font provider, no external request):
+ * without it the on-demand fallback pack can fetch a face and the missing-glyph case changes.
  *
  * Each line is `{"name", "nodes":[{"type","parent","props"}...], "command", "targets"}` plus
  * `"result"`: the canonical field text of the patch a Flatten makes, the pieces of an Outline
@@ -261,6 +264,157 @@ function cases(): { name: string; nodes: NodeSpec[]; command: string; targets: s
     command: "boolean-bounds",
     targets: ["n1"],
   });
+  // Text cases (lane TXO): a text layer's glyph outlines, which need the loaded faces
+  // (`getTextOutlineSupport`) and the paragraph the renderer shapes.
+  list.push({
+    name: "flatten-text",
+    nodes: [
+      node("TEXT", "@page", {
+        x: 8,
+        y: 12,
+        width: 160,
+        height: 44,
+        text: "Hello",
+        fontSize: 32,
+        fontFamily: "Inter",
+        fontWeight: 400,
+        fills: [solid(0, 0, 0)],
+      }),
+    ],
+    command: "flatten-layer",
+    targets: ["n1"],
+  });
+  list.push({
+    name: "flatten-text-styles",
+    nodes: [
+      node("TEXT", "@page", {
+        x: 4,
+        y: 6,
+        width: 220,
+        height: 96,
+        text: "Big bold\nsmall italic",
+        fontSize: 24,
+        fontFamily: "Inter",
+        fontWeight: 400,
+        styleRuns: [
+          { start: 0, length: 8, style: { fontSize: 40, fontWeight: 700 } },
+          { start: 9, length: 12, style: { fontSize: 16, italic: true } },
+        ],
+        fills: [solid(0.1, 0.2, 0.3)],
+      }),
+    ],
+    command: "flatten-layer",
+    targets: ["n1"],
+  });
+  list.push({
+    name: "flatten-text-in-group",
+    nodes: [
+      node("GROUP", "@page", { x: 0, y: 0, width: 240, height: 80 }),
+      node("TEXT", "n1", {
+        x: 0,
+        y: 10,
+        width: 140,
+        height: 40,
+        text: "Hi",
+        fontSize: 36,
+        fontFamily: "Inter",
+        fills: [solid(1, 0, 0)],
+      }),
+      node("RECTANGLE", "n1", {
+        x: 120,
+        y: 0,
+        width: 40,
+        height: 60,
+        fills: [solid(0, 0, 1)],
+      }),
+    ],
+    command: "flatten-nodes",
+    targets: ["n1"],
+  });
+  list.push({
+    name: "boolean-union-text-rect",
+    nodes: [
+      node("BOOLEAN_OPERATION", "@page", {
+        x: 0,
+        y: 0,
+        width: 200,
+        height: 60,
+        booleanOperation: "UNION",
+      }),
+      node("TEXT", "n1", {
+        x: 0,
+        y: 0,
+        width: 120,
+        height: 40,
+        text: "Pa",
+        fontSize: 32,
+        fontFamily: "Inter",
+        fills: [solid(0, 0, 0)],
+      }),
+      node("RECTANGLE", "n1", {
+        x: 80,
+        y: 20,
+        width: 80,
+        height: 40,
+        fills: [solid(0, 1, 0)],
+      }),
+    ],
+    command: "boolean-path",
+    targets: ["n1"],
+  });
+  list.push({
+    name: "flatten-text-missing-glyph",
+    nodes: [
+      node("TEXT", "@page", {
+        x: 0,
+        y: 0,
+        width: 200,
+        height: 40,
+        text: "Hi 漢",
+        fontSize: 24,
+        fontFamily: "Inter",
+        fills: [solid(0, 0, 0)],
+      }),
+    ],
+    command: "flatten-layer",
+    targets: ["n1"],
+  });
+  list.push({
+    name: "outline-text-stroke",
+    nodes: [
+      node("TEXT", "@page", {
+        x: 10,
+        y: 5,
+        width: 140,
+        height: 40,
+        text: "Go",
+        fontSize: 30,
+        fontFamily: "Inter",
+        fontWeight: 600,
+        fills: [solid(1, 1, 1)],
+        strokes: [{ ...solid(0, 0, 0), weight: 2, align: "CENTER" }],
+      }),
+    ],
+    command: "outline-layer",
+    targets: ["n1"],
+  });
+  list.push({
+    name: "can-outline-text",
+    nodes: [
+      node("TEXT", "@page", {
+        x: 0,
+        y: 0,
+        width: 120,
+        height: 40,
+        text: "Ab",
+        fontSize: 28,
+        fontFamily: "Inter",
+        fills: [solid(0, 0, 0)],
+      }),
+    ],
+    command: "can-outline",
+    targets: ["n1"],
+  });
   list.push({
     name: "boolean-source-nodes",
     nodes: [
@@ -307,6 +461,15 @@ for (const item of cases()) {
   const graph = new SceneGraph();
   const made = build(graph, item.nodes);
   const target = (name: string) => made[Number(name.slice(1)) - 1];
+  // The faces a text layer needs are loaded on demand, as the app's paint pass demands them:
+  // the export preparation settles them (and lays the document out) before the operation runs.
+  if (item.nodes.some((spec) => spec.type === "TEXT")) {
+    await renderer.prepareForExport(
+      graph,
+      graph.getPages()[0].id,
+      made.map((node) => node.id)
+    );
+  }
   let result: unknown;
   switch (item.command) {
     case "flatten-layer": {

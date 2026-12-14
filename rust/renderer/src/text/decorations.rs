@@ -7,8 +7,8 @@ use scene_graph::types::{Color, Fill, SceneNode, StyleRun};
 use skia_safe::paint::Style;
 use skia_safe::{Canvas, Font, Paint, Path, PathBuilder, Point};
 
-use crate::text::hb::glyph_outline;
 use crate::text::ink::{InkSpan, outline_ink};
+use core_font_host::glyph_outline;
 
 /// Figma's Inter metrics for text drawn without its font (`UNLOADED_FONT_METRICS`).
 const UNLOADED_FONT_METRICS: FontDecorationMetrics = FontDecorationMetrics {

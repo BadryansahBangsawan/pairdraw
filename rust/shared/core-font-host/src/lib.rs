@@ -5,13 +5,14 @@
 //! A paragraph's collection falls back only through the registered faces, so a host never draws a
 //! system font: the same faces the TS `loadFonts` registers in CanvasKit's WebAssembly heap.
 
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 mod blocks;
 mod emoji;
 mod fonts;
 mod layout;
 mod measure;
+mod outline;
 mod paragraph;
 mod prepare;
 mod variation;
@@ -31,6 +32,10 @@ pub use fonts::{
     LoadedFace, SECTION_TITLE_FONT_FAMILY, bundled_faces,
 };
 pub use layout::{LayoutLine, TextLayout, TextLayoutMarker};
+pub use outline::{
+    OutlineCommand, ShapedAdvance, font_has_glyph, glyph_outline, shape_segment,
+    text_outline_supported,
+};
 pub use paragraph::{
     ELLIPSIS, ParagraphEdges, ParagraphOptions, ShapedLine, ShapedRun, Truncation, build,
     drawn_face, js_round, laid_out_text, layout_width, shown_text, shown_text_slice,

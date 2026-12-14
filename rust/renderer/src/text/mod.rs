@@ -4,8 +4,8 @@
 
 pub mod decorations;
 pub mod derived;
-pub mod hb;
 pub mod ink;
+pub mod outlines;
 pub mod placed;
 
 use std::collections::HashMap;

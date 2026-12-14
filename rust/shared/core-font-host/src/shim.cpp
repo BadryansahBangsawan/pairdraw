@@ -106,3 +106,66 @@ extern "C" long pd_hb_outline(const void* font_data, size_t font_size, const uns
   hb_blob_destroy(blob);
   return collected.overflow ? -1L : static_cast<long>(collected.length);
 }
+
+/// The nominal glyph of `codepoint` in the font in `data`, or 0 when it has none:
+/// `fontHasGlyphSync`'s `glyphIndex(parsed, character) !== 0`.
+extern "C" unsigned pd_hb_glyph_index(const void* font_data, size_t font_size, unsigned codepoint) {
+  hb_blob_t* blob = hb_blob_create(static_cast<const char*>(font_data), font_size,
+                                   HB_MEMORY_MODE_READONLY, nullptr, nullptr);
+  hb_face_t* face = hb_face_create(blob, 0);
+  hb_font_t* font = hb_font_create(face);
+  hb_codepoint_t glyph = 0;
+  unsigned found = hb_font_get_nominal_glyph(font, codepoint, &glyph) ? 1u : 0u;
+  hb_font_destroy(font);
+  hb_face_destroy(face);
+  hb_blob_destroy(blob);
+  return found ? glyph : 0u;
+}
+
+/// Shapes `text` (UTF-16 units) with the font in `data`, writing one `[glyph, cluster, advance]`
+/// triple per glyph into `out`, in font units, as `shapeText` (`harfbuzz.ts`) gives them: UTF-16
+/// clusters, HarfBuzz's default features. Returns the glyph count, or -1 when `capacity` cannot
+/// hold them.
+extern "C" long pd_hb_shape(const void* font_data, size_t font_size, const unsigned* axis_tags,
+                            const float* axis_values, size_t axis_count, const unsigned short* text,
+                            size_t text_length, double* out, size_t capacity) {
+  hb_blob_t* blob = hb_blob_create(static_cast<const char*>(font_data), font_size,
+                                   HB_MEMORY_MODE_READONLY, nullptr, nullptr);
+  hb_face_t* face = hb_face_create(blob, 0);
+  hb_font_t* font = hb_font_create(face);
+  unsigned upem = hb_face_get_upem(face);
+  hb_font_set_scale(font, upem, upem);
+  if (axis_count > 0) {
+    hb_variation_t* variations =
+        static_cast<hb_variation_t*>(hb_malloc(sizeof(hb_variation_t) * axis_count));
+    for (size_t index = 0; index < axis_count; index++) {
+      variations[index].tag = static_cast<hb_tag_t>(axis_tags[index]);
+      variations[index].value = static_cast<float>(axis_values[index]);
+    }
+    hb_font_set_variations(font, variations, axis_count);
+    hb_free(variations);
+  }
+  hb_buffer_t* buffer = hb_buffer_create();
+  hb_buffer_add_utf16(buffer, text, static_cast<int>(text_length), 0,
+                      static_cast<int>(text_length));
+  hb_buffer_guess_segment_properties(buffer);
+  hb_shape(font, buffer, nullptr, 0);
+  unsigned count = 0;
+  const hb_glyph_info_t* infos = hb_buffer_get_glyph_infos(buffer, &count);
+  const hb_glyph_position_t* positions = hb_buffer_get_glyph_positions(buffer, &count);
+  long status = static_cast<long>(count);
+  if (count * 3 > capacity) {
+    status = -1L;
+  } else {
+    for (unsigned index = 0; index < count; index++) {
+      out[index * 3] = static_cast<double>(infos[index].codepoint);
+      out[index * 3 + 1] = static_cast<double>(infos[index].cluster);
+      out[index * 3 + 2] = static_cast<double>(positions[index].x_advance);
+    }
+  }
+  hb_buffer_destroy(buffer);
+  hb_font_destroy(font);
+  hb_face_destroy(face);
+  hb_blob_destroy(blob);
+  return status;
+}

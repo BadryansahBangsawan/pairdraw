@@ -367,7 +367,7 @@ fn stroke_paints(node: &SceneNode) -> Vec<Fill> {
 /// `sourcePaths(r, node, graph)`: a text layer by glyph, anything else as one path.
 fn source_paths(source: &dyn ShapeSource, node: &SceneNode, graph: &Graph) -> Vec<Path> {
     if kind_is(node, NodeType::Text) {
-        return Vec::new();
+        return source.text_glyph_paths(node).unwrap_or_default();
     }
     // A boolean is drawn as the shape its operation makes of its children.
     let path = if kind_is(node, NodeType::BooleanOperation) {

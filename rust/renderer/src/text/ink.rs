@@ -2,7 +2,7 @@
 
 use skia_safe::{Path, PathVerb};
 
-use crate::text::hb::OutlineCommand;
+use core_font_host::OutlineCommand;
 
 /// Straight pieces a curve is followed in (`CURVE_STEPS`).
 const CURVE_STEPS: usize = 24;

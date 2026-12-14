@@ -37,5 +37,3 @@ trivial_numeric_casts = "warn"
 
 [workspace]
 
-[build-dependencies]
-cc = "1"

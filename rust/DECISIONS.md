@@ -636,3 +636,21 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   more than 2). A field derived from the pixels (diff counts, bounds) stays exact, so a
   `diff_visual` whose stats differ is a port bug. The comparator lives in the replay harnesses
   (`rust/mcp/host/tests`, the CLI canonicaliser); the recordings are not edited.
+
+## ADR-045: PDF export runs jsPDF and svg2pdf.js in the sandbox, and is checked byte for byte
+
+- Status: Accepted, 2026-12-14 (decided by the agent under the owner's standing delegation)
+- Context: TS writes PDF (`packages/core/src/io/formats/pdf`, 974 lines) by building the SVG export
+  of each page, parsing it into a small DOM (`dom.ts`) and handing it to svg2pdf.js 2.8.1 on a
+  jsPDF 4.2.1 document (`compress: true`), with font embedding in `fonts.ts`. No Rust crate writes
+  the same objects, streams and font subsets; porting both libraries (about 40,000 lines) is a
+  second project.
+- Decision: jsPDF 4.2.1 and svg2pdf.js 2.8.1 (with their pinned dependencies) run in the ADR-019
+  sandbox as third-party code, bundled and vendored like ELK and Tailwind. The first-party glue
+  (`plan.ts`, `prepare.ts`, `document.ts`, `fonts.ts`, `export.ts`, and the DOM that `dom.ts`
+  builds, exposed to the sandbox from Rust) is Rust. The SVG it starts from is the Rust SVG export
+  already held to the TS output. Clock and random sources the libraries read (`Date`, the
+  document `/ID`) come from the host, so a recording made with a fixed clock replays byte for byte.
+- Consequences: a Rust PDF must equal the TS PDF exactly, recorded with a fixed clock under the
+  ADR-043 hermetic fonts; a PDF that cannot match is a port bug, not a tolerance. The sandbox grows
+  by two bundles; nothing first-party runs there.

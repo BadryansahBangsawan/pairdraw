@@ -14,7 +14,7 @@ product.
 
 | File | What it holds |
 |---|---|
-| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-044) |
+| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-045) |
 | `plan.md` | `rust-anything analyze --whole-app` output: every unit, its risks, waves |
 | `research/*.md` | Evidence behind each decision, with sources |
 | `GLOSSARY.md` | Pairdraw terms and their Rust names |
@@ -76,6 +76,7 @@ product.
 | 042 | Renderer verified by exact pixels against the TS picture played on the same Skia; slices R1-R10 |
 | 043 | TS oracle recorded offline on every font manager; web fonts ported behind a stubbed fetch |
 | 044 | Recorded image payloads compared by decoded pixels under ADR-040; encoded bytes are not compared |
+| 045 | PDF export runs jsPDF 4.2.1 and svg2pdf.js 2.8.1 in the sandbox; glue in Rust; exact bytes with a fixed clock |
 
 ## Work, by milestone
 

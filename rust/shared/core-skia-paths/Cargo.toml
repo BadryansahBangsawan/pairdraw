@@ -1,0 +1,27 @@
+[package]
+name = "core-skia-paths"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Path operations for the engine and the renderer on Skia: booleans with Figma's operation mapping, stroke outlines with align and caps, flatten placement and SVG path strings (packages/core/src/canvas/{boolean,flatten,outline-stroke}.ts, io/formats/{stroke-outline,boolean-path}.ts)"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+# The pin and features of ADR-013, so this shares the calibration build of Skia.
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+pairdraw-scene-graph = { path = "../scene-graph" }
+sg-parse-path = { path = "../sg-parse-path" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+
+[workspace]
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

@@ -14,7 +14,7 @@ product.
 
 | File | What it holds |
 |---|---|
-| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-041) |
+| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-042) |
 | `plan.md` | `rust-anything analyze --whole-app` output: every unit, its risks, waves |
 | `research/*.md` | Evidence behind each decision, with sources |
 | `GLOSSARY.md` | Pairdraw terms and their Rust names |
@@ -73,6 +73,7 @@ product.
 | 039 | `.fig` `meta.json` Deflated; an unknown enum value decodes as absent, as in TS |
 | 040 | Render parity tolerance: each channel within 2 on every pixel, all classes |
 | 041 | Slint's Skia renderer crate replaced by an empty stand-in (one linked Skia) |
+| 042 | Renderer verified by exact pixels against the TS picture played on the same Skia; slices R1-R10 |
 
 ## Work, by milestone
 

@@ -569,3 +569,22 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 - Consequences: Slint's Skia renderer, its linuxkms backend and Android cannot be enabled; none is
   planned (desktop only, ADR-009). A build that enables one fails to compile instead of linking a
   second Skia. When Slint pins the same skia-safe as ADR-013, the stand-in can go.
+
+## ADR-042: The renderer is verified by pixels against the TS picture played on the same Skia
+
+- Status: Accepted, 2026-12-14 (decided by the agent under the owner's standing delegation)
+- Context: rows 3.2 and 3.3 port ~30,000 TS lines of renderer and export code that issue
+  CanvasKit draw calls; `rust-anything diff` compares return values and cannot see draw calls.
+  ADR-040 bounds the Rust export against CanvasKit at 2 per channel, which is loose enough to hide
+  a wrong port (a 1-unit opacity rounding, a half-pixel offset on an anti-aliased edge).
+- Decision: `rust/parity/render/capture.ts` records, per fixture, the SkPicture of the TS
+  `renderSceneToCanvas` call on the export's 2× surface and the scene it drew (a `loadSnapshot`
+  script, the page, the canvas matrix, images). `rust/renderer-parity` plays that picture with
+  Skia m158 and renders the same scene with the Rust renderer on the same Skia: the two must be
+  **byte-identical**. The export PNG against CanvasKit's is then held to ADR-040. The renderer is
+  ported in slices R1 to R10 (`docs/specs/rust-renderer.md`); a slice is done when its fixtures
+  match exactly. Text, font host and path-op work that the engine also uses (layout measurement,
+  booleans) is verified through the engine's existing drivers and MCP/CLI recordings.
+- Consequences: the reference needs no tolerance and no tracing layer; a call sequence that
+  differs but draws the same pixels passes, which is the behaviour that matters. GPU drawing on
+  screen is not compared by pixels (milestone 4 checks it by flows).

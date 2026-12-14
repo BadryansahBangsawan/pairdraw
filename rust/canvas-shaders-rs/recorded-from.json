@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/canvas/shaders/",
+  "files": 6,
+  "fingerprint": "72e9a8ccb2e5b207",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 236,
+  "cases_hash": "a956d0a624db7e83",
+  "generated": 236,
+  "dropped": 0,
+  "inapplicable": 0
+}

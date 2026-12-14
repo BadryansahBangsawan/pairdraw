@@ -1,0 +1,92 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/canvas/shaders/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "canvas-shaders-rs",
+  "exports": [
+    {
+      "name": "translateShader",
+      "file": "packages/core/src/canvas/shaders/translate.ts",
+      "line": 115,
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "samplerKinds",
+          "ts_type": "Readonly<Record<string, ('resolution' | 'time' | 'mouse' | 'sdf' | 'object') | undefined>>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "ShaderTranslation",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "boundUniformValues",
+      "file": "packages/core/src/canvas/shaders/bindings.ts",
+      "line": 11,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "packShaderUniforms",
+      "file": "packages/core/src/canvas/shaders/compile.ts",
+      "line": 72,
+      "reason": "uses `CompiledShader`, which mentions `RuntimeEffect`, a class or library type"
+    },
+    {
+      "name": "shaderSamplers",
+      "file": "packages/core/src/canvas/shaders/compile.ts",
+      "line": 109,
+      "reason": "uses `CompiledShader`, which mentions `RuntimeEffect`, a class or library type"
+    },
+    {
+      "name": "compileShader",
+      "file": "packages/core/src/canvas/shaders/compile.ts",
+      "line": 117,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawUserShaderFill",
+      "file": "packages/core/src/canvas/shaders/draw.ts",
+      "line": 67,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawShaderEffectChain",
+      "file": "packages/core/src/canvas/shaders/effect.ts",
+      "line": 59,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "drawShaderEffectLayer",
+      "file": "packages/core/src/canvas/shaders/effect.ts",
+      "line": 84,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "makeSdfImage",
+      "file": "packages/core/src/canvas/shaders/sdf.ts",
+      "line": 75,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "sdfShader",
+      "file": "packages/core/src/canvas/shaders/sdf.ts",
+      "line": 129,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "replace"
+}

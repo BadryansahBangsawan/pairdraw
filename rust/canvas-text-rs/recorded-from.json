@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/canvas/text/",
+  "files": 23,
+  "fingerprint": "0b828c3e71d560d7",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1323,
+  "cases_hash": "5233e2f203fb275a",
+  "generated": 1323,
+  "dropped": 0,
+  "inapplicable": 0
+}

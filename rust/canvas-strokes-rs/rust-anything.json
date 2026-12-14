@@ -1,0 +1,116 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/canvas/strokes/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "canvas-strokes-rs",
+  "exports": [
+    {
+      "name": "strokeAlignShare",
+      "file": "packages/core/src/canvas/strokes/sides.ts",
+      "line": 28,
+      "params": [
+        {
+          "name": "align",
+          "ts_type": "Stroke['align']",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fittedDashPattern",
+      "file": "packages/core/src/canvas/strokes/sides.ts",
+      "line": 140,
+      "params": [
+        {
+          "name": "length",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "pattern",
+          "ts_type": "readonly number[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ intervals: number[]; offset: number } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "lineStrokePath",
+      "file": "packages/core/src/canvas/strokes/line.ts",
+      "line": 27,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "drawLineStroke",
+      "file": "packages/core/src/canvas/strokes/line.ts",
+      "line": 45,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "makeLineStrokeOutline",
+      "file": "packages/core/src/canvas/strokes/line.ts",
+      "line": 78,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawOutlinedDashes",
+      "file": "packages/core/src/canvas/strokes/outlined-dashes.ts",
+      "line": 25,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "strokeSideWeights",
+      "file": "packages/core/src/canvas/strokes/sides.ts",
+      "line": 16,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "sideStrokeRRects",
+      "file": "packages/core/src/canvas/strokes/sides.ts",
+      "line": 49,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "drawIndividualSideStrokes",
+      "file": "packages/core/src/canvas/strokes/sides.ts",
+      "line": 110,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "sideDashSpans",
+      "file": "packages/core/src/canvas/strokes/sides.ts",
+      "line": 151,
+      "reason": "generated huge-length/negative-interval inputs OOM the TS original"
+    },
+    {
+      "name": "strokeDashesByOutline",
+      "file": "packages/core/src/canvas/strokes/sides.ts",
+      "line": 176,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "drawDashedRectStroke",
+      "file": "packages/core/src/canvas/strokes/sides.ts",
+      "line": 189,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "replace"
+}

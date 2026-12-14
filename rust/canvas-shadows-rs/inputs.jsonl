@@ -1,0 +1,10 @@
+{"fn":"strokeGrowsOutline","args":[{"outset":[0,0,0,0],"even":true,"align":"INSIDE"}]}
+{"fn":"strokeGrowsOutline","args":[{"outset":[0,2,0,0],"even":false,"align":"OUTSIDE"}]}
+{"fn":"paintCastsShadow","args":[{"type":"SOLID","color":{"r":1,"g":0,"b":0,"a":1},"opacity":1,"visible":true}]}
+{"fn":"paintCastsShadow","args":[{"type":"SOLID","color":{"r":1,"g":0,"b":0,"a":1},"opacity":0,"visible":true}]}
+{"fn":"paintCastsShadow","args":[{"type":"SOLID","color":{"r":1,"g":0,"b":0,"a":1},"opacity":1,"visible":false}]}
+{"fn":"paintCastsShadow","args":[{"type":"GRADIENT_LINEAR","color":{"r":0,"g":0,"b":0,"a":0},"opacity":1,"visible":true,"gradientStops":[{"position":0,"color":{"r":1,"g":0,"b":0,"a":0}},{"position":1,"color":{"r":0,"g":0,"b":1,"a":0}}]}]}
+{"fn":"paintCastsShadow","args":[{"type":"GRADIENT_LINEAR","color":{"r":0,"g":0,"b":0,"a":0},"opacity":1,"visible":true,"gradientStops":[{"position":0,"color":{"r":1,"g":0,"b":0,"a":0}},{"position":1,"color":{"r":0,"g":0,"b":1,"a":0.5}}]}]}
+{"fn":"strokeOutset","args":[{"weight":4,"align":"OUTSIDE","color":{"r":0,"g":0,"b":0,"a":1},"opacity":1,"visible":true}]}
+{"fn":"strokeOutset","args":[{"weight":4,"align":"CENTER","color":{"r":0,"g":0,"b":0,"a":1},"opacity":1,"visible":true}]}
+{"fn":"strokeOutset","args":[{"weight":4,"align":"INSIDE","color":{"r":0,"g":0,"b":0,"a":1},"opacity":1,"visible":true}]}

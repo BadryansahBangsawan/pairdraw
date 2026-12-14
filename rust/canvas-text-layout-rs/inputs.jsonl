@@ -1,0 +1,4 @@
+{"fn":"allSame","args":[[]]}
+{"fn":"allSame","args":[[10]]}
+{"fn":"allSame","args":[[10,10.005,9.995]]}
+{"fn":"allSame","args":[[10,10.02]]}

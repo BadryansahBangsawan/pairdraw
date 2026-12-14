@@ -1,0 +1,302 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/canvas/labels/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "canvas-labels-rs",
+  "exports": [
+    {
+      "name": "canvasLabelForeground",
+      "file": "packages/core/src/canvas/labels/color.ts",
+      "line": 5,
+      "params": [
+        {
+          "name": "background",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "canvasBackground",
+          "ts_type": "Color",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Color",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "labelViewport",
+      "file": "packages/core/src/canvas/labels/layout.ts",
+      "line": 150,
+      "params": [
+        {
+          "name": "viewport",
+          "ts_type": "({ x: number; y: number; w: number; h: number })",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "zoom",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ x: number; y: number; w: number; h: number })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "hitTestStatusLabels",
+      "file": "packages/core/src/canvas/labels/status.ts",
+      "line": 47,
+      "params": [
+        {
+          "name": "placed",
+          "ts_type": "readonly PlacedStatusLabel[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PlacedStatusLabel | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "statusDotCenter",
+      "file": "packages/core/src/canvas/labels/status.ts",
+      "line": 101,
+      "params": [
+        {
+          "name": "textX",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "textY",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "textWidth",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fontSize",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "screenWidth",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "statusDotHitRect",
+      "file": "packages/core/src/canvas/labels/status.ts",
+      "line": 114,
+      "params": [
+        {
+          "name": "center",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Rect",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "LabelCache",
+      "file": "packages/core/src/canvas/labels/cache.ts",
+      "line": 66,
+      "reason": "class: `update`: uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawSectionTitles",
+      "file": "packages/core/src/canvas/labels/draw.ts",
+      "line": 24,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawComponentLabels",
+      "file": "packages/core/src/canvas/labels/draw.ts",
+      "line": 128,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawFrameTitles",
+      "file": "packages/core/src/canvas/labels/draw.ts",
+      "line": 224,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "hasFrameTitle",
+      "file": "packages/core/src/canvas/labels/layout.ts",
+      "line": 38,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "pillLayout",
+      "file": "packages/core/src/canvas/labels/layout.ts",
+      "line": 59,
+      "reason": "uses `ReturnType`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "labelLayout",
+      "file": "packages/core/src/canvas/labels/layout.ts",
+      "line": 99,
+      "reason": "uses `ReturnType`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "LabelParagraphCache",
+      "file": "packages/core/src/canvas/labels/paragraph-cache.ts",
+      "line": 120,
+      "reason": "class: `LabelParagraphCache constructor`: uses `LabelFontOptions`, which has function members"
+    },
+    {
+      "name": "measureGlyphWidth",
+      "file": "packages/core/src/canvas/labels/paragraph-cache.ts",
+      "line": 50,
+      "reason": "uses `Font`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawSingleSelectionSize",
+      "file": "packages/core/src/canvas/labels/selection.ts",
+      "line": 69,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawSelectionLabels",
+      "file": "packages/core/src/canvas/labels/selection.ts",
+      "line": 115,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "placeStatusLabel",
+      "file": "packages/core/src/canvas/labels/status.ts",
+      "line": 29,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "sectionStatusPill",
+      "file": "packages/core/src/canvas/labels/status.ts",
+      "line": 86,
+      "reason": "uses `ReturnType`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawSectionStatus",
+      "file": "packages/core/src/canvas/labels/status.ts",
+      "line": 131,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "drawStatusDot",
+      "file": "packages/core/src/canvas/labels/status.ts",
+      "line": 188,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "sectionLabelColors",
+      "file": "packages/core/src/canvas/labels/style.ts",
+      "line": 14,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "frameTitleColor",
+      "file": "packages/core/src/canvas/labels/style.ts",
+      "line": 104,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "measureLabel",
+      "file": "packages/core/src/canvas/labels/style.ts",
+      "line": 119,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "labelHitOptions",
+      "file": "packages/core/src/canvas/labels/style.ts",
+      "line": 142,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "measureLabelText",
+      "file": "packages/core/src/canvas/labels/text.ts",
+      "line": 5,
+      "reason": "uses `Font`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "ellipsizeLabelText",
+      "file": "packages/core/src/canvas/labels/text.ts",
+      "line": 13,
+      "reason": "uses `Font`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "labelTransform",
+      "file": "packages/core/src/canvas/labels/transform.ts",
+      "line": 13,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "frameLabelPlacement",
+      "file": "packages/core/src/canvas/labels/transform.ts",
+      "line": 30,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "labelScreenMatrix",
+      "file": "packages/core/src/canvas/labels/transform.ts",
+      "line": 70,
+      "reason": "uses `ReturnType`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "labelLocalPoint",
+      "file": "packages/core/src/canvas/labels/transform.ts",
+      "line": 83,
+      "reason": "uses `ReturnType`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "replace"
+}

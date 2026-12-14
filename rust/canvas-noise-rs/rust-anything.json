@@ -1,0 +1,194 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/canvas/noise/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "canvas-noise-rs",
+  "exports": [
+    {
+      "name": "noiseContrast",
+      "file": "packages/core/src/canvas/noise/shader.ts",
+      "line": 84,
+      "params": [
+        {
+          "name": "size",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "noiseCell",
+      "file": "packages/core/src/canvas/noise/shader.ts",
+      "line": 100,
+      "params": [
+        {
+          "name": "size",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "noiseTileInputs",
+      "file": "packages/core/src/canvas/noise/shader.ts",
+      "line": 114,
+      "params": [
+        {
+          "name": "effect",
+          "ts_type": "NoiseEffect",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "noiseUniformValues",
+      "file": "packages/core/src/canvas/noise/shader.ts",
+      "line": 127,
+      "params": [
+        {
+          "name": "effect",
+          "ts_type": "NoiseEffect",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, number[]>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "noiseLevelShares",
+      "file": "packages/core/src/canvas/noise/table.ts",
+      "line": 80,
+      "params": [
+        {
+          "name": "density",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "noiseMeanLevel",
+      "file": "packages/core/src/canvas/noise/table.ts",
+      "line": 89,
+      "params": [
+        {
+          "name": "shares",
+          "ts_type": "readonly number[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cellValue",
+      "file": "packages/core/src/canvas/noise/tile.ts",
+      "line": 19,
+      "params": [
+        {
+          "name": "x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "seed",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "salt",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "noiseGrainEffect",
+      "file": "packages/core/src/canvas/noise/render.ts",
+      "line": 32,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "releaseNoiseGrainEffect",
+      "file": "packages/core/src/canvas/noise/render.ts",
+      "line": 40,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "renderFigmaNoiseEffects",
+      "file": "packages/core/src/canvas/noise/render.ts",
+      "line": 59,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "packNoiseUniforms",
+      "file": "packages/core/src/canvas/noise/shader.ts",
+      "line": 156,
+      "reason": "uses `RuntimeEffect`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "noiseLevelTile",
+      "file": "packages/core/src/canvas/noise/tile.ts",
+      "line": 59,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "noiseColorTile",
+      "file": "packages/core/src/canvas/noise/tile.ts",
+      "line": 81,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "replace"
+}

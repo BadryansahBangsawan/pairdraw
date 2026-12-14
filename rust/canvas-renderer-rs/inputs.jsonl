@@ -1,0 +1,13 @@
+{"fn":"effectRasterScale","args":[0.5]}
+{"fn":"effectRasterScale","args":[1.0]}
+{"fn":"effectRasterScale","args":[1.1]}
+{"fn":"effectRasterScale","args":[3.9]}
+{"fn":"effectRasterScale","args":[5.0]}
+{"fn":"effectRasterScaleMatches","args":[2.0,2.0]}
+{"fn":"effectRasterScaleMatches","args":[1.7,2.0]}
+{"fn":"effectRasterScaleMatches","args":[1.6,2.0]}
+{"fn":"effectRasterScaleMatches","args":[2.5,2.0]}
+{"fn":"effectRasterScaleMatches","args":[2.6,2.0]}
+{"fn":"canCacheEffectRaster","args":[100,100,2]}
+{"fn":"canCacheEffectRaster","args":[0,100,2]}
+{"fn":"canCacheEffectRaster","args":[2000,2000,1]}

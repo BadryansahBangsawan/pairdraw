@@ -1,0 +1,446 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/canvas/renderer/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "canvas-renderer-rs",
+  "exports": [
+    {
+      "name": "effectRasterScale",
+      "file": "packages/core/src/canvas/renderer/effect-raster-cache.ts",
+      "line": 35,
+      "params": [
+        {
+          "name": "targetScale",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "effectRasterScaleMatches",
+      "file": "packages/core/src/canvas/renderer/effect-raster-cache.ts",
+      "line": 40,
+      "params": [
+        {
+          "name": "cachedScale",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "targetScale",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "canCacheEffectRaster",
+      "file": "packages/core/src/canvas/renderer/effect-raster-cache.ts",
+      "line": 45,
+      "params": [
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "scale",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "rendererNow",
+      "file": "packages/core/src/canvas/renderer/clock.ts",
+      "line": 1,
+      "reason": "takes nothing and reads the clock or randomness (`Date.now`): one recorded case is one moment"
+    },
+    {
+      "name": "skColorSpace",
+      "file": "packages/core/src/canvas/renderer/colors.ts",
+      "line": 19,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "documentImageInfo",
+      "file": "packages/core/src/canvas/renderer/colors.ts",
+      "line": 27,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawnColor",
+      "file": "packages/core/src/canvas/renderer/colors.ts",
+      "line": 49,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveFillColorInfo",
+      "file": "packages/core/src/canvas/renderer/colors.ts",
+      "line": 90,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "resolveFillColor",
+      "file": "packages/core/src/canvas/renderer/colors.ts",
+      "line": 100,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "resolveFillColorInDocumentSpace",
+      "file": "packages/core/src/canvas/renderer/colors.ts",
+      "line": 114,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "resolveStrokeColorInfo",
+      "file": "packages/core/src/canvas/renderer/colors.ts",
+      "line": 123,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "resolveStrokeColor",
+      "file": "packages/core/src/canvas/renderer/colors.ts",
+      "line": 137,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "boundPaintKey",
+      "file": "packages/core/src/canvas/renderer/colors.ts",
+      "line": 170,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "documentSurfaceFor",
+      "file": "packages/core/src/canvas/renderer/document-surface.ts",
+      "line": 33,
+      "reason": "uses `DocumentSurfaceRenderer`, which mentions `CanvasKit`, a class or library type"
+    },
+    {
+      "name": "presentDocumentSurface",
+      "file": "packages/core/src/canvas/renderer/document-surface.ts",
+      "line": 51,
+      "reason": "uses `Canvas`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "releaseDocumentSurface",
+      "file": "packages/core/src/canvas/renderer/document-surface.ts",
+      "line": 60,
+      "reason": "uses `DocumentSurfaceRenderer`, which mentions `CanvasKit`, a class or library type"
+    },
+    {
+      "name": "EffectRasterCache",
+      "file": "packages/core/src/canvas/renderer/effect-raster-cache.ts",
+      "line": 25,
+      "reason": "class: extends another class"
+    },
+    {
+      "name": "waitForFonts",
+      "file": "packages/core/src/canvas/renderer/font-waiters.ts",
+      "line": 10,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "settleFontWaiters",
+      "file": "packages/core/src/canvas/renderer/font-waiters.ts",
+      "line": 20,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveLabelFontCoverage",
+      "file": "packages/core/src/canvas/renderer/fonts.ts",
+      "line": 36,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "syncFontGeneration",
+      "file": "packages/core/src/canvas/renderer/fonts.ts",
+      "line": 53,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "trackFontDemand",
+      "file": "packages/core/src/canvas/renderer/fonts.ts",
+      "line": 57,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "isTextPictureCurrent",
+      "file": "packages/core/src/canvas/renderer/fonts.ts",
+      "line": 69,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getFontProvider",
+      "file": "packages/core/src/canvas/renderer/fonts.ts",
+      "line": 101,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "loadFonts",
+      "file": "packages/core/src/canvas/renderer/fonts.ts",
+      "line": 131,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "prepareForExport",
+      "file": "packages/core/src/canvas/renderer/fonts.ts",
+      "line": 185,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "releaseLiveImages",
+      "file": "packages/core/src/canvas/renderer/lifecycle.ts",
+      "line": 25,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "destroyRenderer",
+      "file": "packages/core/src/canvas/renderer/lifecycle.ts",
+      "line": 45,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "installRendererDomainMethods",
+      "file": "packages/core/src/canvas/renderer/methods.ts",
+      "line": 348,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "drawLabelPass",
+      "file": "packages/core/src/canvas/renderer/overlay-pass.ts",
+      "line": 34,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawOverlayPass",
+      "file": "packages/core/src/canvas/renderer/overlay-pass.ts",
+      "line": 75,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawChromePass",
+      "file": "packages/core/src/canvas/renderer/overlay-pass.ts",
+      "line": 135,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "initializeRendererPaints",
+      "file": "packages/core/src/canvas/renderer/paints.ts",
+      "line": 12,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "initializeSelectionPaintColors",
+      "file": "packages/core/src/canvas/renderer/paints.ts",
+      "line": 109,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "withWorldViewport",
+      "file": "packages/core/src/canvas/renderer/picture.ts",
+      "line": 10,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "recordNodePicture",
+      "file": "packages/core/src/canvas/renderer/picture.ts",
+      "line": 26,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "recordWorldPicture",
+      "file": "packages/core/src/canvas/renderer/picture.ts",
+      "line": 58,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "renderSceneToCanvas",
+      "file": "packages/core/src/canvas/renderer/pipeline.ts",
+      "line": 20,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "renderFromEditorState",
+      "file": "packages/core/src/canvas/renderer/pipeline.ts",
+      "line": 74,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "render",
+      "file": "packages/core/src/canvas/renderer/pipeline.ts",
+      "line": 287,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "playSceneGraph",
+      "file": "packages/core/src/canvas/renderer/play-scenes.ts",
+      "line": 25,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "computeRetainedSubtreeBounds",
+      "file": "packages/core/src/canvas/renderer/retained-backing.ts",
+      "line": 217,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "renderSceneBacking",
+      "file": "packages/core/src/canvas/renderer/retained-backing.ts",
+      "line": 532,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "invalidateScenePicture",
+      "file": "packages/core/src/canvas/renderer/state.ts",
+      "line": 7,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "clearSubtreePictureCache",
+      "file": "packages/core/src/canvas/renderer/state.ts",
+      "line": 18,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getNodePicturePaintKey",
+      "file": "packages/core/src/canvas/renderer/state.ts",
+      "line": 30,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "setNodePicturePaintKey",
+      "file": "packages/core/src/canvas/renderer/state.ts",
+      "line": 34,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "deleteNodePicturePaintKey",
+      "file": "packages/core/src/canvas/renderer/state.ts",
+      "line": 47,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "clearNodePicturePaintKeys",
+      "file": "packages/core/src/canvas/renderer/state.ts",
+      "line": 51,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "invalidateAllPictures",
+      "file": "packages/core/src/canvas/renderer/state.ts",
+      "line": 55,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "invalidateNodePicture",
+      "file": "packages/core/src/canvas/renderer/state.ts",
+      "line": 68,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "flashNode",
+      "file": "packages/core/src/canvas/renderer/state.ts",
+      "line": 91,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "aiMarkActive",
+      "file": "packages/core/src/canvas/renderer/state.ts",
+      "line": 95,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "aiMarkDone",
+      "file": "packages/core/src/canvas/renderer/state.ts",
+      "line": 99,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "aiFlashDone",
+      "file": "packages/core/src/canvas/renderer/state.ts",
+      "line": 108,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "aiEnter",
+      "file": "packages/core/src/canvas/renderer/state.ts",
+      "line": 115,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "aiClearAll",
+      "file": "packages/core/src/canvas/renderer/state.ts",
+      "line": 126,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "hasActiveFlashes",
+      "file": "packages/core/src/canvas/renderer/state.ts",
+      "line": 132,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "hasTransientPreviews",
+      "file": "packages/core/src/canvas/renderer/transient-previews.ts",
+      "line": 29,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "renderPageWithPreviews",
+      "file": "packages/core/src/canvas/renderer/transient-previews.ts",
+      "line": 59,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "mapVisualBounds",
+      "file": "packages/core/src/canvas/renderer/visual-bounds.ts",
+      "line": 17,
+      "reason": "uses `VisualBounds`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "worldNodeVisualBounds",
+      "file": "packages/core/src/canvas/renderer/visual-bounds.ts",
+      "line": 38,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "subtreeVisualBounds",
+      "file": "packages/core/src/canvas/renderer/visual-bounds.ts",
+      "line": 94,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "replace"
+}

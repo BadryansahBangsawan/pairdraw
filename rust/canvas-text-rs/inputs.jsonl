@@ -1,0 +1,14 @@
+{"fn":"snapDerivedGlyphBaseline","args":[12.4]}
+{"fn":"snapDerivedGlyphBaseline","args":[12.5]}
+{"fn":"snapDerivedGlyphBaseline","args":[-2.5]}
+{"fn":"drawnFontVariations","args":[{"family":"Inter","weight":400,"italic":false,"fontSize":16,"variations":[],"opticalSizeFromFontSize":false}]}
+{"fn":"drawnFontVariations","args":[{"family":"Inter","weight":700,"italic":true,"fontSize":24,"variations":[{"axis":"opsz","value":12},{"axis":"wdth","value":90}],"opticalSizeFromFontSize":true}]}
+{"fn":"paragraphSourceFamilies","args":["Inter"]}
+{"fn":"paragraphSourceFamilies","args":["Roboto",["Noto Sans Arabic"],["Noto Sans JP"]]}
+{"fn":"resolveParagraphFontFamilies","args":["Inter",{"weight":400,"italic":false,"style":"Regular"}]}
+{"fn":"resolveParagraphFontFamilies","args":["Roboto",{"weight":700,"italic":true,"style":"Bold Italic"},["Noto Sans Arabic"],["Noto Sans JP"]]}
+{"fn":"savedGlyphInk","args":[{"$bytes":"AQAAAAAAAACAPwIAAAAAAAAAAAAAgD8CAAAAgD8AAAAAAAAAAAAAQAA="},{"x":10,"y":20,"fontSize":16},10,20]}
+{"fn":"laidOutText","args":["hello"]}
+{"fn":"laidOutText","args":["1\u20e32\u20e3"]}
+{"fn":"utf8Length","args":["hello"]}
+{"fn":"utf8Length","args":["a\u00e9\u4e2d\ud83d\ude00"]}

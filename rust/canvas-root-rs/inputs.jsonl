@@ -1,0 +1,24 @@
+{"fn":"needsIsolatedBlendLayer","args":["NORMAL"]}
+{"fn":"needsIsolatedBlendLayer","args":["PASS_THROUGH"]}
+{"fn":"needsIsolatedBlendLayer","args":["MULTIPLY"]}
+{"fn":"needsIsolatedBlendLayer","args":[null]}
+{"fn":"isHardwareRenderer","args":["ANGLE (Apple, Apple M1 Pro)"]}
+{"fn":"isHardwareRenderer","args":["Google SwiftShader"]}
+{"fn":"isHardwareRenderer","args":["llvmpipe"]}
+{"fn":"isHardwareRenderer","args":[""]}
+{"fn":"isHardwareRenderer","args":[null]}
+{"fn":"isSoftwareRenderer","args":["ANGLE (Apple, Apple M1 Pro)"]}
+{"fn":"isSoftwareRenderer","args":["Google SwiftShader"]}
+{"fn":"isSoftwareRenderer","args":["Microsoft Basic Render Driver"]}
+{"fn":"isSoftwareRenderer","args":[null]}
+{"fn":"computeHandleVisibleVertices","args":[{"$set":[0]},{"$set":[1]},[{"start":0,"end":1},{"start":1,"end":2},{"start":2,"end":3}]]}
+{"fn":"separatedBadgeCenters","args":[[10,100],[20,20]]}
+{"fn":"separatedBadgeCenters","args":[[10,20],[20,20]]}
+{"fn":"rulerEdgeLabel","args":[8000.375]}
+{"fn":"rulerEdgeLabel","args":[-0.0001]}
+{"fn":"rulerLabel","args":[12.4]}
+{"fn":"rulerLabel","args":[-0.4]}
+{"fn":"normalizeDashPattern","args":[[]]}
+{"fn":"normalizeDashPattern","args":[[4,2]]}
+{"fn":"normalizeDashPattern","args":[[5]]}
+{"fn":"normalizeDashPattern","args":[[3,2,1]]}

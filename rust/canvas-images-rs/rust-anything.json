@@ -1,0 +1,86 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/canvas/images/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "canvas-images-rs",
+  "exports": [
+    {
+      "name": "hasImageAdjustments",
+      "file": "packages/core/src/canvas/images/adjustments.ts",
+      "line": 165,
+      "params": [
+        {
+          "name": "filters",
+          "ts_type": "ImageFilters | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "filters is ImageFilters",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "releaseImageAdjustments",
+      "file": "packages/core/src/canvas/images/adjustments.ts",
+      "line": 189,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "adjustedImageShader",
+      "file": "packages/core/src/canvas/images/adjustments.ts",
+      "line": 200,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createImageCache",
+      "file": "packages/core/src/canvas/images/cache.ts",
+      "line": 8,
+      "reason": "returns a ResourceCache instance with Image dispose callbacks"
+    },
+    {
+      "name": "ImagePreviewCache",
+      "file": "packages/core/src/canvas/images/previews.ts",
+      "line": 63,
+      "reason": "class: accessor `bytes`, accessor `enabled`, accessor `idle`"
+    },
+    {
+      "name": "needsImagePreviews",
+      "file": "packages/core/src/canvas/images/previews.ts",
+      "line": 20,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "previewEdge",
+      "file": "packages/core/src/canvas/images/previews.ts",
+      "line": 35,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "landsOnOutputPixels",
+      "file": "packages/core/src/canvas/images/sampling.ts",
+      "line": 25,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawOffOutputGrid",
+      "file": "packages/core/src/canvas/images/sampling.ts",
+      "line": 44,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "makeImageShader",
+      "file": "packages/core/src/canvas/images/sampling.ts",
+      "line": 60,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "replace"
+}

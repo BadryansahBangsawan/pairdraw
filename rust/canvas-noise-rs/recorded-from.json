@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/canvas/noise/",
+  "files": 4,
+  "fingerprint": "9edcb1db35876b95",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 936,
+  "cases_hash": "308119413300b695",
+  "generated": 936,
+  "dropped": 0,
+  "inapplicable": 0
+}

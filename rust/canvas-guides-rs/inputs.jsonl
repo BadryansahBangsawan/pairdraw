@@ -1,0 +1,6 @@
+{"fn":"distanceToGuideSegment","args":[5,5,{"x1":0,"y1":0,"x2":10,"y2":0}]}
+{"fn":"distanceToGuideSegment","args":[15,4,{"x1":0,"y1":0,"x2":10,"y2":0}]}
+{"fn":"distanceToGuideSegment","args":[-3,4,{"x1":0,"y1":0,"x2":10,"y2":0}]}
+{"fn":"distanceToGuideSegment","args":[3,4,{"x1":0,"y1":0,"x2":0,"y2":0}]}
+{"fn":"distanceToGuideSegment","args":[10,20,{"x1":0,"y1":0,"x2":30,"y2":40}]}
+{"fn":"createGuideOverlayState","args":[]}

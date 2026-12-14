@@ -1,0 +1,79 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/canvas/guides/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "canvas-guides-rs",
+  "exports": [
+    {
+      "name": "distanceToGuideSegment",
+      "file": "packages/core/src/canvas/guides/geometry.ts",
+      "line": 55,
+      "params": [
+        {
+          "name": "x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "segment",
+          "ts_type": "GuideScreenSegment",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "createGuideOverlayState",
+      "file": "packages/core/src/canvas/guides/types.ts",
+      "line": 31,
+      "params": [],
+      "returns": "GuideOverlayState",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "drawGuides",
+      "file": "packages/core/src/canvas/guides/draw.ts",
+      "line": 78,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getGuideScreenSegment",
+      "file": "packages/core/src/canvas/guides/geometry.ts",
+      "line": 21,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "hitTestGuides",
+      "file": "packages/core/src/canvas/guides/hit-test.ts",
+      "line": 14,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "computeGuideRedline",
+      "file": "packages/core/src/canvas/guides/redlines.ts",
+      "line": 71,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "replace"
+}

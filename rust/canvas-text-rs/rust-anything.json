@@ -1,0 +1,416 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/canvas/text/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "canvas-text-rs",
+  "exports": [
+    {
+      "name": "snapDerivedGlyphBaseline",
+      "file": "packages/core/src/canvas/text/derived.ts",
+      "line": 46,
+      "params": [
+        {
+          "name": "y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "drawnFontVariations",
+      "file": "packages/core/src/canvas/text/font-families.ts",
+      "line": 34,
+      "params": [
+        {
+          "name": "font",
+          "ts_type": "DrawnFontAxes",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FontVariation[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "paragraphSourceFamilies",
+      "file": "packages/core/src/canvas/text/font-families.ts",
+      "line": 110,
+      "params": [
+        {
+          "name": "primary",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "letterFallbacks",
+          "ts_type": "readonly string[]",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "cjkFallbacks",
+          "ts_type": "readonly string[]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolveParagraphFontFamilies",
+      "file": "packages/core/src/canvas/text/font-families.ts",
+      "line": 136,
+      "params": [
+        {
+          "name": "primary",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "face",
+          "ts_type": "{ weight: number; italic: boolean; style: string }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "letterFallbacks",
+          "ts_type": "readonly string[]",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "cjkFallbacks",
+          "ts_type": "readonly string[]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "savedGlyphInk",
+      "file": "packages/core/src/canvas/text/ink.ts",
+      "line": 116,
+      "params": [
+        {
+          "name": "blob",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "glyph",
+          "ts_type": "{ x: number; y: number; fontSize: number; scaleX?: number; scaleY?: number }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "top",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "bottom",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "[number, number] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "laidOutText",
+      "file": "packages/core/src/canvas/text/keycap.ts",
+      "line": 19,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "utf8Length",
+      "file": "packages/core/src/canvas/text/utf8.ts",
+      "line": 10,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "hasDecoration",
+      "file": "packages/core/src/canvas/text/decorations.ts",
+      "line": 68,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "textDecorationRects",
+      "file": "packages/core/src/canvas/text/decorations.ts",
+      "line": 208,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "savedDecoratedGlyphs",
+      "file": "packages/core/src/canvas/text/decorations.ts",
+      "line": 239,
+      "reason": "uses `DecoratedGlyph`, which has function members"
+    },
+    {
+      "name": "laidOutDecoratedGlyphs",
+      "file": "packages/core/src/canvas/text/decorations.ts",
+      "line": 247,
+      "reason": "uses `LaidOutGlyph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawTextDecorations",
+      "file": "packages/core/src/canvas/text/decorations.ts",
+      "line": 293,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "savedTextDecorationRects",
+      "file": "packages/core/src/canvas/text/decorations.ts",
+      "line": 330,
+      "reason": "uses `WeakMap`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawTextLayout",
+      "file": "packages/core/src/canvas/text/decorations.ts",
+      "line": 392,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createDerivedGlyphPathCache",
+      "file": "packages/core/src/canvas/text/derived.ts",
+      "line": 29,
+      "reason": "uses `ResourceCache`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createGlyphSilhouetteCache",
+      "file": "packages/core/src/canvas/text/derived.ts",
+      "line": 42,
+      "reason": "uses `ResourceCache`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "hasRotatedDerivedGlyphs",
+      "file": "packages/core/src/canvas/text/derived.ts",
+      "line": 54,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "isReflowedPathText",
+      "file": "packages/core/src/canvas/text/derived.ts",
+      "line": 63,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "applyGlyphTransform",
+      "file": "packages/core/src/canvas/text/derived.ts",
+      "line": 134,
+      "reason": "uses `Canvas`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawReflowedPathTextSilhouettes",
+      "file": "packages/core/src/canvas/text/derived.ts",
+      "line": 174,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "canDrawSavedText",
+      "file": "packages/core/src/canvas/text/derived.ts",
+      "line": 286,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "drawsSavedText",
+      "file": "packages/core/src/canvas/text/derived.ts",
+      "line": 295,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "drawDerivedText",
+      "file": "packages/core/src/canvas/text/derived.ts",
+      "line": 322,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawnFontAxes",
+      "file": "packages/core/src/canvas/text/font-families.ts",
+      "line": 65,
+      "reason": "uses `DrawnFontAxis`, which mentions `FontAxis`, a class or library type"
+    },
+    {
+      "name": "loadedFace",
+      "file": "packages/core/src/canvas/text/font-families.ts",
+      "line": 85,
+      "reason": "uses `LoadedFace`, which mentions `FaceWeight`, a class or library type"
+    },
+    {
+      "name": "nodeFontReadiness",
+      "file": "packages/core/src/canvas/text/index.ts",
+      "line": 173,
+      "reason": "uses `FontReadinessRenderer`, which has function members"
+    },
+    {
+      "name": "isNodeFontLoaded",
+      "file": "packages/core/src/canvas/text/index.ts",
+      "line": 185,
+      "reason": "uses `FontReadinessRenderer`, which has function members"
+    },
+    {
+      "name": "measureTextNode",
+      "file": "packages/core/src/canvas/text/index.ts",
+      "line": 190,
+      "reason": "uses `TextRenderer`, which has function members"
+    },
+    {
+      "name": "buildTextPicture",
+      "file": "packages/core/src/canvas/text/index.ts",
+      "line": 219,
+      "reason": "uses `TextRenderer`, which has function members"
+    },
+    {
+      "name": "outlineInk",
+      "file": "packages/core/src/canvas/text/ink.ts",
+      "line": 79,
+      "reason": "uses `OutlineCommand`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "keycapFrame",
+      "file": "packages/core/src/canvas/text/keycap.ts",
+      "line": 26,
+      "reason": "uses `OutlineCommand`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawKeycapFrame",
+      "file": "packages/core/src/canvas/text/keycap.ts",
+      "line": 38,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "appendOutlineCommand",
+      "file": "packages/core/src/canvas/text/outline-path.ts",
+      "line": 6,
+      "reason": "uses `PathBuilder`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "textGlyphPaths",
+      "file": "packages/core/src/canvas/text/outlines.ts",
+      "line": 32,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "textNodeToOutlinePath",
+      "file": "packages/core/src/canvas/text/outlines.ts",
+      "line": 45,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "pushParagraphStyle",
+      "file": "packages/core/src/canvas/text/paint.ts",
+      "line": 13,
+      "reason": "uses `ParagraphBuilder`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "characterFace",
+      "file": "packages/core/src/canvas/text/placed.ts",
+      "line": 170,
+      "reason": "uses `SceneNode`, which mentions `SHAPE_WITH_TEXT_TYPES`, a class or library type"
+    },
+    {
+      "name": "characterFamily",
+      "file": "packages/core/src/canvas/text/placed.ts",
+      "line": 190,
+      "reason": "uses `SceneNode`, which mentions `SHAPE_WITH_TEXT_TYPES`, a class or library type"
+    },
+    {
+      "name": "laidOutGlyphs",
+      "file": "packages/core/src/canvas/text/placed.ts",
+      "line": 487,
+      "reason": "uses `SceneNode`, which mentions `SHAPE_WITH_TEXT_TYPES`, a class or library type"
+    },
+    {
+      "name": "connectorLabelPlaceholderNode",
+      "file": "packages/core/src/canvas/text/placeholder.ts",
+      "line": 23,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "stickyPlaceholderNode",
+      "file": "packages/core/src/canvas/text/placeholder.ts",
+      "line": 38,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "shapeText",
+      "file": "packages/core/src/canvas/text/shape.ts",
+      "line": 110,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "withTextShaper",
+      "file": "packages/core/src/canvas/text/shape.ts",
+      "line": 204,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "withFigExportRuntime",
+      "file": "packages/core/src/canvas/text/shape.ts",
+      "line": 217,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "utf16IndicesByUtf8",
+      "file": "packages/core/src/canvas/text/utf8.ts",
+      "line": 20,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "replace"
+}

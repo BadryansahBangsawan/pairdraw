@@ -1,0 +1,452 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/canvas/overlays/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "canvas-overlays-rs",
+  "exports": [
+    {
+      "name": "computeMeasurementSegments",
+      "file": "packages/core/src/canvas/overlays/measurement.ts",
+      "line": 50,
+      "params": [
+        {
+          "name": "from",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "to",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "MeasurementSegment[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pixelGridVisible",
+      "file": "packages/core/src/canvas/overlays/pixel-grid.ts",
+      "line": 18,
+      "params": [
+        {
+          "name": "zoom",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "dpr",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "nextFocus",
+      "file": "packages/core/src/canvas/overlays/presence.ts",
+      "line": 56,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "FocusTransition",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "focus",
+          "ts_type": "Rect | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "now",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FocusTransition",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "focusOutlines",
+      "file": "packages/core/src/canvas/overlays/presence.ts",
+      "line": 67,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "FocusTransition",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "pulse",
+          "ts_type": "boolean | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "now",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Array<{ rect: Rect; alpha: number }>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "edgePoint",
+      "file": "packages/core/src/canvas/overlays/prototype.ts",
+      "line": 25,
+      "params": [
+        {
+          "name": "rect",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "toward",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "spacingGuideLabel",
+      "file": "packages/core/src/canvas/overlays/spacing.ts",
+      "line": 14,
+      "params": [
+        {
+          "name": "guide",
+          "ts_type": "SnapGuide",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "annotationMarker",
+      "file": "packages/core/src/canvas/overlays/annotations.ts",
+      "line": 25,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "measurementLine",
+      "file": "packages/core/src/canvas/overlays/annotations.ts",
+      "line": 36,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawAnnotationOverlays",
+      "file": "packages/core/src/canvas/overlays/annotations.ts",
+      "line": 71,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "autoLayoutSpacingBands",
+      "file": "packages/core/src/canvas/overlays/auto-layout-hover.ts",
+      "line": 256,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawAutoLayoutSpacing",
+      "file": "packages/core/src/canvas/overlays/auto-layout-hover.ts",
+      "line": 270,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawAutoLayoutHover",
+      "file": "packages/core/src/canvas/overlays/auto-layout-hover.ts",
+      "line": 294,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawComponentSetBorders",
+      "file": "packages/core/src/canvas/overlays/component-sets.ts",
+      "line": 18,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawConnectorHover",
+      "file": "packages/core/src/canvas/overlays/connectors.ts",
+      "line": 58,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawConnectorSelection",
+      "file": "packages/core/src/canvas/overlays/connectors.ts",
+      "line": 101,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawConnectorTarget",
+      "file": "packages/core/src/canvas/overlays/connectors.ts",
+      "line": 120,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawSnapGuides",
+      "file": "packages/core/src/canvas/overlays/feedback.ts",
+      "line": 30,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawSnapMarks",
+      "file": "packages/core/src/canvas/overlays/feedback.ts",
+      "line": 48,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawMarquee",
+      "file": "packages/core/src/canvas/overlays/feedback.ts",
+      "line": 71,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawFlashes",
+      "file": "packages/core/src/canvas/overlays/feedback.ts",
+      "line": 85,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawLayoutInsertIndicator",
+      "file": "packages/core/src/canvas/overlays/feedback.ts",
+      "line": 132,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawDropTarget",
+      "file": "packages/core/src/canvas/overlays/feedback.ts",
+      "line": 157,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawEditingText",
+      "file": "packages/core/src/canvas/overlays/feedback.ts",
+      "line": 169,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawGradientHandles",
+      "file": "packages/core/src/canvas/overlays/gradient-handles.ts",
+      "line": 113,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawImageCrop",
+      "file": "packages/core/src/canvas/overlays/image-crop.ts",
+      "line": 146,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "strokeLayoutOutlines",
+      "file": "packages/core/src/canvas/overlays/layout-outlines.ts",
+      "line": 20,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "strokeLayoutChildren",
+      "file": "packages/core/src/canvas/overlays/layout-outlines.ts",
+      "line": 52,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawLayoutOutlines",
+      "file": "packages/core/src/canvas/overlays/layout-outlines.ts",
+      "line": 67,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "measurementParentId",
+      "file": "packages/core/src/canvas/overlays/measurement.ts",
+      "line": 153,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawPill",
+      "file": "packages/core/src/canvas/overlays/measurement.ts",
+      "line": 194,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawMeasurementSegment",
+      "file": "packages/core/src/canvas/overlays/measurement.ts",
+      "line": 251,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawMeasurements",
+      "file": "packages/core/src/canvas/overlays/measurement.ts",
+      "line": 276,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "withScreenStroke",
+      "file": "packages/core/src/canvas/overlays/outline.ts",
+      "line": 23,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "inNodeSpace",
+      "file": "packages/core/src/canvas/overlays/outline.ts",
+      "line": 43,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "outlineNode",
+      "file": "packages/core/src/canvas/overlays/outline.ts",
+      "line": 60,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "polyline",
+      "file": "packages/core/src/canvas/overlays/paths.ts",
+      "line": 8,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawPixelGrid",
+      "file": "packages/core/src/canvas/overlays/pixel-grid.ts",
+      "line": 53,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawPresenceCursors",
+      "file": "packages/core/src/canvas/overlays/presence.ts",
+      "line": 264,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "prototypeConnections",
+      "file": "packages/core/src/canvas/overlays/prototype.ts",
+      "line": 43,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawPrototypeConnections",
+      "file": "packages/core/src/canvas/overlays/prototype.ts",
+      "line": 72,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawHoverHighlight",
+      "file": "packages/core/src/canvas/overlays/selection.ts",
+      "line": 36,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawCodeFocus",
+      "file": "packages/core/src/canvas/overlays/selection.ts",
+      "line": 62,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawSelection",
+      "file": "packages/core/src/canvas/overlays/selection.ts",
+      "line": 125,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawNodeSelection",
+      "file": "packages/core/src/canvas/overlays/selection.ts",
+      "line": 327,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawNodeOutline",
+      "file": "packages/core/src/canvas/overlays/selection.ts",
+      "line": 366,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawGroupBounds",
+      "file": "packages/core/src/canvas/overlays/selection.ts",
+      "line": 377,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getRotatedCorners",
+      "file": "packages/core/src/canvas/overlays/selection.ts",
+      "line": 399,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawHandle",
+      "file": "packages/core/src/canvas/overlays/selection.ts",
+      "line": 407,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawShapeHandles",
+      "file": "packages/core/src/canvas/overlays/shape-handles.ts",
+      "line": 28,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawSlotOutlines",
+      "file": "packages/core/src/canvas/overlays/slots.ts",
+      "line": 39,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "guideScreenLine",
+      "file": "packages/core/src/canvas/overlays/spacing.ts",
+      "line": 20,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawSpacingGuide",
+      "file": "packages/core/src/canvas/overlays/spacing.ts",
+      "line": 33,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "textCaretColor",
+      "file": "packages/core/src/canvas/overlays/text-edit.ts",
+      "line": 19,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "drawTextEditOverlay",
+      "file": "packages/core/src/canvas/overlays/text-edit.ts",
+      "line": 30,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "replace"
+}

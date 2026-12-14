@@ -1,0 +1,7 @@
+{"fn":"translateShader","args":["precision mediump float;\n#define PI 3.14\nuniform sampler2D u_sdf;\nuniform vec2 u_res;\nvoid main() {\n  vec2 uv = gl_FragCoord.xy / u_res;\n  vec4 c = texture2D(u_sdf, uv);\n  gl_FragColor = c;\n}"]}
+{"fn":"translateShader","args":["uniform sampler2D u_obj;\nuniform sampler2D u_sdf;\nvoid main() {\n  ivec2 p = ivec2(1, 2);\n  bvec3 b = bvec3(true);\n  mat4 m = mat4(1.0);\n  vec4 a = texture2D(u_obj, vec2(gl_FragCoord.x, 1.0 - gl_FragCoord.y));\n  vec4 s = texture2D(u_sdf, gl_FragCoord.xy);\n  gl_FragColor = a + s;\n}",{"u_obj":"object","u_sdf":"sdf"}]}
+{"fn":"translateShader","args":["vec4 helper() { return vec4(1.0); }"]}
+{"fn":"translateShader","args":["void main() { gl_FragColor = texture2D(onlyOneArg); }"]}
+{"fn":"translateShader","args":["void main() { gl_FragColor = texture2D(unclosed, uv; }"]}
+{"fn":"translateShader","args":["void main() { gl_FragColor = texture2D noParen; }"]}
+{"fn":"translateShader","args":["  #ifdef GL_ES\n  precision highp float;\n  #endif\nvoid   main (  ) {\n  vec3 v = vec3(1.0);\n  gl_FragColor = vec4(v, 1.0);\n}",{}]}

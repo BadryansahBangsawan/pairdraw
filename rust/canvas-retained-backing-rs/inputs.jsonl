@@ -1,0 +1,5 @@
+{"fn":"clamp","args":[5,0,10]}
+{"fn":"clamp","args":[-5,0,10]}
+{"fn":"clamp","args":[15,0,10]}
+{"fn":"smoothAverage","args":[10,20]}
+{"fn":"smoothAverage","args":[10,20,0.5]}

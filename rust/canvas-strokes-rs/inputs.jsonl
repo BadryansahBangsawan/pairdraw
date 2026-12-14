@@ -1,0 +1,7 @@
+{"fn":"strokeAlignShare","args":["OUTSIDE"]}
+{"fn":"strokeAlignShare","args":["CENTER"]}
+{"fn":"strokeAlignShare","args":["INSIDE"]}
+{"fn":"fittedDashPattern","args":[100,[10,5]]}
+{"fn":"fittedDashPattern","args":[12,[10,10]]}
+{"fn":"fittedDashPattern","args":[0,[10,5]]}
+{"fn":"fittedDashPattern","args":[100,[]]}

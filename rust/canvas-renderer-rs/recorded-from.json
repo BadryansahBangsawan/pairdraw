@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/canvas/renderer/",
+  "files": 33,
+  "fingerprint": "9c31d79c00b98a02",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 480,
+  "cases_hash": "56c79a83e50775d1",
+  "generated": 480,
+  "dropped": 0,
+  "inapplicable": 0
+}

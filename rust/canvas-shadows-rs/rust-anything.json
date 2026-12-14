@@ -1,0 +1,170 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/canvas/shadows/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "canvas-shadows-rs",
+  "exports": [
+    {
+      "name": "strokeGrowsOutline",
+      "file": "packages/core/src/canvas/shadows/shape.ts",
+      "line": 162,
+      "params": [
+        {
+          "name": "outline",
+          "ts_type": "StrokeOutline",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "paintCastsShadow",
+      "file": "packages/core/src/canvas/shadows/silhouette.ts",
+      "line": 45,
+      "params": [
+        {
+          "name": "paint",
+          "ts_type": "Fill",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "strokeOutset",
+      "file": "packages/core/src/canvas/shadows/silhouette.ts",
+      "line": 167,
+      "params": [
+        {
+          "name": "stroke",
+          "ts_type": "Stroke",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "castsFromOwnShape",
+      "file": "packages/core/src/canvas/shadows/shape.ts",
+      "line": 14,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "castsOwnShapeDropShadow",
+      "file": "packages/core/src/canvas/shadows/shape.ts",
+      "line": 25,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "regularStrokeOutline",
+      "file": "packages/core/src/canvas/shadows/shape.ts",
+      "line": 80,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "drawShapeDropShadow",
+      "file": "packages/core/src/canvas/shadows/shape.ts",
+      "line": 148,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawOutlineDropShadow",
+      "file": "packages/core/src/canvas/shadows/shape.ts",
+      "line": 167,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawRingDropShadow",
+      "file": "packages/core/src/canvas/shadows/shape.ts",
+      "line": 185,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "clipOutShapeKnockout",
+      "file": "packages/core/src/canvas/shadows/shape.ts",
+      "line": 220,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawShapeInnerShadow",
+      "file": "packages/core/src/canvas/shadows/shape.ts",
+      "line": 236,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "isLayerContainer",
+      "file": "packages/core/src/canvas/shadows/silhouette.ts",
+      "line": 51,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "fillsCastShadow",
+      "file": "packages/core/src/canvas/shadows/silhouette.ts",
+      "line": 55,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "paintsCastShadow",
+      "file": "packages/core/src/canvas/shadows/silhouette.ts",
+      "line": 62,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "hasDrawnChildren",
+      "file": "packages/core/src/canvas/shadows/silhouette.ts",
+      "line": 75,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawSilhouette",
+      "file": "packages/core/src/canvas/shadows/silhouette.ts",
+      "line": 114,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "paintsOverKnockout",
+      "file": "packages/core/src/canvas/shadows/silhouette.ts",
+      "line": 207,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "silhouetteBounds",
+      "file": "packages/core/src/canvas/shadows/silhouette.ts",
+      "line": 272,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "shadowIncludesChildren",
+      "file": "packages/core/src/canvas/shadows/silhouette.ts",
+      "line": 346,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "separateShadowChildren",
+      "file": "packages/core/src/canvas/shadows/silhouette.ts",
+      "line": 374,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "replace"
+}

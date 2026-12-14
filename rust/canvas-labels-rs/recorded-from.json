@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/canvas/labels/",
+  "files": 11,
+  "fingerprint": "e18841c7e79ea596",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1081,
+  "cases_hash": "d53a5fe1e4111497",
+  "generated": 1081,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -1,0 +1,62 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/canvas/text/layout/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "canvas-text-layout-rs",
+  "exports": [
+    {
+      "name": "allSame",
+      "file": "packages/core/src/canvas/text/layout/lines.ts",
+      "line": 122,
+      "params": [
+        {
+          "name": "values",
+          "ts_type": "readonly number[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "buildParagraph",
+      "file": "packages/core/src/canvas/text/layout/build.ts",
+      "line": 392,
+      "reason": "uses `TextRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "TextLayout",
+      "file": "packages/core/src/canvas/text/layout/index.ts",
+      "line": 76,
+      "reason": "class: static method `ofParagraph`, public parameter properties"
+    },
+    {
+      "name": "figmaLineBox",
+      "file": "packages/core/src/canvas/text/layout/lines.ts",
+      "line": 81,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "shapedLinesByLine",
+      "file": "packages/core/src/canvas/text/layout/lines.ts",
+      "line": 152,
+      "reason": "uses `Paragraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "placeLines",
+      "file": "packages/core/src/canvas/text/layout/lines.ts",
+      "line": 252,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "replace"
+}

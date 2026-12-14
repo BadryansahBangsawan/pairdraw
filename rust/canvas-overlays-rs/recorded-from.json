@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/canvas/overlays/",
+  "files": 22,
+  "fingerprint": "bc97fea50322d854",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1253,
+  "cases_hash": "ab58409dd4c89b0f",
+  "generated": 1253,
+  "dropped": 0,
+  "inapplicable": 0
+}

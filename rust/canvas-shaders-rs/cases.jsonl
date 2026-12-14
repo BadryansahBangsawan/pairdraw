@@ -1,0 +1,236 @@
+{"fn":"translateShader","args":["hello",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["key_name-1",{"2":{"$undefined":true},"a":{"$undefined":true},"title":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a.b.c",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a😀b😀ca",{"title":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["﻿bom",{"10":"time","home":"sdf","title":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["straße",{"a.b":{"$undefined":true},"😀":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["emoji 👍🏽 mix",["a",1]],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["straße",[]],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a.b.c"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a😀b😀ca..b",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["日本語のテキスト",{"nav":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["İstanbul"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["Hello World",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["日本語のテキスト",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["line1\nline2﻿bom"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ns:key.path",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ab",null],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ns:key.pathkey_name-1",{"nav":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":[".leading",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a😀b😀c  padded  ",{"nav":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["src/a/b.ts",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a😀b😀c",{"2":"sdf","ünï":"resolution","title":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["hello worldé",{"a.b":"resolution","b":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ns:key.path",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["Hello World",{"b":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["src/a/b.ts",{"nav":{"$undefined":true},"b":"resolution"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":[".leadingstraße",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a.b.cİstanbul",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["﻿bom",{"title":{"$undefined":true},"a.b":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["HELLO",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":[":line1\nline2",{"a":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["hello",{"2":"resolution"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["trailing."],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["😀",{"title":{"$undefined":true},"b":"object","a.b":"object"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["hellotrailing."],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a.b.cHELLO",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ab",{"10":{"$undefined":true},"a.b":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["😀",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["emoji 👍🏽 mix",{"😀":{"$undefined":true},"b":"sdf"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["  padded  ",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["😀",{"title":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a😀b😀c",{"😀":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["./x/**/*.json",{"a":"object"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a.b.c",{"a.b":"object","😀":"resolution"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a..b😀",{"😀":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["key_name-1",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["é"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":[":",{"ünï":"resolution"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["İstanbul",{"nav":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["straße",{"😀":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ΣΊΣΥΦΟΣ",{"ünï":"mouse"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["Hello World",{"10":{"$undefined":true},"home":{"$undefined":true},"a.b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["é",{"2":"sdf","home":"resolution","a":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["line1\nline2",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a.b.ctrailing."],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a:b:c",{"ünï":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["İstanbul",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ab"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":[":é",{"a.b":"resolution"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["abc",{"nav":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["hello world  padded  ","x"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ns:key.path",{"2":{"$undefined":true},"ünï":"resolution","nav":"mouse"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":[".leadingns:key.path"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["hello",null],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ab",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["",true],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a.b.cns:key.path",{"10":"object"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["HELLOa:b:c",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["tab\tseparated",{"a":"object","b":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["trailing.a😀b😀c",0],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a.b.c",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["trailing.",{"b":{"$undefined":true},"ünï":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["Hello World"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["emoji 👍🏽 mix"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["Hello World",{"home":"resolution"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["abns:key.path",{"2":"object"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["HELLO"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["src/a/b.ts",{"nav":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a:b:c",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ünïcödé",{"a":"object","ünï":"resolution","b":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["aHello World",{"😀":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["  padded  ",{"10":{"$undefined":true},"home":"sdf","a":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["key_name-1",{"😀":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["Hello WorldHELLO",{"a.b":"sdf"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["日本語のテキスト😀",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a😀b😀c",{"home":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["straßeİstanbul",{"title":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["hello world",{"a":{"b":"c"}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ünïcödé",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a:b:ckey_name-1",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ünïcödéns:key.path",{"a":"sdf"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["trailing.",{"2":{"$undefined":true},"home":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["trailing.",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["😀",{"2":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["﻿bom",[]],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["./x/**/*.jsontab\tseparated",{"home":"mouse","a.b":{"$undefined":true},"a":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["line1\nline2",{"a":"b"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a",{"2":{"$undefined":true},"a":{"$undefined":true},"title":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["é",{"home":{"$undefined":true},"a":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["key_name-1",{"10":{"$undefined":true},"title":"object","home":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":[":",{"a":{"b":"c"}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["src/a/b.tssrc/a/b.ts",{"a.b":"resolution"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ΣΊΣΥΦΟΣ",{"a":"b"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["",{"2":"mouse","home":"resolution"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["  padded  ",{"😀":"resolution","ünï":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["emoji 👍🏽 mix",{"b":"time","ünï":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ünïcödé",{"😀":{"$undefined":true},"title":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["key_name-1ns:key.path",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a.b.cİstanbul"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["trailing.ΣΊΣΥΦΟΣ",{"title":{"$undefined":true},"😀":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["key_name-1.leading",true],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["line1\nline2",{"10":{"$undefined":true},"ünï":"mouse"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["abline1\nline2",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["é","x"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["trailing.",{"a":{"b":"c"}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["line1\nline2"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":[".leading",{"10":"sdf","ünï":{"$undefined":true},"a":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["HELLO",{"a":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["src/a/b.ts﻿bom",{"2":"resolution","title":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a.b.c  padded  ",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["src/a/b.ts",{"😀":"resolution"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["😀",{"10":{"$undefined":true},"title":"time","a.b":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["key_name-1",{"2":"object","nav":"object","a":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a.b.c",{"10":{"$undefined":true},"ünï":"mouse","😀":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["é",{"b":"sdf"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["😀",{"2":"sdf","ünï":"mouse"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":[""],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["﻿bom",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["{name} has {count} items"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["é  padded  "],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["😀",{"a":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["hello worldtrailing.",{"a.b":{"$undefined":true},"b":"object"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["HELLO",true],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["key_name-1",{"2":{"$undefined":true},"a.b":"sdf"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["Hello World",{"a":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["line1\nline2",{"10":"object","title":"mouse"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a.b.c",{"nav":{"$undefined":true},"title":"sdf"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["tab\tseparated",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["emoji 👍🏽 mix",true],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["😀"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["trailing.",{"a":"b"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a:b:ca..b",{"home":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["emoji 👍🏽 mix",{"2":{"$undefined":true},"10":{"$undefined":true},"home":"sdf"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["",{"😀":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["Hello World",{"2":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ab",{"ünï":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["hello",{"b":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["İstanbul",{"ünï":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["tab\tseparated",{"a":"b"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["{name} has {count} items",{"nav":{"$undefined":true},"title":{"$undefined":true},"a.b":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["  padded  ",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["日本語のテキスト",{"a":"sdf","a.b":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["hello world",{"2":{"$undefined":true},"title":{"$undefined":true},"home":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a  padded  ",null],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["Hello World{name} has {count} items",{"2":{"$undefined":true},"title":"object"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["  padded  "],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ünïcödé",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["😀",{"b":"mouse"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["key_name-1.leading",{"b":"object","title":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["emoji 👍🏽 mix",{"10":"sdf","title":"resolution","a.b":"sdf"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":[".leading",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["src/a/b.ts"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["straßeline1\nline2",{"2":"time","title":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["key_name-1./x/**/*.json",{"a.b":"sdf"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ünïcödé",{"2":"resolution","home":{"$undefined":true},"title":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a😀b😀c",{"10":"mouse"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a.b.c",{"2":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ΣΊΣΥΦΟΣ",{"a":"resolution"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ΣΊΣΥΦΟΣ",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["tab\tseparatedkey_name-1",{"a":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a.b.cΣΊΣΥΦΟΣ",{"a":{"b":"c"}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["abca:b:c"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a..ba..b",{"title":"object"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["trailing.",{"a":"time","title":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["abchello",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["Hello Worldabc"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["line1\nline2",{"ünï":"sdf","title":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["key_name-1",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ns:key.path"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["{name} has {count} itemssrc/a/b.ts",{"10":"resolution","ünï":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["key_name-1",{"ünï":{"$undefined":true},"home":"mouse","title":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["line1\nline2emoji 👍🏽 mix",0],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["{name} has {count} items",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["Hello World",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["tab\tseparatedΣΊΣΥΦΟΣ",{"$undefined":true}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ünïcödé",{"title":"sdf","ünï":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":[".leading",{"b":"object","a.b":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["hellostraße",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a..b",{"10":"mouse"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["{name} has {count} items",{"nav":{"$undefined":true},"😀":"mouse"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ünïcödé"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["./x/**/*.json"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["İstanbul",{}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["hello world",{"ünï":{"$undefined":true},"home":"object"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["tab\tseparated  padded  "],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["hello world",{"nav":{"$undefined":true},"a.b":{"$undefined":true}}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["src/a/b.tsa:b:c",{"2":{"$undefined":true},"home":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["héllo wörld",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["👍🏽 thumbs",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["日本語",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["é",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["İstanbul",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["straße",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ılık ırmak",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["👨‍👩‍👧 family",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a b",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ΣΊΣΥΦΟΣ",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a😀b",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["﻿bom",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a²b x½ y①",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["aⅠb Ⅻ",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a𐐀b 𝐀bc",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["कि ٣٤",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["Iı İi",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["K K k",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ſ s S",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["x‍y 👨‍👩‍👧",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["a b c　d",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["١٢٣ ٤٥",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["𝟘𝟙 ²³",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["snake_case foo-bar o'neil",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ǅungla Ǆ",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["one\r\ntwo threefour",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["café café",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["ΣΑΣ σας ς",{"b":"time"}],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["precision mediump float;\n#define PI 3.14\nuniform sampler2D u_sdf;\nuniform vec2 u_res;\nvoid main() {\n  vec2 uv = gl_FragCoord.xy / u_res;\n  vec4 c = texture2D(u_sdf, uv);\n  gl_FragColor = c;\n}"],"ok":{"sksl":"uniform float u_ompFrameHeight;\nfloat4 u_fragColor = float4(0.0);\nuniform shader u_sdf;\nuniform float2 u_res;\nvoid userMain(float2 u_fragCoord) {\n  float2 uv = u_fragCoord.xy / u_res;\n  float4 c = float4(u_sdf.eval((uv) * 128.0));\n  u_fragColor = c;\n}\nhalf4 main(float2 u_fragCoord) {\n  userMain(float2(u_fragCoord.x, u_ompFrameHeight - u_fragCoord.y));\n  return half4(u_fragColor);\n}","error":null},"post":true}
+{"fn":"translateShader","args":["uniform sampler2D u_obj;\nuniform sampler2D u_sdf;\nvoid main() {\n  ivec2 p = ivec2(1, 2);\n  bvec3 b = bvec3(true);\n  mat4 m = mat4(1.0);\n  vec4 a = texture2D(u_obj, vec2(gl_FragCoord.x, 1.0 - gl_FragCoord.y));\n  vec4 s = texture2D(u_sdf, gl_FragCoord.xy);\n  gl_FragColor = a + s;\n}",{"u_obj":"object","u_sdf":"sdf"}],"ok":{"sksl":"uniform float u_ompFrameHeight;\nuniform float2 u_ompFrameSize;\nfloat4 u_fragColor = float4(0.0);\nuniform shader u_obj;\nuniform shader u_sdf;\nvoid userMain(float2 u_fragCoord) {\n  int2 p = int2(1, 2);\n  bool3 b = bool3(true);\n  float4x4 m = float4x4(1.0);\n  float4 a = float4(u_obj.eval((float2(u_fragCoord.x, 1.0 - u_fragCoord.y)) * u_ompFrameSize));\n  float4 s = float4(u_sdf.eval((u_fragCoord.xy) * 128.0));\n  u_fragColor = a + s;\n}\nhalf4 main(float2 u_fragCoord) {\n  userMain(float2(u_fragCoord.x, u_ompFrameHeight - u_fragCoord.y));\n  return half4(u_fragColor);\n}","error":null},"post":true}
+{"fn":"translateShader","args":["vec4 helper() { return vec4(1.0); }"],"ok":{"sksl":"","error":"A shader must define `void main()`"},"post":true}
+{"fn":"translateShader","args":["void main() { gl_FragColor = texture2D(onlyOneArg); }"],"ok":{"sksl":"uniform float u_ompFrameHeight;\nfloat4 u_fragColor = float4(0.0);\nvoid userMain(float2 u_fragCoord) { u_fragColor = texture2D(onlyOneArg); }\nhalf4 main(float2 u_fragCoord) {\n  userMain(float2(u_fragCoord.x, u_ompFrameHeight - u_fragCoord.y));\n  return half4(u_fragColor);\n}","error":null},"post":true}
+{"fn":"translateShader","args":["void main() { gl_FragColor = texture2D(unclosed, uv; }"],"ok":{"sksl":"uniform float u_ompFrameHeight;\nfloat4 u_fragColor = float4(0.0);\nvoid userMain(float2 u_fragCoord) { u_fragColor = texture2D(unclosed, uv; }\nhalf4 main(float2 u_fragCoord) {\n  userMain(float2(u_fragCoord.x, u_ompFrameHeight - u_fragCoord.y));\n  return half4(u_fragColor);\n}","error":null},"post":true}
+{"fn":"translateShader","args":["void main() { gl_FragColor = texture2D noParen; }"],"ok":{"sksl":"uniform float u_ompFrameHeight;\nfloat4 u_fragColor = float4(0.0);\nvoid userMain(float2 u_fragCoord) { u_fragColor = texture2D noParen; }\nhalf4 main(float2 u_fragCoord) {\n  userMain(float2(u_fragCoord.x, u_ompFrameHeight - u_fragCoord.y));\n  return half4(u_fragColor);\n}","error":null},"post":true}
+{"fn":"translateShader","args":["  #ifdef GL_ES\n  precision highp float;\n  #endif\nvoid   main (  ) {\n  vec3 v = vec3(1.0);\n  gl_FragColor = vec4(v, 1.0);\n}",{}],"ok":{"sksl":"uniform float u_ompFrameHeight;\nfloat4 u_fragColor = float4(0.0);\nvoid userMain(float2 u_fragCoord) {\n  float3 v = float3(1.0);\n  u_fragColor = float4(v, 1.0);\n}\nhalf4 main(float2 u_fragCoord) {\n  userMain(float2(u_fragCoord.x, u_ompFrameHeight - u_fragCoord.y));\n  return half4(u_fragColor);\n}","error":null},"post":true}

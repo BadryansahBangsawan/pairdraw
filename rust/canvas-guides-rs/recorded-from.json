@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/canvas/guides/",
+  "files": 5,
+  "fingerprint": "971a69c18bb2764f",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 225,
+  "cases_hash": "92c854e26110f693",
+  "generated": 225,
+  "dropped": 0,
+  "inapplicable": 0
+}

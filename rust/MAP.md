@@ -14,7 +14,7 @@ product.
 
 | File | What it holds |
 |---|---|
-| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-045) |
+| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-046) |
 | `plan.md` | `rust-anything analyze --whole-app` output: every unit, its risks, waves |
 | `research/*.md` | Evidence behind each decision, with sources |
 | `GLOSSARY.md` | Pairdraw terms and their Rust names |
@@ -77,6 +77,7 @@ product.
 | 043 | TS oracle recorded offline on every font manager; web fonts ported behind a stubbed fetch |
 | 044 | Recorded image payloads compared by decoded pixels under ADR-040; encoded bytes are not compared |
 | 045 | PDF export runs jsPDF 4.2.1 and svg2pdf.js 2.8.1 in the sandbox; glue in Rust; exact bytes with a fixed clock |
+| 046 | WebP encoded with libwebp 1.6.0 (CanvasKit 0.41.1's), not Skia m158's bundled libwebp |
 
 ## Work, by milestone
 

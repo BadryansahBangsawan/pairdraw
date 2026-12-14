@@ -654,3 +654,20 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 - Consequences: a Rust PDF must equal the TS PDF exactly, recorded with a fixed clock under the
   ADR-043 hermetic fonts; a PDF that cannot match is a port bug, not a tolerance. The sandbox grows
   by two bundles; nothing first-party runs there.
+
+## ADR-046: WebP is encoded with libwebp 1.6.0, the version CanvasKit 0.41.1 ships
+
+- Status: Accepted, 2026-12-15 (decided by the agent under the owner's standing delegation)
+- Context: lane WEBP (`rust/target/lanes/lane-WEBP.md`) traced two `export_image` WebP mismatches.
+  TS (CanvasKit 0.41.1, Skia m149) and Rust (Skia m158, ADR-013) pass the same encoder options
+  (lossy, quality 90, method 3), but m158 bundles a libwebp commit after 1.6.0
+  (`68dd1c3040`). On bit-identical pixels it writes a different `VP8 ` stream whose decoded pixels
+  differ by up to 14. libwebp 1.6.0 called as `SkWebpEncoderImpl` calls it reproduces the TS WebP
+  byte for byte on every recorded case.
+- Decision: the raster export encodes WebP with libwebp 1.6.0 (pinned, vendored or through a
+  crate that builds exactly that release), with `SkWebpEncoderImpl`'s calls and CanvasKit's option
+  mapping, including `quality >= 100` choosing lossless at quality 75. Skia m158 stays the
+  renderer; only the WebP encoder is swapped.
+- Consequences: a WebP export from the same pixels equals the TS bytes. Pixels that differ within
+  ADR-040 can still grow under lossy compression; such a case stays a recorded mismatch with its
+  numbers, not a tolerance. A later libwebp bump in TS is matched the same way.

@@ -137,7 +137,7 @@ pub(crate) fn measure_text_for_layout(node: &SceneNode, max_width: Option<f64>) 
 }
 
 /// `autoWidthWrapWidth(node)` (text-measurement.ts:43).
-fn auto_width_wrap_width(node: &SceneNode) -> Option<f64> {
+pub(crate) fn auto_width_wrap_width(node: &SceneNode) -> Option<f64> {
     let max = match &node.max_width {
         Field::Value(Some(max)) => *max,
         _ => return None,
@@ -150,7 +150,7 @@ fn auto_width_wrap_width(node: &SceneNode) -> Option<f64> {
 }
 
 /// `measureAutoWidthText(node, wrapWidth)` (text-measurement.ts:87).
-fn measure_auto_width(node: &SceneNode, wrap: Option<f64>) -> (f64, f64) {
+pub(crate) fn measure_auto_width_text(node: &SceneNode, wrap: Option<f64>) -> (f64, f64) {
     let measured = measure_text_for_layout(node, wrap);
     let Some(wrap) = wrap else {
         return measured;
@@ -191,7 +191,7 @@ pub(crate) fn text_auto_resize_changes(node: &SceneNode, changes: &NodePatch) ->
     let measured = if height_mode == "HEIGHT" {
         measure_text_for_layout(&next, width)
     } else {
-        measure_auto_width(&next, auto_width_wrap_width(&next))
+        measure_auto_width_text(&next, auto_width_wrap_width(&next))
     };
     let mut resized = NodePatch(vec![
         NodeField::Derivedlayout(Slot::Value(None)),

@@ -7,10 +7,11 @@
 //! numbers are the engine's, not an approximation. Yoga stores floats, so values go in and come
 //! out as `f32`.
 
+use scene_graph::types::SceneNode;
 use yoga::{
     Align, Config, Dimension, Direction, Display, Edge, FlexDirection, FloatOptional, GridLine,
-    GridTrackSize, Gutter, Justify, NodeId, PhysicalEdge, PositionType, Style, StyleLength,
-    StyleSizeLength, Tree, Wrap,
+    GridTrackSize, Gutter, Justify, MeasureMode, NodeId, PhysicalEdge, PositionType, Size, Style,
+    StyleLength, StyleSizeLength, Tree, Wrap,
 };
 
 /// A Yoga size value.
@@ -75,6 +76,77 @@ pub const RIGHT: usize = 1;
 pub const BOTTOM: usize = 2;
 pub const LEFT: usize = 3;
 
+/// The measure callback a growing text leaf needs once a text measurer is installed
+/// (`configureTextLeaf`, `layout.ts:708`): the text, and what the box fixes about its layout.
+#[derive(Clone, Debug)]
+pub enum YMeasure {
+    /// `textAutoResize: WIDTH_AND_HEIGHT`: measured at the constraint width when it wraps.
+    AutoWidth { node: SceneNode, wraps: bool },
+    /// `textAutoResize: HEIGHT`: its height measured at the constraint width.
+    Height {
+        node: SceneNode,
+        fixed_width: f64,
+        fills_width: bool,
+    },
+}
+
+impl YMeasure {
+    /// The `YGMeasureFunc` result: `layout.ts:717-724` (`WIDTH_AND_HEIGHT`) and `:740-744`
+    /// (`HEIGHT`), which ignore the available height and its mode.
+    fn size(&self, available_width: f32, width_mode: MeasureMode) -> Size {
+        let available = f64::from(available_width);
+        let constrained = width_mode != MeasureMode::Undefined;
+        match self {
+            YMeasure::AutoWidth { node, wraps } => {
+                let max_width = (*wraps && constrained).then_some(available);
+                let measured = crate::e6::measure_auto_width_text(
+                    node,
+                    max_width.or_else(|| crate::e6::auto_width_wrap_width(node)),
+                );
+                Size {
+                    width: measured.0 as f32,
+                    height: measured.1 as f32,
+                }
+            }
+            YMeasure::Height {
+                node,
+                fixed_width,
+                fills_width,
+            } => {
+                let constraint = if *fills_width {
+                    available
+                } else if constrained {
+                    let fallback = if *fixed_width != 0.0 {
+                        *fixed_width
+                    } else {
+                        available
+                    };
+                    available.min(fallback)
+                } else {
+                    *fixed_width
+                };
+                let fixed = node.width.value().copied().unwrap_or(0.0);
+                let glyphs = node
+                    .derived_text_glyphs
+                    .value()
+                    .and_then(|glyphs| glyphs.as_ref())
+                    .is_some_and(|glyphs| !glyphs.is_empty());
+                if constraint == fixed && glyphs {
+                    return Size {
+                        width: constraint as f32,
+                        height: node.height.value().copied().unwrap_or(0.0) as f32,
+                    };
+                }
+                let measured = crate::e6::measure_text_for_layout(node, Some(constraint));
+                Size {
+                    width: constraint as f32,
+                    height: measured.1 as f32,
+                }
+            }
+        }
+    }
+}
+
 /// One Yoga node: the style its setters wrote, its children, and after [`calculate`] its box.
 #[derive(Clone, Debug)]
 pub struct YNode {
@@ -116,6 +188,8 @@ pub struct YNode {
     pub computed_top: f64,
     pub computed_width: f64,
     pub computed_height: f64,
+    /// The text measure callback, for a growing text leaf laid out with a measurer installed.
+    pub measure: Option<YMeasure>,
 }
 
 impl Default for YNode {
@@ -157,6 +231,7 @@ impl Default for YNode {
             computed_top: 0.0,
             computed_width: 0.0,
             computed_height: 0.0,
+            measure: None,
         }
     }
 }
@@ -318,6 +393,15 @@ fn set_children(tree: &mut Tree<'_>, id: NodeId, node: &YNode) {
 
 fn build(tree: &mut Tree<'_>, node: &YNode) -> NodeId {
     let id = tree.new_node_with_style(style(node));
+    if let Some(measure) = &node.measure {
+        let measure = measure.clone();
+        tree.set_measure_func(
+            id,
+            Some(Box::new(move |width, width_mode, _height, _height_mode| {
+                measure.size(width, width_mode)
+            })),
+        );
+    }
     set_children(tree, id, node);
     id
 }

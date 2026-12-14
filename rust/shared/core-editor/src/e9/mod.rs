@@ -113,8 +113,19 @@ pub fn read_html_document(
     css_text: Option<&str>,
     page_name: Option<String>,
 ) -> R<(Graph, dom_css_import::DesignDocument)> {
-    let styled = dom_css_import::html_to_design_document(html, css_text);
     let ids: IdGen = Rc::new(RefCell::new(|_: &Graph| pen::read::ids::generate_id()));
+    read_html_document_with_ids(html, css_text, page_name, ids)
+}
+
+/// `readHTMLDocument` with a caller-chosen node id generator (for example a non-zero session id in
+/// the CLI, matching `packages/scene-graph/src/ids.ts`).
+pub fn read_html_document_with_ids(
+    html: &str,
+    css_text: Option<&str>,
+    page_name: Option<String>,
+    ids: IdGen,
+) -> R<(Graph, dom_css_import::DesignDocument)> {
+    let styled = dom_css_import::html_to_design_document(html, css_text);
     let mut graph = core_html_import::design_document_to_scene_graph(
         &styled,
         &core_html_import::Options {

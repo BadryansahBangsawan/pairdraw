@@ -7,7 +7,9 @@ use scene_graph::scene::layout::{enforced_aspect_ratio, layout_sizing_in_parent}
 use scene_graph::types::{Field, SceneNode};
 
 use super::derived::{keeps_saved_frame_size, keeps_saved_layout, uses_detached_derived_layout};
-use super::yoga::{BOTTOM, Dim, LEFT, RIGHT, YAlign, YDisplay, YJustify, YNode, YPlace, YTrack, f};
+use super::yoga::{
+    BOTTOM, Dim, LEFT, RIGHT, YAlign, YDisplay, YJustify, YMeasure, YNode, YPlace, YTrack, f,
+};
 use super::{children_of, e, flag, kind, mode, num, opt};
 use crate::R;
 
@@ -1057,6 +1059,57 @@ fn configure_growing_text(
     mode(parent) == "HORIZONTAL"
 }
 
+/// Whether layout measures a text to size it (`growsText`, `layout.ts:704`): only the two
+/// growing modes need it.
+fn grows_text(node: &SceneNode) -> bool {
+    matches!(
+        e(&node.text_auto_resize, |t| t.as_str()),
+        "WIDTH_AND_HEIGHT" | "HEIGHT"
+    )
+}
+
+/// `configureTextLeaf` (`layout.ts:708`) with a text measurer installed: the measure callback
+/// sizes the text, and a fill-width text lets Yoga stretch or grow it.
+fn configure_text_leaf(y: &mut YNode, child: &SceneNode, parent: &SceneNode, fixed: bool) {
+    let auto_resize = e(&child.text_auto_resize, |t| t.as_str());
+    let is_row = mode(parent) == "HORIZONTAL";
+    let grows_width = configure_growing_text(y, child, parent, fixed);
+    let stretches_cross = align_self_of(child) == "STRETCH"
+        || (align_self_of(child) == "AUTO" && counter_align(parent) == "STRETCH");
+    // Layout sets the width of text that grows along a row or stretches across a column.
+    let fills_width = (!is_row && stretches_cross) || grows_width;
+    if auto_resize == "WIDTH_AND_HEIGHT" {
+        // An imported text keeps the size the import gave it.
+        if let (Some(_), Some(_)) = (derived(child, "width"), derived(child, "height")) {
+            y.width = Dim::Points(f(width(child)));
+            y.height = Dim::Points(f(height(child)));
+            return;
+        }
+        // Auto-width text keeps each line whole; only a width that layout or a max width sets
+        // wraps it.
+        let wraps = fills_width || child.max_width.value().is_some_and(|value| value.is_some());
+        y.measure = Some(YMeasure::AutoWidth {
+            node: child.clone(),
+            wraps,
+        });
+    } else if auto_resize == "HEIGHT" {
+        let fixed_width = if fixed {
+            derived(child, "width").unwrap_or_else(|| width(child))
+        } else {
+            width(child)
+        };
+        // Let Yoga stretch or grow fill-width text instead of fixing its stored width.
+        if grow(child) <= 0.0 && !fills_width {
+            y.width = Dim::Points(f(fixed_width));
+        }
+        y.measure = Some(YMeasure::Height {
+            node: child.clone(),
+            fixed_width,
+            fills_width,
+        });
+    }
+}
+
 fn configure_text_leaf_without_measurer(
     y: &mut YNode,
     child: &SceneNode,
@@ -1130,9 +1183,13 @@ fn configure_child_as_leaf(
             derived(&child, key).unwrap_or(axis_size(&child, main)),
         );
     }
-    // No text measurer is installed (the text engine is slice E6), so growing text is sized from
-    // its stored box or the estimate, as a headless TS editor sizes it.
-    if is_text && e(&child.text_auto_resize, |t| t.as_str()) != "NONE" {
+    let text_measurer = core_text::measure::current().is_some();
+    // A truncating or fixed text keeps its box, so Yoga measures only text that grows.
+    if is_text && text_measurer && grows_text(&child) {
+        configure_text_leaf(y, &child, parent, fixed);
+    } else if is_text && !text_measurer && e(&child.text_auto_resize, |t| t.as_str()) != "NONE" {
+        // No text measurer is installed: growing text is sized from its stored box or the
+        // estimate, as a headless TS editor sizes it.
         configure_text_leaf_without_measurer(y, &child, parent, fixed);
     } else {
         configure_non_text_leaf(y, &child, is_row, stretch_cross);

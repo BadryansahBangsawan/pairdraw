@@ -9,8 +9,8 @@ use scene_graph::scene::coordinate::{
 use scene_graph::scene::geometry::ancestor_turn::VisualBounds;
 use scene_graph::scene::geometry::visual::compute_descendant_visual_bounds;
 use scene_graph::types::{
-    BlendMode, Field, Fill, FillType, JsString, KeyOrder, MaskType, NodeType, SceneNode, Stroke,
-    StrokeCap, StrokeJoin, VectorNetwork, WindingRule,
+    BlendMode, Field, Fill, FillType, JsString, KeyOrder, MaskType, NodeType, SceneNode,
+    SceneNodeStrokeAlign, Stroke, StrokeCap, StrokeJoin, VectorNetwork, WindingRule,
 };
 use serde_json::json;
 
@@ -19,8 +19,9 @@ use crate::arrows::{
     open_path_elements, take_network_error, vector_arrow_heads,
 };
 use crate::defs::{
-    RenderColorSpace, SvgExportContext, TintPaint, format_solid_color, resolve_fill,
-    solid_fill_opacity, svg_blend_mode, svg_stroke_cap, svg_stroke_join,
+    BooleanPathResolver, RenderColorSpace, StrokeOutlineResolver, SvgExportContext, SvgTextLayout,
+    TintPaint, format_solid_color, resolve_fill, solid_fill_opacity, svg_blend_mode,
+    svg_stroke_cap, svg_stroke_join,
 };
 use crate::effects::create_filter_def;
 use crate::node::{AttrVal, SvgChild, SvgNode, render_svg_node, svg};
@@ -35,20 +36,39 @@ use crate::strokes::{
 };
 use crate::text::render_text_node;
 
-#[derive(Clone, Debug)]
-pub struct SvgExportOptions {
+#[derive(Clone)]
+pub struct SvgExportOptions<'a> {
     pub xml_declaration: bool,
     pub color_space: RenderColorSpace,
     pub document_color_space: Option<String>,
+    /// `textLayout`: line breaks of text nodes as the editor laid them out, wraps included.
+    pub text_layout: Option<SvgTextLayout<'a>>,
+    /// `booleanPath`: the live result path of a boolean operation made in Pairdraw.
+    pub boolean_path: Option<BooleanPathResolver<'a>>,
+    /// `strokeOutline`: a vector mask layer's stroke band as filled path data.
+    pub stroke_outline: Option<StrokeOutlineResolver<'a>>,
 }
 
-impl Default for SvgExportOptions {
+impl Default for SvgExportOptions<'_> {
     fn default() -> Self {
         Self {
             xml_declaration: true,
             color_space: RenderColorSpace::Srgb,
             document_color_space: None,
+            text_layout: None,
+            boolean_path: None,
+            stroke_outline: None,
         }
+    }
+}
+
+impl std::fmt::Debug for SvgExportOptions<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SvgExportOptions")
+            .field("xml_declaration", &self.xml_declaration)
+            .field("color_space", &self.color_space)
+            .field("document_color_space", &self.document_color_space)
+            .finish_non_exhaustive()
     }
 }
 
@@ -1132,6 +1152,208 @@ fn vector_mask_for_vector_node(
     elements
 }
 
+/// A mask's stored stroke band as filled paths, the geometry the canvas paints when a layer saves
+/// it.
+fn stored_stroke_geometry_paths(node: &SceneNode) -> Vec<SvgNode> {
+    let mut elements = Vec::new();
+    for geo in node.stroke_geometry.value().map_or(&[][..], Vec::as_slice) {
+        let d = geometry_blob_to_svg_path(&geo.commands_blob, Some(2));
+        if d.is_empty() {
+            continue;
+        }
+        elements.push(svg(
+            "path",
+            vec![
+                ("d", Some(AttrVal::Str(d))),
+                (
+                    "fill-rule",
+                    (geo.winding_rule == WindingRule::Evenodd)
+                        .then(|| AttrVal::Str("evenodd".into())),
+                ),
+                ("fill", Some(AttrVal::Str("#000000".into()))),
+            ],
+            Vec::new(),
+        ));
+    }
+    elements
+}
+
+/// A mask's stroke band as a filled path, because a clip path ignores the stroke it would paint.
+fn stroke_outline_shapes(
+    node: &SceneNode,
+    visible_strokes: &[Stroke],
+    ctx: &SvgExportContext<'_>,
+) -> Vec<SvgNode> {
+    let Some(resolver) = ctx.stroke_outline else {
+        return Vec::new();
+    };
+    if visible_strokes.is_empty() || is_group_like(node) {
+        return Vec::new();
+    }
+    // A saved band is the geometry the canvas paints; the outline only stands in for a live shape.
+    let stored = stored_stroke_geometry_paths(node);
+    if !stored.is_empty() {
+        return stored;
+    }
+    match resolver(ctx.graph, node) {
+        Some(outline) => vec![svg(
+            "path",
+            vec![
+                ("d", Some(AttrVal::Str(outline.d))),
+                (
+                    "fill-rule",
+                    outline.even_odd.then(|| AttrVal::Str("evenodd".into())),
+                ),
+                ("fill", Some(AttrVal::Str("#000000".into()))),
+            ],
+            Vec::new(),
+        )],
+        None => Vec::new(),
+    }
+}
+
+/// A boolean's live result path in the paints its fills and strokes give it.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the original passes the same seven paint arguments"
+)]
+fn boolean_path_elements(
+    node: &SceneNode,
+    d: &str,
+    visible_fills: &[Fill],
+    fill_attr: Option<&str>,
+    fill_opacity: Option<f64>,
+    stroke_attrs: &[Vec<(String, AttrVal)>],
+    visible_strokes: &[Stroke],
+    ctx: &mut SvgExportContext<'_>,
+) -> Vec<SvgNode> {
+    // A centred first stroke joins the fill element, as a shape's does; every later stroke, and
+    // every inside or outside stroke, is drawn over the result outline on its own. An unset
+    // alignment strokes the centred way, as `alignedStroke` treats it.
+    let centered = |stroke: &Stroke| {
+        stroke.align != SceneNodeStrokeAlign::Inside
+            && stroke.align != SceneNodeStrokeAlign::Outside
+    };
+    let first_joins = visible_strokes.first().is_some_and(centered);
+    let joined: &[(String, AttrVal)] = if first_joins { &stroke_attrs[0] } else { &[] };
+    let mut elements: Vec<SvgNode> = if visible_fills.len() <= 1 {
+        let mut p = svg(
+            "path",
+            vec![
+                ("d", Some(AttrVal::Str(d.to_owned()))),
+                ("fill-rule", Some(AttrVal::Str("evenodd".into()))),
+                (
+                    "fill",
+                    Some(AttrVal::Str(fill_attr.unwrap_or("none").to_owned())),
+                ),
+                ("fill-opacity", fill_opacity.map(AttrVal::Num)),
+            ],
+            Vec::new(),
+        );
+        for (k, v) in joined {
+            p.set_attr(k, v.clone());
+        }
+        vec![p]
+    } else {
+        visible_fills
+            .iter()
+            .enumerate()
+            .map(|(index, fill)| {
+                let mut p = svg(
+                    "path",
+                    vec![
+                        ("d", Some(AttrVal::Str(d.to_owned()))),
+                        ("fill-rule", Some(AttrVal::Str("evenodd".into()))),
+                        (
+                            "fill",
+                            Some(AttrVal::Str(
+                                resolve_fill(fill, node, ctx).unwrap_or_else(|| "none".into()),
+                            )),
+                        ),
+                        (
+                            "fill-opacity",
+                            solid_fill_opacity(fill, ctx.color_space, false).map(AttrVal::Num),
+                        ),
+                    ],
+                    Vec::new(),
+                );
+                if index + 1 == visible_fills.len() {
+                    for (k, v) in joined {
+                        p.set_attr(k, v.clone());
+                    }
+                }
+                p
+            })
+            .collect()
+    };
+    let mut index = if first_joins { 1 } else { 0 };
+    while index < visible_strokes.len() {
+        let stroke = &visible_strokes[index];
+        let attrs = &stroke_attrs[index];
+        if centered(stroke) {
+            let mut p = svg(
+                "path",
+                vec![
+                    ("d", Some(AttrVal::Str(d.to_owned()))),
+                    ("fill", Some(AttrVal::Str("none".into()))),
+                ],
+                Vec::new(),
+            );
+            for (k, v) in attrs {
+                p.set_attr(k, v.clone());
+            }
+            elements.push(p);
+        } else {
+            elements.extend(aligned_stroke_element(node, stroke, attrs, ctx, Some(d)));
+        }
+        index += 1;
+    }
+    elements
+}
+
+/// A boolean made in Pairdraw draws its computed result path instead of its operands.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the original passes the same eight paint arguments"
+)]
+fn render_boolean_node(
+    node: &SceneNode,
+    ctx: &mut SvgExportContext<'_>,
+    group_attrs: &[(String, AttrVal)],
+    visible_fills: &[Fill],
+    fill_attr: Option<&str>,
+    fill_opacity: Option<f64>,
+    stroke_attrs: &[Vec<(String, AttrVal)>],
+    visible_strokes: &[Stroke],
+) -> Option<SvgNode> {
+    if node.type_.value().copied() != Some(NodeType::BooleanOperation)
+        || node.fill_geometry.value().is_some_and(|g| !g.is_empty())
+    {
+        return None;
+    }
+    let resolver = ctx.boolean_path?;
+    let d = resolver(ctx.graph, node)?;
+    let elements = boolean_path_elements(
+        node,
+        &d,
+        visible_fills,
+        fill_attr,
+        fill_opacity,
+        stroke_attrs,
+        visible_strokes,
+        ctx,
+    );
+    let attrs: Vec<(&str, Option<AttrVal>)> = group_attrs
+        .iter()
+        .map(|(k, v)| (k.as_str(), Some(v.clone())))
+        .collect();
+    let children: Vec<Option<SvgChild>> = elements
+        .into_iter()
+        .map(|n| Some(SvgChild::Node(n)))
+        .collect();
+    Some(svg("g", attrs, children))
+}
+
 fn vector_mask_own_shapes(node: &SceneNode, ctx: &mut SvgExportContext<'_>) -> Vec<SvgNode> {
     let visible_fills: Vec<Fill> = node
         .fills
@@ -1153,40 +1375,78 @@ fn vector_mask_own_shapes(node: &SceneNode, ctx: &mut SvgExportContext<'_>) -> V
     }
     let (fill_attr, fill_opacity) = vector_mask_fill_attr(&visible_fills, node, ctx);
     let kind = node.type_.value().copied().unwrap_or(NodeType::Rectangle);
-    if kind == NodeType::Text {
-        return vec![render_text_node(node, fill_attr, ctx, fill_opacity)];
-    }
-    if is_group_like(node) {
-        return Vec::new();
-    }
-    if kind == NodeType::Vector {
-        return vector_mask_for_vector_node(
+    // The resolver paints the stroke band as a filled path, so the clip keeps only fill geometry:
+    // a shape with no fill would otherwise add all of its area through its stroke-less outline.
+    let stroke_outlined =
+        !visible_strokes.is_empty() && !is_group_like(node) && ctx.stroke_outline.is_some();
+    let mut shapes: Vec<SvgNode>;
+    if visible_fills.is_empty() && stroke_outlined {
+        shapes = Vec::new();
+    } else if kind == NodeType::Text {
+        shapes = vec![render_text_node(node, fill_attr, ctx, fill_opacity)];
+    } else if kind == NodeType::BooleanOperation
+        && node.fill_geometry.value().is_none_or(Vec::is_empty)
+        && ctx.boolean_path.is_some()
+    {
+        let resolver = ctx.boolean_path;
+        let d = resolver.and_then(|resolve| resolve(ctx.graph, node));
+        shapes = match d {
+            Some(d) => vec![svg(
+                "path",
+                vec![
+                    ("d", Some(AttrVal::Str(d))),
+                    ("fill-rule", Some(AttrVal::Str("evenodd".into()))),
+                    (
+                        "fill",
+                        Some(AttrVal::Str(fill_attr.unwrap_or_else(|| "none".into()))),
+                    ),
+                ],
+                Vec::new(),
+            )],
+            None => Vec::new(),
+        };
+    } else if is_group_like(node) {
+        shapes = Vec::new();
+    } else if kind == NodeType::Vector {
+        shapes = vector_mask_for_vector_node(
             node,
             &visible_fills,
-            &visible_strokes,
+            if stroke_outlined {
+                &[]
+            } else {
+                &visible_strokes
+            },
             fill_attr.as_deref(),
-            true,
+            !stroke_outlined,
+        );
+    } else {
+        let stroke_attrs: Vec<(String, AttrVal)> =
+            if !visible_strokes.is_empty() && !stroke_outlined {
+                vec![
+                    ("stroke".into(), AttrVal::Str("#000000".into())),
+                    (
+                        "stroke-width".into(),
+                        AttrVal::Num(round2(visible_strokes[0].weight)),
+                    ),
+                ]
+            } else {
+                Vec::new()
+            };
+        shapes = node_shape_elements(
+            node,
+            fill_attr.as_deref(),
+            None,
+            &stroke_attrs,
+            ctx,
+            if stroke_outlined {
+                None
+            } else {
+                visible_strokes.first()
+            },
         );
     }
-    let stroke_attrs: Vec<(String, AttrVal)> = if !visible_strokes.is_empty() {
-        vec![
-            ("stroke".into(), AttrVal::Str("#000000".into())),
-            (
-                "stroke-width".into(),
-                AttrVal::Num(round2(visible_strokes[0].weight)),
-            ),
-        ]
-    } else {
-        Vec::new()
-    };
-    node_shape_elements(
-        node,
-        fill_attr.as_deref(),
-        None,
-        &stroke_attrs,
-        ctx,
-        visible_strokes.first(),
-    )
+    shapes.extend(stroke_outline_shapes(node, &visible_strokes, ctx));
+    shapes
 }
 
 fn vector_mask_children(
@@ -1275,10 +1535,11 @@ fn vector_mask_elements(
         .collect();
     let owns_its_geom = kind == NodeType::BooleanOperation
         && node.fill_geometry.value().is_none_or(Vec::is_empty)
-        && node
-            .fills
-            .value()
-            .is_none_or(|f| f.iter().all(|fill| !fill.visible));
+        && (ctx.boolean_path.is_some()
+            || node
+                .fills
+                .value()
+                .is_none_or(|f| f.iter().all(|fill| !fill.visible)));
     if owns_its_geom {
         return own;
     }
@@ -1500,6 +1761,19 @@ fn render_node(node: &SceneNode, ctx: &mut SvgExportContext<'_>) -> Option<SvgNo
         })
         .collect();
 
+    if let Some(drawn) = render_boolean_node(
+        node,
+        ctx,
+        &group_attrs,
+        &visible_fills,
+        fill_color.as_deref(),
+        fill_opacity,
+        &stroke_attrs,
+        &visible_strokes,
+    ) {
+        return Some(drawn);
+    }
+
     let mut children = build_shape_children(
         node,
         &visible_fills,
@@ -1580,7 +1854,7 @@ fn compute_content_bounds(
     })
 }
 
-fn slice_region(graph: &Graph, node_ids: &[JsString]) -> Result<Option<VisualBounds>, String> {
+pub fn slice_region(graph: &Graph, node_ids: &[JsString]) -> Result<Option<VisualBounds>, String> {
     if node_ids.len() != 1 {
         return Ok(None);
     }
@@ -1667,6 +1941,9 @@ fn render_node_svg_element_inner(
         document_color_space: doc_space,
         id_prefix: Some(options.id_prefix.clone()),
         tint: options.tint,
+        text_layout: None,
+        boolean_path: None,
+        stroke_outline: None,
     };
     let drawn = render_node(&placed, &mut ctx)?;
     // `Math.max(1, round(width))`: a straight line has no height or width, but its stroke still
@@ -1709,7 +1986,7 @@ pub fn render_region_svg(
     graph: &Graph,
     page_id: &JsString,
     bounds: &VisualBounds,
-    options: &SvgExportOptions,
+    options: &SvgExportOptions<'_>,
 ) -> Result<Option<String>, String> {
     clear_network_error();
     let result = render_region_svg_inner(graph, page_id, bounds, options);
@@ -1723,7 +2000,7 @@ fn render_region_svg_inner(
     graph: &Graph,
     page_id: &JsString,
     bounds: &VisualBounds,
-    options: &SvgExportOptions,
+    options: &SvgExportOptions<'_>,
 ) -> Option<String> {
     let page = graph.node(page_id)?;
     let width = round2(bounds.max_x - bounds.min_x);
@@ -1743,6 +2020,9 @@ fn render_region_svg_inner(
         document_color_space: doc_space,
         id_prefix: None,
         tint: None,
+        text_layout: options.text_layout,
+        boolean_path: options.boolean_path,
+        stroke_outline: options.stroke_outline,
     };
     let mut content_nodes = Vec::new();
     let child_ids = page.child_ids.value().map_or(&[][..], Vec::as_slice);
@@ -1835,7 +2115,7 @@ pub fn render_nodes_to_svg(
     graph: &Graph,
     page_id: &JsString,
     node_ids: &[JsString],
-    options: &SvgExportOptions,
+    options: &SvgExportOptions<'_>,
 ) -> Result<Option<String>, String> {
     clear_network_error();
     let result = render_nodes_to_svg_inner(graph, page_id, node_ids, options);
@@ -1849,7 +2129,7 @@ fn render_nodes_to_svg_inner(
     graph: &Graph,
     page_id: &JsString,
     node_ids: &[JsString],
-    options: &SvgExportOptions,
+    options: &SvgExportOptions<'_>,
 ) -> Result<Option<String>, String> {
     if let Some(bx) = slice_region(graph, node_ids)? {
         return render_region_svg(graph, page_id, &bx, options);
@@ -1871,6 +2151,9 @@ fn render_nodes_to_svg_inner(
         document_color_space: doc_space,
         id_prefix: None,
         tint: None,
+        text_layout: options.text_layout,
+        boolean_path: options.boolean_path,
+        stroke_outline: options.stroke_outline,
     };
     let mut content_nodes = Vec::new();
     for id in node_ids {

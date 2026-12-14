@@ -8,7 +8,10 @@ use scene_graph::types::{
     TextLengthUnit,
 };
 
-use crate::defs::{RenderColorSpace, SvgExportContext, format_color, format_solid_color};
+use crate::defs::{
+    RenderColorSpace, SvgCharacterEdges, SvgExportContext, SvgFallbackFace, SvgTextLine,
+    format_color, format_solid_color,
+};
 use crate::node::{AttrVal, SvgChild, SvgNode, svg};
 use crate::paths::{js_round, round2};
 
@@ -534,6 +537,164 @@ fn explicit_newline_lines(node: &SceneNode, x: f64, first_baseline: f64) -> Opti
     Some(lines)
 }
 
+/// The left and right edges of the characters from `from` to `to` that have glyphs.
+fn span_edges(line: &SvgTextLine, from: usize, to: usize) -> Option<SvgCharacterEdges> {
+    let mut left = f64::INFINITY;
+    let mut right = f64::NEG_INFINITY;
+    for index in from..to {
+        let Some(edges) = line.character(index) else {
+            continue;
+        };
+        left = left.min(edges.left);
+        right = right.max(edges.right);
+    }
+    (left <= right).then_some(SvgCharacterEdges { left, right })
+}
+
+/// `sameFace`: whether two fallback faces name the same family, style and file.
+fn same_face(a: Option<&SvgFallbackFace>, b: Option<&SvgFallbackFace>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => a.family == b.family && a.style == b.style && a.file == b.file,
+        _ => false,
+    }
+}
+
+/// The characters of `[from, to)` cut where the face that draws them changes.
+fn fallback_segments(
+    line: &SvgTextLine,
+    from: usize,
+    to: usize,
+) -> Vec<(usize, usize, Option<SvgFallbackFace>)> {
+    if line.fallbacks.is_empty() {
+        return vec![(from, to, None)];
+    }
+    let mut segments: Vec<(usize, usize, Option<SvgFallbackFace>)> = Vec::new();
+    for index in from..to {
+        // A character with no glyph of its own, such as the second half of a surrogate pair, goes
+        // with the one before it.
+        let previous = segments.last().and_then(|(_, _, face)| face.clone());
+        let fallback = line.fallback(index).cloned().or_else(|| {
+            if !line.has_character(index) {
+                previous
+            } else {
+                None
+            }
+        });
+        match segments.last_mut() {
+            Some(last) if same_face(last.2.as_ref(), fallback.as_ref()) => last.1 = index + 1,
+            _ => segments.push((index, index + 1, fallback)),
+        }
+    }
+    segments
+}
+
+/// The attributes a span of `style`, drawn by `fallback` where it is not the run's own face.
+fn span_attrs(
+    node: &SceneNode,
+    style: Option<&CharacterStyleOverride>,
+    fallback: Option<&SvgFallbackFace>,
+    ctx: &SvgExportContext<'_>,
+    fill_opacity: Option<f64>,
+) -> Vec<(String, AttrVal)> {
+    let mut attrs = style.map_or_else(Vec::new, |style| {
+        style_override_attrs(
+            style,
+            ctx.color_space,
+            &ctx.document_color_space,
+            fill_opacity,
+            node,
+        )
+    });
+    if let Some(face) = fallback {
+        let formatted = sg_css::format_css_font_family(face.family.clone())
+            .unwrap_or_else(|_| face.family.clone());
+        // A spread replaces the value of a key it already names and appends the rest.
+        match attrs.iter_mut().find(|(key, _)| key == "font-family") {
+            Some((_, value)) => *value = AttrVal::Str(formatted),
+            None => attrs.push(("font-family".into(), AttrVal::Str(formatted))),
+        }
+    }
+    attrs
+}
+
+/// One `tspan` per style run on a laid-out line, the first span of a line at its own left edge
+/// and baseline.
+fn line_spans(
+    node: &SceneNode,
+    pieces: &[TextPiece],
+    line: &SvgTextLine,
+    ctx: &SvgExportContext<'_>,
+    fill_opacity: Option<f64>,
+) -> Vec<Option<SvgChild>> {
+    let units = node.text.value().map_or(&[][..], |s| &s.0);
+    // The newline that ends a line is not drawn. A CR is dropped only with that LF, so a literal
+    // trailing CR stays.
+    let mut end = line.end;
+    if end > line.start && units.get(end - 1) == Some(&u16::from(b'\n')) {
+        end -= 1;
+        if end > line.start && units.get(end - 1) == Some(&u16::from(b'\r')) {
+            end -= 1;
+        }
+    }
+    let y = round2(line.y);
+    let mut spans: Vec<Option<SvgChild>> = Vec::new();
+    for piece in pieces {
+        let from = piece.from.max(line.start);
+        let to = piece.to.min(end);
+        for (seg_from, seg_to, fallback) in fallback_segments(line, from, to) {
+            if seg_to <= seg_from {
+                continue;
+            }
+            let mut tspan = svg(
+                "tspan",
+                Vec::new(),
+                vec![Some(SvgChild::Text(shown_text_slice(
+                    node, seg_from, seg_to,
+                )))],
+            );
+            // Every span starts at its left edge, in either direction, since renderers disagree
+            // on which side `text-anchor` and `direction` place. Without character edges the
+            // first span of a line starts at the line's left edge, and the rest follow on from it.
+            let left = span_edges(line, seg_from, seg_to)
+                .map(|edges| edges.left)
+                .or(if spans.is_empty() { Some(line.x) } else { None });
+            if let Some(left) = left {
+                tspan.set_attr("x", AttrVal::Num(round2(left)));
+                tspan.set_attr("y", AttrVal::Num(y));
+            }
+            if piece.style.is_some() || fallback.is_some() {
+                for (key, value) in span_attrs(
+                    node,
+                    piece.style.as_ref(),
+                    fallback.as_ref(),
+                    ctx,
+                    fill_opacity,
+                ) {
+                    tspan.set_attr(&key, value);
+                }
+            }
+            spans.push(Some(SvgChild::Node(tspan)));
+        }
+    }
+    spans
+}
+
+/// One `tspan` per style run on each laid-out line.
+fn laid_out_text_spans(
+    node: &SceneNode,
+    lines: &[SvgTextLine],
+    ctx: &SvgExportContext<'_>,
+    fill_opacity: Option<f64>,
+) -> Vec<Option<SvgChild>> {
+    let pieces = text_pieces(node);
+    let mut spans = Vec::new();
+    for line in lines {
+        spans.extend(line_spans(node, &pieces, line, ctx, fill_opacity));
+    }
+    spans
+}
+
 pub fn render_text_node(
     node: &SceneNode,
     fill_attr: Option<String>,
@@ -541,6 +702,11 @@ pub fn render_text_node(
     fill_opacity: Option<f64>,
 ) -> SvgNode {
     let dir = resolve_direction(node);
+    // Measured lines, when the host shapes the text; without them only explicit newlines start a
+    // new baseline.
+    let lines = ctx.text_layout.and_then(|layout| layout(node));
+    let laid_out = lines.filter(|lines| !lines.is_empty());
+    let measured = laid_out.as_deref();
     let fs = node.font_size.value().copied().unwrap_or(0.0);
     let fw = node.font_weight.value().copied().unwrap_or(400.0);
     let italic = node.italic.value().copied().unwrap_or(false);
@@ -573,11 +739,14 @@ pub fn render_text_node(
     if let Some(fo) = fill_opacity {
         attrs.push(("fill-opacity", Some(AttrVal::Num(fo))));
     }
-    if dir == TextDirection::Rtl {
-        attrs.push(("direction", Some(AttrVal::Str("rtl".into()))));
-    }
-    if let Some(anchor) = text_anchor(node, dir) {
-        attrs.push(("text-anchor", Some(AttrVal::Str(anchor.into()))));
+    // Laid-out spans each start at their own left edge, so they take no direction or anchor.
+    if measured.is_none() {
+        if dir == TextDirection::Rtl {
+            attrs.push(("direction", Some(AttrVal::Str("rtl".into()))));
+        }
+        if let Some(anchor) = text_anchor(node, dir) {
+            attrs.push(("text-anchor", Some(AttrVal::Str(anchor.into()))));
+        }
     }
     match node.text_decoration.value().copied() {
         Some(TextDecoration::Underline) => {
@@ -612,6 +781,12 @@ pub fn render_text_node(
         }
         t
     };
+
+    if let Some(lines) = measured {
+        // Laid-out spans sit where the editor draws them, which keeps every space it draws.
+        attrs.push(("xml:space", Some(AttrVal::Str("preserve".into()))));
+        return make_text_node(attrs, laid_out_text_spans(node, lines, ctx, fill_opacity));
+    }
 
     if let Some(lines) = explicit_newline_lines(node, x, y) {
         let pieces = text_pieces(node);

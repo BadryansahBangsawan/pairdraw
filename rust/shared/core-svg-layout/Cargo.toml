@@ -1,0 +1,26 @@
+[package]
+name = "core-svg-layout"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "The Skia side of the SVG export (io/formats/svg/text/layout.ts, pdf/prepare.ts text layout, io/formats/{boolean-path,stroke-outline}.ts): measured text lines from the font host, boolean result paths and vector-mask stroke bands from path ops, injected into core-svg-export as its services"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+core-font-host = { path = "../core-font-host" }
+core-skia-paths = { path = "../core-skia-paths" }
+core-svg-export = { path = "../core-svg-export" }
+pairdraw-scene-graph = { path = "../scene-graph" }
+# The ADR-013 pin and feature list (shared with every Skia crate; built in rust/target/ra).
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

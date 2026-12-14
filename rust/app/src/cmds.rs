@@ -3151,25 +3151,6 @@ fn export_svg(
             })
             .unwrap_or_default(),
     };
-    // The TS export shapes text with CanvasKit and lays its lines out; the headless path here
-    // places only stored text, so a text layer would be written at other positions.
-    fn has_text(graph: &scene_graph::scene::Graph, id: &scene_graph::types::JsString) -> bool {
-        let Some(node) = graph.node(id) else {
-            return false;
-        };
-        if node.type_.value() == Some(&scene_graph::types::NodeType::Text)
-            && node.visible.value().copied().unwrap_or(true)
-            && node.text.value().is_some_and(|text| !text.0.is_empty())
-        {
-            return true;
-        }
-        node.child_ids
-            .value()
-            .is_some_and(|ids| ids.iter().any(|child| has_text(graph, child)))
-    }
-    if node_ids.iter().any(|id| has_text(doc.graph(), id)) {
-        return decline("export svg: text layout needs CanvasKit (render parity)");
-    }
     // An export writes the profile the document is stored in (svgFormat's colorSpace).
     let color_space =
         if String::from_utf16_lossy(&doc.graph().document_color_space.0) == "display-p3" {
@@ -3181,9 +3162,17 @@ fn export_svg(
         color_space,
         ..Default::default()
     };
-    let Some(data) =
-        core_svg_export::render_nodes_to_svg(doc.graph(), &target_pid, &node_ids, &options)
-            .map_err(plain)?
+    // The text is shaped and laid out as the canvas draws it, with the bundled faces; a boolean
+    // without stored geometry and a mask's stroke band come from the same Skia path operations.
+    let host = core_font_host::install_shared().map_err(Error::Decline)?;
+    let Some(data) = core_svg_layout::render_nodes_to_laid_out_svg(
+        doc.graph(),
+        &target_pid,
+        &node_ids,
+        &options,
+        &host,
+    )
+    .map_err(plain)?
     else {
         return Err(plain("Nothing to export."));
     };

@@ -14,10 +14,13 @@ mod shape_with_text;
 mod strokes;
 mod text;
 
-pub use defs::{RenderColorSpace, TintPaint};
+pub use defs::{
+    BooleanPathResolver, RenderColorSpace, StrokeOutlinePath, StrokeOutlineResolver,
+    SvgCharacterEdges, SvgExportContext, SvgFallbackFace, SvgTextLayout, SvgTextLine, TintPaint,
+};
 pub use export::{
     SvgElementOptions, SvgExportOptions, icon_tint, render_node_svg_element, render_nodes_to_svg,
-    render_region_svg,
+    render_region_svg, slice_region,
 };
 pub use node::{AttrVal, SvgChild, SvgNode, render_svg_node};
 pub use paths::{geometry_blob_to_svg_path, node_outline_path};

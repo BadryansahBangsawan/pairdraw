@@ -20,6 +20,7 @@ core-font-readiness = { path = "../shared/core-font-readiness" }
 core-token-stylesheet = { path = "../shared/core-token-stylesheet" }
 core-overlaps-graph = { path = "../shared/core-overlaps-graph" }
 core-svg-export = { path = "../shared/core-svg-export" }
+core-svg-layout = { path = "../shared/core-svg-layout" }
 design-tokens = { path = "../shared/design-tokens" }
 dom-css-import = { path = "../shared/dom-css-import" }
 core-html-import = { path = "../shared/core-html-import" }

@@ -2,7 +2,7 @@
 
 Build: `sh rust/parity/cli-canon.sh sh rust/parity/cli-rust.sh`
 
-Passed: 681/704
+Passed: 685/704
 
 Fallback rate: 0.0% (0/704 cases answered by the original)
 
@@ -10,25 +10,21 @@ Fallback rate: 0.0% (0/704 cases answered by the original)
 
 | Cases | Id | Where | Kind |
 | ---: | --- | --- | --- |
-| 9 | `49c088c6` | `stdout` | lines missing |
-| 6 | `ff46f175` | `status` | 0→70 |
-| 6 | `dae662bd` | `stderr` | lines added |
+| 4 | `49c088c6` | `stdout` | lines missing |
 | 4 | `5b873203` | `stdout $[].height` | value |
 | 3 | `a5209fc3` | `stderr` | text |
 | 3 | `16313d5a` | `stdout $[].width` | value |
 | 2 | `71dd031a` | `status` | 2→70 |
 | 2 | `160c08c3` | `file pairdraw-report/report.json` | not written |
 | 2 | `c7e37d6d` | `file pairdraw-report/report.md` | not written |
+| 2 | `4892d381` | `stdout` | text |
 | 1 | `80d645dc` | `stdout $.clusters[].nodes[].height` | value |
-| 1 | `4892d381` | `stdout` | text |
 | 1 | `f00c96da` | `file out/simple.fig` | text |
-| 1 | `3a88ba2b` | `file out/examples.svg` | not written |
-| 1 | `1cd85aac` | `file out/circle-svg.svg` | not written |
-| 1 | `1d50f6c3` | `file out/ds-svg.svg` | not written |
-| 1 | `658376fd` | `file out/pensimple-svg.svg` | not written |
-| 1 | `558946c4` | `file out/slots-svg.svg` | not written |
+| 1 | `e43727c8` | `file out/pensimple-svg.svg` | text |
 | 1 | `d2062a70` | `file out/changelog.fig` | text |
 | 1 | `501b002f` | `file out/prose.fig` | text |
+| 1 | `ff46f175` | `status` | 0→70 |
+| 1 | `dae662bd` | `stderr` | lines added |
 | 1 | `c7d8f446` | `file out/login.fig` | not written |
 | 1 | `224de552` | `stdout $.height` | value |
 | 1 | `5fd922fc` | `status` | 0→1 |
@@ -18927,189 +18923,224 @@ file out/simple.fig:
   }
 ```
 
-### export-page
-
-Arguments: `export rust/parity/fixtures/design-system.fig --page Examples -f svg -o out/examples.svg`
-
-at status (0→70)
-
-status:
-
-```diff
-expected exit code 0, got exit code 70
-```
-
-at stdout (lines missing), line 1, length 69 expected, 0 got
-
-stdout:
-
-```diff
-- ✓ Exported [CWD]/out/examples.svg (8.3 KB)
-- ✓ Target: page "Examples"
-```
-
-at stderr (lines added), line 1, length 0 expected, 82 got
-
-stderr:
-
-```diff
-+ ✗ Not ported to Rust yet: export svg: text layout needs CanvasKit (render parity)
-```
-
-at file out/examples.svg (not written)
-
-file out/examples.svg:
-
-```diff
-not written
-```
-
-### export-svg-circle
-
-Arguments: `export rust/parity/fixtures/circle-text.fig -f svg -o out/circle-svg.svg`
-
-at status (0→70)
-
-status:
-
-```diff
-expected exit code 0, got exit code 70
-```
-
-at stdout (lines missing), line 1, length 67 expected, 0 got
-
-stdout:
-
-```diff
-- ✓ Exported [CWD]/out/circle-svg.svg (56.9 KB)
-- ✓ Target: first page
-```
-
-at stderr (lines added), line 1, length 0 expected, 82 got
-
-stderr:
-
-```diff
-+ ✗ Not ported to Rust yet: export svg: text layout needs CanvasKit (render parity)
-```
-
-at file out/circle-svg.svg (not written)
-
-file out/circle-svg.svg:
-
-```diff
-not written
-```
-
-### export-svg-ds
-
-Arguments: `export rust/parity/fixtures/design-system.fig -f svg -o out/ds-svg.svg`
-
-at status (0→70)
-
-status:
-
-```diff
-expected exit code 0, got exit code 70
-```
-
-at stdout (lines missing), line 1, length 62 expected, 0 got
-
-stdout:
-
-```diff
-- ✓ Exported [CWD]/out/ds-svg.svg (2.6 KB)
-- ✓ Target: first page
-```
-
-at stderr (lines added), line 1, length 0 expected, 82 got
-
-stderr:
-
-```diff
-+ ✗ Not ported to Rust yet: export svg: text layout needs CanvasKit (render parity)
-```
-
-at file out/ds-svg.svg (not written)
-
-file out/ds-svg.svg:
-
-```diff
-not written
-```
-
 ### export-svg-pensimple
 
 Arguments: `export rust/parity/fixtures/pencil_simple.pen -f svg -o out/pensimple-svg.svg`
 
-at status (0→70)
-
-status:
-
-```diff
-expected exit code 0, got exit code 70
-```
-
-at stdout (lines missing), line 1, length 69 expected, 0 got
+at stdout, line 1, column 43, char 42: expected "…mple-svg.svg (7.⟨2⟩ KB)", got "…mple-svg.svg (7.⟨3⟩ KB)"
 
 stdout:
 
 ```diff
 - ✓ Exported [CWD]/out/pensimple-svg.svg (7.2 KB)
-- ✓ Target: first page
++ ✓ Exported [CWD]/out/pensimple-svg.svg (7.3 KB)
+  ✓ Target: first page
 ```
 
-at stderr (lines added), line 1, length 0 expected, 82 got
-
-stderr:
-
-```diff
-+ ✗ Not ported to Rust yet: export svg: text layout needs CanvasKit (render parity)
-```
-
-at file out/pensimple-svg.svg (not written)
+at file out/pensimple-svg.svg, line 2, column 106, char 144: expected "…\"1440\" height=\"2⟨8⟩4\" viewBox=\"0 0 …", got "…\"1440\" height=\"2⟨6⟩8\" viewBox=\"0 0 …"
 
 file out/pensimple-svg.svg:
 
 ```diff
-not written
-```
-
-### export-svg-slots
-
-Arguments: `export rust/parity/fixtures/slots.fig -f svg -o out/slots-svg.svg`
-
-at status (0→70)
-
-status:
-
-```diff
-expected exit code 0, got exit code 70
-```
-
-at stdout (lines missing), line 1, length 65 expected, 0 got
-
-stdout:
-
-```diff
-- ✓ Exported [CWD]/out/slots-svg.svg (0.9 KB)
-- ✓ Target: first page
-```
-
-at stderr (lines added), line 1, length 0 expected, 82 got
-
-stderr:
-
-```diff
-+ ✗ Not ported to Rust yet: export svg: text layout needs CanvasKit (render parity)
-```
-
-at file out/slots-svg.svg (not written)
-
-file out/slots-svg.svg:
-
-```diff
-not written
+  <?xml version="1.0" encoding="UTF-8"?>
+- <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="284" viewBox="0 0 1440 284">
++ <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="268" viewBox="0 0 1440 268">
+    <defs>
+      <clipPath id="clip0">
+-       <rect width="1440" height="284"/>
++       <rect width="1440" height="268"/>
+      </clipPath>
+      <clipPath id="clip1">
+-       <path d="M0 0L1440 0L1440 284L0 284L0 0Z"/>
++       <path d="M0 0L1440 0L1440 268L0 268L0 0Z"/>
+      </clipPath>
+      <clipPath id="clip2">
+        <path d="M0 0L1440 0L1440 44L0 44L0 0Z"/>
+      </clipPath>
+      <clipPath id="clip3">
+-       <path d="M0 0L1440 0L1440 60L0 60L0 0Z"/>
++       <path d="M0 0L1440 0L1440 56L0 56L0 0Z"/>
+      </clipPath>
+      <clipPath id="clip4">
+-       <path d="M0 0L1440 0L1440 60L0 60L0 0Z"/>
++       <path d="M0 0L1440 0L1440 56L0 56L0 0Z"/>
+      </clipPath>
+      <clipPath id="clip5">
+-       <path d="M0 0L1440 0L1440 60L0 60L0 0Z"/>
++       <path d="M0 0L1440 0L1440 56L0 56L0 0Z"/>
+      </clipPath>
+      <clipPath id="clip6">
+-       <path d="M0 0L1440 0L1440 60L0 60L0 0Z"/>
++       <path d="M0 0L1440 0L1440 56L0 56L0 0Z"/>
+      </clipPath>
+    </defs>
+    <g clip-path="url(#clip0)">
+      <g>
+-       <rect width="1440" height="284" fill="#111111"/>
+-       <path d="M0 0L1440 0L1440 284L0 284L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip1)"/>
++       <rect width="1440" height="268" fill="#111111"/>
++       <path d="M0 0L1440 0L1440 268L0 268L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip1)"/>
+        <g>
+          <path d="M0 0L1440 0L1440 44L0 44L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip2)"/>
+          <g transform="translate(12, 12)">
+-           <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.04">Status</tspan></text>
++           <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.09">Status</tspan></text>
+          </g>
+          <g transform="translate(160, 0)">
+            <g transform="translate(12, 12)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.04">Name</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.09">Name</tspan></text>
+            </g>
+          </g>
+          <g transform="translate(400, 0)">
+            <g transform="translate(12, 12)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.04">Description</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.09">Description</tspan></text>
+            </g>
+          </g>
+          <g transform="translate(1200, 0)">
+            <g transform="translate(12, 12)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.04">Return date</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#B8B9B6" xml:space="preserve"><tspan x="0" y="15.09">Return date</tspan></text>
+            </g>
+          </g>
+        </g>
+        <g transform="translate(0, 44)">
+-         <path d="M0 0L1440 0L1440 60L0 60L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip3)"/>
++         <path d="M0 0L1440 0L1440 56L0 56L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip3)"/>
+          <g transform="translate(12, 12)">
+-           <rect width="16" height="36" rx="8" ry="8" fill="#222924"/>
++           <rect width="42" height="32" rx="16" ry="16" fill="#222924"/>
+            <g transform="translate(8, 8)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#B6FFCE" xml:space="preserve"><tspan x="0" y="13.04">New</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#B6FFCE" xml:space="preserve"><tspan x="0" y="13.09">New</tspan></text>
+            </g>
+          </g>
+-         <g transform="translate(160, 8)">
++         <g transform="translate(160, 6)">
+            <g transform="translate(12, 12)">
+-             <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.87">Aurora Scout</tspan></text>
++             <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Aurora Scout</tspan></text>
+            </g>
+          </g>
+-         <g transform="translate(400, 8)">
++         <g transform="translate(400, 6)">
+            <g transform="translate(12, 12)">
+-             <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.87">Lightweight rover ideal for high-speed reconnaissance.</tspan></text>
++             <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Lightweight rover ideal for high-speed reconnaissance.</tspan></text>
+            </g>
+          </g>
+-         <g transform="translate(1200, 8)">
++         <g transform="translate(1200, 6)">
+            <g transform="translate(12, 12)">
+-             <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.87">Sol 543</tspan></text>
++             <text font-family="Geist" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Sol 543</tspan></text>
+            </g>
+          </g>
+        </g>
+-       <g transform="translate(0, 104)">
+-         <path d="M0 0L1440 0L1440 60L0 60L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip4)"/>
++       <g transform="translate(0, 100)">
++         <path d="M0 0L1440 0L1440 56L0 56L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip4)"/>
+          <g transform="translate(12, 12)">
+-           <rect width="16" height="36" rx="8" ry="8" fill="#291C0F"/>
++           <rect width="67" height="32" rx="16" ry="16" fill="#291C0F"/>
+            <g transform="translate(8, 8)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#FF8400" xml:space="preserve"><tspan x="0" y="13.04">Active</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#FF8400" xml:space="preserve"><tspan x="0" y="13.09">Active</tspan></text>
+            </g>
+          </g>
+-         <g transform="translate(160, 8)">
++         <g transform="translate(160, 6)">
+            <g transform="translate(12, 12)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Curiosity-X</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Curiosity-X</tspan></text>
+            </g>
+          </g>
+-         <g transform="translate(400, 8)">
++         <g transform="translate(400, 6)">
+            <g transform="translate(12, 12)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Reliable all-rounder for exploration and sample collection.</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Reliable all-rounder for exploration and sample collection.</tspan></text>
+            </g>
+          </g>
+-         <g transform="translate(1200, 8)">
++         <g transform="translate(1200, 6)">
+            <g transform="translate(12, 12)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Sol 527</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Sol 527</tspan></text>
+            </g>
+          </g>
+        </g>
+-       <g transform="translate(0, 164)">
+-         <path d="M0 0L1440 0L1440 60L0 60L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip5)"/>
++       <g transform="translate(0, 156)">
++         <path d="M0 0L1440 0L1440 56L0 56L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip5)"/>
+          <g transform="translate(12, 12)">
+-           <rect width="16" height="36" rx="8" ry="8" fill="#291C0F"/>
++           <rect width="67" height="32" rx="16" ry="16" fill="#291C0F"/>
+            <g transform="translate(8, 8)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#FF8400" xml:space="preserve"><tspan x="0" y="13.04">Active</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#FF8400" xml:space="preserve"><tspan x="0" y="13.09">Active</tspan></text>
+            </g>
+          </g>
+-         <g transform="translate(160, 8)">
++         <g transform="translate(160, 6)">
+            <g transform="translate(12, 12)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Pathfinder Neo</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Pathfinder Neo</tspan></text>
+            </g>
+          </g>
+-         <g transform="translate(400, 8)">
++         <g transform="translate(400, 6)">
+            <g transform="translate(12, 12)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Compact model for short-range geological missions.</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Compact model for short-range geological missions.</tspan></text>
+            </g>
+          </g>
+-         <g transform="translate(1200, 8)">
++         <g transform="translate(1200, 6)">
+            <g transform="translate(12, 12)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Sol 519</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Sol 519</tspan></text>
+            </g>
+          </g>
+        </g>
+-       <g transform="translate(0, 224)">
+-         <path d="M0 0L1440 0L1440 60L0 60L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip6)"/>
++       <g transform="translate(0, 212)">
++         <path d="M0 0L1440 0L1440 56L0 56L0 0Z" fill="none" stroke="#2E2E2E" stroke-width="2" clip-path="url(#clip6)"/>
+          <g transform="translate(12, 12)">
+-           <rect width="16" height="36" rx="8" ry="8" fill="#2E2E2E"/>
++           <rect width="109" height="32" rx="16" ry="16" fill="#2E2E2E"/>
+            <g transform="translate(8, 8)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.04">Maintenance</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.09">Maintenance</tspan></text>
+            </g>
+          </g>
+-         <g transform="translate(160, 8)">
++         <g transform="translate(160, 6)">
+            <g transform="translate(12, 12)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Spirit-9</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Spirit-9</tspan></text>
+            </g>
+          </g>
+-         <g transform="translate(400, 8)">
++         <g transform="translate(400, 6)">
+            <g transform="translate(12, 12)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">Completed mapping of Sector D-12 successfully.</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Completed mapping of Sector D-12 successfully.</tspan></text>
+            </g>
+          </g>
+-         <g transform="translate(1200, 8)">
++         <g transform="translate(1200, 6)">
+            <g transform="translate(12, 12)">
+-             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.8">—</tspan></text>
++             <text font-family="JetBrains Mono" font-size="14" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">—</tspan></text>
+            </g>
+          </g>
+        </g>
+  ⋮
 ```
 
 ### find-limit

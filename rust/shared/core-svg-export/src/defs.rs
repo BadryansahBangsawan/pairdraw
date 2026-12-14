@@ -31,6 +31,78 @@ pub enum TintPaint {
     Stroke,
 }
 
+/// `SVGCharacterEdges` (`svg/text/lines.ts`): the left and right edges of a character's glyphs,
+/// in the node's own coordinates.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct SvgCharacterEdges {
+    pub left: f64,
+    pub right: f64,
+}
+
+/// `SVGFallbackFace`: a face, and which of its style's files, that draws characters their own file
+/// has no glyphs for.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct SvgFallbackFace {
+    pub family: String,
+    pub style: String,
+    /// 0 for the style's own file, then its shards.
+    pub file: usize,
+}
+
+/// `SVGTextLine`: one line of a text node as the editor laid it out, in the node's own
+/// coordinates. `start`/`end` index the node's text in UTF-16 units; `end` is exclusive and may
+/// include the newline that ends the line.
+#[derive(Clone, Debug, Default)]
+pub struct SvgTextLine {
+    pub start: usize,
+    pub end: usize,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    /// `characters`: where each character's glyphs stand, by index in the node's text. An empty
+    /// list is a line without edges, as a missing map is in the original.
+    pub characters: Vec<Option<SvgCharacterEdges>>,
+    /// `fallbacks`: the face that draws each character another file than its text's own draws,
+    /// by index in the node's text.
+    pub fallbacks: Vec<Option<SvgFallbackFace>>,
+}
+
+impl SvgTextLine {
+    /// `line.characters?.get(index)`.
+    pub fn character(&self, index: usize) -> Option<&SvgCharacterEdges> {
+        self.characters.get(index).and_then(Option::as_ref)
+    }
+
+    /// `line.fallbacks?.get(index)`.
+    pub fn fallback(&self, index: usize) -> Option<&SvgFallbackFace> {
+        self.fallbacks.get(index).and_then(Option::as_ref)
+    }
+
+    /// `characters.has(index)`.
+    pub fn has_character(&self, index: usize) -> bool {
+        self.character(index).is_some()
+    }
+}
+
+/// `SVGTextLayout`: the measured lines of a text node, or `None` when it has none.
+pub type SvgTextLayout<'a> = &'a dyn Fn(&SceneNode) -> Option<Vec<SvgTextLine>>;
+
+/// `BooleanPathResolver`: a boolean operation's live result path as SVG path data.
+pub type BooleanPathResolver<'a> = &'a dyn Fn(&Graph, &SceneNode) -> Option<String>;
+
+/// `StrokeOutlinePath`: a node's visible strokes as filled path data in its own box, and the rule
+/// that fills it.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct StrokeOutlinePath {
+    pub d: String,
+    /// Path operations that take an area out leave holes that only the even-odd rule keeps.
+    pub even_odd: bool,
+}
+
+/// `StrokeOutlineResolver`: a node's visible strokes as a filled outline, or `None` when they
+/// cover nothing.
+pub type StrokeOutlineResolver<'a> = &'a dyn Fn(&Graph, &SceneNode) -> Option<StrokeOutlinePath>;
+
 pub struct SvgExportContext<'g> {
     pub defs: Vec<SvgNode>,
     pub def_id_counter: usize,
@@ -40,6 +112,12 @@ pub struct SvgExportContext<'g> {
     pub id_prefix: Option<String>,
     /// `ctx.tint?.(node) ?? []`: the paints an icon's colour sets, per layer.
     pub tint: Option<fn(&SceneNode) -> Vec<TintPaint>>,
+    /// `ctx.textLayout`: measured line breaks of each text node.
+    pub text_layout: Option<SvgTextLayout<'g>>,
+    /// `ctx.booleanPath`: a boolean operation's live result path, which it stores none of.
+    pub boolean_path: Option<BooleanPathResolver<'g>>,
+    /// `ctx.strokeOutline`: a vector mask's stroke band as filled path data.
+    pub stroke_outline: Option<StrokeOutlineResolver<'g>>,
 }
 
 impl<'g> SvgExportContext<'g> {

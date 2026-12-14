@@ -37,6 +37,7 @@ pub mod e8;
 pub mod e9;
 mod layers;
 pub mod layout;
+pub mod paths;
 mod rename;
 mod selection;
 mod structure;

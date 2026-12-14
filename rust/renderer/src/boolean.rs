@@ -2,23 +2,20 @@
 //!
 //! The shape side of `boolean.ts` lives in `core-skia-paths` (`source.rs`, on Skia's own path
 //! operations); this module holds the renderer's half: the operands of the operation as the
-//! renderer builds them, `withRoundedCorners` on the combined path, and the paint pass Figma
-//! gives a boolean (fills, then inner shadows, then strokes).
+//! renderer builds them, the rounding of the combined path through `core-skia-paths`, and the
+//! paint pass Figma gives a boolean (fills, then inner shadows, then strokes).
 
 use std::cell::RefCell;
 
-use core_skia_paths::{FigmaOp, ShapeSource, combine_all, fill_geometry_path, to_svg};
+use core_skia_paths::{FigmaOp, ShapeSource, combine_all, fill_geometry_path};
 use scene_graph::scene::Graph;
 use scene_graph::scene::values::num;
-use scene_graph::types::{
-    Field, KeyOrder, SceneNode, Vector, VectorRegion, VectorSegment, VectorVertex, WindingRule,
-};
-use skia_safe::{Canvas, ClipOp, Path, PathBuilder};
+use scene_graph::types::SceneNode;
+use skia_safe::{Canvas, ClipOp, Path};
 
 use crate::SkiaState;
 use crate::colors::resolve_stroke_color;
 use crate::fills::apply_fill;
-use crate::paths::add_open_segments_to_path;
 use crate::shadows::{EffectPass, render_effects};
 use crate::shapes::{get_fill_geometry, get_vector_paths, make_node_shape_path};
 use crate::strokes::configure_stroke_paint;
@@ -48,111 +45,6 @@ impl ShapeSource for RenderShapeSource<'_> {
     fn fill_geometry(&self, node: &SceneNode) -> Option<Vec<Path>> {
         get_fill_geometry(&mut self.state.borrow_mut(), node).map(|paths| (*paths).clone())
     }
-}
-
-/// A vector network as `parseSVGPath` returns one, kept as the typed model so
-/// `addOpenSegmentsToPath` can read it.
-#[derive(Default)]
-struct ParsedNetwork {
-    vertices: Vec<VectorVertex>,
-    segments: Vec<VectorSegment>,
-    regions: Vec<VectorRegion>,
-}
-
-fn point_of(value: &serde_json::Value) -> Vector {
-    Vector {
-        x: value["x"].as_f64().unwrap_or(f64::NAN),
-        y: value["y"].as_f64().unwrap_or(f64::NAN),
-    }
-}
-
-/// `parseSVGPath(path.toSVGString(), 'NONZERO', { includeOpenRegions: true })`: the network the
-/// combined path describes, or an empty one when the data does not parse, as the TS parser answers.
-fn parse_network(svg: &str) -> ParsedNetwork {
-    let Ok(parsed) = sg_parse_path::parse_svg_path(
-        svg.to_owned(),
-        serde_json::Value::from("NONZERO"),
-        serde_json::json!({ "includeOpenRegions": true }),
-    ) else {
-        return ParsedNetwork::default();
-    };
-    let mut network = ParsedNetwork::default();
-    if let Some(vertices) = parsed["vertices"].as_array() {
-        for vertex in vertices {
-            network.vertices.push(VectorVertex {
-                corner_radius: Field::Absent,
-                handle_mirroring: Field::Absent,
-                stroke_cap: Field::Absent,
-                stroke_join: Field::Absent,
-                x: vertex["x"].as_f64().unwrap_or(f64::NAN),
-                y: vertex["y"].as_f64().unwrap_or(f64::NAN),
-            });
-        }
-    }
-    if let Some(segments) = parsed["segments"].as_array() {
-        for segment in segments {
-            network.segments.push(VectorSegment {
-                start: segment["start"].as_f64().unwrap_or(f64::NAN),
-                end: segment["end"].as_f64().unwrap_or(f64::NAN),
-                tangent_start: point_of(&segment["tangentStart"]),
-                tangent_end: point_of(&segment["tangentEnd"]),
-            });
-        }
-    }
-    if let Some(regions) = parsed["regions"].as_array() {
-        for region in regions {
-            let loops = region["loops"]
-                .as_array()
-                .map(|loops| {
-                    loops
-                        .iter()
-                        .map(|loop_| {
-                            loop_
-                                .as_array()
-                                .map(|indices| {
-                                    indices
-                                        .iter()
-                                        .filter_map(serde_json::Value::as_f64)
-                                        .collect()
-                                })
-                                .unwrap_or_default()
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            network.regions.push(VectorRegion {
-                loops,
-                winding_rule: match region["windingRule"].as_str() {
-                    Some("EVENODD") => WindingRule::Evenodd,
-                    _ => WindingRule::Nonzero,
-                },
-                key_order: KeyOrder::default(),
-            });
-        }
-    }
-    network
-}
-
-/// `withRoundedCorners(r, path, radius)` (`canvas/boolean.ts:497`): every contour of `path`
-/// rebuilt with its straight-line junctions rounded by `radius`.
-pub fn with_rounded_corners(path: &Path, radius: f64) -> Path {
-    let parsed = parse_network(&to_svg(path));
-    let mut builder = PathBuilder::default();
-    for region in &parsed.regions {
-        for loop_ in &region.loops {
-            let contour: Vec<VectorSegment> = loop_
-                .iter()
-                .filter_map(|index| usize::try_from(*index as i64).ok())
-                .filter_map(|index| parsed.segments.get(index).cloned())
-                .collect();
-            // The parser answered, so the contour's vertices exist; a failing segment stops the
-            // contour the way a throw would stop the TS builder.
-            let _ = add_open_segments_to_path(&mut builder, &contour, &parsed.vertices, radius);
-        }
-    }
-    let mut result = builder.detach();
-    result.set_fill_type(path.fill_type());
-    result
 }
 
 /// `makeBooleanOperationPath(r, node, graph)` (`canvas/boolean.ts:419`): the operation's visible
@@ -185,7 +77,7 @@ pub fn make_boolean_operation_path(
         let radius = num(&node.corner_radius);
         combine_all(&operands, operation_for_node(node)).map(|combined| {
             if radius > 0.0 {
-                with_rounded_corners(&combined, radius)
+                core_skia_paths::with_rounded_corners(&combined, radius)
             } else {
                 combined
             }
@@ -304,14 +196,9 @@ pub fn is_boolean_operation(node: &SceneNode) -> bool {
 mod tests {
     use super::*;
     use crate::text::derived::is_path_text_with_stroke_geometry;
-    use scene_graph::types::{DerivedTextGlyph, GeometryPath, JsString, TextPathData};
-    use skia_safe::{PathBuilder, Rect};
-
-    fn square() -> Path {
-        let mut builder = PathBuilder::default();
-        builder.add_rect(Rect::new(0.0, 0.0, 100.0, 100.0), None, None);
-        builder.detach()
-    }
+    use scene_graph::types::{
+        DerivedTextGlyph, Field, GeometryPath, JsString, TextPathData, Vector, WindingRule,
+    };
 
     fn text_node() -> SceneNode {
         scene_graph::scene::defaults::create_default_node(
@@ -359,45 +246,6 @@ mod tests {
             fills: Field::Absent,
             winding_rule: WindingRule::Nonzero,
         }
-    }
-
-    #[test]
-    fn a_square_network_parses_to_one_closed_region() {
-        let parsed = parse_network("M0 0L10 0L10 10L0 10L0 0Z");
-        assert_eq!(parsed.vertices.len(), 4);
-        assert_eq!(parsed.segments.len(), 4);
-        assert_eq!(parsed.regions.len(), 1);
-        assert_eq!(parsed.regions[0].loops, vec![vec![0.0, 1.0, 2.0, 3.0]]);
-        assert_eq!(parsed.regions[0].winding_rule, WindingRule::Nonzero);
-    }
-
-    #[test]
-    fn unparsable_path_data_is_an_empty_network() {
-        let parsed = parse_network("not a path");
-        assert!(parsed.vertices.is_empty());
-        assert!(parsed.segments.is_empty());
-        assert!(parsed.regions.is_empty());
-    }
-
-    #[test]
-    fn rounded_corners_cut_the_corners_and_keep_the_box() {
-        let rounded = with_rounded_corners(&square(), 10.0);
-        let bounds = rounded.bounds();
-        assert!((bounds.left - 0.0).abs() < 0.01);
-        assert!((bounds.top - 0.0).abs() < 0.01);
-        assert!((bounds.right - 100.0).abs() < 0.01);
-        assert!((bounds.bottom - 100.0).abs() < 0.01);
-        // A radius-10 corner leaves (0.5, 0.5) outside the contour; the middle stays inside.
-        assert!(!rounded.contains((0.5, 0.5)));
-        assert!(rounded.contains((50.0, 50.0)));
-        assert_eq!(rounded.fill_type(), square().fill_type());
-    }
-
-    #[test]
-    fn a_zero_radius_changes_nothing_visible() {
-        let rounded = with_rounded_corners(&square(), 0.0);
-        assert!(rounded.contains((0.5, 0.5)));
-        assert!(rounded.contains((50.0, 50.0)));
     }
 
     #[test]

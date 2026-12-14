@@ -11,11 +11,14 @@
 //! with a stroke-style paint (`canvaskit_bindings.cpp`, `MakeStroked`), and `toSVGString` is
 //! `SkParsePath::ToSVGString` in its default absolute encoding.
 
+mod rounded;
 mod source;
+mod vector;
 
 use skia_safe::{Matrix, Path, PathBuilder, PathFillType, StrokeRec, op, paint};
 
 pub use paint::{Cap as StrokeCap, Join as StrokeJoin};
+pub use rounded::with_rounded_corners;
 pub use skia_safe::PathOp;
 pub use source::{
     ShapeSource, base_shape_path, can_contain_flattenable_children, can_make_boolean_source_node,
@@ -23,6 +26,11 @@ pub use source::{
     line_shaft_path, line_shaft_with_heads, make_boolean_operation_path, make_boolean_source_path,
     make_flatten_path, network_winding, node_has_visible_fill, node_has_visible_stroke, place_for,
     stroke_area_path, stroke_style, transformed_shape_path, winding_name,
+};
+pub use vector::{
+    OutlinePiece, OutlinedLayer, boolean_result_bounds, can_outline_stroke,
+    flatten_layer_to_vector_props, flatten_nodes_to_vector_props, layers_to_outline,
+    outline_stroke_layer,
 };
 
 /// Figma's boolean operation names (`SceneNode['booleanOperation']`) as Skia path operations

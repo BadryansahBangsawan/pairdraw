@@ -1,0 +1,14 @@
+[package]
+name = "path-ops-parity"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Replays the path-op recording (`rust/parity/path-ops/capture.ts`) against core-skia-paths"
+
+[dependencies]
+pairdraw-renderer = { path = "../../renderer" }
+core-skia-paths = { path = "../../shared/core-skia-paths" }
+pairdraw-scene-graph = { path = "../../shared/scene-graph" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }

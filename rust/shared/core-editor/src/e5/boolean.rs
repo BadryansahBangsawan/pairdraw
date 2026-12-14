@@ -11,14 +11,16 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use scene_graph::scene::Graph;
+use scene_graph::scene::coordinate::Bounds;
 use scene_graph::scene::fields::get;
-use scene_graph::scene::group_bounds::GroupFit;
+use scene_graph::scene::group_bounds::{BooleanBounds, GroupFit};
 use scene_graph::scene::undo::Program;
 use scene_graph::types::{JsString, NodeField, NodePatch, SceneNode, Slot, decode_node_patch};
 
 use super::Act as E5Act;
 use crate::e4::{Subtree, restore_subtree, snapshot_subtree};
 use crate::layout::flag;
+use crate::paths::MadeNode;
 use crate::structure::in_stack_order;
 use crate::{
     Act, Editor, R, child_ids, index_of, kind, node_id, parent_or, patch, truthy_parent, unported,
@@ -59,8 +61,13 @@ fn container_kind(node: &SceneNode) -> bool {
     matches!(kind(node), "GROUP" | "FRAME" | "COMPONENT" | "INSTANCE")
 }
 
-/// `canMakeBooleanSourceNode(node, graph)` (canvas/boolean.ts:41).
+/// `canMakeBooleanSourceNode(node, graph)` (canvas/boolean.ts:41). With a path backend installed
+/// the host answers it for every layer (text needs the loaded fonts); headless, a text layer is
+/// the one shape this crate cannot give.
 fn can_make_boolean_source(g: &Graph, node: &SceneNode) -> R<bool> {
+    if let Some(backend) = crate::paths::current() {
+        return backend.can_make_boolean_source_node(g, node);
+    }
     if kind(node) == "TEXT" {
         return Err(unported(
             "boolean operations and flatten of text (getTextOutlineSupport reads the loaded fonts)",
@@ -150,7 +157,16 @@ impl Editor {
         }
         g.insert_child_at(&container, parent_id, index)?;
         let mut fits = 0.0;
-        let fit = g.fit_enclosing_groups(std::slice::from_ref(&container), &mut fits)?;
+        let backend = crate::paths::current();
+        let measure = |graph: &Graph, node: &SceneNode| -> Option<Bounds> {
+            backend
+                .as_ref()
+                .and_then(|backend| backend.boolean_result_bounds(graph, node))
+        };
+        let measurer: Option<BooleanBounds<'_>> =
+            backend.as_ref().map(|_| &measure as BooleanBounds<'_>);
+        let fit =
+            g.fit_enclosing_groups_with(std::slice::from_ref(&container), &mut fits, measurer)?;
         Ok((container, fit))
     }
 
@@ -339,27 +355,301 @@ impl Editor {
         Ok(())
     }
 
-    /// `flattenSelected(selectedNodes)` (flatten.ts:23) in an editor with no renderer: the checks
-    /// run (`assertGroupPlacement` claims untouched slots) and it returns null.
-    pub fn flatten_selected(&mut self, g: &mut Graph, selected: Vec<SceneNode>) -> R<()> {
+    /// `flattenSelected(selectedNodes)` (flatten.ts:23): one layer keeps its own appearance, as
+    /// Figma's Flatten does; several become one silhouette painted with the topmost layer's fills.
+    /// Null with no renderer, or when the layers give no path.
+    pub fn flatten_selected(
+        &mut self,
+        g: &mut Graph,
+        selected: Vec<SceneNode>,
+    ) -> R<Option<JsString>> {
         let Some((top, parent_id)) = self.shared_parent(g, &selected) else {
-            return Ok(());
+            return Ok(None);
         };
         for node in &top {
             if !can_make_boolean_source(g, node)? {
-                return Ok(());
+                return Ok(None);
             }
         }
         let ids: Vec<JsString> = top.iter().map(node_id).collect();
         g.assert_group_placement(&parent_id, &ids, "flatten")?;
-        Ok(())
+        let Some(backend) = crate::paths::current() else {
+            return Ok(None);
+        };
+        let prev_selection = self.state.selected_ids.clone();
+        let snapshots: Vec<(JsString, Subtree)> = ids
+            .iter()
+            .map(|id| (id.clone(), snapshot_subtree(g, id)))
+            .collect();
+        let siblings = g
+            .node(&parent_id)
+            .map(|p| child_ids(p).to_vec())
+            .unwrap_or_default();
+        let first_index = ids
+            .iter()
+            .filter_map(|id| {
+                siblings
+                    .iter()
+                    .position(|child| child == id)
+                    .map(|index| index as f64)
+            })
+            .fold(f64::INFINITY, f64::min);
+        let props = if top.len() == 1 && !container_kind(&top[0]) {
+            backend.flatten_layer(g, &top[0])
+        } else {
+            backend.flatten_nodes(g, &top)
+        };
+        let Some(mut props) = props else {
+            return Ok(None);
+        };
+        {
+            use scene_graph::scene::fields::PatchExt;
+            props.put(NodeField::Name(Slot::Value(JsString::from("Flatten"))));
+        }
+        let vector_id = g.create_node("VECTOR", &parent_id, &props)?;
+        g.insert_child_at(&vector_id, &parent_id, first_index)?;
+        for id in &ids {
+            g.delete_node(id)?;
+        }
+        self.set_selected_ids(vec![vector_id.clone()]);
+        let step = Rc::new(FlattenStep {
+            parent_id,
+            index: first_index,
+            snapshots,
+            vector: RefCell::new(
+                g.node(&vector_id)
+                    .map(scene_graph::scene::fields::to_patch)
+                    .unwrap_or_default(),
+            ),
+            prev_selection,
+        });
+        self.push(
+            g,
+            &JsString::from("Flatten"),
+            run(E5Act::Flatten(step.clone(), true)),
+            run(E5Act::Flatten(step, false)),
+        );
+        Ok(g.node(&vector_id).map(|_| vector_id))
     }
 
     /// `outlineTextSelected(selectedNodes)` (structure.ts:142): flatten of text layers only.
-    pub fn outline_text_selected(&mut self, g: &mut Graph, selected: Vec<SceneNode>) -> R<()> {
+    pub fn outline_text_selected(
+        &mut self,
+        g: &mut Graph,
+        selected: Vec<SceneNode>,
+    ) -> R<Option<JsString>> {
         if selected.is_empty() || selected.iter().any(|n| kind(n) != "TEXT") {
-            return Ok(());
+            return Ok(None);
         }
         self.flatten_selected(g, selected)
     }
+
+    /// A Flatten step's redo (`true`) or undo (`false`).
+    pub(super) fn run_flatten_step(
+        &mut self,
+        g: &mut Graph,
+        step: &FlattenStep,
+        redo: bool,
+    ) -> R<()> {
+        if redo {
+            let props = step.vector.borrow().clone();
+            let vector_id = g.create_node("VECTOR", &step.parent_id, &props)?;
+            g.insert_child_at(&vector_id, &step.parent_id, step.index)?;
+            for (id, _) in &step.snapshots {
+                g.delete_node(id)?;
+            }
+            self.set_selected_ids(vec![vector_id]);
+            return Ok(());
+        }
+        let vector_id = step.vector.borrow().0.iter().find_map(|field| match field {
+            NodeField::Id(Slot::Value(id)) => Some(id.clone()),
+            _ => None,
+        });
+        if let Some(vector_id) = vector_id.filter(|id| g.node(id).is_some()) {
+            g.delete_node(&vector_id)?;
+        }
+        for (index, (id, subtree)) in step.snapshots.iter().enumerate() {
+            let Some(root) = subtree.0.get(id) else {
+                continue;
+            };
+            if g.node(id).is_none() {
+                restore_subtree(g, root, &step.parent_id, subtree)?;
+            }
+            g.insert_child_at(id, &step.parent_id, step.index + index as f64)?;
+        }
+        self.set_selected_ids(step.prev_selection.clone());
+        Ok(())
+    }
+
+    /// `outlineStrokeSelected(selectedNodes)` (outline-stroke.ts:52): every stroked layer replaced
+    /// in place by its fill and its stroke as shapes of their own, both selected. Null with no
+    /// renderer, or when no selected layer has a stroke.
+    pub fn outline_stroke_selected(
+        &mut self,
+        g: &mut Graph,
+        selected: Vec<SceneNode>,
+    ) -> R<Option<Vec<JsString>>> {
+        let Some(backend) = crate::paths::current() else {
+            return Ok(None);
+        };
+        let layers = backend.layers_to_outline(g, &selected);
+        if layers.is_empty() {
+            return Ok(None);
+        }
+        let mut plan: Vec<(JsString, JsString, f64, Subtree)> = Vec::new();
+        for node in &layers {
+            let id = node_id(node);
+            let parent = parent_or(node, &self.state.current_page_id);
+            let index = g
+                .node(&parent)
+                .and_then(|p| child_ids(p).iter().position(|child| *child == id))
+                .map_or(-1.0, |index| index as f64);
+            plan.push((id.clone(), parent, index, snapshot_subtree(g, &id)));
+        }
+        let mut made: Vec<OutlineMade> = Vec::new();
+        for node in &layers {
+            let id = node_id(node);
+            let Some(outlined) = backend.outline_stroke(g, node) else {
+                continue;
+            };
+            let mut pieces = Vec::new();
+            if let Some(fill) = outlined.fill {
+                pieces.push(fill);
+            }
+            pieces.push(outlined.stroke);
+            let Some((_, parent, index, _)) = plan.iter().find(|(target, ..)| *target == id) else {
+                continue;
+            };
+            let mut made_ids = Vec::new();
+            let mut kept = Vec::new();
+            for (offset, piece) in pieces.into_iter().enumerate() {
+                let created = Self::create_outline_piece(g, &piece, parent, index + offset as f64)?;
+                made_ids.push(created);
+                kept.push(piece);
+            }
+            made.push(OutlineMade {
+                id,
+                parent: parent.clone(),
+                index: *index,
+                pieces: kept,
+                made_ids,
+            });
+        }
+        if made.is_empty() {
+            return Ok(None);
+        }
+        for entry in &made {
+            g.delete_node(&entry.id)?;
+        }
+        let prev_selection = self.state.selected_ids.clone();
+        let made_ids: Vec<JsString> = made
+            .iter()
+            .flat_map(|entry| entry.made_ids.clone())
+            .collect();
+        self.set_selected_ids(made_ids.clone());
+        let step = Rc::new(OutlineStep {
+            layers: plan,
+            made,
+            prev_selection,
+        });
+        self.push(
+            g,
+            &JsString::from("Outline stroke"),
+            run(E5Act::OutlineStroke(step.clone(), true)),
+            run(E5Act::OutlineStroke(step, false)),
+        );
+        Ok(Some(made_ids))
+    }
+
+    /// `createPiece(ctx, piece, parentId, index)`: a vector, or a group holding its glyph vectors.
+    fn create_outline_piece(
+        g: &mut Graph,
+        piece: &MadeNode,
+        parent: &JsString,
+        index: f64,
+    ) -> R<JsString> {
+        let created = g.create_node(&piece.kind, parent, &piece.props)?;
+        let id = created.clone();
+        g.insert_child_at(&id, parent, index)?;
+        for (offset, child) in piece.children.iter().enumerate() {
+            let made = g.create_node("VECTOR", &id, child)?;
+            g.insert_child_at(&made, &id, offset as f64)?;
+        }
+        Ok(created)
+    }
+
+    /// An Outline stroke step's redo (`true`) or undo (`false`).
+    pub(super) fn run_outline_stroke_step(
+        &mut self,
+        g: &mut Graph,
+        step: &OutlineStep,
+        redo: bool,
+    ) -> R<()> {
+        if !redo {
+            for entry in &step.made {
+                for id in &entry.made_ids {
+                    if g.node(id).is_some() {
+                        g.delete_node(id)?;
+                    }
+                }
+            }
+            for (id, parent, index, subtree) in &step.layers {
+                let Some(root) = subtree.0.get(id) else {
+                    continue;
+                };
+                if g.node(id).is_none() {
+                    restore_subtree(g, root, parent, subtree)?;
+                }
+                g.insert_child_at(id, parent, *index)?;
+            }
+            self.set_selected_ids(step.prev_selection.clone());
+            return Ok(());
+        }
+        for entry in &step.made {
+            g.delete_node(&entry.id)?;
+        }
+        let mut selected = Vec::new();
+        for entry in &step.made {
+            for (offset, piece) in entry.pieces.iter().enumerate() {
+                let created = Self::create_outline_piece(
+                    g,
+                    piece,
+                    &entry.parent,
+                    entry.index + offset as f64,
+                )?;
+                selected.push(created);
+            }
+        }
+        self.set_selected_ids(selected);
+        Ok(())
+    }
+}
+
+/// A Flatten step: the vector it made and the layers it replaced.
+#[derive(Debug)]
+pub struct FlattenStep {
+    parent_id: JsString,
+    index: f64,
+    snapshots: Vec<(JsString, Subtree)>,
+    vector: RefCell<NodePatch>,
+    prev_selection: Vec<JsString>,
+}
+
+/// One outlined layer: the pieces made in its place, and where they sit.
+#[derive(Debug)]
+struct OutlineMade {
+    id: JsString,
+    parent: JsString,
+    index: f64,
+    pieces: Vec<MadeNode>,
+    made_ids: Vec<JsString>,
+}
+
+/// `plan`, `made` and `prevSelection` (outline-stroke.ts:52): the layers it replaced and the
+/// shapes it made.
+#[derive(Debug)]
+pub struct OutlineStep {
+    layers: Vec<(JsString, JsString, f64, Subtree)>,
+    made: Vec<OutlineMade>,
+    prev_selection: Vec<JsString>,
 }

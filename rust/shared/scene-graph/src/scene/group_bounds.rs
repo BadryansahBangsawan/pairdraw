@@ -21,6 +21,9 @@ pub struct GroupFit {
     pub removed: Vec<(SceneNode, f64)>,
 }
 
+/// `GroupFitOptions.booleanBounds`: a boolean's result box in its parent's space, or none.
+pub type BooleanBounds<'a> = &'a dyn Fn(&Graph, &SceneNode) -> Option<Bounds>;
+
 fn key(node: &SceneNode) -> JsString {
     node.id.value().cloned().unwrap_or_default()
 }
@@ -165,12 +168,15 @@ impl Graph {
         list.into_iter().map(|(id, _)| id).collect()
     }
 
-    /// `fitGroup` (group-bounds.ts:108).
+    /// `fitGroup` (group-bounds.ts:108). A boolean's box comes from the measurer when one is given,
+    /// as `GroupFitOptions.booleanBounds` does; a group's, or an unmeasured boolean's, from its
+    /// layers.
     fn fit_group(
         &mut self,
         group_id: &JsString,
         children: &[JsString],
         fit: &mut GroupFit,
+        boolean_bounds: Option<BooleanBounds<'_>>,
     ) -> GraphResult<()> {
         let Some(group) = self.nodes.get(group_id) else {
             return Ok(());
@@ -182,11 +188,18 @@ impl Graph {
         if !rotation_zero || bool_truthy(&group.flip_x) || bool_truthy(&group.flip_y) {
             return Ok(());
         }
+        let measured = if kind_of(group) == "BOOLEAN_OPERATION" {
+            let group = group.clone();
+            boolean_bounds.and_then(|measure| measure(self, &group))
+        } else {
+            None
+        };
         let nodes: Vec<&SceneNode> = children
             .iter()
             .filter_map(|id| self.nodes.get(id))
             .collect();
-        let bounds = self.group_bounds(&nodes, &parent, (num(&group.x), num(&group.y)));
+        let bounds = measured
+            .unwrap_or_else(|| self.group_bounds(&nodes, &parent, (num(&group.x), num(&group.y))));
         let dx = bounds.x - num(&group.x);
         let dy = bounds.y - num(&group.y);
         if dx == 0.0
@@ -250,6 +263,18 @@ impl Graph {
         parent_ids: &[JsString],
         fits: &mut f64,
     ) -> GraphResult<Option<GroupFit>> {
+        self.fit_enclosing_groups_with(parent_ids, fits, None)
+    }
+
+    /// `fitEnclosingGroups(graph, parentIds, { booleanBounds })` (group-bounds.ts:161): `measure`
+    /// is `booleanBounds`, the tight box of a boolean's result in its parent's space; a boolean it
+    /// gives nothing for falls back to its operands' box, as TS's `??` does.
+    pub fn fit_enclosing_groups_with(
+        &mut self,
+        parent_ids: &[JsString],
+        fits: &mut f64,
+        measure: Option<BooleanBounds<'_>>,
+    ) -> GraphResult<Option<GroupFit>> {
         let mut fit = GroupFit::default();
         for group in self.fitted_ancestors(parent_ids) {
             *fits += 1.0;
@@ -257,7 +282,7 @@ impl Graph {
             if children.is_empty() {
                 self.remove_empty_group(&group, &mut fit)?;
             } else {
-                self.fit_group(&group, &children, &mut fit)?;
+                self.fit_group(&group, &children, &mut fit, measure)?;
             }
         }
         Ok((!fit.before.is_empty() || !fit.removed.is_empty()).then_some(fit))

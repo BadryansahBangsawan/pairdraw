@@ -579,10 +579,14 @@ pub fn make_boolean_operation_path(
     if operands.is_empty() {
         return fill_geometry_path(source, node);
     }
-    let result = combined_operands(node, &operands);
+    let radius = number(node.corner_radius.value());
+    let combined = combined_operands(node, &operands);
     delete_paths(operands);
-    // A corner radius rounds the combined contours (`withRoundedCorners`); the renderer rounds its
-    // own result through `core-skia-paths`' network parse, and this entry stays unrounded.
+    // A corner radius rounds the combined contours (`withRoundedCorners`, `canvas/boolean.ts:497`).
+    let result = match combined {
+        Some(path) if radius > 0.0 => Some(crate::rounded::with_rounded_corners(&path, radius)),
+        other => other,
+    };
     result.or_else(|| fill_geometry_path(source, node))
 }
 

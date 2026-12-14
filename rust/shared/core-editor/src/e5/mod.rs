@@ -58,6 +58,10 @@ pub enum Act {
     Resize(Rc<shapes::ResizeStep>, shapes::ResizeSide),
     /// A boolean wrap, redo (`true`) or undo (`false`) (boolean.ts:107).
     Boolean(Rc<boolean::BooleanStep>, bool),
+    /// A Flatten or outline-text step, redo (`true`) or undo (`false`) (flatten.ts:23).
+    Flatten(Rc<boolean::FlattenStep>, bool),
+    /// An Outline stroke step, redo (`true`) or undo (`false`) (outline-stroke.ts:52).
+    OutlineStroke(Rc<boolean::OutlineStep>, bool),
     /// A boolean layer's operation set (boolean.ts:75).
     BooleanSet(JsString, String),
     /// Layers created with their selection, redo (`true`) or undo (`false`).
@@ -120,6 +124,8 @@ impl Editor {
             Act::Adopt(adopted, redo) => Self::run_adopt(g, adopted, *redo),
             Act::Resize(step, side) => self.run_resize(g, step, *side),
             Act::Boolean(step, redo) => self.run_boolean_step(g, step, *redo),
+            Act::Flatten(step, redo) => self.run_flatten_step(g, step, *redo),
+            Act::OutlineStroke(step, redo) => self.run_outline_stroke_step(g, step, *redo),
             Act::BooleanSet(id, operation) => self.apply_boolean_operation(g, id, operation),
             Act::Vectorize(step, forward) => step.borrow().apply(self, g, *forward),
             Act::Created(step, redo) => self.run_created_step(g, step, *redo),
@@ -618,18 +624,23 @@ pub fn e5_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
         "editorFlattenSelected" => with_editor(script, |e| {
             e.guard("flattenSelected")?;
             let nodes = e.selected_nodes(g);
-            e.flatten_selected(g, nodes)?;
-            Ok("null".to_owned())
+            let made = e.flatten_selected(g, nodes)?;
+            Ok(made.map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
         }),
         "editorOutlineTextSelected" => with_editor(script, |e| {
             e.guard("outlineTextSelected")?;
             let nodes = e.selected_nodes(g);
-            e.outline_text_selected(g, nodes)?;
-            Ok("null".to_owned())
+            let made = e.outline_text_selected(g, nodes)?;
+            Ok(made.map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
         }),
         "editorOutlineStrokeSelected" => with_editor(script, |e| {
             e.guard("outlineStrokeSelected")?;
-            Ok("null".to_owned())
+            let nodes = e.selected_nodes(g);
+            let made = e.outline_stroke_selected(g, nodes)?;
+            Ok(match made {
+                Some(ids) => format!("[{}]", ids.iter().map(enc_js).collect::<Vec<_>>().join(",")),
+                None => "null".to_owned(),
+            })
         }),
         // Eyedropper
         "editorApplySampledColor" => (|| {

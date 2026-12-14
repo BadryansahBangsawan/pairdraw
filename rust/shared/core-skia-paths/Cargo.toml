@@ -14,7 +14,9 @@ crate-type = ["rlib"]
 skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
 pairdraw-scene-graph = { path = "../scene-graph" }
 sg-parse-path = { path = "../sg-parse-path" }
+sg-vector-network = { path = "../sg-vector-network" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+ferrigura-jsmath = "0.11"
 
 [workspace]
 

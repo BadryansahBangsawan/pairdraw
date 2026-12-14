@@ -102,9 +102,11 @@ checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 name = "core-skia-paths"
 version = "0.1.0"
 dependencies = [
+ "ferrigura-jsmath",
  "pairdraw-scene-graph",
  "serde_json",
  "sg-parse-path",
+ "sg-vector-network",
  "skia-safe",
 ]
 
@@ -699,6 +701,15 @@ dependencies = [
  "js-value",
  "sha1",
  "valibot",
+]
+
+[[package]]
+name = "sg-vector-network"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "ferrigura-jsmath",
+ "serde_json",
 ]
 
 [[package]]

@@ -14,7 +14,8 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   session), `shared/core-pdf-export` (ADR-045; vendored `vendor/pdf/pdf.bundle.js.txt`, refresh
   with `refresh-pdf.sh`), `core-raster-export` gains `webp160` (ADR-046, symbols `pd_webp160_*`)
   and the scalar unpremul (ADR-047); `core-font-host` compiles a second, subset-only HarfBuzz
-  15.0.0 with hidden symbols (ADR-048; macOS and Linux only until a prefix header exists). `rust/app/src/fig_shape.rs` shapes `.fig` text (to move to
+  15.0.0 in namespace `pd_hb1500` with a generated prefix header (ADR-048; regenerate with
+  `tools/gen-symbol-prefix.sh`; Windows linking unverified). `rust/app/src/fig_shape.rs` shapes `.fig` text (to move to
   the renderer, lane FIGP2).
 - **Harnesses.**
   - Renderer: `rust/target/ra/release/renderer-parity <dir>`, count `grep -c ": exact$"`;
@@ -770,7 +771,7 @@ and updates this file and MAP.
 
 7. Rows 3.2 and 3.3 in MAP (in progress 2026-12-15: done are the E6 text heights, the CLI cases,
    the MCP export/raster/font/`set_text`/`diff_visual` tools, `.fig` text shaping, E5 TEXT booleans
-   and E6 path text; open are the HarfBuzz 15.0.0 symbol prefix for Windows (ADR-048), the `.fig` shaper's
+   and E6 path text; open are the `.fig` shaper's
    placement, graphemes, emoji property and decorations (lane FIGP2), and the coverage ledger of
    the TS canvas (lane COV)). They also close: the 30 MCP text-height differences (E6 metrics), the
    49 CLI cases left in `lane-STILLOPEN.md` (raster export, 512 px `.fig` thumbnails), the MCP

@@ -702,11 +702,13 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   1.6.4 exports no version string; HarfBuzz 15.0.0 reproduces its output byte for byte (lane PDF3,
   `rust/target/lanes/lane-PDF3.md`).
 - Decision: `core-font-host` compiles HarfBuzz 15.0.0's subsetter from
-  `vendor/harfbuzz-15.0.0` (`HB_TINY`, no threads) behind two exported C functions, with every
-  other symbol kept local so it cannot clash with Skia's HarfBuzz. Shaping stays on Skia's copy.
+  `vendor/harfbuzz-15.0.0` (`HB_TINY`, no threads) behind two exported functions, with every
+  other symbol renamed so it cannot clash with Skia's HarfBuzz. Shaping stays on Skia's copy.
 - Consequences: the cut Inter instance equals the TS bytes (length and SHA-256 asserted in a unit
-  test) and PDFs with embedded variable fonts replay exactly. Symbols are localised with `ld -r`
-  on macOS and `objcopy` on Linux; Windows needs a portable prefix (as libwebp's
-  `symbol_prefix.h`, ADR-046) before its build links. A HarfBuzz change in harfbuzzjs is matched
-  the same way.
+  test) and PDFs with embedded variable fonts replay exactly. Isolation is the same on every
+  target: the copy compiles in namespace `pd_hb1500` with `HB_EXTERN static`, a generated
+  `symbol_prefix.h` renames the remaining C globals, and one guarded block in `hb-cplusplus.hh`
+  keeps the `std` hash specialisations out of the namespace; after a HarfBuzz refresh rerun
+  `tools/gen-symbol-prefix.sh`. Windows linking is unverified until a Windows build runs. A
+  HarfBuzz change in harfbuzzjs is matched the same way.
 

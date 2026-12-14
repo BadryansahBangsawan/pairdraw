@@ -1214,7 +1214,7 @@ fn create_text_piece(
     let Some(mut node) = g.node(&id).cloned() else {
         return Ok(());
     };
-    let (width, height) = crate::e6::estimate_text_size(&node, None);
+    let (width, height) = crate::e6::measure_text_for_layout(&node, None);
     let own_width = width / scale;
     let left = own_width * anchor_offset(&piece.anchor);
     let world = matrix::multiply(
@@ -1448,5 +1448,64 @@ pub fn create_svg_nodes(
     match prepare(source, options)? {
         Some(data) => create_from_import(g, parent, &data, options),
         None => Ok(None),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use core_text::measure::{TextMeasurer, TextSize, install};
+    use scene_graph::types::SceneNode;
+
+    use super::*;
+
+    /// A measurer whose size differs from the glyph-width estimate, as an installed font host's
+    /// would for a loaded face.
+    struct Fixed;
+
+    impl TextMeasurer for Fixed {
+        fn measure(&self, _node: &SceneNode, _max_width: Option<f64>) -> Option<TextSize> {
+            Some(TextSize {
+                width: 20.0,
+                height: 7.5,
+            })
+        }
+    }
+
+    #[test]
+    fn svg_text_piece_takes_the_installed_measurer_size() {
+        let mut g = super::super::pen_io::fresh_pen_graph().expect("graph");
+        let page = g.get_pages(false).first().cloned().expect("a page");
+        let installed = install(Rc::new(Fixed));
+        let options = Options {
+            name: None,
+            default_color: None,
+            profile: None,
+            x: None,
+            y: None,
+            keep_empty: false,
+        };
+        let root = create_svg_nodes(
+            &mut g,
+            &page,
+            "<svg width=\"80\" height=\"40\"><text x=\"4\" y=\"20\" font-size=\"12\">Hi</text></svg>",
+            &options,
+        )
+        .expect("import")
+        .expect("a frame");
+        drop(installed);
+        let text = g
+            .get_children(&root)
+            .into_iter()
+            .find(|id| {
+                g.node(id)
+                    .and_then(|node| node.type_.value().map(|t| t.as_str() == "TEXT"))
+                    .unwrap_or(false)
+            })
+            .expect("the text piece");
+        let node = g.node(&text).expect("the text node");
+        assert_eq!(node.width.value().copied(), Some(20.0));
+        assert_eq!(node.height.value().copied(), Some(7.5));
     }
 }

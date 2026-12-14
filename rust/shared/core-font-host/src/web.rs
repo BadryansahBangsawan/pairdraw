@@ -5,9 +5,13 @@
 //! `renderFamily` and `renderShardFamilies` do.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use core_web_font::{ProviderId, WebFontFetch, WebFontResolver, normalized_coverage_text};
+use core_web_font::{
+    FetchError, FetchInit, FetchResponse, ProviderId, WebFontFetch, WebFontResolver,
+    normalized_coverage_text,
+};
 use scene_graph::scene::components::locale_compare;
 use sg_font_style::{names_weight, normalize_font_family, parse};
 
@@ -16,6 +20,71 @@ use crate::variation::{axes_of, has_named_instance};
 
 /// `NOTO_COLOR_EMOJI_FAMILY` (`text/emoji.ts:11`).
 pub const NOTO_COLOR_EMOJI_FAMILY: &str = "Noto Color Emoji";
+
+/// The recorded provider bodies of `rust/parity/fonts` (`responses/manifest.json`), served without
+/// a network exactly as the TS recorders' `setWebFontFetch` stub serves them (ADR-043).
+#[derive(Clone, Debug)]
+pub struct RecordedFontFetch {
+    root: PathBuf,
+    entries: HashMap<String, (u16, String)>,
+}
+
+impl RecordedFontFetch {
+    /// The bodies of the fonts recording directory `root`.
+    pub fn new(root: impl Into<PathBuf>) -> Result<Self, String> {
+        let root = root.into();
+        let text = std::fs::read_to_string(root.join("manifest.json"))
+            .map_err(|error| format!("{}: {error}", root.display()))?;
+        let manifest: serde_json::Value =
+            serde_json::from_str(&text).map_err(|error| format!("manifest.json: {error}"))?;
+        let mut entries = HashMap::new();
+        if let Some(exact) = manifest.get("exact").and_then(|value| value.as_object()) {
+            for (url, entry) in exact {
+                let status = entry.get("status").and_then(|value| value.as_u64());
+                let file = entry.get("file").and_then(|value| value.as_str());
+                entries.insert(
+                    url.clone(),
+                    (
+                        status.unwrap_or(200) as u16,
+                        file.unwrap_or_default().to_owned(),
+                    ),
+                );
+            }
+        }
+        Ok(Self { root, entries })
+    }
+
+    /// The recording committed beside this crate, or `None` outside a checkout of the repository.
+    pub fn parity_fonts() -> Option<Self> {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../parity/fonts/responses");
+        Self::new(root).ok()
+    }
+
+    /// `loadRemoteFont(family, style, characters)` answered from the recording: the same metadata,
+    /// stylesheet and file the TS recorder's stub fetch returns.
+    pub fn load_remote_font(
+        &self,
+        family: &str,
+        style: &str,
+        characters: &str,
+    ) -> Option<FontData> {
+        let mut manager = WebFontManager::new().ok()?;
+        manager.set_online_font_providers(&[(ProviderId::Google, true)]);
+        manager.set_web_font_fetch(Some(Box::new(self.clone())));
+        manager.load_remote_font(family, style, characters)
+    }
+}
+
+impl WebFontFetch for RecordedFontFetch {
+    fn fetch(&mut self, url: &str, _init: &FetchInit) -> Result<FetchResponse, FetchError> {
+        let Some((status, file)) = self.entries.get(url) else {
+            return Ok(FetchResponse::new(404, Vec::new()));
+        };
+        let body = std::fs::read(self.root.join(file))
+            .map_err(|error| FetchError(error.to_string()))?;
+        Ok(FetchResponse::new(*status, body))
+    }
+}
 
 /// A host's store of downloaded files, as TS `setDownloadedFontCache` takes one.
 pub trait DownloadedFontCache {

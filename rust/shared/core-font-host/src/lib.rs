@@ -51,7 +51,7 @@ pub use prepare::{
 pub use variation::Axis;
 pub use web::{
     DownloadedFontCache, FamilySource, FontFamilyOption, LoadedSource, LocalFontSource,
-    NOTO_COLOR_EMOJI_FAMILY, WebFontManager,
+    NOTO_COLOR_EMOJI_FAMILY, RecordedFontFetch, WebFontManager,
 };
 
 /// The running font host: one provider, the loaded faces, their paragraph collections, and the

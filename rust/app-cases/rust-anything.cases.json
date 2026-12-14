@@ -831,7 +831,7 @@
       "digest": "73c7a6530b093ed7c91432d24aaec520069aae519983c2bbdb95db7a976a6734",
       "wild": []
     },
-    "export-fig-node-295": {
+    "export-fig-node-296": {
       "digest": "738108732539639c9be05876a9efd3f48f71f4b8403b398dbe40340675d2bec6",
       "wild": []
     },
@@ -839,13 +839,15 @@
       "digest": "0433fc11f1eef6b1d0443d2865ddcf07acfe1614e499849cfcef5e6ffb59f38f",
       "wild": []
     },
-    "export-fig-page-294": {
+    "export-fig-page-295": {
       "digest": "54528a00ce403ac5fbcd76b3ac993d93dfd79651c438b43cfc198fe8535814cf",
       "wild": []
     },
     "export-figp2-emoji": {
-      "digest": "33afa4d2103bd2799a8ed303643c8c63c047a7de4fac256052563813c171ab63",
-      "wild": []
+      "digest": "b7de857e22633a6193bd1883d3852c4ec94bf3783a74fd9dd4a53c39e4bfad5f",
+      "wild": [
+        "stdout"
+      ]
     },
     "export-help": {
       "digest": "7d61fa21531c5e8a7ced47691bc050de975667c6c04a30a39904f9365992b42a",
@@ -909,6 +911,10 @@
     },
     "export-svg-ds": {
       "digest": "4b3734c68fc46641ff8fe0d9cf94ccb2c72a22d39dc1ef7e7bf35792518160c1",
+      "wild": []
+    },
+    "export-svg-grain": {
+      "digest": "79309b6dc01a8a519bb3ddbd31507d0a314c09ab1fc0ce1b8d01c843003b2117",
       "wild": []
     },
     "export-svg-pensimple": {

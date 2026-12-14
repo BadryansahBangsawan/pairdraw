@@ -1366,6 +1366,75 @@ function buildCases(
     source: '<div style="width:100px;height:50px;background:#00ff00">Hi</div>',
     language: 'html'
   })
+  // 27b. import: the SVG markup branches (io/formats/svg document, import, metadata and
+  // text/import): sizes with units or percent and without a frame, groups, transforms, paint
+  // servers, use/defs, clips, strokes, text runs with their fonts, and markup that does not parse.
+  single('import', 'svg_viewbox_only', figCircle.file, {
+    format: 'svg',
+    source: '<svg viewBox="0 0 32 16"><rect width="32" height="16" fill="#00ff00"/></svg>'
+  })
+  single('import', 'svg_size_units', figCircle.file, {
+    format: 'svg',
+    source: '<svg width="30px" height="12pt" viewBox="0 0 30 12"><path d="M0 0h30v12H0z" fill="#0000ff"/></svg>'
+  })
+  single('import', 'svg_size_percent', figCircle.file, {
+    format: 'svg',
+    source: '<svg width="100%" height="50%" viewBox="0 0 10 8"><circle cx="5" cy="4" r="3"/></svg>'
+  })
+  single('import', 'svg_size_missing', figCircle.file, {
+    format: 'svg',
+    source: '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" fill="#123456"/></svg>'
+  })
+  single('import', 'svg_nested_groups', figCircle.file, {
+    format: 'svg',
+    source: '<svg width="60" height="60"><g transform="translate(10 10)"><g opacity="0.5" transform="scale(2)"><rect width="10" height="10" fill="#aabbcc"/></g><circle cx="5" cy="5" r="4" fill="#ccaabb"/></g></svg>'
+  })
+  single('import', 'svg_transform_matrix', figCircle.file, {
+    format: 'svg',
+    source: '<svg width="100" height="100"><g transform="matrix(1 0 0.5 1 20 -5)"><rect width="20" height="20" fill="#ff0000"/></g><ellipse cx="50" cy="50" rx="20" ry="10" transform="rotate(30 50 50)" fill="#00ff00"/></svg>'
+  })
+  single('import', 'svg_gradients', figCircle.file, {
+    format: 'svg',
+    source: '<svg width="80" height="80"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1" gradientTransform="rotate(45)"><stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff" stop-opacity="0.5"/></linearGradient><radialGradient id="rg" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#000000"/></radialGradient></defs><rect width="80" height="80" fill="url(#lg)"/><circle cx="40" cy="40" r="20" fill="url(#rg)"/></svg>'
+  })
+  single('import', 'svg_use_defs', figCircle.file, {
+    format: 'svg',
+    source: '<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="40" height="40"><defs><path id="p" d="M0 0h10v10z" fill="#ff00ff"/><symbol id="s" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#00ffff"/></symbol></defs><use href="#p" x="2" y="2"/><use xlink:href="#p" x="20" y="20"/><use href="#s" width="10" height="10" x="10" y="26"/></svg>'
+  })
+  single('import', 'svg_clip_path', figCircle.file, {
+    format: 'svg',
+    source: '<svg width="50" height="50"><defs><clipPath id="c"><circle cx="25" cy="25" r="15"/></clipPath></defs><g clip-path="url(#c)"><rect width="50" height="50" fill="#ff8800"/></g></svg>'
+  })
+  single('import', 'svg_stroke_path', figCircle.file, {
+    format: 'svg',
+    source: '<svg width="50" height="50"><path d="M5 5 L45 45" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="round" stroke-linejoin="bevel" stroke-dasharray="4 2"/><rect x="2" y="2" width="20" height="10" rx="4" stroke="#111111" fill="none"/></svg>'
+  })
+  single('import', 'svg_text_monotone', figCircle.file, {
+    format: 'svg',
+    source: '<svg width="80" height="40" viewBox="0 0 80 40"><text x="4" y="20" font-family="Inter" font-size="12" fill="#123456">Hello</text></svg>',
+    name: 'SvgText'
+  })
+  single('import', 'svg_text_tspan_runs', figCircle.file, {
+    format: 'svg',
+    source: '<svg width="120" height="40"><text x="2" y="24" font-family="Inter" font-size="14"><tspan fill="#ff0000">Bold</tspan><tspan fill="#00ff00" font-size="10" dx="2">small</tspan></text></svg>'
+  })
+  single('import', 'svg_text_styles', figCircle.file, {
+    format: 'svg',
+    source: '<svg width="160" height="60"><text x="3" y="30" font-family="Inter, sans-serif" font-size="1.5em" letter-spacing="2" text-anchor="middle" fill="#5500aa">Styled</text></svg>'
+  })
+  single('import', 'svg_text_missing_face', figCircle.file, {
+    format: 'svg',
+    source: '<svg width="80" height="40"><text x="4" y="20" font-family="Geist" font-weight="700">Bold</text></svg>'
+  })
+  single('import', 'svg_invalid_markup', figCircle.file, {
+    format: 'svg',
+    source: '<svg width="10" height="10"><path d="M0 0h5v5z"></svg>'
+  })
+  single('import', 'svg_unsupported_only', figCircle.file, {
+    format: 'svg',
+    source: '<svg width="10" height="10"><defs><path id="p" d="M0 0h1v1z"/></defs></svg>'
+  })
+  single('import', 'svg_keep_empty', figCircle.file, { format: 'svg', source: '<svg width="10" height="10"/>' })
   single('import', 'err_missing_source', figCircle.file, { format: 'svg' })
   single('import', 'err_bad_format', figCircle.file, { format: 'mermaid', source: 'graph TD; A-->B;' })
   single('import', 'err_extra_key', figCircle.file, {

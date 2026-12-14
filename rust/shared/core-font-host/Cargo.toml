@@ -14,6 +14,8 @@ core-text = { path = "../core-text" }
 core-web-font = { path = "../core-web-font" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 sg-font-style = { path = "../sg-font-style" }
+# The recorded provider bodies (`rust/parity/fonts/responses/manifest.json`).
+serde_json = "1"
 # The ADR-013 pin and feature list (shared with every Skia crate; built in rust/target/ra).
 skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
 
@@ -21,7 +23,6 @@ skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["t
 cc = "1"
 
 [dev-dependencies]
-serde_json = "1"
 sha2 = "0.10"
 
 [lints.clippy]

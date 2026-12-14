@@ -2,8 +2,8 @@
 
 Build: `sh rust/parity/cli-canon.sh sh rust/parity/cli-rust.sh`
 
-Passed: 707/707
+Passed: 708/708
 
-Fallback rate: 0.0% (0/707 cases answered by the original)
+Fallback rate: 0.0% (0/708 cases answered by the original)
 
 Every case matches.

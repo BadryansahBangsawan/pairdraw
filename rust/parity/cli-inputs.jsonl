@@ -238,6 +238,7 @@
 {"name": "export-tailwind-jsx-pensimple", "args": ["export", "rust/parity/fixtures/pencil_simple.pen", "-f", "tailwind-jsx", "-o", "out/pensimple-tailwind-jsx.jsx"]}
 {"name": "export-html-pensimple", "args": ["export", "rust/parity/fixtures/pencil_simple.pen", "-f", "html", "-o", "out/pensimple-html.html"]}
 {"name": "export-svg-circle", "args": ["export", "rust/parity/fixtures/circle-text.fig", "-f", "svg", "-o", "out/circle-svg.svg"]}
+{"name": "export-svg-grain", "args": ["export", "rust/parity/fixtures/svg-grain.fig", "-f", "svg", "-o", "out/grain-svg.svg"]}
 {"name": "export-jsx-circle", "args": ["export", "rust/parity/fixtures/circle-text.fig", "-f", "jsx", "-o", "out/circle-jsx.jsx"]}
 {"name": "export-tailwind-jsx-circle", "args": ["export", "rust/parity/fixtures/circle-text.fig", "-f", "tailwind-jsx", "-o", "out/circle-tailwind-jsx.jsx"]}
 {"name": "export-html-circle", "args": ["export", "rust/parity/fixtures/circle-text.fig", "-f", "html", "-o", "out/circle-html.html"]}

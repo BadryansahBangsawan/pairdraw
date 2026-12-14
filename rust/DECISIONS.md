@@ -693,3 +693,20 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   byte-identical). The same applies to any later path that reads premultiplied Skia pixels into
   RGBA bytes the TS side got through CanvasKit.
 
+## ADR-048: variable font instances are cut with a vendored HarfBuzz 15.0.0 subsetter
+
+- Status: Accepted, 2026-12-15 (decided by the agent under the owner's standing delegation)
+- Context: PDF export embeds variable fonts as static instances cut by `staticFontInstance`
+  (`packages/core/src/text/font/instance.ts`, harfbuzzjs 1.6.4's `hb-subset`: keep everything, pin
+  axes). Skia m158 bundles HarfBuzz 14.5.1, whose subsetter writes different bytes. harfbuzzjs
+  1.6.4 exports no version string; HarfBuzz 15.0.0 reproduces its output byte for byte (lane PDF3,
+  `rust/target/lanes/lane-PDF3.md`).
+- Decision: `core-font-host` compiles HarfBuzz 15.0.0's subsetter from
+  `vendor/harfbuzz-15.0.0` (`HB_TINY`, no threads) behind two exported C functions, with every
+  other symbol kept local so it cannot clash with Skia's HarfBuzz. Shaping stays on Skia's copy.
+- Consequences: the cut Inter instance equals the TS bytes (length and SHA-256 asserted in a unit
+  test) and PDFs with embedded variable fonts replay exactly. Symbols are localised with `ld -r`
+  on macOS and `objcopy` on Linux; Windows needs a portable prefix (as libwebp's
+  `symbol_prefix.h`, ADR-046) before its build links. A HarfBuzz change in harfbuzzjs is matched
+  the same way.
+

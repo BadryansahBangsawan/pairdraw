@@ -7,13 +7,14 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
 
 - **Counts.** MCP transcripts 872 match / 2 differ / 85 unported of 959; CLI Rust-only replay
   704/704; renderer parity (ADR-042) scene 55/55 and overlays 35/35 played exact, 55/55 scene
-  PNGs byte-identical; path-ops 21/21; web fonts 20/20; `pdf-parity` 12/17 (text fixtures open).
+  PNGs byte-identical; path-ops 21/21; web fonts 20/20; `pdf-parity` 20/20.
   Drivers E2 1040, E5 1959, E6 821, E9 5588, E10 1793, fig-graph 3004, fig-patch 503 diff exact.
 - **New crates.** `shared/core-export` (render nodes, `prepare_for_export`: settles only the
   faces of the `prepareIds` nodes, faces demanded while drawing settle for later renders in the
   session), `shared/core-pdf-export` (ADR-045; vendored `vendor/pdf/pdf.bundle.js.txt`, refresh
   with `refresh-pdf.sh`), `core-raster-export` gains `webp160` (ADR-046, symbols `pd_webp160_*`)
-  and the scalar unpremul (ADR-047). `rust/app/src/fig_shape.rs` shapes `.fig` text (to move to
+  and the scalar unpremul (ADR-047); `core-font-host` compiles a second, subset-only HarfBuzz
+  15.0.0 with hidden symbols (ADR-048; macOS and Linux only until a prefix header exists). `rust/app/src/fig_shape.rs` shapes `.fig` text (to move to
   the renderer, lane FIGP2).
 - **Harnesses.**
   - Renderer: `rust/target/ra/release/renderer-parity <dir>`, count `grep -c ": exact$"`;
@@ -769,7 +770,7 @@ and updates this file and MAP.
 
 7. Rows 3.2 and 3.3 in MAP (in progress 2026-12-15: done are the E6 text heights, the CLI cases,
    the MCP export/raster/font/`set_text`/`diff_visual` tools, `.fig` text shaping, E5 TEXT booleans
-   and E6 path text; open are the PDF text layout and font embedding (lane PDF3), the `.fig` shaper's
+   and E6 path text; open are the HarfBuzz 15.0.0 symbol prefix for Windows (ADR-048), the `.fig` shaper's
    placement, graphemes, emoji property and decorations (lane FIGP2), and the coverage ledger of
    the TS canvas (lane COV)). They also close: the 30 MCP text-height differences (E6 metrics), the
    49 CLI cases left in `lane-STILLOPEN.md` (raster export, 512 px `.fig` thumbnails), the MCP

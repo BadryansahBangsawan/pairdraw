@@ -1,0 +1,28 @@
+[package]
+name = "core-pdf-export"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "PDF export (packages/core/src/io/formats/pdf) with jsPDF and svg2pdf.js in the sandbox (ADR-045)"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+base64 = "0.22"
+core-font-host = { path = "../core-font-host" }
+core-svg-export = { path = "../core-svg-export" }
+core-svg-layout = { path = "../core-svg-layout" }
+js-sandbox = { path = "../js-sandbox" }
+pairdraw-scene-graph = { path = "../scene-graph" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+xmldom = { path = "../xmldom" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

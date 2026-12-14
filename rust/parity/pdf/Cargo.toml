@@ -1,0 +1,17 @@
+[package]
+name = "pdf-parity"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Replays the recorded PDF exports (ADR-045) and compares every byte"
+
+[dependencies]
+base64 = "0.22"
+core-font-host = { path = "../../shared/core-font-host" }
+core-pdf-export = { path = "../../shared/core-pdf-export" }
+core-svg-export = { path = "../../shared/core-svg-export" }
+pairdraw-scene-graph = { path = "../../shared/scene-graph" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+sg-script = { path = "../../shared/sg-script" }

@@ -484,6 +484,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-pdf-export"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "core-font-host",
+ "core-svg-export",
+ "core-svg-layout",
+ "js-sandbox",
+ "pairdraw-scene-graph",
+ "serde_json",
+ "xmldom",
+]
+
+[[package]]
 name = "core-raster-export"
 version = "0.1.0"
 dependencies = [
@@ -1771,6 +1785,7 @@ dependencies = [
  "core-editor",
  "core-export",
  "core-font-host",
+ "core-pdf-export",
  "core-svg-export",
  "core-svg-layout",
  "core-text",

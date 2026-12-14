@@ -401,6 +401,59 @@ impl Sandbox {
         result
     }
 
+    /// As [`Self::run_host_entry`], for an entry point that returns a promise (the PDF export's
+    /// `__host_entry` awaits svg2pdf). The reply is the resolved JSON text.
+    pub fn run_host_entry_async(
+        &self,
+        bundle: &str,
+        input: &str,
+        callback: HostCallback,
+        timeout: Option<Duration>,
+    ) -> Result<String, SandboxError> {
+        self.deadline.store(deadline_of(timeout), Ordering::Relaxed);
+        let cell = Rc::new(RefCell::new(callback));
+        let failure: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
+        let failure_in = Rc::clone(&failure);
+        let result = self.context.with(|ctx| {
+            ctx.eval::<(), _>(bundle).map_err(engine)?;
+            let host = Function::new(ctx.clone(), move |name: String, args: String| {
+                let reply = (cell.borrow_mut())(&name, &args);
+                match reply {
+                    Ok(reply) => reply,
+                    Err(message) => {
+                        *failure_in.borrow_mut() = Some(message);
+                        "null".to_owned()
+                    }
+                }
+            })
+            .map_err(engine)?;
+            ctx.globals().set("__host_call", host).map_err(engine)?;
+            let input = JsString::from_str(ctx.clone(), input).map_err(engine)?;
+            ctx.globals().set("__host_input", input).map_err(engine)?;
+            let promise: Promise = ctx.eval("__host_entry(__host_input)").map_err(|error| {
+                SandboxError::Engine(format!("{error}: {}", caught_message(&ctx)))
+            })?;
+            promise.finish::<String>().map_err(|error| {
+                let caught = caught_message(&ctx);
+                if caught.is_empty() {
+                    SandboxError::Engine(format!("{error}"))
+                } else {
+                    SandboxError::Engine(caught)
+                }
+            })
+        });
+        self.deadline.store(0, Ordering::Relaxed);
+        if self.expired() {
+            return Err(SandboxError::Timeout);
+        }
+        if let Some(message) = failure.borrow_mut().take() {
+            let reply = serde_json::json!({ "error": message });
+            return serde_json::to_string(&reply)
+                .map_err(|error| SandboxError::Engine(error.to_string()));
+        }
+        result
+    }
+
     /// Loads the acorn + sucrase bundle on first use.
     fn ensure_source_parse(&self) -> Result<(), SandboxError> {
         if self.source_loaded.get() {
@@ -506,6 +559,12 @@ fn caught_message(ctx: &Ctx<'_>) -> String {
         return exception
             .message()
             .unwrap_or_else(|| "exception".to_owned());
+    }
+    if value.as_string().is_none()
+        && let Some(object) = value.as_object()
+        && let Some(message) = object.get::<_, Option<String>>("message").ok().flatten()
+    {
+        return message;
     }
     value
         .as_string()

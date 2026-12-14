@@ -1907,7 +1907,7 @@ fn page_child_ids(g: &Graph, page: &JsString) -> Vec<JsString> {
 fn run_export_svg(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> ToolCallReply {
     let format = args.get("format").and_then(Value::as_str).unwrap_or("svg");
     if format != "svg" {
-        return ToolCallReply::err("Unported: export_pdf");
+        return run_export_pdf(script, g, args);
     }
     let Some(page) = export_page(script, g) else {
         return ToolCallReply::err("No visible nodes to export");
@@ -2000,6 +2000,110 @@ fn layout_events_len() -> usize {
             .as_ref()
             .map_or(0, |events| events.borrow().len())
     })
+}
+
+/// `export` (`shim.ts` `export` family) with `format: "pdf"`: `exportPDFDocument`'s pipeline —
+/// plan, page SVG, then jsPDF and svg2pdf.js in the sandbox (ADR-045). The clock, the timezone
+/// offset and the random sequence are the ones `rust/parity/mcp/record.ts` pinned, so the
+/// recorded PDFs replay byte for byte.
+fn run_export_pdf(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> ToolCallReply {
+    if args
+        .get("embed_fonts")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+    {
+        return ToolCallReply::err("Unported: embed_fonts");
+    }
+    let Some(page) = export_page(script, g) else {
+        return ToolCallReply::err("No visible nodes to export");
+    };
+    let mode = match args.get("mode").and_then(Value::as_str).unwrap_or("single") {
+        "frames" => core_pdf_export::PdfMode::Frames,
+        "pages" => core_pdf_export::PdfMode::Pages,
+        _ => core_pdf_export::PdfMode::Single,
+    };
+    let ids = export_ids(args, "ids");
+    let page_ids = export_ids(args, "page_ids");
+    let input = core_pdf_export::PdfPlanInput {
+        mode,
+        ids: (!ids.is_empty()).then_some(ids),
+        page_ids: (!page_ids.is_empty()).then_some(page_ids),
+        current_page_id: page,
+    };
+    let specs = match core_pdf_export::plan_pdf_pages(g, &input) {
+        Ok(specs) => specs,
+        Err(error) => return ToolCallReply::err(error.0),
+    };
+    let host = match core_font_host::FontHost::new() {
+        Ok(host) => host,
+        Err(error) => return ToolCallReply::err(error),
+    };
+    let color_space = if String::from_utf16_lossy(&g.document_color_space.0) == "display-p3" {
+        core_svg_export::RenderColorSpace::DisplayP3
+    } else {
+        core_svg_export::RenderColorSpace::Srgb
+    };
+    let pages = match core_pdf_export::prepare_pages(g, &specs, &host, color_space) {
+        Ok(pages) => pages,
+        Err(error) => return ToolCallReply::err(error),
+    };
+    let options = core_pdf_export::PdfExportOptions {
+        clock_millis: Some(1_796_947_200_000),
+        utc_offset_minutes: Some(540),
+        random_seed: Some(0x1234_5678),
+        ..core_pdf_export::PdfExportOptions::default()
+    };
+    let result = match core_pdf_export::render_pages_to_pdf(&pages, &options) {
+        Ok(Some(result)) => result,
+        Ok(None) => return ToolCallReply::err("No visible nodes to export"),
+        Err(error) => return ToolCallReply::err(error),
+    };
+    if result.data.is_empty() {
+        return ToolCallReply::err("No visible nodes to export");
+    }
+    let mut out = Map::new();
+    out.insert(
+        "mimeType".to_owned(),
+        Value::String("application/pdf".to_owned()),
+    );
+    out.insert(
+        "base64".to_owned(),
+        Value::String(base64::engine::general_purpose::STANDARD.encode(&result.data)),
+    );
+    out.insert(
+        "byteLength".to_owned(),
+        Value::Number(serde_json::Number::from(result.data.len() as u64)),
+    );
+    out.insert(
+        "pageCount".to_owned(),
+        Value::Number(serde_json::Number::from(result.pages.len() as u64)),
+    );
+    let pages: Vec<Value> = result
+        .pages
+        .iter()
+        .enumerate()
+        .map(|(index, page)| {
+            let mut entry = Map::new();
+            entry.insert(
+                "page".to_owned(),
+                Value::Number(serde_json::Number::from(index as u64 + 1)),
+            );
+            if let Some(label) = &page.label {
+                entry.insert("name".to_owned(), Value::String(label.clone()));
+            }
+            entry.insert(
+                "width".to_owned(),
+                Value::Number(serde_json::Number::from(page.width.round() as i64)),
+            );
+            entry.insert(
+                "height".to_owned(),
+                Value::Number(serde_json::Number::from(page.height.round() as i64)),
+            );
+            Value::Object(entry)
+        })
+        .collect();
+    out.insert("pages".to_owned(), Value::Array(pages));
+    ToolCallReply::ok(Value::Object(out))
 }
 
 /// `export_image` (`tools/vector/export.ts` `exportImage`): a raster of the layers at a bounded

@@ -15,6 +15,7 @@ mod create;
 mod css;
 mod describe;
 mod fill;
+pub mod fonts;
 pub mod guard;
 mod host;
 mod json;
@@ -30,6 +31,7 @@ mod structure;
 mod style;
 pub mod table;
 mod table_c;
+mod text;
 mod token_sync;
 mod update;
 mod variables;
@@ -66,6 +68,8 @@ pub struct State {
     pub random_ids: u64,
     /// `toolsCreate`'s `fetch`: the host `ImageFetch` answers the driver canned, by URL.
     pub image_fetch: IndexMap<JsString, FetchReply>,
+    /// Bundled font faces `(family, load_style)` loaded during this session.
+    pub loaded_fonts: Vec<(String, String)>,
 }
 
 /// One canned answer of `toolsCreate`'s `fetch` (`figma-api/images.ts` `ImageFetch`).

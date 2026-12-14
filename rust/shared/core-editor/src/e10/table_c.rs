@@ -5,6 +5,7 @@ use js_value::{JsObject, JsValue};
 
 use super::create;
 use super::fill;
+use super::fonts;
 use super::jsx;
 use super::shape::{
     Act, S, act, arr, desc, described, empty, nullable, opt, opt_default, opt_default_text, pipe,
@@ -13,6 +14,7 @@ use super::shape::{
 use super::slots;
 use super::style;
 use super::table::{Tool, node_id, node_input, tool};
+use super::text;
 use super::variables;
 use super::vector;
 use super::xpath;
@@ -577,6 +579,107 @@ pub fn tools() -> Vec<Tool> {
                 ),
             ]),
             xpath::query_nodes,
+        ),
+        tool(
+            "get_font_status",
+            "Report whether fonts used on the current page are faithfully available. Returns requested faces, their loaded source, active substitutions, why an installed face could not be loaded, and affected nodes.",
+            ("sync", "none"),
+            &[("webmcp", false)],
+            S::Strict(Vec::new()),
+            fonts::get_font_status,
+        ),
+        tool(
+            "list_fonts",
+            "List fonts used in the current page as families with their weights. Pass scope \"document\" for every face used anywhere in the document, with whether the host has it and how many text layers use it, missing faces first; use replace_fonts to swap one for an available face.",
+            ("sync", "none"),
+            &[("webmcp", false)],
+            S::Strict(vec![
+                (
+                    "family",
+                    opt(described(S::Str, "Filter by family name (substring)")),
+                ),
+                (
+                    "scope",
+                    opt(described(
+                        S::Pick(vec!["page", "document"]),
+                        "page (default): families and weights of the current page. document: every face across the document with missing and layerCount",
+                    )),
+                ),
+            ]),
+            fonts::list_fonts,
+        ),
+        tool(
+            "list_available_fonts",
+            "List font families the host can render: installed, bundled, and online families. Use this to discover what fonts are available to set on a text node \u{2014} distinct from list_fonts which only reports families currently used in the page.",
+            ("async", "none"),
+            &[("webmcp", false)],
+            S::Strict(vec![(
+                "family",
+                opt(described(
+                    S::Str,
+                    "Filter by family name (substring, case-insensitive)",
+                )),
+            )]),
+            fonts::list_available_fonts,
+        ),
+        tool(
+            "set_text_properties",
+            "Set text layout properties: alignment, auto-resize, text case, decoration, truncation, OpenType features, and a link for the whole text.",
+            ("sync", "properties"),
+            &[],
+            S::Strict(vec![
+                ("id", described(S::Str, "Text node ID")),
+                (
+                    "align_horizontal",
+                    opt(described(
+                        S::Pick(vec!["LEFT", "CENTER", "RIGHT", "JUSTIFIED"]),
+                        "Horizontal text alignment",
+                    )),
+                ),
+                (
+                    "align_vertical",
+                    opt(described(
+                        S::Pick(vec!["TOP", "CENTER", "BOTTOM"]),
+                        "Vertical text alignment",
+                    )),
+                ),
+                (
+                    "auto_resize",
+                    opt(described(
+                        S::Pick(vec!["NONE", "WIDTH_AND_HEIGHT", "HEIGHT", "TRUNCATE"]),
+                        "Text auto-resize mode",
+                    )),
+                ),
+                (
+                    "direction",
+                    opt(described(
+                        S::Pick(vec!["AUTO", "LTR", "RTL"]),
+                        "Text direction",
+                    )),
+                ),
+                (
+                    "text_decoration",
+                    opt(described(
+                        S::Pick(vec!["NONE", "UNDERLINE", "STRIKETHROUGH"]),
+                        "Text decoration",
+                    )),
+                ),
+                (
+                    "hyperlink",
+                    opt(described(
+                        nullable(S::Str),
+                        "Link the text opens: an http(s) or mailto address (\"example.com\" becomes https://example.com, \"hi@example.com\" becomes mailto:). null or \"\" removes the link. Links are not underlined automatically; set text_decoration for that.",
+                    )),
+                ),
+                (
+                    "font_features",
+                    opt(described(
+                        S::Dict(Box::new(S::Bool)),
+                        "OpenType feature toggles by four-letter tag (e.g. {\"TNUM\": true, \"LIGA\": false, \"SS02\": true}); tags left out keep their state. Only features the font has take effect.",
+                    )),
+                ),
+            ]),
+            text::set_text_properties,
         ),
     ]
 }

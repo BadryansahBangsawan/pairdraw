@@ -11,7 +11,9 @@ name = "core_export"
 
 [dependencies]
 core-editor = { path = "../core-editor" }
+core-font-host = { path = "../core-font-host" }
 core-raster-export = { path = "../core-raster-export" }
+core-text = { path = "../core-text" }
 pairdraw-renderer = { path = "../../renderer" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }

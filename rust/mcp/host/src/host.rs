@@ -882,6 +882,19 @@ fn consolidated_old_tool(name: &str, args: &Value) -> Option<&'static str> {
             Some("create_collection") => Some("create_collection"),
             _ => None,
         },
+        "fonts" => match action {
+            Some("status") => Some("get_font_status"),
+            Some("list") => Some("list_fonts"),
+            Some("available") => Some("list_available_fonts"),
+            _ => None,
+        },
+        "set_text" => {
+            if args.get("content").is_some_and(|value| !value.is_null()) {
+                Some("update_node")
+            } else {
+                Some("set_text_properties")
+            }
+        }
         _ => None,
     }
 }
@@ -1006,6 +1019,12 @@ fn handle_request(
 
     if tool_name == "design_memory" {
         return run_design_memory(g, &raw_args_map);
+    }
+    if tool_name == "fonts" {
+        return run_fonts(script, g, &raw_args_map);
+    }
+    if tool_name == "set_text" {
+        return run_set_text(script, g, &raw_args_map);
     }
     if tool_name == "set_image_fill" {
         return run_set_image_fill(script, g, &raw_args_map);
@@ -1927,6 +1946,62 @@ fn run_export_svg(script: &mut Script, g: &mut Graph, args: &Map<String, Value>)
     }
 }
 
+/// Mirrors `editDocument` (`packages/cli/src/headless.ts:311-316`) around a raster export:
+/// `prepareForExport` lays the page out as derived layout with Skia text measurement, then
+/// `editDocument` runs `sizeAutoResizingText` on every TEXT node whose geometry changed once the
+/// export measurer is gone.
+fn settle_export_text_mutations(g: &mut Graph, events_start: usize) {
+    let mut text_ids: Vec<JsString> = Vec::new();
+    LAYOUT_EVENTS.with(|cell| {
+        if let Some(events) = cell.borrow().as_ref() {
+            let mut list = events.borrow_mut();
+            for (event, _) in list.iter().skip(events_start) {
+                let id = match event {
+                    NodeEvent::Updated(id, _) | NodeEvent::PreviewUpdated(id, _) => {
+                        Some(id.clone())
+                    }
+                    NodeEvent::Created(node) => node.id.value().cloned(),
+                    _ => None,
+                };
+                if let Some(id) = id
+                    && g.node(&id).and_then(|node| node.type_.value().copied())
+                        == Some(scene_graph::types::NodeType::Text)
+                    && !text_ids.contains(&id)
+                {
+                    text_ids.push(id);
+                }
+            }
+            list.truncate(events_start);
+        }
+    });
+    if !text_ids.is_empty() {
+        let estimate: Rc<dyn core_text::measure::TextMeasurer> = Rc::new(
+            |node: &scene_graph::types::SceneNode, max_width: Option<f64>| {
+                let (width, height) = core_editor::e6::text_size(node, max_width);
+                Some(core_text::measure::TextSize { width, height })
+            },
+        );
+        core_text::measure::with(estimate, || {
+            for id in &text_ids {
+                let _ = core_editor::e6::size_auto_resizing_text(g, id, false);
+            }
+        });
+    }
+    LAYOUT_EVENTS.with(|cell| {
+        if let Some(events) = cell.borrow().as_ref() {
+            events.borrow_mut().truncate(events_start);
+        }
+    });
+}
+
+fn layout_events_len() -> usize {
+    LAYOUT_EVENTS.with(|cell| {
+        cell.borrow()
+            .as_ref()
+            .map_or(0, |events| events.borrow().len())
+    })
+}
+
 /// `export_image` (`tools/vector/export.ts` `exportImage`): a raster of the layers at a bounded
 /// scale, the reply the server turns into an image content block.
 fn run_export_image(
@@ -1961,7 +2036,10 @@ fn run_export_image(
         .get("quality")
         .and_then(args_number)
         .map(|quality| quality as u32);
-    match core_export::export_image(g, &page, &ids, format, scale, max_edge, quality) {
+    let events_start = layout_events_len();
+    let exported = core_export::export_image(g, &page, &ids, format, scale, max_edge, quality);
+    settle_export_text_mutations(g, events_start);
+    match exported {
         Ok(image) => {
             let mime = match format {
                 core_export::RasterFormat::Png => "image/png",
@@ -2005,7 +2083,10 @@ fn run_diff_visual(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
     let scale = args.get("scale").and_then(args_number).unwrap_or(1.0);
     let max_edge = args.get("maxEdge").and_then(args_number).unwrap_or(1280.0);
     let threshold = args.get("threshold").and_then(args_number).unwrap_or(0.1);
-    match core_export::visual_diff(g, &from, &to, scale, max_edge, threshold) {
+    let events_start = layout_events_len();
+    let diffed = core_export::visual_diff(g, &from, &to, scale, max_edge, threshold);
+    settle_export_text_mutations(g, events_start);
+    match diffed {
         Ok(diff) => {
             let mut out = Map::new();
             out.insert("mimeType".to_owned(), Value::String("image/png".to_owned()));
@@ -2449,6 +2530,186 @@ fn run_composition(script: &mut Script, g: &mut Graph, steps: &[(&str, JsValue)]
         last_reply = reply;
     }
     last_reply
+}
+
+/// Consolidated `fonts` tool (`shim.ts`): dispatches `status`, `list`, `available` to the E10
+/// core tools `get_font_status`, `list_fonts`, `list_available_fonts`.
+fn run_fonts(script: &mut Script, g: &mut Graph, raw_args: &Map<String, Value>) -> ToolCallReply {
+    let tools_list = tools();
+    let js_args = json_value_to_js(&Value::Object(raw_args.clone()));
+    let rest = split_automation_target(&js_args);
+    let action = get_str(&rest, "action").unwrap_or_default();
+    let old_tool = match action.as_str() {
+        "status" => "get_font_status",
+        "list" => "list_fonts",
+        "available" => "list_available_fonts",
+        other => return ToolCallReply::err(format!("Unknown fonts action: {other}")),
+    };
+    let payload = omit_keys_and_undefined(&rest, &["action"]);
+    action_core_dispatch(script, g, &tools_list, "fonts", old_tool, payload)
+}
+
+const SET_TEXT_PROP_KEYS: [&str; 7] = [
+    "align_horizontal",
+    "align_vertical",
+    "auto_resize",
+    "direction",
+    "text_decoration",
+    "hyperlink",
+    "font_features",
+];
+
+/// Consolidated `set_text` tool (`shim.ts`): runs `update_node` (when `content` is given) and/or
+/// `set_text_properties` in one atomic composition on a session-local `FontHost` (never
+/// `install_shared`, so no measurer leaks across replay sessions).
+fn run_set_text(
+    script: &mut Script,
+    g: &mut Graph,
+    raw_args: &Map<String, Value>,
+) -> ToolCallReply {
+    let js_args = json_value_to_js(&Value::Object(raw_args.clone()));
+    let rest = split_automation_target(&js_args);
+    let Some(id_val) = get_entry(&rest, "id") else {
+        return ToolCallReply::err("Missing id");
+    };
+    let node_id = match &id_val {
+        JsValue::String(u) => JsString(u.clone()),
+        _ => return ToolCallReply::err("Missing id"),
+    };
+
+    let mut prop_args = JsObject::new();
+    prop_args.insert("id", id_val.clone());
+    let mut has_props = false;
+    for key in SET_TEXT_PROP_KEYS {
+        if let Some(val) = get_entry(&rest, key) {
+            prop_args.insert(key, val.clone());
+            has_props = true;
+        }
+    }
+
+    let mut steps: Vec<(&str, JsValue)> = Vec::new();
+    let has_content = get_entry(&rest, "content");
+    if let Some(content) = has_content {
+        let mut update_args = JsObject::new();
+        update_args.insert("id", id_val.clone());
+        update_args.insert("text", content.clone());
+        steps.push(("update_node", JsValue::Object(update_args)));
+    }
+    if has_props || has_content.is_none() {
+        steps.push(("set_text_properties", JsValue::Object(prop_args)));
+    }
+
+    // TS's headless recorder has no CanvasKit measurer (`record.ts`); `measureTextWithFont`
+    // (`text/font/glyphs.ts`) reads glyph advances from the loaded font file's default instance
+    // (weight 400 for `InterVariable.ttf`), so a session-local `FontHost` measuring `Inter` at its
+    // default instance matches TS's exact widths.
+    let mut font_host = match core_font_host::FontHost::new() {
+        Ok(host) => host,
+        Err(err) => return ToolCallReply::err(err),
+    };
+    if let Some(node) = g.node(&node_id) {
+        let bundled = core_font_host::bundled_faces();
+        for face in core_editor::e10::fonts::collect_named_node_font_faces(node) {
+            if bundled
+                .iter()
+                .any(|b| b.family == face.family && b.style == face.style)
+            {
+                if face.family == "Inter" && face.style.ends_with("Italic") {
+                    let _ = font_host.load_bundled("Inter", "Regular Italic");
+                } else if face.family != "Inter" {
+                    let _ = font_host.load_bundled(&face.family, &face.style);
+                }
+                let pair = (face.family.clone(), face.style.clone());
+                let _ = core_editor::driver::with_editor(script, |e| {
+                    if !e.e10.loaded_fonts.contains(&pair) {
+                        e.e10.loaded_fonts.push(pair);
+                    }
+                    Ok(())
+                });
+            }
+        }
+    }
+    let default_instance_measurer: Rc<dyn core_text::measure::TextMeasurer> = Rc::new(
+        move |node: &scene_graph::types::SceneNode, max_width: Option<f64>| {
+            let family = node
+                .font_family
+                .value()
+                .filter(|f| !f.0.is_empty())
+                .map(|f| String::from_utf16_lossy(&f.0))
+                .unwrap_or_else(|| "Inter".to_owned());
+            if family == "Inter" {
+                let mut probe = node.clone();
+                probe.font_weight = scene_graph::types::Field::Value(400.0);
+                probe.font_style = scene_graph::types::Field::Value(None);
+                return font_host.measure_text(&probe, max_width);
+            }
+            font_host.measure_text(node, max_width)
+        },
+    );
+
+    let keep_stored_box: Rc<dyn core_text::measure::TextMeasurer> =
+        Rc::new(|_: &scene_graph::types::SceneNode, _: Option<f64>| None);
+
+    core_text::measure::with(default_instance_measurer, || {
+        let run_step =
+            |script: &mut Script, g: &mut Graph, old_tool: &str, args: &JsValue| -> ToolCallReply {
+                flush_pending_layout_events(script, g);
+                match core_editor::e10::execute_tool_guarded(
+                    script,
+                    g,
+                    old_tool,
+                    args,
+                    core_editor::e10::guard::Mode::Refuse,
+                ) {
+                    Ok(v) => {
+                        let _ = core_editor::e6::size_auto_resizing_text(g, &node_id, false);
+                        let _ = run_op(script, g, "flushComponentSync", &[]);
+                        // Component-sync layout in TS runs without a CanvasKit measurer
+                        // (`configureTextLeafWithoutMeasurer`), keeping synced instance text boxes.
+                        core_text::measure::with(Rc::clone(&keep_stored_box), || {
+                            flush_component_sync_from_events(script, g);
+                        });
+                        match v_to_json(&v) {
+                            Ok(json_val) => {
+                                if let Some(err_str) = json_val.get("error").and_then(Value::as_str)
+                                {
+                                    return ToolCallReply::err(err_str.to_owned());
+                                }
+                                ToolCallReply::ok(json_val)
+                            }
+                            Err(message) => ToolCallReply::err(message),
+                        }
+                    }
+                    Err(err) => {
+                        if err.starts_with("Unported") {
+                            return ToolCallReply::err(err);
+                        }
+                        let cleaned = err.strip_prefix("Error: ").unwrap_or(&err);
+                        ToolCallReply::err(cleaned.to_owned())
+                    }
+                }
+            };
+
+        if steps.len() == 1 {
+            return run_step(script, g, steps[0].0, &steps[0].1);
+        }
+        let checkpoint = capture_graph_checkpoint(g);
+        let mut last_reply = ToolCallReply::ok(Value::Object(Map::new()));
+        for (old_tool, args) in &steps {
+            let reply = run_step(script, g, old_tool, args);
+            if !reply.ok {
+                let _ = checkpoint.restore(g);
+                LAYOUT_EVENTS.with(|cell| {
+                    if let Some(events) = cell.borrow().as_ref() {
+                        events.borrow_mut().clear();
+                    }
+                });
+                return reply;
+            }
+            last_reply = reply;
+        }
+        last_reply
+    })
 }
 
 fn run_update_node(

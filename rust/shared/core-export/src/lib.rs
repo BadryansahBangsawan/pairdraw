@@ -8,13 +8,74 @@
 
 #![forbid(unsafe_code)]
 
-use core_raster_export::{RgbaImage, decode_png, encode_rgba_png};
+use std::rc::Rc;
+
+use core_font_host::{FontHost, ParagraphOptions, layout_width};
+use core_raster_export::decode_png;
+use core_text::measure::{self, TextMeasurer, TextSize};
 use pairdraw_renderer::SkiaState;
 use pairdraw_renderer::export::{self, RenderOptions};
 use scene_graph::scene::Graph;
-use scene_graph::types::{JsString, SceneNode};
+use scene_graph::types::{JsString, NodeType, SceneNode};
 
-pub use core_raster_export::RasterFormat;
+pub use core_raster_export::{RasterFormat, RgbaImage, encode_rgba_png};
+
+/// Detects PNG, JPEG or WebP from the encoded file header.
+pub fn detect_raster_format(bytes: &[u8]) -> Option<RasterFormat> {
+    if bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
+        Some(RasterFormat::Png)
+    } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        Some(RasterFormat::Jpg)
+    } else if bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        Some(RasterFormat::Webp)
+    } else {
+        None
+    }
+}
+
+/// Decodes a PNG, JPEG or WebP buffer into its detected format and unpremultiplied RGBA8888 pixels.
+pub fn decode_raster(bytes: &[u8]) -> Result<(RasterFormat, RgbaImage), String> {
+    let format =
+        detect_raster_format(bytes).ok_or_else(|| "unrecognized raster image format".to_owned())?;
+    let image = decode_png(bytes).map_err(|err| format!("failed to decode {format:?}: {err}"))?;
+    Ok((format, image))
+}
+
+/// ADR-040 / ADR-044 image comparison: same format, width and height, and every channel of every
+/// pixel within `max_channel_diff`.
+pub fn compare_raster_bytes(
+    expected: &[u8],
+    actual: &[u8],
+    max_channel_diff: u8,
+) -> Result<(), String> {
+    let (exp_fmt, exp_img) = decode_raster(expected)?;
+    let (act_fmt, act_img) = decode_raster(actual)?;
+    if exp_fmt != act_fmt {
+        return Err(format!(
+            "image format differs: expected {exp_fmt:?}, got {act_fmt:?}"
+        ));
+    }
+    if exp_img.width != act_img.width || exp_img.height != act_img.height {
+        return Err(format!(
+            "image size differs: expected {}x{}, got {}x{}",
+            exp_img.width, exp_img.height, act_img.width, act_img.height
+        ));
+    }
+    let width = exp_img.width as usize;
+    for (idx, (&exp, &act)) in exp_img.data.iter().zip(act_img.data.iter()).enumerate() {
+        let diff = exp.abs_diff(act);
+        if diff > max_channel_diff {
+            let pixel = idx / 4;
+            let channel = idx % 4;
+            let x = pixel % width;
+            let y = pixel / width;
+            return Err(format!(
+                "image pixel ({x}, {y}) channel {channel} differs by {diff} (expected {exp}, got {act}, max {max_channel_diff})"
+            ));
+        }
+    }
+    Ok(())
+}
 
 /// The `.fig` preview's size (`fig/export/setup.ts:63`).
 pub const THUMBNAIL_WIDTH: u32 = 512;
@@ -93,6 +154,40 @@ pub fn raster_format(id: &str) -> Option<RasterFormat> {
     }
 }
 
+/// `measureTextNode` during `prepareForExport` (`canvas/renderer/fonts.ts:185`,
+/// `canvas/text/index.ts:190`): once export fonts are settled, unavailable faces substitute to the
+/// default family and measure with Skia rather than falling back to the glyph-width estimate.
+struct ExportMeasurer(FontHost);
+
+impl TextMeasurer for ExportMeasurer {
+    fn measure(&self, node: &SceneNode, max_width: Option<f64>) -> Option<TextSize> {
+        if !matches!(node.type_.value(), Some(NodeType::Text)) {
+            return None;
+        }
+        if node.text.value().is_none_or(|text| text.0.is_empty()) {
+            return None;
+        }
+        let width = layout_width(node, max_width);
+        let mut layout = self.0.layout(node, &ParagraphOptions::default()).ok()?;
+        layout.layout(self.0.faces(), width).ok()?;
+        Some(TextSize {
+            width: layout.longest_line().ceil(),
+            height: layout.height().ceil(),
+        })
+    }
+}
+
+/// `prepareForExport` (`canvas/renderer/fonts.ts:185`): lays `page_id` out as derived layout with
+/// the export text measurer so text boxes reflect the settled faces before rasterising.
+fn prepare_for_export(graph: &mut Graph, page_id: &JsString) -> Result<(), String> {
+    let host = FontHost::new()?;
+    let _guard = measure::install(Rc::new(ExportMeasurer(host)));
+    let mut layout_state = core_editor::layout::State::default();
+    graph.apply_derived_layout_during(|g| {
+        core_editor::layout::compute_all_layouts(&mut layout_state, g, Some(page_id))
+    })
+}
+
 /// `renderNodesToImage` (`render.ts:349`) on the app's graph: a slice's own region, else the
 /// selection as `extractExportGraph` copies it and `prepareSelectionRenderGraph` moves it onto the
 /// page.
@@ -103,6 +198,7 @@ pub fn render_nodes(
     node_ids: &[JsString],
     options: &RenderOptions,
 ) -> Result<Option<Vec<u8>>, String> {
+    prepare_for_export(graph, page_id)?;
     let mut state = SkiaState::new();
     // `prepareForExport` (`raster/headless.ts:74`, `:94`): every font is settled before an
     // export draws, so a family the host lacks draws substituted instead of blank.
@@ -130,6 +226,7 @@ pub fn render_selection(
     node_ids: &[JsString],
     options: &RenderOptions,
 ) -> Result<Option<Vec<u8>>, String> {
+    prepare_for_export(graph, page_id)?;
     let mut state = SkiaState::new();
     state.export_fonts_settled = true;
     if export::slice_region(graph, node_ids)?.is_some() {
@@ -235,6 +332,9 @@ pub fn fig_thumbnail(
     graph: &mut Graph,
     page_id: &JsString,
 ) -> (Option<FigThumbnail>, Option<String>) {
+    if let Err(error) = prepare_for_export(graph, page_id) {
+        return (None, Some(error));
+    }
     let frame = match export::thumbnail_frame(graph, page_id, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT) {
         Ok(Some(frame)) => frame,
         Ok(None) => return (None, None),

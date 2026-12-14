@@ -26,21 +26,21 @@ stderr:
 
 ```diff
 - ✗ Font substitution: Geist Regular, JetBrains Mono Regular
-  ✗ ENOENT: no such file or directory, open '[CWD]/out/.c.fig.18f1274f105adf08.tmp'
+  ✗ ENOENT: no such file or directory, open '[CWD]/out/.c.fig.18f1292887d8ab48.tmp'
 ```
 
 ### export-fig-from-pen
 
 Arguments: `export rust/parity/fixtures/pencil_simple.pen -f fig -o out/simple.fig`
 
-at stdout, line 1, column 34, char 33: expected "…out/simple.fig (⟨5⟩9.5 KB)", got "…out/simple.fig (⟨4⟩3.0 KB)"
+at stdout, line 1, column 34, char 33: expected "…out/simple.fig (⟨5⟩9.5 KB)", got "…out/simple.fig (⟨4⟩3.8 KB)"
 
 stdout:
 
 ```diff
 - ✓ Exported [CWD]/out/simple.fig (59.5 KB)
 - ✓ Target: whole document
-+ ✓ Exported [CWD]/out/simple.fig (43.0 KB)
++ ✓ Exported [CWD]/out/simple.fig (43.8 KB)
 + ✓ Target: first page
 ```
 
@@ -11906,7 +11906,6 @@ file out/simple.fig:
 -  "fontsJSON": "[]",
 -  "thumbnail": {
 -   "width": 5S22,
--   "height": 95
 +  "figKiwiVersion": S10S1,
 +  "kind": "design",
 +  "meta": {
@@ -11919,13 +11918,13 @@ file out/simple.fig:
 +    },
 +    "thumbnail_size": {
 +     "width": 5S12,
-+     "height": S10S1
++     "height": 95
 +    },
 +    "render_coordinates": {
 +     "x": -342.4820S13977S1605,
 +     "y": 300,
 +     "width": S1440,
-+     "height": 284
++     "height": 268
 +    }
 +   },
 +   "file_name": "simple",
@@ -13012,7 +13011,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S1440,
-+     "y": 284
++     "y": 268
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -13078,7 +13077,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S1440,
-+     "y": 284
++     "y": 268
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -14126,7 +14125,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S1440,
-+     "y": 60
++     "y": 56
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -14214,7 +14213,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S160,
-+     "y": 60
++     "y": 56
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -14263,8 +14262,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": S16,
-+     "y": 36
++     "x": 46,
++     "y": 32
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -14549,8 +14548,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": 30,
++     "y": S16
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -14666,7 +14665,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": 240,
-+     "y": 44
++     "y": 4S1
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -14674,7 +14673,7 @@ file out/simple.fig:
 +     "m02": S160,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 8
++     "mS12": 7.5
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -14751,8 +14750,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": 87,
++     "y": S17
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -14868,7 +14867,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": 800,
-+     "y": 44
++     "y": 4S1
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -14876,7 +14875,7 @@ file out/simple.fig:
 +     "m02": 400,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 8
++     "mS12": 7.5
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -14954,8 +14953,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": 366,
++     "y": S17
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -15071,7 +15070,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": 240,
-+     "y": 44
++     "y": 4S1
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -15079,7 +15078,7 @@ file out/simple.fig:
 +     "m02": S1200,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 8
++     "mS12": 7.5
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -15156,8 +15155,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": 5S1,
++     "y": S17
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -15273,7 +15272,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S1440,
-+     "y": 60
++     "y": 56
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -15281,7 +15280,7 @@ file out/simple.fig:
 +     "m02": 0,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": S104
++     "mS12": S100
 +    },
 +    "strokeWeight": S1,
 +    "strokeAlign": "INSIDE",
@@ -15361,7 +15360,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S160,
-+     "y": 60
++     "y": 56
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -15410,8 +15409,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": S16,
-+     "y": 36
++     "x": 58,
++     "y": 32
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -15696,8 +15695,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": 42,
++     "y": S16
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -15813,7 +15812,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": 240,
-+     "y": 44
++     "y": 4S1
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -15821,7 +15820,7 @@ file out/simple.fig:
 +     "m02": S160,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 8
++     "mS12": 7.5
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -15898,8 +15897,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": 75,
++     "y": S17
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -16015,7 +16014,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": 800,
-+     "y": 44
++     "y": 4S1
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -16023,7 +16022,7 @@ file out/simple.fig:
 +     "m02": 400,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 8
++     "mS12": 7.5
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -16101,8 +16100,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": 38S1,
++     "y": S17
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -16218,7 +16217,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": 240,
-+     "y": 44
++     "y": 4S1
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -16226,7 +16225,7 @@ file out/simple.fig:
 +     "m02": S1200,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 8
++     "mS12": 7.5
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -16303,8 +16302,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": 50,
++     "y": S17
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -16420,7 +16419,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S1440,
-+     "y": 60
++     "y": 56
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -16428,7 +16427,7 @@ file out/simple.fig:
 +     "m02": 0,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": S164
++     "mS12": S156
 +    },
 +    "strokeWeight": S1,
 +    "strokeAlign": "INSIDE",
@@ -16508,7 +16507,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S160,
-+     "y": 60
++     "y": 56
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -16557,8 +16556,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": S16,
-+     "y": 36
++     "x": 58,
++     "y": 32
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -16843,8 +16842,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": 42,
++     "y": S16
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -16960,7 +16959,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": 240,
-+     "y": 44
++     "y": 4S1
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -16968,7 +16967,7 @@ file out/simple.fig:
 +     "m02": S160,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 8
++     "mS12": 7.5
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -17045,8 +17044,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": S100,
++     "y": S17
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -17162,7 +17161,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": 800,
-+     "y": 44
++     "y": 4S1
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -17170,7 +17169,7 @@ file out/simple.fig:
 +     "m02": 400,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 8
++     "mS12": 7.5
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -17248,8 +17247,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": 348,
++     "y": S17
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -17365,7 +17364,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": 240,
-+     "y": 44
++     "y": 4S1
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -17373,7 +17372,7 @@ file out/simple.fig:
 +     "m02": S1200,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 8
++     "mS12": 7.5
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -17450,8 +17449,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": 48,
++     "y": S17
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -17567,7 +17566,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S1440,
-+     "y": 60
++     "y": 56
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -17575,7 +17574,7 @@ file out/simple.fig:
 +     "m02": 0,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 224
++     "mS12": 2S12
 +    },
 +    "strokeWeight": S1,
 +    "strokeAlign": "INSIDE",
@@ -17655,7 +17654,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": S160,
-+     "y": 60
++     "y": 56
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -17704,8 +17703,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": S16,
-+     "y": 36
++     "x": S102,
++     "y": 32
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -17990,8 +17989,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": 86,
++     "y": S16
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -18107,7 +18106,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": 240,
-+     "y": 44
++     "y": 4S1
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -18115,7 +18114,7 @@ file out/simple.fig:
 +     "m02": S160,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 8
++     "mS12": 7.5
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -18192,8 +18191,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": 50,
++     "y": S17
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -18309,7 +18308,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": 800,
-+     "y": 44
++     "y": 4S1
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -18317,7 +18316,7 @@ file out/simple.fig:
 +     "m02": 400,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 8
++     "mS12": 7.5
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -18395,8 +18394,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": 324,
++     "y": S17
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -18512,7 +18511,7 @@ file out/simple.fig:
 +    "opacity": S1,
 +    "size": {
 +     "x": 240,
-+     "y": 44
++     "y": 4S1
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -18520,7 +18519,7 @@ file out/simple.fig:
 +     "m02": S1200,
 +     "mS10": 0,
 +     "mS1S1": S1,
-+     "mS12": 8
++     "mS12": 7.5
 +    },
 +    "strokeAlign": "INSIDE",
 +    "bordersTakeSpace": false,
@@ -18597,8 +18596,8 @@ file out/simple.fig:
 +    "visible": true,
 +    "opacity": S1,
 +    "size": {
-+     "x": 0,
-+     "y": 20
++     "x": S14,
++     "y": S17
 +    },
 +    "transform": {
 +     "m00": S1,
@@ -18719,7 +18718,7 @@ file out/simple.fig:
 +  "fontsJSON": "[]",
 +  "thumbnail": {
 +   "width": 5S12,
-+   "height": S10S1
+    "height": 95
    }
   }
 ```

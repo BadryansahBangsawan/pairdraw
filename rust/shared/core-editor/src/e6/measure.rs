@@ -253,6 +253,66 @@ pub(crate) fn spread(a: &NodePatch, b: &NodePatch) -> NodePatch {
     a.spread(b)
 }
 
+/// `sizeAutoResizingText(graph, rootId, wrappingOnly)` (`layout/text-auto-resize.ts:84`).
+pub fn size_auto_resizing_text(
+    g: &mut scene_graph::scene::Graph,
+    root_id: &scene_graph::types::JsString,
+    wrapping_only: bool,
+) -> R<bool> {
+    let mut changed = false;
+    let mut stack = vec![root_id.clone()];
+    while let Some(id) = stack.pop() {
+        let Some(node) = g.node(&id).cloned() else {
+            continue;
+        };
+        if let Some(children) = node.child_ids.value() {
+            stack.extend(children.iter().cloned());
+        }
+        if kind(&node) != "TEXT" {
+            continue;
+        }
+        let current_mode = node.text_auto_resize.value().copied();
+        if wrapping_only && current_mode != Some(scene_graph::types::TextAutoResize::Height) {
+            continue;
+        }
+        let is_unsized = current_mode == Some(scene_graph::types::TextAutoResize::Height)
+            && number(&node.width).unwrap_or(0.0) <= 0.0;
+        let mode_val = if is_unsized {
+            scene_graph::types::TextAutoResize::WidthAndHeight
+        } else {
+            current_mode.unwrap_or(scene_graph::types::TextAutoResize::WidthAndHeight)
+        };
+        let changes = text_auto_resize_changes(
+            &node,
+            &NodePatch(vec![NodeField::Textautoresize(Slot::Value(mode_val))]),
+        );
+        let new_w = match changes.field("width") {
+            Some(NodeField::Width(Slot::Value(w))) => Some(*w),
+            _ => None,
+        };
+        let new_h = match changes.field("height") {
+            Some(NodeField::Height(Slot::Value(h))) => Some(*h),
+            _ => None,
+        };
+        let resized = new_w.is_some_and(|w| Some(w) != number(&node.width))
+            || new_h.is_some_and(|h| Some(h) != number(&node.height));
+        let new_dth = match changes.field("derivedTextHeight") {
+            Some(NodeField::Derivedtextheight(Slot::Value(v))) => Some(*v),
+            _ => None,
+        };
+        let cur_dth = match &node.derived_text_height {
+            Field::Value(v) => *v,
+            _ => None,
+        };
+        let measured = new_dth.is_some_and(|v| v != cur_dth);
+        if resized || measured {
+            g.update_node(&id, changes)?;
+        }
+        changed |= resized;
+    }
+    Ok(changed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

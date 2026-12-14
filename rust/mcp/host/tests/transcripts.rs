@@ -6,6 +6,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
+use base64::Engine as _;
 use pairdraw_mcp_host::CachedEditorRunner;
 use pairdraw_mcp_manifest::policy::ToolPolicy;
 use pairdraw_mcp_manifest::skill::AgentKind;
@@ -346,6 +347,284 @@ fn replace_recorded_root(value: &mut Value, actual_root: &str) {
     }
 }
 
+/// ADR-040 / ADR-044: every channel of every pixel may differ by at most 2.
+const ADR040_MAX_CHANNEL_DIFF: u8 = 2;
+
+/// Keys computed solely from the encoded image bytes (ADR-044).
+fn is_encoded_bytes_key(key: &str) -> bool {
+    matches!(key, "byteLength" | "sha256" | "hash" | "base64")
+}
+
+fn mime_matches_format(mime: &str, format: core_export::RasterFormat) -> bool {
+    matches!(
+        (mime, format),
+        ("image/png", core_export::RasterFormat::Png)
+            | ("image/jpeg", core_export::RasterFormat::Jpg)
+            | ("image/webp", core_export::RasterFormat::Webp)
+    )
+}
+
+fn decode_base64_raster(s: &str) -> Option<(Vec<u8>, core_export::RasterFormat)> {
+    // Reject short or obviously non-base64 strings quickly.
+    if s.len() < 16 {
+        return None;
+    }
+    let bytes = base64::engine::general_purpose::STANDARD.decode(s).ok()?;
+    let format = core_export::detect_raster_format(&bytes)?;
+    Some((bytes, format))
+}
+
+fn strip_encoded_bytes_keys(
+    obj: &serde_json::Map<String, Value>,
+    other: &serde_json::Map<String, Value>,
+) -> Value {
+    let mut out = serde_json::Map::new();
+    for (k, v) in obj {
+        if is_encoded_bytes_key(k) && other.contains_key(k) {
+            continue;
+        }
+        out.insert(k.clone(), v.clone());
+    }
+    Value::Object(out)
+}
+
+/// Compares a sibling text block next to a passing image block: e.g.
+/// `Image from "export_image": {"mimeType":"image/png","byteLength":123,"width":10,...}`.
+/// Only encoded-bytes keys (`byteLength`, `sha256`, `hash`, `base64`) are skipped; the prefix,
+/// key order, and every other field stay exact.
+fn compare_image_summary_text(expected: &str, actual: &str, path: &str) -> Result<(), String> {
+    if expected == actual {
+        return Ok(());
+    }
+    let (Some(exp_brace), Some(act_brace)) = (expected.find('{'), actual.find('{')) else {
+        return Err(format!("at {path}: expected {expected:?}, got {actual:?}"));
+    };
+    if expected[..exp_brace] != actual[..act_brace] {
+        return Err(format!("at {path}: expected {expected:?}, got {actual:?}"));
+    }
+    let (Ok(Value::Object(exp_obj)), Ok(Value::Object(act_obj))) = (
+        serde_json::from_str::<Value>(&expected[exp_brace..]),
+        serde_json::from_str::<Value>(&actual[act_brace..]),
+    ) else {
+        return Err(format!("at {path}: expected {expected:?}, got {actual:?}"));
+    };
+    let exp_clean = strip_encoded_bytes_keys(&exp_obj, &act_obj);
+    let act_clean = strip_encoded_bytes_keys(&act_obj, &exp_obj);
+    if serde_json::to_string(&exp_clean).unwrap() == serde_json::to_string(&act_clean).unwrap() {
+        return Ok(());
+    }
+    Err(first_json_diff(&exp_clean, &act_clean, path)
+        .unwrap_or_else(|| format!("at {path}: key order differs")))
+}
+
+/// Compares an MCP `{"type": "image", "data": "<b64>", "mimeType": "image/..."}` block under
+/// ADR-044: same keys/order, same `mimeType`, decoded format matches `mimeType`, same dimensions,
+/// every channel of every pixel within 2.
+fn compare_mcp_image_block(
+    eo: &serde_json::Map<String, Value>,
+    ao: &serde_json::Map<String, Value>,
+    path: &str,
+) -> Result<(), String> {
+    let e_keys: Vec<&str> = eo.keys().map(String::as_str).collect();
+    let a_keys: Vec<&str> = ao.keys().map(String::as_str).collect();
+    if e_keys != a_keys {
+        return Err(
+            first_json_diff(&Value::Object(eo.clone()), &Value::Object(ao.clone()), path)
+                .unwrap_or_else(|| format!("key order differs at {path}")),
+        );
+    }
+    for (k, ev) in eo {
+        if k == "data" {
+            continue;
+        }
+        let av = &ao[k];
+        if serde_json::to_string(ev).unwrap() != serde_json::to_string(av).unwrap() {
+            return Err(first_json_diff(ev, av, &format!("{path}.{k}"))
+                .unwrap_or_else(|| format!("at {path}.{k} differs")));
+        }
+    }
+    let mime = eo
+        .get("mimeType")
+        .and_then(Value::as_str)
+        .ok_or_else(|| format!("at {path}.mimeType: missing string mimeType"))?;
+    let exp_b64 = eo
+        .get("data")
+        .and_then(Value::as_str)
+        .ok_or_else(|| format!("at {path}.data: missing base64 string"))?;
+    let act_b64 = ao
+        .get("data")
+        .and_then(Value::as_str)
+        .ok_or_else(|| format!("at {path}.data: missing base64 string"))?;
+    let exp_bytes = base64::engine::general_purpose::STANDARD
+        .decode(exp_b64)
+        .map_err(|e| format!("at {path}.data: invalid expected base64: {e}"))?;
+    let act_bytes = base64::engine::general_purpose::STANDARD
+        .decode(act_b64)
+        .map_err(|e| format!("at {path}.data: invalid actual base64: {e}"))?;
+    let (exp_fmt, _) = core_export::decode_raster(&exp_bytes)
+        .map_err(|e| format!("at {path}.data: expected {e}"))?;
+    if !mime_matches_format(mime, exp_fmt) {
+        return Err(format!(
+            "at {path}.data: mimeType {mime} does not match decoded format {exp_fmt:?}"
+        ));
+    }
+    core_export::compare_raster_bytes(&exp_bytes, &act_bytes, ADR040_MAX_CHANNEL_DIFF)
+        .map_err(|e| format!("at {path}.data: {e}"))
+}
+
+/// Compares any JSON value (reply or dump) under ADR-044: base64 PNG/JPEG/WebP payloads are
+/// compared by decoded pixels (within 2 per channel); sibling encoded-bytes-only fields are
+/// skipped only when the decoded image(s) pass; every other field and key order stays exact.
+fn compare_value_adr044(expected: &Value, actual: &Value, path: &str) -> Result<(), String> {
+    if serde_json::to_string(expected).unwrap() == serde_json::to_string(actual).unwrap() {
+        return Ok(());
+    }
+    match (expected, actual) {
+        (Value::Object(eo), Value::Object(ao)) => {
+            // MCP reply with a `content` array containing at least one `type: "image"` block.
+            if let (Some(Value::Array(ec)), Some(Value::Array(ac))) =
+                (eo.get("content"), ao.get("content"))
+                && ec.len() == ac.len()
+                && ec
+                    .iter()
+                    .any(|item| item.get("type").and_then(Value::as_str) == Some("image"))
+            {
+                let e_keys: Vec<&str> = eo.keys().map(String::as_str).collect();
+                let a_keys: Vec<&str> = ao.keys().map(String::as_str).collect();
+                if e_keys != a_keys {
+                    return Err(first_json_diff(expected, actual, path)
+                        .unwrap_or_else(|| format!("key order differs at {path}")));
+                }
+                for (k, ev) in eo {
+                    if k == "content" {
+                        continue;
+                    }
+                    compare_value_adr044(ev, &ao[k], &format!("{path}.{k}"))?;
+                }
+                // First verify every image block passes ADR-044.
+                let mut is_image_idx = vec![false; ec.len()];
+                for (i, (eb, ab)) in ec.iter().zip(ac.iter()).enumerate() {
+                    let block_path = format!("{path}.content[{i}]");
+                    let exp_is_img = eb.get("type").and_then(Value::as_str) == Some("image");
+                    let act_is_img = ab.get("type").and_then(Value::as_str) == Some("image");
+                    if exp_is_img || act_is_img {
+                        let (Some(ebo), Some(abo)) = (eb.as_object(), ab.as_object()) else {
+                            return Err(format!("at {block_path}: expected image block"));
+                        };
+                        compare_mcp_image_block(ebo, abo, &block_path)?;
+                        is_image_idx[i] = true;
+                    }
+                }
+                // Now verify every non-image block strictly (skipping only encoded-bytes keys in
+                // the companion summary text).
+                for (i, (eb, ab)) in ec.iter().zip(ac.iter()).enumerate() {
+                    if is_image_idx[i] {
+                        continue;
+                    }
+                    let block_path = format!("{path}.content[{i}]");
+                    if let (Some(ebo), Some(abo)) = (eb.as_object(), ab.as_object())
+                        && ebo.get("type").and_then(Value::as_str) == Some("text")
+                        && abo.get("type").and_then(Value::as_str) == Some("text")
+                    {
+                        let e_keys: Vec<&str> = ebo.keys().map(String::as_str).collect();
+                        let a_keys: Vec<&str> = abo.keys().map(String::as_str).collect();
+                        if e_keys != a_keys {
+                            return Err(first_json_diff(eb, ab, &block_path)
+                                .unwrap_or_else(|| format!("key order differs at {block_path}")));
+                        }
+                        for (k, ev) in ebo {
+                            if k == "text" {
+                                let (Some(es), Some(as_)) = (ev.as_str(), abo[k].as_str()) else {
+                                    return Err(format!("at {block_path}.text: expected string"));
+                                };
+                                compare_image_summary_text(es, as_, &format!("{block_path}.text"))?;
+                            } else {
+                                compare_value_adr044(ev, &abo[k], &format!("{block_path}.{k}"))?;
+                            }
+                        }
+                    } else {
+                        compare_value_adr044(eb, ab, &block_path)?;
+                    }
+                }
+                return Ok(());
+            }
+
+            // Generic object: check for base64 raster image fields on both sides.
+            let mut passed_image_keys: Vec<String> = Vec::new();
+            for (k, ev) in eo {
+                if let (Some(es), Some(Value::String(as_))) = (ev.as_str(), ao.get(k))
+                    && let (Some((eb, _)), Some((ab, _))) =
+                        (decode_base64_raster(es), decode_base64_raster(as_))
+                {
+                    let child_path = format!("{path}.{k}");
+                    core_export::compare_raster_bytes(&eb, &ab, ADR040_MAX_CHANNEL_DIFF)
+                        .map_err(|e| format!("at {child_path}: {e}"))?;
+                    passed_image_keys.push(k.clone());
+                }
+            }
+            let skip_encoded = !passed_image_keys.is_empty();
+            let e_keys: Vec<&str> = eo
+                .keys()
+                .map(String::as_str)
+                .filter(|k| {
+                    !passed_image_keys.iter().any(|p| p == k)
+                        && !(skip_encoded && is_encoded_bytes_key(k) && ao.contains_key(*k))
+                })
+                .collect();
+            let a_keys: Vec<&str> = ao
+                .keys()
+                .map(String::as_str)
+                .filter(|k| {
+                    !passed_image_keys.iter().any(|p| p == k)
+                        && !(skip_encoded && is_encoded_bytes_key(k) && eo.contains_key(*k))
+                })
+                .collect();
+            for k in &e_keys {
+                let child_path = format!("{path}.{k}");
+                match ao.get(*k) {
+                    Some(av) => compare_value_adr044(&eo[*k], av, &child_path)?,
+                    None => {
+                        return Err(format!("missing key at {child_path}: expected {}", eo[*k]));
+                    }
+                }
+            }
+            for k in &a_keys {
+                if !eo.contains_key(*k) {
+                    let child_path = format!("{path}.{k}");
+                    return Err(format!("extra key at {child_path}: got {}", ao[*k]));
+                }
+            }
+            if e_keys != a_keys {
+                return Err(format!("key order differs at {path}"));
+            }
+            Ok(())
+        }
+        (Value::Array(ea), Value::Array(aa)) => {
+            if ea.len() != aa.len() {
+                return Err(format!(
+                    "array len differs at {path}: expected {}, got {}",
+                    ea.len(),
+                    aa.len()
+                ));
+            }
+            for (i, (ev, av)) in ea.iter().zip(aa.iter()).enumerate() {
+                compare_value_adr044(ev, av, &format!("{path}[{i}]"))?;
+            }
+            Ok(())
+        }
+        (Value::String(es), Value::String(as_)) => {
+            if let (Some((eb, _)), Some((ab, _))) =
+                (decode_base64_raster(es), decode_base64_raster(as_))
+            {
+                return core_export::compare_raster_bytes(&eb, &ab, ADR040_MAX_CHANNEL_DIFF)
+                    .map_err(|e| format!("at {path}: {e}"));
+            }
+            Err(format!("at {path}: expected {expected}, got {actual}"))
+        }
+        _ => Err(format!("at {path}: expected {expected}, got {actual}")),
+    }
+}
+
 fn reply_text_json(reply: &Value) -> Option<Value> {
     let text = reply
         .get("content")?
@@ -428,9 +707,7 @@ async fn replay_all_mcp_transcripts() {
                         for (i, (actual, expected)) in
                             replies.iter().zip(case.replies.iter()).enumerate()
                         {
-                            let actual_str = serde_json::to_string(actual).unwrap();
-                            let expected_str = serde_json::to_string(expected).unwrap();
-                            if actual_str != expected_str {
+                            if let Err(diff) = compare_value_adr044(expected, actual, "reply") {
                                 case_ok = false;
                                 let order_only = matches!(
                                     (reply_text_json(expected), reply_text_json(actual)),
@@ -441,8 +718,6 @@ async fn replay_all_mcp_transcripts() {
                                 } else {
                                     value_reply_diffs += 1;
                                 }
-                                let diff = first_json_diff(expected, actual, "reply")
-                                    .unwrap_or_else(|| "json string differs".to_owned());
                                 let note = if order_only {
                                     "[value-equal; key order only] "
                                 } else {
@@ -456,27 +731,24 @@ async fn replay_all_mcp_transcripts() {
                         }
                     }
 
-                    if let Some(actual_dump) = dump {
-                        let actual_str = serde_json::to_string(&actual_dump).unwrap();
-                        let expected_str = serde_json::to_string(&case.final_dump).unwrap();
-                        if actual_str != expected_str {
-                            case_ok = false;
-                            let order_only = case.final_dump == actual_dump;
-                            if order_only {
-                                order_only_dumps += 1;
-                            } else {
-                                value_dump_diffs += 1;
-                            }
-                            let diff = first_json_diff(&case.final_dump, &actual_dump, "finalDump")
-                                .unwrap_or_else(|| "dump string differs".to_owned());
-                            let note = if order_only {
-                                "[value-equal; key order only] "
-                            } else {
-                                ""
-                            };
-                            dump_mismatches
-                                .push(format!("{tool_name}/{} finalDump: {note}{diff}", case.case));
+                    if let Some(actual_dump) = dump
+                        && let Err(diff) =
+                            compare_value_adr044(&case.final_dump, &actual_dump, "finalDump")
+                    {
+                        case_ok = false;
+                        let order_only = case.final_dump == actual_dump;
+                        if order_only {
+                            order_only_dumps += 1;
+                        } else {
+                            value_dump_diffs += 1;
                         }
+                        let note = if order_only {
+                            "[value-equal; key order only] "
+                        } else {
+                            ""
+                        };
+                        dump_mismatches
+                            .push(format!("{tool_name}/{} finalDump: {note}{diff}", case.case));
                     }
 
                     if case_ok {
@@ -625,5 +897,106 @@ async fn history_refuses_states_no_rpc_creates() {
         Some(
             "The last change (\"Nudge\") was made in the editor, not through automation; undo it there"
         )
+    );
+}
+
+fn png_base64(width: u32, height: u32, rgba: [u8; 4]) -> (String, usize) {
+    let mut data = Vec::with_capacity((width * height * 4) as usize);
+    for _ in 0..(width * height) {
+        data.extend_from_slice(&rgba);
+    }
+    let bytes = core_export::encode_rgba_png(&core_export::RgbaImage {
+        width,
+        height,
+        data,
+    })
+    .expect("encode png");
+    let len = bytes.len();
+    (base64::engine::general_purpose::STANDARD.encode(bytes), len)
+}
+
+fn image_reply(b64: &str, byte_len: usize, width: u32, height: u32, extra: &str) -> Value {
+    json!({
+        "content": [
+            {
+                "type": "text",
+                "text": format!("Image from \"export_image\": {{\"mimeType\":\"image/png\",\"byteLength\":{byte_len},\"width\":{width},\"height\":{height}{extra}}}")
+            },
+            {
+                "type": "image",
+                "data": b64,
+                "mimeType": "image/png"
+            }
+        ]
+    })
+}
+
+#[test]
+fn image_cmp_equal_images_pass() {
+    let (b64_a, len_a) = png_base64(4, 4, [100, 150, 200, 255]);
+    let (b64_b, len_b) = png_base64(4, 4, [102, 148, 200, 255]); // within 2 per channel
+    let expected = image_reply(&b64_a, len_a, 4, 4, "");
+    let actual_same = image_reply(&b64_a, len_a, 4, 4, "");
+    let actual_within_2 = image_reply(&b64_b, len_b + 7, 4, 4, "");
+
+    assert_eq!(
+        compare_value_adr044(&expected, &actual_same, "reply"),
+        Ok(())
+    );
+    assert_eq!(
+        compare_value_adr044(&expected, &actual_within_2, "reply"),
+        Ok(())
+    );
+
+    // Also in a generic dump/object shape with byteLength + sha256.
+    let exp_obj = json!({ "base64": b64_a, "byteLength": len_a, "sha256": "aaa", "width": 4 });
+    let act_obj = json!({ "base64": b64_b, "byteLength": len_b + 5, "sha256": "bbb", "width": 4 });
+    assert_eq!(compare_value_adr044(&exp_obj, &act_obj, "dump"), Ok(()));
+}
+
+#[test]
+fn image_cmp_pixel_off_by_3_fails() {
+    let (b64_a, len_a) = png_base64(4, 4, [100, 150, 200, 255]);
+    let (b64_b, len_b) = png_base64(4, 4, [103, 150, 200, 255]); // R differs by 3
+    let expected = image_reply(&b64_a, len_a, 4, 4, "");
+    let actual = image_reply(&b64_b, len_b, 4, 4, "");
+
+    let err = compare_value_adr044(&expected, &actual, "reply").unwrap_err();
+    assert!(err.contains("differs by 3"), "unexpected error: {err}");
+}
+
+#[test]
+fn image_cmp_different_size_fails() {
+    let (b64_a, len_a) = png_base64(4, 4, [100, 150, 200, 255]);
+    let (b64_b, len_b) = png_base64(5, 4, [100, 150, 200, 255]);
+    let expected = image_reply(&b64_a, len_a, 4, 4, "");
+    let actual = image_reply(&b64_b, len_b, 4, 4, "");
+
+    let err = compare_value_adr044(&expected, &actual, "reply").unwrap_err();
+    assert!(
+        err.contains("image size differs"),
+        "unexpected error: {err}"
+    );
+}
+
+#[test]
+fn image_cmp_differing_non_image_field_still_fails() {
+    let (b64_a, len_a) = png_base64(4, 4, [100, 150, 200, 255]);
+    let expected = image_reply(&b64_a, len_a, 4, 4, ",\"changedPixels\":10");
+    let actual = image_reply(&b64_a, len_a + 1, 4, 4, ",\"changedPixels\":11");
+
+    let err = compare_value_adr044(&expected, &actual, "reply").unwrap_err();
+    assert!(
+        err.contains("changedPixels"),
+        "expected non-image field failure, got: {err}"
+    );
+
+    // Also in a generic object: passing image, differing sibling field.
+    let exp_obj = json!({ "base64": b64_a, "byteLength": len_a, "width": 4 });
+    let act_obj = json!({ "base64": b64_a, "byteLength": len_a + 1, "width": 5 });
+    let err_obj = compare_value_adr044(&exp_obj, &act_obj, "dump").unwrap_err();
+    assert!(
+        err_obj.contains("dump.width"),
+        "expected sibling field failure, got: {err_obj}"
     );
 }

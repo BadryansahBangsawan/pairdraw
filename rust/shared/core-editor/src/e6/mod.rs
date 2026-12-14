@@ -34,6 +34,7 @@ pub(crate) use measure::estimate as estimate_text_size;
 pub fn text_size(node: &SceneNode, max_width: Option<f64>) -> (f64, f64) {
     measure::estimate(node, max_width)
 }
+pub use measure::size_auto_resizing_text;
 pub(crate) use measure::{
     auto_width_wrap_width, measure_auto_width_text, measure_text_for_layout,
     path_text_edit_changes, text_auto_resize_changes,

@@ -418,7 +418,9 @@ name = "core-export"
 version = "0.1.0"
 dependencies = [
  "core-editor",
+ "core-font-host",
  "core-raster-export",
+ "core-text",
  "pairdraw-renderer",
  "pairdraw-scene-graph",
  "serde_json",

@@ -14,7 +14,7 @@ product.
 
 | File | What it holds |
 |---|---|
-| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-048) |
+| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-049) |
 | `plan.md` | `rust-anything analyze --whole-app` output: every unit, its risks, waves |
 | `research/*.md` | Evidence behind each decision, with sources |
 | `GLOSSARY.md` | Pairdraw terms and their Rust names |
@@ -80,6 +80,7 @@ product.
 | 046 | WebP encoded with libwebp 1.6.0 (CanvasKit 0.41.1's), not Skia m158's bundled libwebp |
 | 047 | Exported pixels unpremultiplied with CanvasKit's scalar (WASM) pipeline rule |
 | 048 | Variable font instances cut by a vendored HarfBuzz 15.0.0 subsetter (harfbuzzjs 1.6.4's bytes) |
+| 049 | Platform emoji drawn by the native app's OS emoji font, proven in milestone 4; headless uses Noto |
 
 ## Work, by milestone
 
@@ -150,7 +151,7 @@ is `shared/core-editor`. Slices chain E1's ops (recipe in HANDOFF). TS lines are
 | Row | Source | Units | Lines | State |
 |---|---|---:|---:|---|
 | 3.1 Calibration | m149 vs m158 drift per fixture class; owner sets tolerances (ADR-020) | — | — | measured 2026-12-14 on macOS (`research/render-calibration.md`, tools in `parity/render/calib/`): 30 fixtures, Skia m158 within 2 of CanvasKit on every pixel (text, images, documents within 1); done: the owner set one bound, each channel within 2 on every pixel (ADR-040); rerun the players on Windows and Linux before their render parity counts |
-| 3.2 Renderer | `packages/core/src/canvas` minus `renderer/tiles`, `issues` | ~25 | ~24,000 | in progress 2026-12-15: `rust/renderer` slices R0-R10 played exact against the TS picture (ADR-042: scene 55/55, overlays 35/35), text through `core-font-host` (shaping, outlines, paragraphs, path text); coverage ledger `research/render-coverage.md` (1,236 TS functions: 972 ported, 947 proven, 239 out of scope with their caller, mostly the interactive GPU pipeline for milestone 4); open: 25 not ported (color emoji drawing, section statuses, flashes, path-text caret, region hatch, placeholders) and 25 ported but unreached (SVG import, grain, metadata); `docs/specs/rust-renderer.md` |
+| 3.2 Renderer | `packages/core/src/canvas` minus `renderer/tiles`, `issues` | ~25 | ~24,000 | in progress 2026-12-15: `rust/renderer` slices R0-R10 played exact against the TS picture (ADR-042: scene 55/55, overlays 35/35), text through `core-font-host` (shaping, outlines, paragraphs, path text); coverage ledger `research/render-coverage.md` (1,236 TS functions: 972 ported, 947 proven, 239 out of scope with their caller, mostly the interactive GPU pipeline for milestone 4); the 25 not ported at first (color emoji, section statuses, flashes, path-text caret, region hatch, placeholders) are ported and proven by the `gap1` (3) and `gap2` (8) parity sets, the platform-emoji branch waits for the native app (ADR-049); open: colored emoji pixels in the oracle (Noto Color Emoji is not loaded by the hermetic recorder, lane GAP1B) and 25 ported but unreached (SVG import, grain, metadata, lane REC3); `docs/specs/rust-renderer.md` |
 | 3.3 Raster, SVG and PDF export | `packages/core/src/io/formats/{raster,svg,pdf}` | — | 5,709 | in progress 2026-12-15: raster on `core-raster-export`/`core-export` (PNG, JPEG, WebP with libwebp 1.6.0 ADR-046, unpremul ADR-047, `prepareForExport` font settling), SVG on `core-svg-export`/`core-svg-layout`, PDF on `core-pdf-export` (ADR-045, jsPDF and svg2pdf.js in the sandbox): `withPDFTextLayout` text, `fonts.ts` embedding and variable instances (ADR-048), `pdf-parity` 20/20 exact (text, embedded, variable and refused fonts), MCP `export_pdf` all match |
 
 ### Milestone 4: native UI (checkpoint 4)

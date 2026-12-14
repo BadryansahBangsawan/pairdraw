@@ -22,7 +22,10 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   loaded families (`rust/app/src/fig_fonts.rs`).
 - **Harnesses.**
   - Renderer: `rust/target/ra/release/renderer-parity <dir>`, count `grep -c ": exact$"`;
-    dirs `rust/target/render-parity/lead` (55) and `m3-ov` (35).
+    dirs `rust/target/render-parity/lead` (55), `m3-ov` (35), `cov` (2), `gap1` (3), `gap2` (8).
+    Record the added sets with `sh rust/parity/render/<cov|gap1|gap2>/capture.sh <dir>` (hermetic
+    fonts, private HOME); `.skp` and `.direct.rgba` repeat byte for byte, `scene.json` ids do not.
+    `gap2` pins `nowMs` for the flashes and draws once more so a placeholder's font demand settles.
   - Path ops: record `sh rust/parity/path-ops/capture.sh <out>` (ADR-043 hermetic), replay
     `rust/target/ra/release/path-ops-parity <jsonl>`.
   - Fonts: `env -u CI bun rust/parity/fonts/record.ts --out <f>` writes
@@ -777,9 +780,9 @@ and updates this file and MAP.
 
 7. Rows 3.2 and 3.3 in MAP (in progress 2026-12-15: done are the E6 text heights, the CLI cases,
    the MCP export/raster/font/`set_text`/`diff_visual` tools, `.fig` text shaping, E5 TEXT booleans
-   and E6 path text; open are the 25 functions the coverage ledger
-   `research/render-coverage.md` lists as not ported (lanes GAP1 color emoji, GAP2 statuses,
-   flashes, path-text caret, region hatch, placeholders) and the 25 ported but unreached (SVG
+   and E6 path text; open are colored emoji pixels in the oracle
+   (lane GAP1B: the hermetic recorder never loads Noto Color Emoji) and the 25 functions the
+   coverage ledger `research/render-coverage.md` lists as ported but unreached (lane REC3: SVG
    import, grain, metadata)). They also close: the 30 MCP text-height differences (E6 metrics), the
    49 CLI cases left in `lane-STILLOPEN.md` (raster export, 512 px `.fig` thumbnails), the MCP
    unported export/raster/font/`set_text`/`diff_visual` tools, text shaping in `.fig` write and

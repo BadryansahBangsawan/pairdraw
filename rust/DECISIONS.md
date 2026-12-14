@@ -712,3 +712,18 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   `tools/gen-symbol-prefix.sh`. Windows linking is unverified until a Windows build runs. A
   HarfBuzz change in harfbuzzjs is matched the same way.
 
+## ADR-049: platform emoji are drawn by the native app's OS emoji font, proven in milestone 4
+
+- Status: Accepted, 2026-12-15 (decided by the agent under the owner's standing delegation)
+- Context: TS draws a color emoji from one of two sources (`canvas/text/emoji/raster.ts`): in a
+  browser (`OffscreenCanvas` exists) the OS emoji font through a 2D canvas (Apple Color Emoji,
+  Segoe UI Emoji, then Noto, 160 px image, baseline at 0.8775); headless (CLI, MCP, the parity
+  recordings) Noto Color Emoji through a paragraph. Lane GAP1 ported the Noto path exactly; the
+  platform path has no headless oracle.
+- Decision: the renderer keeps the TS switch. Headless Rust takes the Noto path, as headless TS
+  does. The platform branch stays a typed `Unported` until the native app (milestone 4) draws it
+  with Skia's system font manager and TS's constants, compared by ADR-040 against the TS
+  `rasterizePlatformEmoji` output captured in Chromium on the same OS.
+- Consequences: CLI, MCP and export output match TS now; the app's on-screen emoji wait for
+  milestone 4, where row 4.x lists this comparison.
+

@@ -51,7 +51,9 @@ with editor state, `rust/parity/render/`); R8 raster export with libwebp 1.6.0 (
 scalar unpremul (ADR-047), 55/55 scene PNGs byte-identical, CLI 704/704; R9 SVG done, PDF in
 progress (`pdf-parity` 12/17: PDF text layout and font embedding open). Pieces P and T done
 (path-ops 21/21, MCP text heights and E6 metrics match). A coverage ledger of every TS function in
-scope against a proof decides when rows 3.2 and 3.3 close.
+scope against a proof decides when rows 3.2 and 3.3 close (`rust/research/render-coverage.md`);
+its 25 unported functions are closed by the `gap1` (color emoji) and `gap2` (statuses, flashes,
+path-text caret, region hatch, placeholders) sets.
 
 ## Engine pieces (parallel to the slices)
 

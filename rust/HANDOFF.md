@@ -18,7 +18,9 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   `dom-css-vue-session-rs` (120), `core-code-tokens-rs`; `core-vector-rs` grows to 10279 with the
   vector part edits.
 - **Closing sweep** (`rust/target/lanes/lane-SWEEP.md`): all 231 gated crates build and diff
-  exact, 344,524 recorded cases, none loosened beyond `messages`, none "changed since it was
+  exact, 344,524 recorded cases (the closing review found `fig-container` and
+  `fig-clipboard-encode` outside the `-rs` list; both diff exact, 70/70 and 38/38, so 233
+  crates and 344,632 compared cases), none loosened beyond `messages`, none "changed since it was
   recorded"; the core-editor slices E1b, E2, E4, E6, E9 and E11 were re-recorded at unchanged
   counts. `check-shared.sh` passes 88/88 shared crates, `rust/app` and `rust/mcp` compile, the
   MCP host transcript test passes, and the CLI Rust-only replay is 655/704 (the 49 left are
@@ -41,9 +43,10 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   `--use-fake-device-for-media-stream`. Run one recorder at a time (they share ports 1420/7611 and
   the scratch home) and prove determinism with two runs and `cmp`, not `--repeat` (a second pass
   in one session grows the document past the 10000-node edit limit). Recorded 2026-12-14:
-  `history` 45 cases, `list_documents` `valid_default`; the shim runs consolidated tools only
-  headless, so a real-app case seeds the core tool the app knows (`set_fill`,
-  `record_design_decision`) and judges the undo label.
+  `history` 47 cases, `list_documents` `valid_default`. A real-app case either seeds the core
+  tool the app knows (`label_set_fill`, `label_record_design_decision`) or calls the
+  consolidated tool, which the shim's app mode sends to the app as its one core step
+  (`appearance_fill_undo`, `action_record_undo`, ADR-038); the undo reply's label is the proof.
 - **Pushing:** this worktree sets `lfs.<mine>/info/lfs.locksverify false`; the LFS lock check
   failed TLS verification from the agent session and no LFS file is pushed from `rust/`.
 
@@ -669,7 +672,7 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-RESUME HERE (2026-12-14, after the A1-A3 commits). Milestones 1 and 2 are closed on the
+RESUME HERE (2026-12-14, section A done; start at B.5). Milestones 1 and 2 are closed on the
 headless path: 231 crates diff exact (344,524 cases), MCP replay 729 match / 30 text height /
 200 unported, CLI Rust-only 655/704. Work the items in order; an item is done only when its
 check passes. Lanes never write git, docs or memory; the lead commits, pushes to `mine` only,
@@ -688,11 +691,14 @@ and updates this file and MAP.
    differ from `record.ts` output by design.
 3. Done 2026-12-14: the culori profiles were already ported (`1194f0be90`); the `.fig` questions
    are ADR-039; the parse5 row is gone. MAP's open questions hold only the render tolerance.
-4. **Closing review of milestone 2** against `../docs/specs/rust-rewrite.md`: an independent
-   read-only reviewer (agy `gemini-4-neon-medium`, as `review-agy-1.md`) over
-   `git diff c69c5143bb..HEAD`; verify every finding before fixing. Check: findings fixed or
-   answered, then rerun the sweep (`rust/target/lanes/sweep6/sweep.sh`, check-shared, MCP host and
-   stdio tests, CLI replay) with the same totals or better.
+4. Done 2026-12-14: closing review of `c69c5143bb..HEAD` by omp `POWER-1` read-only (agy was
+   signed out), `rust/target/lanes/review-omp-2.md`: no code finding, three docs findings, each
+   verified and fixed (stale `history` count, MAP row 2.4 totals, two crates outside the sweep's
+   `-rs` list). `fig-container` 70/70 and `fig-clipboard-encode` 38/38 diff exact, so 233 crates
+   and 344,632 cases; MCP host 2/2 and stdio pass at 729 match / 30 text height / 200 unported.
+   No crate, `rust/shared`, `rust/app` or TS source changed since the closing sweep
+   (`git diff 69e73fac89..HEAD` on those paths is empty), so its other results stand.
+   **Milestone 2 is closed on the headless path; next is B.5, an owner gate.**
 
 ### B. Before milestone 3
 

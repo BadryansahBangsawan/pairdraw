@@ -8,6 +8,8 @@ description = "ToolHost implementation on the Rust core-editor for the Pairdraw 
 
 [dependencies]
 core-editor = { path = "../../shared/core-editor" }
+core-font-host = { path = "../../shared/core-font-host" }
+core-text = { path = "../../shared/core-text" }
 core-token-stylesheet = { path = "../../shared/core-token-stylesheet" }
 dom-css-code-import = { path = "../../shared/dom-css-code-import" }
 fig-kiwi = { path = "../../shared/fig-kiwi" }

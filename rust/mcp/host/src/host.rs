@@ -360,6 +360,20 @@ fn host_ops(
         let _ = init.ready_tx.send(Err(err.clone()));
         return Some(Err(err));
     }
+    // `measureDocumentText`: text is sized with CanvasKit's paragraphs in the bundled faces, not
+    // the estimate, from the read on.
+    let measurer = match crate::font_host::Measurer::new() {
+        Ok(measurer) => measurer,
+        Err(err) => {
+            let _ = init.ready_tx.send(Err(err.clone()));
+            return Some(Err(err));
+        }
+    };
+    let mut measure_layout = LayoutState::default();
+    if let Err(err) = measurer.measure_document_text(&mut graph, &mut measure_layout) {
+        let _ = init.ready_tx.send(Err(err.clone()));
+        return Some(Err(err));
+    }
     LAYOUT_EVENTS.with(|cell| {
         if let Some(events) = cell.borrow().as_ref() {
             events.borrow_mut().clear();

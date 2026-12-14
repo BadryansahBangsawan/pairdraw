@@ -12,6 +12,7 @@ crate-type = ["rlib"]
 [dependencies]
 js-json = { path = "../js-json" }
 js-value = { path = "../js-value" }
+pairdraw-scene-graph = { path = "../scene-graph" }
 url = "2"
 
 [lints.clippy]

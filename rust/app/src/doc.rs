@@ -152,6 +152,9 @@ impl Doc {
     /// which the TS host would read, is declined (`Ok(Err(why))`), as is a read that fails.
     /// `shown` is the path as the user gave it, for the read warnings.
     pub fn open_pen(name: &str, text: &str, shown: &str) -> Result<Result<Doc, String>, String> {
+        // `loadDocument` measures a format that lays out as it is read (`headless.ts`
+        // `measureTextHeadlessly`): the bundled faces' paragraphs size its text from the read on.
+        core_font_host::install_shared()?;
         let mut graph = core_editor::e9::fresh_pen_graph()?;
         // The host reads the images and libraries the document names, confined the way the TS
         // host confines them: its own folder, or the working directory when the document is in
@@ -250,9 +253,9 @@ impl Doc {
             session: None,
             read: Some(graph),
             layout: core_editor::layout::State::default(),
-            // The TS measures the text of a format laid out on read with CanvasKit and its fonts
-            // (`measureTextHeadlessly`); the Rust read estimates it, so geometry is not reported.
-            layout_gap: Some("pen text measured with CanvasKit (render parity)".into()),
+            // The text of a `.pen` is measured as the TS reads it (`measureTextHeadlessly`), so its
+            // geometry is the app's.
+            layout_gap: None,
             read_warnings: warnings,
         };
         doc.layout(None)?;

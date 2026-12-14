@@ -867,6 +867,9 @@ fn tool_call(ctx: &Ctx, out: &mut Out) -> R {
     let mut doc = open_document(&file)?;
     doc.load_all()
         .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    // `openHeadlessFigma` measures the document's text before the tools run, so an edit lays out
+    // against the faces it asks for rather than the estimate.
+    core_font_host::install_shared().map_err(Error::Decline)?;
     if let Some(gap) = &doc.layout_gap {
         return decline(gap.clone());
     }
@@ -2353,6 +2356,9 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
     let mut doc = open_document(&file)?;
     doc.load_all()
         .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    // `openHeadlessFigma` measures the document's text before the tools run, so an edit lays out
+    // against the faces it asks for rather than the estimate.
+    core_font_host::install_shared().map_err(Error::Decline)?;
     if let Some(gap) = &doc.layout_gap {
         return decline(gap.clone());
     }

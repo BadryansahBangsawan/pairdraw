@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 pub mod lists;
+pub mod measure;
 
 use js_value::ops::is_js_space;
 

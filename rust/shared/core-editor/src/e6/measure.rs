@@ -115,6 +115,27 @@ pub(crate) fn estimate(node: &SceneNode, max_width: Option<f64>) -> (f64, f64) {
     (single, line_h)
 }
 
+/// `measureTextForLayout` (layout/text-measurement.ts:66): measured when a measurer is
+/// installed and can, estimated otherwise, and the node's own size while its fonts are not
+/// prepared.
+pub(crate) fn measure_text_for_layout(node: &SceneNode, max_width: Option<f64>) -> (f64, f64) {
+    let Some(measurer) = core_text::measure::current() else {
+        return estimate(node, max_width);
+    };
+    if let Some(size) = measurer.measure(node, max_width) {
+        return (size.width, size.height);
+    }
+    // Empty text measures nothing but its line, which needs no fonts beyond the default.
+    let empty = node.text.value().is_none_or(|t| t.0.is_empty());
+    if kind(node) != "TEXT" || empty {
+        return estimate(node, max_width);
+    }
+    (
+        node.width.value().copied().unwrap_or(0.0),
+        node.height.value().copied().unwrap_or(0.0),
+    )
+}
+
 /// `autoWidthWrapWidth(node)` (text-measurement.ts:43).
 fn auto_width_wrap_width(node: &SceneNode) -> Option<f64> {
     let max = match &node.max_width {
@@ -128,13 +149,16 @@ fn auto_width_wrap_width(node: &SceneNode) -> Option<f64> {
     Some(js_max(max, min))
 }
 
-/// `measureAutoWidthText(node, wrapWidth)` (text-measurement.ts:87) without a measurer.
+/// `measureAutoWidthText(node, wrapWidth)` (text-measurement.ts:87).
 fn measure_auto_width(node: &SceneNode, wrap: Option<f64>) -> (f64, f64) {
-    let measured = estimate(node, wrap);
+    let measured = measure_text_for_layout(node, wrap);
     let Some(wrap) = wrap else {
         return measured;
     };
-    let natural = estimate(node, None);
+    // Its one-line width, without the max width the paragraph would otherwise wrap it at.
+    let mut natural_node = node.clone();
+    natural_node.max_width = Field::Value(None);
+    let natural = measure_text_for_layout(&natural_node, None);
     if natural.0 > wrap {
         (wrap, measured.1)
     } else {
@@ -159,13 +183,13 @@ pub(crate) fn text_auto_resize_changes(node: &SceneNode, changes: &NodePatch) ->
     let height_mode = mode(&next);
     let width = number(&next.width);
     if height_mode != "HEIGHT" && height_mode != "WIDTH_AND_HEIGHT" {
-        let height = estimate(&next, width).1;
+        let height = measure_text_for_layout(&next, width).1;
         // `height || null`.
         let value = (height != 0.0 && !height.is_nan()).then_some(height);
         return NodePatch(vec![NodeField::Derivedtextheight(Slot::Value(value))]);
     }
     let measured = if height_mode == "HEIGHT" {
-        estimate(&next, width)
+        measure_text_for_layout(&next, width)
     } else {
         measure_auto_width(&next, auto_width_wrap_width(&next))
     };

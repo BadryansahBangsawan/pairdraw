@@ -1,0 +1,459 @@
+//! The faces Pairdraw registers for a headless renderer (`canvas/renderer/fonts.ts` `loadFonts`,
+//! `text/font/bundled.ts`, `text/font/manager.ts`): a `TypefaceFontProvider` over an empty FreeType
+//! font manager, filled from the same files the TS recordings read, so a paragraph falls back only
+//! through those faces and never to a system font.
+//!
+//! Only the faces `loadFonts` registers are loaded at start: Inter's regular face, the emoji
+//! metrics face, and the section titles' face. Which faces of a family are loaded decides the
+//! style a paragraph asks for and the axes it draws at, so registering the whole bundled catalog
+//! would measure bold text as bold where the TS draws it in the regular face.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use skia_safe::textlayout::{FontCollection, TypefaceFontProvider};
+use skia_safe::{Data, FontMgr};
+
+use crate::variation::named_instance_variations;
+
+/// `DEFAULT_FONT_FAMILY` (packages/core/src/constants.ts:61).
+pub const DEFAULT_FONT_FAMILY: &str = "Inter";
+
+/// `DEFAULT_FONT_SIZE` (:62).
+pub const DEFAULT_FONT_SIZE: f64 = 14.0;
+
+/// `EMOJI_METRICS_FAMILY` (text/emoji.ts:8).
+pub const EMOJI_METRICS_FAMILY: &str = "Pairdraw Emoji Metrics";
+
+/// `SECTION_TITLE_FONT_FAMILY` (constants.ts:121).
+pub const SECTION_TITLE_FONT_FAMILY: &str = "Pairdraw Section Title";
+
+/// A face the bundled files draw: the family and style key `BUNDLED_FONTS` gives it, and its file.
+pub struct BundledFace {
+    pub family: &'static str,
+    pub style: &'static str,
+    pub file: &'static str,
+    pub data: &'static [u8],
+}
+
+const INTER_VARIABLE: &[u8] = include_bytes!("../../../../packages/core/assets/InterVariable.ttf");
+const INTER_VARIABLE_ITALIC: &[u8] =
+    include_bytes!("../../../../packages/core/assets/InterVariable-Italic.ttf");
+const INTER_SEMIBOLD: &[u8] = include_bytes!("../../../../packages/core/assets/Inter-SemiBold.ttf");
+const NOTO_NASKH_ARABIC: &[u8] =
+    include_bytes!("../../../../packages/core/assets/NotoNaskhArabic-Regular.ttf");
+const EMOJI_METRICS: &[u8] =
+    include_bytes!("../../../../packages/core/assets/PairdrawEmojiMetrics-Regular.ttf");
+
+macro_rules! face {
+    ($family:expr, $style:expr, $file:expr, $data:expr) => {
+        BundledFace {
+            family: $family,
+            style: $style,
+            file: $file,
+            data: $data,
+        }
+    };
+}
+
+/// `BUNDLED_FONTS` (bundled.ts:14): every face the bundled files draw, by family and style key.
+pub static BUNDLED_FACES: &[BundledFace] = &[
+    face!("Inter", "Thin", "InterVariable.ttf", INTER_VARIABLE),
+    face!("Inter", "ExtraLight", "InterVariable.ttf", INTER_VARIABLE),
+    face!("Inter", "Light", "InterVariable.ttf", INTER_VARIABLE),
+    face!("Inter", "Regular", "InterVariable.ttf", INTER_VARIABLE),
+    face!("Inter", "Medium", "InterVariable.ttf", INTER_VARIABLE),
+    face!("Inter", "SemiBold", "InterVariable.ttf", INTER_VARIABLE),
+    face!("Inter", "Bold", "InterVariable.ttf", INTER_VARIABLE),
+    face!("Inter", "ExtraBold", "InterVariable.ttf", INTER_VARIABLE),
+    face!("Inter", "Black", "InterVariable.ttf", INTER_VARIABLE),
+    face!(
+        "Inter",
+        "Thin Italic",
+        "InterVariable-Italic.ttf",
+        INTER_VARIABLE_ITALIC
+    ),
+    face!(
+        "Inter",
+        "ExtraLight Italic",
+        "InterVariable-Italic.ttf",
+        INTER_VARIABLE_ITALIC
+    ),
+    face!(
+        "Inter",
+        "Light Italic",
+        "InterVariable-Italic.ttf",
+        INTER_VARIABLE_ITALIC
+    ),
+    face!(
+        "Inter",
+        "Regular Italic",
+        "InterVariable-Italic.ttf",
+        INTER_VARIABLE_ITALIC
+    ),
+    face!(
+        "Inter",
+        "Medium Italic",
+        "InterVariable-Italic.ttf",
+        INTER_VARIABLE_ITALIC
+    ),
+    face!(
+        "Inter",
+        "SemiBold Italic",
+        "InterVariable-Italic.ttf",
+        INTER_VARIABLE_ITALIC
+    ),
+    face!(
+        "Inter",
+        "Bold Italic",
+        "InterVariable-Italic.ttf",
+        INTER_VARIABLE_ITALIC
+    ),
+    face!(
+        "Inter",
+        "ExtraBold Italic",
+        "InterVariable-Italic.ttf",
+        INTER_VARIABLE_ITALIC
+    ),
+    face!(
+        "Inter",
+        "Black Italic",
+        "InterVariable-Italic.ttf",
+        INTER_VARIABLE_ITALIC
+    ),
+    face!(
+        "Pairdraw Section Title",
+        "SemiBold",
+        "Inter-SemiBold.ttf",
+        INTER_SEMIBOLD
+    ),
+    face!(
+        "Noto Naskh Arabic",
+        "Regular",
+        "NotoNaskhArabic-Regular.ttf",
+        NOTO_NASKH_ARABIC
+    ),
+    face!(
+        "Pairdraw Emoji Metrics",
+        "Regular",
+        "PairdrawEmojiMetrics-Regular.ttf",
+        EMOJI_METRICS
+    ),
+];
+
+/// `BUNDLED_FONTS` as a slice.
+pub fn bundled_faces() -> &'static [BundledFace] {
+    BUNDLED_FACES
+}
+
+/// `fontManager.loadFont`'s bundled source: the file that draws `style` of `family`.
+pub fn bundled_data(family: &str, style: &str) -> Option<&'static [u8]> {
+    bundled_faces()
+        .iter()
+        .find(|face| face.family == family && face.style == style)
+        .map(|face| face.data)
+}
+
+/// The weights CSS font matching tries for `weight` (text/font/style.ts:33).
+pub fn weight_match_order(weight: f64) -> Vec<f64> {
+    const FONT_WEIGHTS: [f64; 9] = [
+        100.0, 200.0, 300.0, 400.0, 500.0, 600.0, 700.0, 800.0, 900.0,
+    ];
+    let lighter: Vec<f64> = FONT_WEIGHTS
+        .iter()
+        .copied()
+        .filter(|candidate| *candidate < weight)
+        .rev()
+        .collect();
+    let heavier: Vec<f64> = FONT_WEIGHTS
+        .iter()
+        .copied()
+        .filter(|candidate| *candidate > weight)
+        .collect();
+    let own: Vec<f64> = FONT_WEIGHTS
+        .iter()
+        .copied()
+        .filter(|candidate| *candidate == weight)
+        .collect();
+    if weight > 500.0 {
+        return [own, heavier, lighter].concat();
+    }
+    if weight < 400.0 {
+        return [own, lighter, heavier].concat();
+    }
+    let up_to_500: Vec<f64> = heavier
+        .iter()
+        .copied()
+        .filter(|candidate| *candidate <= 500.0)
+        .collect();
+    [
+        own,
+        up_to_500,
+        lighter,
+        heavier
+            .into_iter()
+            .filter(|candidate| *candidate > 500.0)
+            .collect(),
+    ]
+    .concat()
+}
+
+/// A loaded face text is drawn in: its weight and slant, and the style key it is loaded under.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LoadedFace {
+    pub weight: f64,
+    pub italic: bool,
+}
+
+/// A family with at least one loaded face, by style key.
+#[derive(Clone, Debug)]
+pub struct Family {
+    pub name: String,
+    /// The style keys loaded for it, with the file that draws each.
+    pub styles: Vec<(String, &'static [u8])>,
+}
+
+impl Family {
+    fn is_style_loaded(&self, style: &str) -> bool {
+        self.styles.iter().any(|(loaded, _)| loaded == style)
+    }
+
+    /// `loadedData(family, style)`.
+    fn data(&self, style: &str) -> Option<&'static [u8]> {
+        self.styles
+            .iter()
+            .find(|(loaded, _)| loaded == style)
+            .map(|(_, data)| *data)
+    }
+
+    /// `fontManager.loadedFace(family, weight, italic, style)`: that face, the nearest loaded
+    /// weight in the same slant then the other, or `None` when the family has none loaded.
+    pub fn loaded_face(&self, weight: f64, italic: bool, style: &str) -> Option<LoadedFace> {
+        if self.is_style_loaded(style) {
+            return Some(LoadedFace { weight, italic });
+        }
+        for slant in [italic, !italic] {
+            for candidate in weight_match_order(weight) {
+                let key = sg_font_style::face_load_key(candidate, slant);
+                if self.is_style_loaded(&key) {
+                    return Some(LoadedFace {
+                        weight: candidate,
+                        italic: slant,
+                    });
+                }
+            }
+        }
+        None
+    }
+
+    /// `fontManager.namedInstanceVariations(family, style)`: the axes of the loaded file's named
+    /// instance spelled like `style`, or its `wght` axis at the style's weight; `None` when the
+    /// style is not loaded or its file is static.
+    pub fn named_instance_variations(&self, style: &str) -> Option<Vec<(String, f64)>> {
+        let data = self.data(style)?;
+        named_instance_variations(data, style)
+    }
+
+    /// `familyVariation(family, italic)`: the axes and named-instance data of a loaded variable
+    /// file, the requested slant first.
+    pub fn variation(
+        &self,
+        italic: Option<bool>,
+    ) -> Option<(&'static [u8], Vec<crate::variation::Axis>)> {
+        let mut other: Option<(&'static [u8], Vec<crate::variation::Axis>)> = None;
+        for (style, data) in &self.styles {
+            let Some(axes) = crate::variation::axes_of(data) else {
+                continue;
+            };
+            let (_weight, slant) = sg_font_style::parse(style);
+            if italic.is_none_or(|wanted| wanted == slant) {
+                return Some((*data, axes));
+            }
+            other.get_or_insert((*data, axes));
+        }
+        other
+    }
+}
+
+/// The provider and the paragraph collections of one canvas: CanvasKit's
+/// `TypefaceFontProvider.Make()` and `FontCollection.Make()`, filled with the loaded faces.
+pub struct Faces {
+    pub families: Vec<Family>,
+    /// Paragraph collections: one per half-leading setting, as TS shares one per provider
+    /// (`makeParagraphBuilder`) because a collection's paragraph cache ignores half leading.
+    normal: FontCollection,
+    half_leading: FontCollection,
+    /// The provider the collections read; kept so a later face registers into it.
+    provider: Rc<RefCell<TypefaceFontProvider>>,
+    manager: FontMgr,
+}
+
+impl Faces {
+    /// Builds the provider from the bundled files through an empty FreeType font manager, the
+    /// way CanvasKit's `Typeface.MakeFreeTypeFaceFromData` reads them, and registers what
+    /// `loadFonts` registers.
+    pub fn new() -> Result<Self, String> {
+        let manager = FontMgr::custom_empty()
+            .ok_or_else(|| "A FreeType font manager could not be made".to_owned())?;
+        let provider = TypefaceFontProvider::new();
+        let mut faces = Faces {
+            families: Vec::new(),
+            normal: FontCollection::new(),
+            half_leading: FontCollection::new(),
+            provider: Rc::new(RefCell::new(provider)),
+            manager,
+        };
+        faces.register(DEFAULT_FONT_FAMILY, "Regular")?;
+        faces.register(EMOJI_METRICS_FAMILY, "Regular")?;
+        faces.register_font_data(SECTION_TITLE_FONT_FAMILY, "SemiBold", INTER_SEMIBOLD)?;
+        Ok(faces)
+    }
+
+    /// `fontManager.loadFont(family, style)` for a bundled face, registering it in the provider.
+    /// `false` when the bundled files draw no such face.
+    pub fn register(&mut self, family: &str, style: &str) -> Result<bool, String> {
+        let Some(data) = bundled_data(family, style) else {
+            return Ok(false);
+        };
+        self.register_font_data(family, style, data)?;
+        Ok(true)
+    }
+
+    /// Registers a face the caller already has, as `registerFontInCanvasKit` does, and resets the
+    /// shared collections (`resetFontCollection`), since a collection keeps the families it has
+    /// looked up, the ones it did not find included.
+    pub fn register_font_data(
+        &mut self,
+        family: &str,
+        style: &str,
+        data: &'static [u8],
+    ) -> Result<(), String> {
+        let typeface = self
+            .manager
+            .new_from_data(Data::new_copy(data), None)
+            .ok_or_else(|| format!("The bundled font for {family} {style} could not be read"))?;
+        // One registration per family and file, as CanvasKit keeps one typeface per family and
+        // a file registered again replaces nothing.
+        let file_known = self
+            .families
+            .iter()
+            .find(|loaded| loaded.name == family)
+            .is_some_and(|loaded| {
+                loaded
+                    .styles
+                    .iter()
+                    .any(|(_, loaded_data)| std::ptr::eq(*loaded_data, data))
+            });
+        if !file_known {
+            self.provider
+                .borrow_mut()
+                .register_typeface(typeface, Some(family));
+        }
+        match self
+            .families
+            .iter_mut()
+            .find(|loaded| loaded.name == family)
+        {
+            Some(loaded) => {
+                if !loaded.is_style_loaded(style) {
+                    loaded.styles.push((style.to_owned(), data));
+                }
+            }
+            None => self.families.push(Family {
+                name: family.to_owned(),
+                styles: vec![(style.to_owned(), data)],
+            }),
+        }
+        self.reset_collections();
+        Ok(())
+    }
+
+    /// `resetFontCollection(provider)`: the next paragraph looks its families up again.
+    fn reset_collections(&mut self) {
+        let mgr = FontMgr::from(self.provider.borrow().clone());
+        let mut normal = FontCollection::new();
+        normal.set_default_font_manager(mgr.clone(), None);
+        normal.enable_font_fallback();
+        let mut half_leading = FontCollection::new();
+        half_leading.set_default_font_manager(mgr, None);
+        half_leading.enable_font_fallback();
+        self.normal = normal;
+        self.half_leading = half_leading;
+    }
+
+    /// The family `name`, or `None` when no face of it is loaded.
+    pub fn family(&self, name: &str) -> Option<&Family> {
+        self.families.iter().find(|family| family.name == name)
+    }
+
+    /// `loadedFace(family, weight, italic, style)` across the loaded families.
+    pub fn loaded_face(
+        &self,
+        family: &str,
+        weight: f64,
+        italic: bool,
+        style: &str,
+    ) -> Option<LoadedFace> {
+        self.family(family)?.loaded_face(weight, italic, style)
+    }
+
+    /// `namedInstanceVariations(family, style)` across the loaded families.
+    pub fn named_instance_variations(
+        &self,
+        family: &str,
+        style: &str,
+    ) -> Option<Vec<(String, f64)>> {
+        self.family(family)?.named_instance_variations(style)
+    }
+
+    /// `loadedData(family, style)`: the file that draws the style, when it is loaded.
+    pub fn loaded_data(&self, family: &str, style: &str) -> Option<&'static [u8]> {
+        self.family(family)?.data(style)
+    }
+
+    /// `renderFamily(family, style)`: the family CanvasKit is asked for. A family drawn by one
+    /// file keeps its own name, which is every headless family.
+    pub fn render_family(&self, family: &str, _style: &str) -> String {
+        family.to_owned()
+    }
+
+    /// `renderShardFamilies(family, style)`: the extra files a family's style was split into;
+    /// none headlessly.
+    pub fn render_shard_families(&self, _family: &str, _style: &str) -> Vec<String> {
+        Vec::new()
+    }
+
+    /// The collection paragraphs of this half-leading setting are built with.
+    pub fn collection(&self, half_leading: bool) -> &FontCollection {
+        if half_leading {
+            &self.half_leading
+        } else {
+            &self.normal
+        }
+    }
+}
+
+/// `resolveParagraphFontFamilies`: the family in the face it draws the face in, the default
+/// family, the script fallbacks (none headlessly: they come from installed or web fonts), then
+/// the emoji metrics.
+pub fn resolve_paragraph_font_families(
+    families: &Faces,
+    primary: &str,
+    style: &str,
+) -> Vec<String> {
+    let render_primary = families.render_family(primary, style);
+    let mut resolved = vec![render_primary];
+    if primary != DEFAULT_FONT_FAMILY {
+        resolved.push(DEFAULT_FONT_FAMILY.to_owned());
+    }
+    resolved.push(EMOJI_METRICS_FAMILY.to_owned());
+    let mut seen = Vec::new();
+    resolved.retain(|family| {
+        if seen.contains(family) {
+            return false;
+        }
+        seen.push(family.clone());
+        true
+    });
+    resolved
+}

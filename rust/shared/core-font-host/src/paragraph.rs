@@ -14,7 +14,7 @@ use skia_safe::textlayout::{
     Paragraph, ParagraphBuilder, ParagraphStyle, PlaceholderAlignment, PlaceholderStyle, TextAlign,
     TextBaseline, TextDirection, TextHeightBehavior, TextStyle,
 };
-use skia_safe::{Color, FontStyle};
+use skia_safe::{Color, Color4f, FontStyle, Paint};
 
 use crate::fonts::{
     DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, Faces, resolve_paragraph_font_families,
@@ -36,6 +36,11 @@ const ZERO_WIDTH_SPACE: char = '\u{200b}';
 pub struct ParagraphOptions {
     /// `halfLeading`, which gets its own collection (`makeParagraphBuilder`).
     pub half_leading: bool,
+    /// The paragraph's base colour, `ck.BLACK` when absent (`buildSkParagraph`'s `color`).
+    pub color: Option<Color4f>,
+    /// The paint complex fills draw the text with (`foregroundPaint`), pushed over both the
+    /// text's own style and its runs.
+    pub foreground: Option<Paint>,
     /// `block.firstLineIndent`: room before the first line, as a placeholder.
     pub first_line_indent: Option<f64>,
     /// `block.truncation`, in place of the node's own.
@@ -82,7 +87,7 @@ pub struct ShapedRun {
 }
 
 /// `node.text` as a JavaScript string reads it, empty when absent.
-fn text_units(node: &SceneNode) -> &[u16] {
+pub fn text_units(node: &SceneNode) -> &[u16] {
     node.text.value().map_or(&[], |text| text.0.as_slice())
 }
 
@@ -97,7 +102,7 @@ pub fn base_font_size(node: &SceneNode) -> f64 {
 }
 
 /// `node.fontFamily || DEFAULT_FONT_FAMILY`.
-fn base_family(node: &SceneNode) -> String {
+pub fn base_family(node: &SceneNode) -> String {
     node.font_family
         .value()
         .map(|family| text_string(&family.0))
@@ -117,6 +122,27 @@ pub fn text_length_pixels(length: &TextLength, font_size: f64) -> f64 {
 /// `lineHeightPixels`: a line height in pixels, or `None` when automatic.
 pub fn line_height_pixels(line_height: Option<&TextLength>, font_size: f64) -> Option<f64> {
     line_height.map(|height| text_length_pixels(height, font_size))
+}
+
+/// `glyphAdvanceSync(family, style, glyphId, fontSize)` (`text/font/glyphs.ts`): a glyph's
+/// advance at `font_size`, read from the font's static metrics, or `None` when the family is not
+/// loaded or has no such glyph.
+pub fn glyph_advance(
+    faces: &Faces,
+    family: &str,
+    style: &str,
+    glyph_id: u16,
+    font_size: f64,
+) -> Option<f64> {
+    let typeface = faces.typeface(family, style)?;
+    if usize::from(glyph_id) >= typeface.count_glyphs() {
+        return None;
+    }
+    let mut font = skia_safe::Font::from_typeface(typeface, font_size as f32);
+    font.set_hinting(skia_safe::FontHinting::None);
+    let mut width = [0.0_f32];
+    font.get_widths(&[glyph_id], &mut width);
+    Some(f64::from(width[0]))
 }
 
 /// `lineStepPixels`: a percent line height steps lines by whole pixels.
@@ -576,6 +602,55 @@ fn face_of(
     }
 }
 
+/// `styleRunColor`: the colour a style run's text is drawn in, its first visible solid fill, or
+/// `baseColor` when it has none.
+fn run_color(style: &CharacterStyleOverride, base: Color4f) -> Color4f {
+    let fill = style.fills.value().and_then(|fills| {
+        fills
+            .iter()
+            .find(|fill| fill.visible && fill.type_.as_str() == "SOLID")
+    });
+    match fill {
+        Some(fill) => Color4f::new(
+            fill.color.r as f32,
+            fill.color.g as f32,
+            fill.color.b as f32,
+            (fill.color.a * fill.opacity) as f32,
+        ),
+        None => base,
+    }
+}
+
+/// A `TextStyle` with its colour: the paragraph draws a colour through the style's foreground,
+/// which keeps the float components `TextStyle.color` would clip to 8-bit sRGB.
+fn drawn_style(
+    faces: &Faces,
+    face: &RunFace,
+    half_leading: bool,
+    color: Color4f,
+    foreground: Option<&Paint>,
+) -> TextStyle {
+    let mut style = text_style_for(faces, face, half_leading);
+    let mut paint = Paint::default();
+    paint.set_anti_alias(true);
+    paint.set_color4f(color, None);
+    style.set_foreground_paint(foreground.unwrap_or(&paint));
+    style
+}
+
+/// The face text draws one character's run in, as `fontAt` reads it: the family, the loaded
+/// style key the paragraph asks it for, and the axes it draws it at (`drawnFontVariations`).
+pub fn drawn_face(
+    faces: &Faces,
+    node: &SceneNode,
+    run: Option<&CharacterStyleOverride>,
+    size: f64,
+) -> (String, String, Vec<(String, f64)>) {
+    let face = face_of(faces, node, run, size);
+    let style = faces.drawn_style_key(&face.family, face.weight, face.italic, &face.style_key);
+    (face.family, style, face.variations)
+}
+
 /// `textFontFace(node, style)`: the face a node or one of its runs asks for.
 pub fn text_font_face(node: &SceneNode, run: Option<&CharacterStyleOverride>) -> (String, String) {
     let family = run
@@ -689,9 +764,10 @@ pub fn layout_width(node: &SceneNode, max_width: Option<f64>) -> f64 {
         .text_auto_resize
         .value()
         .is_some_and(|value| value.as_str() == "WIDTH_AND_HEIGHT")
-        && let Some(wrap) = auto_width_wrap_width(node)
     {
-        return wrap;
+        // Auto-width text wraps at its max width, raised to its min width; without one its box
+        // takes its longest line.
+        return auto_width_wrap_width(node).unwrap_or(1e6);
     }
     let width = node.width.value().copied().unwrap_or(0.0);
     if width == 0.0 { 1e6 } else { width }
@@ -828,12 +904,23 @@ pub fn build(
         builder.add_placeholder(&placeholder);
     }
 
+    let base_color = options.color.unwrap_or(Color4f::new(0.0, 0.0, 0.0, 1.0));
     let runs = node
         .style_runs
         .value()
         .map_or(Vec::new(), |runs| runs.clone());
-    let add = |builder: &mut ParagraphBuilder, start: usize, end: usize, face: &RunFace| {
-        let style = text_style_for(faces, face, options.half_leading);
+    let add = |builder: &mut ParagraphBuilder,
+               start: usize,
+               end: usize,
+               face: &RunFace,
+               color: Color4f| {
+        let style = drawn_style(
+            faces,
+            face,
+            options.half_leading,
+            color,
+            options.foreground.as_ref(),
+        );
         builder.push_style(&style);
         builder.add_text(laid_out_text(shown_text_slice(node, start, end)));
     };
@@ -843,7 +930,7 @@ pub fn build(
         let end = (run.start + run.length).max(0.0) as usize;
         if pos < start {
             let face = face_of(faces, node, None, base_size);
-            add(&mut builder, pos, start, &face);
+            add(&mut builder, pos, start, &face, base_color);
             builder.pop();
         }
         let run_size = run
@@ -854,13 +941,14 @@ pub fn build(
             .filter(|size| *size != 0.0)
             .unwrap_or(base_size);
         let run_face = face_of(faces, node, Some(&run.style), run_size);
-        add(&mut builder, start, end, &run_face);
+        let run_color = run_color(&run.style, base_color);
+        add(&mut builder, start, end, &run_face, run_color);
         builder.pop();
         pos = pos.max(end);
     }
     if pos < units.len() {
         let face = face_of(faces, node, None, base_size);
-        add(&mut builder, pos, units.len(), &face);
+        add(&mut builder, pos, units.len(), &face, base_color);
         builder.pop();
     }
     Ok(builder.build())

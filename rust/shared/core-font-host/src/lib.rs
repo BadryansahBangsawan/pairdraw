@@ -7,6 +7,7 @@
 
 #![forbid(unsafe_code)]
 
+mod blocks;
 mod fonts;
 mod layout;
 mod measure;
@@ -21,13 +22,14 @@ use skia_safe::textlayout::Paragraph;
 
 pub use core_text::measure::{Installed, TextMeasurer, TextSize};
 pub use fonts::{
-    DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, EMOJI_METRICS_FAMILY, SECTION_TITLE_FONT_FAMILY,
-    bundled_faces,
+    DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, EMOJI_METRICS_FAMILY, Faces, Family, LoadedFace,
+    SECTION_TITLE_FONT_FAMILY, bundled_faces,
 };
-pub use layout::{LayoutLine, TextLayout};
+pub use layout::{LayoutLine, TextLayout, TextLayoutMarker};
 pub use paragraph::{
     ELLIPSIS, ParagraphEdges, ParagraphOptions, ShapedLine, ShapedRun, Truncation, build,
-    laid_out_text, layout_width, shown_text, shown_text_slice, text_length_pixels,
+    drawn_face, js_round, laid_out_text, layout_width, shown_text, shown_text_slice,
+    text_font_face, text_length_pixels,
 };
 pub use variation::Axis;
 

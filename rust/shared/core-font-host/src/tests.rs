@@ -3,8 +3,10 @@ use std::rc::Rc;
 use scene_graph::scene::fields;
 use scene_graph::types::{
     Field, JsString, NodeField, NodeType, SceneNode, SceneNodeTextTruncation, Slot, TextAutoResize,
-    TextCase, TextDirection,
+    TextCase, TextDirection, TextListType, TextParagraphStyle,
 };
+
+use crate::paragraph::glyph_advance;
 
 use super::*;
 
@@ -177,4 +179,204 @@ fn installs_as_the_layout_measurer() {
     assert!(measure::current().is_some());
     drop(guard);
     assert!(measure::current().is_none());
+}
+
+/// A list item paragraph at `level`, of `list_type`.
+fn list_paragraph(list_type: TextListType, level: f64) -> TextParagraphStyle {
+    TextParagraphStyle {
+        indentation: level,
+        list_spacing: Field::Absent,
+        list_type,
+        paragraph_indent: Field::Absent,
+        paragraph_spacing: Field::Absent,
+    }
+}
+
+fn list_node(content: &str, paragraphs: Vec<TextParagraphStyle>) -> SceneNode {
+    let mut node = text_node(content, 13.0);
+    node.text_paragraphs = Field::Value(paragraphs);
+    node.text_auto_resize = Field::Value(TextAutoResize::Height);
+    node
+}
+
+#[test]
+fn paragraphs_split_at_every_newline_with_one_after_the_last() {
+    let units: Vec<u16> = "one\ntwo\n".encode_utf16().collect();
+    let ranges = blocks::text_paragraph_ranges(&units);
+    assert_eq!(ranges.len(), 3, "{ranges:?}");
+    assert_eq!((ranges[0].start, ranges[0].end), (0, 3));
+    assert_eq!((ranges[1].start, ranges[1].end), (4, 7));
+    assert_eq!((ranges[2].start, ranges[2].end), (8, 8));
+}
+
+#[test]
+fn list_items_number_each_level_and_mark_bullets() {
+    let units: Vec<u16> = "one\ntwo\nthree".encode_utf16().collect();
+    let paragraphs = vec![
+        list_paragraph(TextListType::Unordered, 1.0),
+        list_paragraph(TextListType::Ordered, 1.0),
+        list_paragraph(TextListType::Ordered, 1.0),
+    ];
+    let items = blocks::text_list_items(&units, &paragraphs).expect("list items");
+    assert_eq!(items.len(), 3, "{items:?}");
+    assert_eq!(items[0].marker, "\u{2022}");
+    assert_eq!(items[1].marker, "1.");
+    assert_eq!(items[2].marker, "2.");
+    assert_eq!(items[0].group_start, 0.0);
+    // The other list type starts a group of its own.
+    assert_eq!(items[1].group_start, 1.0);
+    assert_eq!(blocks::top_level_number_digits(&items), 1);
+}
+
+#[test]
+fn a_plain_paragraph_between_items_restarts_the_count() {
+    let units: Vec<u16> = "one\ntwo\nthree".encode_utf16().collect();
+    let paragraphs = vec![
+        list_paragraph(TextListType::Ordered, 1.0),
+        scene_graph::text_paragraphs::PLAIN_PARAGRAPH,
+        list_paragraph(TextListType::Ordered, 1.0),
+    ];
+    let items = blocks::text_list_items(&units, &paragraphs).expect("list items");
+    assert_eq!(items.len(), 2, "{items:?}");
+    assert_eq!(items[1].marker, "1.");
+    assert!(items[1].starts_list);
+    assert_eq!(items[1].group_start, 2.0);
+}
+
+#[test]
+fn a_deeper_item_leaves_the_count_above_it_running() {
+    let units: Vec<u16> = "one\ntwo\nthree".encode_utf16().collect();
+    let paragraphs = vec![
+        list_paragraph(TextListType::Ordered, 1.0),
+        list_paragraph(TextListType::Ordered, 2.0),
+        list_paragraph(TextListType::Ordered, 1.0),
+    ];
+    let items = blocks::text_list_items(&units, &paragraphs).expect("list items");
+    assert_eq!(items[2].marker, "2.");
+}
+
+#[test]
+fn a_fractional_level_counts_under_a_property_of_its_own() {
+    let units: Vec<u16> = "one
+two"
+    .encode_utf16()
+    .collect();
+    let paragraphs = vec![
+        list_paragraph(TextListType::Ordered, 1.5),
+        list_paragraph(TextListType::Ordered, 1.5),
+    ];
+    // `counts[0.5]` is a property of the JS array, kept beside the elements by length changes.
+    let items = blocks::text_list_items(&units, &paragraphs).expect("list items");
+    assert_eq!(items.len(), 2, "{items:?}");
+    assert_eq!(items[1].marker, "2.");
+}
+
+#[test]
+fn lists_lay_out_one_paragraph_per_item_with_a_marker_beside_it() {
+    let host = host();
+    let node = list_node(
+        "bullet item\nordered item",
+        vec![
+            list_paragraph(TextListType::Unordered, 1.0),
+            list_paragraph(TextListType::Ordered, 1.0),
+        ],
+    );
+    let mut layout = host
+        .layout(&node, &ParagraphOptions::default())
+        .expect("the list lays out");
+    layout
+        .layout(host.faces(), 210.0)
+        .expect("the list lays out");
+    assert_eq!(layout.blocks.len(), 2, "{:?}", layout.blocks.len());
+    let first = &layout.blocks[0];
+    let second = &layout.blocks[1];
+    // The list's first character sets the indent: one level of 1.5 em at 13.
+    assert!((first.inset - 19.5).abs() < 1e-6, "{}", first.inset);
+    assert_eq!(first.space_before, 0.0);
+    assert!(first.marker.is_some(), "a bullet");
+    assert!(second.marker.as_ref().is_some_and(|marker| marker.number));
+    let marker = first.marker.as_ref().expect("a bullet");
+    assert!(marker.x < first.x, "the marker stands before the text");
+    assert!(marker.paragraph.longest_line() > 0.0);
+    assert!(layout.height() > 0.0);
+}
+
+#[test]
+fn an_ordered_list_widens_its_indent_by_its_digits() {
+    let host = host();
+    let mut ordered = list_node(
+        "one\ntwo\nthree",
+        vec![
+            list_paragraph(TextListType::Ordered, 1.0),
+            list_paragraph(TextListType::Ordered, 1.0),
+            list_paragraph(TextListType::Ordered, 1.0),
+        ],
+    );
+    ordered.font_size = Field::Value(13.0);
+    let layout = host
+        .layout(&ordered, &ParagraphOptions::default())
+        .expect("the list lays out");
+    let inset = layout.blocks[0].inset;
+    assert!((inset - 19.5).abs() < 1e-6, "one digit adds none: {inset}");
+}
+
+#[test]
+fn a_hanging_list_moves_its_items_back_by_one_level() {
+    let host = host();
+    let mut node = list_node(
+        "bullet item",
+        vec![list_paragraph(TextListType::Unordered, 1.0)],
+    );
+    node.hanging_list = Field::Value(true);
+    let layout = host
+        .layout(&node, &ParagraphOptions::default())
+        .expect("the list lays out");
+    assert!(
+        layout.blocks[0].inset.abs() < 1e-6,
+        "{}",
+        layout.blocks[0].inset
+    );
+}
+
+#[test]
+fn a_paragraph_spacing_lays_out_as_blocks() {
+    let host = host();
+    let mut node = text_node("one\ntwo", 13.0);
+    node.text_auto_resize = Field::Value(TextAutoResize::Height);
+    node.paragraph_spacing = Field::Value(8.0);
+    let mut layout = host
+        .layout(&node, &ParagraphOptions::default())
+        .expect("the blocks lay out");
+    layout
+        .layout(host.faces(), 200.0)
+        .expect("the blocks lay out");
+    assert_eq!(layout.blocks.len(), 2);
+    assert!((layout.blocks[1].space_before - 8.0).abs() < 1e-6);
+}
+
+#[test]
+fn a_glyphs_advance_comes_from_the_loaded_face() {
+    let host = host();
+    let digit = glyph_advance(host.faces(), "Inter", "Regular", 48, 14.0);
+    assert!(digit.is_some_and(|width| width > 0.0), "{digit:?}");
+    assert!(
+        glyph_advance(host.faces(), "No Such Family", "Regular", 48, 14.0).is_none(),
+        "a family that is not loaded has no glyph"
+    );
+}
+
+#[test]
+fn the_drawn_style_key_follows_the_loaded_faces() {
+    let host = host();
+    assert_eq!(
+        host.faces().drawn_style_key("Inter", 700.0, false, "Bold"),
+        "Regular",
+        "the nearest loaded weight, as loadedFace picks it"
+    );
+    assert_eq!(
+        host.faces()
+            .drawn_style_key("No Such Family", 700.0, false, "Bold"),
+        "Bold",
+        "the asked key when nothing is loaded"
+    );
 }

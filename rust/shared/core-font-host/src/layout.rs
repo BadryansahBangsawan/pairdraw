@@ -1,18 +1,17 @@
 //! A laid-out text node as `canvas/text/layout/index.ts` and `layout/lines.ts` compose it: one
-//! native paragraph for the text, laid out at a width, its lines read and placed as Figma places
-//! them when they differ in height.
-//!
-//! Text with lists or paragraph spacing (`buildBlocks`) is laid out here as one paragraph: the
-//! headless recordings this host measures hold no such text.
+//! native paragraph per block, stacked with paragraph and list spacing, each indented by its
+//! list level and preceded by its marker, its lines read and placed as Figma places them when
+//! they differ in height. `blocks::build_blocks` composes the blocks; `of_paragraph` holds a
+//! text that needs no blocks of its own.
 
-use skia_safe::Rect;
 use skia_safe::textlayout::{Paragraph, RectHeightStyle, RectWidthStyle};
+use skia_safe::{Canvas, Point, Rect};
 
 use scene_graph::types::{Field, JsString, SceneNode};
 
 use crate::fonts::Faces;
 use crate::paragraph::{
-    ParagraphOptions, ShapedLine, ShapedRun, Truncation, build, slice_style_runs,
+    ParagraphEdges, ParagraphOptions, ShapedLine, ShapedRun, Truncation, build, slice_style_runs,
 };
 
 /// The difference below which two line positions count as the same (`LINE_EPSILON`).
@@ -146,6 +145,42 @@ impl LineSource {
     }
 }
 
+/// A list item's number or bullet, laid out on its own (`TextLayoutMarker`).
+pub struct TextLayoutMarker {
+    pub paragraph: Paragraph,
+    /// `true` for a number, `false` for a bullet.
+    pub number: bool,
+    /// Font size of the list's first character, which sets the marker's distance from the text.
+    pub em: f64,
+    /// Where the marker is drawn, set by layout.
+    pub x: f64,
+    pub y: f64,
+}
+
+/// Rebuilds a block's paragraph to show at most `max_lines` lines (`block.rebuild`).
+pub struct BlockRebuild {
+    pub node: SceneNode,
+    pub options: ParagraphOptions,
+    pub first_line_indent: f64,
+    pub ellipsis: Option<&'static str>,
+    pub edges: ParagraphEdges,
+}
+
+impl BlockRebuild {
+    /// `blockOptions(lines)`: the block's paragraph capped to `lines` lines.
+    pub fn build(&self, faces: &Faces, lines: usize) -> Result<Paragraph, String> {
+        let mut options = self.options.clone();
+        options.first_line_indent =
+            (self.first_line_indent > 0.0).then_some(self.first_line_indent);
+        options.truncation = Some(Truncation {
+            max_lines: Some(lines),
+            ellipsis: self.ellipsis,
+        });
+        options.edges = Some(self.edges);
+        build(faces, &self.node, &options)
+    }
+}
+
 /// One paragraph of the text.
 pub struct TextLayoutBlock {
     pub paragraph: Paragraph,
@@ -166,6 +201,9 @@ pub struct TextLayoutBlock {
     pub space_before: f64,
     /// What placing its lines as Figma does needs; without it they stack as the paragraph's.
     pub lines: Option<BlockLines>,
+    /// Rebuilds the paragraph when a narrower layout needs fewer lines (`block.rebuild`).
+    pub rebuild: Option<BlockRebuild>,
+    pub marker: Option<TextLayoutMarker>,
     pub x: f64,
     pub y: f64,
     pub visible: bool,
@@ -232,6 +270,8 @@ pub struct TextLayout {
     truncated: bool,
     placements: Vec<BlockPlacement>,
     placed_height: Option<f64>,
+    /// The line cap a block's paragraph was rebuilt with, when it differs from `max_lines`.
+    caps: Vec<Option<usize>>,
 }
 
 impl std::fmt::Debug for TextLayout {
@@ -269,6 +309,8 @@ impl TextLayout {
                 rtl: false,
                 space_before: 0.0,
                 lines,
+                rebuild: None,
+                marker: None,
                 x: 0.0,
                 y: 0.0,
                 visible: true,
@@ -279,6 +321,7 @@ impl TextLayout {
             truncated: false,
             placements: vec![BlockPlacement::default()],
             placed_height: None,
+            caps: vec![None],
         }
     }
 
@@ -293,6 +336,7 @@ impl TextLayout {
             truncated: false,
             placements: (0..count).map(|_| BlockPlacement::default()).collect(),
             placed_height: None,
+            caps: (0..count).map(|_| None).collect(),
         }
     }
 
@@ -326,6 +370,21 @@ impl TextLayout {
             self.blocks[index].visible = true;
             let block_width = (width - self.blocks[index].inset).max(1.0);
             self.blocks[index].paragraph.layout(block_width as f32);
+            // A block capped for a narrower layout gets its lines back when there is room for
+            // them.
+            let cap = self.caps[index]
+                .or(self.max_lines)
+                .map_or(f64::INFINITY, |max| max as f64);
+            let overflows = metrics_of(&self.blocks[index].paragraph).len() as f64 > remaining;
+            let clipped = cap < remaining && self.blocks[index].paragraph.did_exceed_max_lines();
+            if (overflows || clipped)
+                && let Some(rebuild) = &self.blocks[index].rebuild
+            {
+                let rebuilt = rebuild.build(faces, remaining as usize)?;
+                self.blocks[index].paragraph = rebuilt;
+                self.caps[index] = Some(remaining as usize);
+                self.blocks[index].paragraph.layout(block_width as f32);
+            }
             if self.blocks[index].paragraph.did_exceed_max_lines() {
                 self.truncated = true;
             }
@@ -344,8 +403,44 @@ impl TextLayout {
         if let Some(height) = self.place_lines(faces, width)? {
             self.placed_height = Some(height);
         }
+        for index in self.visible_indices() {
+            self.place_marker(index);
+        }
         self.collect_lines();
         Ok(())
+    }
+
+    /// `placeMarker`: a bullet centres on the middle of the indent; a number ends a third of an
+    /// em before the text, so numbers of any width line up on their periods.
+    fn place_marker(&mut self, index: usize) {
+        let block = &mut self.blocks[index];
+        let Some(marker) = block.marker.as_mut() else {
+            return;
+        };
+        let first = metrics_of(&block.paragraph).first().cloned();
+        let marker_baseline = metrics_of(&marker.paragraph)
+            .first()
+            .map(|line| line.baseline);
+        let Some(first) = first else {
+            return;
+        };
+        let width = f64::from(marker.paragraph.longest_line());
+        if block.rtl {
+            let start = block.x + first.left + first.width;
+            marker.x = if marker.number {
+                start + marker.em / 3.0
+            } else {
+                start + marker.em * 0.75 - width / 2.0
+            };
+        } else {
+            let start = block.x + first.left;
+            marker.x = if marker.number {
+                start - marker.em / 3.0 - width
+            } else {
+                start - marker.em * 0.75 - width / 2.0
+            };
+        }
+        marker.y = block.y + first.baseline - marker_baseline.unwrap_or(0.0);
     }
 
     /// `placeLines`: places the blocks' lines as Figma does, keeping the paragraphs' placement
@@ -461,6 +556,23 @@ impl TextLayout {
     /// `getMetricLine`.
     pub fn lines(&self) -> &[LayoutLine] {
         self.lines.as_slice()
+    }
+
+    /// `TextLayout.draw` (`layout/index.ts`): each visible block's paragraph where the layout
+    /// placed it, then its marker.
+    pub fn draw(&self, canvas: &Canvas, x: f64, y: f64) {
+        for block in self.blocks.iter().filter(|block| block.visible) {
+            block.paragraph.paint(
+                canvas,
+                Point::new((block.x + x) as f32, (block.y + y) as f32),
+            );
+            if let Some(marker) = &block.marker {
+                marker.paragraph.paint(
+                    canvas,
+                    Point::new((marker.x + x) as f32, (marker.y + y) as f32),
+                );
+            }
+        }
     }
 
     /// `getLineNumberAt`.

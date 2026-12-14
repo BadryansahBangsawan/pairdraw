@@ -34,7 +34,7 @@ fn needs_paragraph_layout(node: &SceneNode) -> bool {
 }
 
 /// `paragraphLines`: the line heights, and the builder that lays a line out on its own.
-fn paragraph_lines(
+pub(crate) fn paragraph_lines(
     node: &SceneNode,
     options: &ParagraphOptions,
     first_line_indent: f64,
@@ -70,15 +70,16 @@ fn paragraph_lines(
     Some(BlockLines { heights, source })
 }
 
-/// `createTextLayout`: the text as one native paragraph, or its blocks (not reached headlessly).
+/// `createTextLayout`: the text as its blocks when it has lists, paragraph spacing, or a
+/// first-line indent, and as one native paragraph otherwise.
 fn create_text_layout(
     faces: &Faces,
     node: &SceneNode,
     options: &ParagraphOptions,
 ) -> Result<TextLayout, String> {
-    // Lists and paragraph spacing build one paragraph per block in TS; the headless recordings
-    // this host measures hold none, so they lay out as one paragraph here.
-    let _ = needs_paragraph_layout(node);
+    if needs_paragraph_layout(node) {
+        return crate::blocks::build_blocks(faces, node, options);
+    }
     let truncation = truncate_opts(node);
     let mut build_options = options.clone();
     if truncation.ellipsis.is_some() {

@@ -12,7 +12,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use skia_safe::textlayout::{FontCollection, TypefaceFontProvider};
-use skia_safe::{Data, FontMgr};
+use skia_safe::{Data, FontMgr, Typeface};
 
 use crate::variation::named_instance_variations;
 
@@ -211,6 +211,8 @@ pub struct Family {
     pub name: String,
     /// The style keys loaded for it, with the file that draws each.
     pub styles: Vec<(String, &'static [u8])>,
+    /// The typeface made from each file, for the glyph outlines and metrics text drawing reads.
+    pub typefaces: Vec<(String, Typeface)>,
 }
 
 impl Family {
@@ -347,7 +349,7 @@ impl Faces {
         if !file_known {
             self.provider
                 .borrow_mut()
-                .register_typeface(typeface, Some(family));
+                .register_typeface(typeface.clone(), Some(family));
         }
         match self
             .families
@@ -358,10 +360,14 @@ impl Faces {
                 if !loaded.is_style_loaded(style) {
                     loaded.styles.push((style.to_owned(), data));
                 }
+                if !loaded.typefaces.iter().any(|(loaded, _)| loaded == style) {
+                    loaded.typefaces.push((style.to_owned(), typeface));
+                }
             }
             None => self.families.push(Family {
                 name: family.to_owned(),
                 styles: vec![(style.to_owned(), data)],
+                typefaces: vec![(style.to_owned(), typeface)],
             }),
         }
         self.reset_collections();
@@ -397,6 +403,16 @@ impl Faces {
         self.family(family)?.loaded_face(weight, italic, style)
     }
 
+    /// The style key of `family`'s loaded face that draws `weight` in `italic`, as
+    /// `drawnFontVariations` and the glyph outline source read it: the asked style when it is
+    /// loaded, else the nearest one, as `loadedFace` picks it.
+    pub fn drawn_style_key(&self, family: &str, weight: f64, italic: bool, style: &str) -> String {
+        self.loaded_face(family, weight, italic, style).map_or_else(
+            || style.to_owned(),
+            |loaded| sg_font_style::face_load_key(loaded.weight, loaded.italic),
+        )
+    }
+
     /// `namedInstanceVariations(family, style)` across the loaded families.
     pub fn named_instance_variations(
         &self,
@@ -409,6 +425,51 @@ impl Faces {
     /// `loadedData(family, style)`: the file that draws the style, when it is loaded.
     pub fn loaded_data(&self, family: &str, style: &str) -> Option<&'static [u8]> {
         self.family(family)?.data(style)
+    }
+
+    /// The typeface that draws `family` in `style`, or the family's first file when the style
+    /// names no file of its own: the face CanvasKit shapes a loaded family with.
+    pub fn typeface(&self, family: &str, style: &str) -> Option<Typeface> {
+        let family = self.family(family)?;
+        family
+            .typefaces
+            .iter()
+            .find(|(loaded, _)| loaded == style)
+            .or_else(|| family.typefaces.first())
+            .map(|(_, typeface)| typeface.clone())
+    }
+
+    /// The typeface `family` is drawn in at `style`, in the design axes `variations` set: the
+    /// file `glyphOutlineSourceSync(family, style, variations)` reads its outlines from.
+    pub fn varied_typeface(
+        &self,
+        family: &str,
+        style: &str,
+        variations: &[(String, f64)],
+    ) -> Option<Typeface> {
+        let typeface = self.typeface(family, style)?;
+        if variations.is_empty() {
+            return Some(typeface);
+        }
+        let coordinates: Vec<skia_safe::font_arguments::variation_position::Coordinate> =
+            variations
+                .iter()
+                .map(
+                    |(axis, value)| skia_safe::font_arguments::variation_position::Coordinate {
+                        axis: four_byte_tag(axis),
+                        value: *value as f32,
+                    },
+                )
+                .collect();
+        let position = skia_safe::font_arguments::VariationPosition {
+            coordinates: &coordinates,
+        };
+        let arguments = skia_safe::FontArguments::new().set_variation_design_position(position);
+        Some(
+            typeface
+                .clone_with_arguments(&arguments)
+                .unwrap_or(typeface),
+        )
     }
 
     /// `renderFamily(family, style)`: the family CanvasKit is asked for. A family drawn by one
@@ -431,6 +492,13 @@ impl Faces {
             &self.normal
         }
     }
+}
+
+/// A four-character axis tag as Skia reads it.
+fn four_byte_tag(axis: &str) -> skia_safe::FourByteTag {
+    let bytes = axis.as_bytes();
+    let at = |index: usize| char::from(*bytes.get(index).unwrap_or(&b' '));
+    skia_safe::FourByteTag::from_chars(at(0), at(1), at(2), at(3))
 }
 
 /// `resolveParagraphFontFamilies`: the family in the face it draws the face in, the default

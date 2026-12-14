@@ -1,6 +1,7 @@
 # Handoff
 
-Read `MAP.md` first. This file says where the last session stopped.
+Read `MAP.md` first. This file says where the last session stopped; the next session starts at
+"Next steps" (RESUME HERE).
 
 ## State on 2026-12-14 (milestones 1 and 2 closing)
 
@@ -668,14 +669,69 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-1. Close milestone 1 completely: lanes M1-A to M1-F from `lane-M1-INV.md`.
-2. The MCP history edge cases (lane MCPREC2). Done 2026-12-13: `analyze-overlaps-gold` (CLI
-   path on the platform libm) and the Yoga port's speed (2.72 ms vs taffy's 3.10 ms).
-3. Then the closing review of milestone 2 against `../docs/specs/rust-rewrite.md` and this file.
-4. Decisions follow the owner's rule (ADR-035): fidelity first for design and output, fastest for
-   performance; the MCP `document` and `browser` re-recordings wait for the milestone 4 tab
-   registry and webview (`list_documents` was recorded on 2026-12-14).
-5. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
+RESUME HERE (2026-12-14, after commit `374368222d`). Milestones 1 and 2 are closed on the
+headless path: 231 crates diff exact (344,524 cases), MCP replay 727 match / 30 text height /
+200 unported, CLI Rust-only 655/704. Work the items in order; an item is done only when its
+check passes. Lanes never write git, docs or memory; the lead commits, pushes to `mine` only,
+and updates this file and MAP.
+
+### A. Milestone 2 leftovers (finish before milestone 3)
+
+1. **Consolidated undo labels on the real app.** `history.jsonl` proves `set_fill` and
+   `record_design_decision` labels on the real app, but the consolidated `set_appearance` and
+   `design_memory record` labels only by host unit tests (`write_call_label` tests in
+   `rust/mcp/host/src/host.rs`). The shim (`parity/mcp/shim.ts`) runs consolidated tools only on
+   a headless document, and the app knows only core tools. Decide from the spec
+   (`../docs/specs/rust-mcp-surface.md`, ADR-033) what the app-side oracle for a consolidated
+   write is (one atomic step per call), then either teach the shim to send its steps over RPC and
+   record `appearance_fill_undo` / `action_record_undo` with `app-record.ts`, or record why unit
+   tests are the evidence as an ADR. Check: the cases replay in both harnesses, or the ADR exists.
+2. **Recorder lint.** `bunx oxlint rust/parity/mcp/record.ts rust/parity/mcp/app-record.ts`
+   warns three times (unused `TINY_PNG_DATA_URL`, two needless spreads). Fix them, then re-record
+   with `record.ts` into a scratch folder and `cmp` every transcript against the committed ones
+   (only intended changes may differ). Check: oxlint clean, transcripts byte-identical.
+3. **Open questions in MAP.** Settle each with the owner's rule (fidelity takes the exact match):
+   the 14 non-standard culori `color(--…)` profiles (port), `.fig` `meta.json` storage and unknown
+   enum values (row 1.2), and drop the parse5 row ADR-036 already closed. Check: the MAP table
+   holds only questions that wait for the owner (render tolerance, row 3.1).
+4. **Closing review of milestone 2** against `../docs/specs/rust-rewrite.md`: an independent
+   read-only reviewer (agy `gemini-4-neon-medium`, as `review-agy-1.md`) over
+   `git diff c69c5143bb..HEAD`; verify every finding before fixing. Check: findings fixed or
+   answered, then rerun the sweep (`rust/target/lanes/sweep6/sweep.sh`, check-shared, MCP host and
+   stdio tests, CLI replay) with the same totals or better.
+
+### B. Before milestone 3
+
+5. **Calibration run (row 3.1, ADR-020).** Measure Skia m149 (CanvasKit 0.41.1) against the pinned
+   m158 build on the render fixtures per class (shapes, effects, text, images) and give the owner
+   the drift table; the owner sets the tolerance per class. This is an owner gate: stop and ask.
+6. **Slint canvas spike (row 4.1, ADR-017)**: Skia in a wgpu texture on Metal first.
+
+### C. Milestone 3 (renderer, fonts, text)
+
+7. Rows 3.2 and 3.3 in MAP. They also close: the 30 MCP text-height differences (E6 metrics), the
+   49 CLI cases left in `lane-STILLOPEN.md` (raster export, 512 px `.fig` thumbnails), the MCP
+   unported export/raster/font/`set_text`/`diff_visual` tools, text shaping in `.fig` write and
+   patch, E5 TEXT booleans, E6 path text, and E10's text and font tools; the renderer lane
+   re-records the E10 tool table with `render`.
+
+### D. Milestone 4 (native UI)
+
+8. Rows 4.2 to 4.5. They also close: the MCP host's app-only commands, the `document` and
+   `browser` MCP re-recordings (tab registry and webview), libraries (`src/app/libraries`), and the
+   DOM/CSS browser runtime. Then "After the milestones" in MAP.
+
+### How to run it
+
+- Lanes: omp presets `POWER-1`/`POWER-2` (at most one `SUPER` per project), agy only with
+  `gemini-4-neon-medium`; at most three Rust builds at once through `rust/tools/build-slot.sh`
+  into `rust/target/ra`. A lane brief names its files, its done-check and its log in
+  `rust/target/lanes/`.
+- Every `bun` step under `env -u CI`; the count of a re-record never drops; a `cases.jsonl` over
+  50 MB is packed (`rust/tools/recordings.sh pack`) before the commit.
+- Commit through a detached verification worktree when lanes are still writing (stage an explicit
+  path list, apply it there, verify, commit); `bun run check:commits --last` before every push.
+- The real-app MCP recorder runs here with the single-process recipe in "State on 2026-12-14".
 
 ## Environment notes
 

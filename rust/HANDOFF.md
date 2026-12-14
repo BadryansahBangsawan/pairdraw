@@ -5,8 +5,8 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
 
 ## State on 2026-12-15 (milestone 3 in progress)
 
-- **Counts.** MCP transcripts 872 match / 2 differ / 85 unported of 959; CLI Rust-only replay
-  707/707; renderer parity (ADR-042) scene 55/55 and overlays 35/35 played exact, 55/55 scene
+- **Counts.** MCP transcripts 886 match / 5 differ / 85 unported of 976 (the 5: two lossy
+  encodes and three SVG import findings, see below); CLI Rust-only replay 708/708; renderer parity (ADR-042) scene 55/55 and overlays 35/35 played exact, 55/55 scene
   PNGs byte-identical; path-ops 21/21; web fonts 20/20; `pdf-parity` 20/20.
   Drivers E2 1040, E5 1959, E6 821, E9 5588, E10 1793, fig-graph 3004, fig-patch 503 diff exact.
 - **New crates.** `shared/core-export` (render nodes, `prepare_for_export`: settles only the
@@ -330,7 +330,8 @@ been written, and nothing is wired or enabled.
 
 ## CLI recording
 
-- Command: `rust-anything app record . --name pairdraw --inputs rust/parity/cli-inputs.jsonl --fresh rust/parity/fixtures --timeout 120 --normalize timestamps --normalize uuids -- sh rust/parity/ts-cli.sh`.
+- Command: `rust-anything app record . --name pairdraw --inputs rust/parity/cli-inputs.jsonl --fresh rust/parity/fixtures --timeout 120 --normalize timestamps --normalize uuids -- sh rust/parity/cli-canon.sh sh rust/parity/ts-cli.sh` (without the canon wrapper
+  `.fig` writes record raw ZIP bytes and twelve cases go red).
 - 731 cases: 140 from documented examples, 291 from `parity/cli-inputs.jsonl`, 300 semantic traps.
 - Raster and PDF exports are not CLI cases on purpose: they go through render parity (ADR-020).
 - Noise, `values` (became `[..]`): `.pen` page and variable listings, several conversion stderr
@@ -781,9 +782,9 @@ and updates this file and MAP.
 7. Rows 3.2 and 3.3 in MAP (in progress 2026-12-15: done are the E6 text heights, the CLI cases,
    the MCP export/raster/font/`set_text`/`diff_visual` tools, `.fig` text shaping, E5 TEXT booleans
    and E6 path text; open are colored emoji pixels in the oracle
-   (lane GAP1B: the hermetic recorder never loads Noto Color Emoji) and the 25 functions the
-   coverage ledger `research/render-coverage.md` lists as ported but unreached (lane REC3: SVG
-   import, grain, metadata)). They also close: the 30 MCP text-height differences (E6 metrics), the
+   (lane GAP1B: the hermetic recorder never loads Noto Color Emoji) and three MCP `import` SVG
+   cases (lane SVGI: `run_import` does not preload the SVG's fonts, and measures style runs where
+   headless TS measures the first run without letter spacing)). They also close: the 30 MCP text-height differences (E6 metrics), the
    49 CLI cases left in `lane-STILLOPEN.md` (raster export, 512 px `.fig` thumbnails), the MCP
    unported export/raster/font/`set_text`/`diff_visual` tools, text shaping in `.fig` write and
    patch, E5 TEXT booleans, E6 path text, and E10's text and font tools; the renderer lane

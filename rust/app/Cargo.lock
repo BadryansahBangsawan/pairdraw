@@ -72,6 +72,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "canvas-pure"
+version = "0.1.0"
+dependencies = [
+ "ferrigura-jsmath",
+ "js-json",
+ "js-object",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde",
+ "serde_json",
+ "sg-color",
+]
+
+[[package]]
 name = "cc"
 version = "1.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -331,6 +345,23 @@ dependencies = [
  "js-out",
  "js-value",
  "pairdraw-scene-graph",
+]
+
+[[package]]
+name = "core-raster-export"
+version = "0.1.0"
+dependencies = [
+ "skia-safe",
+]
+
+[[package]]
+name = "core-skia-paths"
+version = "0.1.0"
+dependencies = [
+ "pairdraw-scene-graph",
+ "serde_json",
+ "sg-parse-path",
+ "skia-safe",
 ]
 
 [[package]]
@@ -1338,6 +1369,7 @@ dependencies = [
  "mermaid",
  "pairdraw-design-jsx",
  "pairdraw-pen",
+ "pairdraw-renderer",
  "pairdraw-scene-graph",
  "regex",
  "rustyline",
@@ -1409,6 +1441,26 @@ dependencies = [
  "sg-images",
  "sg-parse-path",
  "valibot",
+]
+
+[[package]]
+name = "pairdraw-renderer"
+version = "0.1.0"
+dependencies = [
+ "canvas-pure",
+ "cc",
+ "core-font-host",
+ "core-raster-export",
+ "core-skia-paths",
+ "ferrigura-jsmath",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde_json",
+ "sg-color",
+ "sg-gradient",
+ "sg-parse-path",
+ "sg-shaders",
+ "skia-safe",
 ]
 
 [[package]]

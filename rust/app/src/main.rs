@@ -10,6 +10,7 @@ mod doc;
 mod fsx;
 mod jsjson;
 mod original;
+mod render;
 mod rpc;
 mod shell_terminal;
 mod spec;

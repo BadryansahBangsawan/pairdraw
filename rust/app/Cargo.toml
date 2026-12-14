@@ -38,6 +38,7 @@ js-json = { path = "../shared/js-json" }
 js-value = { path = "../shared/js-value" }
 pairdraw-design-jsx = { path = "../shared/design-jsx" }
 pairdraw-pen = { path = "../shared/pen" }
+pairdraw-renderer = { path = "../renderer" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
 serde = "1"
 sg-color = { path = "../shared/sg-color" }

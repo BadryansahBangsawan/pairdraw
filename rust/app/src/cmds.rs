@@ -1286,56 +1286,6 @@ fn design_document_json(document: &dom_css_import::DesignDocument) -> Value {
     Value::Object(object)
 }
 
-/// `readCodeDocument` on a JSX/TSX source: the static reader's tree, Tailwind's compiled
-/// stylesheet, the headless CSS runtime, then layers. `import`'s summary carries the report.
-fn thumbnail_frame(
-    graph: &mut scene_graph::scene::Graph,
-    page: &JsString,
-) -> Option<([f64; 2], [f64; 4])> {
-    let content: Vec<JsString> = graph
-        .node(page)?
-        .child_ids
-        .value()?
-        .iter()
-        .filter(|id| graph.node(id).is_none_or(|node| doc::kind(node) != "SLICE"))
-        .cloned()
-        .collect();
-    if content.is_empty() {
-        return None;
-    }
-    let ids: Vec<JsString> = graph
-        .nodes()
-        .filter_map(|node| node.id.value().cloned())
-        .collect();
-    let mut positions = std::collections::HashMap::new();
-    for id in &ids {
-        positions.insert(id.clone(), graph.get_absolute_position(id));
-    }
-    let nodes: std::collections::HashMap<JsString, scene_graph::types::SceneNode> = graph
-        .nodes()
-        .filter_map(|node| node.id.value().cloned().map(|id| (id, node.clone())))
-        .collect();
-    let get_node = |id: &JsString| nodes.get(id);
-    let mut abs = |id: &JsString| positions.get(id).copied().unwrap_or((0.0, 0.0));
-    let bounds = scene_graph::scene::geometry::visual::compute_descendant_visual_bounds(
-        &content, &get_node, &mut abs,
-    )
-    .ok()??;
-    let width = bounds.max_x - bounds.min_x;
-    let height = bounds.max_y - bounds.min_y;
-    if width <= 0.0 || height <= 0.0 {
-        return None;
-    }
-    let scale = (512.0 / width).min(512.0 / height);
-    Some((
-        [
-            (width * scale).round().max(1.0),
-            (height * scale).round().max(1.0),
-        ],
-        [bounds.min_x, bounds.min_y, width, height],
-    ))
-}
-
 fn import_code(
     ctx: &Ctx,
     out: &mut Out,
@@ -1386,23 +1336,22 @@ fn import_code(
     let mut graph = build_graph(2_000_000_000)?;
     let pages = graph.get_pages(false);
     let thumbnail = pages.first().and_then(|page| {
-        let meta = thumbnail_frame(&mut graph, page)?;
+        let meta = pairdraw_renderer::export::thumbnail_frame(&mut graph, page, 512, 512)
+            .ok()
+            .flatten()?;
         let mut laid_out = build_graph(2_000_000_001).ok()?;
         let laid_pages = laid_out.get_pages(false);
         core_editor::e9::layout_authored_nodes(&mut laid_out, &laid_pages).ok()?;
-        let shot = laid_pages
-            .first()
-            .and_then(|page| thumbnail_frame(&mut laid_out, page))?;
+        let laid_page = laid_pages.first()?.clone();
+        let shot = pairdraw_renderer::export::thumbnail_frame(&mut laid_out, &laid_page, 512, 512)
+            .ok()
+            .flatten()?;
         // A frame the layout changes makes the preview size depend on text metrics this port
         // does not match yet; the guarded writer then leaves the case to the original.
-        if shot.0 != meta.0 {
+        if (shot.width, shot.height) != (meta.width, meta.height) {
             return None;
         }
-        Some(core_editor::e9::HeadlessThumbnail {
-            png: core_editor::e9::png_with_size(shot.0[0] as u32, shot.0[1] as u32),
-            size: meta.0,
-            region: meta.1,
-        })
+        fig_thumbnail_for_page(&mut laid_out, Some(&laid_page), out)
     });
     let page_names: Vec<Vec<u16>> = pages.iter().map(|page| page.0.clone()).collect();
     let root = graph.root_id().0.clone();
@@ -2837,6 +2786,13 @@ fn export(ctx: &Ctx, out: &mut Out) -> R {
     reject_node_with_page(ctx)?;
     let page = requested_page(ctx)?;
     let page_id = require_page(&doc, &page)?;
+    // `exportFromFile` refuses `--thumbnail` for every format but the rasters.
+    if ctx.flag("thumbnail") && !matches!(format.as_str(), "PNG" | "JPG" | "WEBP") {
+        return Err(plain(format!(
+            "--thumbnail writes PNG, JPG, or WEBP, not {}.",
+            format.to_lowercase()
+        )));
+    }
     if format == "JSX" && style == "pairdraw" {
         return export_jsx(ctx, &file, &mut doc, page.as_ref(), page_id.as_ref(), out);
     }
@@ -2851,6 +2807,9 @@ fn export(ctx: &Ctx, out: &mut Out) -> R {
     }
     if format == "TAILWIND-JSX" || (format == "JSX" && style == "tailwind") {
         return export_tailwind_jsx(ctx, &file, &mut doc, page.as_ref(), page_id.as_ref(), out);
+    }
+    if matches!(format.as_str(), "PNG" | "JPG" | "WEBP") {
+        return export_raster(ctx, &file, &mut doc, page.as_ref(), page_id.as_ref(), out);
     }
     decline(format!("export {}", format.to_lowercase()))
 }
@@ -2936,7 +2895,47 @@ fn write_document_file(
     document_name: Option<&str>,
     out: &mut Out,
 ) -> Result<usize, Error> {
-    write_graph_file(doc.graph_mut(), file, format, document_name, out)
+    let thumbnail = if format == "fig" {
+        fig_thumbnail_for_document(doc, out)?
+    } else {
+        None
+    };
+    write_graph_file(doc.graph_mut(), file, format, document_name, thumbnail, out)
+}
+
+/// `writeDocumentFile` (`headless.ts:193`): a `.fig` write draws its preview first, of the Cover
+/// page, which it loads for the picture.
+fn fig_thumbnail_for_document(
+    doc: &mut Doc,
+    out: &mut Out,
+) -> Result<Option<core_editor::e9::HeadlessThumbnail>, Error> {
+    let pages = doc.graph().get_pages(false);
+    let page = crate::render::fig_thumbnail_page(doc.graph(), &pages);
+    if let Some(page) = &page {
+        doc.load_page(page)
+            .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    }
+    Ok(fig_thumbnail_for_page(doc.graph_mut(), page.as_ref(), out))
+}
+
+/// `renderFigThumbnail` (`fig/export/setup.ts:97`): the 512-wide page preview, or `None` for the
+/// 1×1 placeholder; a renderer that fails to draw it warns instead of failing the write.
+fn fig_thumbnail_for_page(
+    graph: &mut scene_graph::scene::Graph,
+    page: Option<&scene_graph::types::JsString>,
+    out: &mut Out,
+) -> Option<core_editor::e9::HeadlessThumbnail> {
+    let (thumbnail, warning) = crate::render::fig_thumbnail(graph, page?);
+    if let Some(warning) = warning {
+        out.err_line(&format!(
+            "[.fig] Could not draw the file preview: {warning}"
+        ));
+    }
+    thumbnail.map(|thumbnail| core_editor::e9::HeadlessThumbnail {
+        png: thumbnail.png,
+        size: thumbnail.size,
+        region: thumbnail.region,
+    })
 }
 
 /// [`write_document_file`] for a graph built beside the document, such as an export's subgraph.
@@ -2945,21 +2944,26 @@ fn write_graph_file(
     file: &Path,
     format: &str,
     document_name: Option<&str>,
+    thumbnail: Option<core_editor::e9::HeadlessThumbnail>,
     out: &mut Out,
 ) -> Result<usize, Error> {
-    let (bytes, warnings) =
-        match core_editor::e9::write_document_bytes(graph, format, document_name) {
-            Ok(written) => written,
-            Err(error) => {
-                // The original writes after encoding, so an unwritable target reports its file
-                // error even where this writer has not caught up yet.
-                fsx::ensure_write_target(file).map_err(|target| match target {
-                    FsError::Known(message) => plain(message),
-                    FsError::Unknown(reason) => Error::Decline(reason),
-                })?;
-                return Err(Error::Decline(format!("{format} write: {error}")));
-            }
-        };
+    let (bytes, warnings) = match core_editor::e9::write_document_bytes_with_thumbnail(
+        graph,
+        format,
+        document_name,
+        thumbnail,
+    ) {
+        Ok(written) => written,
+        Err(error) => {
+            // The original writes after encoding, so an unwritable target reports its file
+            // error even where this writer has not caught up yet.
+            fsx::ensure_write_target(file).map_err(|target| match target {
+                FsError::Known(message) => plain(message),
+                FsError::Unknown(reason) => Error::Decline(reason),
+            })?;
+            return Err(Error::Decline(format!("{format} write: {error}")));
+        }
+    };
     for warning in warnings {
         out.err_line(&format!("⚠ {warning}"));
     }
@@ -3190,6 +3194,146 @@ fn export_svg(
     Ok(Outcome::Exit(0))
 }
 
+/// `export --format png|jpg|webp`: `renderNodesToImage` of the page, the node or a slice's own
+/// region, and `--thumbnail` for the page preview (`headlessRenderThumbnail`).
+fn export_raster(
+    ctx: &Ctx,
+    file: &str,
+    doc: &mut Doc,
+    page: Option<&Page>,
+    page_id: Option<&scene_graph::types::JsString>,
+    out: &mut Out,
+) -> R {
+    let format_id = ctx.str("format").unwrap_or_default().to_lowercase();
+    let Some(format) = crate::render::raster_format(&format_id) else {
+        return decline(format!("export {format_id}"));
+    };
+    let node_arg = ctx.some("node");
+    let mut node_id = None;
+    if let Some(id) = &node_arg {
+        let js_id = scene_graph::types::JsString(id.encode_utf16().collect());
+        if doc.graph().node(&js_id).is_none() {
+            doc.load_all()
+                .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+        }
+        if doc.graph().node(&js_id).is_none() {
+            return Err(plain("Nothing to export."));
+        }
+        node_id = Some(js_id);
+    }
+    // `populateDocumentPage`: the requested page's layers load before the export.
+    if node_id.is_none()
+        && let Some(pid) = page_id
+    {
+        doc.load_page(pid)
+            .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    }
+    // `resolveExportNodes`: a node exports from its own page, anything else from the requested
+    // page (the first page by default).
+    let target_pid = match &node_id {
+        Some(id) => doc
+            .graph()
+            .page_of(id)
+            .ok_or_else(|| plain("Nothing to export."))?,
+        None => page_id
+            .cloned()
+            .or_else(|| doc.pages().first().and_then(|p| p.id.value().cloned()))
+            .ok_or_else(|| plain("Nothing to export."))?,
+    };
+
+    if ctx.flag("thumbnail") {
+        let width = number_in_range(
+            "width",
+            js_number(&ctx.str("width").unwrap_or_default()),
+            1.0,
+            8192.0,
+        )?;
+        let height = number_in_range(
+            "height",
+            js_number(&ctx.str("height").unwrap_or_default()),
+            1.0,
+            8192.0,
+        )?;
+        let quality = match ctx.some("quality") {
+            Some(quality) => number_in_range("quality", js_number(&quality), 0.0, 100.0)?,
+            None => 100.0,
+        };
+        let mut state = pairdraw_renderer::SkiaState::new();
+        let image = pairdraw_renderer::export::render_thumbnail(
+            &mut state,
+            doc.graph_mut(),
+            &target_pid,
+            width as u32,
+            height as u32,
+            format,
+            quality as u32,
+        )
+        .map_err(plain)?;
+        let Some(image) = image else {
+            return Err(plain("The page has nothing to draw as a thumbnail."));
+        };
+        let output = resolve_export_output(file, ctx.some("output"), &format_id, None);
+        write_export_file(&output, &image, out)?;
+        let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref());
+        out.line(&format!("✓ Target: {label}"));
+        return Ok(Outcome::Exit(0));
+    }
+
+    let scale = number_in_range(
+        "scale",
+        js_number(&ctx.str("scale").unwrap_or_default()),
+        0.01,
+        16.0,
+    )?;
+    let quality = match ctx.some("quality") {
+        Some(quality) => Some(number_in_range("quality", js_number(&quality), 0.0, 100.0)? as u32),
+        None => None,
+    };
+    // `drawingPageChildren`: a slice names a region, not page content.
+    let node_ids: Vec<scene_graph::types::JsString> = match &node_id {
+        Some(id) => vec![id.clone()],
+        None => doc
+            .graph()
+            .node(&target_pid)
+            .map(|page| {
+                doc::children(page)
+                    .iter()
+                    .filter(|id| {
+                        doc.graph()
+                            .node(id)
+                            .and_then(|node| node.type_.value().copied())
+                            != Some(scene_graph::types::NodeType::Slice)
+                    })
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default(),
+    };
+    let options = pairdraw_renderer::export::RenderOptions {
+        scale,
+        format,
+        quality,
+        // A page export trims its transparent margins; a layer is drawn as it is.
+        trim_transparent: node_id.is_none(),
+    };
+    let data = crate::render::render_nodes(
+        doc.graph_mut(),
+        &target_pid,
+        node_id.as_ref(),
+        &node_ids,
+        &options,
+    )
+    .map_err(plain)?;
+    let Some(data) = data else {
+        return Err(plain("Nothing to export."));
+    };
+    let output = resolve_export_output(file, ctx.some("output"), &format_id, Some(scale));
+    write_export_file(&output, &data, out)?;
+    let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref());
+    out.line(&format!("✓ Target: {label}"));
+    Ok(Outcome::Exit(0))
+}
+
 /// `export --format fig`: the whole document unless a page or a node names a part of it. A part
 /// is written as the subgraph `extractExportGraph` extracts (`formats.ts:211`).
 fn export_fig(
@@ -3232,9 +3376,11 @@ fn export_fig(
         } else {
             ("page", vec![page_id.cloned().unwrap_or_default()])
         };
-        let (mut extracted, _page) = core_editor::extract_export_scope(doc.graph(), scope, &ids)
-            .map_err(|error| Error::Decline(format!("export subgraph: {error}")))?;
-        write_graph_file(&mut extracted, &output, "fig", Some(name), out)?
+        let (mut extracted, extracted_page) =
+            core_editor::extract_export_scope(doc.graph(), scope, &ids)
+                .map_err(|error| Error::Decline(format!("export subgraph: {error}")))?;
+        let thumbnail = fig_thumbnail_for_page(&mut extracted, extracted_page.as_ref(), out);
+        write_graph_file(&mut extracted, &output, "fig", Some(name), thumbnail, out)?
     };
     out.line(&format!(
         "✓ Exported {} ({:.1} KB)",

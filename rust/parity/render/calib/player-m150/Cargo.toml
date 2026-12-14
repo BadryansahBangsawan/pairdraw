@@ -1,0 +1,12 @@
+[package]
+name = "calib-player-m150"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Plays the calibration SkPictures with Skia m150, the release nearest CanvasKit's m149 (row 3.1)"
+
+[dependencies]
+# Prebuilt binaries: on macOS its text goes through CoreText, so only the non-text classes compare.
+skia-safe = "=0.99.0"
+
+[workspace]

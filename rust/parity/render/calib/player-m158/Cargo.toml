@@ -1,0 +1,17 @@
+[package]
+name = "calib-player-m158"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Plays the calibration SkPictures with Skia m158 (row 3.1, ADR-020)"
+
+[dependencies]
+# The pin and features of ADR-013, so milestone 3 reuses this Skia build.
+# rust-skia at c3c2677c, shallow-cloned into rust/target/skia-src (the network here is too slow for
+# cargo's full-history git fetch of Skia).
+skia-safe = { path = "../../../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+
+[build-dependencies]
+cc = "1"
+
+[workspace]

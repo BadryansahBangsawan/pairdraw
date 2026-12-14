@@ -13,10 +13,22 @@ use std::process::ExitCode;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use core_pdf_export::{PdfExportOptions, PdfMode, PdfPlanInput, plan_pdf_pages};
+use core_pdf_export::{PdfExportOptions, PdfFontFace, PdfMode, PdfPlanInput, plan_pdf_pages};
 use core_svg_export::RenderColorSpace;
 use scene_graph::types::JsString;
 use serde::Deserialize;
+
+#[derive(Debug, Deserialize)]
+struct ExplicitFontFace {
+    family: String,
+    style: String,
+    #[serde(default)]
+    file: u32,
+    #[serde(default)]
+    missing: Option<String>,
+    #[serde(default)]
+    data: Option<String>,
+}
 
 #[derive(Debug, Deserialize)]
 struct Fixture {
@@ -28,7 +40,9 @@ struct Fixture {
     #[serde(default)]
     pages: serde_json::Value,
     #[serde(default)]
-    svgs: Vec<Option<String>>,
+    fonts: serde_json::Value,
+    #[serde(default, rename = "explicitFonts")]
+    explicit_fonts: Option<Vec<ExplicitFontFace>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -52,9 +66,7 @@ fn mode_of(mode: &str) -> Result<PdfMode, String> {
 }
 
 fn replay(fixture: &Fixture, expected: &[u8]) -> Result<(Vec<u8>, Vec<String>), String> {
-    if fixture.request.embed_fonts.unwrap_or(false) {
-        return Err(format!("{}: Unported: embed_fonts (the font embedding path)", fixture.name));
-    }
+    let embed_fonts = fixture.request.embed_fonts.unwrap_or(false);
     let mut graph = sg_script::build_graph(&fixture.scene, sg_script::no_extra_ops)?;
     for (hash, encoded) in &fixture.images {
         let bytes = BASE64
@@ -79,30 +91,66 @@ fn replay(fixture: &Fixture, expected: &[u8]) -> Result<(Vec<u8>, Vec<String>), 
     };
     let specs =
         plan_pdf_pages(&graph, &input).map_err(|error| format!("{}: {error}", fixture.name))?;
-    let host = core_font_host::FontHost::new()?;
-    let mut pages = core_pdf_export::prepare_pages(&graph, &specs, &host, RenderColorSpace::Srgb)
-        .map_err(|error| format!("{}: {error}", fixture.name))?;
-    let mut notes = Vec::new();
-    // The page SVG is the SVG export's output (row 3.3's other half); the PDF glue is judged on
-    // the same input the recording drew, and a differing SVG is named here.
-    for (index, page) in pages.iter_mut().enumerate() {
-        if let Some(Some(recorded)) = fixture.svgs.get(index)
-            && *recorded != page.svg
-        {
-            notes.push(format!(
-                "page {index}: SVG differs from the recording (drawn with the recording's)"
-            ));
-            page.svg = recorded.clone();
+    let mut host = core_font_host::FontHost::new_empty()?;
+    let explicit_fonts: Option<Vec<PdfFontFace>> = match &fixture.explicit_fonts {
+        Some(list) => {
+            let mut faces = Vec::with_capacity(list.len());
+            for face in list {
+                let data =
+                    match &face.data {
+                        Some(encoded) => Some(BASE64.decode(encoded).map_err(|error| {
+                            format!("{}: explicit font: {error}", fixture.name)
+                        })?),
+                        None => None,
+                    };
+                faces.push(PdfFontFace {
+                    family: face.family.clone(),
+                    style: face.style.clone(),
+                    file: face.file,
+                    data,
+                    missing: face.missing.clone(),
+                });
+            }
+            Some(faces)
         }
-    }
+        None => None,
+    };
+    let mut notes = Vec::new();
     let options = PdfExportOptions {
         title: fixture.request.title.clone(),
         fonts: None,
         ..PdfExportOptions::default()
     };
-    let result = core_pdf_export::render_pages_to_pdf(&pages, &options)
-        .map_err(|error| format!("{}: {error}", fixture.name))?
-        .ok_or_else(|| format!("{}: no page has anything visible", fixture.name))?;
+    let result = core_pdf_export::export_pdf_document(
+        &graph,
+        &specs,
+        &mut host,
+        RenderColorSpace::Srgb,
+        embed_fonts,
+        explicit_fonts.as_deref(),
+        &options,
+    )
+    .map_err(|error| format!("{}: {error}", fixture.name))?
+    .ok_or_else(|| format!("{}: no page has anything visible", fixture.name))?;
+    if !fixture.fonts.is_null() {
+        let actual_fonts = result.fonts.as_ref().map(|report| {
+            serde_json::json!({
+                "embedded": report.embedded,
+                "fallback": report.fallback.iter().map(|fb| serde_json::json!({
+                    "face": fb.face,
+                    "reason": fb.reason,
+                })).collect::<Vec<_>>(),
+            })
+        });
+        if actual_fonts.as_ref() != Some(&fixture.fonts) {
+            return Err(format!(
+                "{}: font report differs:\n  expected: {}\n  actual:   {}",
+                fixture.name,
+                fixture.fonts,
+                actual_fonts.unwrap_or(serde_json::Value::Null)
+            ));
+        }
+    }
     if result.pages.len() != fixture.pages.as_array().map_or(0, Vec::len) {
         notes.push(format!(
             "page count {} vs {}",

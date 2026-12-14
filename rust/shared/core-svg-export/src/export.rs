@@ -19,9 +19,9 @@ use crate::arrows::{
     open_path_elements, take_network_error, vector_arrow_heads,
 };
 use crate::defs::{
-    BooleanPathResolver, RenderColorSpace, StrokeOutlineResolver, SvgExportContext, SvgTextLayout,
-    TintPaint, format_solid_color, resolve_fill, solid_fill_opacity, svg_blend_mode,
-    svg_stroke_cap, svg_stroke_join,
+    BooleanPathResolver, DrawnVariationsResolver, RenderColorSpace, StrokeOutlineResolver,
+    SvgExportContext, SvgFontAlias, SvgTextLayout, TintPaint, format_solid_color, resolve_fill,
+    solid_fill_opacity, svg_blend_mode, svg_stroke_cap, svg_stroke_join,
 };
 use crate::effects::create_filter_def;
 use crate::node::{AttrVal, SvgChild, SvgNode, render_svg_node, svg};
@@ -43,6 +43,10 @@ pub struct SvgExportOptions<'a> {
     pub document_color_space: Option<String>,
     /// `textLayout`: line breaks of text nodes as the editor laid them out, wraps included.
     pub text_layout: Option<SvgTextLayout<'a>>,
+    /// `fontAlias`: the family to name an embedded PDF font face by instead of its own.
+    pub font_alias: Option<SvgFontAlias<'a>>,
+    /// `drawnFontVariations`: resolves a run's drawn axis values for fallback font requests.
+    pub drawn_variations: Option<DrawnVariationsResolver<'a>>,
     /// `booleanPath`: the live result path of a boolean operation made in Pairdraw.
     pub boolean_path: Option<BooleanPathResolver<'a>>,
     /// `strokeOutline`: a vector mask layer's stroke band as filled path data.
@@ -56,6 +60,8 @@ impl Default for SvgExportOptions<'_> {
             color_space: RenderColorSpace::Srgb,
             document_color_space: None,
             text_layout: None,
+            font_alias: None,
+            drawn_variations: None,
             boolean_path: None,
             stroke_outline: None,
         }
@@ -1942,6 +1948,8 @@ fn render_node_svg_element_inner(
         id_prefix: Some(options.id_prefix.clone()),
         tint: options.tint,
         text_layout: None,
+        font_alias: None,
+        drawn_variations: None,
         boolean_path: None,
         stroke_outline: None,
     };
@@ -2021,6 +2029,8 @@ fn render_region_svg_inner(
         id_prefix: None,
         tint: None,
         text_layout: options.text_layout,
+        font_alias: options.font_alias,
+        drawn_variations: options.drawn_variations,
         boolean_path: options.boolean_path,
         stroke_outline: options.stroke_outline,
     };
@@ -2152,6 +2162,8 @@ fn render_nodes_to_svg_inner(
         id_prefix: None,
         tint: None,
         text_layout: options.text_layout,
+        font_alias: options.font_alias,
+        drawn_variations: options.drawn_variations,
         boolean_path: options.boolean_path,
         stroke_outline: options.stroke_outline,
     };

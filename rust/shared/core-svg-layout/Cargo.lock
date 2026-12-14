@@ -188,6 +188,7 @@ dependencies = [
  "serde_json",
  "sg-color",
  "sg-css",
+ "sg-font-style",
  "sg-gradient",
  "sg-images",
  "sg-vector-network",

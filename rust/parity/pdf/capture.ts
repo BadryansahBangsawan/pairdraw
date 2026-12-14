@@ -27,9 +27,12 @@ import { renderJSX } from '../../../packages/core/src/design-jsx/index.ts'
 import {
   exportPDFDocument,
   planPDFPages,
+  renderPagesToPDFDetailed,
+  type PDFFontFace,
   type PDFMode,
   type PDFPageSpec
 } from '../../../packages/core/src/io/formats/pdf/index.ts'
+import { preparePDFFonts, withPDFTextLayout } from '../../../packages/core/src/io/formats/pdf/prepare.ts'
 import {
   renderNodesToSVG,
   renderRegionSVG
@@ -81,6 +84,9 @@ interface Fixture {
   title?: string
   /** A second layer setup: an image fill on the layer named `Img`. */
   image?: string
+  embedFonts?: boolean
+  /** Explicit font files (repo-relative path, or null for missing) passed to `renderPagesToPDFDetailed`. */
+  explicitFonts?: Array<{ family: string; style: string; path: string | null; missing?: string }>
 }
 
 const FIXTURES: Fixture[] = [
@@ -221,6 +227,34 @@ const FIXTURES: Fixture[] = [
     jsx: box(`
       <Frame x={20} y={20} w={200} h={120} bg="#3b82f6" />
       <Vector x={20} y={170} w={200} h={120} bg="#ef4444" stroke="#111827" strokeWidth={4} d="M0 60 L200 0 L200 120 L0 120 Z" />`)
+  },
+  {
+    name: 'font-static',
+    mode: 'single',
+    embedFonts: true,
+    explicitFonts: [
+      { family: 'Inter', style: 'SemiBold', path: 'packages/core/assets/Inter-SemiBold.ttf' }
+    ],
+    jsx: box(`
+      <Text x={20} y={20} size={22} weight={600} color="#111827">Static embedded font 0123456789</Text>`)
+  },
+  {
+    name: 'font-variable',
+    mode: 'single',
+    embedFonts: true,
+    jsx: box(`
+      <Text x={20} y={20} size={24} weight={600} color="#111827">Inter Semibold 600 embedded</Text>
+      <Text x={20} y={70} size={18} weight={700} color="#2563eb">Inter Bold 700 instance</Text>`)
+  },
+  {
+    name: 'font-refused',
+    mode: 'single',
+    embedFonts: true,
+    explicitFonts: [
+      { family: 'Inter', style: 'Regular', path: 'tests/fixtures/fonts/NotoSansCJK-Test.otf' }
+    ],
+    jsx: box(`
+      <Text x={20} y={20} size={22} color="#111827">Fallback after refused CFF font</Text>`)
   }
 ]
 
@@ -301,14 +335,49 @@ export async function recordFixture(fixture: Fixture): Promise<{ name: string; b
   // The resolved options, as `exportPDFDocument` would build them from the font readiness: the
   // recorder keeps the font files and per-node line breaks so the Rust replay gets the same input
   // the TS exporter got, the way the TS exporter's own caller builds it.
-  const result = await exportPDFDocument(graph, specs, {
-    embedFonts: false,
-    title: fixture.title
-  })
+  const embedFonts = fixture.embedFonts ?? false
+  const resolvedExplicitFonts: PDFFontFace[] | undefined = fixture.explicitFonts
+    ? await Promise.all(
+        fixture.explicitFonts.map(async (face) => {
+          if (!face.path) {
+            return { family: face.family, style: face.style, data: null, missing: face.missing }
+          }
+          const raw = await readFile(join(REPO, face.path))
+          const data = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)
+          return { family: face.family, style: face.style, data }
+        })
+      )
+    : undefined
+  const result = resolvedExplicitFonts
+    ? (await preparePDFFonts(graph, specs),
+      await withPDFTextLayout((textLayout) =>
+        renderPagesToPDFDetailed(graph, specs, {
+          fonts: resolvedExplicitFonts,
+          textLayout,
+          title: fixture.title
+        })
+      ))
+    : await exportPDFDocument(graph, specs, {
+        embedFonts,
+        title: fixture.title
+      })
   if (!result) throw new Error(`${fixture.name}: the export returned null`)
+  const explicitFontsJSON: PDFFontFaceJSON[] | undefined = resolvedExplicitFonts?.map((face) => ({
+    family: face.family,
+    style: face.style,
+    ...(face.file ? { file: face.file } : {}),
+    ...(face.missing ? { missing: face.missing } : {}),
+    ...(face.data ? { data: fromUint8Array(new Uint8Array(face.data)) } : {})
+  }))
   const payload = {
     name: fixture.name,
-    request: { mode: fixture.mode, ids: ids ?? null, title: fixture.title ?? null, embedFonts: false },
+    request: {
+      mode: fixture.mode,
+      ids: ids ?? null,
+      title: fixture.title ?? null,
+      embedFonts
+    },
+    ...(explicitFontsJSON ? { explicitFonts: explicitFontsJSON } : {}),
     scene: sceneJSON(graph),
     pageId,
     images: imageJSON(graph),

@@ -19,18 +19,22 @@ mod export;
 mod fonts;
 mod harness;
 mod plan;
+mod prepare;
 
 pub use export::{
     PDF_CLOCK_MILLIS, PDF_PINNED_RANDOM, PdfExportOptions, PdfExportResult, PdfPageOutput,
-    PreparedPage, RefusedFace, export_graph_pdf, prepare_pages, render_pages_to_pdf,
-    sandbox_source,
+    PreparedPage, RefusedFace, export_graph_pdf, export_pdf_document, prepare_pages,
+    prepare_pages_with_alias, render_pages_to_pdf, sandbox_source,
 };
 pub use fonts::{
     EmbeddedFace, PDF_FACE_UNSUPPORTED, PdfFontEmbedding, PdfFontFace, PdfFontFallback,
-    PdfFontReport, face_key, face_label, has_true_type_outlines, is_variable_font,
-    plan_font_embedding,
+    PdfFontReport, PendingInstance, VariableFace, face_key, face_label, has_true_type_outlines,
+    is_variable_font, plan_font_embedding,
 };
 pub use plan::{MAX_PDF_PAGES, PdfMode, PdfPageSpec, PdfPlanError, PdfPlanInput, plan_pdf_pages};
+pub use prepare::{
+    fallback_file, is_arabic_char, pdf_font_faces, pdf_written_characters, prepare_pdf_fonts,
+};
 
 /// The orientation jsPDF is told for a page: wider than tall is landscape (`export.ts:75`).
 pub fn orientation_of(width: f64, height: f64) -> &'static str {

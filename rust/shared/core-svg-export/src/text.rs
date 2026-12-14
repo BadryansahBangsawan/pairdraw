@@ -2,6 +2,7 @@
 
 use icu_properties::CodePointMapData;
 use icu_properties::props::GeneralCategory;
+use scene_graph::scene::shared_styles::range_font_style;
 use scene_graph::types::{
     CharacterStyleOverride, Color, FillType, SceneNode, SceneNodeStrokeAlign,
     SceneNodeTextAlignHorizontal, TextCase, TextDecoration, TextDirection, TextLength,
@@ -9,8 +10,8 @@ use scene_graph::types::{
 };
 
 use crate::defs::{
-    RenderColorSpace, SvgCharacterEdges, SvgExportContext, SvgFallbackFace, SvgTextLine,
-    format_color, format_solid_color,
+    RenderColorSpace, SvgCharacterEdges, SvgExportContext, SvgFallbackFace, SvgFontAlias,
+    SvgFontRequest, SvgTextLine, format_color, format_solid_color,
 };
 use crate::node::{AttrVal, SvgChild, SvgNode, svg};
 use crate::paths::{js_round, round2};
@@ -589,6 +590,150 @@ fn fallback_segments(
     segments
 }
 
+/// `fontRequest` (`svg/text/export.ts:135`): the face a run of `node` is drawn in, or the
+/// fallback face that draws its characters instead, with the size and axes its instance follows.
+fn font_request(
+    node: &SceneNode,
+    style: Option<&CharacterStyleOverride>,
+    fallback: Option<&SvgFallbackFace>,
+    ctx: &SvgExportContext<'_>,
+) -> SvgFontRequest {
+    let base_weight = node.font_weight.value().copied().unwrap_or(400.0);
+    let base_weight = if base_weight == 0.0 {
+        400.0
+    } else {
+        base_weight
+    };
+    let weight = style
+        .and_then(|s| s.font_weight.value().copied())
+        .unwrap_or(base_weight);
+    let base_italic = node.italic.value().copied().unwrap_or(false);
+    let italic = style
+        .and_then(|s| s.italic.value().copied())
+        .unwrap_or(base_italic);
+    let base_family = node
+        .font_family
+        .value()
+        .map(|s| String::from_utf16_lossy(&s.0))
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "Inter".to_owned());
+    let family = style
+        .and_then(|s| s.font_family.value())
+        .map(|s| String::from_utf16_lossy(&s.0))
+        .unwrap_or(base_family);
+    let explicit_style = style.map_or_else(
+        || {
+            node.font_style
+                .value()
+                .and_then(Option::as_ref)
+                .map(|s| String::from_utf16_lossy(&s.0))
+        },
+        |s| {
+            range_font_style(node, s)
+                .value()
+                .and_then(Option::as_ref)
+                .map(|s| String::from_utf16_lossy(&s.0))
+        },
+    );
+    let style_key = {
+        let key = sg_font_style::face_load_key(weight, italic);
+        match explicit_style.as_deref() {
+            Some(font_style) => {
+                let spelling = sg_font_style::style_spelling(font_style);
+                let named = [
+                    sg_font_style::style_spelling(&key),
+                    sg_font_style::style_spelling(&sg_font_style::standard_style_name(
+                        weight, italic,
+                    )),
+                ];
+                if named.contains(&spelling) {
+                    key
+                } else {
+                    font_style.to_owned()
+                }
+            }
+            None => key,
+        }
+    };
+    let font_size = style
+        .and_then(|s| s.font_size.value().copied())
+        .unwrap_or_else(|| node.font_size.value().copied().unwrap_or(0.0));
+    let variations = style
+        .and_then(|s| s.font_variations.value())
+        .or_else(|| node.font_variations.value())
+        .cloned()
+        .unwrap_or_default();
+    let optical_size_from_font_size = style
+        .and_then(|s| s.optical_size_from_font_size.value().copied())
+        .unwrap_or_else(|| {
+            node.optical_size_from_font_size
+                .value()
+                .copied()
+                .unwrap_or(true)
+        });
+
+    let own = SvgFontRequest {
+        family,
+        style: style_key,
+        weight,
+        italic,
+        file: 0,
+        font_size,
+        variations,
+        optical_size_from_font_size,
+    };
+    let Some(fb) = fallback else {
+        return own;
+    };
+    let (fb_weight, fb_italic) = sg_font_style::parse(&fb.style);
+    let drawn = ctx
+        .drawn_variations
+        .map_or_else(|| own.variations.clone(), |resolver| resolver(&own));
+    SvgFontRequest {
+        family: fb.family.clone(),
+        style: fb.style.clone(),
+        weight: fb_weight,
+        italic: fb_italic,
+        file: fb.file,
+        font_size: own.font_size,
+        variations: drawn,
+        optical_size_from_font_size: false,
+    }
+}
+
+/// `aliasedFontAttrs` (`svg/text/export.ts:75`): font attributes naming a face's alias, or else
+/// the face itself so text inside an aliased parent does not inherit the alias.
+fn aliased_font_attrs(
+    face: &SvgFontRequest,
+    font_alias: SvgFontAlias<'_>,
+) -> Vec<(String, AttrVal)> {
+    if let Some(alias) = font_alias(face) {
+        let formatted = sg_css::format_css_font_family(alias.clone()).unwrap_or(alias);
+        return vec![
+            ("font-family".into(), AttrVal::Str(formatted)),
+            ("font-weight".into(), AttrVal::Str("normal".into())),
+            ("font-style".into(), AttrVal::Str("normal".into())),
+        ];
+    }
+    let formatted =
+        sg_css::format_css_font_family(face.family.clone()).unwrap_or_else(|_| face.family.clone());
+    vec![
+        ("font-family".into(), AttrVal::Str(formatted)),
+        ("font-weight".into(), AttrVal::Num(face.weight)),
+        (
+            "font-style".into(),
+            AttrVal::Str(if face.italic { "italic" } else { "normal" }.into()),
+        ),
+    ]
+}
+
+fn upsert_attr(attrs: &mut Vec<(String, AttrVal)>, key: String, value: AttrVal) {
+    match attrs.iter_mut().find(|(k, _)| *k == key) {
+        Some((_, existing)) => *existing = value,
+        None => attrs.push((key, value)),
+    }
+}
+
 /// The attributes a span of `style`, drawn by `fallback` where it is not the run's own face.
 fn span_attrs(
     node: &SceneNode,
@@ -606,14 +751,15 @@ fn span_attrs(
             node,
         )
     });
-    if let Some(face) = fallback {
+    if let Some(font_alias) = ctx.font_alias {
+        let req = font_request(node, style, fallback, ctx);
+        for (key, value) in aliased_font_attrs(&req, font_alias) {
+            upsert_attr(&mut attrs, key, value);
+        }
+    } else if let Some(face) = fallback {
         let formatted = sg_css::format_css_font_family(face.family.clone())
             .unwrap_or_else(|_| face.family.clone());
-        // A spread replaces the value of a key it already names and appends the rest.
-        match attrs.iter_mut().find(|(key, _)| key == "font-family") {
-            Some((_, value)) => *value = AttrVal::Str(formatted),
-            None => attrs.push(("font-family".into(), AttrVal::Str(formatted))),
-        }
+        upsert_attr(&mut attrs, "font-family".into(), AttrVal::Str(formatted));
     }
     attrs
 }
@@ -762,12 +908,16 @@ pub fn render_text_node(
     }
 
     let stroke_attrs = text_stroke_attrs(node, ctx.color_space, &ctx.document_color_space);
+    let alias_attrs = ctx.font_alias.map(|font_alias| {
+        let req = font_request(node, None, None, ctx);
+        aliased_font_attrs(&req, font_alias)
+    });
     let x = text_x(node, dir);
     let y = if fs != 0.0 { fs } else { 14.0 };
 
     let make_text_node = |mut extra_attrs: Vec<(&str, Option<AttrVal>)>,
                           children: Vec<Option<SvgChild>>| {
-        // The source appends `xml:space` after every other attribute, stroke ones included.
+        // The source appends `xml:space` after every other attribute, stroke and alias ones included.
         let space = extra_attrs
             .iter()
             .position(|(k, _)| *k == "xml:space")
@@ -775,6 +925,11 @@ pub fn render_text_node(
         let mut t = svg("text", extra_attrs, children);
         for (k, v) in &stroke_attrs {
             t.set_attr(k, v.clone());
+        }
+        if let Some(ref aliased) = alias_attrs {
+            for (k, v) in aliased {
+                t.set_attr(k, v.clone());
+            }
         }
         if let Some((k, Some(v))) = space {
             t.set_attr(k, v);
@@ -822,13 +977,7 @@ pub fn render_text_node(
                     vec![Some(SvgChild::Text(shown_text_slice(node, from, to)))],
                 );
                 if let Some(ref style) = piece.style {
-                    for (k, v) in style_override_attrs(
-                        style,
-                        ctx.color_space,
-                        &ctx.document_color_space,
-                        fill_opacity,
-                        node,
-                    ) {
+                    for (k, v) in span_attrs(node, Some(style), None, ctx, fill_opacity) {
                         tspan.set_attr(&k, v);
                     }
                 }
@@ -853,13 +1002,7 @@ pub fn render_text_node(
                     )))],
                 );
                 if let Some(ref style) = piece.style {
-                    for (k, v) in style_override_attrs(
-                        style,
-                        ctx.color_space,
-                        &ctx.document_color_space,
-                        fill_opacity,
-                        node,
-                    ) {
+                    for (k, v) in span_attrs(node, Some(style), None, ctx, fill_opacity) {
                         tspan.set_attr(&k, v);
                     }
                 }
@@ -875,4 +1018,62 @@ pub fn render_text_node(
     let mut full_attrs = vec![("x", Some(AttrVal::Num(x))), ("y", Some(AttrVal::Num(y)))];
     full_attrs.extend(attrs);
     make_text_node(full_attrs, vec![Some(SvgChild::Text(shown_text(node)))])
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use scene_graph::scene::Graph;
+    use scene_graph::types::{JsString, NodeField, NodePatch, Slot};
+
+    use crate::defs::{SvgFontAlias, SvgFontRequest};
+    use crate::export::{SvgExportOptions, render_nodes_to_svg};
+
+    #[test]
+    fn font_alias_rewrites_family_weight_and_style() {
+        let mut next_id = 0usize;
+        let mut graph = Graph::new(Rc::new(RefCell::new(move |_: &Graph| {
+            let id = format!("0:{next_id}");
+            next_id += 1;
+            id
+        })))
+        .expect("graph creates");
+        let page_id = graph.get_pages(false)[0].clone();
+        let node_id = graph
+            .create_node(
+                "TEXT",
+                &page_id,
+                &NodePatch(vec![
+                    NodeField::Text(Slot::Value(JsString::from("Hello"))),
+                    NodeField::Fontfamily(Slot::Value(JsString::from("Inter"))),
+                    NodeField::Fontsize(Slot::Value(20.0)),
+                    NodeField::Fontweight(Slot::Value(700.0)),
+                    NodeField::Italic(Slot::Value(true)),
+                    NodeField::Width(Slot::Value(100.0)),
+                    NodeField::Height(Slot::Value(24.0)),
+                ]),
+            )
+            .expect("text creates");
+
+        let alias_fn = |req: &SvgFontRequest| {
+            if req.family == "Inter" && req.style == "Bold Italic" {
+                Some("EmbeddedFont0".to_owned())
+            } else {
+                None
+            }
+        };
+        let options = SvgExportOptions {
+            xml_declaration: false,
+            font_alias: Some(&alias_fn as SvgFontAlias<'_>),
+            ..SvgExportOptions::default()
+        };
+        let svg = render_nodes_to_svg(&graph, &page_id, &[node_id], &options)
+            .expect("svg renders")
+            .expect("svg present");
+        assert!(svg.contains(r#"font-family="EmbeddedFont0""#), "{svg}");
+        assert!(svg.contains(r#"font-weight="normal""#), "{svg}");
+        assert!(svg.contains(r#"font-style="normal""#), "{svg}");
+    }
 }

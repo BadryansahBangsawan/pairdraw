@@ -10,6 +10,7 @@
 mod blocks;
 mod emoji;
 mod fonts;
+mod instance;
 mod layout;
 mod measure;
 mod outline;
@@ -31,6 +32,7 @@ pub use fonts::{
     DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, EMOJI_METRICS_FAMILY, Faces, Family, FontData,
     LoadedFace, SECTION_TITLE_FONT_FAMILY, bundled_faces,
 };
+pub use instance::{font_instance_variations, static_font_instance};
 pub use layout::{LayoutLine, TextLayout, TextLayoutMarker};
 pub use outline::{
     OutlineCommand, ShapedAdvance, TextOutlineGlyph, TextOutlineLayout, font_has_glyph,
@@ -38,8 +40,8 @@ pub use outline::{
 };
 pub use paragraph::{
     ELLIPSIS, ParagraphEdges, ParagraphOptions, ShapedLine, ShapedRun, Truncation, build,
-    drawn_face, js_round, laid_out_text, layout_width, shown_text, shown_text_slice,
-    text_font_face, text_length_pixels,
+    drawn_face, drawn_variations, js_round, laid_out_text, layout_width, shown_text,
+    shown_text_slice, text_font_face, text_length_pixels,
 };
 pub use prepare::{
     FaceReadiness, FaceUse, FontReadiness, ReadinessStatus, can_draw_platform_emoji,
@@ -64,6 +66,15 @@ impl FontHost {
     pub fn new() -> Result<Self, String> {
         Ok(FontHost {
             faces: fonts::Faces::new()?,
+            catalog: std::cell::RefCell::new(web::FontCatalog::new_offline()),
+        })
+    }
+
+    /// An empty host with no faces pre-registered (the state before `loadFonts` or
+    /// `resolveFontReadiness` loads faces on demand, as headless PDF export starts).
+    pub fn new_empty() -> Result<Self, String> {
+        Ok(FontHost {
+            faces: fonts::Faces::new_empty()?,
             catalog: std::cell::RefCell::new(web::FontCatalog::new_offline()),
         })
     }

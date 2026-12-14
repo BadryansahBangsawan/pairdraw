@@ -1,22 +1,25 @@
 //! `export.ts` and the page preparation of `prepare.ts`/`document.ts`: the page SVG per planned
 //! spec, then one jsPDF document whose pages svg2pdf draws in the sandbox.
 
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use core_font_host::FontHost;
-use core_svg_export::{RenderColorSpace, SvgExportOptions};
+use core_svg_export::{RenderColorSpace, SvgExportOptions, SvgFontAlias, SvgFontRequest};
 use js_sandbox::{Limits, Sandbox};
 use scene_graph::scene::Graph;
 use scene_graph::scene::geometry::ancestor_turn::VisualBounds;
 use serde_json::{Value, json};
 
 use crate::dom::Dom;
-use crate::fonts::{PdfFontEmbedding, PdfFontReport};
+use crate::fonts::{PdfFontEmbedding, PdfFontFace, PdfFontReport, plan_font_embedding};
 use crate::harness::{ADAPTER, ENTRY, PRELUDE};
 use crate::plan::PdfPageSpec;
 use crate::plan::plan_pdf_pages;
+use crate::prepare::{pdf_font_faces, prepare_pdf_fonts};
 
 const BUNDLE: &str = include_str!("../vendor/pdf/pdf.bundle.js.txt");
 
@@ -98,17 +101,33 @@ pub fn prepare_pages(
     host: &FontHost,
     color_space: RenderColorSpace,
 ) -> Result<Vec<PreparedPage>, String> {
+    prepare_pages_with_alias(graph, specs, host, color_space, None)
+}
+
+/// `preparePage` (`export.ts:56`) with an optional `font_alias` callback (for `embed_fonts`).
+pub fn prepare_pages_with_alias(
+    graph: &Graph,
+    specs: &[PdfPageSpec],
+    host: &FontHost,
+    color_space: RenderColorSpace,
+    font_alias: Option<SvgFontAlias<'_>>,
+) -> Result<Vec<PreparedPage>, String> {
     let mut prepared = Vec::with_capacity(specs.len());
     for spec in specs {
         let options = SvgExportOptions {
             xml_declaration: false,
             color_space,
+            font_alias,
             ..SvgExportOptions::default()
         };
         let svg = match spec.clip {
-            Some(clip) => {
-                core_svg_export::render_region_svg(graph, &spec.page_id, &clip, &options)?
-            }
+            Some(clip) => core_svg_layout::render_region_to_laid_out_svg(
+                graph,
+                &spec.page_id,
+                &clip,
+                &options,
+                host,
+            )?,
             None => core_svg_layout::render_nodes_to_laid_out_svg(
                 graph,
                 &spec.page_id,
@@ -271,4 +290,229 @@ pub fn export_graph_pdf(
     let specs = plan_pdf_pages(graph, input).map_err(|error| error.0)?;
     let pages = prepare_pages(graph, &specs, host, RenderColorSpace::Srgb)?;
     render_pages_to_pdf(&pages, options)
+}
+
+/// Full `exportPDFDocument` (`document.ts:25` + `export.ts:97`): prepares fonts on `host` (if
+/// `prepare_fonts` is true), optionally plans and embeds static/variable/fallback fonts with
+/// HarfBuzz instance cutting and jsPDF refusal re-preparation, and renders the PDF.
+pub fn export_pdf_document(
+    graph: &Graph,
+    specs: &[PdfPageSpec],
+    host: &mut FontHost,
+    color_space: RenderColorSpace,
+    embed_fonts: bool,
+    explicit_fonts: Option<&[PdfFontFace]>,
+    options: &PdfExportOptions,
+) -> Result<Option<PdfExportResult>, String> {
+    let readiness = prepare_pdf_fonts(host, graph, specs)?;
+    let embedding: Option<Rc<RefCell<PdfFontEmbedding>>> = if embed_fonts {
+        let faces = match explicit_fonts {
+            Some(explicit) => explicit.to_vec(),
+            None => pdf_font_faces(host, &readiness),
+        };
+        Some(Rc::new(RefCell::new(plan_font_embedding(&faces))))
+    } else {
+        None
+    };
+
+    let prepare_with =
+        |embedding: &Option<Rc<RefCell<PdfFontEmbedding>>>| -> Result<Vec<PreparedPage>, String> {
+            if let Some(emb) = embedding {
+                let alias_fn =
+                    |req: &SvgFontRequest| emb.borrow_mut().resolve_alias(host, req, true);
+                prepare_pages_with_alias(
+                    graph,
+                    specs,
+                    host,
+                    color_space,
+                    Some(&alias_fn as SvgFontAlias<'_>),
+                )
+            } else {
+                prepare_pages(graph, specs, host, color_space)
+            }
+        };
+
+    let mut pages = prepare_with(&embedding)?;
+    if pages.is_empty() {
+        return Ok(None);
+    }
+
+    let mut cut_ok = true;
+    if let Some(emb) = &embedding {
+        cut_ok = emb.borrow_mut().cut_font_instances();
+        if !cut_ok {
+            pages = prepare_with(&embedding)?;
+        }
+    }
+    let _ = cut_ok;
+
+    let clock = options.clock_millis.unwrap_or(PDF_CLOCK_MILLIS);
+    let random = options.pinned_random.unwrap_or(PDF_PINNED_RANDOM);
+    let offset = options.utc_offset_minutes.unwrap_or(0);
+    let fonts_json: Vec<Value> = embedding
+        .as_ref()
+        .map(|emb| {
+            emb.borrow()
+                .faces
+                .iter()
+                .map(|face| json!({ "alias": face.alias, "data": BASE64.encode(&face.data) }))
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let input = json!({
+        "title": options.title,
+        "clock": clock,
+        "offset": offset,
+        "random": random,
+        "seed": options.random_seed,
+        "pages": pages
+            .iter()
+            .map(|page| json!({
+                "svg": page.svg,
+                "width": page.width,
+                "height": page.height,
+                "orientation": crate::orientation_of(page.width, page.height),
+            }))
+            .collect::<Vec<_>>(),
+        "fonts": fonts_json,
+    });
+
+    let mut dom = Dom::new();
+    dom.set_pages(pages.iter().map(|page| page.svg.clone()).collect());
+
+    let callback = Box::new(move |name: &str, args: &str| {
+        if name == "tan" {
+            let args: Vec<Value> = serde_json::from_str(args).map_err(|error| error.to_string())?;
+            let value = args.first().and_then(Value::as_f64);
+            return Ok(json!(value.map(f64::tan)).to_string());
+        }
+        dom.handle(name, args)
+    });
+
+    let source = sandbox_source();
+    let sandbox = Sandbox::new(Limits::default()).map_err(|error| error.to_string())?;
+    let reply = sandbox
+        .run_host_entry_async(&source, &input.to_string(), callback, options.timeout)
+        .map_err(|error| error.to_string())?;
+    let reply: Value = serde_json::from_str(&reply).map_err(|error| error.to_string())?;
+    if let Some(error) = reply.get("error").and_then(Value::as_str) {
+        return Err(error.to_owned());
+    }
+    let refused = parse_refused(&reply);
+    if !refused.is_empty()
+        && let Some(emb) = &embedding
+    {
+        emb.borrow_mut().apply_registration_results(&refused);
+        let new_pages = prepare_with(&embedding)?;
+        if new_pages.is_empty() {
+            return Ok(None);
+        }
+        // Re-run with the kept faces and re-prepared pages (without refused font aliases).
+        let kept_fonts: Vec<Value> = emb
+            .borrow()
+            .faces
+            .iter()
+            .map(|face| json!({ "alias": face.alias, "data": BASE64.encode(&face.data) }))
+            .collect();
+        let retry_input = json!({
+            "title": options.title,
+            "clock": clock,
+            "offset": offset,
+            "random": random,
+            "seed": options.random_seed,
+            "pages": new_pages
+                .iter()
+                .map(|page| json!({
+                    "svg": page.svg,
+                    "width": page.width,
+                    "height": page.height,
+                    "orientation": crate::orientation_of(page.width, page.height),
+                }))
+                .collect::<Vec<_>>(),
+            "fonts": kept_fonts,
+        });
+        let mut retry_dom = Dom::new();
+        retry_dom.set_pages(new_pages.iter().map(|page| page.svg.clone()).collect());
+        let retry_cb = Box::new(move |name: &str, args: &str| {
+            if name == "tan" {
+                let args: Vec<Value> =
+                    serde_json::from_str(args).map_err(|error| error.to_string())?;
+                let value = args.first().and_then(Value::as_f64);
+                return Ok(json!(value.map(f64::tan)).to_string());
+            }
+            retry_dom.handle(name, args)
+        });
+        let retry_sandbox = Sandbox::new(Limits::default()).map_err(|error| error.to_string())?;
+        let retry_reply = retry_sandbox
+            .run_host_entry_async(&source, &retry_input.to_string(), retry_cb, options.timeout)
+            .map_err(|error| error.to_string())?;
+        let retry_reply: Value =
+            serde_json::from_str(&retry_reply).map_err(|error| error.to_string())?;
+        if let Some(error) = retry_reply.get("error").and_then(Value::as_str) {
+            return Err(error.to_owned());
+        }
+        let data = decode_reply_data(&retry_reply)?;
+        let report = Some(emb.borrow().report.clone());
+        return Ok(Some(PdfExportResult {
+            data,
+            pages: new_pages
+                .iter()
+                .map(|page| PdfPageOutput {
+                    label: page.spec.label.clone(),
+                    width: page.width,
+                    height: page.height,
+                })
+                .collect(),
+            fonts: report,
+            refused,
+        }));
+    }
+
+    if let Some(emb) = &embedding {
+        emb.borrow_mut().apply_registration_results(&[]);
+    }
+    let data = decode_reply_data(&reply)?;
+    let report = embedding.map(|emb| emb.borrow().report.clone());
+    Ok(Some(PdfExportResult {
+        data,
+        pages: pages
+            .iter()
+            .map(|page| PdfPageOutput {
+                label: page.spec.label.clone(),
+                width: page.width,
+                height: page.height,
+            })
+            .collect(),
+        fonts: report,
+        refused,
+    }))
+}
+
+fn parse_refused(reply: &Value) -> Vec<RefusedFace> {
+    reply
+        .get("failed")
+        .and_then(Value::as_array)
+        .map(|failed| {
+            failed
+                .iter()
+                .filter_map(|face| {
+                    Some(RefusedFace {
+                        alias: face.get("alias")?.as_str()?.to_owned(),
+                        reason: face.get("reason")?.as_str()?.to_owned(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn decode_reply_data(reply: &Value) -> Result<Vec<u8>, String> {
+    let data = reply
+        .get("data")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "the PDF engine returned no data".to_owned())?;
+    BASE64
+        .decode(data)
+        .map_err(|error| format!("the PDF engine returned invalid base64: {error}"))
 }

@@ -19,13 +19,17 @@ use core_skia_paths::{
     stroke_area_path, to_svg,
 };
 use core_svg_export::{
-    BooleanPathResolver, StrokeOutlinePath, StrokeOutlineResolver, SvgCharacterEdges,
-    SvgExportOptions, SvgFallbackFace, SvgTextLayout, SvgTextLine, geometry_blob_to_svg_path,
-    node_outline_path, render_nodes_to_svg, slice_region,
+    BooleanPathResolver, DrawnVariationsResolver, StrokeOutlinePath, StrokeOutlineResolver,
+    SvgCharacterEdges, SvgExportOptions, SvgFallbackFace, SvgFontRequest, SvgTextLayout,
+    SvgTextLine, geometry_blob_to_svg_path, node_outline_path, render_nodes_to_svg,
+    render_region_svg, slice_region,
 };
 use scene_graph::scene::Graph;
+use scene_graph::scene::geometry::ancestor_turn::VisualBounds;
 use scene_graph::scene::geometry::text_overflow::text_vertical_offset;
-use scene_graph::types::{FillType, ImageFilters, JsString, MaskType, NodeType, SceneNode};
+use scene_graph::types::{
+    FillType, FontVariation, ImageFilters, JsString, MaskType, NodeType, SceneNode,
+};
 use skia_safe::Path;
 
 /// `renderNodesToLaidOutSVG` (`svg/text/layout.ts`): layers as SVG with their text set as the
@@ -60,11 +64,31 @@ pub fn render_nodes_to_laid_out_svg(
     let boolean_resolver = needs_boolean_paths(graph)
         .then_some(|graph: &Graph, node: &SceneNode| boolean_path(graph, node));
     let text_layout = |node: &SceneNode| text_layout(host, node);
+    let drawn_variations = |req: &SvgFontRequest| -> Vec<FontVariation> {
+        core_font_host::drawn_variations(
+            host.faces(),
+            &req.family,
+            req.weight,
+            req.italic,
+            &req.style,
+            req.font_size,
+            &req.variations,
+            req.optical_size_from_font_size,
+        )
+        .into_iter()
+        .map(|(axis, value)| FontVariation {
+            axis: JsString::from(axis.as_str()),
+            value,
+        })
+        .collect()
+    };
     let options = SvgExportOptions {
         xml_declaration: options.xml_declaration,
         color_space: options.color_space,
         document_color_space: options.document_color_space.clone(),
         text_layout: Some(&text_layout as SvgTextLayout<'_>),
+        font_alias: options.font_alias,
+        drawn_variations: Some(&drawn_variations as DrawnVariationsResolver<'_>),
         boolean_path: boolean_resolver
             .as_ref()
             .map(|f| f as BooleanPathResolver<'_>),
@@ -73,6 +97,59 @@ pub fn render_nodes_to_laid_out_svg(
             .map(|f| f as StrokeOutlineResolver<'_>),
     };
     render_nodes_to_svg(graph, page_id, node_ids, &options)
+}
+
+/// `renderRegionSVG` with the same host-backed text layout, font alias, drawn variations, boolean
+/// paths and stroke outlines as [`render_nodes_to_laid_out_svg`].
+pub fn render_region_to_laid_out_svg(
+    graph: &Graph,
+    page_id: &JsString,
+    bounds: &VisualBounds,
+    options: &SvgExportOptions<'_>,
+    host: &FontHost,
+) -> Result<Option<String>, String> {
+    let page_children: Vec<JsString> = graph
+        .node(page_id)
+        .and_then(|page| page.child_ids.value().cloned())
+        .unwrap_or_default();
+    let stroke_resolver = needs_stroke_outlines(graph, &page_children)
+        .then_some(|graph: &Graph, node: &SceneNode| stroke_outline(graph, node));
+    let boolean_resolver = needs_boolean_paths(graph)
+        .then_some(|graph: &Graph, node: &SceneNode| boolean_path(graph, node));
+    let text_layout = |node: &SceneNode| text_layout(host, node);
+    let drawn_variations = |req: &SvgFontRequest| -> Vec<FontVariation> {
+        core_font_host::drawn_variations(
+            host.faces(),
+            &req.family,
+            req.weight,
+            req.italic,
+            &req.style,
+            req.font_size,
+            &req.variations,
+            req.optical_size_from_font_size,
+        )
+        .into_iter()
+        .map(|(axis, value)| FontVariation {
+            axis: JsString::from(axis.as_str()),
+            value,
+        })
+        .collect()
+    };
+    let options = SvgExportOptions {
+        xml_declaration: options.xml_declaration,
+        color_space: options.color_space,
+        document_color_space: options.document_color_space.clone(),
+        text_layout: Some(&text_layout as SvgTextLayout<'_>),
+        font_alias: options.font_alias,
+        drawn_variations: Some(&drawn_variations as DrawnVariationsResolver<'_>),
+        boolean_path: boolean_resolver
+            .as_ref()
+            .map(|f| f as BooleanPathResolver<'_>),
+        stroke_outline: stroke_resolver
+            .as_ref()
+            .map(|f| f as StrokeOutlineResolver<'_>),
+    };
+    render_region_svg(graph, page_id, bounds, &options)
 }
 
 /// Whether exporting these layers has a visible vector mask whose clip path would drop a band

@@ -350,6 +350,7 @@ dependencies = [
 name = "core-raster-export"
 version = "0.1.0"
 dependencies = [
+ "cc",
  "skia-safe",
 ]
 

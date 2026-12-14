@@ -156,7 +156,7 @@ fn a_variable_face_waits_for_its_instance_cut() {
     assert!(
         embedding
             .variable
-            .contains(&face_key("Inter", "Regular", 0))
+            .contains_key(&face_key("Inter", "Regular", 0))
     );
     assert!(embedding.report.fallback.is_empty());
 }

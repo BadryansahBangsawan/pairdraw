@@ -18,6 +18,7 @@ pairdraw-scene-graph = { path = "../scene-graph" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 sg-color = { path = "../sg-color" }
 sg-css = { path = "../sg-css" }
+sg-font-style = { path = "../sg-font-style" }
 sg-gradient = { path = "../sg-gradient" }
 sg-images = { path = "../sg-images" }
 sg-vector-network = { path = "../sg-vector-network" }

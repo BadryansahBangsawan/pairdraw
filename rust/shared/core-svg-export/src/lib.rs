@@ -15,8 +15,9 @@ mod strokes;
 mod text;
 
 pub use defs::{
-    BooleanPathResolver, RenderColorSpace, StrokeOutlinePath, StrokeOutlineResolver,
-    SvgCharacterEdges, SvgExportContext, SvgFallbackFace, SvgTextLayout, SvgTextLine, TintPaint,
+    BooleanPathResolver, DrawnVariationsResolver, RenderColorSpace, StrokeOutlinePath,
+    StrokeOutlineResolver, SvgCharacterEdges, SvgExportContext, SvgFallbackFace, SvgFontAlias,
+    SvgFontRequest, SvgTextLayout, SvgTextLine, TintPaint,
 };
 pub use export::{
     SvgElementOptions, SvgExportOptions, icon_tint, render_node_svg_element, render_nodes_to_svg,

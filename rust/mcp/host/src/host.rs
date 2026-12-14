@@ -2014,13 +2014,10 @@ fn layout_events_len() -> usize {
 /// offset and the random sequence are the ones `rust/parity/mcp/record.ts` pinned, so the
 /// recorded PDFs replay byte for byte.
 fn run_export_pdf(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> ToolCallReply {
-    if args
+    let embed_fonts = args
         .get("embed_fonts")
         .and_then(Value::as_bool)
-        .unwrap_or(false)
-    {
-        return ToolCallReply::err("Unported: embed_fonts");
-    }
+        .unwrap_or(false);
     let Some(page) = export_page(script, g) else {
         return ToolCallReply::err("No visible nodes to export");
     };
@@ -2041,7 +2038,7 @@ fn run_export_pdf(script: &mut Script, g: &mut Graph, args: &Map<String, Value>)
         Ok(specs) => specs,
         Err(error) => return ToolCallReply::err(error.0),
     };
-    let host = match core_font_host::FontHost::new() {
+    let mut host = match core_font_host::FontHost::new_empty() {
         Ok(host) => host,
         Err(error) => return ToolCallReply::err(error),
     };
@@ -2050,17 +2047,21 @@ fn run_export_pdf(script: &mut Script, g: &mut Graph, args: &Map<String, Value>)
     } else {
         core_svg_export::RenderColorSpace::Srgb
     };
-    let pages = match core_pdf_export::prepare_pages(g, &specs, &host, color_space) {
-        Ok(pages) => pages,
-        Err(error) => return ToolCallReply::err(error),
-    };
     let options = core_pdf_export::PdfExportOptions {
         clock_millis: Some(1_796_947_200_000),
         utc_offset_minutes: Some(540),
         random_seed: Some(0x1234_5678),
         ..core_pdf_export::PdfExportOptions::default()
     };
-    let result = match core_pdf_export::render_pages_to_pdf(&pages, &options) {
+    let result = match core_pdf_export::export_pdf_document(
+        g,
+        &specs,
+        &mut host,
+        color_space,
+        embed_fonts,
+        None,
+        &options,
+    ) {
         Ok(Some(result)) => result,
         Ok(None) => return ToolCallReply::err("No visible nodes to export"),
         Err(error) => return ToolCallReply::err(error),
@@ -2110,6 +2111,35 @@ fn run_export_pdf(script: &mut Script, g: &mut Graph, args: &Map<String, Value>)
         })
         .collect();
     out.insert("pages".to_owned(), Value::Array(pages));
+    if let Some(fonts) = &result.fonts {
+        let mut fonts_obj = Map::new();
+        fonts_obj.insert(
+            "embedded".to_owned(),
+            Value::Array(
+                fonts
+                    .embedded
+                    .iter()
+                    .map(|f| Value::String(f.clone()))
+                    .collect(),
+            ),
+        );
+        fonts_obj.insert(
+            "fallback".to_owned(),
+            Value::Array(
+                fonts
+                    .fallback
+                    .iter()
+                    .map(|fb| {
+                        let mut item = Map::new();
+                        item.insert("face".to_owned(), Value::String(fb.face.clone()));
+                        item.insert("reason".to_owned(), Value::String(fb.reason.clone()));
+                        Value::Object(item)
+                    })
+                    .collect(),
+            ),
+        );
+        out.insert("fonts".to_owned(), Value::Object(fonts_obj));
+    }
     ToolCallReply::ok(Value::Object(out))
 }
 

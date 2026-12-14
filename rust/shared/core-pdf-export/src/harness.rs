@@ -317,6 +317,16 @@ pub const ENTRY: &str = r#"(function () {
   globalThis.__host_entry = async function (inputText) {
     try {
       var input = JSON.parse(inputText)
+      if (input.op === 'process_arabic') {
+        var libs = globalThis.__pdf_libs
+        var writer = new libs.jsPDF()
+        var texts = input.texts || []
+        var out = []
+        for (var i = 0; i < texts.length; i++) {
+          out.push(writer.processArabic(texts[i]))
+        }
+        return JSON.stringify({ ok: true, texts: out })
+      }
       pin(input.clock, input.offset, input.random, input.seed)
       globalThis.__pdf_install_dom()
       var libs = globalThis.__pdf_libs

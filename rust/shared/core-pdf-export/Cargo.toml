@@ -17,6 +17,7 @@ core-svg-layout = { path = "../core-svg-layout" }
 js-sandbox = { path = "../js-sandbox" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+sg-font-style = { path = "../sg-font-style" }
 xmldom = { path = "../xmldom" }
 
 [lints.clippy]

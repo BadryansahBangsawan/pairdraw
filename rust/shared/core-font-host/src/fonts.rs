@@ -323,21 +323,27 @@ pub struct Faces {
 }
 
 impl Faces {
-    /// Builds the provider from the bundled files through an empty FreeType font manager, the
-    /// way CanvasKit's `Typeface.MakeFreeTypeFaceFromData` reads them, and registers what
-    /// `loadFonts` registers.
-    pub fn new() -> Result<Self, String> {
+    /// Builds an empty provider over an empty FreeType font manager, with no faces registered yet
+    /// (the state of TS `fontManager` before `loadFonts` or `resolveFontReadiness` runs).
+    pub fn new_empty() -> Result<Self, String> {
         let manager = FontMgr::custom_empty()
             .ok_or_else(|| "A FreeType font manager could not be made".to_owned())?;
         let provider = TypefaceFontProvider::new();
-        let mut faces = Faces {
+        Ok(Faces {
             families: Vec::new(),
             named: Vec::new(),
             normal: FontCollection::new(),
             half_leading: FontCollection::new(),
             provider: Rc::new(RefCell::new(provider)),
             manager,
-        };
+        })
+    }
+
+    /// Builds the provider from the bundled files through an empty FreeType font manager, the
+    /// way CanvasKit's `Typeface.MakeFreeTypeFaceFromData` reads them, and registers what
+    /// `loadFonts` registers.
+    pub fn new() -> Result<Self, String> {
+        let mut faces = Self::new_empty()?;
         faces.register(DEFAULT_FONT_FAMILY, "Regular")?;
         faces.register(EMOJI_METRICS_FAMILY, "Regular")?;
         faces.register_font_data(SECTION_TITLE_FONT_FAMILY, "SemiBold", INTER_SEMIBOLD)?;

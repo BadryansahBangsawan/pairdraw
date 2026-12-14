@@ -1,7 +1,7 @@
 //! `packages/core/src/io/formats/svg/defs.ts`.
 
 use scene_graph::scene::Graph;
-use scene_graph::types::{Color, Fill, FillType, ImageScaleMode, Matrix, SceneNode};
+use scene_graph::types::{Color, Fill, FillType, FontVariation, ImageScaleMode, Matrix, SceneNode};
 use serde_json::json;
 use sg_gradient::{GradientTransform, gradient_point, invert_gradient_transform};
 use sg_images::image_mime_type;
@@ -87,6 +87,28 @@ impl SvgTextLine {
 /// `SVGTextLayout`: the measured lines of a text node, or `None` when it has none.
 pub type SvgTextLayout<'a> = &'a dyn Fn(&SceneNode) -> Option<Vec<SvgTextLine>>;
 
+/// `SVGFontRequest` (`svg/defs.ts:37`): a face text is drawn in, with what sets its axes.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SvgFontRequest {
+    pub family: String,
+    pub style: String,
+    pub weight: f64,
+    pub italic: bool,
+    /// Which of the style's files draws the text, 0 for its own then its shards.
+    pub file: usize,
+    pub font_size: f64,
+    pub variations: Vec<FontVariation>,
+    pub optical_size_from_font_size: bool,
+}
+
+/// `SVGFontAlias` (`svg/defs.ts:46`): the family to name a font face by instead of its own, or
+/// `None` to keep the face.
+pub type SvgFontAlias<'a> = &'a dyn Fn(&SvgFontRequest) -> Option<String>;
+
+/// `drawnFontVariations` (`canvas/text/font-families.ts:34`): the axis values a font request is
+/// drawn at, used when computing a fallback span's `SvgFontRequest`.
+pub type DrawnVariationsResolver<'a> = &'a dyn Fn(&SvgFontRequest) -> Vec<FontVariation>;
+
 /// `BooleanPathResolver`: a boolean operation's live result path as SVG path data.
 pub type BooleanPathResolver<'a> = &'a dyn Fn(&Graph, &SceneNode) -> Option<String>;
 
@@ -114,6 +136,10 @@ pub struct SvgExportContext<'g> {
     pub tint: Option<fn(&SceneNode) -> Vec<TintPaint>>,
     /// `ctx.textLayout`: measured line breaks of each text node.
     pub text_layout: Option<SvgTextLayout<'g>>,
+    /// `ctx.fontAlias`: family alias for embedded PDF fonts.
+    pub font_alias: Option<SvgFontAlias<'g>>,
+    /// `drawnFontVariations` resolver for fallback font requests.
+    pub drawn_variations: Option<DrawnVariationsResolver<'g>>,
     /// `ctx.booleanPath`: a boolean operation's live result path, which it stores none of.
     pub boolean_path: Option<BooleanPathResolver<'g>>,
     /// `ctx.strokeOutline`: a vector mask's stroke band as filled path data.

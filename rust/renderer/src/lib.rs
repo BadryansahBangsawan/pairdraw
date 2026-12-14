@@ -28,6 +28,7 @@ pub mod shadows;
 pub mod shapes;
 pub mod strokes;
 pub mod text;
+pub mod text_path;
 pub mod texture;
 pub mod visual_bounds;
 
@@ -104,6 +105,16 @@ pub struct Paints {
     pub aux_fill: Paint,
     /// `auxStroke`: the chrome stroke labels and outlines draw with.
     pub aux_stroke: Paint,
+    /// The pen's committed path: black, the live object's own weight (`paints.ts:78`).
+    pub pen_live_stroke: Paint,
+    /// The grey technical outline over the pen's committed path (`paints.ts:72`).
+    pub pen_path: Paint,
+    /// The pencil stroke being drawn; its colour and width are set per frame (`paints.ts:84`).
+    pub pencil_stroke: Paint,
+    /// The pen's tangent handle lines (`paints.ts:90`).
+    pub pen_handle: Paint,
+    pub pen_vertex_fill: Paint,
+    pub pen_vertex_stroke: Paint,
     /// `selectionPaint`: the selection outline and its handles (`paints.ts:24`).
     pub selection: Paint,
     /// `snapPaint`: the colour alignment guides draw in.
@@ -132,6 +143,33 @@ impl Default for Paints {
         let mut aux_stroke = Paint::default();
         aux_stroke.set_style(Style::Stroke);
         aux_stroke.set_anti_alias(true);
+        let mut pen_live_stroke = Paint::default();
+        pen_live_stroke.set_style(Style::Stroke);
+        pen_live_stroke.set_stroke_width(2.0);
+        pen_live_stroke.set_color4f(Color4f::new(0.0, 0.0, 0.0, 1.0), None);
+        pen_live_stroke.set_anti_alias(true);
+        let mut pen_path = Paint::default();
+        pen_path.set_style(Style::Stroke);
+        pen_path.set_stroke_width(1.0);
+        pen_path.set_color4f(Color4f::new(0.698, 0.698, 0.698, 1.0), None);
+        pen_path.set_anti_alias(true);
+        let mut pencil_stroke = Paint::default();
+        pencil_stroke.set_style(Style::Stroke);
+        pencil_stroke.set_stroke_cap(skia_safe::PaintCap::Round);
+        pencil_stroke.set_stroke_join(skia_safe::PaintJoin::Round);
+        pencil_stroke.set_anti_alias(true);
+        let mut pen_handle = Paint::default();
+        pen_handle.set_style(Style::Stroke);
+        pen_handle.set_stroke_width(1.0);
+        pen_handle.set_anti_alias(true);
+        let mut pen_vertex_fill = Paint::default();
+        pen_vertex_fill.set_style(Style::Fill);
+        pen_vertex_fill.set_color(skia_safe::Color::WHITE);
+        pen_vertex_fill.set_anti_alias(true);
+        let mut pen_vertex_stroke = Paint::default();
+        pen_vertex_stroke.set_style(Style::Stroke);
+        pen_vertex_stroke.set_stroke_width(1.0);
+        pen_vertex_stroke.set_anti_alias(true);
         let mut selection = Paint::default();
         selection.set_style(Style::Stroke);
         selection.set_stroke_width(1.0);
@@ -159,6 +197,12 @@ impl Default for Paints {
             effect_layer: Paint::default(),
             aux_fill,
             aux_stroke,
+            pen_live_stroke,
+            pen_path,
+            pencil_stroke,
+            pen_handle,
+            pen_vertex_fill,
+            pen_vertex_stroke,
             selection,
             ruler_bg,
             ruler_tick,

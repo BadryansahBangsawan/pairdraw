@@ -25,6 +25,7 @@ sg-color = { path = "../shared/sg-color" }
 sg-gradient = { path = "../shared/sg-gradient" }
 sg-parse-path = { path = "../shared/sg-parse-path" }
 sg-shaders = { path = "../shared/sg-shaders" }
+unicode-segmentation = "1"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

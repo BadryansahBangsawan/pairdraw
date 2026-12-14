@@ -13,7 +13,7 @@ use scene_graph::types::{JsString, SceneNode};
 use skia_safe::{Canvas, Rect};
 
 use crate::SkiaState;
-use crate::overlays::outline::viewport_matrix;
+use crate::overlays::outline::{viewport_matrix, with_screen_stroke};
 use crate::overlays::state::ScreenOverlays;
 
 /// `HANDLE_HALF_SIZE` (`core/src/constants.ts:70`).
@@ -273,6 +273,98 @@ pub fn draw_node_outline(
     });
 }
 
+/// `drawTextPathSelection` (`selection.ts:195`): the sampled curve the lettering follows, the
+/// fitted dashed box with its handles and crosshair, and the start marker.
+fn draw_text_path_selection(
+    state: &mut SkiaState,
+    canvas: &Canvas,
+    node: &SceneNode,
+    graph: &Graph,
+    editing: bool,
+    preview: Option<crate::RotationPreview<'_>>,
+) {
+    let Some((box_, sampled, start_arc)) = crate::text_path::selection_path(node) else {
+        draw_node_selection(state, canvas, node, graph, preview);
+        return;
+    };
+    let matrix = crate::overlays::outline::screen_matrix(
+        graph,
+        node,
+        preview,
+        state.pan_x,
+        state.pan_y,
+        state.zoom,
+    );
+    canvas.save();
+    canvas.concat(&crate::sk_matrix(&matrix));
+    if !editing {
+        let color = state.sel_color(SELECTION_DASH_ALPHA);
+        with_screen_stroke(state, color, 1.0, Some([4.0, 4.0]), |paint| {
+            canvas.draw_rect(
+                Rect::new(
+                    box_.x as f32,
+                    box_.y as f32,
+                    (box_.x + box_.width) as f32,
+                    (box_.y + box_.height) as f32,
+                ),
+                paint,
+            );
+        });
+        let stalk = rotation_handle_layout(
+            state,
+            graph,
+            node,
+            (box_.x, box_.y, box_.width, box_.height),
+        );
+        draw_bounds_handles(
+            state,
+            canvas,
+            box_.x,
+            box_.y,
+            box_.x + box_.width,
+            box_.y + box_.height,
+            Some(stalk),
+        );
+    }
+
+    // The path itself, sampled from the headless path metrics only for drawing.
+    let steps = (sampled.length.ceil()).clamp(64.0, 1024.0) as usize;
+    let first = crate::text_path::point_at_arc(&sampled, 0.0);
+    let mut path = skia_safe::PathBuilder::new();
+    path.move_to((first.x as f32, first.y as f32));
+    for index in 1..=steps {
+        let point =
+            crate::text_path::point_at_arc(&sampled, sampled.length * index as f64 / steps as f64);
+        path.line_to((point.x as f32, point.y as f32));
+    }
+    if sampled.closed {
+        path.close();
+    }
+    canvas.draw_path(&path.detach(), &state.paints.selection);
+
+    if !editing {
+        // Center crosshair at the fitted box center, screen-constant size.
+        let cx = box_.x + box_.width / 2.0;
+        let cy = box_.y + box_.height / 2.0;
+        let arm = (HANDLE_HALF_SIZE * 2.0) / state.zoom;
+        canvas.draw_line(
+            ((cx - arm) as f32, cy as f32),
+            ((cx + arm) as f32, cy as f32),
+            &state.paints.selection,
+        );
+        canvas.draw_line(
+            (cx as f32, (cy - arm) as f32),
+            (cx as f32, (cy + arm) as f32),
+            &state.paints.selection,
+        );
+    }
+
+    // Start-point marker where aligned text is laid out from.
+    let start = crate::text_path::point_at_arc(&sampled, start_arc);
+    draw_handle(state, canvas, start.x, start.y);
+    canvas.restore();
+}
+
 /// `drawGroupBounds(r, canvas, nodes, graph, preview)` (`selection.ts:367`).
 pub fn draw_group_bounds(
     state: &mut SkiaState,
@@ -315,8 +407,11 @@ fn draw_single_selection(
     };
     let preview = overlays.rotation_preview();
     let editing = overlays.editing_text_id.as_ref() == Some(id);
-    // While editing, normal text hands off to the flat text-edit overlay.
-    if editing {
+    // While editing, normal text hands off to the flat text-edit overlay; path text keeps its
+    // path and start point, as in Figma.
+    let is_path_text = node.text_path_data.value().is_some_and(Option::is_some)
+        && node.text_path_box.value().is_some_and(Option::is_some);
+    if editing && !is_path_text {
         return;
     }
     let color = state.outline_color(node, graph);
@@ -326,7 +421,31 @@ fn draw_single_selection(
         .selection
         .set_stroke_width((1.0 / state.zoom) as f32);
     if kind(node) == "CONNECTOR" {
-        // The connector selection overlay is a later pass.
+        // While its label is typed into, FigJam shows only the label's box.
+        let label = overlays
+            .editing_text_id
+            .as_ref()
+            .and_then(|id| graph.node(id));
+        let label_parent = label
+            .and_then(|label| label.parent_id.value().cloned())
+            .flatten();
+        if label_parent.as_ref() != node.id.value() {
+            crate::overlays::connectors::draw_connector_selection(
+                state, canvas, graph, node, preview,
+            );
+        }
+    } else if is_path_text {
+        draw_text_path_selection(state, canvas, node, graph, editing, preview);
+        if !editing {
+            crate::labels::selection::draw_selection_labels(
+                state,
+                canvas,
+                graph,
+                selected_ids,
+                overlays,
+                preview,
+            );
+        }
     } else {
         draw_node_selection(state, canvas, node, graph, preview);
         crate::labels::selection::draw_selection_labels(

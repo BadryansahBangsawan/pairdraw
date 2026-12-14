@@ -50,6 +50,14 @@ pub enum MeasurementMode {
     Deep,
 }
 
+/// `TextEditor.getCaretRect()` (`text/editor.ts`): a caret's x and its top and bottom, not a box.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct CaretRect {
+    pub x: f64,
+    pub y0: f64,
+    pub y1: f64,
+}
+
 /// `TextEditor`'s serialized state (`overlay-capture.ts` `serializeTextEditor`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextEditorSnapshot {
@@ -61,7 +69,7 @@ pub struct TextEditorSnapshot {
     pub caret_visible: bool,
     pub caret_index: Option<usize>,
     pub has_selection: bool,
-    pub caret_rect: Option<RectF>,
+    pub caret_rect: Option<CaretRect>,
     pub selection_rects: Vec<RectF>,
 }
 

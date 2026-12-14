@@ -4,10 +4,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use pairdraw_renderer::overlays::state::{
-    AutoLayoutHover, ConnectorTarget, DesignIssueHighlight, GradientEdit, GuideOverlayState,
-    GuidePreview, GuideRedline, GuideSelection, ImageEdit, LayoutInsertIndicator, LayoutSpacing,
-    MeasurementMode, NodeEditState, PenSegment, PenState, PencilState, PresenceCursor, RectF,
-    ScreenOverlays, ScreenState, ShapeHandleHover, SnapGuide, TextEditorSnapshot, Vec2,
+    AutoLayoutHover, CaretRect, ConnectorTarget, DesignIssueHighlight, GradientEdit,
+    GuideOverlayState, GuidePreview, GuideRedline, GuideSelection, ImageEdit,
+    LayoutInsertIndicator, LayoutSpacing, MeasurementMode, NodeEditState, PenSegment, PenState,
+    PencilState, PresenceCursor, RectF, ScreenOverlays, ScreenState, ShapeHandleHover, SnapGuide,
+    TextEditorSnapshot, Vec2,
 };
 use pairdraw_renderer::{RulerTheme, SelectionTheme};
 use scene_graph::types::{Color, JsString};
@@ -95,6 +96,14 @@ pub struct ImageEditJson {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct CaretRectJson {
+    x: f64,
+    y0: f64,
+    y1: f64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TextEditorJson {
     node_id: String,
     text: String,
@@ -104,7 +113,7 @@ pub struct TextEditorJson {
     caret_visible: bool,
     caret_index: Option<usize>,
     has_selection: bool,
-    caret_rect: Option<RectJson>,
+    caret_rect: Option<CaretRectJson>,
     selection_rects: Vec<RectJson>,
 }
 
@@ -462,7 +471,11 @@ impl OverlayFile {
                         caret_visible: editor.caret_visible,
                         caret_index: editor.caret_index,
                         has_selection: editor.has_selection,
-                        caret_rect: editor.caret_rect.as_ref().map(rect),
+                        caret_rect: editor.caret_rect.as_ref().map(|caret| CaretRect {
+                            x: caret.x,
+                            y0: caret.y0,
+                            y1: caret.y1,
+                        }),
                         selection_rects: editor.selection_rects.iter().map(rect).collect(),
                     }),
                 marquee: overlays.marquee.as_ref().map(rect),

@@ -21,9 +21,11 @@ import type { Canvas, CanvasKit, Surface } from 'canvaskit-wasm'
 import { fromUint8Array, toUint8Array } from 'js-base64'
 
 import { SceneGraph, type SceneNode } from '@pairdraw/scene-graph'
+import { createConnector } from '@pairdraw/scene-graph/connectors'
 import type { Color } from '@pairdraw/scene-graph/primitives'
 
 import { SkiaRenderer } from '../../../packages/core/src/canvas/renderer.ts'
+import { initializeRendererPaints } from '../../../packages/core/src/canvas/renderer/paints.ts'
 import { renderFromEditorState } from '../../../packages/core/src/canvas/renderer/pipeline.ts'
 import { createEditor, type Editor } from '../../../packages/core/src/editor/create.ts'
 import type { EditorState } from '../../../packages/core/src/editor/types.ts'
@@ -77,6 +79,54 @@ const CORAL: Color = { r: 0.92, g: 0.35, b: 0.28, a: 1 }
 const GREEN: Color = { r: 0.18, g: 0.68, b: 0.42, a: 1 }
 const SLATE: Color = { r: 0.28, g: 0.32, b: 0.4, a: 1 }
 const WHITE: Color = { r: 1, g: 1, b: 1, a: 1 }
+
+type BlobCmd =
+  | { op: 'M' | 'L'; x: number; y: number }
+  | { op: 'Q'; x1: number; y1: number; x: number; y: number }
+  | { op: 'C'; x1: number; y1: number; x2: number; y2: number; x: number; y: number }
+  | { op: 'Z' }
+
+/** A saved glyph outline blob, the format `derivedTextGlyphs[].commandsBlob` holds. */
+function encodeBlob(cmds: readonly BlobCmd[]): Uint8Array {
+  let size = 0
+  for (const cmd of cmds) {
+    if (cmd.op === 'Z') size += 1
+    else if (cmd.op === 'M' || cmd.op === 'L') size += 1 + 8
+    else if (cmd.op === 'Q') size += 1 + 16
+    else size += 1 + 24
+  }
+  const buf = new ArrayBuffer(size)
+  const out = new Uint8Array(buf)
+  const dv = new DataView(buf)
+  let o = 0
+  for (const cmd of cmds) {
+    if (cmd.op === 'Z') {
+      out[o++] = 0
+    } else if (cmd.op === 'M' || cmd.op === 'L') {
+      out[o++] = cmd.op === 'M' ? 1 : 2
+      dv.setFloat32(o, cmd.x, true)
+      dv.setFloat32(o + 4, cmd.y, true)
+      o += 8
+    } else if (cmd.op === 'Q') {
+      out[o++] = 3
+      dv.setFloat32(o, cmd.x1, true)
+      dv.setFloat32(o + 4, cmd.y1, true)
+      dv.setFloat32(o + 8, cmd.x, true)
+      dv.setFloat32(o + 12, cmd.y, true)
+      o += 16
+    } else {
+      out[o++] = 4
+      dv.setFloat32(o, cmd.x1, true)
+      dv.setFloat32(o + 4, cmd.y1, true)
+      dv.setFloat32(o + 8, cmd.x2, true)
+      dv.setFloat32(o + 12, cmd.y2, true)
+      dv.setFloat32(o + 16, cmd.x, true)
+      dv.setFloat32(o + 20, cmd.y, true)
+      o += 24
+    }
+  }
+  return out
+}
 
 function solidFill(color: Color): SceneNode['fills'] {
   return [{ type: 'SOLID', color, opacity: 1, visible: true }]
@@ -359,8 +409,17 @@ export const OVERLAY_FIXTURES: readonly OverlayFixtureSpec[] = [
       const source = addFrame(graph, pageId, 'Home', 40, 90, 140, 180, {
         prototypeReactions: [
           {
-            trigger: { type: 'ON_CLICK' },
-            actions: [{ type: 'NODE', nodeId: target.id, navigation: 'NAVIGATE' }]
+            id: 'reaction-1',
+            trigger: { type: 'ON_CLICK', delay: 0 },
+            actions: [
+              {
+                type: 'NODE',
+                nodeId: target.id,
+                navigation: 'NAVIGATE',
+                overlayPosition: 'CENTER',
+                transition: { type: 'INSTANT', duration: 0 }
+              }
+            ]
           }
         ]
       })
@@ -385,7 +444,9 @@ export const OVERLAY_FIXTURES: readonly OverlayFixtureSpec[] = [
     showRulers: false,
     setup({ editor, graph, pageId }) {
       const a = addRect(graph, pageId, 'Button A', 70, 110, 110, 60, BLUE, {
-        annotations: [{ label: 'Primary CTA', categoryId: null, properties: [] }]
+        annotations: [
+          { label: 'Primary CTA', labelMarkdown: 'Primary CTA', categoryId: null, properties: [] }
+        ]
       })
       const b = addRect(graph, pageId, 'Button B', 260, 110, 110, 60, GREEN)
       graph.updateNode(pageId, {
@@ -395,7 +456,10 @@ export const OVERLAY_FIXTURES: readonly OverlayFixtureSpec[] = [
             fromNodeId: a.id,
             fromNodeSide: 'RIGHT',
             toNodeId: b.id,
-            toSameSide: false
+            toSameSide: false,
+            innerOffsetRelative: 0,
+            outerOffsetFixed: 0,
+            freeText: ''
           }
         ]
       })
@@ -672,6 +736,165 @@ export const OVERLAY_FIXTURES: readonly OverlayFixtureSpec[] = [
     }
   },
   {
+    name: 'ov-connector-selection',
+    class: 'overlays',
+    showRulers: false,
+    setup({ editor, graph, pageId }) {
+      const start = addRect(graph, pageId, 'FlowStart', 60, 90, 120, 80, BLUE)
+      const end = addRect(graph, pageId, 'FlowEnd', 300, 170, 120, 80, GREEN)
+      const connector = createConnector(graph, pageId, {
+        start: { nodeId: start.id, magnet: 'RIGHT', position: { x: 0, y: 0 } },
+        end: { nodeId: end.id, magnet: 'LEFT', position: { x: 0, y: 0 } },
+        lineType: 'ELBOWED'
+      })
+      editor.select([connector.id])
+    }
+  },
+  {
+    name: 'ov-text-path-selection',
+    class: 'selection',
+    showRulers: false,
+    setup({ editor, graph, pageId }) {
+      const glyphA = encodeBlob([
+        { op: 'M', x: 0.05, y: 0 },
+        { op: 'L', x: 0.35, y: 0.72 },
+        { op: 'L', x: 0.65, y: 0 },
+        { op: 'L', x: 0.5, y: 0 },
+        { op: 'L', x: 0.35, y: 0.38 },
+        { op: 'L', x: 0.2, y: 0 },
+        { op: 'Z' }
+      ])
+      const pathText = graph.createNode('TEXT', pageId, {
+        name: 'CurvedLabel',
+        x: 40,
+        y: 100,
+        width: 400,
+        height: 130,
+        text: 'Pairdraw',
+        fontSize: 44,
+        fontFamily: 'Inter',
+        fills: solidFill({ r: 0.1, g: 0.1, b: 0.12, a: 1 })
+      })
+      graph.updateNode(pathText.id, {
+        textPathBox: { x: 0, y: 0, width: 400, height: 130 },
+        textPathData: {
+          network: {
+            vertices: [
+              { x: 20, y: 90 },
+              { x: 360, y: 90 }
+            ],
+            segments: [
+              {
+                start: 0,
+                end: 1,
+                tangentStart: { x: 80, y: -50 },
+                tangentEnd: { x: -80, y: -50 }
+              }
+            ],
+            regions: []
+          },
+          normalizedSize: { x: 400, y: 130 },
+          tValue: 0,
+          forward: true
+        },
+        derivedTextGlyphs: [
+          {
+            commandsBlob: glyphA,
+            x: 60,
+            y: 85,
+            fontSize: 44,
+            rotation: 0.25,
+            firstCharacter: 0,
+            advance: 34
+          },
+          {
+            commandsBlob: glyphA,
+            x: 180,
+            y: 76,
+            fontSize: 44,
+            rotation: -0.2,
+            firstCharacter: 1,
+            advance: 34
+          }
+        ]
+      })
+      editor.select([pathText.id])
+    }
+  },
+  {
+    name: 'ov-polygon-handles',
+    class: 'selection',
+    showRulers: false,
+    setup({ editor, graph, pageId }) {
+      const polygon = graph.createNode('POLYGON', pageId, {
+        name: 'Hexagon',
+        x: 110,
+        y: 70,
+        width: 220,
+        height: 200,
+        pointCount: 6,
+        fills: solidFill(BLUE)
+      })
+      editor.select([polygon.id])
+      editor.state.shapeHandleHover = {
+        nodeId: polygon.id,
+        single: true,
+        handle: 'count',
+        label: 'Count',
+        pointer: { x: 300, y: 90 }
+      }
+    }
+  },
+  {
+    name: 'ov-star-handles',
+    class: 'selection',
+    showRulers: false,
+    setup({ editor, graph, pageId }) {
+      const star = graph.createNode('STAR', pageId, {
+        name: 'Spark',
+        x: 110,
+        y: 70,
+        width: 220,
+        height: 200,
+        pointCount: 5,
+        starInnerRadius: 0.45,
+        fills: solidFill(CORAL)
+      })
+      editor.select([star.id])
+      editor.state.shapeHandleHover = {
+        nodeId: star.id,
+        single: true,
+        handle: 'ratio',
+        label: 'Ratio',
+        pointer: { x: 280, y: 90 }
+      }
+    }
+  },
+  {
+    name: 'ov-arc-handles',
+    class: 'selection',
+    showRulers: false,
+    setup({ editor, graph, pageId }) {
+      const ellipse = graph.createNode('ELLIPSE', pageId, {
+        name: 'Pie',
+        x: 120,
+        y: 80,
+        width: 220,
+        height: 180,
+        fills: solidFill(GREEN),
+        arcData: { startingAngle: 0, endingAngle: Math.PI, innerRadius: 0.3 }
+      })
+      editor.select([ellipse.id])
+      editor.state.shapeHandleHover = {
+        nodeId: ellipse.id,
+        single: false,
+        handle: 'arcEnd',
+        label: 'Sweep',
+        pointer: { x: 340, y: 170 }
+      }
+    }
+  },
+  {
     name: 'ov-presence-cursors',
     class: 'overlays',
     showRulers: false,
@@ -922,6 +1145,9 @@ async function main(): Promise<void> {
 
   for (const fixture of OVERLAY_FIXTURES) {
     if (!wanted(fixture.name)) continue
+    // The renderer's paints are long-lived; a fixture's picture must not depend on the paint
+    // state a previous fixture left behind (the prototype pass sets the aux stroke's round cap).
+    initializeRendererPaints(renderer)
 
     const graph = new SceneGraph()
     const editor = createEditor({ graph })

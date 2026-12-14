@@ -46,6 +46,19 @@ pub fn size_font(state: &SkiaState) -> Option<Font> {
     chrome_font(state, SIZE_FONT_SIZE)
 }
 
+/// `r.valueFont` (`fonts.ts:124`): the section-title SemiBold face at `VALUE_FONT_SIZE`, falling
+/// back to Inter Regular (`labelFont`) as `auto-layout-hover.ts:121` does.
+pub fn value_font(state: &SkiaState) -> Option<Font> {
+    let host = state.font_host.as_ref()?;
+    if let Some(typeface) = host
+        .faces()
+        .typeface(core_font_host::SECTION_TITLE_FONT_FAMILY, "SemiBold")
+    {
+        return Some(Font::from_typeface(typeface, VALUE_FONT_SIZE as f32));
+    }
+    chrome_font(state, VALUE_FONT_SIZE)
+}
+
 /// A white text paint, as the size pills draw with.
 pub fn white_text_paint() -> skia_safe::Paint {
     let mut paint = skia_safe::Paint::default();

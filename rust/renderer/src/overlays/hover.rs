@@ -33,6 +33,10 @@ pub fn draw_hover_highlight(
     let Some(node) = hovered_node_id.and_then(|id| graph.node(id)) else {
         return;
     };
+    if kind_of(node) == "CONNECTOR" {
+        crate::overlays::connectors::draw_connector_hover(state, canvas, graph, node, preview);
+        return;
+    }
     let width = if kind_of(node) == "SECTION" {
         SECTION_HOVER_STROKE_WIDTH
     } else {

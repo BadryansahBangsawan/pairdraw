@@ -188,6 +188,12 @@ fn render_overlay(file: &OverlayFile) -> Result<Vec<u8>, String> {
     let snapshot_nodes = node_count(&file.script)?;
     let built_nodes = graph.nodes().count();
     if built_nodes != snapshot_nodes {
+        if let Ok(output) = sg_script::run_graph_script(&file.script)
+            && let Some(at) = output.find("\"error\":")
+        {
+            let end = output[at..].find('}').map_or(output.len(), |end| at + end);
+            return Err(format!("the script failed: {}", &output[at..end]));
+        }
         return Err(format!(
             "the script builds {built_nodes} nodes, the snapshot holds {snapshot_nodes}"
         ));

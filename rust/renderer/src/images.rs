@@ -359,7 +359,11 @@ pub fn adjusted_image_shader(
     effect.make_shader(Data::new_copy(&bytes), &[ChildPtr::Shader(image)], None)
 }
 
-fn decode_cached_image(state: &mut SkiaState, hash: &JsString, graph: &Graph) -> Option<Image> {
+pub(crate) fn decode_cached_image(
+    state: &mut SkiaState,
+    hash: &JsString,
+    graph: &Graph,
+) -> Option<Image> {
     if let Some(img) = state.image_cache.get(hash) {
         return Some(img.clone());
     }
@@ -424,12 +428,13 @@ fn set_image_shader_on_paint(
     true
 }
 
-/// `applyImageFill(r, fill, node, graph)` (`canvas/fills.ts:563`) on `state.paints.fill`.
-pub fn apply_image_fill(
+/// `applyImageFill(r, fill, node, graph, paint)` (`canvas/fills.ts:563`) on a caller's paint.
+pub(crate) fn apply_image_fill_on_paint(
     state: &mut SkiaState,
     fill: &Fill,
     node: &SceneNode,
     graph: &Graph,
+    paint: &mut Paint,
 ) -> bool {
     let Some(hash) = fill.image_hash.value() else {
         return false;
@@ -438,8 +443,7 @@ pub fn apply_image_fill(
         return false;
     };
     let scale_mode = fill.image_scale_mode.value().map_or("FILL", |m| m.as_str());
-    let mut paint = state.paints.fill.clone();
-    let applied = set_image_shader_on_paint(
+    set_image_shader_on_paint(
         state,
         scale_mode,
         fill.image_transform.value(),
@@ -449,8 +453,19 @@ pub fn apply_image_fill(
         node,
         graph,
         &img,
-        &mut paint,
-    );
+        paint,
+    )
+}
+
+/// `applyImageFill(r, fill, node, graph)` (`canvas/fills.ts:563`) on `state.paints.fill`.
+pub fn apply_image_fill(
+    state: &mut SkiaState,
+    fill: &Fill,
+    node: &SceneNode,
+    graph: &Graph,
+) -> bool {
+    let mut paint = state.paints.fill.clone();
+    let applied = apply_image_fill_on_paint(state, fill, node, graph, &mut paint);
     if applied {
         state.paints.fill = paint;
     }

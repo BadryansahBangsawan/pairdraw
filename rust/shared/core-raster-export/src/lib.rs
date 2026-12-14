@@ -11,9 +11,9 @@ mod webp160;
 
 use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::{
-    AlphaType, Color, ColorSpace, ColorType, Data, FilterMode, IRect, Image, ImageInfo, MipmapMode,
-    Paint, Rect, SamplingOptions, Surface, images, jpeg_encoder, named_gamut, named_transfer_fn,
-    png_encoder, surfaces,
+    AlphaType, Codec, Color, ColorSpace, ColorType, Data, FilterMode, IRect, Image, ImageInfo,
+    MipmapMode, Paint, Rect, SamplingOptions, Surface, codec, images, jpeg_encoder, named_gamut,
+    named_transfer_fn, png_encoder, surfaces,
 };
 
 /// Pixels an export may hold before it is refused (`render.ts:27`).
@@ -304,6 +304,78 @@ pub fn should_trim_alpha_bounds(bounds: AlphaBounds, width: u32, height: u32) ->
         >= MIN_TRANSPARENT_TRIM_INSET
 }
 
+/// Unpremultiplies premultiplied RGBA8888 pixels in place using the exact f32 sequence of
+/// Skia's `SKRP_CPU_SCALAR` highp `load_8888` -> `unpremul` -> `store_8888`
+/// (`SkRasterPipeline_opts.h:152,2026-2031,2269-2275,2710-2716,3184-3192`), which is the
+/// path CanvasKit 0.41.1 (WASM without SIMD) executes in `SkConvertPixels`.
+pub fn unpremultiply_rgba_canvaskit(pixels: &mut [u8]) {
+    const INV_255: f32 = 1.0_f32 / 255.0_f32;
+    for px in pixels.as_chunks_mut::<4>().0 {
+        let a = px[3];
+        if a == 255 {
+            continue;
+        }
+        if a == 0 {
+            px[0] = 0;
+            px[1] = 0;
+            px[2] = 0;
+            continue;
+        }
+        let af = f32::from(a) * INV_255;
+        let scale = 1.0_f32 / af;
+        for c in &mut px[0..3] {
+            let cf = f32::from(*c) * INV_255;
+            let clamped = (cf * scale * 255.0_f32).clamp(0.0_f32, 255.0_f32);
+            *c = (clamped + 0.5_f32) as u8;
+        }
+    }
+}
+
+/// Reads unpremultiplied RGBA8888 pixels from `image` in its own color space, using
+/// CanvasKit 0.41.1's scalar unpremultiply rule when `image` is premultiplied.
+pub(crate) fn read_unpremul_rgba_canvaskit(
+    image: &Image,
+) -> Result<(u32, u32, Vec<u8>), RasterExportError> {
+    let w_i32 = image.width();
+    let h_i32 = image.height();
+    let width = u32::try_from(w_i32).map_err(|_| RasterExportError::InvalidDimensions {
+        width: 0,
+        height: 0,
+    })?;
+    let height = u32::try_from(h_i32)
+        .map_err(|_| RasterExportError::InvalidDimensions { width, height: 0 })?;
+    let _ = checked_i32_dims(width, height)?;
+    let row_bytes = checked_row_bytes(width)?;
+    let buf_len = checked_buf_len(row_bytes, height)?;
+
+    let is_premul = image.alpha_type() == AlphaType::Premul;
+    let read_alpha = if is_premul {
+        AlphaType::Premul
+    } else {
+        AlphaType::Unpremul
+    };
+    let info = ImageInfo::new(
+        (w_i32, h_i32),
+        ColorType::RGBA8888,
+        read_alpha,
+        image.color_space(),
+    );
+    let mut pixels = vec![0u8; buf_len];
+    if !image.read_pixels(
+        &info,
+        &mut pixels,
+        row_bytes,
+        (0, 0),
+        skia_safe::image::CachingHint::Allow,
+    ) {
+        return Err(RasterExportError::PixelReadFailed);
+    }
+    if is_premul {
+        unpremultiply_rgba_canvaskit(&mut pixels);
+    }
+    Ok((width, height, pixels))
+}
+
 /// Encodes a Skia `Image` into PNG, JPEG, or WebP bytes (`render.ts:116-127,244-245`).
 pub fn encode_image(
     image: &Image,
@@ -312,9 +384,27 @@ pub fn encode_image(
 ) -> Result<Vec<u8>, RasterExportError> {
     match format {
         RasterFormat::Png => {
-            png_encoder::encode_image(None, image, &png_encoder::Options::default())
-                .map(|d| d.as_bytes().to_vec())
-                .ok_or(RasterExportError::EncodeFailed)
+            if image.alpha_type() == AlphaType::Premul {
+                let (width, height, pixels) = read_unpremul_rgba_canvaskit(image)?;
+                let (w_i32, h_i32) = checked_i32_dims(width, height)?;
+                let row_bytes = checked_row_bytes(width)?;
+                let info = ImageInfo::new(
+                    (w_i32, h_i32),
+                    ColorType::RGBA8888,
+                    AlphaType::Unpremul,
+                    image.color_space(),
+                );
+                let unpremul_img =
+                    images::raster_from_data(&info, Data::new_copy(&pixels), row_bytes)
+                        .ok_or(RasterExportError::ImageCreation)?;
+                png_encoder::encode_image(None, &unpremul_img, &png_encoder::Options::default())
+                    .map(|d| d.as_bytes().to_vec())
+                    .ok_or(RasterExportError::EncodeFailed)
+            } else {
+                png_encoder::encode_image(None, image, &png_encoder::Options::default())
+                    .map(|d| d.as_bytes().to_vec())
+                    .ok_or(RasterExportError::EncodeFailed)
+            }
         }
         RasterFormat::Jpg => {
             let opts = jpeg_encoder::Options {
@@ -482,28 +572,32 @@ pub fn finish_thumbnail_export(
 
 /// Decodes encoded image bytes into unpremultiplied sRGB RGBA8888 pixels (`pixels.ts:33-46`).
 pub fn decode_png(bytes: &[u8]) -> Result<RgbaImage, RasterExportError> {
-    let image = images::deferred_from_encoded_data(Data::new_copy(bytes), None)
-        .ok_or(RasterExportError::DecodeFailed)?;
-    let width = u32::try_from(image.width()).map_err(|_| RasterExportError::DecodeFailed)?;
-    let height = u32::try_from(image.height()).map_err(|_| RasterExportError::DecodeFailed)?;
+    // Decode through `Codec::get_pixels` directly into `Unpremul` (or `Opaque` for opaque
+    // sources) so PNG/WebP pixels are never premultiplied and unpremultiplied back through
+    // `SkImage_Lazy`'s default `Premul` cache.
+    let mut codec =
+        Codec::from_data(Data::new_copy(bytes)).ok_or(RasterExportError::DecodeFailed)?;
+    let src_info = codec.info();
+    let width = u32::try_from(src_info.width()).map_err(|_| RasterExportError::DecodeFailed)?;
+    let height = u32::try_from(src_info.height()).map_err(|_| RasterExportError::DecodeFailed)?;
     let (w_i32, h_i32) = checked_i32_dims(width, height)?;
     let row_bytes = checked_row_bytes(width)?;
     let buf_len = checked_buf_len(row_bytes, height)?;
+    let dst_alpha = if src_info.alpha_type() == AlphaType::Opaque {
+        AlphaType::Opaque
+    } else {
+        AlphaType::Unpremul
+    };
     let info = ImageInfo::new(
         (w_i32, h_i32),
         ColorType::RGBA8888,
-        AlphaType::Unpremul,
+        dst_alpha,
         Some(ColorSpace::new_srgb()),
     );
     let mut data = vec![0u8; buf_len];
-    if !image.read_pixels(
-        &info,
-        &mut data,
-        row_bytes,
-        (0, 0),
-        skia_safe::image::CachingHint::Allow,
-    ) {
-        return Err(RasterExportError::PixelReadFailed);
+    match codec.get_pixels_with_options(&info, &mut data, row_bytes, None) {
+        codec::Result::Success | codec::Result::IncompleteInput | codec::Result::ErrorInInput => {}
+        _ => return Err(RasterExportError::PixelReadFailed),
     }
     Ok(RgbaImage {
         width,
@@ -974,6 +1068,131 @@ mod tests {
         let opaque_chunks = parse_webp_chunks(&opaque_webp);
         assert_eq!(opaque_chunks[0].0, *b"VP8X");
         assert_eq!(opaque_chunks[0].1[0], 0x20);
+        Ok(())
+    }
+
+    #[test]
+    fn png_unpremul_matches_canvaskit_scalar_tie_breaks_and_f32_rounding()
+    -> Result<(), RasterExportError> {
+        // Premultiplied (c, a) cases verified against CanvasKit 0.41.1 WASM (`SKRP_CPU_SCALAR`):
+        // - Exact .5 even-integer ties (where arm64 NEON `vcvtnq_u32_f32` rounds down to even):
+        //   (65, 102) -> 163 (NEON: 162), (73, 102) -> 183 (NEON: 182),
+        //   (23, 34) -> 173 (NEON: 172), (5, 6) -> 213 (NEON: 212), (28, 136) -> 53 (NEON: 52).
+        // - f32 boundary cases where naive integer `(c * 255 + a / 2) / a` differs from CanvasKit:
+        //   (1, 6) -> 42 (int: 43), (2, 12) -> 42 (int: 43),
+        //   (1, 30) -> 8 (int: 9), (5, 30) -> 42 (int: 43), (15, 30) -> 127 (int: 128).
+        // - Edge cases: alpha=0 -> 0, alpha=255 -> identity, c > a -> clamped to 255.
+        let cases: &[([u8; 4], [u8; 4])] = &[
+            ([65, 67, 73, 102], [163, 168, 183, 102]),
+            ([23, 0, 34, 34], [173, 0, 255, 34]),
+            ([5, 1, 6, 6], [213, 42, 255, 6]),
+            ([28, 0, 136, 136], [53, 0, 255, 136]),
+            ([2, 0, 12, 12], [42, 0, 255, 12]),
+            ([1, 5, 15, 30], [8, 42, 127, 30]),
+            ([123, 45, 67, 0], [0, 0, 0, 0]),
+            ([12, 128, 254, 255], [12, 128, 254, 255]),
+            ([200, 100, 50, 100], [255, 255, 128, 100]),
+        ];
+        let width = cases.len() as u32;
+        let mut premul = Vec::with_capacity(cases.len() * 4);
+        for (src, _) in cases {
+            premul.extend_from_slice(src);
+        }
+        let png = finish_raster_export(
+            &premul,
+            width,
+            1,
+            width,
+            1,
+            DocumentColorSpace::Srgb,
+            RasterExportOptions::default(),
+        )?;
+        let decoded = decode_png(&png)?;
+        assert_eq!((decoded.width, decoded.height), (width, 1));
+        for (idx, ((src, expected), actual)) in cases
+            .iter()
+            .zip(decoded.data.as_chunks::<4>().0.iter())
+            .enumerate()
+        {
+            assert_eq!(
+                actual, expected,
+                "PNG pixel {idx} premul={src:?}: expected {expected:?}, got {actual:?}"
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn webp_premul_unpremul_matches_canvaskit_scalar() -> Result<(), RasterExportError> {
+        let cases: &[([u8; 4], [u8; 4])] = &[
+            ([65, 67, 73, 102], [163, 168, 183, 102]),
+            ([23, 0, 34, 34], [173, 0, 255, 34]),
+            ([5, 1, 6, 6], [213, 42, 255, 6]),
+            ([28, 0, 136, 136], [53, 0, 255, 136]),
+            ([1, 5, 15, 30], [8, 42, 127, 30]),
+            ([123, 45, 67, 0], [0, 0, 0, 0]),
+            ([12, 128, 254, 255], [12, 128, 254, 255]),
+        ];
+        let width = cases.len() as u32;
+        let mut premul = Vec::with_capacity(cases.len() * 4);
+        let mut expected_unpremul = Vec::with_capacity(cases.len() * 4);
+        for (src, exp) in cases {
+            premul.extend_from_slice(src);
+            expected_unpremul.extend_from_slice(exp);
+        }
+        let unpremul_img = images::raster_from_data(
+            &ImageInfo::new(
+                (width as i32, 1),
+                ColorType::RGBA8888,
+                AlphaType::Unpremul,
+                Some(ColorSpace::new_srgb()),
+            ),
+            Data::new_copy(&expected_unpremul),
+            (width * 4) as usize,
+        )
+        .ok_or(RasterExportError::ImageCreation)?;
+
+        for quality in [100_u32, 90_u32] {
+            let webp_from_premul = finish_raster_export(
+                &premul,
+                width,
+                1,
+                width,
+                1,
+                DocumentColorSpace::Srgb,
+                RasterExportOptions {
+                    format: RasterFormat::Webp,
+                    quality,
+                    trim_transparent: false,
+                },
+            )?;
+            let webp_from_unpremul = encode_image(&unpremul_img, RasterFormat::Webp, quality)?;
+            assert_eq!(
+                webp_from_premul, webp_from_unpremul,
+                "WebP quality={quality} from Premul must match pre-unpremultiplied CanvasKit bytes"
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn jpeg_keeps_premul_blend_on_black() -> Result<(), RasterExportError> {
+        let premul = solid_premul(8, 8, [65, 65, 65, 102]);
+        let jpg = finish_raster_export(
+            &premul,
+            8,
+            8,
+            8,
+            8,
+            DocumentColorSpace::Srgb,
+            RasterExportOptions {
+                format: RasterFormat::Jpg,
+                quality: 100,
+                trim_transparent: false,
+            },
+        )?;
+        let decoded = decode_png(&jpg)?;
+        assert_eq!(&decoded.data[0..4], &[65, 65, 65, 255]);
         Ok(())
     }
 }

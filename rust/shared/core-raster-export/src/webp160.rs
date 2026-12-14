@@ -8,7 +8,6 @@ use std::ptr;
 use std::slice;
 use std::sync::OnceLock;
 
-use skia_safe::image::CachingHint;
 use skia_safe::{AlphaType, ColorSpace, ColorType, Data, Image, ImageInfo, images, webp_encoder};
 
 use crate::{DocumentColorSpace, RasterExportError};
@@ -127,38 +126,11 @@ pub(crate) fn encode_rgba_raw(
 }
 
 /// Encodes a Skia `Image` to WebP using libwebp 1.6.0, matching `SkWebpEncoderImpl` (including
-/// unpremultiplied RGBA conversion and `VP8X` + `ICCP` chunk muxing for the image's color space).
+/// CanvasKit 0.41.1 scalar unpremultiplied RGBA conversion and `VP8X` + `ICCP` chunk muxing for
+/// the image's color space).
 pub(crate) fn encode_skia_image(image: &Image, quality: u32) -> Result<Vec<u8>, RasterExportError> {
-    let w_i32 = image.width();
-    let h_i32 = image.height();
-    let width = u32::try_from(w_i32).map_err(|_| RasterExportError::InvalidDimensions {
-        width: 0,
-        height: 0,
-    })?;
-    let height = u32::try_from(h_i32)
-        .map_err(|_| RasterExportError::InvalidDimensions { width, height: 0 })?;
-    if width == 0 || height == 0 {
-        return Err(RasterExportError::InvalidDimensions { width, height });
-    }
-
-    let row_bytes = (width as usize)
-        .checked_mul(4)
-        .ok_or(RasterExportError::InvalidDimensions { width, height })?;
-    let buf_len = row_bytes
-        .checked_mul(height as usize)
-        .ok_or(RasterExportError::InvalidDimensions { width, height })?;
-
+    let (width, height, rgba) = crate::read_unpremul_rgba_canvaskit(image)?;
     let color_space = image.color_space();
-    let info = ImageInfo::new(
-        (w_i32, h_i32),
-        ColorType::RGBA8888,
-        AlphaType::Unpremul,
-        color_space.clone(),
-    );
-    let mut rgba = vec![0u8; buf_len];
-    if !image.read_pixels(&info, &mut rgba, row_bytes, (0, 0), CachingHint::Allow) {
-        return Err(RasterExportError::PixelReadFailed);
-    }
 
     let raw = encode_rgba_raw(&rgba, width, height, quality)?;
 

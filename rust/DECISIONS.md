@@ -554,3 +554,18 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   2 is a port bug until shown otherwise. The bound holds for macOS as measured; the calibration
   players run on Windows and Linux before their render parity counts, and a larger drift there
   goes back to the owner.
+
+## ADR-041: Slint's Skia renderer crate is replaced by an empty stand-in
+
+- Status: Accepted, 2026-12-14 (decided by the agent under the owner's standing delegation)
+- Context: ADR-017 keeps Slint's Skia renderer off so our skia-safe (ADR-013) is the only linked
+  Skia. The row 4.1 spike found that is not enough: `i-slint-renderer-skia` still reaches the
+  lockfile through `i-slint-backend-linuxkms` and `i-slint-backend-android-activity` (optional and
+  other-OS edges cargo resolves anyway), and its skia-safe 0.157 conflicts with ours on
+  `links = "skia"`, so resolution fails.
+- Decision: the app patches `i-slint-renderer-skia` (`[patch.crates-io]`) with an empty crate of
+  the same version and feature names, as in `rust/spikes/slint-canvas/no-slint-skia`. The stand-in
+  moves with every Slint upgrade: same version, and its feature list copied from the real crate.
+- Consequences: Slint's Skia renderer, its linuxkms backend and Android cannot be enabled; none is
+  planned (desktop only, ADR-009). A build that enables one fails to compile instead of linking a
+  second Skia. When Slint pins the same skia-safe as ADR-013, the stand-in can go.

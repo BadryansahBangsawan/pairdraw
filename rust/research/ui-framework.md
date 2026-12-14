@@ -291,3 +291,38 @@ GPUI Kit's wry wrapper hands focus back with `focus_parent()` [A8].
 Addendum not verified: Narrator and Orca quality in any toolkit; Skia↔wgpu interop inside egui or Iced; a D3D12→D3D11 shared-texture patch for GPUI; GPUI atlas behaviour for per-frame images; whether Slint popups render inside the main window (relevant to overlap with a child webview); CEF binary size and dmabuf→Vulkan import through wgpu on Linux; WARP or lavapipe for egui snapshot CI.
 
 DONE
+
+## Spike result: the Slint canvas path on macOS (row 4.1, 2026-12-14)
+
+Code: `rust/spikes/slint-canvas` (own workspace). Slint 1.19.1 on winit with the FemtoVG-wgpu
+renderer (`require_wgpu_30`, wgpu 30.0.2 on Metal) and skia-safe at the ADR-013 pin (Skia m158,
+features `ganesh` + `metal`).
+
+- **Path, as ADR-017 planned.** In `RenderingSetup` the spike takes Slint's `wgpu::Device` and
+  `Queue`, creates an `Rgba8Unorm` texture (`RENDER_ATTACHMENT | TEXTURE_BINDING`), gets the
+  `MTLDevice`, `MTLCommandQueue` and `MTLTexture` through `as_hal::<Metal>()`
+  (`raw_device`, `as_raw`, `raw_handle`), makes a Ganesh context with
+  `direct_contexts::make_metal` on wgpu's own queue, and wraps the texture with
+  `backend_textures::make_mtl` + `surfaces::wrap_backend_texture`. `slint::Image::try_from`
+  shows the texture. Skia and Slint submit on the same queue, so their work is ordered without
+  fences, and no pixel goes through the CPU.
+- **Checked.** `check.sh` runs 180 frames of an animated scene, reads two texels back from the
+  texture (Skia's background `245,245,245,255` and the rectangle's `13,153,255,255`) and writes
+  Slint's own snapshot of the window, which shows the side panel, the Skia canvas and a Slint
+  popover with a shadow drawn over it. Skia records and submits a frame in 0.64-0.76 ms p50 and
+  0.84-0.88 ms p95 (CPU time, 1720×1400 texture); the first frame takes up to 90 ms on a cold
+  pipeline cache.
+- **Trap found: the one-Skia lock is wider than the renderer.** Slint's Skia renderer stays off,
+  but `i-slint-renderer-skia` still enters the lockfile through optional and other-OS
+  dependencies (`i-slint-backend-linuxkms`, `i-slint-backend-android-activity`; cargo resolves
+  every target and optional `dep?/feature` edges), and its skia-safe 0.157 clashes with ours on
+  `links = "skia"`. A `[patch.crates-io]` stand-in with the same name, version and features and no
+  code removes it (ADR-041). The spike builds and runs with it, which also proves no enabled Slint
+  crate compiles against that renderer.
+- **Environment note.** A winit window needs the macOS GUI session: a process started from a
+  shell outside it (Claude Code's; `launchctl managername` fails) runs its event loop but never
+  gets a window or a timer. Run GUI checks through Herdr (`hc exec`, which reports `Aqua`).
+
+Not covered yet: D3D12 (Windows) and Vulkan (Linux, Wayland and X11), which need those machines;
+reallocating the texture on window resize and scale changes; IME, accessibility and the wry child
+webview, which are part of rows 4.2 to 4.5.

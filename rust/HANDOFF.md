@@ -672,7 +672,7 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-RESUME HERE (2026-12-14, section A and B.5 done; start at B.6). Milestones 1 and 2 are closed on the
+RESUME HERE (2026-12-14, section A, B.5 and B.6 on macOS done; start at C.7). Milestones 1 and 2 are closed on the
 headless path: 231 crates diff exact (344,524 cases), MCP replay 729 match / 30 text height /
 200 unported, CLI Rust-only 655/704. Work the items in order; an item is done only when its
 check passes. Lanes never write git, docs or memory; the lead commits, pushes to `mine` only,
@@ -710,9 +710,13 @@ and updates this file and MAP.
    WebAssembly against native, not milestones. Done: the owner set one tolerance, each channel
    within 2 on every pixel (ADR-040). Not measured on Windows and Linux yet: run the players
    there before their render parity counts.
-6. **Slint canvas spike (row 4.1, ADR-017)**: Skia in a wgpu texture on Metal first. The m158
-   Skia build from B.5 (`rust/target/skia-src`, features of ADR-013 with `ganesh` and `metal`)
-   is reusable; skia-safe needs `ganesh` beside `metal`.
+6. **Slint canvas spike (row 4.1, ADR-017)**: done on Metal 2026-12-14 (`spikes/slint-canvas`,
+   `research/ui-framework.md` "Spike result"): Skia m158 draws into a wgpu texture on Slint's own
+   device and queue, Slint shows it and draws a popover over it; `check.sh` passes (texel readback
+   plus window snapshot), Skia frame 0.64-0.76 ms p50. Needs ADR-041 (stand-in for Slint's Skia
+   renderer crate). GUI runs need the Aqua session: from the Claude shell use
+   `hc exec rust/spikes/slint-canvas/check.sh`. Open: D3D12 and Vulkan on Windows and Linux
+   machines; skia-safe needs `ganesh` beside `metal`.
 
 ### C. Milestone 3 (renderer, fonts, text)
 

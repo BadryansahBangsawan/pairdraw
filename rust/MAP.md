@@ -14,7 +14,7 @@ product.
 
 | File | What it holds |
 |---|---|
-| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-040) |
+| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-041) |
 | `plan.md` | `rust-anything analyze --whole-app` output: every unit, its risks, waves |
 | `research/*.md` | Evidence behind each decision, with sources |
 | `GLOSSARY.md` | Pairdraw terms and their Rust names |
@@ -72,6 +72,7 @@ product.
 | 038 | A consolidated write is judged on the real app through the one core tool the shim sends |
 | 039 | `.fig` `meta.json` Deflated; an unknown enum value decodes as absent, as in TS |
 | 040 | Render parity tolerance: each channel within 2 on every pixel, all classes |
+| 041 | Slint's Skia renderer crate replaced by an empty stand-in (one linked Skia) |
 
 ## Work, by milestone
 
@@ -149,7 +150,7 @@ is `shared/core-editor`. Slices chain E1's ops (recipe in HANDOFF). TS lines are
 
 | Row | Source | State |
 |---|---|---|
-| 4.1 Slint canvas spike | Skia canvas in a wgpu texture on Metal, D3D12, Vulkan (ADR-017) | open |
+| 4.1 Slint canvas spike | Skia canvas in a wgpu texture on Metal, D3D12, Vulkan (ADR-017) | Metal done 2026-12-14 (`spikes/slint-canvas`, `research/ui-framework.md` "Spike result"; ADR-041); D3D12 and Vulkan open, they need Windows and Linux machines |
 | 4.2 App shell | windows, tabs, home, menus from `src/app/shell/menu/schema.ts`, shortcuts, themes, i18n | open |
 | 4.3 Editor UI | canvas interaction, toolbar, layers, properties, components, variables, prototype, comments | open |
 | 4.4 Desktop services | files and atomic save, autosave, recovery as files, fonts, keychain, MCP installer, browser (wry) | open |

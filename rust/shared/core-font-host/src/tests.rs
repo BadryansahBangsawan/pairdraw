@@ -420,3 +420,139 @@ fn reads_a_glyph_outline_and_its_coverage() {
         .expect("upem");
     assert!(width > 0);
 }
+
+fn outline_text_node(content: &str) -> SceneNode {
+    let mut node = text_node(content, 32.0);
+    node.width = Field::Value(1000.0);
+    node.height = Field::Value(100.0);
+    node
+}
+
+fn outline_line_count(faces: &Faces, node: &SceneNode) -> usize {
+    let layout = text_node_to_outline_layout(faces, node).expect("outline layout");
+    let mut ys: Vec<u64> = layout
+        .glyphs
+        .iter()
+        .map(|glyph| glyph.y.to_bits())
+        .collect();
+    ys.sort_unstable();
+    ys.dedup();
+    ys.len()
+}
+
+fn outline_one_line_width(faces: &Faces, mut node: SceneNode) -> f64 {
+    node.text_auto_resize = Field::Value(TextAutoResize::WidthAndHeight);
+    text_node_to_outline_layout(faces, &node)
+        .expect("outline layout")
+        .width
+}
+
+/// Ports the four cases of `packages/core/tests/text/outlines.test.ts`: wrapping without style
+/// runs, kerning-aware wrapping, weight-aware wrapping, and letter-spacing wrapping.
+#[test]
+fn outline_layout_wraps_by_advances_kerning_weight_and_letter_spacing() {
+    use scene_graph::types::{TextLength, TextLengthUnit};
+
+    let mut host = host();
+    host.load_bundled("Inter", "Bold")
+        .expect("Inter Bold loads");
+    let faces = host.faces();
+
+    // 1. wraps text without style runs at its width
+    let mut wrapped = outline_text_node("Hello world");
+    wrapped.width = Field::Value(100.0);
+    wrapped.text_auto_resize = Field::Value(TextAutoResize::Height);
+    let mut unwrapped = outline_text_node("Hello world");
+    unwrapped.text_auto_resize = Field::Value(TextAutoResize::WidthAndHeight);
+    assert_eq!(outline_line_count(faces, &wrapped), 2);
+    assert_eq!(
+        text_node_to_outline_layout(faces, &wrapped)
+            .expect("wrapped")
+            .glyphs
+            .len(),
+        text_node_to_outline_layout(faces, &unwrapped)
+            .expect("unwrapped")
+            .glyphs
+            .len()
+    );
+
+    // 2. keeps a kerned line that fits on one line
+    let width = outline_one_line_width(faces, outline_text_node("AVAVAVAV"));
+    let unkerned = 8.0
+        * 0.5
+        * (outline_one_line_width(faces, outline_text_node("AA"))
+            + outline_one_line_width(faces, outline_text_node("VV")));
+    assert!(unkerned > width, "{unkerned} should exceed {width}");
+    let mut kerned = outline_text_node("AVAVAVAV");
+    kerned.width = Field::Value(width);
+    kerned.text_auto_resize = Field::Value(TextAutoResize::Height);
+    assert_eq!(outline_line_count(faces, &kerned), 1);
+
+    // 3. wraps by the advances of the text face
+    let regular = outline_one_line_width(faces, outline_text_node("Hello world"));
+    let mut bold_probe = outline_text_node("Hello world");
+    bold_probe.font_weight = Field::Value(700.0);
+    let bold = outline_one_line_width(faces, bold_probe);
+    assert!(
+        bold > regular,
+        "bold {bold} should exceed regular {regular}"
+    );
+    let mid = (regular + bold) / 2.0;
+    let mut reg_node = outline_text_node("Hello world");
+    reg_node.width = Field::Value(mid);
+    reg_node.text_auto_resize = Field::Value(TextAutoResize::Height);
+    let mut bold_node = outline_text_node("Hello world");
+    bold_node.font_weight = Field::Value(700.0);
+    bold_node.width = Field::Value(mid);
+    bold_node.text_auto_resize = Field::Value(TextAutoResize::Height);
+    assert_eq!(outline_line_count(faces, &reg_node), 1);
+    assert_eq!(outline_line_count(faces, &bold_node), 2);
+
+    // 4. wraps by letter spacing
+    let spaced_width = outline_one_line_width(faces, outline_text_node("Hello world")) + 4.0;
+    let mut plain = outline_text_node("Hello world");
+    plain.width = Field::Value(spaced_width);
+    plain.text_auto_resize = Field::Value(TextAutoResize::Height);
+    let mut spaced = outline_text_node("Hello world");
+    spaced.width = Field::Value(spaced_width);
+    spaced.text_auto_resize = Field::Value(TextAutoResize::Height);
+    spaced.letter_spacing = Field::Value(TextLength {
+        value: 2.0,
+        unit: TextLengthUnit::Pixels,
+    });
+    assert_eq!(outline_line_count(faces, &plain), 1);
+    assert_eq!(outline_line_count(faces, &spaced), 2);
+}
+
+#[test]
+fn outline_layout_aligns_horizontally_and_vertically_across_hard_lines() {
+    use scene_graph::types::{
+        SceneNodeTextAlignHorizontal, TextAlignVertical, TextLength, TextLengthUnit,
+    };
+
+    let host = host();
+    let faces = host.faces();
+    let mut node = outline_text_node("Hi\nThere");
+    node.font_size = Field::Value(20.0);
+    node.line_height = Field::Value(Some(TextLength {
+        value: 30.0,
+        unit: TextLengthUnit::Pixels,
+    }));
+    node.width = Field::Value(200.0);
+    node.height = Field::Value(120.0);
+    node.text_auto_resize = Field::Value(TextAutoResize::WidthAndHeight);
+    node.text_align_horizontal = Field::Value(SceneNodeTextAlignHorizontal::Center);
+    node.text_align_vertical = Field::Value(TextAlignVertical::Center);
+
+    let layout = text_node_to_outline_layout(faces, &node).expect("layout");
+    // 2 lines * 30 px line height = 60 px content height; centered in 120 px -> yOffset = 30.
+    assert_eq!(layout.height, 60.0);
+    assert_eq!(layout.glyphs[0].y, 60.0);
+    assert_eq!(layout.glyphs.last().expect("last glyph").y, 90.0);
+    // "Hi" is narrower than 200 px, so CENTER shifts its first glyph to x > 0.
+    assert!(
+        layout.glyphs[0].x > 0.0,
+        "centered x {}",
+        layout.glyphs[0].x
+    );
+}

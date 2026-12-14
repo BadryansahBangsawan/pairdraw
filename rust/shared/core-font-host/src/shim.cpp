@@ -122,10 +122,10 @@ extern "C" unsigned pd_hb_glyph_index(const void* font_data, size_t font_size, u
   return found ? glyph : 0u;
 }
 
-/// Shapes `text` (UTF-16 units) with the font in `data`, writing one `[glyph, cluster, advance]`
-/// triple per glyph into `out`, in font units, as `shapeText` (`harfbuzz.ts`) gives them: UTF-16
-/// clusters, HarfBuzz's default features. Returns the glyph count, or -1 when `capacity` cannot
-/// hold them.
+/// Shapes `text` (UTF-16 units) with the font in `data`, writing one
+/// `[glyph, cluster, x_advance, x_offset, y_offset]` tuple per glyph into `out`, in font units,
+/// as `shapeText` (`harfbuzz.ts`) gives them: UTF-16 clusters, HarfBuzz's default features.
+/// Returns the glyph count, or -1 when `capacity` cannot hold them.
 extern "C" long pd_hb_shape(const void* font_data, size_t font_size, const unsigned* axis_tags,
                             const float* axis_values, size_t axis_count, const unsigned short* text,
                             size_t text_length, double* out, size_t capacity) {
@@ -154,13 +154,15 @@ extern "C" long pd_hb_shape(const void* font_data, size_t font_size, const unsig
   const hb_glyph_info_t* infos = hb_buffer_get_glyph_infos(buffer, &count);
   const hb_glyph_position_t* positions = hb_buffer_get_glyph_positions(buffer, &count);
   long status = static_cast<long>(count);
-  if (count * 3 > capacity) {
+  if (count * 5 > capacity) {
     status = -1L;
   } else {
     for (unsigned index = 0; index < count; index++) {
-      out[index * 3] = static_cast<double>(infos[index].codepoint);
-      out[index * 3 + 1] = static_cast<double>(infos[index].cluster);
-      out[index * 3 + 2] = static_cast<double>(positions[index].x_advance);
+      out[index * 5] = static_cast<double>(infos[index].codepoint);
+      out[index * 5 + 1] = static_cast<double>(infos[index].cluster);
+      out[index * 5 + 2] = static_cast<double>(positions[index].x_advance);
+      out[index * 5 + 3] = static_cast<double>(positions[index].x_offset);
+      out[index * 5 + 4] = static_cast<double>(positions[index].y_offset);
     }
   }
   hb_buffer_destroy(buffer);

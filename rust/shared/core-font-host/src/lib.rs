@@ -33,8 +33,8 @@ pub use fonts::{
 };
 pub use layout::{LayoutLine, TextLayout, TextLayoutMarker};
 pub use outline::{
-    OutlineCommand, ShapedAdvance, font_has_glyph, glyph_outline, shape_segment,
-    text_outline_supported,
+    OutlineCommand, ShapedAdvance, TextOutlineGlyph, TextOutlineLayout, font_has_glyph,
+    glyph_outline, shape_segment, text_node_to_outline_layout, text_outline_supported,
 };
 pub use paragraph::{
     ELLIPSIS, ParagraphEdges, ParagraphOptions, ShapedLine, ShapedRun, Truncation, build,

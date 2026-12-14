@@ -430,6 +430,108 @@ function cases(): { name: string; nodes: NodeSpec[]; command: string; targets: s
     command: "can-outline",
     targets: ["n1"],
   });
+  // Text outline layout fallback cases (lane TXO2): `shapedOutlines` returns `null` when
+  // `canShape` rejects the node (path text, or a case transform that changes UTF-16 length such
+  // as `ß` -> `SS`), so `canvas/text/outlines.ts` falls back to `textNodeToOutlineLayout(node)`.
+  const curvedPath = {
+    network: {
+      vertices: [
+        { x: 0, y: 40 },
+        { x: 160, y: 40 },
+      ],
+      segments: [
+        { start: 0, end: 1, tangentStart: { x: 40, y: -30 }, tangentEnd: { x: -40, y: -30 } },
+      ],
+      regions: [],
+    },
+    normalizedSize: { x: 160, y: 60 },
+    tValue: 0,
+    forward: true,
+  };
+  list.push({
+    name: "flatten-text-on-path",
+    nodes: [
+      node("TEXT", "@page", {
+        x: 10,
+        y: 12,
+        width: 160,
+        height: 60,
+        text: "Curved",
+        textPathData: curvedPath,
+        fontSize: 28,
+        fontFamily: "Inter",
+        fontWeight: 400,
+        fills: [solid(0, 0, 0)],
+      }),
+    ],
+    command: "flatten-layer",
+    targets: ["n1"],
+  });
+  list.push({
+    name: "outline-text-on-path",
+    nodes: [
+      node("TEXT", "@page", {
+        x: 6,
+        y: 8,
+        width: 140,
+        height: 50,
+        text: "Arc",
+        textPathData: curvedPath,
+        fontSize: 26,
+        fontFamily: "Inter",
+        fontWeight: 600,
+        fills: [solid(1, 1, 1)],
+        strokes: [{ ...solid(0, 0, 0), weight: 2, align: "CENTER" }],
+      }),
+    ],
+    command: "outline-layer",
+    targets: ["n1"],
+  });
+  list.push({
+    name: "flatten-text-case-fallback",
+    nodes: [
+      node("TEXT", "@page", {
+        x: 8,
+        y: 10,
+        width: 160,
+        height: 60,
+        text: "Straße",
+        textCase: "UPPER",
+        fontSize: 28,
+        fontFamily: "Inter",
+        fontWeight: 400,
+        textAlignHorizontal: "CENTER",
+        textAlignVertical: "CENTER",
+        fills: [solid(0, 0, 0)],
+      }),
+    ],
+    command: "flatten-layer",
+    targets: ["n1"],
+  });
+  list.push({
+    name: "flatten-text-fallback-wrapped",
+    nodes: [
+      node("TEXT", "@page", {
+        x: 4,
+        y: 6,
+        width: 90,
+        height: 120,
+        text: "Hello world\nStraße bold",
+        textCase: "UPPER",
+        textAutoResize: "HEIGHT",
+        fontSize: 20,
+        fontFamily: "Inter",
+        fontWeight: 400,
+        textAlignHorizontal: "RIGHT",
+        letterSpacing: { value: 1.5, unit: "PIXELS" },
+        lineHeight: { value: 28, unit: "PIXELS" },
+        styleRuns: [{ start: 19, length: 4, style: { fontWeight: 700, italic: true } }],
+        fills: [solid(0.2, 0.4, 0.6)],
+      }),
+    ],
+    command: "flatten-layer",
+    targets: ["n1"],
+  });
   return list;
 }
 

@@ -487,7 +487,7 @@ fn set_variations(run: Option<&CharacterStyleOverride>, node: &SceneNode) -> Vec
     clippy::too_many_arguments,
     reason = "the TS call site passes the same fields"
 )]
-fn drawn_variations(
+pub(crate) fn drawn_variations(
     faces: &Faces,
     family: &str,
     weight: f64,

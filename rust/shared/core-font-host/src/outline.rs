@@ -1,15 +1,20 @@
 //! `text/font/harfbuzz.ts`'s `glyphCommands`/`fontHasGlyphSync` and `text/outlines.ts`'s
-//! `getTextOutlineSupport`: a glyph's outline in font units, whether a face covers a character,
-//! and whether the loaded faces can outline a text layer at all. Everything reads the HarfBuzz
-//! bundled with the Skia build through `src/shim.cpp`, one implementation for the font host, the
-//! renderer and the engine's path operations.
+//! `getTextOutlineSupport`/`textNodeToOutlineLayout`: a glyph's outline in font units, whether a
+//! face covers a character, whether the loaded faces can outline a text layer at all, and the
+//! HarfBuzz-shaped outline layout fallback for path text and text a shaped paragraph cannot
+//! outline. Everything reads the HarfBuzz bundled with the Skia build through `src/shim.cpp`, one
+//! implementation for the font host, the renderer and the engine's path operations.
 
+use scene_graph::scene::geometry::text_overflow::text_vertical_offset;
 use scene_graph::scene::shared_styles::range_font_style;
-use scene_graph::types::{Field, JsString, NodeType, SceneNode, StyleRun};
+use scene_graph::types::{
+    Field, JsString, NodeType, SceneNode, SceneNodeTextAlignHorizontal, StyleRun, TextAutoResize,
+    TextLength, TextLengthUnit,
+};
 use sg_font_style::{face_load_key, standard_style_name, style_spelling};
 
-use crate::fonts::Faces;
-use crate::paragraph::text_units;
+use crate::fonts::{DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, Faces};
+use crate::paragraph::{drawn_variations, line_height_pixels, text_length_pixels, text_units};
 
 /// One command of a glyph's outline, in font units: `kind` 0 close, 1 move, 2 line, 3
 /// quadratic, 4 cubic; `count` coordinates used.
@@ -18,6 +23,25 @@ pub struct OutlineCommand {
     pub kind: u8,
     pub count: u8,
     pub coords: [f64; 6],
+}
+
+/// A glyph's outline in the text's box: its commands in font units, the scale its face draws at
+/// (`fontSize / upem`, as `glyphCommands` applies it) and where its pen sits.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TextOutlineGlyph {
+    pub commands: Vec<OutlineCommand>,
+    pub x: f64,
+    pub y: f64,
+    pub scale: f64,
+}
+
+/// `TextOutlineLayout` (`text/outlines.ts:29`): the glyphs laid out by `textNodeToOutlineLayout`
+/// and the widest line and total height they span.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TextOutlineLayout {
+    pub glyphs: Vec<TextOutlineGlyph>,
+    pub width: f64,
+    pub height: f64,
 }
 
 #[expect(
@@ -131,17 +155,19 @@ pub fn glyph_outline(
     }
 }
 
-/// One glyph of a shaped segment: its id, the UTF-16 index it starts at and its advance in font
-/// units, as `shapedAdvancesSync` reads them.
+/// One glyph of a shaped segment: its id, the UTF-16 index it starts at, its advance and its
+/// placement offsets in font units, as `shapeText` (`harfbuzz.ts`) returns them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ShapedAdvance {
     pub id: u16,
     pub cluster: usize,
     pub advance: f64,
+    pub x_offset: f64,
+    pub y_offset: f64,
 }
 
 /// `shapeText`'s glyphs of `text` in the face drawn from `family`'s `style` file at `variations`:
-/// HarfBuzz's default features, UTF-16 clusters, advances in font units.
+/// HarfBuzz's default features, UTF-16 clusters, advances and offsets in font units.
 #[expect(
     unsafe_code,
     reason = "the C shim shapes the segment; every pointer passed lives for the call"
@@ -157,9 +183,9 @@ pub fn shape_segment(
     let (tags, values) = axes(variations);
     let mut capacity = text.len() + 16;
     loop {
-        let mut out = vec![0.0_f64; capacity * 3];
+        let mut out = vec![0.0_f64; capacity * 5];
         // SAFETY: `data` and `text` outlive the call, `tags` and `values` hold `tags.len()`
-        // entries, and `out` holds `capacity * 3` doubles the shim may write.
+        // entries, and `out` holds `capacity * 5` doubles the shim may write.
         let written = unsafe {
             pd_hb_shape(
                 data.as_ptr(),
@@ -170,7 +196,7 @@ pub fn shape_segment(
                 text.as_ptr(),
                 text.len(),
                 out.as_mut_ptr(),
-                capacity * 3,
+                capacity * 5,
             )
         };
         if written < 0 {
@@ -183,9 +209,11 @@ pub fn shape_segment(
         let mut glyphs = Vec::with_capacity(written as usize);
         for index in 0..written as usize {
             glyphs.push(ShapedAdvance {
-                id: out[index * 3] as u16,
-                cluster: out[index * 3 + 1] as usize,
-                advance: out[index * 3 + 2],
+                id: out[index * 5] as u16,
+                cluster: out[index * 5 + 1] as usize,
+                advance: out[index * 5 + 2],
+                x_offset: out[index * 5 + 3],
+                y_offset: out[index * 5 + 4],
             });
         }
         return Some(glyphs);
@@ -302,4 +330,359 @@ pub fn text_outline_supported(faces: &Faces, node: &SceneNode) -> bool {
         }
     }
     true
+}
+
+/// The resolved style of one character for `textNodeToOutlineLayout` (`text/outlines.ts:36`).
+#[derive(Clone, Debug)]
+struct TextOutlineStyle {
+    font_family: String,
+    face_key: String,
+    font_size: f64,
+    letter_spacing_px: f64,
+    variations: Vec<(String, f64)>,
+}
+
+impl TextOutlineStyle {
+    /// `styleKey(style)` equality: same family, face key, font size, letter spacing in px, and
+    /// variation axes in order.
+    fn same_key(&self, other: &Self) -> bool {
+        self.font_family == other.font_family
+            && self.face_key == other.face_key
+            && self.font_size == other.font_size
+            && self.letter_spacing_px == other.letter_spacing_px
+            && self.variations == other.variations
+    }
+}
+
+/// `baseTextStyle(node)` / `textStyleAt(node, index)` (`text/outlines.ts:62,85`).
+fn outline_style_at(faces: &Faces, node: &SceneNode, index: usize) -> TextOutlineStyle {
+    let runs = node.style_runs.value().map_or(&[][..], |runs| &runs[..]);
+    let run = run_at(runs, index);
+    let font_family = match run.map(|item| &item.style.font_family) {
+        Some(Field::Value(family)) if !family.0.is_empty() => String::from_utf16_lossy(&family.0),
+        _ => match &node.font_family {
+            Field::Value(family) if !family.0.is_empty() => String::from_utf16_lossy(&family.0),
+            _ => DEFAULT_FONT_FAMILY.to_owned(),
+        },
+    };
+    let font_size = run
+        .and_then(|item| item.style.font_size.value().copied())
+        .or_else(|| node.font_size.value().copied())
+        .unwrap_or(DEFAULT_FONT_SIZE);
+    let weight = run
+        .and_then(|item| item.style.font_weight.value().copied())
+        .or_else(|| node.font_weight.value().copied())
+        .unwrap_or(400.0);
+    let italic = run
+        .and_then(|item| item.style.italic.value().copied())
+        .unwrap_or_else(|| node.italic.value().copied().unwrap_or(false));
+    let named = match run {
+        Some(item) => range_font_style(node, &item.style),
+        None => node.font_style.clone(),
+    };
+    let face_key = face_style_key(weight, italic, named.value().and_then(Option::as_ref));
+    let letter_spacing = run
+        .and_then(|item| item.style.letter_spacing.value().cloned())
+        .or_else(|| node.letter_spacing.value().cloned())
+        .unwrap_or(TextLength {
+            unit: TextLengthUnit::Percent,
+            value: 0.0,
+        });
+    let letter_spacing_px = text_length_pixels(&letter_spacing, font_size);
+    let raw_variations = run
+        .and_then(|item| item.style.font_variations.value().cloned())
+        .or_else(|| node.font_variations.value().cloned())
+        .unwrap_or_default();
+    let optical = run
+        .and_then(|item| item.style.optical_size_from_font_size.value().copied())
+        .unwrap_or_else(|| {
+            node.optical_size_from_font_size
+                .value()
+                .copied()
+                .unwrap_or(false)
+        });
+    let variations = drawn_variations(
+        faces,
+        &font_family,
+        weight,
+        italic,
+        &face_key,
+        font_size,
+        &raw_variations,
+        optical,
+    );
+    TextOutlineStyle {
+        font_family,
+        face_key,
+        font_size,
+        letter_spacing_px,
+        variations,
+    }
+}
+
+/// `resolvedGlyphStyle(style, char)` (`text/outlines.ts:103`): checks the style's own face (the
+/// script fallback families are empty headlessly, as in `text_outline_supported`).
+fn resolved_glyph_style(
+    faces: &Faces,
+    style: TextOutlineStyle,
+    unit: u16,
+) -> Option<TextOutlineStyle> {
+    let character = char::from_u32(u32::from(unit))?;
+    if font_has_glyph(faces, &style.font_family, &style.face_key, character) {
+        Some(style)
+    } else {
+        None
+    }
+}
+
+/// `lineHeight(node)` (`text/outlines.ts:159`).
+fn outline_line_height(node: &SceneNode) -> f64 {
+    let font_size = node.font_size.value().copied().unwrap_or(DEFAULT_FONT_SIZE);
+    line_height_pixels(node.line_height.value().and_then(Option::as_ref), font_size)
+        .unwrap_or_else(|| (font_size * 1.2).ceil())
+}
+
+struct TextLine<'a> {
+    text: &'a [u16],
+    start: usize,
+}
+
+/// `hardTextLines(text)` (`text/outlines.ts:168`): splits UTF-16 `text` on `\n`.
+fn hard_text_lines(text: &[u16]) -> Vec<TextLine<'_>> {
+    let mut lines = Vec::new();
+    let mut start = 0usize;
+    for (index, &unit) in text.iter().enumerate() {
+        if unit == u16::from(b'\n') {
+            lines.push(TextLine {
+                text: &text[start..index],
+                start,
+            });
+            start = index + 1;
+        }
+    }
+    lines.push(TextLine {
+        text: &text[start..],
+        start,
+    });
+    lines
+}
+
+struct StyleSegment {
+    start: usize,
+    end: usize,
+    style: TextOutlineStyle,
+}
+
+/// `styleSegments(node, line)` (`text/outlines.ts:185`).
+fn style_segments(
+    faces: &Faces,
+    node: &SceneNode,
+    line: &TextLine<'_>,
+) -> Option<Vec<StyleSegment>> {
+    let mut segments: Vec<StyleSegment> = Vec::new();
+    for (index, &unit) in line.text.iter().enumerate() {
+        let style = resolved_glyph_style(
+            faces,
+            outline_style_at(faces, node, line.start + index),
+            unit,
+        )?;
+        if let Some(last) = segments.last_mut()
+            && last.style.same_key(&style)
+        {
+            last.end = index + 1;
+        } else {
+            segments.push(StyleSegment {
+                start: index,
+                end: index + 1,
+                style,
+            });
+        }
+    }
+    Some(segments)
+}
+
+/// The `fontSize / upem` scale factor of a loaded face.
+fn face_scale(faces: &Faces, style: &TextOutlineStyle) -> Option<f64> {
+    let upem = faces
+        .typeface(&style.font_family, &style.face_key)?
+        .units_per_em()
+        .map(f64::from)?;
+    Some(style.font_size / upem)
+}
+
+/// `characterAdvances(node, line)` (`text/outlines.ts:201`): each UTF-16 code unit's shaped
+/// advance plus letter spacing, with kerning and ligatures attributed to each glyph's cluster.
+fn character_advances(faces: &Faces, node: &SceneNode, line: &TextLine<'_>) -> Option<Vec<f64>> {
+    let segments = style_segments(faces, node, line)?;
+    let mut advances = vec![0.0_f64; line.text.len()];
+    for segment in &segments {
+        let scale = face_scale(faces, &segment.style)?;
+        let glyphs = shape_segment(
+            faces,
+            &segment.style.font_family,
+            &segment.style.face_key,
+            &segment.style.variations,
+            &line.text[segment.start..segment.end],
+        )?;
+        for glyph in glyphs {
+            if let Some(slot) = advances.get_mut(segment.start + glyph.cluster) {
+                *slot += glyph.advance * scale + segment.style.letter_spacing_px;
+            }
+        }
+    }
+    Some(advances)
+}
+
+/// JS `/\s/.test(char)` on a single UTF-16 code unit.
+fn is_js_whitespace(unit: u16) -> bool {
+    char::from_u32(u32::from(unit)).is_some_and(|ch| ch.is_whitespace() || ch == '\u{FEFF}')
+}
+
+/// `wrapLine(node, line)` (`text/outlines.ts:220`).
+fn wrap_line<'a>(faces: &Faces, node: &SceneNode, line: TextLine<'a>) -> Vec<TextLine<'a>> {
+    let width = node.width.value().copied().unwrap_or(0.0);
+    if line.text.is_empty() || width <= 0.0 {
+        return vec![line];
+    }
+    let Some(advances) = character_advances(faces, node, &line) else {
+        return vec![line];
+    };
+    let mut result = Vec::new();
+    let mut line_start = 0usize;
+    let mut cursor = 0.0_f64;
+    let mut last_break: Option<usize> = None;
+    let mut index = 0usize;
+
+    while index < line.text.len() {
+        cursor += advances[index];
+        if is_js_whitespace(line.text[index]) {
+            last_break = Some(index + 1);
+        }
+        if cursor <= width || index == line_start {
+            index += 1;
+            continue;
+        }
+        let break_index = match last_break {
+            Some(pos) if pos > line_start => pos,
+            _ => index,
+        };
+        result.push(TextLine {
+            text: &line.text[line_start..break_index],
+            start: line.start + line_start,
+        });
+        line_start = break_index;
+        index = break_index;
+        cursor = 0.0;
+        last_break = None;
+    }
+
+    result.push(TextLine {
+        text: &line.text[line_start..],
+        start: line.start + line_start,
+    });
+    result
+}
+
+/// `textLines(node)` (`text/outlines.ts:248`).
+fn text_lines<'a>(faces: &Faces, node: &SceneNode, text: &'a [u16]) -> Vec<TextLine<'a>> {
+    let hard_lines = hard_text_lines(text);
+    if matches!(
+        node.text_auto_resize.value(),
+        Some(TextAutoResize::WidthAndHeight)
+    ) {
+        return hard_lines;
+    }
+    hard_lines
+        .into_iter()
+        .flat_map(|line| wrap_line(faces, node, line))
+        .collect()
+}
+
+/// `lineOffsetX(node, width)` (`text/outlines.ts:254`).
+fn line_offset_x(node: &SceneNode, width: f64) -> f64 {
+    let node_width = node.width.value().copied().unwrap_or(0.0);
+    match node.text_align_horizontal.value() {
+        Some(SceneNodeTextAlignHorizontal::Center) => ((node_width - width) / 2.0).max(0.0),
+        Some(SceneNodeTextAlignHorizontal::Right) => (node_width - width).max(0.0),
+        _ => 0.0,
+    }
+}
+
+/// `lineGlyphs(node, line, baseline, xOffset)` (`text/outlines.ts:265`).
+fn line_glyphs(
+    faces: &Faces,
+    node: &SceneNode,
+    line: &TextLine<'_>,
+    baseline: f64,
+    x_offset: f64,
+) -> Option<(Vec<TextOutlineGlyph>, f64)> {
+    let segments = style_segments(faces, node, line)?;
+    let mut glyphs = Vec::new();
+    let mut cursor_x = x_offset;
+
+    for segment in &segments {
+        let scale = face_scale(faces, &segment.style)?;
+        let shaped = shape_segment(
+            faces,
+            &segment.style.font_family,
+            &segment.style.face_key,
+            &segment.style.variations,
+            &line.text[segment.start..segment.end],
+        )?;
+        for glyph in shaped {
+            let commands = glyph_outline(
+                faces,
+                &segment.style.font_family,
+                &segment.style.face_key,
+                &segment.style.variations,
+                glyph.id,
+            )?;
+            let offset_x = glyph.x_offset * scale;
+            let offset_y = 0.0 - glyph.y_offset * scale;
+            glyphs.push(TextOutlineGlyph {
+                commands,
+                x: cursor_x + offset_x,
+                y: baseline + offset_y,
+                scale,
+            });
+            cursor_x += glyph.advance * scale + segment.style.letter_spacing_px;
+        }
+    }
+
+    Some((glyphs, cursor_x - x_offset))
+}
+
+/// `textNodeToOutlineLayout(node)` (`text/outlines.ts:294`): the HarfBuzz-shaped outline layout
+/// fallback used when paragraph shaping cannot represent the text (path text, length-changing
+/// `textCase`, or runs whose shaped paragraph cannot outline).
+pub fn text_node_to_outline_layout(faces: &Faces, node: &SceneNode) -> Option<TextOutlineLayout> {
+    if !text_outline_supported(faces, node) {
+        return None;
+    }
+    let text = text_units(node);
+    let lines = text_lines(faces, node, text);
+    let line_h = outline_line_height(node);
+    let content_height = lines.len() as f64 * line_h;
+    let y_offset = text_vertical_offset(node, content_height);
+    let mut glyphs = Vec::new();
+    let mut max_width = 0.0_f64;
+
+    for (line_index, line) in lines.iter().enumerate() {
+        let baseline = y_offset + line_index as f64 * line_h + line_h;
+        let (mut measured_glyphs, width) = line_glyphs(faces, node, line, baseline, 0.0)?;
+        let x_offset = line_offset_x(node, width);
+        max_width = max_width.max(width);
+        if x_offset != 0.0 {
+            for glyph in &mut measured_glyphs {
+                glyph.x += x_offset;
+            }
+        }
+        glyphs.extend(measured_glyphs);
+    }
+
+    Some(TextOutlineLayout {
+        glyphs,
+        width: max_width,
+        height: content_height,
+    })
 }

@@ -1,8 +1,11 @@
 //! `canvas/text/outlines.ts`: the glyphs a text layer draws as paths in its own box, through the
-//! font host's shaped lines and HarfBuzz's outlines (`core_font_host::glyph_outline`).
+//! font host's shaped lines and HarfBuzz's outlines (`core_font_host::glyph_outline`), falling
+//! back to `text_node_to_outline_layout` for path text and text a shaped paragraph cannot outline.
 
+pub use core_font_host::TextOutlineGlyph;
 use core_font_host::{
-    FontHost, OutlineCommand, ParagraphOptions, glyph_outline, shown_text, text_outline_supported,
+    FontHost, OutlineCommand, ParagraphOptions, glyph_outline, shown_text,
+    text_node_to_outline_layout, text_outline_supported,
 };
 use scene_graph::scene::geometry::text_overflow::text_vertical_offset;
 use scene_graph::types::SceneNode;
@@ -10,22 +13,30 @@ use skia_safe::{Path, PathBuilder, Point};
 
 use crate::text::placed::laid_out_glyphs;
 
-/// A glyph's outline in the text's box: its commands in font units, the scale its face draws at
-/// (`fontSize / upem`, as `glyphCommands` applies it) and where its pen sits.
-#[derive(Clone, Debug)]
-pub struct TextOutlineGlyph {
-    pub commands: Vec<OutlineCommand>,
-    pub x: f64,
-    pub y: f64,
-    pub scale: f64,
+/// `canShape(node, text)` (`canvas/text/shape.ts:31`): case changes that alter UTF-16 length move
+/// glyphs off the characters they came from, and path text is placed along its path, so both skip
+/// paragraph shaping and take the `textNodeToOutlineLayout` fallback.
+fn can_shape(node: &SceneNode, text: &str) -> bool {
+    let raw_len = node.text.value().map_or(0, |value| value.0.len());
+    let has_text_path = node
+        .text_path_data
+        .value()
+        .and_then(Option::as_ref)
+        .is_some();
+    raw_len > 0 && text.encode_utf16().count() == raw_len && !has_text_path
 }
 
 /// The glyphs the canvas draws, list markers included, when every one has an outline:
-/// `shapedOutlines` (`canvas/text/outlines.ts:14`). A text set in a face the host cannot outline
-/// has none, and the caller answers `null` as the TS does.
+/// `shapedOutlines` (`canvas/text/outlines.ts:14`). A text set in a face the host cannot outline,
+/// path text, or text whose case transform changes its length has none, and the caller falls back
+/// to `text_node_to_outline_layout` as the TS does.
 fn shaped_outlines(host: &FontHost, node: &SceneNode) -> Option<Vec<TextOutlineGlyph>> {
     let faces = host.faces();
     if !text_outline_supported(faces, node) {
+        return None;
+    }
+    let text = shown_text(node);
+    if !can_shape(node, &text) {
         return None;
     }
     let options = ParagraphOptions {
@@ -34,7 +45,6 @@ fn shaped_outlines(host: &FontHost, node: &SceneNode) -> Option<Vec<TextOutlineG
     };
     let mut layout = host.layout(node, &options).ok()?;
     let offset_y = text_vertical_offset(node, layout.height());
-    let text = shown_text(node);
     let glyphs = laid_out_glyphs(node, faces, &mut layout, &text, offset_y)?;
     let mut outlines = Vec::with_capacity(glyphs.len());
     for glyph in glyphs {
@@ -96,9 +106,11 @@ fn append_outline_command(
 }
 
 /// `textNodeToOutlinePath(r, node)` (`canvas/text/outlines.ts:47`): every glyph's outline as one
-/// path in the text's box, or `None` when the host cannot outline one.
+/// path in the text's box, or `None` when neither paragraph shaping nor the layout fallback can
+/// outline it.
 pub fn text_outline_path(host: &FontHost, node: &SceneNode) -> Option<Path> {
-    let glyphs = shaped_outlines(host, node)?;
+    let glyphs = shaped_outlines(host, node)
+        .or_else(|| text_node_to_outline_layout(host.faces(), node).map(|layout| layout.glyphs))?;
     let mut path = PathBuilder::default();
     for glyph in &glyphs {
         for command in &glyph.commands {
@@ -111,7 +123,8 @@ pub fn text_outline_path(host: &FontHost, node: &SceneNode) -> Option<Path> {
 /// `textGlyphPaths(r, node)` (`canvas/text/outlines.ts:34`): each glyph the text draws as a path
 /// of its own, in the text's box; empty paths are left out.
 pub fn text_glyph_paths(host: &FontHost, node: &SceneNode) -> Option<Vec<Path>> {
-    let glyphs = shaped_outlines(host, node)?;
+    let glyphs = shaped_outlines(host, node)
+        .or_else(|| text_node_to_outline_layout(host.faces(), node).map(|layout| layout.glyphs))?;
     let mut paths = Vec::new();
     for glyph in &glyphs {
         let mut builder = PathBuilder::default();

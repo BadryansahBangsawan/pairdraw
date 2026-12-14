@@ -7,11 +7,13 @@
 
 use std::fmt;
 
+mod webp160;
+
 use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::{
     AlphaType, Color, ColorSpace, ColorType, Data, FilterMode, IRect, Image, ImageInfo, MipmapMode,
     Paint, Rect, SamplingOptions, Surface, images, jpeg_encoder, named_gamut, named_transfer_fn,
-    png_encoder, surfaces, webp_encoder,
+    png_encoder, surfaces,
 };
 
 /// Pixels an export may hold before it is refused (`render.ts:27`).
@@ -308,9 +310,11 @@ pub fn encode_image(
     format: RasterFormat,
     quality: u32,
 ) -> Result<Vec<u8>, RasterExportError> {
-    let data = match format {
+    match format {
         RasterFormat::Png => {
             png_encoder::encode_image(None, image, &png_encoder::Options::default())
+                .map(|d| d.as_bytes().to_vec())
+                .ok_or(RasterExportError::EncodeFailed)
         }
         RasterFormat::Jpg => {
             let opts = jpeg_encoder::Options {
@@ -318,17 +322,11 @@ pub fn encode_image(
                 ..Default::default()
             };
             jpeg_encoder::encode_image(None, image, &opts)
+                .map(|d| d.as_bytes().to_vec())
+                .ok_or(RasterExportError::EncodeFailed)
         }
-        RasterFormat::Webp => {
-            let opts = webp_encoder::Options {
-                quality: quality.min(100) as f32,
-                ..Default::default()
-            };
-            webp_encoder::encode_image(None, image, &opts)
-        }
-    };
-    data.map(|d| d.as_bytes().to_vec())
-        .ok_or(RasterExportError::EncodeFailed)
+        RasterFormat::Webp => webp160::encode_skia_image(image, quality),
+    }
 }
 
 /// Finishes a raster export from an already-drawn Skia `Image` snapshot (`render.ts:191-277`).
@@ -819,5 +817,163 @@ mod tests {
                 actual: 8
             })
         ));
+    }
+
+    fn parse_webp_chunks(bytes: &[u8]) -> Vec<([u8; 4], Vec<u8>)> {
+        assert!(bytes.len() >= 12);
+        assert_eq!(&bytes[0..4], b"RIFF");
+        assert_eq!(&bytes[8..12], b"WEBP");
+        let mut chunks = Vec::new();
+        let mut pos = 12;
+        while pos + 8 <= bytes.len() {
+            let fourcc = [bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]];
+            let size = u32::from_le_bytes([
+                bytes[pos + 4],
+                bytes[pos + 5],
+                bytes[pos + 6],
+                bytes[pos + 7],
+            ]) as usize;
+            let payload = bytes[pos + 8..pos + 8 + size].to_vec();
+            chunks.push((fourcc, payload));
+            pos += 8 + size + (size & 1);
+        }
+        chunks
+    }
+
+    #[test]
+    fn webp160_reports_exact_version_0x010600() {
+        assert_eq!(
+            webp160::encoder_version(),
+            webp160::EXPECTED_ENCODER_VERSION
+        );
+        assert_eq!(webp160::encoder_version(), 0x010600);
+    }
+
+    #[test]
+    fn webp160_matches_recorded_ts_bytes_exactly() -> Result<(), RasterExportError> {
+        let fixtures_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests")
+            .join("fixtures");
+        let cases = [
+            ("export_image/rand_1", "rand_1.ts.png", "rand_1.ts.webp"),
+            ("export_image/rand_5", "rand_2.ts.png", "rand_5.ts.webp"),
+            ("export_image/rand_8", "rand_8.ts.png", "rand_8.ts.webp"),
+        ];
+
+        for (label, png_file, webp_file) in cases {
+            let ts_png = std::fs::read(fixtures_dir.join(png_file))
+                .unwrap_or_else(|e| panic!("failed to read {png_file}: {e}"));
+            let ts_webp = std::fs::read(fixtures_dir.join(webp_file))
+                .unwrap_or_else(|e| panic!("failed to read {webp_file}: {e}"));
+
+            let decoded = decode_png(&ts_png)?;
+            let info = ImageInfo::new(
+                (decoded.width as i32, decoded.height as i32),
+                ColorType::RGBA8888,
+                AlphaType::Unpremul,
+                Some(ColorSpace::new_srgb()),
+            );
+            let sk_img = images::raster_from_data(
+                &info,
+                Data::new_copy(&decoded.data),
+                (decoded.width * 4) as usize,
+            )
+            .ok_or(RasterExportError::ImageCreation)?;
+
+            let actual = encode_image(&sk_img, RasterFormat::Webp, 90)?;
+
+            let act_chunks = parse_webp_chunks(&actual);
+            let exp_chunks = parse_webp_chunks(&ts_webp);
+            let act_tags: Vec<[u8; 4]> = act_chunks.iter().map(|(t, _)| *t).collect();
+            let exp_tags: Vec<[u8; 4]> = exp_chunks.iter().map(|(t, _)| *t).collect();
+            assert_eq!(act_tags, exp_tags, "{label}: RIFF chunk sequence mismatch");
+            for ((tag, act_p), (_, exp_p)) in act_chunks.iter().zip(exp_chunks.iter()) {
+                assert_eq!(
+                    act_p,
+                    exp_p,
+                    "{label}: chunk {:?} payload mismatch (act={}B, exp={}B)",
+                    std::str::from_utf8(tag),
+                    act_p.len(),
+                    exp_p.len()
+                );
+            }
+            assert_eq!(actual, ts_webp, "{label}: full WebP bytes mismatch");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn webp160_quality_100_uses_lossless_at_75() -> Result<(), RasterExportError> {
+        // Non-uniform RGBA image with partial alpha and subtle gradients where lossy would differ.
+        let mut pixels = Vec::with_capacity(16 * 16 * 4);
+        for y in 0..16u8 {
+            for x in 0..16u8 {
+                let a = if (x + y) % 5 == 0 { 128 } else { 255 };
+                pixels.extend_from_slice(&[x.wrapping_mul(17), y.wrapping_mul(15), x ^ y, a]);
+            }
+        }
+        let info = ImageInfo::new(
+            (16, 16),
+            ColorType::RGBA8888,
+            AlphaType::Unpremul,
+            Some(ColorSpace::new_srgb()),
+        );
+        let sk_img = images::raster_from_data(&info, Data::new_copy(&pixels), 16 * 4)
+            .ok_or(RasterExportError::ImageCreation)?;
+
+        let q100 = encode_image(&sk_img, RasterFormat::Webp, 100)?;
+        let chunks = parse_webp_chunks(&q100);
+        let tags: Vec<[u8; 4]> = chunks.iter().map(|(t, _)| *t).collect();
+        assert_eq!(tags, vec![*b"VP8X", *b"ICCP", *b"VP8L"]);
+        // VP8X flags: ICCP (0x20) | ALPHA (0x10) = 0x30.
+        assert_eq!(chunks[0].1[0], 0x30);
+
+        // Lossless must round-trip every opaque pixel bit-identically (Skia's decoder
+        // premultiplies/unpremultiplies translucent pixels on read_pixels).
+        let decoded = decode_png(&q100)?;
+        assert_eq!((decoded.width, decoded.height), (16, 16));
+        for (act, exp) in decoded
+            .data
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(pixels.as_chunks::<4>().0.iter())
+        {
+            assert_eq!(act[3], exp[3]);
+            if exp[3] == 255 {
+                assert_eq!(act, exp);
+            }
+        }
+
+        // Lossy (quality 90) uses ALPH + VP8 , not VP8L.
+        let q90 = encode_image(&sk_img, RasterFormat::Webp, 90)?;
+        let q90_tags: Vec<[u8; 4]> = parse_webp_chunks(&q90)
+            .into_iter()
+            .map(|(t, _)| t)
+            .collect();
+        assert_eq!(q90_tags, vec![*b"VP8X", *b"ICCP", *b"ALPH", *b"VP8 "]);
+
+        // Quality > 100 follows CanvasKit's `quality >= 100` rule and matches quality 100.
+        let q120 = encode_image(&sk_img, RasterFormat::Webp, 120)?;
+        assert_eq!(q120, q100);
+
+        // Opaque image with sRGB should set ICCP (0x20) without ALPHA (0x10).
+        let opaque_pixels = solid_premul(8, 8, [42, 99, 200, 255]);
+        let opaque_img = images::raster_from_data(
+            &ImageInfo::new(
+                (8, 8),
+                ColorType::RGBA8888,
+                AlphaType::Unpremul,
+                Some(ColorSpace::new_srgb()),
+            ),
+            Data::new_copy(&opaque_pixels),
+            8 * 4,
+        )
+        .ok_or(RasterExportError::ImageCreation)?;
+        let opaque_webp = encode_image(&opaque_img, RasterFormat::Webp, 100)?;
+        let opaque_chunks = parse_webp_chunks(&opaque_webp);
+        assert_eq!(opaque_chunks[0].0, *b"VP8X");
+        assert_eq!(opaque_chunks[0].1[0], 0x20);
+        Ok(())
     }
 }

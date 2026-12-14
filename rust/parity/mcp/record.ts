@@ -139,7 +139,6 @@ const FIXTURE_CSS_TOKENS = `${FIXTURE_DIR}/theme-shadcn-globals.css`
 
 const TINY_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
-const TINY_PNG_DATA_URL = `data:image/png;base64,${TINY_PNG_BASE64}`
 
 const FIXED_SEED = 0x5eedcafe
 
@@ -587,9 +586,12 @@ function buildCases(
   single('get_style', 'err_extra_key', figDs.file, { bogus: 1 })
   for (let i = 0; i < 20; i++) {
     const f = rng.pick([pen, figDs, figCircle])
-    single('get_style', `rand_${i}`, f.file, {
-      ...(rng.bool(0.7) ? { query: rng.pick(['a', 'btn', 'card', 'text']) } : {})
-    })
+    single(
+      'get_style',
+      `rand_${i}`,
+      f.file,
+      rng.bool(0.7) ? { query: rng.pick(['a', 'btn', 'card', 'text']) } : {}
+    )
   }
 
   // 5. get_page_tree

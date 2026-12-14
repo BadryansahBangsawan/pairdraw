@@ -213,7 +213,7 @@ async function startAppSession(fixture: string = FIXTURE): Promise<{ session: Ap
   const requests: { command: string; args: Record<string, unknown> }[] = []
   const sendRPC: FakeRPCContext['sendRPC'] = async (body) => {
     const request = body as { command: string; args?: Record<string, unknown> }
-    const args: Record<string, unknown> = { ...(request.args ?? {}) }
+    const args: Record<string, unknown> = { ...request.args }
     args.agent ??= { session: 'oracle', kind: 'mcp', client: 'MCP' }
     // Always target the fixture tab: a session without an explicit document resolves whichever
     // tab happens to be active, which is not deterministic.

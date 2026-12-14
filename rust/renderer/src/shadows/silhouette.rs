@@ -259,9 +259,11 @@ pub fn draw_silhouette(
     include_children: bool,
 ) -> Result<(), String> {
     if let Some(proxy) = silhouette_proxy(node, mode) {
-        // A boolean's silhouette draws through `paintBooleanOperation` (R7); its fill geometry is
-        // empty until then, exactly as its own draw is.
-        paint_shape_content(state, canvas, &proxy, graph, false)?;
+        if crate::boolean::is_boolean_operation(&proxy) {
+            crate::boolean::paint_boolean_operation(state, canvas, &proxy, graph, None)?;
+        } else {
+            paint_shape_content(state, canvas, &proxy, graph, false)?;
+        }
     }
     if include_children && is_layer_container(node) {
         draw_child_silhouettes(state, canvas, graph, node, mode)?;

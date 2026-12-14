@@ -228,7 +228,12 @@ pub fn render_text(state: &mut SkiaState, canvas: &Canvas, node: &SceneNode, fil
         canvas.restore();
         return;
     }
-    let readiness = required_faces_readiness(node, faces);
+    // An export draws once: a face that has not arrived by then is not coming, and the characters
+    // it would have covered keep the text's own fonts rather than leaving the layer blank.
+    let readiness = match required_faces_readiness(node, faces) {
+        Readiness::Pending if state.export_fonts_settled => Readiness::Substituted,
+        readiness => readiness,
+    };
     if readiness == Readiness::Pending {
         canvas.restore();
         return;

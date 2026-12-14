@@ -18,7 +18,7 @@ use scene_graph::scene::geometry::text_overflow::text_lines_reach;
 use scene_graph::scene::values::num;
 use scene_graph::types::{Field, JsString, SceneNode};
 use skia_safe::canvas::SaveLayerRec;
-use skia_safe::{Canvas, Rect, Vector};
+use skia_safe::{Canvas, RRect, Rect, Vector};
 
 use crate::SkiaState;
 use crate::blend::{needs_isolated_blend_layer, set_paint_blend_mode};
@@ -280,11 +280,73 @@ pub(crate) fn render_node_content(
     node: &SceneNode,
     overlays: &RenderOverlays,
 ) -> Result<(), String> {
-    // R7 draws a SECTION with `renderSection`, a COMPONENT_SET with `renderComponentSet` (its
-    // dashed editing border) and a BOOLEAN_OPERATION with `renderBooleanOperation`; every other
-    // type draws through `renderShape`, which is where all of them start.
-    let _ = overlays;
-    render_shape(state, canvas, node, graph)
+    match kind_of(node) {
+        // A section fills and strokes its rounded bounds; its children draw as usual.
+        "SECTION" => render_section(state, canvas, node, graph),
+        // A previewing canvas draws a set as a plain frame.
+        "COMPONENT_SET" if !overlays.playing => render_component_set(state, canvas, node, graph),
+        "BOOLEAN_OPERATION" => crate::boolean::render_boolean_operation(state, canvas, node, graph),
+        _ => render_shape(state, canvas, node, graph),
+    }
+}
+
+/// `makeNodeRRect(r, node, radius)` (`scene.ts:563`): the node's rounded bounds in its own box.
+fn make_node_rrect(node: &SceneNode, radius: f64) -> RRect {
+    let rect = Rect::new(0.0, 0.0, num(&node.width) as f32, num(&node.height) as f32);
+    RRect::new_rect_xy(rect, radius as f32, radius as f32)
+}
+
+/// `fillRoundedBounds(r, canvas, node, graph)` (`scene.ts:592`): fills a section's or set's
+/// rounded bounds and returns them, for its strokes to follow.
+fn fill_rounded_bounds(
+    state: &mut SkiaState,
+    canvas: &Canvas,
+    node: &SceneNode,
+    graph: &Graph,
+) -> RRect {
+    let rrect = make_node_rrect(node, num(&node.corner_radius));
+    let fills = node.fills.value().map(Vec::as_slice).unwrap_or_default();
+    crate::fills::paint_fills_with_options(
+        state,
+        fills,
+        node,
+        graph,
+        &mut |state, _fill| {
+            canvas.draw_rrect(rrect, &state.paints.fill);
+        },
+        crate::fills::PaintFillsOptions {
+            canvas: Some(canvas),
+            ..crate::fills::PaintFillsOptions::default()
+        },
+    );
+    rrect
+}
+
+/// `renderSection(r, canvas, node, graph)` (`scene.ts:606`).
+fn render_section(
+    state: &mut SkiaState,
+    canvas: &Canvas,
+    node: &SceneNode,
+    graph: &Graph,
+) -> Result<(), String> {
+    let rrect = fill_rounded_bounds(state, canvas, node, graph);
+    crate::strokes::render::for_visible_strokes(state, node, graph, &mut |state, stroke, color| {
+        crate::strokes::render::section_stroke(state, canvas, node, stroke, color, &rrect)
+    })
+}
+
+/// `renderComponentSet(r, canvas, node, graph)` (`scene.ts:623`).
+fn render_component_set(
+    state: &mut SkiaState,
+    canvas: &Canvas,
+    node: &SceneNode,
+    graph: &Graph,
+) -> Result<(), String> {
+    let rrect = fill_rounded_bounds(state, canvas, node, graph);
+    crate::strokes::render::for_visible_strokes(state, node, graph, &mut |state, stroke, color| {
+        crate::strokes::render::component_set_stroke(state, canvas, node, stroke, color, &rrect);
+        Ok(())
+    })
 }
 
 fn node_id_of(node: &SceneNode) -> JsString {
@@ -543,7 +605,12 @@ pub fn paint_shape_content(
 ) -> Result<(), String> {
     // `drawVectorMultiStyleFills` draws a vector's per-region fills (R3); otherwise the layer's own
     // fills paint. `paintNodeStrokes` draws a stroke with its alignment, dashes and arrow heads
-    // (R2). A reflowed path text draws its glyph stroke silhouettes before its fills.
+    // (R2). A path text whose stroke was baked into its stroke geometry strokes before its fills,
+    // and a reflowed path text draws its glyph stroke silhouettes before its fills.
+    let path_text_stroke_first = crate::text::derived::is_path_text_with_stroke_geometry(node);
+    if path_text_stroke_first {
+        paint_node_strokes(state, canvas, node, graph);
+    }
     let reflowed_path_text = crate::text::derived::is_reflowed_path_text(node);
     if reflowed_path_text
         && for_visible_strokes(state, node, graph, &mut |state, stroke, color| {
@@ -588,7 +655,7 @@ pub fn paint_shape_content(
     if isolated {
         canvas.restore();
     }
-    if !reflowed_path_text {
+    if !path_text_stroke_first && !reflowed_path_text {
         paint_node_strokes(state, canvas, node, graph);
     }
     Ok(())

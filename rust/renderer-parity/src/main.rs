@@ -167,6 +167,9 @@ fn render(scene: &Scene) -> Result<Vec<u8>, String> {
     let mut state = SkiaState::new();
     state.use_document_color_space(Some(&graph.document_color_space));
     state.supersampled_output = scene.supersampled_output;
+    // The capture renders the raster export (`headlessRenderNodes` → `prepareForExport`), so its
+    // fonts are settled: `exportFontsSettled` is true there.
+    state.export_fonts_settled = true;
 
     let (Ok(width), Ok(height)) = (i32::try_from(scene.width), i32::try_from(scene.height)) else {
         return Err("bad surface size".to_owned());

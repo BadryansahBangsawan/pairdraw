@@ -8,8 +8,10 @@
 //! `blend.rs` is `canvas/blend.ts`, and `visual_bounds.rs` is `canvas/renderer/visual-bounds.ts`.
 
 pub mod blend;
+pub mod boolean;
 pub mod colors;
 pub mod effects;
+pub mod export;
 pub mod fills;
 pub mod gradients;
 pub mod images;
@@ -180,6 +182,9 @@ pub struct SkiaState {
     /// `renderingSceneBacking`: whether the canvas keeps its scene drawing on GPU backing, where
     /// the effect raster cache may reuse a rasterized layer (`renderer.ts`).
     pub rendering_scene_backing: bool,
+    /// `exportFontsSettled` (`renderer.ts:174`): an export settles every font before it draws, so
+    /// a face that has not arrived keeps the text's own fonts rather than leaving the layer blank.
+    pub export_fonts_settled: bool,
     /// `zoom` and `dpr`: how many device pixels one world unit spans, which the effect raster
     /// cache keys on.
     pub zoom: f64,
@@ -241,6 +246,7 @@ impl Default for SkiaState {
             sdf_cache: HashMap::new(),
             sdf_cache_order: Vec::new(),
             rendering_scene_backing: false,
+            export_fonts_settled: false,
             zoom: 1.0,
             dpr: 1.0,
             font_generation: 0,

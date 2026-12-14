@@ -660,6 +660,9 @@ pub fn component_set_stroke(
     color: &Color,
     rrect: &skia_safe::RRect,
 ) {
+    // `renderComponentSet` configures the paint before its dash branches, so Figma's dashes draw
+    // in the stroke's own colour.
+    configure_stroke_paint(state, node, stroke, color);
     let dash = dash_of(stroke);
     if draw_figma_dashes(state, canvas, node, stroke) {
         return;

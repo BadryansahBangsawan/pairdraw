@@ -205,20 +205,25 @@ fn draw_own_shape_drop_shadow(
     }
     let casts_fill = fills_cast_shadow(node);
     canvas.save();
-    if knockout {
-        clip_out_shape_knockout(state, canvas, node, outline.as_ref())?;
-    }
-    if casts_fill {
-        match &outline {
-            Some(outline) if stroke_grows_outline(outline) => {
-                draw_outline_drop_shadow(state, canvas, node, effect, outline, spread, blend_mode)
-            }
-            _ => draw_shape_drop_shadow(state, canvas, node, effect, spread, blend_mode),
+    // `finally`: the clip must not outlive this shadow, even when a draw fails.
+    let result = (|| -> Result<(), String> {
+        if knockout {
+            clip_out_shape_knockout(state, canvas, node, outline.as_ref())?;
         }
-    } else if let Some(outline) = &outline {
-        draw_ring_drop_shadow(state, canvas, node, effect, outline, spread, blend_mode);
-    }
+        if casts_fill {
+            match &outline {
+                Some(outline) if stroke_grows_outline(outline) => draw_outline_drop_shadow(
+                    state, canvas, node, effect, outline, spread, blend_mode,
+                ),
+                _ => draw_shape_drop_shadow(state, canvas, node, effect, spread, blend_mode),
+            }
+        } else if let Some(outline) = &outline {
+            draw_ring_drop_shadow(state, canvas, node, effect, outline, spread, blend_mode);
+        }
+        Ok(())
+    })();
     canvas.restore();
+    result?;
     Ok(true)
 }
 
@@ -248,7 +253,10 @@ fn with_child_coordinates<T>(
     let mut local = effect.clone();
     local.offset.x = offset.0 - origin.0;
     local.offset.y = offset.1 - origin.1;
-    draw(&local)
+    // `finally`: the child's own coordinates must not outlive the call.
+    let result = draw(&local);
+    canvas.restore();
+    result
 }
 
 /// `renderDropShadow(r, canvas, graph, node, effect, includeChildren)` (`shadows.ts:215`).
@@ -584,10 +592,17 @@ pub fn render_effects(
             && shadow.type_.as_str() == "BACKGROUND_BLUR"
             && !effects_reduced(state)
         {
-            // A boolean's outline is its result path (`makeBooleanOperationPath`, R7); until then
-            // the layer's own shape clips the blur.
+            // A boolean's outline is its result path; every other layer clips to its own shape.
+            let shape = if crate::boolean::is_boolean_operation(node) {
+                crate::boolean::make_boolean_operation_path(state, node, graph)
+            } else {
+                None
+            };
             let sigma = blur_sigma(shadow.radius);
-            crate::effects::apply_clipped_blur(state, canvas, node, sigma, None)?;
+            let result =
+                crate::effects::apply_clipped_blur(state, canvas, node, sigma, shape.as_ref());
+            drop(shape);
+            result?;
         }
         if pass == EffectPass::Inner && shadow.type_.as_str() == "INNER_SHADOW" && own_shadows {
             render_inner_shadow(state, canvas, graph, node, shadow, false)?;
@@ -636,4 +651,54 @@ pub fn render_layer_shadows(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use scene_graph::types::{Color, Field, JsString, SceneNode, ShadowEffectType};
+    use skia_safe::{AlphaType, Canvas, ColorType, ImageInfo};
+
+    fn a_node() -> SceneNode {
+        let mut node = scene_graph::scene::defaults::create_default_node(
+            JsString::from("0:3"),
+            "RECTANGLE",
+            &scene_graph::types::NodePatch::default(),
+        )
+        .expect("a default node");
+        node.width = Field::Value(10.0);
+        node.height = Field::Value(10.0);
+        node
+    }
+
+    fn a_shadow() -> ShadowEffect {
+        ShadowEffect {
+            blend_mode: Field::Absent,
+            color: Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 1.0,
+            },
+            offset: scene_graph::types::Vector { x: 4.0, y: 6.0 },
+            radius: 8.0,
+            show_shadow_behind_node: Field::Absent,
+            spread: 0.0,
+            type_: ShadowEffectType::DropShadow,
+            visible: true,
+        }
+    }
+
+    #[test]
+    fn a_childs_coordinates_leave_the_canvas_as_they_found_it() {
+        // Every separate child's shadow saved the canvas for the child's own coordinates; a
+        // missing restore shifted every node drawn after it (doc-gold-preview).
+        let mut pixels = vec![0u8; 4 * 4 * 4];
+        let info = ImageInfo::new((4, 4), ColorType::RGBA8888, AlphaType::Premul, None);
+        let canvas =
+            Canvas::from_raster_direct(&info, &mut pixels, None, None).expect("a raster canvas");
+        let before = canvas.save_count();
+        with_child_coordinates(&canvas, &a_node(), &a_shadow(), |_| ());
+        assert_eq!(canvas.save_count(), before);
+    }
 }

@@ -9,6 +9,7 @@ description = "Plays each captured SkPicture and compares the Rust renderer's pi
 [dependencies]
 # The pin and features of ADR-013: the picture plays on the same Skia the renderer draws with.
 skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+core-raster-export = { path = "../shared/core-raster-export" }
 pairdraw-renderer = { path = "../renderer" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
 sg-script = { path = "../shared/sg-script" }

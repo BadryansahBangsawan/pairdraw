@@ -233,7 +233,7 @@ fn united(regions: &[Path]) -> Option<Path> {
 }
 
 /// `fillGeometryPath(r, node)`: the vector's saved fill regions, united.
-fn fill_geometry_path(source: &dyn ShapeSource, node: &SceneNode) -> Option<Path> {
+pub fn fill_geometry_path(source: &dyn ShapeSource, node: &SceneNode) -> Option<Path> {
     let regions = source.fill_geometry(node)?;
     if regions.is_empty() {
         return None;
@@ -447,7 +447,7 @@ fn delete_paths(paths: Vec<Path>) {
 }
 
 /// `locatedShapePath`: `makeBooleanSourcePath`, moved by the node's own matrix.
-fn transformed_shape_path(
+pub fn transformed_shape_path(
     source: &dyn ShapeSource,
     graph: &scene_graph::scene::Graph,
     node: &SceneNode,
@@ -579,12 +579,20 @@ pub fn make_boolean_operation_path(
     if operands.is_empty() {
         return fill_geometry_path(source, node);
     }
-    let operation = combine_operation(node);
-    let result = combine_all(&operands, operation);
+    let result = combined_operands(node, &operands);
     delete_paths(operands);
-    // A corner radius rounds the combined contours; that builder (`withRoundedCorners`) needs
-    // `addOpenSegmentsToPath` on the ports' vector networks and stays open here.
+    // A corner radius rounds the combined contours (`withRoundedCorners`); the renderer rounds its
+    // own result through `core-skia-paths`' network parse, and this entry stays unrounded.
     result.or_else(|| fill_geometry_path(source, node))
+}
+
+/// `combinedOperands(r, node, operands)`: the operands folded left to right under the node's
+/// operation, before any corner radius rounds the contours.
+pub fn combined_operands(node: &SceneNode, operands: &[Path]) -> Option<Path> {
+    if operands.is_empty() {
+        return None;
+    }
+    combine_all(operands, combine_operation(node))
 }
 
 /// `operationForNode(r, node)`: the stored operation name, `UNION` when absent or unnamed.

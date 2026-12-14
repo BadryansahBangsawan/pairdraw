@@ -106,6 +106,24 @@ pub fn is_reflowed_path_text(node: &SceneNode) -> bool {
         && node.text_path_data.value().is_some_and(Option::is_some)
 }
 
+/// `isPathTextWithStrokeGeometry(node)` (`scene.ts:1089`): a path text whose stroke was baked
+/// into its own stroke geometry draws that stroke under its fills.
+pub fn is_path_text_with_stroke_geometry(node: &SceneNode) -> bool {
+    let glyphs = node
+        .derived_text_glyphs
+        .value()
+        .and_then(|glyphs| glyphs.as_ref());
+    node.type_
+        .value()
+        .is_some_and(|kind| kind.as_str() == "TEXT")
+        && node.text_path_data.value().is_some_and(Option::is_some)
+        && glyphs.is_some_and(|glyphs| !glyphs.is_empty())
+        && node
+            .stroke_geometry
+            .value()
+            .is_some_and(|geometry| !geometry.is_empty())
+}
+
 fn glyphs_of(node: &SceneNode) -> &[DerivedTextGlyph] {
     node.derived_text_glyphs
         .value()

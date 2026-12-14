@@ -19,10 +19,10 @@ pub use paint::{Cap as StrokeCap, Join as StrokeJoin};
 pub use skia_safe::PathOp;
 pub use source::{
     ShapeSource, base_shape_path, can_contain_flattenable_children, can_make_boolean_source_node,
-    can_make_boolean_source_path, cap_entity, join_entity, line_shaft_path, line_shaft_with_heads,
-    make_boolean_operation_path, make_boolean_source_path, make_flatten_path, network_winding,
-    node_has_visible_fill, node_has_visible_stroke, place_for, stroke_area_path, stroke_style,
-    winding_name,
+    can_make_boolean_source_path, cap_entity, combined_operands, fill_geometry_path, join_entity,
+    line_shaft_path, line_shaft_with_heads, make_boolean_operation_path, make_boolean_source_path,
+    make_flatten_path, network_winding, node_has_visible_fill, node_has_visible_stroke, place_for,
+    stroke_area_path, stroke_style, transformed_shape_path, winding_name,
 };
 
 /// Figma's boolean operation names (`SceneNode['booleanOperation']`) as Skia path operations

@@ -1,8 +1,10 @@
 import { mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { fromUint8Array } from 'js-base64'
 
 import { IORegistry } from '@pairdraw/core/io'
 import { computeAllLayouts } from '@pairdraw/core/layout'
@@ -56,6 +58,33 @@ function detachFaceListeners(): () => void {
   }
 }
 
+interface ResettableFontResolver {
+  reset(demand?: unknown): void
+}
+
+const fontResolvers: ResettableFontResolver[] = []
+for (const textModulePath of [
+  '../../../packages/core/src/text/index.ts',
+  '../../../packages/core/dist/text/index.js'
+]) {
+  try {
+    const mod = (await import(new URL(textModulePath, import.meta.url).href)) as {
+      fontResolver?: ResettableFontResolver
+    }
+    if (mod.fontResolver && !fontResolvers.includes(mod.fontResolver)) {
+      fontResolvers.push(mod.fontResolver)
+    }
+  } catch (error) {
+    if (textModulePath.includes('/src/')) throw error
+  }
+}
+
+function resetFontResolvers(): void {
+  for (const resolver of fontResolvers) {
+    resolver.reset()
+  }
+}
+
 function dropLoadedFonts(): void {
   for (const manager of hermeticFontManagers()) {
     for (const name of LOADED_FONT_RECORDS) {
@@ -63,6 +92,7 @@ function dropLoadedFonts(): void {
       if (record instanceof Map || record instanceof Set) record.clear()
     }
   }
+  resetFontResolvers()
 }
 
 const mcpIo = new IORegistry(CLI_IO_FORMATS)
@@ -424,8 +454,36 @@ export interface TranscriptLine {
   seed?: { command: string; args: Record<string, unknown> }[]
   /** Replayed without an app behind the server (`CaseSpec.noApp`). */
   noApp?: true
+  /** Recorded without an MCP root (`CaseSpec.useMcpRoot === false`). */
+  useMcpRoot?: false
+  /** Files written under `mcpRoot` during the case (relative path -> base64 bytes). */
+  writtenFiles?: Record<string, string>
   replies: unknown[]
   finalDump: unknown
+}
+
+function extractWrittenPath(result: unknown): string | null {
+  if (typeof result !== 'object' || result === null) return null
+  const content = (result as { content?: unknown }).content
+  if (!Array.isArray(content) || content.length !== 1) return null
+  const first = content[0]
+  if (
+    typeof first !== 'object' ||
+    first === null ||
+    (first as { type?: unknown }).type !== 'text'
+  ) {
+    return null
+  }
+  const text = (first as { text?: unknown }).text
+  if (typeof text !== 'string' || !text.includes('"written"')) return null
+  try {
+    const parsed: unknown = JSON.parse(text)
+    if (typeof parsed !== 'object' || parsed === null) return null
+    const written = (parsed as { written?: unknown }).written
+    return typeof written === 'string' ? written : null
+  } catch {
+    return null
+  }
 }
 
 export async function runCase(
@@ -446,6 +504,7 @@ export async function runCase(
   if (noAppBridge) runtime.sendRPC = noAppBridge.sendRPC
 
   resetDeterministicCrypto()
+  resetFontResolvers()
   // A `file` means the in-process headless runtime; a real-app recording names the document it
   // opened for the replay host to load, and its calls go over RPC.
   if (spec.file && !spec.useRPC) {
@@ -480,6 +539,7 @@ export async function runCase(
   await client.notify('notifications/initialized')
 
   const replies: unknown[] = []
+  const writtenFiles: Record<string, string> = {}
   let rollbackBeforeDump: string | null = null
 
   for (let i = 0; i < spec.calls.length; i++) {
@@ -504,6 +564,12 @@ export async function runCase(
       replies.push({ jsonrpcError: resp.error })
     } else {
       replies.push(resp.result)
+      const writtenPath = extractWrittenPath(resp.result)
+      if (writtenPath !== null && spec.useMcpRoot !== false) {
+        const relPath = relative(mcpRoot, writtenPath).replaceAll('\\', '/')
+        const fileBytes = new Uint8Array(await readFile(writtenPath))
+        writtenFiles[relPath] = fromUint8Array(fileBytes)
+      }
     }
   }
 
@@ -533,6 +599,8 @@ export async function runCase(
     ...(spec.seed ? { seed: spec.seed } : {}),
     ...(spec.ui ? { ui: spec.ui } : {}),
     ...(spec.noApp ? { noApp: true as const } : {}),
+    ...(spec.useMcpRoot === false ? { useMcpRoot: false as const } : {}),
+    ...(Object.keys(writtenFiles).length > 0 ? { writtenFiles } : {}),
     replies,
     finalDump
   }

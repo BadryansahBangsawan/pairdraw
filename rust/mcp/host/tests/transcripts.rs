@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -29,6 +29,10 @@ struct ToolCallSpec {
     args: Value,
 }
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Deserialize)]
 struct TranscriptCase {
     case: String,
@@ -43,6 +47,12 @@ struct TranscriptCase {
     /// The recording had no app behind the server (`record.ts` `noApp`).
     #[serde(default, rename = "noApp")]
     no_app: bool,
+    /// Whether the recording passed an MCP root (`record.ts` `useMcpRoot`, defaults to `true`).
+    #[serde(default = "default_true", rename = "useMcpRoot")]
+    use_mcp_root: bool,
+    /// Files written under `mcpRoot` during the recording (relative path -> base64 bytes).
+    #[serde(default, rename = "writtenFiles")]
+    written_files: BTreeMap<String, String>,
     replies: Vec<Value>,
     #[serde(rename = "finalDump")]
     final_dump: Value,
@@ -101,6 +111,9 @@ async fn run_case(
     mcp_root: &str,
     case: &TranscriptCase,
 ) -> Result<(Vec<Value>, Option<Value>, Option<String>), String> {
+    for rel_path in case.written_files.keys() {
+        let _ = fs::remove_file(Path::new(mcp_root).join(rel_path));
+    }
     let file_path = case.file.as_ref().map(|rel| repo.join(rel));
     let host = Arc::new(runner.start_session(file_path)?);
     let caller: Arc<dyn RpcCaller> = if case.no_app {
@@ -110,7 +123,7 @@ async fn run_case(
     };
     let handler = PairdrawMcpHandler::new(
         ToolPolicy::default(),
-        Some(mcp_root.to_owned()),
+        case.use_mcp_root.then(|| mcp_root.to_owned()),
         "oracle".to_owned(),
         AgentKind::Mcp,
         caller,
@@ -625,6 +638,91 @@ fn compare_value_adr044(expected: &Value, actual: &Value, path: &str) -> Result<
     }
 }
 
+/// Verifies every recorded file in `written_files` against what the replay wrote under `mcp_root`.
+/// Raster images (PNG/JPEG/WebP) are compared by decoded pixels under ADR-044 (each channel within
+/// 2); non-raster files (SVG, PDF, TSX, etc.) are compared byte for byte.
+/// Returns the set of absolute paths whose raster comparison passed ADR-044, so the companion
+/// `{ "written", "byteLength" }` reply skips `byteLength` only when the decoded image passed.
+fn verify_written_files(
+    mcp_root: &str,
+    written_files: &BTreeMap<String, String>,
+) -> Result<BTreeSet<String>, String> {
+    let mut verified_raster_paths = BTreeSet::new();
+    for (rel_path, expected_b64) in written_files {
+        let expected_bytes = base64::engine::general_purpose::STANDARD
+            .decode(expected_b64)
+            .map_err(|e| format!("writtenFiles[{rel_path:?}]: invalid expected base64: {e}"))?;
+        let full_path = Path::new(mcp_root).join(rel_path);
+        let actual_bytes = fs::read(&full_path).map_err(|e| {
+            format!(
+                "writtenFiles[{rel_path:?}]: failed to read {}: {e}",
+                full_path.display()
+            )
+        })?;
+        if core_export::detect_raster_format(&expected_bytes).is_some() {
+            core_export::compare_raster_bytes(
+                &expected_bytes,
+                &actual_bytes,
+                ADR040_MAX_CHANNEL_DIFF,
+            )
+            .map_err(|e| format!("writtenFiles[{rel_path:?}]: {e}"))?;
+            verified_raster_paths.insert(full_path.to_string_lossy().into_owned());
+        } else if expected_bytes != actual_bytes {
+            let first_diff = expected_bytes
+                .iter()
+                .zip(actual_bytes.iter())
+                .position(|(a, b)| a != b)
+                .unwrap_or_else(|| expected_bytes.len().min(actual_bytes.len()));
+            return Err(format!(
+                "writtenFiles[{rel_path:?}]: bytes differ at offset {first_diff} (expected {} bytes, got {} bytes)",
+                expected_bytes.len(),
+                actual_bytes.len()
+            ));
+        }
+    }
+    Ok(verified_raster_paths)
+}
+
+fn compare_reply_with_written_files(
+    expected: &Value,
+    actual: &Value,
+    verified_raster_paths: &BTreeSet<String>,
+    path: &str,
+) -> Result<(), String> {
+    if !verified_raster_paths.is_empty()
+        && let (Some(eo), Some(ao)) = (expected.as_object(), actual.as_object())
+        && eo.keys().eq(ao.keys())
+        && let (Some(Value::Array(ec)), Some(Value::Array(ac))) =
+            (eo.get("content"), ao.get("content"))
+        && ec.len() == 1
+        && ac.len() == 1
+        && let (Some(eb), Some(ab)) = (ec[0].as_object(), ac[0].as_object())
+        && eb.keys().eq(ab.keys())
+        && eb.get("type").and_then(Value::as_str) == Some("text")
+        && ab.get("type").and_then(Value::as_str) == Some("text")
+        && let (Some(et), Some(at)) = (
+            eb.get("text").and_then(Value::as_str),
+            ab.get("text").and_then(Value::as_str),
+        )
+        && let Ok(Value::Object(parsed_exp)) = serde_json::from_str::<Value>(et)
+        && let Some(written) = parsed_exp.get("written").and_then(Value::as_str)
+        && verified_raster_paths.contains(written)
+    {
+        for (k, ev) in eo {
+            if k != "content" {
+                compare_value_adr044(ev, &ao[k], &format!("{path}.{k}"))?;
+            }
+        }
+        for (k, ev) in eb {
+            if k != "text" {
+                compare_value_adr044(ev, &ab[k], &format!("{path}.content[0].{k}"))?;
+            }
+        }
+        return compare_image_summary_text(et, at, &format!("{path}.content[0].text"));
+    }
+    compare_value_adr044(expected, actual, path)
+}
+
 fn reply_text_json(reply: &Value) -> Option<Value> {
     let text = reply
         .get("content")?
@@ -694,6 +792,19 @@ async fn replay_all_mcp_transcripts() {
                 }
                 Ok((replies, dump, None)) => {
                     let mut case_ok = true;
+                    let verified_raster_paths = if case.written_files.is_empty() {
+                        BTreeSet::new()
+                    } else {
+                        match verify_written_files(&mcp_root, &case.written_files) {
+                            Ok(paths) => paths,
+                            Err(diff) => {
+                                case_ok = false;
+                                value_reply_diffs += 1;
+                                reply_mismatches.push(format!("{tool_name}/{} {diff}", case.case));
+                                BTreeSet::new()
+                            }
+                        }
+                    };
                     if replies.len() != case.replies.len() {
                         case_ok = false;
                         value_reply_diffs += 1;
@@ -703,11 +814,16 @@ async fn replay_all_mcp_transcripts() {
                             replies.len(),
                             case.replies.len()
                         ));
-                    } else {
+                    } else if case_ok {
                         for (i, (actual, expected)) in
                             replies.iter().zip(case.replies.iter()).enumerate()
                         {
-                            if let Err(diff) = compare_value_adr044(expected, actual, "reply") {
+                            if let Err(diff) = compare_reply_with_written_files(
+                                expected,
+                                actual,
+                                &verified_raster_paths,
+                                "reply",
+                            ) {
                                 case_ok = false;
                                 let order_only = matches!(
                                     (reply_text_json(expected), reply_text_json(actual)),
@@ -999,4 +1115,72 @@ fn image_cmp_differing_non_image_field_still_fails() {
         err_obj.contains("dump.width"),
         "expected sibling field failure, got: {err_obj}"
     );
+}
+
+#[test]
+fn written_files_adr044_raster_and_exact_non_raster() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path().to_string_lossy().into_owned();
+    let out_dir = dir.path().join("out");
+    fs::create_dir_all(&out_dir).expect("mkdir");
+
+    // 1. Written raster image within 2 per channel passes, and companion reply skips byteLength.
+    let (b64_exp, len_exp) = png_base64(4, 4, [100, 150, 200, 255]);
+    let (b64_ok, len_ok) = png_base64(4, 4, [102, 148, 200, 255]);
+    let ok_bytes = base64::engine::general_purpose::STANDARD
+        .decode(&b64_ok)
+        .expect("decode");
+    fs::write(out_dir.join("img.png"), &ok_bytes).expect("write");
+
+    let mut written = BTreeMap::new();
+    written.insert("out/img.png".to_owned(), b64_exp.clone());
+    let verified = verify_written_files(&root, &written).expect("raster within 2 passes");
+    let full_img = dir
+        .path()
+        .join("out/img.png")
+        .to_string_lossy()
+        .into_owned();
+    assert!(verified.contains(&full_img));
+
+    let exp_reply = json!({
+        "content": [{
+            "type": "text",
+            "text": format!("{{\n  \"written\": \"{full_img}\",\n  \"byteLength\": {len_exp}\n}}")
+        }]
+    });
+    let act_reply = json!({
+        "content": [{
+            "type": "text",
+            "text": format!("{{\n  \"written\": \"{full_img}\",\n  \"byteLength\": {}\n}}", len_ok + 9)
+        }]
+    });
+    assert_eq!(
+        compare_reply_with_written_files(&exp_reply, &act_reply, &verified, "reply"),
+        Ok(())
+    );
+
+    // 2. Written raster image off by 3 fails.
+    let (b64_bad, _) = png_base64(4, 4, [103, 150, 200, 255]);
+    let bad_bytes = base64::engine::general_purpose::STANDARD
+        .decode(&b64_bad)
+        .expect("decode");
+    fs::write(out_dir.join("img.png"), &bad_bytes).expect("write");
+    let err = verify_written_files(&root, &written).unwrap_err();
+    assert!(err.contains("differs by 3"), "unexpected error: {err}");
+
+    // 3. Written non-raster file is compared byte for byte.
+    let svg_exp = b"<svg width=\"10\" height=\"10\"/>";
+    let svg_bad = b"<svg width=\"11\" height=\"10\"/>";
+    fs::write(out_dir.join("a.svg"), svg_exp).expect("write");
+    let mut svg_written = BTreeMap::new();
+    svg_written.insert(
+        "out/a.svg".to_owned(),
+        base64::engine::general_purpose::STANDARD.encode(svg_exp),
+    );
+    let svg_verified = verify_written_files(&root, &svg_written).expect("exact svg passes");
+    assert!(svg_verified.is_empty());
+
+    fs::write(out_dir.join("a.svg"), svg_bad).expect("write");
+    let err = verify_written_files(&root, &svg_written).unwrap_err();
+    assert!(err.contains("bytes differ"), "unexpected error: {err}");
 }

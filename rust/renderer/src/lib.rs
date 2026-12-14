@@ -15,8 +15,11 @@ pub mod export;
 pub mod fills;
 pub mod gradients;
 pub mod images;
+pub mod labels;
+pub mod layout_grids;
 pub mod masks;
 pub mod noise;
+pub mod overlays;
 pub mod paths;
 pub mod patterns;
 pub mod scene;
@@ -56,6 +59,10 @@ pub struct Paints {
     pub effect_layer: Paint,
     /// `auxFill`: the paint a shadow, mask blur or shader effect draws with.
     pub aux_fill: Paint,
+    /// `auxStroke`: the chrome stroke labels and outlines draw with.
+    pub aux_stroke: Paint,
+    /// `snapPaint`: the colour alignment guides draw in.
+    pub snap: Paint,
 }
 
 impl Default for Paints {
@@ -69,12 +76,17 @@ impl Default for Paints {
         let mut aux_fill = Paint::default();
         aux_fill.set_style(Style::Fill);
         aux_fill.set_anti_alias(true);
+        let mut aux_stroke = Paint::default();
+        aux_stroke.set_style(Style::Stroke);
+        aux_stroke.set_anti_alias(true);
         Paints {
             fill,
             stroke,
             opacity: Paint::default(),
             effect_layer: Paint::default(),
             aux_fill,
+            aux_stroke,
+            snap: Paint::default(),
         }
     }
 }
@@ -113,6 +125,41 @@ impl Default for Viewport {
             h: 0.0,
         }
     }
+}
+
+/// Selection chrome on the canvas and the text drawn on it, such as size pills and ruler
+/// badges (`renderer/types.ts`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SelectionTheme {
+    pub color: scene_graph::types::Color,
+    pub foreground: scene_graph::types::Color,
+}
+
+impl Default for SelectionTheme {
+    fn default() -> Self {
+        SelectionTheme {
+            color: scene_graph::types::Color {
+                r: 0.23,
+                g: 0.51,
+                b: 0.96,
+                a: 1.0,
+            },
+            foreground: scene_graph::types::Color {
+                r: 1.0,
+                g: 1.0,
+                b: 1.0,
+                a: 1.0,
+            },
+        }
+    }
+}
+
+/// The rulers' colours (`renderer/types.ts`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct RulerTheme {
+    pub background: scene_graph::types::Color,
+    pub tick: scene_graph::types::Color,
+    pub text: scene_graph::types::Color,
 }
 
 /// A node whose draw threw, as `renderer.onNodeDrawFailure` reports it.
@@ -189,6 +236,19 @@ pub struct SkiaState {
     /// cache keys on.
     pub zoom: f64,
     pub dpr: f64,
+    /// `panX` and `panY`: where the page's origin sits on screen, in device pixels.
+    pub pan_x: f64,
+    pub pan_y: f64,
+    /// The canvas size the screen passes lay out in, in CSS pixels.
+    pub viewport_width: f64,
+    pub viewport_height: f64,
+    pub show_rulers: bool,
+    /// `pageColor`: the colour behind the page, which a frame title's faded text reads against.
+    pub page_color: scene_graph::types::Color,
+    pub selection_theme: SelectionTheme,
+    pub ruler_theme: Option<RulerTheme>,
+    /// `pixelGridEffect`: the compiled pixel grid shader (`canvas/overlays/pixel-grid.ts`).
+    pub pixel_grid_effect: Option<RuntimeEffect>,
     /// `fontGeneration`: bumped when fonts change, which invalidates cached pictures of text.
     pub font_generation: u64,
     /// `nodePictureCache`: each layer's recorded picture, and the paint key it was drawn under.
@@ -249,6 +309,20 @@ impl Default for SkiaState {
             export_fonts_settled: false,
             zoom: 1.0,
             dpr: 1.0,
+            pan_x: 0.0,
+            pan_y: 0.0,
+            viewport_width: 0.0,
+            viewport_height: 0.0,
+            show_rulers: true,
+            page_color: scene_graph::types::Color {
+                r: 0.96,
+                g: 0.96,
+                b: 0.96,
+                a: 1.0,
+            },
+            selection_theme: SelectionTheme::default(),
+            ruler_theme: None,
+            pixel_grid_effect: None,
             font_generation: 0,
             node_picture_cache: HashMap::new(),
             node_picture_cache_generations: HashMap::new(),
@@ -282,6 +356,91 @@ impl SkiaState {
             Some(space) => ColorProfile::of(space),
             None => ColorProfile::Srgb,
         };
+    }
+
+    /// `selColor(alpha)` (`renderer.ts:410`).
+    pub fn sel_color(&self, alpha: f64) -> skia_safe::Color4f {
+        skia_safe::Color4f::new(
+            self.selection_theme.color.r as f32,
+            self.selection_theme.color.g as f32,
+            self.selection_theme.color.b as f32,
+            alpha as f32,
+        )
+    }
+
+    /// `selForegroundColor()` (`renderer.ts:415`).
+    pub fn selection_foreground(&self) -> skia_safe::Color4f {
+        skia_safe::Color4f::new(
+            self.selection_theme.foreground.r as f32,
+            self.selection_theme.foreground.g as f32,
+            self.selection_theme.foreground.b as f32,
+            1.0,
+        )
+    }
+
+    /// `compColor(alpha)` (`renderer.ts:427`); `COMPONENT_COLOR` (`constants.ts:21`).
+    pub fn comp_color(&self, alpha: f64) -> skia_safe::Color4f {
+        skia_safe::Color4f::new(0.592, 0.278, 1.0, alpha as f32)
+    }
+
+    /// `slotColor(alpha)` (`renderer.ts:431`); `SLOT_COLOR` (`constants.ts:23`).
+    pub fn slot_color(&self, alpha: f64) -> skia_safe::Color4f {
+        skia_safe::Color4f::new(0.949, 0.294, 0.737, alpha as f32)
+    }
+
+    /// `isInComponent(node, graph)` (`renderer.ts:449`): a component, set or instance around the
+    /// layer, unless the layer sits in a slot's content.
+    pub fn is_in_component(
+        &self,
+        node: &scene_graph::types::SceneNode,
+        graph: &scene_graph::scene::Graph,
+    ) -> bool {
+        let id = node.id.value().cloned().unwrap_or_default();
+        let owner = graph
+            .closest(&id, &mut |_, layer| {
+                let kind = layer.type_.value().map(|kind| kind.as_str());
+                Ok(
+                    matches!(kind, Some("COMPONENT" | "COMPONENT_SET" | "INSTANCE"))
+                        || scene_graph::scene::slots::slot_property_id(layer).is_some(),
+                )
+            })
+            .ok()
+            .flatten();
+        owner.is_some_and(|owner_id| {
+            graph
+                .node(&owner_id)
+                .is_some_and(|owner| scene_graph::scene::slots::slot_property_id(owner).is_none())
+        })
+    }
+
+    /// `outlineColor(node, graph)` (`renderer.ts:439`).
+    pub fn outline_color(
+        &self,
+        node: &scene_graph::types::SceneNode,
+        graph: &scene_graph::scene::Graph,
+    ) -> skia_safe::Color4f {
+        if scene_graph::scene::slots::slot_property_id(node).is_some() {
+            return self.slot_color(1.0);
+        }
+        if self.is_in_component(node, graph) {
+            self.comp_color(1.0)
+        } else {
+            self.sel_color(1.0)
+        }
+    }
+
+    /// `outlineForegroundColor(node, graph)` (`renderer.ts:444`).
+    pub fn outline_foreground_color(
+        &self,
+        node: &scene_graph::types::SceneNode,
+        graph: &scene_graph::scene::Graph,
+    ) -> skia_safe::Color4f {
+        if scene_graph::scene::slots::slot_property_id(node).is_some()
+            || self.is_in_component(node, graph)
+        {
+            return skia_safe::Color4f::new(1.0, 1.0, 1.0, 1.0);
+        }
+        self.selection_foreground()
     }
 
     /// `reportNodeDrawFailure` (`scene.ts:404`): each node and message is reported once.

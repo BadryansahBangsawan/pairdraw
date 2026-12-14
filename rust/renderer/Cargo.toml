@@ -14,6 +14,7 @@ name = "pairdraw_renderer"
 skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
 canvas-pure = { path = "../shared/canvas-pure" }
 core-font-host = { path = "../shared/core-font-host" }
+core-text = { path = "../shared/core-text" }
 core-raster-export = { path = "../shared/core-raster-export" }
 core-skia-paths = { path = "../shared/core-skia-paths" }
 ferrigura-jsmath = "0.11"

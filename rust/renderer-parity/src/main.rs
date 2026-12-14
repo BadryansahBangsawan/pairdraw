@@ -17,9 +17,14 @@ use std::process::ExitCode;
 use skia_safe as _;
 use skia_safe::{AlphaType, Canvas, ColorSpace, ColorType, ImageInfo};
 
+use overlay::OverlayFile;
+use pairdraw_renderer::labels::cache::LabelCache;
+use pairdraw_renderer::overlays::render_overlays_layer;
 use pairdraw_renderer::{SkiaState, render_scene_to_canvas, sk_matrix};
 use scene_graph::types::JsString;
 use serde::Deserialize;
+
+mod overlay;
 
 unsafe extern "C" {
     /// `calib_play` of `rust/parity/render/calib/player-m158/src/shim.cpp`, compiled here as it is.
@@ -120,6 +125,9 @@ fn main() -> ExitCode {
 
 /// Plays the fixture's picture, renders its scene, and compares both against the Rust pixels.
 fn run(dir: &Path, name: &str) -> Result<(Comparison, Comparison), String> {
+    if dir.join(format!("{name}.overlay.json")).exists() {
+        return run_overlay(dir, name);
+    }
     let scene = read_scene(&dir.join(format!("{name}.scene.json")))?;
     let picture =
         fs::read(dir.join(format!("{name}.skp"))).map_err(|err| format!("{name}.skp: {err}"))?;
@@ -138,6 +146,87 @@ fn run(dir: &Path, name: &str) -> Result<(Comparison, Comparison), String> {
         compare(&played, &rendered, scene.width)?,
         compare(&canvas_kit, &rendered, scene.width)?,
     ))
+}
+
+/// A screen-pass fixture: the recorded picture and CanvasKit's pixels against the Rust overlay
+/// layer, drawn on the same Skia.
+fn run_overlay(dir: &Path, name: &str) -> Result<(Comparison, Comparison), String> {
+    let path = dir.join(format!("{name}.overlay.json"));
+    let text = fs::read_to_string(&path).map_err(|err| format!("{}: {err}", path.display()))?;
+    let file: OverlayFile =
+        serde_json::from_str(&text).map_err(|err| format!("{}: {err}", path.display()))?;
+    let picture =
+        fs::read(dir.join(format!("{name}.skp"))).map_err(|err| format!("{name}.skp: {err}"))?;
+    let canvas_kit = fs::read(dir.join(format!("{name}.direct.rgba")))
+        .map_err(|err| format!("{name}.direct.rgba: {err}"))?;
+    let played = play(&picture, file.width, file.height)?;
+    if std::env::var_os("R10_DUMP").is_some() {
+        fs::write(dir.join(format!("{name}.played.rgba")), &played)
+            .map_err(|err| format!("{name}.played.rgba: {err}"))?;
+    }
+    if played.len() != canvas_kit.len() {
+        return Err(format!(
+            "the played picture is {} bytes, .direct.rgba is {}",
+            played.len(),
+            canvas_kit.len()
+        ));
+    }
+    let rendered = render_overlay(&file)?;
+    if std::env::var_os("R10_DUMP").is_some() {
+        fs::write(dir.join(format!("{name}.rust.rgba")), &rendered)
+            .map_err(|err| format!("{name}.rust.rgba: {err}"))?;
+    }
+    Ok((
+        compare(&played, &rendered, file.width)?,
+        compare(&canvas_kit, &rendered, file.width)?,
+    ))
+}
+
+/// The scene the capture drew, with the editor state's overlay layer on top.
+fn render_overlay(file: &OverlayFile) -> Result<Vec<u8>, String> {
+    let mut graph = sg_script::build_graph(&file.script, sg_script::no_extra_ops)?;
+    let snapshot_nodes = node_count(&file.script)?;
+    let built_nodes = graph.nodes().count();
+    if built_nodes != snapshot_nodes {
+        return Err(format!(
+            "the script builds {built_nodes} nodes, the snapshot holds {snapshot_nodes}"
+        ));
+    }
+    for (hash, encoded) in &file.images {
+        graph
+            .images
+            .insert(JsString::from(hash.as_str()), decode_base64(encoded)?);
+    }
+    graph.document_color_space = file.document_color_space();
+
+    let screen = file.screen_state();
+    let (Ok(width), Ok(height)) = (i32::try_from(file.width), i32::try_from(file.height)) else {
+        return Err("bad surface size".to_owned());
+    };
+    let mut state = SkiaState::new();
+    state.use_document_color_space(Some(&graph.document_color_space));
+    state.export_fonts_settled = true;
+    let row_bytes = file.width * 4;
+    let mut pixels = vec![0u8; row_bytes * file.height];
+    let info = ImageInfo::new(
+        (width, height),
+        ColorType::RGBA8888,
+        AlphaType::Premul,
+        ColorSpace::new_srgb(),
+    );
+    {
+        let canvas = Canvas::from_raster_direct(&info, &mut pixels, Some(row_bytes), None)
+            .ok_or("Skia could not make the raster canvas")?;
+        let mut cache = LabelCache::new();
+        render_overlays_layer(&mut state, &canvas, &graph, &screen, &mut cache);
+    }
+    if let Some(failure) = state.draw_failures.first() {
+        return Err(format!(
+            "node {} failed to draw: {}",
+            failure.node_id, failure.message
+        ));
+    }
+    Ok(pixels)
 }
 
 fn read_scene(path: &Path) -> Result<Scene, String> {
@@ -296,7 +385,7 @@ fn compare(reference: &[u8], rendered: &[u8], width: usize) -> Result<Comparison
 }
 
 /// `js-base64`'s standard and URL alphabets, for the encoded images `capture.ts` writes.
-fn decode_base64(text: &str) -> Result<Vec<u8>, String> {
+pub(crate) fn decode_base64(text: &str) -> Result<Vec<u8>, String> {
     let mut out = Vec::with_capacity(text.len() / 4 * 3);
     let mut buffer = 0u32;
     let mut bits = 0u32;

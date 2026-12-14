@@ -50,6 +50,14 @@ pub struct RenderOverlays<'a> {
     pub node_edit_node_id: Option<&'a JsString>,
     /// Frames a playing prototype draws from its play scenes (milestone 4).
     pub play_islands: Option<&'a BTreeSet<JsString>>,
+    /// `showLayoutGrids`: the View › Layout grids switch; `None` and `Some(true)` both show
+    /// them, as `showLayoutGrids !== false` does in TS.
+    pub show_layout_grids: Option<bool>,
+}
+
+/// `layoutGridsVisible(overlays)` (`layout-grids.ts:111`).
+fn layout_grids_visible(overlays: &RenderOverlays<'_>) -> bool {
+    overlays.show_layout_grids != Some(false)
 }
 
 fn kind_of(node: &SceneNode) -> &str {
@@ -110,7 +118,11 @@ fn has_node_transform(node: &SceneNode, preview: Option<RotationPreview>) -> boo
 }
 
 /// `getWorldMatrix(projectedNode(node), graph)` with a preview's angle on the node itself.
-fn world_matrix(graph: &Graph, node: &SceneNode, preview: Option<RotationPreview>) -> Mat3 {
+pub(crate) fn world_matrix(
+    graph: &Graph,
+    node: &SceneNode,
+    preview: Option<RotationPreview>,
+) -> Mat3 {
     match preview {
         None => graph.world_matrix_of(node),
         Some(_) => {
@@ -942,7 +954,7 @@ pub fn render_node(
         .collect();
     let mut content = |state: &mut SkiaState, target: &Canvas| -> Result<(), String> {
         render_node_content(state, target, graph, node, overlays)?;
-        // `drawLayoutGrids` draws the layout grids of a frame the canvas shows them on (R10).
+        crate::layout_grids::draw_layout_grids(state, target, node, layout_grids_visible(overlays));
         render_children(
             state,
             target,

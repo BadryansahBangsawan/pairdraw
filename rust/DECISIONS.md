@@ -616,3 +616,23 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   `003ed1ce49` (commit `1194f0be90`, type annotations inlined for bridging; `autoLayoutSizingFields`
   keeps its behaviour because `primaryAxis` is `mode === 'VERTICAL' ? 'VERTICAL' : 'HORIZONTAL'`);
   the MCP recorder reads them, so no further edit to TS sources is allowed (ADR-011).
+
+## ADR-044: Recorded image payloads are compared by their decoded pixels under ADR-040
+
+- Status: Accepted, 2026-12-14 (decided by the agent under the owner's standing delegation)
+- Context: the MCP transcripts and CLI cases hold exported images (`export_image`, `diff_visual`,
+  `export` raster) as base64 bytes and compare them exactly. Lane MX2 (`rust/target/lanes/lane-MX.md`)
+  ported those tools on the Rust renderer: of 18 `export_image` mismatches, 9 differ only in the
+  encoded bytes (same size and format, pixels within 1 per channel), and two `diff_visual` cases
+  have identical pixels and differ only in PNG compression. CanvasKit is Skia's WebAssembly build
+  with its own zlib; native Skia m158 cannot reproduce its pixels (ADR-040 measured up to 2) or its
+  deflate stream. ADR-042 already holds the export PNG against CanvasKit's to ADR-040.
+- Decision: a replay compares an image payload by decoding both sides: format, width and height
+  must be equal and every channel of every pixel within 2 (ADR-040). Values computed from the
+  encoded bytes alone (the base64 text, `byteLength`, a hash of the bytes) are not compared when
+  the decoded images pass; every other field of the reply is compared exactly as before. The Rust
+  renderer behind those exports is still held byte for byte by ADR-042's played pictures.
+- Consequences: an export that draws the wrong thing still fails (a different size, a pixel off by
+  more than 2). A field derived from the pixels (diff counts, bounds) stays exact, so a
+  `diff_visual` whose stats differ is a port bug. The comparator lives in the replay harnesses
+  (`rust/mcp/host/tests`, the CLI canonicaliser); the recordings are not edited.

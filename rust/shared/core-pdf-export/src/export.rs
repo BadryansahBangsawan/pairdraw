@@ -185,7 +185,15 @@ pub fn render_pages_to_pdf(
 
     let mut dom = Dom::new();
     dom.set_pages(pages.iter().map(|page| page.svg.clone()).collect());
-    let callback = Box::new(move |name: &str, args: &str| dom.handle(name, args));
+    let callback = Box::new(move |name: &str, args: &str| {
+        // The prelude routes `Math.tan` here so it matches the reference host's system library.
+        if name == "tan" {
+            let args: Vec<Value> = serde_json::from_str(args).map_err(|error| error.to_string())?;
+            let value = args.first().and_then(Value::as_f64);
+            return Ok(json!(value.map(f64::tan)).to_string());
+        }
+        dom.handle(name, args)
+    });
 
     let source = sandbox_source();
 

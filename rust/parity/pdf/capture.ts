@@ -181,6 +181,41 @@ const FIXTURES: Fixture[] = [
       <Vector x={20} y={110} w={74} h={74} bg="#fce7f3" stroke="#be185d" strokeWidth={6} strokeAlign="inside" d="M8 8 L66 8 L66 66 L8 66 Z" />`)
   },
   {
+    name: 'text-plain',
+    mode: 'single',
+    jsx: box(`
+      <Text x={20} y={20} size={24} color="#111827">The quick brown fox jumps over the lazy dog</Text>
+      <Text x={20} y={70} size={18} weight={600} color="#2563eb">Semibold 18 with 0123456789</Text>`)
+  },
+  {
+    name: 'text-mixed',
+    mode: 'single',
+    jsx: box(`
+      <Text x={20} y={20} size={20} color="#111827">Plain <Span fontWeight={700} fills={[{ type: 'SOLID', color: { r: 0.86, g: 0.15, b: 0.15, a: 1 }, opacity: 1, visible: true }]}>bold red</Span> and <Span italic>italic</Span> tail</Text>
+      <Text x={20} y={70} size={16} color="#374151" letterSpacing={1} textDecoration="underline">Tracked and underlined</Text>`)
+  },
+  {
+    name: 'text-wrapped',
+    mode: 'single',
+    jsx: box(`
+      <Text x={20} y={20} w={440} size={14} lineHeight={22} color="#374151">Pairdraw lays text out with the same shaper on every platform. This paragraph wraps across several lines, mixes punctuation (commas, dashes — and quotes “like these”), and ends with numbers 1,234.56 to exercise kerning and line breaking.</Text>
+      <Text x={20} y={150} w={440} size={14} textAlign="center" italic color="#4b5563">Centered italic text that also wraps onto a second line to check alignment.</Text>`)
+  },
+  {
+    name: 'text-substituted',
+    mode: 'single',
+    jsx: box(`
+      <Text x={20} y={20} size={22} color="#111827">Inter then Arabic: مرحبا بالعالم</Text>
+      <Text x={20} y={70} size={18} color="#1d4ed8">More: العربية ١٢٣</Text>`)
+  },
+  {
+    name: 'text-emoji',
+    mode: 'single',
+    jsx: box(`
+      <Text x={20} y={20} size={28} color="#0f172a">Hello 🎨 🚀 ✨</Text>
+      <Text x={20} y={70} size={22} color="#1d4ed8">Keycap 1\uFE0F\u20E3 2\uFE0F\u20E3</Text>`)
+  },
+  {
     name: 'vector-mask',
     mode: 'single',
     jsx: box(`

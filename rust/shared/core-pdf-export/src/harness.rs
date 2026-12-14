@@ -95,6 +95,13 @@ pub const PRELUDE: &str = r#"(function () {
       return out
     }
   }
+  // The TS PDF recordings run on the reference host's own `tan` (Bun's JavaScriptCore calls the
+  // system library), which differs from the fdlibm port the sandbox installs by one ulp on some
+  // inputs: the `strokes` fixture's arc control point. The host computes it; nothing else changes.
+  Math.tan = function (value) {
+    var reply = JSON.parse(__host_call('tan', JSON.stringify([value])))
+    return reply === null ? NaN : reply
+  }
 })();
 "#;
 
@@ -145,6 +152,7 @@ pub const ADAPTER: &str = r#"(function () {
             }
             if (property === 'childNodes') return call('children', [id]).map(node)
             if (property === 'children') return call('element_children', [id]).map(node)
+            if (property === 'childElementCount') return call('element_children', [id]).length
             if (property === 'firstChild') {
               var children = call('children', [id])
               return children.length === 0 ? null : node(children[0])

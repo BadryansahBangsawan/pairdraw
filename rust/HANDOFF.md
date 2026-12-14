@@ -672,7 +672,7 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-RESUME HERE (2026-12-14, section A done, B.5 measured; waiting on the owner's tolerance). Milestones 1 and 2 are closed on the
+RESUME HERE (2026-12-14, section A and B.5 done; start at B.6). Milestones 1 and 2 are closed on the
 headless path: 231 crates diff exact (344,524 cases), MCP replay 729 match / 30 text height /
 200 unported, CLI Rust-only 655/704. Work the items in order; an item is done only when its
 check passes. Lanes never write git, docs or memory; the lead commits, pushes to `mine` only,
@@ -707,10 +707,12 @@ and updates this file and MAP.
    (shallow rust-skia checkout in `rust/target/skia-src`, the network is too slow for cargo's
    full Skia fetch) and draws the 30 captured pictures within 2 of CanvasKit's export pixels
    (text, images, documents within 1); m150 matches m158 on shapes and effects, so the drift is
-   WebAssembly against native, not milestones. **Owner gate open: the tolerance** (options in the
-   research note; recommended: every channel within 2 on every pixel). Not measured on Windows
-   and Linux yet.
-6. **Slint canvas spike (row 4.1, ADR-017)**: Skia in a wgpu texture on Metal first.
+   WebAssembly against native, not milestones. Done: the owner set one tolerance, each channel
+   within 2 on every pixel (ADR-040). Not measured on Windows and Linux yet: run the players
+   there before their render parity counts.
+6. **Slint canvas spike (row 4.1, ADR-017)**: Skia in a wgpu texture on Metal first. The m158
+   Skia build from B.5 (`rust/target/skia-src`, features of ADR-013 with `ganesh` and `metal`)
+   is reusable; skia-safe needs `ganesh` beside `metal`.
 
 ### C. Milestone 3 (renderer, fonts, text)
 

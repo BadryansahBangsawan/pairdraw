@@ -14,7 +14,7 @@ product.
 
 | File | What it holds |
 |---|---|
-| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-039) |
+| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-040) |
 | `plan.md` | `rust-anything analyze --whole-app` output: every unit, its risks, waves |
 | `research/*.md` | Evidence behind each decision, with sources |
 | `GLOSSARY.md` | Pairdraw terms and their Rust names |
@@ -71,6 +71,7 @@ product.
 | 037 | CLI shell: rustyline for Tab completion and Ctrl+C/Ctrl+D, proven in a PTY against the TS shell |
 | 038 | A consolidated write is judged on the real app through the one core tool the shim sends |
 | 039 | `.fig` `meta.json` Deflated; an unknown enum value decodes as absent, as in TS |
+| 040 | Render parity tolerance: each channel within 2 on every pixel, all classes |
 
 ## Work, by milestone
 
@@ -140,7 +141,7 @@ is `shared/core-editor`. Slices chain E1's ops (recipe in HANDOFF). TS lines are
 
 | Row | Source | Units | Lines | State |
 |---|---|---:|---:|---|
-| 3.1 Calibration | m149 vs m158 drift per fixture class; owner sets tolerances (ADR-020) | — | — | measured 2026-12-14 on macOS (`research/render-calibration.md`, tools in `parity/render/calib/`): 30 fixtures, Skia m158 within 2 of CanvasKit on every pixel (text, images, documents within 1); waits for the owner's tolerance |
+| 3.1 Calibration | m149 vs m158 drift per fixture class; owner sets tolerances (ADR-020) | — | — | measured 2026-12-14 on macOS (`research/render-calibration.md`, tools in `parity/render/calib/`): 30 fixtures, Skia m158 within 2 of CanvasKit on every pixel (text, images, documents within 1); done: the owner set one bound, each channel within 2 on every pixel (ADR-040); rerun the players on Windows and Linux before their render parity counts |
 | 3.2 Renderer | `packages/core/src/canvas` minus `renderer/tiles`, `issues` | ~25 | ~24,000 | open |
 | 3.3 Raster, SVG and PDF export | `packages/core/src/io/formats/{raster,svg,pdf}` | — | 5,709 | open |
 
@@ -165,7 +166,7 @@ The UI is rewritten, not ported unit by unit (`src/`, `packages/vue`: 602 units,
 
 | Question | Who decides | When |
 |---|---|---|
-| Render tolerance per fixture class | owner | row 3.1 |
+| Render tolerance on Windows and Linux, if their calibration drifts past 2 (ADR-040) | owner | rows 3.2, 3.3 |
 
 ## Out of scope
 

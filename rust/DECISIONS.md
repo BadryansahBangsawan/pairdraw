@@ -540,3 +540,17 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   (`rust/shared/kiwi/src/compiled.rs`, the `Ty::Enum` decode).
 - Consequences: both questions leave MAP's open list. File compatibility stays ADR-014's
   identical content, compared after decoding.
+
+## ADR-040: Render parity allows each channel to differ by at most 2, on every pixel
+
+- Status: Accepted, 2026-12-14 (owner's choice, after the calibration ADR-020 asked for)
+- Context: `research/render-calibration.md` measured Skia m158 (the ADR-013 pin) against CanvasKit
+  0.41.1 on 30 fixtures drawn from the same recorded calls: at most 2 out of 255 on any channel
+  of any pixel (text, images and documents at most 1). m150 matches m158 on shapes and effects,
+  so the drift is CanvasKit's WebAssembly build against native Skia.
+- Decision: one tolerance for every class: a Rust raster export matches the TS export when each
+  channel of every pixel differs by at most 2. No share of pixels may exceed it.
+- Consequences: render parity tests (rows 3.2 and 3.3) compare with this bound; a difference above
+  2 is a port bug until shown otherwise. The bound holds for macOS as measured; the calibration
+  players run on Windows and Linux before their render parity counts, and a larger drift there
+  goes back to the owner.

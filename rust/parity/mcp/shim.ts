@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer'
 import { readFileSync } from 'node:fs'
-import { lstat, mkdir, readlink, realpath, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readlink, realpath } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { basename, dirname, isAbsolute, join, parse, resolve, sep as osSep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -578,6 +578,34 @@ async function runComposition(
 export type RPCSender = (body: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>
 type RPCResponse = { ok?: boolean; result?: unknown; target?: unknown; error?: string }
 
+/**
+ * Sends the core steps of a consolidated write to the running app (`ShimRuntime.app`), the way
+ * `pairdraw-mcp` sends a core tool (`packages/mcp/src/tool/registration.ts`), so the app's own
+ * undo history judges the call. Only a one-step call has an app oracle: the app records each core
+ * tool as its own undo entry, while the spec makes a composition one entry (ADR-038).
+ */
+async function forwardCoreSteps(
+  toolName: string,
+  steps: readonly { oldTool: string; args: Record<string, unknown> }[],
+  runtime: ShimRuntime
+): Promise<MCPResult> {
+  const [step, ...rest] = steps
+  if (!step || rest.length > 0) {
+    return fail(new Error(`"${toolName}" runs ${steps.length} core tools; the app runs one`))
+  }
+  if (!runtime.sendRPC) return fail(new Error(`No RPC transport available for "${toolName}"`))
+  try {
+    const res = (await runtime.sendRPC({
+      command: 'tool',
+      args: { name: step.oldTool, args: step.args }
+    })) as RPCResponse
+    if (res.ok === false) return fail(new Error(res.error))
+    return wrapCoreResult(toolName, res.result)
+  } catch (e) {
+    return fail(e)
+  }
+}
+
 async function sendCommand(
   sendRPC: RPCSender,
   command: string,
@@ -640,6 +668,8 @@ export interface ShimRuntime {
   sendRPC?: RPCSender
   mcpRoot?: string | null
   designMemory?: DesignMemoryMode
+  /** A running app owns the document: consolidated writes send their core steps over `sendRPC`. */
+  app?: boolean
 }
 
 export interface ConsolidatedToolSpec {
@@ -694,6 +724,13 @@ function actionCoreDispatch(
   const oldDef = coreTool(oldToolName)
   const validated = parseToolArgs(toolName, oldDef.input, rawArgs)
   return (async () => {
+    if (!runtime.headless && runtime.app) {
+      return forwardCoreSteps(
+        toolName,
+        [{ oldTool: oldDef.name, args: validated as Record<string, unknown> }],
+        runtime
+      )
+    }
     if (!runtime.headless) return fail(new Error(`No headless document loaded for "${toolName}"`))
     const validatedArgs = validated as Record<string, unknown>
     const filePath =
@@ -921,7 +958,7 @@ export const CONSOLIDATED_TOOLS: readonly ConsolidatedToolSpec[] = [
         ...automationTargetSchema
       }),
     execute: async (args, runtime) => {
-      if (!runtime.headless) {
+      if (!runtime.headless && !runtime.app) {
         return fail(new Error('No headless document loaded for "set_appearance"'))
       }
       const { args: rest } = splitAutomationTarget(args)
@@ -945,6 +982,7 @@ export const CONSOLIDATED_TOOLS: readonly ConsolidatedToolSpec[] = [
       if (steps.length === 0) {
         return fail(new Error('At least one of fill, stroke, or effect must be provided'))
       }
+      if (!runtime.headless) return forwardCoreSteps('set_appearance', steps, runtime)
       return runComposition(
         runtime.headless,
         'set_appearance',

@@ -391,6 +391,8 @@ export interface CaseSpec {
   useMcpRoot?: boolean
   /** Index of the composition call whose rollback should be verified against pre-call state. */
   verifyRollbackAtCall?: number
+  /** The calls run on the real app: consolidated writes send their core steps over RPC. */
+  app?: boolean
   /** RPC requests sent before the calls (a real-app recording seeds its own undo history). */
   seed?: { command: string; args: Record<string, unknown> }[]
   /**
@@ -428,7 +430,8 @@ export async function runCase(
   const runtime: ShimRuntime = {
     designMemory: 'refuse',
     ...(spec.useMcpRoot !== false ? { mcpRoot } : {}),
-    ...(spec.useRPC ? { sendRPC: rpcCtx.sendRPC } : {})
+    ...(spec.useRPC ? { sendRPC: rpcCtx.sendRPC } : {}),
+    ...(spec.app ? { app: true } : {})
   }
   // A socket nothing listens on: the bridge never becomes ready and rejects every command.
   const noAppBridge = spec.noApp

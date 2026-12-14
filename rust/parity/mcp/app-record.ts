@@ -21,7 +21,9 @@ import { type CaseSpec, type FakeRPCContext, type TranscriptLine, runCase } from
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)))
 const SCRATCH = join(REPO_ROOT, 'rust/target/lanes/lane-MCPREC-scratch')
-const APP_URL = 'http://localhost:1420'
+// `PAIRDRAW_RECORD_APP_PORT` moves the dev server off 1420 when another dev server holds it.
+const APP_PORT = Number(process.env.PAIRDRAW_RECORD_APP_PORT ?? 1420)
+const APP_URL = `http://localhost:${APP_PORT}`
 const DEV_TOKEN = 'mcp-recp-oracle-token'
 const DEV_PORT = 7611
 const FIXTURE = 'gold-preview.fig'
@@ -87,7 +89,7 @@ async function waitForDevServer(server: ChildProcess): Promise<void> {
     } catch {
       // Still compiling.
     }
-    if (Date.now() > deadline) throw new Error('dev server did not answer on port 1420')
+    if (Date.now() > deadline) throw new Error(`dev server did not answer on port ${APP_PORT}`)
     const { promise, resolve: wake } = Promise.withResolvers<void>()
     setTimeout(wake, 500)
     await promise
@@ -114,13 +116,14 @@ async function startAppSession(fixture: string = FIXTURE): Promise<{ session: Ap
   await rm(join(SCRATCH, 'mcp.json'), { force: true })
   await rm(join(SCRATCH, 'mcp.sock'), { force: true })
   await mkdir(join(SCRATCH, 'home'), { recursive: true })
-  const server = spawn('bun', ['run', 'dev'], {
+  const server = spawn('bun', ['run', 'dev', '--port', String(APP_PORT)], {
     cwd: REPO_ROOT,
     env: {
       ...process.env,
       HOME: join(SCRATCH, 'home'),
       PAIRDRAW_DEV_TOKEN: DEV_TOKEN,
       PAIRDRAW_DEV_MCP_PORT: String(DEV_PORT),
+      PAIRDRAW_DEV_ORIGIN: APP_URL,
       PAIRDRAW_MCP_DISCOVERY_PATH: join(SCRATCH, 'mcp.json'),
       PAIRDRAW_MCP_SOCKET: join(SCRATCH, 'mcp.sock'),
       NO_COLOR: '1'
@@ -435,8 +438,9 @@ async function resetAfterCase(page: Page, spec: CaseSpec): Promise<void> {
 /**
  * The cases the Rust host's ported tools are judged by: the document summary, and the undo
  * labels of the core tools the consolidated `design_memory` record and `set_appearance` fill run
- * (`record_design_decision`, `set_fill`). The app knows only core tools, so those reach it as
- * seeds and the undo reply's label is the proof, like the `label_` cases.
+ * (`record_design_decision`, `set_fill`). The `label_` cases seed the core tool; the
+ * `action_record_undo` and `appearance_fill_undo` cases call the consolidated tool, which the
+ * shim sends to the app as its one core step (`ShimRuntime.app`).
  */
 function portCases(kind: 'gold' | 'memory'): CaseSpec[] {
   const undo = [{ tool: 'history', args: { action: 'undo' } }]
@@ -449,6 +453,16 @@ function portCases(kind: 'gold' | 'memory'): CaseSpec[] {
         calls: undo,
         useRPC: true,
         seed: [toolSeed('record_design_decision', { text: 'Cards use 16 px padding.' })]
+      },
+      {
+        case: 'action_record_undo',
+        file: MEMORY_FIXTURE_FILE,
+        calls: [
+          { tool: 'design_memory', args: { action: 'record', text: 'Cards use 16 px padding.' } },
+          ...undo
+        ],
+        useRPC: true,
+        app: true
       }
     ]
   return [
@@ -464,6 +478,13 @@ function portCases(kind: 'gold' | 'memory'): CaseSpec[] {
       calls: undo,
       useRPC: true,
       seed: [toolSeed('set_fill', { id: RECT_ID, color: '#ff0000' })]
+    },
+    {
+      case: 'appearance_fill_undo',
+      file: FIXTURE_FILE,
+      calls: [{ tool: 'set_appearance', args: { id: RECT_ID, fill: { color: '#ff0000' } } }, ...undo],
+      useRPC: true,
+      app: true
     }
   ]
 }

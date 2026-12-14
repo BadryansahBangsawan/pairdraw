@@ -537,7 +537,7 @@ fn e2e_stdio_transcripts() {
     if only.is_none() {
         // The host replay's counts, over the real transports: classification cannot drift.
         assert_eq!(engine_diffs.len(), 30, "known text-metric dump differences");
-        assert_eq!(matched, 727, "matched cases");
+        assert_eq!(matched, 729, "matched cases");
         assert_eq!(unported, 200, "unported cases");
     }
 }

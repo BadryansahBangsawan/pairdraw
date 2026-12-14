@@ -732,8 +732,8 @@ error paths are covered unit by unit as milestone rows are ported.
 ## Next steps
 
 RESUME HERE (2026-12-15, C.7 in progress: see "State on 2026-12-15"). Milestones 1 and 2 are closed on the
-headless path: 231 crates diff exact (344,524 cases); since milestone 3 the MCP replay is 872 match /
-2 differ / 85 unported and the CLI Rust-only replay 704/704. Work the items in order; an item is done only when its
+headless path: 231 crates diff exact (344,524 cases); since milestone 3 the MCP replay is 886 match /
+5 differ / 85 unported of 976 and the CLI Rust-only replay 708/708. Work the items in order; an item is done only when its
 check passes. Lanes never write git, docs or memory; the lead commits, pushes to `mine` only,
 and updates this file and MAP.
 

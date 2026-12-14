@@ -11,7 +11,8 @@
 use std::collections::HashSet;
 
 use core_font_host::{
-    EMOJI_METRICS_FAMILY, FontHost, ParagraphOptions, ShapedLine, text_font_face,
+    DEFAULT_FONT_FAMILY, EMOJI_METRICS_FAMILY, FontHost, ParagraphOptions,
+    SECTION_TITLE_FONT_FAMILY, ShapedLine, text_font_face,
 };
 use core_skia_paths::{
     ShapeSource, base_shape_path, copy, from_svg, is_even_odd, make_boolean_operation_path,
@@ -165,17 +166,10 @@ pub fn text_layout(host: &FontHost, node: &SceneNode) -> Option<Vec<SvgTextLine>
     }
     let offset_y = text_vertical_offset(node, height);
     let mut characters: Vec<Option<SvgCharacterEdges>> = vec![None; units.len()];
-    let mut drawn_families: Vec<Option<String>> = vec![None; units.len()];
     for line in &shaped {
-        collect_glyphs(
-            &shown,
-            line,
-            units.len(),
-            &mut characters,
-            &mut drawn_families,
-        );
+        collect_glyphs(&shown, line, units.len(), &mut characters);
     }
-    let fallbacks = fallback_faces(host, node, &characters, &drawn_families);
+    let fallbacks = fallback_faces(host, node, &shown, &characters);
     Some(
         metrics
             .iter()
@@ -192,13 +186,12 @@ pub fn text_layout(host: &FontHost, node: &SceneNode) -> Option<Vec<SvgTextLine>
     )
 }
 
-/// The glyphs of one shaped line: each character's edges, and the family that drew it.
+/// The glyphs of one shaped line: each character's edges.
 fn collect_glyphs(
     shown: &str,
     line: &ShapedLine,
     text_len: usize,
     characters: &mut [Option<SvgCharacterEdges>],
-    drawn_families: &mut [Option<String>],
 ) {
     for run in &line.runs {
         let origin = run.positions.first().copied().unwrap_or(0.0);
@@ -228,7 +221,6 @@ fn collect_glyphs(
                 },
                 None => edges,
             });
-            drawn_families[first] = Some(run.font_family.clone());
         }
     }
 }
@@ -241,25 +233,31 @@ fn utf16_index(text: &str, byte: usize) -> usize {
     )
 }
 
-/// `fallbackFaces`: the face of each drawn character the paragraph draws from another file than
-/// its text's own.
-///
-/// The host answers no file but a loaded family's own: a family it does not have draws in the
-/// default one, as the CLI's paragraph does, and the recording's spans name no face for it.
+/// The Unicode scalar at UTF-16 offset `index`, as `String.prototype.codePointAt` reads it.
+fn code_point_at(units: &[u16], index: usize) -> Option<char> {
+    char::decode_utf16(units.get(index..)?.iter().copied())
+        .next()?
+        .ok()
+}
+
+/// `fallbackFaces` (`pdf/prepare.ts:132`) and `characterFace` (`canvas/text/placed.ts:173`): the
+/// face of each drawn character the paragraph draws from another family than its text's own,
+/// walking `paragraphSourceFamilies` in order and skipping `EMOJI_METRICS_FAMILY`.
 fn fallback_faces(
     host: &FontHost,
     node: &SceneNode,
+    shown: &str,
     characters: &[Option<SvgCharacterEdges>],
-    drawn_families: &[Option<String>],
 ) -> Vec<Option<SvgFallbackFace>> {
     let faces = host.faces();
+    let shown_units: Vec<u16> = shown.encode_utf16().collect();
     let runs = node.style_runs.value().cloned().unwrap_or_default();
     let mut fallbacks: Vec<Option<SvgFallbackFace>> = vec![None; characters.len()];
     for (index, edges) in characters.iter().enumerate() {
         if edges.is_none() {
             continue;
         }
-        let Some(drawn) = drawn_families.get(index).and_then(Option::as_deref) else {
+        let Some(ch) = code_point_at(&shown_units, index) else {
             continue;
         };
         let run = runs
@@ -270,18 +268,6 @@ fn fallback_faces(
             })
             .map(|run| &run.style);
         let (requested, style) = text_font_face(node, run);
-        // A family the host does not have draws in the default face; spans keep the layer's own
-        // family there, as the recorded CLI output does.
-        if faces.family(&requested).is_none() || drawn == EMOJI_METRICS_FAMILY {
-            continue;
-        }
-        // The requested family's own file draws the character, under the typeface's own name.
-        let own_file = faces
-            .typeface(&requested, &style)
-            .map(|typeface| typeface.family_name());
-        if own_file.as_deref() == Some(drawn) {
-            continue;
-        }
         let (weight, italic) = run.map_or_else(
             || {
                 (
@@ -304,11 +290,74 @@ fn fallback_faces(
                 )
             },
         );
-        fallbacks[index] = Some(SvgFallbackFace {
-            family: drawn.to_owned(),
-            style: faces.drawn_style_key(drawn, weight, italic, &style),
-            file: 0,
-        });
+        // `fontAt`: the face the paragraph asks every family for is the loaded face of the
+        // character's own family, or its requested weight/slant/style when that family is absent.
+        let (drawn_weight, drawn_italic, drawn_style) =
+            match faces.loaded_face(&requested, weight, italic, &style) {
+                Some(loaded) => (
+                    loaded.weight,
+                    loaded.italic,
+                    faces.drawn_style_key(&requested, weight, italic, &style),
+                ),
+                None => (weight, italic, style.clone()),
+            };
+        // `paragraphSourceFamilies`: own family, default family, loaded script fallbacks, then
+        // emoji metrics.
+        let mut candidates: Vec<(&str, bool)> = Vec::new();
+        candidates.push((requested.as_str(), false));
+        if requested != DEFAULT_FONT_FAMILY {
+            candidates.push((DEFAULT_FONT_FAMILY, false));
+        }
+        for family in &faces.families {
+            let name = family.name.as_str();
+            if name != requested
+                && name != DEFAULT_FONT_FAMILY
+                && name != EMOJI_METRICS_FAMILY
+                && name != SECTION_TITLE_FONT_FAMILY
+            {
+                candidates.push((name, true));
+            }
+        }
+        if requested != EMOJI_METRICS_FAMILY {
+            candidates.push((EMOJI_METRICS_FAMILY, false));
+        }
+        for (family_name, script_fallback) in candidates {
+            let Some(family) = faces.family(family_name) else {
+                continue;
+            };
+            let cand_style = if script_fallback {
+                if family.is_style_loaded("Regular") {
+                    "Regular".to_owned()
+                } else {
+                    continue;
+                }
+            } else {
+                if family
+                    .loaded_face(drawn_weight, drawn_italic, &drawn_style)
+                    .is_none()
+                {
+                    continue;
+                }
+                if family.is_style_loaded(&drawn_style) {
+                    drawn_style.clone()
+                } else {
+                    faces.drawn_style_key(family_name, drawn_weight, drawn_italic, &drawn_style)
+                }
+            };
+            let covers = faces
+                .typeface(family_name, &cand_style)
+                .is_some_and(|typeface| typeface.unichar_to_glyph(ch as i32) != 0);
+            if covers {
+                if family_name != requested && family_name != EMOJI_METRICS_FAMILY {
+                    fallbacks[index] = Some(SvgFallbackFace {
+                        family: family_name.to_owned(),
+                        style: cand_style,
+                        file: 0,
+                    });
+                }
+                break;
+            }
+        }
     }
     fallbacks
 }
@@ -447,7 +496,42 @@ impl ShapeSource for GraphShapes {
 
 #[cfg(test)]
 mod tests {
-    use super::utf16_index;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use core_font_host::FontHost;
+    use core_svg_export::SvgExportOptions;
+    use scene_graph::scene::Graph;
+    use scene_graph::types::{JsString, NodeField, NodePatch, Slot, TextAutoResize};
+
+    use super::{render_nodes_to_laid_out_svg, text_layout, utf16_index};
+
+    fn text_graph(family: &str, content: &str) -> (Graph, JsString, JsString) {
+        let mut next_id = 0usize;
+        let mut graph = Graph::new(Rc::new(RefCell::new(move |_: &Graph| {
+            let id = format!("0:{next_id}");
+            next_id += 1;
+            id
+        })))
+        .expect("graph creates");
+        let page_id = graph.get_pages(false)[0].clone();
+        let node_id = graph
+            .create_node(
+                "TEXT",
+                &page_id,
+                &NodePatch(vec![
+                    NodeField::Text(Slot::Value(JsString::from(content))),
+                    NodeField::Fontfamily(Slot::Value(JsString::from(family))),
+                    NodeField::Fontsize(Slot::Value(14.0)),
+                    NodeField::Fontweight(Slot::Value(400.0)),
+                    NodeField::Width(Slot::Value(200.0)),
+                    NodeField::Height(Slot::Value(24.0)),
+                    NodeField::Textautoresize(Slot::Value(TextAutoResize::None)),
+                ]),
+            )
+            .expect("text node creates");
+        (graph, page_id, node_id)
+    }
 
     #[test]
     fn utf16_offsets_count_surrogate_pairs() {
@@ -463,5 +547,59 @@ mod tests {
     #[test]
     fn utf16_offsets_clamp_past_the_text() {
         assert_eq!(utf16_index("ab", 9), 2);
+    }
+
+    #[test]
+    fn substituted_unloaded_font_emits_fallback_family_on_tspan() {
+        let host = FontHost::new().expect("bundled fonts load");
+        let (graph, page_id, node_id) = text_graph("JetBrains Mono", "Status");
+        let svg = render_nodes_to_laid_out_svg(
+            &graph,
+            &page_id,
+            &[node_id],
+            &SvgExportOptions::default(),
+            &host,
+        )
+        .expect("svg export succeeds")
+        .expect("svg output present");
+        assert!(
+            svg.contains(r#"font-family="JetBrains Mono""#),
+            "expected text element to keep requested family, got:\n{svg}"
+        );
+        assert!(
+            svg.contains(r#"font-family="Inter">Status</tspan>"#),
+            "expected substituted tspan to carry fallback font-family=\"Inter\", got:\n{svg}"
+        );
+    }
+
+    #[test]
+    fn loaded_own_font_does_not_emit_fallback_family_on_tspan() {
+        let host = FontHost::new().expect("bundled fonts load");
+        let (graph, _page_id, node_id) = text_graph("Inter", "Status");
+        let node = graph.node(&node_id).expect("node exists");
+        let lines = text_layout(&host, node).expect("text lays out");
+        assert!(
+            lines
+                .iter()
+                .all(|line| line.fallbacks.iter().all(Option::is_none)),
+            "loaded own family should produce no fallback faces: {lines:?}"
+        );
+    }
+
+    #[test]
+    fn emoji_in_unloaded_font_does_not_emit_emoji_metrics_fallback() {
+        let host = FontHost::new().expect("bundled fonts load");
+        let (graph, _page_id, node_id) = text_graph("JetBrains Mono", "A😀");
+        let node = graph.node(&node_id).expect("node exists");
+        let lines = text_layout(&host, node).expect("text lays out");
+        let fallbacks = &lines[0].fallbacks;
+        assert_eq!(
+            fallbacks[0].as_ref().map(|f| f.family.as_str()),
+            Some("Inter")
+        );
+        assert!(
+            fallbacks[1].is_none(),
+            "emoji drawn by Pairdraw Emoji Metrics must not be emitted as a fallback face: {fallbacks:?}"
+        );
     }
 }

@@ -617,17 +617,6 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   keeps its behaviour because `primaryAxis` is `mode === 'VERTICAL' ? 'VERTICAL' : 'HORIZONTAL'`);
   the MCP recorder reads them, so no further edit to TS sources is allowed (ADR-011).
 
-- Amendment, 2026-12-16 (lane GAP1C): the recordings may replay one web font from a committed
-  body: Noto Color Emoji, which `text/prepare.ts` loads for emoji no document face draws.
-  `rust/parity/fonts-hermetic.ts` serves it only when a capture asks (`PAIRDRAW_COLOUR_EMOJI=1` or
-  `installRecordedWebFonts({ colourEmoji: true })`), through the `setWebFontFetch` stub, from
-  `rust/parity/fonts/responses` (Google's v50 COLRv1 family TTF, 25,332,736 bytes, sha256
-  `4d82a18d8d95f60ba883ce242bbadbf84a576e987745dd7ba38d71c67cff2d73`, OFL beside it). Without the
-  opt-in every recorder stays offline and records what it recorded before. Review REVG then showed
-  the Rust product paths (CLI, MCP, `.fig` thumbnails) never fetch web fonts at all, while TS
-  headless fetches with Google and Fontsource on; lane WEB ports that, with the recorded responses
-  as the stubbed fetch, and moves the oracle to providers on.
-
 ## ADR-044: Recorded image payloads are compared by their decoded pixels under ADR-040
 
 - Status: Accepted, 2026-12-14 (decided by the agent under the owner's standing delegation)
@@ -738,25 +727,3 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 - Consequences: CLI, MCP and export output match TS now; the app's on-screen emoji wait for
   milestone 4, where row 4.x lists this comparison.
 
-## ADR-050: colour emoji differences are proven COLRv1 engine raster, never tolerated
-
-- Status: Accepted, 2026-12-16 (decided by the agent under the owner's standing delegation)
-- Context: the opt-in colour recordings (`rust/target/render-parity/gap1c`, ADR-043 amendment)
-  draw Noto Color Emoji COLRv1 through CanvasKit 0.41.1; Rust draws the same paragraph on Skia
-  m158. The three `gap1c` fixtures differ at emoji edges: saved 25 px (largest channel 2),
-  laid-out 127 (largest 1), rotated 15 (largest 4). Lane GAP1C recorded each `rasterizeNotoEmoji`
-  paragraph draw on its 160 px surface as an `.skp` and the probe `rust/renderer/examples/gap1c_probe`
-  showed: each `.skp` played on m158 and unpremultiplied with ADR-047's rule equals Rust's
-  `rasterize_noto_emoji` image byte for byte (7 of 7 emoji); CanvasKit's own raster differs from
-  the m158 replay only on COLRv1 gradients (flag of Indonesia 197 px, Japan 634, rocket 98; the
-  other four exact); and each fixture picture with its emoji images replaced by the m158 replay
-  equals Rust's render byte for byte.
-- Decision: no tolerance and no carve-out in any gate. A colour emoji fixture is byte-exact or a
-  recorded difference whose cause is proven this way; the probe is the proof, not a gate mode.
-  `gap1c` stays apart from the blank `gap1` set and the other recordings.
-- Consequences: `renderer-parity` reports `gap1c` 0/3 exact with 25/127/15 px while lead 55/55,
-  m3-ov 35/35, cov 2/2, gap1 3/3, gap2 8/8 stay played exact; ADR-040 and ADR-042 are unchanged.
-  An engine or font change re-runs the probe; if a comparison stops being byte-identical it is a
-  port bug. Review REVG found the probe shares the unpremultiply with the code under test and
-  replays on a premultiplied surface; lane WEB makes both independent of the port before
-  milestone 3 closes.

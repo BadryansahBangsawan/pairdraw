@@ -1418,6 +1418,10 @@ function buildCases(
     format: 'svg',
     source: '<svg width="120" height="40"><text x="2" y="24" font-family="Inter" font-size="14"><tspan fill="#ff0000">Bold</tspan><tspan fill="#00ff00" font-size="10" dx="2">small</tspan></text></svg>'
   })
+  single('import', 'svg_text_tspan_bold', figCircle.file, {
+    format: 'svg',
+    source: '<svg width="100" height="40"><text x="2" y="24" font-family="Inter" font-size="14"><tspan>plain </tspan><tspan font-weight="bold">Bold</tspan></text></svg>'
+  })
   single('import', 'svg_text_styles', figCircle.file, {
     format: 'svg',
     source: '<svg width="160" height="60"><text x="3" y="30" font-family="Inter, sans-serif" font-size="1.5em" letter-spacing="2" text-anchor="middle" fill="#5500aa">Styled</text></svg>'
@@ -1434,7 +1438,7 @@ function buildCases(
     format: 'svg',
     source: '<svg width="10" height="10"><defs><path id="p" d="M0 0h1v1z"/></defs></svg>'
   })
-  single('import', 'svg_keep_empty', figCircle.file, { format: 'svg', source: '<svg width="10" height="10"/>' })
+  single('import', 'svg_empty_root', figCircle.file, { format: 'svg', source: '<svg width="10" height="10"/>' })
   single('import', 'err_missing_source', figCircle.file, { format: 'svg' })
   single('import', 'err_bad_format', figCircle.file, { format: 'mermaid', source: 'graph TD; A-->B;' })
   single('import', 'err_extra_key', figCircle.file, {

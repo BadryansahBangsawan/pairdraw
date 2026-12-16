@@ -22,9 +22,7 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   loaded families (`rust/app/src/fig_fonts.rs`).
 - **Harnesses.**
   - Renderer: `rust/target/ra/release/renderer-parity <dir>`, count `grep -c ": exact$"`;
-    dirs `rust/target/render-parity/lead` (55), `m3-ov` (35), `cov` (2), `gap1` (3), `gap2` (8);
-    `gap1c` (colour, `PAIRDRAW_COLOUR_EMOJI=1` for capture and replay) is 0/3 with the cause proven by
-    `rust/target/ra/release/gap1c-probe rust/target/render-parity/gap1c` (exit 0; ADR-050).
+    dirs `rust/target/render-parity/lead` (55), `m3-ov` (35), `cov` (2), `gap1` (3), `gap2` (8).
     Record the added sets with `sh rust/parity/render/<cov|gap1|gap2>/capture.sh <dir>` (hermetic
     fonts, private HOME); `.skp` and `.direct.rgba` repeat byte for byte, `scene.json` ids do not.
     `gap2` pins `nowMs` for the flashes and draws once more so a placeholder's font demand settles.
@@ -783,10 +781,8 @@ and updates this file and MAP.
 
 7. Rows 3.2 and 3.3 in MAP (in progress 2026-12-15: done are the E6 text heights, the CLI cases,
    the MCP export/raster/font/`set_text`/`diff_visual` tools, `.fig` text shaping, E5 TEXT booleans
-   and E6 path text; colour emoji are recorded behind an opt-in with the
-   raster difference proven (ADR-050, 2026-12-16); open is lane WEB: the product paths never fetch
-   web fonts as TS headless does (Google and Fontsource on), so CLI/MCP substitute non-bundled
-   faces and draw no colour emoji. The three MCP `import` SVG
+   and E6 path text; open are colored emoji pixels in the oracle
+   (lane GAP1B: the hermetic recorder never loads Noto Color Emoji). The three MCP `import` SVG
    cases match since 2026-12-16: `run_import` loads the faces `svgImportFonts` names before it
    creates layers and measures with the `measureTextWithFont` estimate, as headless TS does). They also close: the 30 MCP text-height differences (E6 metrics), the
    49 CLI cases left in `lane-STILLOPEN.md` (raster export, 512 px `.fig` thumbnails), the MCP

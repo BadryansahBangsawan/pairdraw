@@ -22,7 +22,9 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   loaded families (`rust/app/src/fig_fonts.rs`).
 - **Harnesses.**
   - Renderer: `rust/target/ra/release/renderer-parity <dir>`, count `grep -c ": exact$"`;
-    dirs `rust/target/render-parity/lead` (55), `m3-ov` (35), `cov` (2), `gap1` (3), `gap2` (8);
+    dirs `rust/target/render-parity/lead` (55), `m3-ov` (35), `cov` (2), `gap1` (3), `gap2` (8),
+    `fixr` (2: node-edit live shape with EVENODD regions and per-vertex radii; record with
+    `sh rust/parity/render/fixr/capture.sh <dir>`, overlay JSON ids differ run to run);
     `gap1c` (colour, `PAIRDRAW_COLOUR_EMOJI=1` for capture and replay) is 0/3 with the cause proven by
     `rust/target/ra/release/gap1c-probe rust/target/render-parity/gap1c` (exit 0; ADR-050).
     Record the added sets with `sh rust/parity/render/<cov|gap1|gap2>/capture.sh <dir>` (hermetic

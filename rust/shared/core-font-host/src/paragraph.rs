@@ -82,6 +82,7 @@ pub struct ShapedRun {
     pub positions: Vec<f64>,
     pub advance_x: f64,
     pub advance_y: f64,
+    pub size: f64,
     pub font_family: String,
     pub utf8_starts: Vec<usize>,
 }

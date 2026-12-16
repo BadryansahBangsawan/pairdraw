@@ -144,10 +144,6 @@ fn text_color(units: &[u16], index: usize) -> Option<u16> {
     units.get(index).copied()
 }
 
-fn strings(units: &[u16]) -> String {
-    String::from_utf16_lossy(units)
-}
-
 fn base_style(node: &SceneNode) -> CharacterStyle {
     let (family, style_key) = text_font_face(node, None);
     CharacterStyle {
@@ -517,7 +513,6 @@ pub fn text_decoration_rects(
         rects.extend(decoration_rects(style, start, faces, node, &lines));
         start = end;
     }
-    let _ = strings(units);
     rects
 }
 

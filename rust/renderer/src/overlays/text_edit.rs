@@ -1,9 +1,8 @@
 //! `canvas/overlays/text-edit.ts` and `feedback.ts`'s `drawEditingText`: the outline, selection
 //! and caret of the text being typed into.
 //!
-//! The captured editor state carries the flat caret and selection rectangles; path text lays its
-//! glyphs out along a curve and its caret quads are not part of that state, so the path-text caret
-//! branch of the TS draw is not represented here (no fixture reaches it).
+//! The captured editor state carries the flat caret and selection rectangles and, for path text,
+//! the glyph and selection quads and the caret between characters along the curve.
 
 use core_text::graphemes::previous_grapheme_boundary;
 use scene_graph::scene::Graph;
@@ -244,7 +243,52 @@ pub fn draw_editing_text(
 
 #[cfg(test)]
 mod tests {
-    use super::previous_grapheme_boundary;
+    use super::{TEXT_CARET_COLOR, previous_grapheme_boundary, text_caret_color};
+    use scene_graph::scene::{Graph, IdGen};
+    use scene_graph::types::SceneNode;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    fn text_node(patch: &str) -> SceneNode {
+        let mut next = 0;
+        let generator: IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            next += 1;
+            format!("0:{next}")
+        }));
+        let mut graph = Graph::new(generator).unwrap_or_else(|error| panic!("{error}"));
+        graph.drain();
+        let page = graph.get_pages(false).remove(0);
+        let fields =
+            scene_graph::types::decode_node_patch(patch).unwrap_or_else(|error| panic!("{error}"));
+        let id = graph
+            .create_node("TEXT", &page, &fields)
+            .unwrap_or_else(|error| panic!("{error}"));
+        graph.node(&id).cloned().expect("the text node")
+    }
+
+    #[test]
+    fn caret_color_takes_one_visible_solid_fill_of_the_character_before() {
+        let node = text_node(
+            r#"{"text":"A🎨B","fills":[{"type":"SOLID","color":{"r":0.2,"g":0.4,"b":0.6,"a":0.5},"opacity":0.5,"visible":true}]}"#,
+        );
+        // `🎨` is a surrogate pair: the character before index 3 starts at index 1.
+        let color = text_caret_color(&node, 3);
+        assert_eq!(color.r, 0.2_f32);
+        assert_eq!(color.a, 0.25_f32);
+        // A gradient, hidden fill, or several fills draw black.
+        let gradient = text_node(
+            r#"{"text":"AB","fills":[{"type":"GRADIENT_LINEAR","color":{"r":1,"g":0,"b":0,"a":1},"opacity":1,"visible":true}]}"#,
+        );
+        assert_eq!(text_caret_color(&gradient, 1), TEXT_CARET_COLOR);
+        let hidden = text_node(
+            r#"{"text":"AB","fills":[{"type":"SOLID","color":{"r":1,"g":0,"b":0,"a":1},"opacity":1,"visible":false}]}"#,
+        );
+        assert_eq!(text_caret_color(&hidden, 1), TEXT_CARET_COLOR);
+        let two = text_node(
+            r#"{"text":"AB","fills":[{"type":"SOLID","color":{"r":1,"g":0,"b":0,"a":1},"opacity":1,"visible":true},{"type":"SOLID","color":{"r":0,"g":1,"b":0,"a":1},"opacity":1,"visible":true}]}"#,
+        );
+        assert_eq!(text_caret_color(&two, 1), TEXT_CARET_COLOR);
+    }
 
     #[test]
     fn grapheme_boundaries_match_utf16_indices() {

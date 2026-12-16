@@ -132,9 +132,11 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use super::with_placeholder;
+    use super::{connector_label_placeholder_node, sticky_placeholder_node, with_placeholder};
+    use js_value::{JsObject, JsValue};
+    use scene_graph::scene::sticky::StickyContent;
     use scene_graph::scene::{Graph, IdGen};
-    use scene_graph::types::{Field, decode_node_patch};
+    use scene_graph::types::{Field, JsString, decode_node_patch};
 
     fn text_node() -> (Graph, scene_graph::types::JsString) {
         let mut n = 0;
@@ -180,5 +182,133 @@ mod tests {
         assert_eq!(fills.len(), 1);
         assert_eq!(fills[0].opacity, 0.3);
         assert!(fills[0].visible);
+    }
+
+    #[test]
+    fn a_sticky_placeholder_draws_only_its_empty_body_text() {
+        let (mut graph, _) = text_node();
+        let page = graph.get_pages(false).remove(0);
+        let sticky = graph
+            .create_sticky(
+                &page,
+                StickyContent::default(),
+                &JsValue::Object(JsObject::new()),
+            )
+            .unwrap_or_else(|error| panic!("{error}"));
+        let (body, author) = graph
+            .sticky_sublayers(&sticky)
+            .expect("the sticky sublayers");
+        let body_node = graph.node(&body).cloned().expect("the body");
+        let placeholder = sticky_placeholder_node(&graph, &body_node, Some("Type something…"))
+            .expect("the body placeholder");
+        assert_eq!(
+            placeholder.text.value().map(|text| text.0.as_slice()),
+            Some(
+                "Type something…"
+                    .encode_utf16()
+                    .collect::<Vec<u16>>()
+                    .as_slice()
+            )
+        );
+        // The author line, a non-empty body, another layer kind, and no placeholder draw nothing.
+        let author_node = graph.node(&author).cloned().expect("the author");
+        assert!(sticky_placeholder_node(&graph, &author_node, Some("Type something…")).is_none());
+        let mut written = body_node.clone();
+        written.text = Field::Value(JsString::from("Hello"));
+        assert!(sticky_placeholder_node(&graph, &written, Some("Type something…")).is_none());
+        let frame = graph
+            .create_node(
+                "FRAME",
+                &page,
+                &decode_node_patch(r#"{"text":""}"#).expect("a patch"),
+            )
+            .expect("a frame");
+        let frame_node = graph.node(&frame).cloned().expect("the frame");
+        assert!(sticky_placeholder_node(&graph, &frame_node, Some("Type something…")).is_none());
+        assert!(sticky_placeholder_node(&graph, &body_node, None).is_none());
+        assert!(sticky_placeholder_node(&graph, &body_node, Some("")).is_none());
+    }
+
+    #[test]
+    fn a_connector_label_placeholder_draws_only_the_editing_empty_label() {
+        let (mut graph, _) = text_node();
+        let page = graph.get_pages(false).remove(0);
+        let connector = graph
+            .create_node(
+                "CONNECTOR",
+                &page,
+                &decode_node_patch(r#"{"name":"Connector"}"#).expect("a patch"),
+            )
+            .expect("a connector");
+        let _line = graph
+            .create_node(
+                "VECTOR",
+                &connector,
+                &decode_node_patch(r#"{"name":"Line"}"#).expect("a patch"),
+            )
+            .expect("a line");
+        let _background = graph
+            .create_node(
+                "RECTANGLE",
+                &connector,
+                &decode_node_patch(r#"{"name":"Label background"}"#).expect("a patch"),
+            )
+            .expect("a background");
+        let label = graph
+            .create_node(
+                "TEXT",
+                &connector,
+                &decode_node_patch(r#"{"text":""}"#).expect("a patch"),
+            )
+            .expect("a label");
+        let node = graph.node(&label).cloned().expect("the label");
+        let placeholder =
+            connector_label_placeholder_node(&graph, &node, Some("Add a label"), Some(&label))
+                .expect("the label placeholder");
+        assert_eq!(
+            placeholder.text.value().map(|text| text.0.as_slice()),
+            Some(
+                "Add a label"
+                    .encode_utf16()
+                    .collect::<Vec<u16>>()
+                    .as_slice()
+            )
+        );
+        let other = JsString::from("0:999");
+        assert!(
+            connector_label_placeholder_node(&graph, &node, Some("Add a label"), Some(&other))
+                .is_none()
+        );
+        assert!(
+            connector_label_placeholder_node(&graph, &node, Some("Add a label"), None).is_none()
+        );
+        assert!(
+            connector_label_placeholder_node(&graph, &node, Some("Add a label"), Some(&label))
+                .is_some()
+        );
+        // A label whose connector has no complete sublayer set, or that has text, draws nothing.
+        let loose = graph
+            .create_node(
+                "TEXT",
+                &page,
+                &decode_node_patch(r#"{"text":""}"#).expect("a patch"),
+            )
+            .expect("a loose text");
+        let loose_node = graph.node(&loose).cloned().expect("the loose text");
+        assert!(
+            connector_label_placeholder_node(
+                &graph,
+                &loose_node,
+                Some("Add a label"),
+                Some(&loose)
+            )
+            .is_none()
+        );
+        let mut written = node.clone();
+        written.text = Field::Value(JsString::from("Hello"));
+        assert!(
+            connector_label_placeholder_node(&graph, &written, Some("Add a label"), Some(&label))
+                .is_none()
+        );
     }
 }

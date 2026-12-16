@@ -152,9 +152,28 @@ pub struct TextLayoutMarker {
     pub number: bool,
     /// Font size of the list's first character, which sets the marker's distance from the text.
     pub em: f64,
-    /// Where the marker is drawn, set by layout.
+    /// The face the marker is set in, for its glyph outlines.
+    pub face_family: String,
+    pub face_style: String,
+    /// Where the marker is drawn and the line of the item it marks, set by layout.
     pub x: f64,
     pub y: f64,
+    pub line_number: usize,
+}
+
+impl TextLayoutMarker {
+    /// `marker.paragraph.getLineMetrics().at(0)?.baseline ?? 0`.
+    pub fn baseline(&self) -> f64 {
+        metrics_of(&self.paragraph)
+            .first()
+            .map(|line| line.baseline)
+            .unwrap_or(0.0)
+    }
+
+    /// The marker paragraph's shaped lines, in its own coordinates.
+    pub fn shaped_lines(&mut self) -> Vec<ShapedLine> {
+        paragraph_shaped_lines(&mut self.paragraph)
+    }
 }
 
 /// Rebuilds a block's paragraph to show at most `max_lines` lines (`block.rebuild`).
@@ -406,6 +425,7 @@ impl TextLayout {
         for index in self.visible_indices() {
             self.place_marker(index);
         }
+        self.mark_marker_lines();
         self.collect_lines();
         Ok(())
     }
@@ -469,6 +489,34 @@ impl TextLayout {
             .get(index)
             .copied()
             .unwrap_or(0.0)
+    }
+
+    /// `collectLines` assigning each marker the line its block starts at.
+    fn mark_marker_lines(&mut self) {
+        let mut line = 0usize;
+        for index in self.visible_indices() {
+            let block = &mut self.blocks[index];
+            if let Some(marker) = block.marker.as_mut() {
+                marker.line_number = line;
+            }
+            line += metrics_of(&block.paragraph).len();
+        }
+    }
+
+    /// The visible list markers, where layout placed them: their line number and block index.
+    pub fn marker_indices(&self) -> Vec<(usize, usize)> {
+        self.visible_indices()
+            .into_iter()
+            .filter_map(|index| {
+                let marker = self.blocks[index].marker.as_ref()?;
+                Some((marker.line_number, index))
+            })
+            .collect()
+    }
+
+    /// The marker of block `index`.
+    pub fn marker_mut(&mut self, index: usize) -> Option<&mut TextLayoutMarker> {
+        self.blocks.get_mut(index)?.marker.as_mut()
     }
 
     fn collect_lines(&mut self) {
@@ -700,6 +748,7 @@ impl TextLayout {
                                     positions,
                                     advance_x: run.advance_x,
                                     advance_y: run.advance_y,
+                                    size: run.size,
                                     font_family: run.font_family,
                                     utf8_starts: run
                                         .utf8_starts
@@ -752,16 +801,24 @@ pub fn shaped_lines_by_line(paragraph: &mut Paragraph) -> Vec<Option<ShapedLine>
 }
 
 /// One shaped line inside a paragraph, before its block places it.
-fn paragraph_shaped_lines(paragraph: &mut Paragraph) -> Vec<ShapedLine> {
+pub fn paragraph_shaped_lines(paragraph: &mut Paragraph) -> Vec<ShapedLine> {
     let mut runs: Vec<(usize, ShapedRun)> = Vec::new();
     paragraph.visit(|line_index, info| {
         let Some(info) = info else { return };
         let origin = info.origin();
-        let mut positions = Vec::with_capacity(info.positions().len() * 2);
+        // CanvasKit's positions carry one more entry than glyphs: the run's end pen, which
+        // `TextLayout` shifts by the block's x like every other position.
+        let mut positions = Vec::with_capacity((info.positions().len() + 1) * 2);
         for point in info.positions() {
             positions.push(f64::from(point.x + origin.x));
             positions.push(f64::from(point.y + origin.y));
         }
+        let end_y = positions
+            .last()
+            .copied()
+            .unwrap_or_else(|| f64::from(origin.y));
+        positions.push(f64::from(info.advance_x()));
+        positions.push(end_y);
         runs.push((
             line_index,
             ShapedRun {
@@ -769,6 +826,7 @@ fn paragraph_shaped_lines(paragraph: &mut Paragraph) -> Vec<ShapedLine> {
                 positions,
                 advance_x: f64::from(info.advance_x()),
                 advance_y: 0.0,
+                size: f64::from(info.font().size()),
                 font_family: info.font().typeface().family_name(),
                 utf8_starts: info
                     .utf8_starts()

@@ -11,8 +11,8 @@ use scene_graph::matrix::{Mat3, invert, map_point};
 use scene_graph::scene::Graph;
 use scene_graph::scene::values::num;
 use scene_graph::types::{
-    Field, HandleMirroring, SceneNode, Vector, VectorNetwork, VectorRegion, VectorSegment,
-    VectorVertex, WindingRule,
+    Field, HandleMirroring, SceneNode, Vector, VectorNetwork, VectorSegment, VectorVertex,
+    WindingRule,
 };
 use skia_safe::{Canvas, ClipOp, Color4f, Paint, PaintStyle, PathBuilder, Rect};
 
@@ -80,9 +80,9 @@ impl NodeEditPaints {
     }
 }
 
-fn vertex(x: f64, y: f64) -> VectorVertex {
+fn vertex(x: f64, y: f64, corner_radius: Option<f64>) -> VectorVertex {
     VectorVertex {
-        corner_radius: Field::Absent,
+        corner_radius: corner_radius.map_or(Field::Absent, Field::Value),
         handle_mirroring: Field::<HandleMirroring>::Absent,
         stroke_cap: Field::Absent,
         stroke_join: Field::Absent,
@@ -111,10 +111,17 @@ fn network(edit: &NodeEditState) -> VectorNetwork {
         vertices: edit
             .vertices
             .iter()
-            .map(|point| vertex(point.x, point.y))
+            .enumerate()
+            .map(|(index, point)| {
+                vertex(
+                    point.x,
+                    point.y,
+                    edit.vertex_corner_radii.get(index).copied().flatten(),
+                )
+            })
             .collect(),
         segments: edit.segments.iter().map(segment).collect(),
-        regions: Vec::<VectorRegion>::new(),
+        regions: edit.regions.clone(),
     }
 }
 

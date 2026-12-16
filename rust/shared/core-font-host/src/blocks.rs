@@ -372,8 +372,11 @@ fn build_marker(
         paragraph,
         number: item.list_type == TextListType::Ordered,
         em: list.em,
+        face_family: list.family.clone(),
+        face_style: list.style.clone(),
         x: 0.0,
         y: 0.0,
+        line_number: 0,
     })
 }
 

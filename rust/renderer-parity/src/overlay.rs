@@ -73,6 +73,7 @@ pub struct RectJson {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct VectorJson {
     x: f64,
     y: f64,

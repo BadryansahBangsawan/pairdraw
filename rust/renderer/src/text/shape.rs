@@ -8,8 +8,8 @@
 //! of their own, and `textDecorationRects` (`canvas/text/decorations.ts`).
 
 use core_font_host::{
-    EMOJI_METRICS_FAMILY, Faces, FontHost, OutlineCommand, ParagraphOptions, TextLayout,
-    drawn_face, glyph_outline, shown_text,
+    EMOJI_METRICS_FAMILY, Faces, FontHost, OutlineCommand, ParagraphOptions, glyph_outline,
+    shown_text,
 };
 use core_text::emoji::is_emoji_presentation;
 use core_text::graphemes::next_grapheme_boundary;
@@ -22,190 +22,12 @@ use scene_graph::types::SceneNode;
 use crate::text::decorations::{
     DecoratedGlyph, Ink, KEYCAP_FRAME, KeycapCommand, has_decoration, text_decoration_rects,
 };
+use crate::text::placed::{LaidOutGlyph, character_family, laid_out_glyphs};
 
 /// The combining enclosing keycap, which draws a frame around the character before it
 /// (`canvas/text/keycap.ts`).
 const COMBINING_KEYCAP: u16 = 0x20e3;
 const VARIATION_SELECTOR_16: char = '\u{fe0f}';
-
-/// One glyph where the renderer draws it, with the face its outline comes from.
-struct PlacedGlyph {
-    id: u16,
-    x: f64,
-    y: f64,
-    font_size: f64,
-    first_character: Option<usize>,
-    advance: f64,
-    line_left: f64,
-    /// The face `runOutline` outlines the glyph from: the family chain's first face that maps its
-    /// character, or else the first loaded one, so a mark no face covers (U+FE0F) still gets its
-    /// fallback's outline, as an empty-character run does in TS.
-    face: Option<(String, String)>,
-    /// The design axes the drawn face is set at.
-    variations: Vec<(String, f64)>,
-    /// Whether `characterFace` resolves its character to the emoji metrics font.
-    emoji: bool,
-}
-
-/// `resolveParagraphFontFamilies`: the family in the face it draws the face in, the default
-/// family, the script fallbacks (none headlessly), then the emoji metrics.
-fn paragraph_source_families(faces: &Faces, primary: &str, style: &str) -> Vec<String> {
-    let mut resolved = vec![
-        faces.render_family(primary, style),
-        core_font_host::DEFAULT_FONT_FAMILY.to_owned(),
-        core_font_host::EMOJI_METRICS_FAMILY.to_owned(),
-    ];
-    resolved.dedup();
-    resolved
-}
-
-/// `characterFace(node, text, index)`: the loaded face the paragraph draws the character at
-/// `index` in, of the families it lists in order, the first that maps the character.
-fn character_face(
-    faces: &Faces,
-    character: char,
-    family: &str,
-    style: &str,
-    weight: f64,
-    italic: bool,
-) -> Option<(String, String)> {
-    for candidate in paragraph_source_families(faces, family, style) {
-        if faces
-            .loaded_face(&candidate, weight, italic, style)
-            .is_none()
-        {
-            continue;
-        }
-        let loaded = faces.drawn_style_key(&candidate, weight, italic, style);
-        if core_font_host::font_has_glyph(faces, &candidate, &loaded, character) {
-            return Some((candidate, loaded));
-        }
-    }
-    None
-}
-
-/// The UTF-16 index of each UTF-8 byte offset of `text`, and the text's length past the last
-/// boundary.
-fn utf16_by_utf8(text: &str) -> Vec<usize> {
-    let mut map = vec![0usize; text.len() + 1];
-    let mut utf16 = 0usize;
-    for (byte, character) in text.char_indices() {
-        for slot in &mut map[byte..byte + character.len_utf8()] {
-            *slot = utf16;
-        }
-        utf16 += character.len_utf16();
-    }
-    map[text.len()] = utf16;
-    map
-}
-
-/// `laidOutGlyphs(node, layout, text, offsetY)` (`canvas/text/placed.ts`): every glyph of the
-/// laid-out `text`, `offsetY` below the layout's top, in drawing order. `None` when the layout's
-/// lines do not match its shaped lines.
-fn laid_out_glyphs(
-    node: &SceneNode,
-    faces: &Faces,
-    layout: &mut TextLayout,
-    text: &str,
-    offset_y: f64,
-) -> Option<Vec<PlacedGlyph>> {
-    let shaped = layout.shaped_lines();
-    let metrics: Vec<(f64, f64, f64)> = layout
-        .lines()
-        .iter()
-        .map(|line| (line.baseline, line.left, line.width))
-        .collect();
-    if shaped.is_empty() || shaped.len() != metrics.len() {
-        return None;
-    }
-    let utf16 = utf16_by_utf8(text);
-    let character_at = |offset: usize| utf16.get(offset).copied().unwrap_or(utf16[text.len()]);
-    let mut glyphs = Vec::new();
-    for (line_index, line) in shaped.iter().enumerate() {
-        let (baseline, left, width) = metrics[line_index];
-        let y = baseline + offset_y;
-        for (run_index, run) in line.runs.iter().enumerate() {
-            // CanvasKit's positions carry one more entry than glyphs: the run's end pen, the
-            // next run's first position, or the line's right edge for the line's last run.
-            let run_end = line.runs.get(run_index + 1).map_or(run.advance_x, |next| {
-                next.positions.first().copied().unwrap_or(left + width)
-            });
-            for index in 0..run.glyphs.len() {
-                let x = run.positions.get(index * 2).copied().unwrap_or(0.0);
-                let next_x = run
-                    .positions
-                    .get((index + 1) * 2)
-                    .copied()
-                    .unwrap_or(run_end);
-                let offset = run.utf8_starts.get(index).copied().unwrap_or(0);
-                let source = character_at(offset);
-                let run_style = node.style_runs.value().and_then(|runs| {
-                    runs.iter()
-                        .find(|run| {
-                            source as f64 >= run.start && (source as f64) < run.start + run.length
-                        })
-                        .map(|run| &run.style)
-                });
-                let size = node
-                    .style_runs
-                    .value()
-                    .and_then(|runs| {
-                        runs.iter()
-                            .find(|run| {
-                                source as f64 >= run.start
-                                    && (source as f64) < run.start + run.length
-                            })
-                            .and_then(|run| run.style.font_size.value().copied())
-                    })
-                    .filter(|size| *size != 0.0)
-                    .unwrap_or_else(|| node.font_size.value().copied().unwrap_or(14.0));
-                let (family, style, variations) = drawn_face(faces, node, run_style, size);
-                let weight = run_style
-                    .and_then(|style| style.font_weight.value().copied())
-                    .filter(|weight| *weight != 0.0)
-                    .or_else(|| {
-                        node.font_weight
-                            .value()
-                            .copied()
-                            .filter(|weight| *weight != 0.0)
-                    })
-                    .unwrap_or(400.0);
-                let italic = run_style
-                    .and_then(|style| style.italic.value().copied())
-                    .or_else(|| node.italic.value().copied())
-                    .unwrap_or(false);
-                let mapped = text[offset..].chars().next().and_then(|character| {
-                    character_face(faces, character, &family, &style, weight, italic)
-                });
-                let emoji = mapped
-                    .as_ref()
-                    .is_some_and(|(face, _)| face == EMOJI_METRICS_FAMILY);
-                let face = mapped.or_else(|| {
-                    paragraph_source_families(faces, &family, &style)
-                        .into_iter()
-                        .find_map(|candidate| {
-                            faces.loaded_face(&candidate, weight, italic, &style)?;
-                            let loaded = faces.drawn_style_key(&candidate, weight, italic, &style);
-                            Some((candidate, loaded))
-                        })
-                });
-                glyphs.push(PlacedGlyph {
-                    id: run.glyphs[index],
-                    x,
-                    y,
-                    font_size: size,
-                    first_character: Some(source),
-                    advance: next_x - x,
-                    line_left: left,
-                    face,
-                    variations,
-                    emoji,
-                });
-            }
-        }
-    }
-    Some(glyphs)
-}
 
 /// The square Figma saves for an emoji, in pixels at `size` with y down: 1 em wide, from 0.07 em
 /// below the baseline, closed with a line back to its start as Figma writes it.
@@ -224,9 +46,15 @@ fn emoji_placeholder(size: f64) -> Vec<ShapeCommand> {
 
 /// The emoji a glyph starts, when the layout gave it to the emoji metrics font: its code points,
 /// with the selector that asks for an emoji's emoji form as Figma saves such a character.
-fn saved_emoji(text: &str, units: &[u16], glyph: &PlacedGlyph) -> Option<(Vec<f64>, usize)> {
+fn saved_emoji(
+    faces: &Faces,
+    node: &SceneNode,
+    text: &str,
+    units: &[u16],
+    glyph: &LaidOutGlyph,
+) -> Option<(Vec<f64>, usize)> {
     let start = glyph.first_character?;
-    if !glyph.emoji {
+    if character_family(faces, node, text, start).as_deref() != Some(EMOJI_METRICS_FAMILY) {
         return None;
     }
     let end = next_grapheme_boundary(text, start);
@@ -248,7 +76,7 @@ fn saved_emoji(text: &str, units: &[u16], glyph: &PlacedGlyph) -> Option<(Vec<f6
 /// its face's outline in pixels at the glyph's size.
 fn saved_outline(
     faces: &Faces,
-    glyph: &PlacedGlyph,
+    glyph: &LaidOutGlyph,
     emoji: Option<&(Vec<f64>, usize)>,
     inside_emoji: bool,
     keycap: bool,
@@ -262,13 +90,19 @@ fn saved_outline(
     if keycap {
         return Some(keycap_commands(glyph.font_size));
     }
-    let (family, style) = glyph.face.as_ref()?;
+    let source = glyph.source.as_ref()?;
     let upem = faces
-        .typeface(family, style)?
+        .typeface(&source.family, &source.style)?
         .units_per_em()
         .map(f64::from)?;
     let scale = glyph.font_size / upem;
-    let commands = glyph_outline(faces, family, style, &glyph.variations, glyph.id)?;
+    let commands = glyph_outline(
+        faces,
+        &source.family,
+        &source.style,
+        &source.variations,
+        glyph.id,
+    )?;
     Some(
         commands
             .iter()
@@ -280,7 +114,7 @@ fn saved_outline(
 /// One `glyphCommands` command in font units as the blob's command, scaled to pixels with y down:
 /// `x = originX + value * scale` and `y = baseline - value * scale`, at their zero origin and
 /// baseline, so a zero coordinate keeps the sign the blob's own y flip gives it.
-fn outline_command(command: &core_font_host::OutlineCommand, scale: f64) -> Option<ShapeCommand> {
+fn outline_command(command: &OutlineCommand, scale: f64) -> Option<ShapeCommand> {
     let at = |x: usize| command.coords.get(x).copied().unwrap_or(0.0);
     let x = |value: f64| 0.0 + value * scale;
     let y = |value: f64| 0.0 - value * scale;
@@ -355,6 +189,11 @@ fn shaped_ink_command(command: &ShapeCommand) -> OutlineCommand {
     }
 }
 
+/// Whether a UTF-16 index of `units` is the combining keycap.
+fn unit_is_keycap(units: &[u16], index: usize) -> bool {
+    units.get(index).copied() == Some(COMBINING_KEYCAP)
+}
+
 /// `shapeText(ck, fontProvider, node)`: the text laid out as the renderer draws it, each glyph
 /// paired with its face's outline. `None` for text saved glyphs cannot represent: no text, a case
 /// change that alters its length, or text laid along a path.
@@ -364,7 +203,8 @@ pub fn shape_text(faces: &Faces, host: &FontHost, node: &SceneNode) -> Option<Sh
         return None;
     }
     let text = shown_text(node);
-    if text.encode_utf16().count() != units.len() {
+    let shown_units: Vec<u16> = text.encode_utf16().collect();
+    if shown_units.len() != units.len() {
         return None;
     }
     let options = ParagraphOptions {
@@ -389,14 +229,14 @@ pub fn shape_text(faces: &Faces, host: &FontHost, node: &SceneNode) -> Option<Sh
         let emoji = if inside_emoji {
             None
         } else {
-            saved_emoji(&text, &units, glyph)
+            saved_emoji(faces, node, &text, &shown_units, glyph)
         };
         if let Some((_, end)) = &emoji
             && let Some(start) = start
         {
             emoji_range = (start, *end);
         }
-        let keycap = start.is_some_and(|s| units.get(s).copied() == Some(COMBINING_KEYCAP));
+        let keycap = start.is_some_and(|s| unit_is_keycap(&shown_units, s));
         glyphs.push(ShapedGlyph {
             commands: saved_outline(faces, glyph, emoji.as_ref(), inside_emoji, keycap),
             x: glyph.x,
@@ -450,7 +290,7 @@ pub fn shape_text(faces: &Faces, host: &FontHost, node: &SceneNode) -> Option<Sh
         .iter()
         .enumerate()
         // Figma saves no baseline for the empty line after a closing line break.
-        .filter(|(index, line)| *index == 0 || line.start_index < units.len())
+        .filter(|(index, line)| *index == 0 || line.start_index < shown_units.len())
         .map(|(_, line)| ShapedBaseline {
             first_character: line.start_index as f64,
             end_character: line.end_including_newline.min(units.len()) as f64,

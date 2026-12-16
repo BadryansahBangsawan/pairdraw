@@ -5,8 +5,8 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
 
 ## State on 2026-12-15 (milestone 3 in progress)
 
-- **Counts.** MCP transcripts 886 match / 5 differ / 85 unported of 976 (the 5: two lossy
-  encodes and three SVG import findings, see below); CLI Rust-only replay 708/708; renderer parity (ADR-042) scene 55/55 and overlays 35/35 played exact, 55/55 scene
+- **Counts.** MCP transcripts 889 match / 2 differ / 85 unported of 976 (the 2: lossy
+  encodes `rand_5`/`rand_10`; the SVG import cases match since 2026-12-16); CLI Rust-only replay 708/708; renderer parity (ADR-042) scene 55/55 and overlays 35/35 played exact, 55/55 scene
   PNGs byte-identical; path-ops 21/21; web fonts 20/20; `pdf-parity` 20/20.
   Drivers E2 1040, E5 1959, E6 821, E9 5588, E10 1793, fig-graph 3004, fig-patch 503 diff exact.
 - **New crates.** `shared/core-export` (render nodes, `prepare_for_export`: settles only the
@@ -732,8 +732,8 @@ error paths are covered unit by unit as milestone rows are ported.
 ## Next steps
 
 RESUME HERE (2026-12-15, C.7 in progress: see "State on 2026-12-15"). Milestones 1 and 2 are closed on the
-headless path: 231 crates diff exact (344,524 cases); since milestone 3 the MCP replay is 886 match /
-5 differ / 85 unported of 976 and the CLI Rust-only replay 708/708. Work the items in order; an item is done only when its
+headless path: 231 crates diff exact (344,524 cases); since milestone 3 the MCP replay is 889 match /
+2 differ / 85 unported of 976 and the CLI Rust-only replay 708/708. Work the items in order; an item is done only when its
 check passes. Lanes never write git, docs or memory; the lead commits, pushes to `mine` only,
 and updates this file and MAP.
 
@@ -782,9 +782,9 @@ and updates this file and MAP.
 7. Rows 3.2 and 3.3 in MAP (in progress 2026-12-15: done are the E6 text heights, the CLI cases,
    the MCP export/raster/font/`set_text`/`diff_visual` tools, `.fig` text shaping, E5 TEXT booleans
    and E6 path text; open are colored emoji pixels in the oracle
-   (lane GAP1B: the hermetic recorder never loads Noto Color Emoji) and three MCP `import` SVG
-   cases (lane SVGI: `run_import` does not preload the SVG's fonts, and measures style runs where
-   headless TS measures the first run without letter spacing)). They also close: the 30 MCP text-height differences (E6 metrics), the
+   (lane GAP1B: the hermetic recorder never loads Noto Color Emoji). The three MCP `import` SVG
+   cases match since 2026-12-16: `run_import` loads the faces `svgImportFonts` names before it
+   creates layers and measures with the `measureTextWithFont` estimate, as headless TS does). They also close: the 30 MCP text-height differences (E6 metrics), the
    49 CLI cases left in `lane-STILLOPEN.md` (raster export, 512 px `.fig` thumbnails), the MCP
    unported export/raster/font/`set_text`/`diff_visual` tools, text shaping in `.fig` write and
    patch, E5 TEXT booleans, E6 path text, and E10's text and font tools; the renderer lane

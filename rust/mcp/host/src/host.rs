@@ -2310,7 +2310,26 @@ fn run_import(
             op.push((key.encode_utf16().collect(), js_json::Json::Num(number)));
         }
     }
-    let Some(result) = run_op(script, g, "svgImport", &op) else {
+    let fonts = svg_import_fonts(script, source, args.get("color").and_then(Value::as_str));
+    let mut font_host = match core_font_host::FontHost::new() {
+        Ok(host) => host,
+        Err(error) => return ToolCallReply::err(error),
+    };
+    for font in &fonts {
+        match font_host.load_bundled(&font.family, &font.style) {
+            Ok(true) => {}
+            Ok(false) => {
+                return ToolCallReply::err(format!(
+                    "The font \"{} {}\" could not be loaded",
+                    font.family, font.style
+                ));
+            }
+            Err(error) => return ToolCallReply::err(error),
+        }
+    }
+    let measurer = font_glyph_measurer(font_host);
+    let result = core_text::measure::with(measurer, || run_op(script, g, "svgImport", &op));
+    let Some(result) = result else {
         return ToolCallReply::err("Unported: svgImport");
     };
     match result {
@@ -2425,6 +2444,141 @@ fn space_beside_content(g: &Graph, parent: &JsString, width: f64, height: f64) -
     (start, anchor.y)
 }
 
+/// One face `svgImportFonts` asks the import to load before creating layers.
+struct SvgImportFont {
+    family: String,
+    style: String,
+}
+
+/// Adds a text run's face: `svgImportFonts` keys by family and `faceLoadKey` of weight and slant.
+fn remember_svg_import_font(
+    fonts: &mut Vec<SvgImportFont>,
+    family: &str,
+    weight: f64,
+    italic: bool,
+) {
+    let face = core_font_host::FaceUse::of_text(family, None, weight, italic);
+    if !fonts
+        .iter()
+        .any(|font| font.family == face.family && font.style == face.style)
+    {
+        fonts.push(SvgImportFont {
+            family: face.family,
+            style: face.style,
+        });
+    }
+}
+
+/// `svgImportFonts(data)` (`io/formats/svg/text/import.ts`): the faces the import's text runs draw
+/// in, in first-use order. The op creates layers from the markup in one step, so run it on a
+/// throwaway graph whose ids never touch the session counter, leaving the real graph untouched
+/// until its faces load, as TS loads them before creating.
+fn svg_import_fonts(
+    script: &mut Script,
+    source: &str,
+    default_color: Option<&str>,
+) -> Vec<SvgImportFont> {
+    let next = std::cell::Cell::new(0u64);
+    let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+        let value = next.get();
+        next.set(value + 1);
+        format!("scan:{value}")
+    }));
+    let Ok(mut temp) = Graph::new(ids) else {
+        return Vec::new();
+    };
+    let mut scan_op: Vec<(Vec<u16>, js_json::Json)> = vec![(
+        "source".encode_utf16().collect(),
+        js_json::Json::Str(source.encode_utf16().collect()),
+    )];
+    if let Some(color) = default_color {
+        scan_op.push((
+            "defaultColor".encode_utf16().collect(),
+            js_json::Json::Str(color.encode_utf16().collect()),
+        ));
+    }
+    let Some(Ok(raw)) = core_editor::e9::ops(script, &mut temp, "svgImport", &scan_op) else {
+        return Vec::new();
+    };
+    let Some(root) = serde_json::from_str::<Value>(&raw)
+        .ok()
+        .and_then(|value| match value {
+            Value::String(id) => Some(id),
+            _ => None,
+        })
+    else {
+        return Vec::new();
+    };
+    let mut fonts = Vec::new();
+    let mut stack = vec![JsString(root.encode_utf16().collect())];
+    while let Some(id) = stack.pop() {
+        let Some(node) = temp.node(&id) else {
+            continue;
+        };
+        if let Some(children) = node.child_ids.value() {
+            stack.extend(children.iter().rev().cloned());
+        }
+        if node.type_.value().copied() != Some(scene_graph::types::NodeType::Text) {
+            continue;
+        }
+        let base_family = node
+            .font_family
+            .value()
+            .map(text_of)
+            .filter(|family| !family.is_empty())
+            .unwrap_or_else(|| "Inter".to_owned());
+        let base_weight = node
+            .font_weight
+            .value()
+            .copied()
+            .filter(|weight| *weight != 0.0)
+            .unwrap_or(400.0);
+        let base_italic = node.italic.value().copied().unwrap_or(false);
+        remember_svg_import_font(&mut fonts, &base_family, base_weight, base_italic);
+        let mut runs = node.style_runs.value().cloned().unwrap_or_default();
+        runs.sort_by(|left, right| {
+            left.start
+                .partial_cmp(&right.start)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        for run in runs {
+            let family = run
+                .style
+                .font_family
+                .value()
+                .map(text_of)
+                .filter(|family| !family.is_empty())
+                .unwrap_or_else(|| base_family.clone());
+            let weight = run
+                .style
+                .font_weight
+                .value()
+                .copied()
+                .filter(|weight| *weight != 0.0)
+                .unwrap_or(base_weight);
+            let italic = run.style.italic.value().copied().unwrap_or(base_italic);
+            remember_svg_import_font(&mut fonts, &family, weight, italic);
+        }
+    }
+    fonts
+}
+
+/// The headless estimate measurer over a host whose faces are loaded: `measureTextWithFont` first,
+/// the glyph-width estimate when the face is unloaded.
+fn font_glyph_measurer(
+    font_host: core_font_host::FontHost,
+) -> Rc<dyn core_text::measure::TextMeasurer> {
+    Rc::new(
+        move |node: &scene_graph::types::SceneNode, max_width: Option<f64>| {
+            if let Some(size) = font_host.measure_text_with_font(node, max_width) {
+                return Some(size);
+            }
+            let (width, height) = core_editor::e6::text_size(node, max_width);
+            Some(core_text::measure::TextSize { width, height })
+        },
+    )
+}
+
 /// Builds a session-local `estimateTextSize` -> `measureTextWithFont` measurer
 /// (`packages/core/src/layout/text-measurement.ts:16-39`, `text/font/glyphs.ts:128-152`) with any
 /// bundled faces referenced under `root_ids` loaded, matching TS's headless recorder (`record.ts`)
@@ -2455,15 +2609,7 @@ fn make_font_glyph_measurer(
             }
         }
     }
-    Ok(Rc::new(
-        move |node: &scene_graph::types::SceneNode, max_width: Option<f64>| {
-            if let Some(size) = font_host.measure_text_with_font(node, max_width) {
-                return Some(size);
-            }
-            let (width, height) = core_editor::e6::text_size(node, max_width);
-            Some(core_text::measure::TextSize { width, height })
-        },
-    ))
+    Ok(font_glyph_measurer(font_host))
 }
 
 /// The x or y a transfer patch already carries.
@@ -3173,6 +3319,93 @@ mod tests {
                 "derivedTextHeight",
             ]
         );
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn import_svg_loads_fonts_before_creating_layers() {
+        let runner = CachedEditorRunner::new();
+        let host = runner.start_session(None).expect("session");
+        let before = host.dump_state().await.expect("dump");
+        let (tx, rx) = oneshot::channel();
+        host.dispatch(
+            ToolCallRequest {
+                command: "tool".to_owned(),
+                args: serde_json::json!({
+                    "name": "import",
+                    "args": {
+                        "format": "svg",
+                        "source": "<svg width=\"80\" height=\"40\"><text x=\"4\" y=\"20\" font-family=\"Geist\" font-weight=\"700\">Bold</text></svg>"
+                    }
+                }),
+                cancelled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            },
+            tx,
+        );
+        let reply = rx.await.expect("reply");
+        assert!(!reply.ok);
+        assert_eq!(
+            reply.error.as_deref(),
+            Some("The font \"Geist Bold\" could not be loaded")
+        );
+        let after = host.dump_state().await.expect("dump");
+        assert_eq!(before.get("nodes"), after.get("nodes"));
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn import_svg_measures_text_with_headless_glyph_metrics() {
+        let runner = CachedEditorRunner::new();
+        let host = runner.start_session(None).expect("session");
+        for (source, text, width, height) in [
+            (
+                "<svg width=\"120\" height=\"40\"><text x=\"2\" y=\"24\" font-family=\"Inter\" font-size=\"14\"><tspan fill=\"#ff0000\">Bold</tspan><tspan fill=\"#00ff00\" font-size=\"10\" dx=\"2\">small</tspan></text></svg>",
+                "Boldsmall",
+                64.0,
+                17.0,
+            ),
+            (
+                "<svg width=\"160\" height=\"60\"><text x=\"3\" y=\"30\" font-family=\"Inter, sans-serif\" font-size=\"1.5em\" letter-spacing=\"2\" text-anchor=\"middle\" fill=\"#5500aa\">Styled</text></svg>",
+                "Styled",
+                5.0,
+                2.0,
+            ),
+        ] {
+            let (tx, rx) = oneshot::channel();
+            host.dispatch(
+                ToolCallRequest {
+                    command: "tool".to_owned(),
+                    args: serde_json::json!({
+                        "name": "import",
+                        "args": { "format": "svg", "source": source }
+                    }),
+                    cancelled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+                },
+                tx,
+            );
+            let reply = rx.await.expect("reply");
+            assert!(reply.ok, "import failed: {:?}", reply.error);
+            let dump = host.dump_state().await.expect("dump");
+            let nodes = dump
+                .get("nodes")
+                .and_then(Value::as_array)
+                .expect("nodes array");
+            let text_node = nodes
+                .iter()
+                .find(|node| {
+                    node.get("type").and_then(Value::as_str) == Some("TEXT")
+                        && node.get("text").and_then(Value::as_str) == Some(text)
+                })
+                .expect("imported TEXT node");
+            assert_eq!(
+                text_node.get("width").and_then(Value::as_f64),
+                Some(width),
+                "{text} width"
+            );
+            assert_eq!(
+                text_node.get("height").and_then(Value::as_f64),
+                Some(height),
+                "{text} height"
+            );
+        }
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -8,7 +8,7 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
 - **Counts.** MCP transcripts 890 match / 2 differ / 85 unported of 977 (the 2: lossy
   encodes `rand_5`/`rand_10`; the SVG import cases match since 2026-12-16); CLI Rust-only replay 708/708; renderer parity (ADR-042) scene 55/55 and overlays 35/35 played exact, 55/55 scene
   PNGs byte-identical; path-ops 21/21; web fonts 20/20; `pdf-parity` 20/20.
-  Drivers E2 1040, E5 1959, E6 821, E9 5588, E10 1793, fig-graph 3004, fig-patch 503 diff exact.
+  Drivers E2 1040, E5 1959, E6 821, E9 5588, E10 1817, fig-graph 3004, fig-patch 503 diff exact.
 - **New crates.** `shared/core-export` (render nodes, `prepare_for_export`: settles only the
   faces of the `prepareIds` nodes, faces demanded while drawing settle for later renders in the
   session), `shared/core-pdf-export` (ADR-045; vendored `vendor/pdf/pdf.bundle.js.txt`, refresh
@@ -171,8 +171,9 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
 - **Open differences no recorded case reaches:** `fig-graph-rs`'s `materializeInstance` on the
   shared empty overrides failed once in the sweep and not in 10 later gates; a duplicate-id
   `select` (E8) did not reproduce in 16 probes; a nested-only unknown key in a pasted clipboard
-  record is not detected (E3); `tool call render` also needs
-  the E10 `render` tool, so the milestone 3 renderer lane re-records the E10 tool table.
+  record is not detected (E3). The E10 `render`, text and font tools are ported (milestone 3,
+  lane E10R); E10 installs its own pure-sfnt measurer only when no host measurer is installed,
+  so the CLI keeps the font host's measure.
 - **MCP recordings:** `history`, `browser`, `document` and `list_documents` transcripts hold the
   fake RPC server's answers (`startFakeRPCServer`); they judge the shim, not an engine, and need a
   re-recording against the real app before their tools can be ported.
@@ -793,8 +794,8 @@ and updates this file and MAP.
    creates layers and measures with the `measureTextWithFont` estimate, as headless TS does). They also close: the 30 MCP text-height differences (E6 metrics), the
    49 CLI cases left in `lane-STILLOPEN.md` (raster export, 512 px `.fig` thumbnails), the MCP
    unported export/raster/font/`set_text`/`diff_visual` tools, text shaping in `.fig` write and
-   patch, E5 TEXT booleans, E6 path text, and E10's text and font tools; the renderer lane
-   re-records the E10 tool table with `render`.
+   patch, E5 TEXT booleans, E6 path text, and E10's text and font tools (ported 2026-12-16,
+   E10 1817 exact; review follow-ups in lane E10R2).
 
 ### D. Milestone 4 (native UI)
 

@@ -10,11 +10,14 @@ use crate::overrides::design_jsx_prop;
 use crate::schema::parse_script_input;
 
 fn sized(props: &JsValue, key: &str) -> Result<bool, String> {
-    let short = design_jsx_prop(props, key)?;
+    // `normalizeStyleProps(props)` (`overrides/vector.ts:71`): `style.width`/`style.height`
+    // size the layer as `w`/`h` do.
+    let normalized = crate::props_overrides::normalize_style_props(props)?;
+    let short = design_jsx_prop(&normalized, key)?;
     if !matches!(short, JsValue::Undefined) {
         return Ok(true);
     }
-    let long = design_jsx_prop(props, if key == "w" { "width" } else { "height" })?;
+    let long = design_jsx_prop(&normalized, if key == "w" { "width" } else { "height" })?;
     Ok(!matches!(long, JsValue::Undefined))
 }
 

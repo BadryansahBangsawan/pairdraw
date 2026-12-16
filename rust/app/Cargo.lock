@@ -316,6 +316,7 @@ dependencies = [
  "sha2",
  "svgpath",
  "unicode-normalization",
+ "url",
  "valibot",
  "xmldom",
  "yoga",
@@ -1522,6 +1523,7 @@ dependencies = [
 name = "pairdraw-design-jsx"
 version = "0.1.0"
 dependencies = [
+ "core-vector",
  "emit",
  "es-toolkit",
  "icu_collator",

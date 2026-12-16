@@ -42,6 +42,21 @@ fn font_manager(script: &mut sg_script::Script) -> R<Rc<RefCell<FontManager>>> {
     with_editor(script, |e| Ok(e.e10.font_manager.clone()))
 }
 
+fn js_truthy_string(value: &Option<String>) -> bool {
+    value.as_deref().is_some_and(|text| !text.is_empty())
+}
+
+/// `assertTextFontsLoaded(method, node)` (`figma-api/fonts/loaded.ts:55`).
+pub(super) fn assert_node_text_fonts(
+    script: &mut sg_script::Script,
+    method: &str,
+    node: &SceneNode,
+) -> Result<(), String> {
+    let fonts = with_editor(script, |e| Ok(e.e10.font_manager.clone()))?;
+    let fonts = fonts.borrow();
+    assert_text_fonts_loaded(&fonts, method, node)
+}
+
 fn push_loaded(script: &mut sg_script::Script, family: &str, style: &str) -> R<()> {
     with_editor(script, |e| {
         let pair = (family.to_owned(), style.to_owned());
@@ -342,7 +357,7 @@ fn font_name_input_style(
 
 fn bad_variation_tag(variations: Option<&[(String, f64)]>) -> Option<String> {
     variations
-        .and_then(|list| list.iter().find(|(tag, _)| tag.chars().count() != 4))
+        .and_then(|list| list.iter().find(|(tag, _)| tag.encode_utf16().count() != 4))
         .map(|(tag, _)| format!("\"{tag}\" is not a four-letter OpenType axis tag"))
 }
 
@@ -365,7 +380,7 @@ fn requested_font(
         current_font(fonts, node, -1.0)
     };
     let family = touch_family.unwrap_or_else(|| current.family.clone());
-    if touch_variations.is_some() && touch_style.is_none() && length > 0 {
+    if touch_variations.is_some() && !js_truthy_string(&touch_style) && length > 0 {
         return RequestedFont::PerRange(FontNameInput {
             family,
             style: None,
@@ -505,17 +520,18 @@ pub fn set_font(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let Some(node) = host.g.node(&node_id).cloned() else {
         return Ok(not_found(&id));
     };
-    let requested = if family.is_none() && style_arg.is_none() && variations.is_none() {
-        None
-    } else {
-        Some(requested_font(
-            &fonts_rc.borrow(),
-            &node,
-            family,
-            style_arg,
-            variations,
-        ))
-    };
+    let requested =
+        if !js_truthy_string(&family) && !js_truthy_string(&style_arg) && variations.is_none() {
+            None
+        } else {
+            Some(requested_font(
+                &fonts_rc.borrow(),
+                &node,
+                family,
+                style_arg,
+                variations,
+            ))
+        };
     let outcome: Result<(), String> = (|| {
         if let Some(font) = &requested {
             match font {
@@ -640,21 +656,22 @@ pub fn set_font_range(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let size = args::num(input, "size");
     let variations = variations_arg(input, "variations");
     let features_present = args::raw(input, "font_features").is_some();
+    let color = string_arg(input, "color");
+    let hyperlink_arg = args::raw(input, "hyperlink").is_some();
+    // `badVariationTag` before `badFeatureEntry` before `rangeEdit` (`tools/modify/text.ts:302`).
+    if let Some(bad) = bad_variation_tag(variations.as_deref()) {
+        return Ok(obj(vec![("error", s(&bad))]));
+    }
     let font_features = match super::text::parse_font_features(args::raw(input, "font_features")) {
         Ok(features) => features,
         Err(error) => return Ok(obj(vec![("error", s(&error))])),
     };
-    let color = string_arg(input, "color");
-    let hyperlink_arg = args::raw(input, "hyperlink").is_some();
-    if let Some(bad) = bad_variation_tag(variations.as_deref()) {
-        return Ok(obj(vec![("error", s(&bad))]));
-    }
-    if family.is_none()
+    if !js_truthy_string(&family)
         && size.is_none()
-        && style_arg.is_none()
+        && !js_truthy_string(&style_arg)
         && variations.is_none()
         && !features_present
-        && color.is_none()
+        && !js_truthy_string(&color)
         && !hyperlink_arg
     {
         return Ok(obj(vec![(
@@ -699,6 +716,7 @@ pub fn set_font_range(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 .cloned()
                 .ok_or_else(|| "Node removed".to_owned())?;
             assert_text_range("setRangeFontSize", &node, start, end)?;
+            assert_node_text_fonts(host.script, "setRangeFontSize", &node)?;
             let patch = CharacterStyleOverride {
                 font_size: Field::Value(size),
                 ..Default::default()
@@ -706,7 +724,7 @@ pub fn set_font_range(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             apply_range_style(host, &node_id, start, end, &patch)
                 .map_err(|error| strip_error(&error))?;
         }
-        if family.is_some() || style_arg.is_some() || variations.is_some() {
+        if js_truthy_string(&family) || js_truthy_string(&style_arg) || variations.is_some() {
             let node = host
                 .g
                 .node(&node_id)
@@ -902,6 +920,7 @@ pub fn set_text_range_style(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 .cloned()
                 .ok_or_else(|| "Node removed".to_owned())?;
             assert_text_range("setRangeLineHeight", &node, start, end)?;
+            assert_node_text_fonts(host.script, "setRangeLineHeight", &node)?;
             let patch = CharacterStyleOverride {
                 line_height: Field::Value(Some(TextLength {
                     unit: TextLengthUnit::Pixels,
@@ -919,6 +938,7 @@ pub fn set_text_range_style(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 .cloned()
                 .ok_or_else(|| "Node removed".to_owned())?;
             assert_text_range("setRangeLetterSpacing", &node, start, end)?;
+            assert_node_text_fonts(host.script, "setRangeLetterSpacing", &node)?;
             let patch = CharacterStyleOverride {
                 letter_spacing: Field::Value(TextLength {
                     unit: TextLengthUnit::Pixels,
@@ -941,6 +961,7 @@ pub fn set_text_range_style(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                     "in setRangeTextCase: Property \"value\" failed validation: Invalid enum value. Expected 'ORIGINAL' | 'UPPER' | 'LOWER' | 'TITLE' | 'SMALL_CAPS' | 'SMALL_CAPS_FORCED', received '{case}'"
                 )
             })?;
+            assert_node_text_fonts(host.script, "setRangeTextCase", &node)?;
             let patch = CharacterStyleOverride {
                 text_case: Field::Value(parsed),
                 ..Default::default()
@@ -960,6 +981,7 @@ pub fn set_text_range_style(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                     "in setRangeTextDecoration: Property \"value\" failed validation: Invalid enum value. Expected 'NONE' | 'UNDERLINE' | 'STRIKETHROUGH', received '{decoration}'"
                 )
             })?;
+            assert_node_text_fonts(host.script, "setRangeTextDecoration", &node)?;
             let patch = CharacterStyleOverride {
                 text_decoration: Field::Value(parsed),
                 ..Default::default()
@@ -1081,8 +1103,7 @@ fn replaced_runs(
             continue;
         }
         updated = true;
-        let (orig_family, orig_load) = text_font_face(node, &run.style);
-        let _ = orig_load;
+        let (orig_family, _) = text_font_face(node, &run.style);
         let weight = match run.style.font_weight {
             Field::Value(weight) => weight,
             _ => match node.font_weight {
@@ -1094,15 +1115,8 @@ fn replaced_runs(
             Field::Value(italic) => italic,
             _ => node.italic.value().copied().unwrap_or(false),
         };
-        let family = match &run.style.font_family {
-            Field::Value(family) if !family.0.is_empty() => text_str(&family.0),
-            _ => match node.font_family.value() {
-                Some(family) if !family.0.is_empty() => text_str(&family.0),
-                _ => orig_family,
-            },
-        };
         let mut style = run.style.clone();
-        style.font_family = Field::Value(JsString(units(&family)));
+        style.font_family = Field::Value(JsString(units(&orig_family)));
         style.font_weight = Field::Value(weight);
         style.italic = Field::Value(italic);
         style.font_style = Field::Value(Some(JsString(units(&face.name))));
@@ -1124,7 +1138,6 @@ pub fn replace_fonts(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     host.fresh()?;
     let replacements = parse_replacements(args::raw(input, "replacements"));
     let mut targets: Vec<(String, (String, String))> = Vec::new();
-    let mut parsed: Vec<((String, String), (String, String))> = Vec::new();
     for (from, to) in replacements {
         let key = face_key(&from.0, &from.1);
         if targets.iter().any(|(existing, _)| *existing == key) {
@@ -1133,51 +1146,55 @@ pub fn replace_fonts(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 from.0, from.1
             ));
         }
-        targets.push((key, to.clone()));
-        parsed.push((from, to));
+        targets.push((key, to));
     }
-    let _ = parsed;
     let fonts_rc = font_manager(host.script)?;
     let fonts = fonts_rc.borrow();
-    let nodes: Vec<SceneNode> = host.g.nodes().cloned().collect();
+    let node_ids: Vec<JsString> = host
+        .g
+        .nodes()
+        .filter_map(|node| node.id.value().cloned())
+        .collect();
     let mut layer_ids: Vec<JsString> = Vec::new();
     let mut runs = 0usize;
     let mut styles = 0usize;
-    for node in &nodes {
+    for node_id in &node_ids {
+        // TS iterates `graph.getAllNodes()` live and mutates each node in place, so a shared
+        // TEXT style's new face is what the same node's layer edit reads (`replace-fonts.ts:184`).
+        let Some(mut node) = host.g.node(node_id).cloned() else {
+            continue;
+        };
         let default_style = CharacterStyleOverride::default();
         let shared_text = matches!(
             node.shared_style_type.value(),
             Some(Some(scene_graph::types::SharedStyleType::Text))
         );
         if shared_text {
-            let face = face_of(&fonts, node, &default_style);
-            if let Some((key, target)) = targets
+            let face = face_of(&fonts, &node, &default_style);
+            if let Some((_, target)) = targets
                 .iter()
                 .find(|(key, _)| *key == face_key(&face.family, &face.name))
             {
-                let _ = key;
-                if let Some(node_id) = node.id.value() {
-                    let patch = fields_patch(&face_fields_patch(&face_fields(&fonts, target)))?;
-                    host.g.update_node(node_id, patch)?;
-                    styles += 1;
+                let patch = fields_patch(&face_fields_patch(&face_fields(&fonts, target)))?;
+                host.g.update_node(node_id, patch)?;
+                styles += 1;
+                if let Some(updated) = host.g.node(node_id) {
+                    node = updated.clone();
                 }
             }
             if node.internal_only.value() == Some(&true) {
                 continue;
             }
         }
-        if kind(node) != "TEXT" {
+        if kind(&node) != "TEXT" {
             continue;
         }
-        let Some(node_id) = node.id.value().cloned() else {
-            continue;
-        };
-        let own_face = face_of(&fonts, node, &default_style);
+        let own_face = face_of(&fonts, &node, &default_style);
         let own_target = targets
             .iter()
             .find(|(key, _)| *key == face_key(&own_face.family, &own_face.name))
             .map(|(_, target)| face_fields(&fonts, target));
-        let next = replaced_runs(&fonts, node, &targets, own_target.as_ref())?;
+        let next = replaced_runs(&fonts, &node, &targets, own_target.as_ref())?;
         if own_target.is_some() || next.updated {
             let mut patch_fields: Vec<(Vec<u16>, V)> = Vec::new();
             if let Some(fields) = &own_target {
@@ -1191,9 +1208,9 @@ pub fn replace_fonts(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 patch_fields.extend(fields);
             }
             let patch = fields_patch(&patch_fields)?;
-            host.g.update_node(&node_id, patch)?;
+            host.g.update_node(node_id, patch)?;
             if own_target.is_some() || next.changed > 0 {
-                layer_ids.push(node_id);
+                layer_ids.push(node_id.clone());
             }
             runs += next.changed;
         }
@@ -1267,7 +1284,7 @@ pub fn load_tool_fonts(
             let style = string_arg(input, "style");
             let variations = variations_arg(input, "variations");
             let mut faces: Vec<(String, Option<String>)> = Vec::new();
-            if family.is_some() || style.is_some() || variations.is_some() {
+            if js_truthy_string(&family) || js_truthy_string(&style) || variations.is_some() {
                 match requested_font(&fonts.borrow(), &node, family, style, variations) {
                     RequestedFont::Whole(font) => {
                         faces.push((font.family, font.style));
@@ -1296,7 +1313,8 @@ pub fn load_tool_fonts(
             let family = string_arg(input, "family");
             let style = string_arg(input, "style");
             let variations = variations_arg(input, "variations");
-            let has_font = family.is_some() || style.is_some() || variations.is_some();
+            let has_font =
+                js_truthy_string(&family) || js_truthy_string(&style) || variations.is_some();
             let lays_out = has_font
                 || args::num(input, "size").is_some()
                 || args::raw(input, "font_features").is_some();

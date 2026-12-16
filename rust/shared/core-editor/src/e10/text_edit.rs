@@ -175,46 +175,111 @@ pub(super) fn paragraph_styles_for_characters(
     scene_graph::text_paragraphs::trim_paragraph_styles(&styled, count)
 }
 
+/// `String.prototype.trim` (`generatedFrameKind(...).namedByText` checks the type).
+fn js_trim(text: &str) -> &str {
+    text.trim_matches(|c: char| {
+        c.is_whitespace()
+            || matches!(
+                c,
+                '\u{0009}'
+                    | '\u{000A}'
+                    | '\u{000B}'
+                    | '\u{000C}'
+                    | '\u{000D}'
+                    | '\u{0020}'
+                    | '\u{00A0}'
+                    | '\u{1680}'
+                    | '\u{2000}'
+                    ..='\u{200A}'
+                        | '\u{2028}'
+                        | '\u{2029}'
+                        | '\u{202F}'
+                        | '\u{205F}'
+                        | '\u{3000}'
+                        | '\u{FEFF}'
+            )
+    })
+}
+
 /// `textLayerName(type, text)` (`scene-graph/src/node-defaults.ts:71`).
 fn text_layer_name(node_type: &str, text: &str) -> String {
     let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
     let lines: Vec<&str> = normalized
         .split('\n')
-        .map(str::trim)
+        .map(js_trim)
         .filter(|line| !line.is_empty())
         .collect();
     if !lines.is_empty() {
         return lines.join(" ");
     }
-    let mut chars = node_type.chars();
+    let words = node_type.to_lowercase().replace('_', " ");
+    let mut chars = words.chars();
     match chars.next() {
-        Some(first) => {
-            let mut name: String = first.to_uppercase().collect();
-            name.push_str(&chars.as_str().to_lowercase());
-            name
-        }
+        Some(first) => first.to_uppercase().chain(chars).collect(),
         None => "Text".to_owned(),
     }
 }
 
-/// `renameTextLayer(graph, nodeId, text)` (`editor/text/name.ts`), for a TEXT layer.
+fn is_generated_frame(node: &SceneNode) -> bool {
+    matches!(kind(node), "SHAPE_WITH_TEXT" | "STICKY" | "CONNECTOR")
+}
+
+fn named_by_text(frame: &SceneNode) -> bool {
+    matches!(kind(frame), "SHAPE_WITH_TEXT" | "STICKY")
+}
+
+/// `renameTextLayer(graph, nodeId, text)` (`editor/text/name.ts:63`).
 pub(super) fn rename_text_layer(g: &mut Graph, id: &JsString, text: &str) {
     let Some(node) = g.node(id).cloned() else {
         return;
     };
-    if kind(&node) != "TEXT" || node.auto_rename.value() != Some(&true) {
+    let layer = if let Some(Some(parent)) = node.parent_id.value() {
+        let owner = g
+            .closest(parent, &mut |_, candidate| {
+                Ok(is_generated_frame(candidate))
+            })
+            .ok()
+            .flatten()
+            .and_then(|owner_id| g.node(&owner_id).cloned());
+        match owner {
+            Some(frame) => {
+                if !named_by_text(&frame) {
+                    return;
+                }
+                if g.generated_frame_text(&frame).as_ref() != node.id.value() {
+                    return;
+                }
+                frame
+            }
+            None => {
+                if kind(&node) == "TEXT" {
+                    node
+                } else {
+                    return;
+                }
+            }
+        }
+    } else if kind(&node) == "TEXT" {
+        node
+    } else {
+        return;
+    };
+    if layer.auto_rename.value() != Some(&true) {
         return;
     }
-    let name = text_layer_name("TEXT", text);
-    if node
+    let name = text_layer_name(kind(&layer), text);
+    if layer
         .name
         .value()
         .is_some_and(|current| current.0 == units(&name))
     {
         return;
     }
+    let Some(layer_id) = layer.id.value().cloned() else {
+        return;
+    };
     let patch = NodePatch(vec![NodeField::Name(Slot::Value(JsString(units(&name))))]);
-    let _ = g.update_node(id, patch);
+    let _ = g.update_node(&layer_id, patch);
 }
 
 /// `updateNode(this, internals, { styleRuns: styleRunsWithPatch(node, start, end, patch) })`:
@@ -250,6 +315,8 @@ pub fn set_text(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let Some(node) = host.g.node(&node_id).cloned() else {
         return Ok(not_found(&id));
     };
+    super::font_tools::assert_node_text_fonts(host.script, "set_characters", &node)
+        .map_err(|message| format!("Error: {message}"))?;
     let text = args::text(input, "text").unwrap_or_default();
     let length = text.len() as f64;
     let paragraphs = paragraph_styles_for_characters(&node, &text);
@@ -271,6 +338,11 @@ pub fn set_text_resize(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         return Ok(not_found(&id));
     };
     host.fresh()?;
+    let Some(node) = host.g.node(&node_id).cloned() else {
+        return Ok(not_found(&id));
+    };
+    super::font_tools::assert_node_text_fonts(host.script, "set_textAutoResize", &node)
+        .map_err(|message| format!("Error: {message}"))?;
     let mode = args::text(input, "mode").unwrap_or_default();
     edit_text_node(
         host.g,

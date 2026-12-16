@@ -15,7 +15,7 @@ mod create;
 mod css;
 mod describe;
 mod fill;
-mod font_state;
+pub(crate) mod font_state;
 mod font_tools;
 pub mod fonts;
 pub mod guard;
@@ -98,7 +98,8 @@ pub fn share_font_state() {
     SHARE_FONTS.store(true, std::sync::atomic::Ordering::SeqCst);
 }
 
-/// Writes the editor's loaded faces back into the shared font manager.
+/// Writes the editor's loaded faces back into the shared font manager, merging them so one
+/// editor never drops faces another loaded.
 fn sync_shared_fonts(script: &mut Script) {
     if !SHARE_FONTS.load(std::sync::atomic::Ordering::SeqCst) {
         return;
@@ -112,9 +113,34 @@ fn sync_shared_fonts(script: &mut Script) {
     if let Ok((manager, loaded)) = state
         && let Ok(mut shared) = shared_fonts().lock()
     {
-        shared.manager = manager;
-        shared.loaded = loaded;
+        shared.manager.merge_from(&manager);
+        for pair in loaded {
+            if !shared.loaded.contains(&pair) {
+                shared.loaded.push(pair);
+            }
+        }
     }
+}
+
+thread_local! {
+    /// The loaded fonts `estimateTextSize`'s `measureTextWithFont` reads (`text-measurement.ts:27`),
+    /// as the TS module-level `fontManager` does. A per-editor font manager registers here when
+    /// the editor is built; layout calls `configureTextLeafWithoutMeasurer` regardless.
+    static ESTIMATE_FONTS: std::cell::RefCell<Option<std::rc::Rc<std::cell::RefCell<font_state::FontManager>>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+pub(crate) fn set_estimate_fonts(fonts: std::rc::Rc<std::cell::RefCell<font_state::FontManager>>) {
+    ESTIMATE_FONTS.with(|current| *current.borrow_mut() = Some(fonts));
+}
+
+/// `measureTextWithFont` as `estimateTextSize` calls it, over the active editor's loaded faces.
+pub(crate) fn estimate_measured(
+    node: &scene_graph::types::SceneNode,
+    max_width: Option<f64>,
+) -> Option<(f64, f64)> {
+    let fonts = ESTIMATE_FONTS.with(|current| current.borrow().clone())?;
+    fonts.borrow().estimate_text_size(node, max_width)
 }
 
 impl Default for State {
@@ -131,64 +157,15 @@ impl Default for State {
         } else {
             (font_state::FontManager::default(), Vec::new())
         };
+        let font_manager = std::rc::Rc::new(std::cell::RefCell::new(manager));
+        set_estimate_fonts(font_manager.clone());
         State {
             reaction_ids: 0,
             random_ids: 0,
             image_fetch: IndexMap::new(),
             loaded_fonts: loaded,
-            font_manager: std::rc::Rc::new(std::cell::RefCell::new(manager)),
+            font_manager,
         }
-    }
-}
-
-/// The layout text measurer the E10 driver runs under: `estimateTextSize`'s
-/// `measureTextWithFont` over the session's loaded fonts, else the glyph-width estimate.
-struct E10Measurer {
-    fonts: std::rc::Rc<std::cell::RefCell<font_state::FontManager>>,
-}
-
-impl core_text::measure::TextMeasurer for E10Measurer {
-    fn measure(
-        &self,
-        node: &scene_graph::types::SceneNode,
-        max_width: Option<f64>,
-    ) -> Option<core_text::measure::TextSize> {
-        if crate::kind(node) == "TEXT" {
-            let raw_size = node.font_size.value().copied().unwrap_or(0.0);
-            let font_size = if raw_size == 0.0 || raw_size.is_nan() {
-                14.0
-            } else {
-                raw_size
-            };
-            let (family, style) = font_state::text_font_face(node, &Default::default());
-            let own_line_h = match node.line_height.value() {
-                Some(Some(length)) if length.unit.as_str() == "PIXELS" => length.value,
-                Some(Some(length)) => {
-                    let value = length.value / 100.0 * font_size;
-                    let floor = value.floor();
-                    if value - floor >= 0.5 {
-                        floor + 1.0
-                    } else {
-                        floor
-                    }
-                }
-                _ => 0.0,
-            };
-            let explicit = (own_line_h > 0.0).then_some(own_line_h);
-            let text = node
-                .text
-                .value()
-                .map_or_else(String::new, |t| String::from_utf16_lossy(&t.0));
-            if let Some((width, height)) = self
-                .fonts
-                .borrow()
-                .measure_text_with_font(&text, font_size, &family, &style, max_width, explicit)
-            {
-                return Some(core_text::measure::TextSize { width, height });
-            }
-        }
-        let (width, height) = crate::e6::text_size(node, max_width);
-        Some(core_text::measure::TextSize { width, height })
     }
 }
 
@@ -390,17 +367,10 @@ fn run(script: &mut Script, g: &mut Graph, op: Op<'_>) -> R<String> {
                 None => (tool.run)(&mut Host { script, g }, &parsed),
             }
         };
-        let empty = fonts.borrow().is_empty();
-        if empty || core_text::measure::current().is_some() {
-            // A host's measurer (the font host's Skia paragraphs) takes precedence, as it does
-            // over `measureTextWithFont` in the TS layout.
-            body(script, g)
-        } else {
-            let measurer = std::rc::Rc::new(E10Measurer {
-                fonts: fonts.clone(),
-            });
-            core_text::measure::with(measurer, || body(script, g))
-        }
+        // `measureTextWithFont` lives inside `estimateTextSize`; no global measurer is installed,
+        // so layout takes `configureTextLeafWithoutMeasurer` as TS does, and a host measurer
+        // keeps the precedence TS gives it.
+        body(script, g)
     };
     let result = execute();
     sync_shared_fonts(script);
@@ -465,6 +435,8 @@ pub fn execute_tool_guarded(
         Ok(())
     })?;
     let tool = find(name)?;
+    // `defineTool`'s `loadFonts` step runs before every tool, guarded or not.
+    font_tools::load_tool_fonts(script, g, name, parsed_args)?;
     guard::run(script, g, &tool, parsed_args, mode)
 }
 
@@ -485,5 +457,76 @@ pub fn execute_tool_raw(
         Ok(())
     })?;
     let tool = find(name)?;
+    font_tools::load_tool_fonts(script, g, name, parsed_args)?;
     (tool.run)(&mut Host { script, g }, parsed_args)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn raw_tool_ops(
+        script: &mut Script,
+        g: &mut Graph,
+        name: &str,
+        op: Op<'_>,
+    ) -> Option<R<String>> {
+        if name != "rawTool" {
+            return super::ops(script, g, name, op);
+        }
+        Some((|| {
+            let tool_name = String::from_utf16_lossy(&text(op, "name")?.0);
+            let args = field(op, "args")
+                .map(plain)
+                .unwrap_or_else(|| JsValue::Object(JsObject::new()));
+            let tool = find(&tool_name)?;
+            let result = (tool.run)(&mut Host { script, g }, &args)?;
+            Ok(encode(&result))
+        })())
+    }
+
+    fn chained(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
+        crate::driver::editor_ops(script, g, name, op, Some(raw_tool_ops))
+    }
+
+    /// TS checks every font a text edit draws in before laying it out again; the driver's
+    /// `toolRun` calls `loadFonts`, so these refusal branches are reached only by a direct tool
+    /// call (the MCP/CLI path before fonts load).
+    #[test]
+    fn unloaded_fonts_refuse_text_edits_with_the_ts_messages() {
+        let script = r#"[{"op":"editorCreate"},{"op":"toolsCreate"},{"op":"createNode","type":"TEXT","parent":"0:2","overrides":{"name":"T","text":"Hi","width":80,"height":20}},{"op":"createNode","type":"FRAME","parent":"0:2","overrides":{"name":"F","width":40,"height":40}},{"op":"rawTool","name":"set_text","args":{"id":"0:4","text":"x"}},{"op":"rawTool","name":"set_text_resize","args":{"id":"0:4","mode":"HEIGHT"}},{"op":"rawTool","name":"set_font","args":{"id":"0:3","size":20}},{"op":"rawTool","name":"set_font_range","args":{"id":"0:3","start":0,"end":2,"size":12}},{"op":"rawTool","name":"set_font_range","args":{"id":"0:3","start":0,"end":2,"family":"Inter","style":"Bold"}},{"op":"rawTool","name":"set_text_range_style","args":{"id":"0:3","start":0,"end":2,"line_height":12}},{"op":"rawTool","name":"set_text_range_style","args":{"id":"0:3","start":0,"end":2,"letter_spacing":1}},{"op":"rawTool","name":"set_text_range_style","args":{"id":"0:3","start":0,"end":2,"text_case":"UPPER"}},{"op":"rawTool","name":"set_text_range_style","args":{"id":"0:3","start":0,"end":2,"text_decoration":"UNDERLINE"}},{"op":"rawTool","name":"set_text_properties","args":{"id":"0:3","align_horizontal":"CENTER"}},{"op":"rawTool","name":"set_text_properties","args":{"id":"0:3","align_vertical":"BOTTOM"}},{"op":"rawTool","name":"set_text_properties","args":{"id":"0:3","auto_resize":"HEIGHT"}},{"op":"rawTool","name":"set_text_properties","args":{"id":"0:3","text_decoration":"UNDERLINE"}}]"#;
+        let out = sg_script::run_graph_script_with(script, chained).unwrap_or_default();
+        for method in [
+            "set_characters",
+            "set_textAutoResize",
+            "set_fontSize",
+            "setRangeFontSize",
+            "setRangeLineHeight",
+            "setRangeLetterSpacing",
+            "setRangeTextCase",
+            "setRangeTextDecoration",
+            "set_textAlignHorizontal",
+            "set_textAlignVertical",
+            "set_textDecoration",
+        ] {
+            assert!(
+                out.contains(&format!(
+                    "in {method}: Cannot write to node with unloaded font \\\"Inter Regular\\\""
+                )),
+                "missing {method}: {out}"
+            );
+        }
+        assert!(
+            out.contains(
+                "in setRangeFontName: Cannot use unloaded font \\\"Inter Bold\\\". Please call figma.loadFontAsync({ family: \\\"Inter\\\", style: \\\"Bold\\\" }) and await the returned promise first."
+            ),
+            "{out}"
+        );
+        assert!(
+            out.contains(
+                "Please call figma.loadFontAsync({ family: \\\"Inter\\\", style: \\\"Regular\\\" }) and await the returned promise first."
+            ),
+            "{out}"
+        );
+    }
 }

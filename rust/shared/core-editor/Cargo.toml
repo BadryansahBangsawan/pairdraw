@@ -71,6 +71,7 @@ core-font-readiness = { path = "../core-font-readiness" }
 core-overlaps-graph = { path = "../core-overlaps-graph" }
 core-token-stylesheet = { path = "../core-token-stylesheet" }
 js-out = { path = "../js-out" }
+url = "2"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

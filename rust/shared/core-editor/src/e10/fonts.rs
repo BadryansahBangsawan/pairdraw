@@ -372,10 +372,24 @@ pub fn list_fonts(host: &mut Host<'_>, input: &JsValue) -> R<V> {
 pub fn list_available_fonts(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let _ = host;
     let family_filter = args::text(input, "family").map(|u| text_str(&u));
-    let mut families = core_text::measure::current()
-        .and_then(|measurer| measurer.list_families())
-        // `listFamilyOptions` always holds the bundled default family, font host or not.
-        .unwrap_or_else(|| vec![DEFAULT_FONT_FAMILY.to_owned()]);
+    // `fontManager.listFamilyOptions()`: an installed host answers with its own catalog (the
+    // bundled default plus whatever online/local sources that host enabled); with no host, the
+    // E10 driver sees the online providers' catalog (Google + Fontsource, snapshotted at
+    // 003ed1ce49).
+    let mut families: Vec<String> =
+        match core_text::measure::current().and_then(|measurer| measurer.list_families()) {
+            Some(host) => host,
+            None => {
+                let mut catalog = vec![DEFAULT_FONT_FAMILY.to_owned()];
+                catalog.extend(
+                    include_str!("font_catalog.txt")
+                        .lines()
+                        .filter(|line| !line.is_empty())
+                        .map(str::to_owned),
+                );
+                catalog
+            }
+        };
     let mut seen = std::collections::HashSet::with_capacity(families.len());
     families.retain(|family| seen.insert(family.clone()));
     if let Some(q) = family_filter.as_deref().filter(|q| !q.is_empty()) {

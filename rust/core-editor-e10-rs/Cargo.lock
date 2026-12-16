@@ -183,6 +183,7 @@ dependencies = [
  "sha2",
  "svgpath",
  "unicode-normalization",
+ "url",
  "valibot",
  "xmldom",
  "yoga",

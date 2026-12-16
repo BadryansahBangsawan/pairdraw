@@ -8,6 +8,7 @@ use scene_graph::types::{
     CharacterStyleOverride, Field, FontFeature, HyperlinkTarget, HyperlinkTargetType, JsString,
     NodeField, NodePatch, Slot,
 };
+use url::Url;
 
 use super::args;
 use super::host::Host;
@@ -82,31 +83,31 @@ fn is_bare_email(typed: &str) -> bool {
     !head.is_empty() && !tail.is_empty()
 }
 
-/// `isOpenableLinkURL` (`text/hyperlink.ts`): `http:`, `https:`, or `mailto:` with a target.
+fn js_space(c: char) -> bool {
+    c.is_whitespace() || c == '\u{FEFF}'
+}
+
+pub(super) fn js_trim(text: &str) -> &str {
+    text.trim_matches(js_space)
+}
+
+/// `isOpenableLinkURL` (`text/hyperlink.ts`): `http:`, `https:`, or `mailto:` with a target,
+/// as `new URL(url)` parses it.
 fn is_openable_link_url(candidate: &str) -> bool {
-    let Some(scheme) = typed_scheme(candidate) else {
+    let Ok(parsed) = Url::parse(candidate) else {
         return false;
     };
-    let rest = &candidate[scheme.len() + 1..];
-    match scheme.as_str() {
-        "mailto" => !rest.is_empty(),
-        "http" | "https" => {
-            let after_slashes = rest.trim_start_matches('/');
-            let host_port = after_slashes
-                .split(['/', '?', '#'])
-                .next()
-                .unwrap_or_default();
-            let host = host_port.split(':').next().unwrap_or_default();
-            !host.is_empty()
-        }
+    match parsed.scheme() {
+        "http" | "https" => parsed.host_str().is_some_and(|host| !host.is_empty()),
+        "mailto" => !parsed.path().is_empty(),
         _ => false,
     }
 }
 
 /// `normalizeLinkURL(input)` (`text/hyperlink.ts`).
 fn normalize_link_url(input: &str) -> Option<String> {
-    let typed = input.trim();
-    if typed.is_empty() || typed.chars().any(char::is_whitespace) {
+    let typed = js_trim(input);
+    if typed.is_empty() || typed.chars().any(js_space) {
         return None;
     }
     let candidate = if typed.starts_with("//") {
@@ -121,6 +122,24 @@ fn normalize_link_url(input: &str) -> Option<String> {
         typed.to_owned()
     };
     is_openable_link_url(&candidate).then_some(candidate)
+}
+
+/// `WEB_URL = /^https?:\/\/[^\s/?#]+\S*$/` (`tools/modify/text.ts:42`).
+fn is_web_url(value: &str) -> bool {
+    let rest = value
+        .strip_prefix("http://")
+        .or_else(|| value.strip_prefix("https://"));
+    let Some(rest) = rest else {
+        return false;
+    };
+    let mut chars = rest.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if js_space(first) || matches!(first, '/' | '?' | '#') {
+        return false;
+    }
+    !chars.any(js_space)
 }
 
 pub(super) enum RequestedLink {
@@ -139,7 +158,7 @@ pub(super) fn requested_hyperlink(raw: Option<&JsValue>) -> RequestedLink {
         JsValue::String(u) => text_str(u),
         _ => return RequestedLink::None,
     };
-    let trimmed = text.trim();
+    let trimmed = js_trim(&text);
     if trimmed.is_empty() {
         return RequestedLink::Link(None);
     }
@@ -158,34 +177,13 @@ pub(super) fn requested_hyperlink(raw: Option<&JsValue>) -> RequestedLink {
     } else {
         url
     };
-    let value = if lowered.starts_with("mailto:") {
+    let value = if lowered.starts_with("mailto:") || is_web_url(&lowered) {
         lowered
-    } else if let Some(rest) = lowered
-        .strip_prefix("http://")
-        .or_else(|| lowered.strip_prefix("https://"))
-    {
-        if !rest.is_empty()
-            && !rest.starts_with(['/', '?', '#'])
-            && !rest.chars().any(char::is_whitespace)
-        {
-            lowered
-        } else {
-            let scheme = if lowered.starts_with("https:") {
-                "https"
-            } else {
-                "http"
-            };
-            let trimmed_rest = rest.trim_start_matches('/');
-            format!("{scheme}://{trimmed_rest}")
-        }
     } else {
-        let scheme = if lowered.starts_with("https:") {
-            "https"
-        } else {
-            "http"
-        };
-        let rest = lowered[scheme.len() + 1..].trim_start_matches('/');
-        format!("{scheme}://{rest}")
+        match Url::parse(&lowered) {
+            Ok(parsed) => parsed.as_str().to_owned(),
+            Err(_) => return RequestedLink::None,
+        }
     };
     RequestedLink::Link(Some(HyperlinkTarget {
         type_: HyperlinkTargetType::Url,
@@ -203,7 +201,7 @@ pub(super) fn parse_font_features(
     let mut entries = Vec::new();
     for (key, value) in map.iter() {
         let tag = text_str(key);
-        if tag.len() != 4 {
+        if key.len() != 4 {
             return Err(format!(
                 "\"{tag}\" is not a four-letter OpenType feature tag"
             ));
@@ -286,6 +284,14 @@ pub(super) fn edit_text_node(g: &mut Graph, id: &JsString, changes: Vec<(Vec<u16
     Ok(())
 }
 
+fn assert_property_fonts(host: &mut Host<'_>, node_id: &JsString, method: &str) -> R<()> {
+    let Some(node) = host.g.node(node_id).cloned() else {
+        return Ok(());
+    };
+    super::font_tools::assert_node_text_fonts(host.script, method, &node)
+        .map_err(|message| format!("Error: {message}"))
+}
+
 /// `set_text_properties` (`packages/core/src/tools/modify/text.ts`).
 pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let id = JsString(args::text(input, "id").unwrap_or_default());
@@ -314,6 +320,7 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
 
     let mut updated: Vec<V> = Vec::new();
     if let Some(align_h) = args::text(input, "align_horizontal") {
+        assert_property_fonts(host, &node_id, "set_textAlignHorizontal")?;
         edit_text_node(
             host.g,
             &node_id,
@@ -322,6 +329,7 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         updated.push(s("textAlignHorizontal"));
     }
     if let Some(align_v) = args::text(input, "align_vertical") {
+        assert_property_fonts(host, &node_id, "set_textAlignVertical")?;
         edit_text_node(
             host.g,
             &node_id,
@@ -330,6 +338,7 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         updated.push(s("textAlignVertical"));
     }
     if let Some(auto_resize) = args::text(input, "auto_resize") {
+        assert_property_fonts(host, &node_id, "set_textAutoResize")?;
         edit_text_node(
             host.g,
             &node_id,
@@ -343,6 +352,7 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         updated.push(s("textDirection"));
     }
     if let Some(decoration) = args::text(input, "text_decoration") {
+        assert_property_fonts(host, &node_id, "set_textDecoration")?;
         let Some(node) = host.g.node(&node_id).cloned() else {
             return Ok(not_found(&id));
         };
@@ -406,4 +416,41 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         ("id", V::Str(id.0)),
         ("updated", V::Arr(updated)),
     ]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn string(value: &str) -> JsValue {
+        JsValue::String(units(value))
+    }
+
+    fn link_value(value: &str) -> Result<Option<String>, String> {
+        let value = string(value);
+        match requested_hyperlink(Some(&value)) {
+            RequestedLink::Link(Some(target)) => Ok(Some(text_str(&target.value.0))),
+            RequestedLink::Link(None) => Ok(None),
+            RequestedLink::Error(error) => Err(error),
+            RequestedLink::None => Ok(None),
+        }
+    }
+
+    #[test]
+    fn normalizes_links_as_new_url_does() {
+        assert_eq!(
+            link_value("http:EXAMPLE.COM"),
+            Ok(Some("http://example.com/".to_owned()))
+        );
+        assert_eq!(
+            link_value("EXAMPLE.com"),
+            Ok(Some("https://EXAMPLE.com".to_owned()))
+        );
+        assert_eq!(
+            link_value("hi@example.com"),
+            Ok(Some("mailto:hi@example.com".to_owned()))
+        );
+        assert!(link_value("http://ex:abc").is_err());
+        assert!(link_value("http://[invalid").is_err());
+    }
 }

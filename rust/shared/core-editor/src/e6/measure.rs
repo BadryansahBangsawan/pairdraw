@@ -87,6 +87,11 @@ fn number(field: &Field<f64>) -> Option<f64> {
 
 /// `estimateTextSize(node, maxWidth)` (text-measurement.ts:15), the estimate path.
 pub(crate) fn estimate(node: &SceneNode, max_width: Option<f64>) -> (f64, f64) {
+    // `measureTextWithFont` inside `estimateTextSize` (`text-measurement.ts:27`): the loaded
+    // fonts measure when they can, before the glyph-width estimate.
+    if let Some(measured) = crate::e10::estimate_measured(node, max_width) {
+        return measured;
+    }
     let size = number(&node.font_size).unwrap_or(f64::NAN);
     // `node.fontSize || 14`.
     let font_size = if size == 0.0 || size.is_nan() {
@@ -344,6 +349,28 @@ mod tests {
             out.field("height"),
             Some(&NodeField::Height(Slot::Value(14.0)))
         );
+    }
+
+    #[test]
+    fn an_installed_measurer_falls_back_to_the_loaded_font_estimate() {
+        let mut node = fields::empty_node();
+        fields::set(
+            &mut node,
+            NodeField::Type(Slot::Value(scene_graph::types::NodeType::Text)),
+        );
+        node.text = Field::Value(JsString::from(""));
+        node.font_size = Field::Value(14.0);
+        node.font_family = Field::Value(JsString::from("Inter"));
+        let manager = std::rc::Rc::new(std::cell::RefCell::new(
+            crate::e10::font_state::FontManager::default(),
+        ));
+        assert!(manager.borrow_mut().load_bundled("Inter", "Regular"));
+        crate::e10::set_estimate_fonts(manager);
+        let none: std::rc::Rc<dyn core_text::measure::TextMeasurer> =
+            std::rc::Rc::new(|_: &SceneNode, _: Option<f64>| None);
+        let (width, height) =
+            core_text::measure::with(none, || measure_text_for_layout(&node, None));
+        assert_eq!((width, height), (0.0, 17.0));
     }
 
     #[test]

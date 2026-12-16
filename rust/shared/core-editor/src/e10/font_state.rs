@@ -5,7 +5,6 @@
 //! load, and the provider catalog is empty as an offline host's.
 
 use std::fmt;
-use std::sync::Arc;
 
 use scene_graph::scene::shared_styles::range_font_style;
 use scene_graph::types::{CharacterStyleOverride, Field, FontVariation, SceneNode};
@@ -67,19 +66,46 @@ fn bundled_styles(family: &str) -> Vec<&'static str> {
         .collect()
 }
 
-/// A font file: a bundled one, or bytes loaded from elsewhere.
+/// A font file: a bundled one.
 #[derive(Clone)]
 pub enum FontData {
     Static(&'static [u8]),
-    Owned(Arc<[u8]>),
 }
 
 impl FontData {
     pub fn bytes(&self) -> &[u8] {
         match self {
             FontData::Static(data) => data,
-            FontData::Owned(data) => data,
         }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum GenericFontClass {
+    SansSerif,
+    Serif,
+    Monospace,
+}
+
+/// `genericFontFamilyClass(family)` (`scene-graph/src/css/text.ts:166`).
+fn generic_font_family_class(family: &str) -> Option<GenericFontClass> {
+    let trimmed = family.trim().to_lowercase();
+    match trimmed.as_str() {
+        "sans-serif" | "ui-sans-serif" | "system-ui" | "-apple-system" | "blinkmacsystemfont" => {
+            Some(GenericFontClass::SansSerif)
+        }
+        "serif" | "ui-serif" => Some(GenericFontClass::Serif),
+        "monospace" | "ui-monospace" => Some(GenericFontClass::Monospace),
+        _ => None,
+    }
+}
+
+/// `GENERIC_FONT_FAMILIES_BY_CLASS` (`scene-graph/src/css/text.ts:150`): the bundled candidates.
+fn generic_font_families(class: GenericFontClass) -> &'static [&'static str] {
+    match class {
+        GenericFontClass::SansSerif => &["Inter"],
+        GenericFontClass::Serif => &[],
+        GenericFontClass::Monospace => &[],
     }
 }
 
@@ -325,7 +351,9 @@ pub fn named_instance_variations(data: &[u8], style: &str) -> Option<Vec<(String
             }
         }
     }
-    let weight = table.axes.iter().find(|axis| axis.tag == "wght")?;
+    let Some(weight) = table.axes.iter().find(|axis| axis.tag == "wght") else {
+        return Some(Vec::new());
+    };
     let value = sg_font_style::style_to_weight(style);
     Some(vec![(
         "wght".to_owned(),
@@ -353,16 +381,15 @@ fn named_instances(data: &[u8]) -> Vec<NamedInstance> {
     let Some(table) = variation_table(data) else {
         return Vec::new();
     };
+    let Some(name_range) = table.name else {
+        return Vec::new();
+    };
     let mut out = Vec::new();
     for instance in &table.instances {
         let Some(id) = u16_at(data, *instance) else {
             continue;
         };
-        let Some(name) = table
-            .name
-            .and_then(|range| font_name(data, range, id))
-            .or_else(|| Some(instance.to_string()))
-        else {
+        let Some(name) = font_name(data, name_range, id) else {
             continue;
         };
         let Some(variations) = instance_variations(data, *instance) else {
@@ -398,7 +425,7 @@ impl FontManager {
     pub fn sync_loaded(&mut self, pairs: &[(String, String)]) {
         for (family, style) in pairs {
             if !self.is_style_loaded(family, style) {
-                self.load_bundled(family, style);
+                self.load_font(family, style);
             }
         }
     }
@@ -422,10 +449,6 @@ impl FontManager {
             .collect()
     }
 
-    pub fn loaded_source(&self, family: &str, style: &str) -> Option<&'static str> {
-        self.is_style_loaded(family, style).then_some("bundled")
-    }
-
     pub fn loaded_data(&self, family: &str, style: &str) -> Option<&FontData> {
         self.loaded
             .iter()
@@ -446,9 +469,85 @@ impl FontManager {
         true
     }
 
-    /// `fontManager.loadFont(family, style)`: only bundled files can load on this host.
+    /// `fontManager.loadFont(family, style)`: a CSS generic keyword draws the bundled face of
+    /// its class and registers under the keyword (`manager.ts:522,546`); other families load
+    /// only when bundled on this host.
     pub fn load_font(&mut self, family: &str, style: &str) -> bool {
+        if self.is_style_loaded(family, style) {
+            return true;
+        }
+        if let Some(kind) = generic_font_family_class(family) {
+            for candidate in generic_font_families(kind) {
+                if let Some(data) = bundled_data(candidate, style) {
+                    self.loaded
+                        .push((family.to_owned(), style.to_owned(), FontData::Static(data)));
+                    return true;
+                }
+            }
+            return false;
+        }
         self.load_bundled(family, style)
+    }
+
+    /// Merges loaded faces from another manager, keeping this manager's existing order.
+    pub fn merge_from(&mut self, other: &FontManager) {
+        for (family, style, data) in &other.loaded {
+            if !self.is_style_loaded(family, style) {
+                self.loaded
+                    .push((family.clone(), style.clone(), data.clone()));
+            }
+        }
+    }
+
+    /// `measureTextWithFont` as `estimateTextSize` calls it (`text-measurement.ts:15`).
+    pub fn estimate_text_size(
+        &self,
+        node: &SceneNode,
+        max_width: Option<f64>,
+    ) -> Option<(f64, f64)> {
+        if crate::kind(node) != "TEXT" {
+            return None;
+        }
+        let raw_size = node.font_size.value().copied().unwrap_or(f64::NAN);
+        let font_size = if raw_size == 0.0 || raw_size.is_nan() {
+            14.0
+        } else {
+            raw_size
+        };
+        let family = match &node.font_family {
+            Field::Value(family) if !family.0.is_empty() => String::from_utf16_lossy(&family.0),
+            _ => DEFAULT_FONT_FAMILY.to_owned(),
+        };
+        let weight = match node.font_weight {
+            Field::Value(weight) if weight != 0.0 && !weight.is_nan() => weight,
+            _ => 400.0,
+        };
+        let italic = node.italic.value().copied().unwrap_or(false);
+        let named = range_font_style(node, &CharacterStyleOverride::default());
+        let named_text = named
+            .value()
+            .and_then(Option::as_ref)
+            .map(|name| String::from_utf16_lossy(&name.0));
+        let style = face_style_key(weight, italic, named_text.as_deref());
+        let text = node
+            .text
+            .value()
+            .map_or_else(String::new, |text| String::from_utf16_lossy(&text.0));
+        let own = match node.line_height.value() {
+            Some(Some(length)) if length.unit.as_str() == "PIXELS" => length.value,
+            Some(Some(length)) => {
+                let value = length.value / 100.0 * font_size;
+                let floor = value.floor();
+                if value - floor >= 0.5 {
+                    floor + 1.0
+                } else {
+                    floor
+                }
+            }
+            _ => 0.0,
+        };
+        let explicit = (own > 0.0).then_some(own);
+        self.measure_text_with_font(&text, font_size, &family, &style, max_width, explicit)
     }
 
     /// `fontManager.familyFacesSync(family)`: the faces the family is known to have.
@@ -617,25 +716,22 @@ impl FontManager {
             return (*face).clone();
         }
         for italic in [false, true] {
-            if let FamilyVariation::Variable { data, .. } =
+            if let FamilyVariation::Variable { instances, .. } =
                 self.family_variation(family, Some(italic))
-            {
-                let instances = named_instances(data.bytes());
-                if let Some(instance) = instances
+                && let Some(instance) = instances
                     .iter()
                     .find(|candidate| style_spelling(&candidate.name) == style_spelling(style))
-                    && let Some(weight) = instance
-                        .variations
-                        .iter()
-                        .find(|(axis, _)| axis == "wght")
-                        .map(|(_, value)| *value)
-                {
-                    return FontFace {
-                        weight,
-                        italic,
-                        style: instance.name.clone(),
-                    };
-                }
+                && let Some(weight) = instance
+                    .variations
+                    .iter()
+                    .find(|(axis, _)| axis == "wght")
+                    .map(|(_, value)| *value)
+            {
+                return FontFace {
+                    weight,
+                    italic,
+                    style: instance.name.clone(),
+                };
             }
         }
         let (weight, italic) = parse(style);
@@ -708,10 +804,10 @@ impl FontManager {
         }
         let mut named_keys: Vec<String> = Vec::new();
         for italic in [false, true] {
-            if let FamilyVariation::Variable { data, .. } =
+            if let FamilyVariation::Variable { instances, .. } =
                 self.family_variation(family, Some(italic))
             {
-                for instance in named_instances(data.bytes()) {
+                for instance in instances {
                     let weight = instance
                         .variations
                         .iter()
@@ -878,7 +974,9 @@ impl<'a> Cmap<'a> {
                         return 0;
                     };
                     if code >= start && code <= end {
-                        return (glyph + (code - start)) as usize;
+                        return glyph
+                            .checked_add(code - start)
+                            .map_or(0, |value| value as usize);
                     }
                 }
                 0
@@ -969,8 +1067,10 @@ pub fn text_font_face(node: &SceneNode, style: &CharacterStyleOverride) -> (Stri
         Field::Value(italic) => italic,
         _ => node.italic.value().copied().unwrap_or(false),
     };
+    // `style.fontFamily ?? (node.fontFamily || DEFAULT_FONT_FAMILY)`: an explicit empty string is
+    // present and kept.
     let family = match &style.font_family {
-        Field::Value(family) if !family.0.is_empty() => String::from_utf16_lossy(&family.0),
+        Field::Value(family) => String::from_utf16_lossy(&family.0),
         _ => match &node.font_family {
             Field::Value(family) if !family.0.is_empty() => String::from_utf16_lossy(&family.0),
             _ => DEFAULT_FONT_FAMILY.to_owned(),
@@ -1070,4 +1170,58 @@ pub fn node_text_style_name(
     let font_style = font_style.value().and_then(Option::as_ref);
     let font_style_text = font_style.map(|name| String::from_utf16_lossy(&name.0));
     fonts.text_style_name(&family, weight, italic, font_style_text.as_deref())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sfnt_with_fvar() -> Vec<u8> {
+        let mut data = vec![0u8; 28];
+        data[0..4].copy_from_slice(&[0, 1, 0, 0]);
+        data[4..6].copy_from_slice(&1u16.to_be_bytes());
+        data[12..16].copy_from_slice(b"fvar");
+        data[20..24].copy_from_slice(&28u32.to_be_bytes());
+        data[24..28].copy_from_slice(&44u32.to_be_bytes());
+        for value in [1u16, 0, 16, 2, 1, 20, 1, 8] {
+            data.extend_from_slice(&value.to_be_bytes());
+        }
+        data.extend_from_slice(b"wdth");
+        for value in [0i32, 65536, 131072] {
+            data.extend_from_slice(&value.to_be_bytes());
+        }
+        data.extend_from_slice(&0u16.to_be_bytes());
+        data.extend_from_slice(&256u16.to_be_bytes());
+        data.extend_from_slice(&257u16.to_be_bytes());
+        data.extend_from_slice(&0u16.to_be_bytes());
+        data.extend_from_slice(&65536i32.to_be_bytes());
+        data
+    }
+
+    #[test]
+    fn variable_font_without_wght_axis_lists_no_weight_setting() {
+        let data = sfnt_with_fvar();
+        assert_eq!(
+            named_instance_variations(&data, "Regular"),
+            Some(Vec::new())
+        );
+        assert!(named_instances(&data).is_empty());
+    }
+
+    #[test]
+    fn cmap_format_12_glyph_ids_do_not_overflow() {
+        let mut data = vec![0u8; 28];
+        data[0..2].copy_from_slice(&12u16.to_be_bytes());
+        data[4..8].copy_from_slice(&28u32.to_be_bytes());
+        data[12..16].copy_from_slice(&1u32.to_be_bytes());
+        data[16..20].copy_from_slice(&0u32.to_be_bytes());
+        data[20..24].copy_from_slice(&u32::MAX.to_be_bytes());
+        data[24..28].copy_from_slice(&u32::MAX.to_be_bytes());
+        let cmap = Cmap {
+            data: &data,
+            offset: 0,
+            format: 12,
+        };
+        assert_eq!(cmap.glyph('a'), 0);
+    }
 }

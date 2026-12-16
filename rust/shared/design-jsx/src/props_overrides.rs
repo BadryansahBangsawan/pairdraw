@@ -520,7 +520,7 @@ fn number_from_px(value: &JsValue) -> Result<JsValue, String> {
     })
 }
 
-fn normalize_style_props(props: &JsValue) -> Result<JsValue, String> {
+pub(crate) fn normalize_style_props(props: &JsValue) -> Result<JsValue, String> {
     let style = ops::get(props, "style")?;
     if !is_style_object(&style) {
         return Ok(props.clone());

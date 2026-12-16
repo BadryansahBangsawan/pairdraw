@@ -173,21 +173,36 @@ const SUPPORTED_PROPERTIES: [&str; 153] = [
 /// defaultValue}}`.
 pub const PROPERTY_MARKER: &str = "$property";
 
+/// The `property()` handle inside `value`: the `$property` marker, or the JSON `{name,
+/// defaultValue}` the sandbox helper leaves when the symbol key cannot cross the tree seam.
+fn property_handle(value: &JsValue) -> Option<&JsObject> {
+    let JsValue::Object(object) = value else {
+        return None;
+    };
+    if let Some(handle) = object.get(PROPERTY_MARKER) {
+        return match handle {
+            JsValue::Object(handle) => Some(handle),
+            _ => None,
+        };
+    }
+    match (object.get("name"), object.get("defaultValue")) {
+        (Some(JsValue::String(_)), Some(default)) if !matches!(default, JsValue::Undefined) => {
+            Some(object)
+        }
+        _ => None,
+    }
+}
+
 /// `isComponentProperty(value)`: whether the value is a `property()` handle.
 #[must_use]
 pub fn is_component_property(value: &JsValue) -> bool {
-    matches!(value, JsValue::Object(object) if object.get(PROPERTY_MARKER).is_some())
+    property_handle(value).is_some()
 }
 
 /// `property().name`: the name the handle was made with.
 #[must_use]
 pub fn component_property_name(value: &JsValue) -> Option<String> {
-    let JsValue::Object(object) = value else {
-        return None;
-    };
-    let JsValue::Object(handle) = object.get(PROPERTY_MARKER)? else {
-        return None;
-    };
+    let handle = property_handle(value)?;
     match handle.get("name") {
         Some(JsValue::String(units)) => Some(String::from_utf16_lossy(units)),
         _ => None,
@@ -197,13 +212,7 @@ pub fn component_property_name(value: &JsValue) -> Option<String> {
 /// `property().defaultValue`: the value the handle was made with, or `undefined`.
 #[must_use]
 pub fn component_property_default(value: &JsValue) -> Option<JsValue> {
-    let JsValue::Object(object) = value else {
-        return None;
-    };
-    let JsValue::Object(handle) = object.get(PROPERTY_MARKER)? else {
-        return None;
-    };
-    handle.get("defaultValue").cloned()
+    property_handle(value)?.get("defaultValue").cloned()
 }
 
 /// `DESIGN_JSX_SUPPORTED_PROPERTIES.has(key)`: whether a key is a design JSX prop, not a
@@ -589,6 +598,9 @@ pub fn expose_instance(graph: &mut Graph, instance: &JsString) -> Result<(), Str
 pub struct PropertyIds {
     seed: Option<u32>,
     state: u32,
+    /// The E10 driver's counted `crypto.getRandomValues`: each id consumes the next count as
+    /// eight big-endian bytes (`e10-body.ts:329`).
+    counter: Option<std::rc::Rc<std::cell::Cell<u64>>>,
 }
 
 impl PropertyIds {
@@ -597,6 +609,16 @@ impl PropertyIds {
         Self {
             seed,
             state: seed.unwrap_or(0),
+            counter: None,
+        }
+    }
+
+    #[must_use]
+    pub fn with_counter(counter: std::rc::Rc<std::cell::Cell<u64>>) -> Self {
+        Self {
+            seed: None,
+            state: 0,
+            counter: Some(counter),
         }
     }
 
@@ -614,13 +636,20 @@ impl PropertyIds {
     /// # Errors
     /// The message for a render without a random source.
     pub fn next_component_property_id(&mut self) -> Result<JsString, String> {
-        if self.seed.is_none() {
-            return Err("component property ids need a random source".to_owned());
-        }
         let mut hex = String::with_capacity(24);
         hex.push_str("prop:");
-        for _ in 0..8 {
-            hex.push_str(&format!("{:02x}", self.next_byte()));
+        if let Some(counter) = &self.counter {
+            let count = counter.get() + 1;
+            counter.set(count);
+            for byte in count.to_be_bytes() {
+                hex.push_str(&format!("{byte:02x}"));
+            }
+        } else if self.seed.is_some() {
+            for _ in 0..8 {
+                hex.push_str(&format!("{:02x}", self.next_byte()));
+            }
+        } else {
+            return Err("component property ids need a random source".to_owned());
         }
         Ok(JsString(hex.encode_utf16().collect()))
     }

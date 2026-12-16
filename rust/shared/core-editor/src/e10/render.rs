@@ -4,7 +4,7 @@
 
 use std::cell::RefCell;
 
-use design_jsx::renderer::{NoLayout, RenderOptions, render_roots, tree_from_json};
+use design_jsx::renderer::{NoLayout, RenderOptions, render_roots_fresh, tree_from_json};
 use js_value::JsValue;
 use scene_graph::scene::Graph;
 use scene_graph::types::JsString;
@@ -19,12 +19,36 @@ thread_local! {
     static JSX_SANDBOX: RefCell<Option<js_sandbox::Sandbox>> = const { RefCell::new(None) };
 }
 
-fn strip_error(error: &str) -> String {
-    error.strip_prefix("Error: ").unwrap_or(error).to_owned()
-}
-
-fn text_of(id: &JsString) -> String {
-    String::from_utf16_lossy(&id.0)
+/// `errorText(error)` (`e10-body.ts:271`): a JS error keeps the name it has.
+fn js_error_text(error: &str) -> String {
+    for prefix in [
+        "Error: ",
+        "TypeError: ",
+        "ReferenceError: ",
+        "RangeError: ",
+        "SyntaxError: ",
+        "URIError: ",
+        "EvalError: ",
+    ] {
+        if error.starts_with(prefix) {
+            return error.to_owned();
+        }
+    }
+    if error.ends_with(" is not defined")
+        || error.ends_with(" is not initialized")
+        || error.contains(" before initialization")
+    {
+        return format!("ReferenceError: {error}");
+    }
+    if error.starts_with("Cannot read propert")
+        || error.starts_with("Cannot set propert")
+        || error.starts_with("Cannot convert")
+        || error.ends_with(" is not a function")
+        || error.ends_with(" is not iterable")
+    {
+        return format!("TypeError: {error}");
+    }
+    format!("Error: {error}")
 }
 
 /// `findPageId(graph, nodeId)` (host.rs) over the Rust graph.
@@ -61,7 +85,12 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let replacement = match &replace_id {
         Some(id) => match host.g.node(id) {
             Some(node) => {
-                if node.parent_id.value().and_then(|id| id.as_ref()).is_none() {
+                if node
+                    .parent_id
+                    .value()
+                    .and_then(|id| id.as_ref())
+                    .is_none_or(|id| id.0.is_empty())
+                {
                     return Err("Error: Render replacement target does not exist".to_owned());
                 }
                 Some(node.clone())
@@ -116,7 +145,7 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             .and_then(|node| node.y.value().copied()),
     };
     if let Err(error) = host.g.assert_child_placement(&parent, "render") {
-        return Err(format!("Error: {}", strip_error(&error)));
+        return Err(js_error_text(&error));
     }
     let reply: Result<String, String> = JSX_SANDBOX.with(|cell| {
         let mut slot = cell.borrow_mut();
@@ -135,7 +164,7 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     });
     let reply = match reply {
         Ok(reply) => reply,
-        Err(error) => return Err(format!("Error: {error}")),
+        Err(error) => return Err(js_error_text(&error.to_string())),
     };
     let Some(parsed) = js_json::parse(&reply.encode_utf16().collect::<Vec<_>>()) else {
         return Err("Error: invalid engine reply".to_owned());
@@ -144,7 +173,7 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         js_json::Json::Str(units) => Some(String::from_utf16_lossy(units)),
         _ => None,
     }) {
-        return Err(format!("Error: {error}"));
+        return Err(js_error_text(&error));
     }
     let Some(tree) = parsed
         .get("ok")
@@ -153,6 +182,26 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     else {
         return Err("Error: invalid engine reply".to_owned());
     };
+    let helper_warnings: Vec<String> = parsed
+        .get("ok")
+        .and_then(|ok| ok.get("warnings"))
+        .and_then(|warnings| match warnings {
+            js_json::Json::Arr(items) => Some(
+                items
+                    .iter()
+                    .filter_map(|item| match item {
+                        js_json::Json::Str(units) => Some(String::from_utf16_lossy(units)),
+                        _ => None,
+                    })
+                    .collect(),
+            ),
+            _ => None,
+        })
+        .unwrap_or_default();
+    let counter = std::rc::Rc::new(std::cell::Cell::new(crate::driver::with_editor(
+        host.script,
+        |e| Ok(e.e10.random_ids),
+    )?));
     let options = RenderOptions {
         parent_id: Some(parent.clone()),
         x,
@@ -160,35 +209,60 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         positions: Vec::new(),
         defer_layout: true,
         property_seed: None,
+        property_counter: Some(counter.clone()),
     };
-    let results = match render_roots(&NoLayout, host.g, &tree, &options) {
+    let render_result = {
+        let Host { script, g } = &mut *host;
+        let mut fresh = |graph: &mut Graph| -> Result<(), String> {
+            crate::driver::with_editor(script, |e| e.flush_pending_layout(graph))
+        };
+        render_roots_fresh(&NoLayout, g, &tree, &options, &mut fresh)
+    };
+    let _ = crate::driver::with_editor(host.script, |e| {
+        e.e10.random_ids = counter.get();
+        Ok(())
+    });
+    let results = match render_result {
         Ok(results) => results,
-        Err(error) => return Err(format!("Error: {}", strip_error(&error))),
+        Err(error) => return Err(js_error_text(&error)),
     };
     if let Some(index) = insert_index {
         for (offset, result) in results.iter().enumerate() {
             let id = JsString::from(result.id.as_str());
             if let Err(error) = host.g.insert_child_at(&id, &parent, index + offset as f64) {
-                return Err(format!("Error: {}", strip_error(&error)));
+                return Err(js_error_text(&error));
             }
         }
     }
     if let Some(replace) = &replace_id
         && let Err(error) = host.g.delete_node(replace)
     {
-        return Err(format!("Error: {}", strip_error(&error)));
+        return Err(js_error_text(&error));
     }
     let ids: Vec<JsString> = results
         .iter()
         .map(|result| JsString::from(result.id.as_str()))
         .collect();
+    host.fresh()?;
     if let Err(error) = crate::e9::layout_authored_nodes(host.g, &ids) {
-        return Err(format!("Error: {}", strip_error(&error)));
+        return Err(js_error_text(&error));
     }
     let Some(first) = results.first() else {
         return Err("Error: JSX must return a Figma element (Frame, Text, etc)".to_owned());
     };
-    let _ = text_of;
+    let mut warnings: Vec<String> = design_jsx::warnings::unsupported_prop_warnings(host.g, &tree)?
+        .into_iter()
+        .collect();
+    for warning in &helper_warnings {
+        if !warnings.contains(warning) {
+            warnings.push(warning.clone());
+        }
+    }
+    for warning in &first.warnings {
+        if !warnings.contains(warning) {
+            warnings.push(warning.clone());
+        }
+    }
     let mut fields: Vec<(Vec<u16>, V)> = vec![
         (units("id"), s(&first.id)),
         (units("name"), s(&first.name)),
@@ -198,10 +272,10 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             V::Arr(first.child_ids.iter().map(|id| s(id)).collect()),
         ),
     ];
-    if !first.warnings.is_empty() {
+    if !warnings.is_empty() {
         fields.push((
             units("warnings"),
-            V::Arr(first.warnings.iter().map(|warning| s(warning)).collect()),
+            V::Arr(warnings.iter().map(|warning| s(warning)).collect()),
         ));
     }
     if results.len() > 1 {

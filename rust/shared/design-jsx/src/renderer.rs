@@ -65,6 +65,8 @@ pub struct RenderOptions {
     /// `crypto.getRandomValues`'s seed for component property ids (ADR-024); a recording passes
     /// its splitmix32 fixture, the app its OS random source.
     pub property_seed: Option<u32>,
+    /// The counted `crypto.getRandomValues` source the E10 driver installs.
+    pub property_counter: Option<std::rc::Rc<std::cell::Cell<u64>>>,
 }
 
 /// One render's shared state: the layers `ref()` marked, and the seeded property-id source.
@@ -165,14 +167,6 @@ fn text_content_name(kind: &str) -> Option<&'static str> {
     }
 }
 
-fn ref_kind(kind: &str) -> Option<&'static str> {
-    match kind {
-        "icon" | "svg" => Some("artwork (icon/svg/createArtwork)"),
-
-        _ => None,
-    }
-}
-
 fn object_of(value: &JsValue) -> Option<&JsObject> {
     match value {
         JsValue::Object(object) => Some(object),
@@ -182,13 +176,6 @@ fn object_of(value: &JsValue) -> Option<&JsObject> {
 
 fn string_value(text: &str) -> JsValue {
     JsValue::String(text.encode_utf16().collect())
-}
-
-fn has_vector_paths(props: &JsValue) -> bool {
-    let JsValue::Object(object) = props else {
-        return false;
-    };
-    object.get("d").is_some() || object.get("paths").is_some()
 }
 
 /// `String.prototype.trim`: JavaScript's whitespace includes U+FEFF, which Rust's `trim` keeps.
@@ -670,6 +657,18 @@ fn resolve_component(graph: &Graph, props: &JsValue, refs: Option<&LayerRefs>) -
 }
 
 /// `componentIdNamed(graph, refs)`: the component a swap default names, by id or name.
+/// `componentPropNames(graph, props)` (`renderer.ts:453`), for warnings: the names an element
+/// sets on its component by prop.
+pub fn component_prop_names_for_props(graph: &Graph, props: &JsValue) -> Vec<JsString> {
+    let Some(component) = resolve_component(graph, props, None) else {
+        return Vec::new();
+    };
+    graph
+        .node(&component)
+        .map(|node| crate::components::component_prop_names(graph, node))
+        .unwrap_or_default()
+}
+
 fn resolve_component_named(
     graph: &Graph,
     name: &JsString,
@@ -737,7 +736,9 @@ pub fn element_overrides(
     parent_id: &JsString,
     lookup: Lookup<'_>,
     ids: &mut PropertyIds,
+    fresh: Fresh<'_>,
 ) -> Result<(JsObject, Vec<(String, String)>), String> {
+    fresh(graph)?;
     let parent_layout = graph
         .node(parent_id)
         .and_then(|node| node.layout_mode.value().copied())
@@ -916,7 +917,9 @@ fn render_instance_node(
     tree: &TreeNode,
     parent_id: &JsString,
     ctx: &mut RenderContext,
+    fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
+    fresh(graph)?;
     let parent_layout = graph
         .node(parent_id)
         .and_then(|node| node.layout_mode.value().copied())
@@ -1067,6 +1070,10 @@ fn result_of(graph: &Graph, id: &JsString, warnings: &[String]) -> Option<Render
     })
 }
 
+/// A graph read that lays out pending edits first, as `freshReadGraph` (`figma-api/fresh-read.ts`)
+/// wraps the reads of the API's graph during a render.
+pub type Fresh<'a> = &'a mut dyn FnMut(&mut Graph) -> Result<(), String>;
+
 /// Render `tree` and return its roots (`renderRoots`).
 ///
 /// # Errors
@@ -1076,6 +1083,21 @@ pub fn render_roots(
     graph: &mut Graph,
     tree: &TreeNode,
     options: &RenderOptions,
+) -> Result<Vec<RenderResult>, String> {
+    let mut fresh = |_: &mut Graph| Ok(());
+    render_roots_fresh(host, graph, tree, options, &mut fresh)
+}
+
+/// `renderRoots` on a graph whose reads flush pending layout, as the E10 render tool's graph does.
+///
+/// # Errors
+/// The message `renderRoots` throws, or the fresh read's.
+pub fn render_roots_fresh(
+    host: &dyn RenderHost,
+    graph: &mut Graph,
+    tree: &TreeNode,
+    options: &RenderOptions,
+    fresh: Fresh<'_>,
 ) -> Result<Vec<RenderResult>, String> {
     let roots: Vec<&TreeNode> = if tree.kind.is_empty() {
         tree.children
@@ -1093,17 +1115,24 @@ pub fn render_roots(
     }
     let parent_id = match &options.parent_id {
         Some(id) => id.clone(),
-        None => graph
-            .get_pages(true)
-            .first()
-            .cloned()
-            .ok_or_else(|| "no page in the graph".to_owned())?,
+        None => {
+            fresh(graph)?;
+            graph
+                .get_pages(true)
+                .first()
+                .cloned()
+                .ok_or_else(|| "no page in the graph".to_owned())?
+        }
     };
     crate::variable_defs::apply_variable_definitions(graph, tree)?;
+    fresh(graph)?;
     let original_child_count = graph.get_children(&parent_id).len();
     let mut context = RenderContext {
         refs: LayerRefs::default(),
-        ids: PropertyIds::new(options.property_seed),
+        ids: match &options.property_counter {
+            Some(counter) => PropertyIds::with_counter(counter.clone()),
+            None => PropertyIds::new(options.property_seed),
+        },
         connectors: Vec::new(),
     };
     // Render roots that define a component before roots that name it, then keep the written layer
@@ -1111,8 +1140,8 @@ pub fn render_roots(
     let order = RenderOrder::of(&roots);
     let mut nodes: Vec<Option<JsString>> = vec![None; roots.len()];
     for index in order {
-        assert_alive(graph, &parent_id)?;
-        let id = render_node(graph, roots[index], &parent_id, &mut context, None)?;
+        assert_alive(graph, &parent_id, fresh)?;
+        let id = render_node(graph, roots[index], &parent_id, &mut context, None, fresh)?;
         let (x, y) = options
             .positions
             .get(index)
@@ -1173,8 +1202,10 @@ fn render_node(
     parent_id: &JsString,
     context: &mut RenderContext,
     scope: Option<&mut RekaScope>,
+    fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
-    let node = render_node_content(graph, tree, parent_id, context, scope)?;
+    let node = render_node_content(graph, tree, parent_id, context, scope, fresh)?;
+    fresh(graph)?;
     let name = graph
         .node(&node)
         .and_then(|node| node.name.value().cloned())
@@ -1196,19 +1227,69 @@ fn render_node_content(
     parent_id: &JsString,
     context: &mut RenderContext,
     mut scope: Option<&mut RekaScope>,
+    fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
-    assert_alive(graph, parent_id)?;
-    if let Some(needs) = ref_kind(&tree.kind) {
-        if tree.kind == "svg" {
-            // Inline SVG is artwork; the host's `svg()` decides whether it has supported shapes.
-            return Err("<svg> needs the renderer host's svg()/createArtwork; not available in the Rust port yet".to_owned());
-        }
-        return Err(format!(
-            "<{}> needs the {needs} port, which is not in Rust yet",
-            tree.kind
-        ));
+    assert_alive(graph, parent_id, fresh)?;
+    if tree.kind == "icon" {
+        let name = object_of(&tree.props)
+            .and_then(|props| props.get("name"))
+            .and_then(|value| match value {
+                JsValue::String(units) if !units.is_empty() => {
+                    Some(String::from_utf16_lossy(units))
+                }
+                _ => None,
+            });
+        return match name {
+            None => Err("<Icon> requires a name prop (e.g. name=\"lucide:heart\")".to_owned()),
+            Some(name) => Err(format!("Icon \"{name}\" not found")),
+        };
     }
-    if let Some(rendered) = render_reka_node(graph, tree, parent_id, scope.as_deref_mut(), context)?
+    if tree.kind == "svg" {
+        let has_body = object_of(&tree.props).is_some_and(|props| match props.get("body") {
+            Some(JsValue::String(units)) => !units.is_empty(),
+            _ => false,
+        });
+        let has_shape = if has_body {
+            let body = object_of(&tree.props)
+                .and_then(|props| props.get("body"))
+                .and_then(|value| match value {
+                    JsValue::String(units) => Some(String::from_utf16_lossy(units)),
+                    _ => None,
+                })
+                .unwrap_or_default()
+                .to_lowercase();
+            [
+                "path", "circle", "ellipse", "rect", "line", "polygon", "polyline",
+            ]
+            .iter()
+            .any(|tag| body.contains(&format!("<{tag}")))
+        } else {
+            fn has_shape_node(node: &TreeNode) -> bool {
+                matches!(
+                    node.kind.as_str(),
+                    "path" | "circle" | "ellipse" | "rect" | "line" | "polygon" | "polyline"
+                ) || node.children.iter().any(|child| match child {
+                    TreeChild::Node(child) => has_shape_node(child),
+                    TreeChild::Text(_) => false,
+                })
+            }
+            tree.children.iter().any(|child| match child {
+                TreeChild::Node(child) => has_shape_node(child),
+                TreeChild::Text(_) => false,
+            })
+        };
+        if !has_shape {
+            return Err(
+                "<svg> requires SVG markup, a body prop, or supported SVG shape children"
+                    .to_owned(),
+            );
+        }
+        return Err(
+            "<svg> artwork needs the renderer host's svg()/createArtwork; not available in the Rust port yet".to_owned(),
+        );
+    }
+    if let Some(rendered) =
+        render_reka_node(graph, tree, parent_id, scope.as_deref_mut(), context, fresh)?
     {
         return Ok(rendered);
     }
@@ -1219,25 +1300,32 @@ fn render_node_content(
         ));
     }
     if tree.kind == "instance" {
-        return render_instance_node(graph, tree, parent_id, context);
+        return render_instance_node(graph, tree, parent_id, context, fresh);
     }
     if tree.kind == "sticky" {
-        return render_own_layer_sticky(graph, tree, parent_id);
+        return render_own_layer_sticky(graph, tree, parent_id, fresh);
     }
     if tree.kind == "shape" {
-        return render_own_layer_shape(graph, tree, parent_id);
+        return render_own_layer_shape(graph, tree, parent_id, fresh);
     }
     if tree.kind == "connector" {
-        return render_own_layer_connector(graph, tree, parent_id);
+        return render_own_layer_connector(graph, tree, parent_id, fresh);
     }
     let node_type =
         kind_of(&tree.kind).ok_or_else(|| format!("Unknown element: <{}>", tree.kind))?;
     let lookup = |graph: &Graph, name: &JsString| resolve_component_named(graph, name, None);
-    let (overrides, bindings) =
-        element_overrides(graph, node_type, tree, parent_id, &lookup, &mut context.ids)?;
+    let (overrides, bindings) = element_overrides(
+        graph,
+        node_type,
+        tree,
+        parent_id,
+        &lookup,
+        &mut context.ids,
+        fresh,
+    )?;
     let node = create_node(graph, node_type, parent_id, &overrides)?;
     apply_bindings(graph, &node, &bindings)?;
-    if node_type == "VECTOR" && has_vector_paths(&tree.props) {
+    if node_type == "VECTOR" {
         let current = graph
             .node(&node)
             .cloned()
@@ -1259,8 +1347,8 @@ fn render_node_content(
             }
             return Err(format!("<{}> cannot be inside <Text>", child.kind));
         }
-        assert_alive(graph, &node)?;
-        render_node(graph, child, &node, context, scope.as_deref_mut())?;
+        assert_alive(graph, &node, fresh)?;
+        render_node(graph, child, &node, context, scope.as_deref_mut(), fresh)?;
     }
     if node_type == "COMPONENT_SET" {
         infer_component_set_properties(graph, &node, &mut context.ids)?;
@@ -1273,7 +1361,9 @@ fn render_own_layer_sticky(
     graph: &mut Graph,
     tree: &TreeNode,
     parent_id: &JsString,
+    fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
+    fresh(graph)?;
     let parent_layout = graph
         .node(parent_id)
         .and_then(|node| node.layout_mode.value().copied())
@@ -1322,7 +1412,9 @@ fn render_own_layer_shape(
     graph: &mut Graph,
     tree: &TreeNode,
     parent_id: &JsString,
+    fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
+    fresh(graph)?;
     let parent_layout = graph
         .node(parent_id)
         .and_then(|node| node.layout_mode.value().copied())
@@ -1371,7 +1463,9 @@ fn render_own_layer_connector(
     graph: &mut Graph,
     tree: &TreeNode,
     parent_id: &JsString,
+    fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
+    fresh(graph)?;
     let parent_layout = graph
         .node(parent_id)
         .and_then(|node| node.layout_mode.value().copied())
@@ -1423,10 +1517,11 @@ fn render_reka_node(
     parent_id: &JsString,
     scope: Option<&mut RekaScope>,
     context: &mut RenderContext,
+    fresh: Fresh<'_>,
 ) -> Result<Option<JsString>, String> {
     if let Some(container) = crate::reka::container_part(&tree.kind) {
         return Ok(Some(render_reka_part(
-            graph, tree, parent_id, scope, context, container,
+            graph, tree, parent_id, scope, context, container, fresh,
         )?));
     }
     let Some(role) = crate::export::reka::reka_role(&tree.kind) else {
@@ -1439,7 +1534,9 @@ fn render_reka_node(
     match role {
         crate::export::reka::Role::Root(kind) => {
             if crate::reka::names_component(&tree.props) {
-                return Ok(Some(render_instance_node(graph, tree, parent_id, context)?));
+                return Ok(Some(render_instance_node(
+                    graph, tree, parent_id, context, fresh,
+                )?));
             }
             let variants = tree
                 .children
@@ -1451,13 +1548,13 @@ fn render_reka_node(
             } else {
                 "COMPONENT"
             };
-            let root = create_reka_element(graph, root_type, &stripped, parent_id, context)?;
+            let root = create_reka_element(graph, root_type, &stripped, parent_id, context, fresh)?;
             let mut own = crate::reka::create_scope(kind, root.clone());
             for child in crate::reka::wrap_repeated_parts(tree, kind) {
                 let TreeChild::Node(child) = child else {
                     continue;
                 };
-                render_node(graph, &child, &root, context, Some(&mut own))?;
+                render_node(graph, &child, &root, context, Some(&mut own), fresh)?;
             }
             if variants {
                 infer_component_set_properties(graph, &root, &mut context.ids)?;
@@ -1466,7 +1563,7 @@ fn render_reka_node(
             Ok(Some(root))
         }
         crate::export::reka::Role::Part(part) => Ok(Some(render_reka_part(
-            graph, tree, parent_id, scope, context, part,
+            graph, tree, parent_id, scope, context, part, fresh,
         )?)),
         crate::export::reka::Role::Repeat(container) => {
             let frame = create_reka_element(
@@ -1475,21 +1572,23 @@ fn render_reka_node(
                 &laid_out(named(tree, &part_name)),
                 parent_id,
                 context,
+                fresh,
             )?;
             if let Some(scope) = scope {
                 for child in &tree.children {
                     if let TreeChild::Node(child) = child {
-                        render_node(graph, child, &frame, context, Some(&mut *scope))?;
+                        render_node(graph, child, &frame, context, Some(&mut *scope), fresh)?;
                     }
                 }
             } else {
                 for child in &tree.children {
                     if let TreeChild::Node(child) = child {
-                        render_node(graph, child, &frame, context, None)?;
+                        render_node(graph, child, &frame, context, None, fresh)?;
                     }
                 }
             }
             if container == "panels" {
+                fresh(graph)?;
                 let siblings = graph.get_children(parent_id);
                 let hidden = object_of(&tree.props)
                     .and_then(|props| props.get("visible"))
@@ -1506,8 +1605,14 @@ fn render_reka_node(
             let Some(scope) = scope else {
                 return Err(format!("<{}> must be inside its Root", tree.kind));
             };
-            let text =
-                create_reka_element(graph, "TEXT", &named(tree, "Text"), parent_id, context)?;
+            let text = create_reka_element(
+                graph,
+                "TEXT",
+                &named(tree, "Text"),
+                parent_id,
+                context,
+                fresh,
+            )?;
             let property_name = match object_of(&tree.props).and_then(|props| props.get("name")) {
                 Some(JsValue::String(units)) => String::from_utf16_lossy(units),
                 _ => "Text".to_owned(),
@@ -1529,11 +1634,12 @@ fn render_reka_node(
                 &laid_out(named(tree, &part_name)),
                 parent_id,
                 context,
+                fresh,
             )?;
             if let Some(scope) = scope {
                 for child in &tree.children {
                     if let TreeChild::Node(child) = child {
-                        render_node(graph, child, &frame, context, Some(&mut *scope))?;
+                        render_node(graph, child, &frame, context, Some(&mut *scope), fresh)?;
                     }
                 }
             }
@@ -1550,6 +1656,7 @@ fn render_reka_part(
     scope: Option<&mut RekaScope>,
     context: &mut RenderContext,
     part: &str,
+    fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
     let Some(scope) = scope else {
         return Err(format!("<{}> must be inside its Root", tree.kind));
@@ -1564,10 +1671,11 @@ fn render_reka_part(
         &laid_out(named(tree, &part_name)),
         parent_id,
         context,
+        fresh,
     )?;
     for child in &tree.children {
         if let TreeChild::Node(child) = child {
-            render_node(graph, child, &frame, context, Some(&mut *scope))?;
+            render_node(graph, child, &frame, context, Some(&mut *scope), fresh)?;
         }
     }
     crate::reka::bind_part(graph, scope, &frame, part, &mut context.ids)?;
@@ -1656,16 +1764,25 @@ fn create_reka_element(
     tree: &TreeNode,
     parent_id: &JsString,
     context: &mut RenderContext,
+    fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
     let lookup = |graph: &Graph, name: &JsString| resolve_component_named(graph, name, None);
-    let (overrides, bindings) =
-        element_overrides(graph, node_type, tree, parent_id, &lookup, &mut context.ids)?;
+    let (overrides, bindings) = element_overrides(
+        graph,
+        node_type,
+        tree,
+        parent_id,
+        &lookup,
+        &mut context.ids,
+        fresh,
+    )?;
     let node = create_node(graph, node_type, parent_id, &overrides)?;
     apply_bindings(graph, &node, &bindings)?;
     Ok(node)
 }
 
-fn assert_alive(graph: &Graph, id: &JsString) -> Result<(), String> {
+fn assert_alive(graph: &mut Graph, id: &JsString, fresh: Fresh<'_>) -> Result<(), String> {
+    fresh(graph)?;
     if graph.node(id).is_none() {
         return Err("Render aborted: target parent was removed while rendering".to_owned());
     }

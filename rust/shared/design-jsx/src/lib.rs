@@ -34,3 +34,4 @@ pub mod values;
 pub mod variable_defs;
 pub mod variable_input;
 pub mod vector_paths;
+pub mod warnings;

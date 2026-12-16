@@ -120,6 +120,7 @@ fn options_of(entries: &[(Vec<u16>, Json)]) -> Result<RenderOptions, String> {
         positions,
         defer_layout: optional_bool(options, "deferLayout")?,
         property_seed: None,
+        property_counter: None,
     })
 }
 

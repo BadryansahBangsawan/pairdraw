@@ -1802,6 +1802,7 @@ fn run_render(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> 
         positions: Vec::new(),
         defer_layout: true,
         property_seed: None,
+        property_counter: None,
     };
     let results = match render_roots(&NoLayout, g, &tree, &options) {
         Ok(results) => results,

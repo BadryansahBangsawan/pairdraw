@@ -5,6 +5,7 @@ use js_value::{JsObject, JsValue};
 
 use super::create;
 use super::fill;
+use super::font_tools;
 use super::fonts;
 use super::jsx;
 use super::shape::{
@@ -15,6 +16,7 @@ use super::slots;
 use super::style;
 use super::table::{Tool, node_id, node_input, tool};
 use super::text;
+use super::text_edit;
 use super::variables;
 use super::vector;
 use super::xpath;
@@ -674,12 +676,221 @@ pub fn tools() -> Vec<Tool> {
                 (
                     "font_features",
                     opt(described(
-                        S::Dict(Box::new(S::Bool)),
+                        S::ObjectWithRest(Box::new(S::Bool)),
                         "OpenType feature toggles by four-letter tag (e.g. {\"TNUM\": true, \"LIGA\": false, \"SS02\": true}); tags left out keep their state. Only features the font has take effect.",
                     )),
                 ),
             ]),
             text::set_text_properties,
+        ),
+        tool(
+            "set_font",
+            "Set font properties of a text node.",
+            ("sync", "properties"),
+            &[],
+            S::Strict(vec![
+                ("id", node_id()),
+                ("family", opt(described(S::Str, "Font family name"))),
+                (
+                    "size",
+                    opt(tool_number(vec![act(Act::MinVal(1.0)), desc("Font size")])),
+                ),
+                (
+                    "style",
+                    opt(described(
+                        S::Str,
+                        "Font style (e.g. \"Bold\", \"Regular\", \"Bold Italic\")",
+                    )),
+                ),
+                (
+                    "variations",
+                    opt(described(
+                        S::ObjectWithRest(Box::new(S::Num)),
+                        "Variable font axis values by OpenType tag (e.g. {\"wght\": 550, \"wdth\": 75}); axes left out keep the style's values. Without a style, the nearest named style is picked.",
+                    )),
+                ),
+            ]),
+            font_tools::set_font,
+        ),
+        tool(
+            "set_font_range",
+            "Set font properties, OpenType features, color, or a link for a text range.",
+            ("sync", "properties"),
+            &[],
+            S::Strict(vec![
+                ("id", node_id()),
+                (
+                    "start",
+                    tool_number(vec![
+                        act(Act::Integer),
+                        act(Act::MinVal(0.0)),
+                        desc("Start character index, in UTF-16 code units"),
+                    ]),
+                ),
+                (
+                    "end",
+                    tool_number(vec![
+                        act(Act::Integer),
+                        act(Act::MinVal(0.0)),
+                        desc("End character index, in UTF-16 code units"),
+                    ]),
+                ),
+                ("family", opt(described(S::Str, "Font family name"))),
+                (
+                    "size",
+                    opt(tool_number(vec![act(Act::MinVal(1.0)), desc("Font size")])),
+                ),
+                ("style", opt(described(S::Str, "Font style"))),
+                (
+                    "variations",
+                    opt(described(
+                        S::ObjectWithRest(Box::new(S::Num)),
+                        "Variable font axis values by OpenType tag (e.g. {\"wght\": 550, \"wdth\": 75}); axes left out keep the style's values. Without a style, the nearest named style is picked.",
+                    )),
+                ),
+                (
+                    "font_features",
+                    opt(described(
+                        S::ObjectWithRest(Box::new(S::Bool)),
+                        "OpenType feature toggles by four-letter tag (e.g. {\"TNUM\": true, \"LIGA\": false, \"SS02\": true}); tags left out keep their state. Only features the font has take effect.",
+                    )),
+                ),
+                ("color", opt(described(S::Str, "Text color (hex)"))),
+                (
+                    "hyperlink",
+                    opt(described(
+                        nullable(S::Str),
+                        "Link the text opens: an http(s) or mailto address (\"example.com\" becomes https://example.com, \"hi@example.com\" becomes mailto:). null or \"\" removes the link. Links are not underlined automatically; set text_decoration for that.",
+                    )),
+                ),
+            ]),
+            font_tools::set_font_range,
+        ),
+        tool(
+            "set_text_range_style",
+            "Set line height, letter spacing, text case, or decoration for a character range. Indices are UTF-16 code units, as the editor's text ranges are.",
+            ("sync", "properties"),
+            &[],
+            S::Strict(vec![
+                ("id", node_id()),
+                (
+                    "start",
+                    tool_number(vec![
+                        act(Act::Integer),
+                        act(Act::MinVal(0.0)),
+                        desc("Start index, in UTF-16 code units"),
+                    ]),
+                ),
+                (
+                    "end",
+                    tool_number(vec![
+                        act(Act::Integer),
+                        act(Act::MinVal(0.0)),
+                        desc("End index, in UTF-16 code units"),
+                    ]),
+                ),
+                (
+                    "line_height",
+                    opt(tool_number(vec![
+                        act(Act::MinVal(0.0)),
+                        desc("Line height in pixels"),
+                    ])),
+                ),
+                (
+                    "letter_spacing",
+                    opt(tool_number(vec![desc("Letter spacing in pixels")])),
+                ),
+                (
+                    "text_case",
+                    opt(described(
+                        S::Pick(vec!["ORIGINAL", "UPPER", "LOWER", "TITLE"]),
+                        "Letter case in the range",
+                    )),
+                ),
+                (
+                    "text_decoration",
+                    opt(described(
+                        S::Pick(vec!["NONE", "UNDERLINE", "STRIKETHROUGH"]),
+                        "Decoration in the range",
+                    )),
+                ),
+            ]),
+            font_tools::set_text_range_style,
+        ),
+        tool(
+            "set_text_resize",
+            "Set text auto-resize mode.",
+            ("sync", "properties"),
+            &[],
+            S::Strict(vec![
+                ("id", node_id()),
+                (
+                    "mode",
+                    described(
+                        S::Pick(vec!["NONE", "WIDTH_AND_HEIGHT", "HEIGHT", "TRUNCATE"]),
+                        "Resize mode",
+                    ),
+                ),
+            ]),
+            text_edit::set_text_resize,
+        ),
+        tool(
+            "replace_fonts",
+            "Replace font faces everywhere in the document: text layers, character runs, and text styles. Other faces keep their runs. One undoable step. Run list_fonts with scope \"document\" first to see the faces in use and which are missing.",
+            ("sync", "document"),
+            &[("webmcp", false)],
+            S::Strict(vec![(
+                "replacements",
+                pipe(
+                    arr(S::Strict(vec![
+                        (
+                            "from",
+                            S::Strict(vec![
+                                (
+                                    "family",
+                                    described(
+                                        S::Str,
+                                        "Font family, as list_fonts or a text node names it",
+                                    ),
+                                ),
+                                (
+                                    "style",
+                                    described(
+                                        S::Str,
+                                        "Face style, such as \"Regular\" or \"Semi Bold\"",
+                                    ),
+                                ),
+                            ]),
+                        ),
+                        (
+                            "to",
+                            S::Strict(vec![
+                                (
+                                    "family",
+                                    described(
+                                        S::Str,
+                                        "Font family, as list_fonts or a text node names it",
+                                    ),
+                                ),
+                                (
+                                    "style",
+                                    described(
+                                        S::Str,
+                                        "Face style, such as \"Regular\" or \"Semi Bold\"",
+                                    ),
+                                ),
+                            ]),
+                        ),
+                    ])),
+                    vec![
+                        act(Act::MinLen(1.0)),
+                        desc(
+                            "Faces to swap, each { from: { family, style }, to: { family, style } }. A source face may appear once.",
+                        ),
+                    ],
+                ),
+            )]),
+            font_tools::replace_fonts,
         ),
     ]
 }

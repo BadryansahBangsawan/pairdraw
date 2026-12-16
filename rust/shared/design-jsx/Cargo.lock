@@ -49,6 +49,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 
 [[package]]
+name = "core-vector"
+version = "0.1.0"
+dependencies = [
+ "ferrigura-jsmath",
+ "js-json",
+ "js-value",
+ "serde_json",
+]
+
+[[package]]
 name = "cpufeatures"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -397,6 +407,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 name = "pairdraw-design-jsx"
 version = "0.1.0"
 dependencies = [
+ "core-vector",
  "emit",
  "es-toolkit",
  "icu_collator",

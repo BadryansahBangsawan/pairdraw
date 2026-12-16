@@ -35,6 +35,8 @@ pub enum S {
     Variant(&'static str, Vec<S>),
     /// `v.record(v.string(), value)`.
     Dict(Box<S>),
+    /// `v.objectWithRest({}, value)`.
+    ObjectWithRest(Box<S>),
     /// `v.lazy` over the recursive `VariableData` of `figma-api/reactions.ts`.
     VariableData,
     /// `v.pipe(first, ...items)`.
@@ -303,7 +305,9 @@ impl S {
             S::Unknown => valibot::unknown(),
             S::Union(options) => valibot::union(options.iter().map(S::schema)),
             S::Variant(key, options) => valibot::variant(key, options.iter().map(S::schema)),
-            S::Dict(value) => valibot::record(valibot::string(), value.schema()),
+            S::Dict(value) | S::ObjectWithRest(value) => {
+                valibot::record(valibot::string(), value.schema())
+            }
             S::VariableData => variable_data(),
             S::Pipe(first, items) => valibot::pipe(
                 first.schema(),
@@ -362,11 +366,21 @@ impl S {
     /// `describeSchema` of the driver: what the registry and the argument errors read from it.
     pub fn describe(&self) -> V {
         let schema = self.schema();
-        let mut fields = vec![
-            ("type", s(schema.type_name())),
-            ("expects", s(&schema.expects())),
-        ];
-        if let Some(entries) = self.entries() {
+        let mut fields = if matches!(self.head(), S::ObjectWithRest(_)) {
+            vec![
+                ("type", s("object_with_rest")),
+                ("expects", s(&schema.expects())),
+                ("entries", V::Obj(Vec::new())),
+            ]
+        } else {
+            vec![
+                ("type", s(schema.type_name())),
+                ("expects", s(&schema.expects())),
+            ]
+        };
+        if !matches!(self.head(), S::ObjectWithRest(_))
+            && let Some(entries) = self.entries()
+        {
             fields.push((
                 "entries",
                 V::Obj(

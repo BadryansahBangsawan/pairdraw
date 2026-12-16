@@ -20,6 +20,7 @@ fn ops(
 
 /// Port of `runEditorE10Script` (`e10.ts`).
 pub async fn run_editor_e10_script(script: String) -> Result<String, String> {
+    core_editor::e10::share_font_state();
     core_editor::e10::set_now(Some(0));
     core_editor::e10::start_trace();
     let out = sg_script::run_graph_script_with(&script, ops);

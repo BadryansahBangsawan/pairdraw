@@ -20,7 +20,7 @@ const GEOMETRY_FIELDS: [&str; 8] = [
     "visible", "x", "y", "width", "height", "rotation", "flipX", "flipY",
 ];
 
-fn text_str(u: &[u16]) -> String {
+pub(super) fn text_str(u: &[u16]) -> String {
     String::from_utf16_lossy(u)
 }
 
@@ -123,14 +123,14 @@ fn normalize_link_url(input: &str) -> Option<String> {
     is_openable_link_url(&candidate).then_some(candidate)
 }
 
-enum RequestedLink {
+pub(super) enum RequestedLink {
     None,
     Link(Option<HyperlinkTarget>),
     Error(String),
 }
 
 /// `requestedHyperlink(hyperlink)` (`tools/modify/text.ts`).
-fn requested_hyperlink(raw: Option<&JsValue>) -> RequestedLink {
+pub(super) fn requested_hyperlink(raw: Option<&JsValue>) -> RequestedLink {
     let Some(raw) = raw else {
         return RequestedLink::None;
     };
@@ -194,7 +194,9 @@ fn requested_hyperlink(raw: Option<&JsValue>) -> RequestedLink {
 }
 
 /// `badFeatureEntry(features)` (`tools/modify/text.ts`).
-fn parse_font_features(raw: Option<&JsValue>) -> Result<Option<Vec<(String, bool)>>, String> {
+pub(super) fn parse_font_features(
+    raw: Option<&JsValue>,
+) -> Result<Option<Vec<(String, bool)>>, String> {
     let Some(JsValue::Object(map)) = raw else {
         return Ok(None);
     };
@@ -230,7 +232,7 @@ fn parse_font_features(raw: Option<&JsValue>) -> Result<Option<Vec<(String, bool
 }
 
 /// `editNode(graph, id, changes, fitOptions)` (`figma-api/accessor-utils.ts`).
-fn edit_text_node(g: &mut Graph, id: &JsString, changes: Vec<(Vec<u16>, V)>) -> R<()> {
+pub(super) fn edit_text_node(g: &mut Graph, id: &JsString, changes: Vec<(Vec<u16>, V)>) -> R<()> {
     assert_node_editable(g, id)?;
     let applied: Vec<(Vec<u16>, V)> = changes
         .into_iter()
@@ -336,11 +338,8 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         updated.push(s("textAutoResize"));
     }
     if let Some(direction) = args::text(input, "direction") {
-        edit_text_node(
-            host.g,
-            &node_id,
-            vec![(units("textDirection"), V::Str(direction))],
-        )?;
+        let patch = value::to_patch(&obj(vec![("textDirection", V::Str(direction))]))?;
+        super::text_edit::pairdraw_edit(host, &node_id, patch)?;
         updated.push(s("textDirection"));
     }
     if let Some(decoration) = args::text(input, "text_decoration") {
@@ -378,15 +377,8 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 enabled,
             })
             .collect();
-        let V::Obj(fields) =
-            value::from_patch(&NodePatch(vec![NodeField::Fontfeatures(Slot::Value(next))]))
-        else {
-            return Ok(obj(vec![
-                ("id", V::Str(id.0)),
-                ("updated", V::Arr(updated)),
-            ]));
-        };
-        edit_text_node(host.g, &node_id, fields)?;
+        let patch = NodePatch(vec![NodeField::Fontfeatures(Slot::Value(next))]);
+        super::text_edit::pairdraw_edit(host, &node_id, patch)?;
         updated.push(s("fontFeatures"));
     }
     if let Some(link) = hyperlink {

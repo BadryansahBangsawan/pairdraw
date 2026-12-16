@@ -14,12 +14,14 @@ use super::lint;
 use super::modify;
 use super::reactions;
 use super::read;
+use super::render;
 use super::rescale;
 use super::shape::{
     Act, S, act, arr, desc, described, empty, length_shorthand, nullable, opt, opt_default,
     opt_default_text, opt_default_value, pipe, string_list, tool_number,
 };
 use super::structure;
+use super::text_edit;
 use super::token_sync;
 use super::update;
 use super::variations;
@@ -1503,6 +1505,52 @@ pub fn tools() -> Vec<Tool> {
                 ),
             ]),
             token_sync::sync_tokens,
+        ),
+        tool(
+            "render",
+            "Render JSX to design nodes. Draw a shape of your own as one layer with <Vector d=\"M2 12 L22 12\" stroke=\"#000\" />, styled like any layer; inline <svg> is for artwork copied from elsewhere and draws its shapes, without its text. Use replace_id to replace a placeholder while preserving its position.",
+            ("async", "document"),
+            &[],
+            S::Strict(vec![
+                (
+                    "replace_id",
+                    opt(described(
+                        S::Str,
+                        "Node ID to replace \u{2014} new node takes its position in parent, old node is deleted",
+                    )),
+                ),
+                (
+                    "parent_id",
+                    opt(described(S::Str, "Parent node ID to render into")),
+                ),
+                (
+                    "insert_index",
+                    opt(tool_number(vec![desc(
+                        "Position among siblings (0 = first child). Omit to append at end.",
+                    )])),
+                ),
+                (
+                    "x",
+                    opt(tool_number(vec![desc("X position of the root node")])),
+                ),
+                (
+                    "y",
+                    opt(tool_number(vec![desc("Y position of the root node")])),
+                ),
+                ("jsx", described(S::Str, "JSX string to render")),
+            ]),
+            render::render,
+        ),
+        tool(
+            "set_text",
+            "Set text content of a text node.",
+            ("sync", "properties"),
+            &[],
+            S::Strict(vec![
+                ("id", node_id()),
+                ("text", described(S::Str, "Text content")),
+            ]),
+            text_edit::set_text,
         ),
     ];
     all.extend(super::table_c::tools());

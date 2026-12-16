@@ -1118,14 +1118,14 @@ pub fn render_roots(
             .get(index)
             .copied()
             .unwrap_or((options.x, options.y));
-        if x.is_some() || y.is_some() {
+        if let Some(x) = x {
             let mut patch = JsObject::new();
-            if let Some(x) = x {
-                patch.insert("x", JsValue::Number(x));
-            }
-            if let Some(y) = y {
-                patch.insert("y", JsValue::Number(y));
-            }
+            patch.insert("x", JsValue::Number(x));
+            graph.update_node(&id, patch_of(&patch)?)?;
+        }
+        if let Some(y) = y {
+            let mut patch = JsObject::new();
+            patch.insert("y", JsValue::Number(y));
             graph.update_node(&id, patch_of(&patch)?)?;
         }
         nodes[index] = Some(id);
@@ -1238,7 +1238,11 @@ fn render_node_content(
     let node = create_node(graph, node_type, parent_id, &overrides)?;
     apply_bindings(graph, &node, &bindings)?;
     if node_type == "VECTOR" && has_vector_paths(&tree.props) {
-        return Err("vectorBounds needs the renderer host".to_owned());
+        let current = graph
+            .node(&node)
+            .cloned()
+            .ok_or_else(|| "Node has been removed".to_owned())?;
+        crate::vector_paths::place_vector_paths_computed(graph, &current, &tree.props)?;
     }
     for child in &tree.children {
         let TreeChild::Node(child) = child else {

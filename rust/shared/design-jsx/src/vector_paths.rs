@@ -163,9 +163,37 @@ where
     let Some(network) = vector_network(props, fills_open_subpaths(node))? else {
         return Ok(());
     };
+    place_with_network(graph, node, props, network, bounds())
+}
+
+/// `placeVectorPaths` with the engine's `computeAccurateBounds`: a `<Vector>`'s `d` or `paths`
+/// placed on the graph, sized to its network's tight bounds.
+pub fn place_vector_paths_computed(
+    graph: &mut Graph,
+    node: &SceneNode,
+    props: &JsValue,
+) -> Result<(), String> {
+    if node.type_.value().map_or("", |kind| kind.as_str()) != "VECTOR" {
+        return Ok(());
+    }
+    let Some(network) = vector_network(props, fills_open_subpaths(node))? else {
+        return Ok(());
+    };
+    let bounds = core_vector::compute_accurate_bounds(network.clone())?;
+    let bounds =
+        js_value::from_marker_json(&bounds.to_string()).map_err(|error| error.to_string())?;
+    place_with_network(graph, node, props, network, bounds)
+}
+
+fn place_with_network(
+    graph: &mut Graph,
+    node: &SceneNode,
+    props: &JsValue,
+    network: Json,
+    bounds: JsValue,
+) -> Result<(), String> {
     let width_sized = sized(props, "w")?;
     let height_sized = sized(props, "h")?;
-    let bounds = bounds();
     // `bounds.x` is `undefined` when the key is absent; adding it is NaN, which
     // `finiteGeometry` drops. `size.width ?? bounds.width` keeps a null out of a size.
     let read = |key: &str| ops::get(&bounds, key);

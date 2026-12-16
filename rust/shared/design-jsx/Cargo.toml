@@ -10,6 +10,7 @@ description = "Shared pieces of packages/design-jsx: parseScriptInput with v.sum
 name = "design_jsx"
 
 [dependencies]
+core-vector = { path = "../core-vector" }
 emit = { path = "../emit" }
 es-toolkit = { path = "../es-toolkit" }
 icu_collator = "2"

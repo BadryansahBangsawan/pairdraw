@@ -71,15 +71,15 @@ fn emoji_text(glyph: &DerivedTextGlyph) -> String {
         .unwrap_or_default()
 }
 
-fn rasterize_emoji(state: &SkiaState, platform: bool, text: &str) -> Option<Image> {
+fn rasterize_emoji(state: &mut SkiaState, platform: bool, text: &str) -> Option<Image> {
     if platform {
         // The browser's 2D canvas draws it; see `rasterize_platform_emoji` for milestone 4.
         return raster::rasterize_platform_emoji(text).ok();
     }
-    state
-        .font_host
-        .as_ref()
-        .and_then(|host| raster::rasterize_noto_emoji(host.faces(), text))
+    if state.emoji_faces.is_none() {
+        state.emoji_faces = crate::render_emoji_faces();
+    }
+    raster::rasterize_noto_emoji(state.emoji_faces.as_ref()?, text)
 }
 
 fn emoji_image(state: &mut SkiaState, text: &str) -> Option<Image> {
@@ -115,11 +115,14 @@ fn draw_emoji_square(canvas: &Canvas, image: &Image, size: f64, paint: &Paint) {
         size as f32,
         (0.07 * size) as f32,
     );
+    // `drawImageRectOptions` asks for linear mipmaps, but CanvasKit 0.41.1 builds none for the
+    // images it rasterizes, so the recorded oracle draws them unfiltered by mipmaps; Skia m158
+    // would generate them, which moves the emoji's edge pixels (gap1, 2754 -> 568 pixels).
     canvas.draw_image_rect_with_sampling_options(
         image,
         Some((&src, SrcRectConstraint::Fast)),
         dst,
-        SamplingOptions::new(FilterMode::Linear, MipmapMode::Linear),
+        SamplingOptions::new(FilterMode::Linear, MipmapMode::None),
         paint,
     );
 }
@@ -353,12 +356,38 @@ mod tests {
     /// `emojiImage` caches what it rasterized, keyed by the font generation as Noto draws it.
     #[test]
     fn emoji_image_caches_by_font_generation() {
-        let mut state = SkiaState::default();
-        let image = emoji_image(&mut state, "⭐");
-        assert!(
-            image.is_none(),
-            "Noto Color Emoji is not loaded in the default host"
+        let mut state = SkiaState {
+            emoji_faces: Some(
+                crate::recorded_emoji_faces().expect("the recorded Noto Color Emoji file loads"),
+            ),
+            ..SkiaState::default()
+        };
+        let image =
+            emoji_image(&mut state, "⭐").expect("the recorded Noto Color Emoji file draws");
+        let info = skia_safe::ImageInfo::new(
+            (image.width(), image.height()),
+            skia_safe::ColorType::RGBA8888,
+            skia_safe::AlphaType::Premul,
+            Some(skia_safe::ColorSpace::new_srgb()),
         );
+        let mut pixels = vec![0u8; (image.width() * image.height() * 4) as usize];
+        assert!(image.read_pixels(
+            &info,
+            &mut pixels,
+            (image.width() * 4) as usize,
+            (0, 0),
+            skia_safe::image::CachingHint::Allow,
+        ));
+        let colored = pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|pixel| {
+                let (r, g, b) = (pixel[0], pixel[1], pixel[2]);
+                pixel[3] > 128 && u8::max(r, u8::max(g, b)) - u8::min(r, u8::min(g, b)) > 24
+            })
+            .count();
+        assert!(colored > 0, "the emoji draws in colour");
         assert!(
             state.emoji_image_cache.get("noto:0:⭐").is_some(),
             "the null image is cached under the Noto key"

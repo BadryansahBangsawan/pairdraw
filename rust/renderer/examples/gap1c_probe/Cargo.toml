@@ -1,0 +1,22 @@
+[package]
+name = "gap1c-probe"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Proves the gap1c colour-emoji fixture pixels on Skia m158 (lane GAP1C)"
+
+[dependencies]
+# The ADR-013 pin: the probe plays pictures on the same Skia the renderer draws with.
+skia-safe = { path = "../../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+core-raster-export = { path = "../../../shared/core-raster-export" }
+pairdraw-renderer = { path = "../.." }
+pairdraw-scene-graph = { path = "../../../shared/scene-graph" }
+sg-script = { path = "../../../shared/sg-script" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+
+[build-dependencies]
+cc = "1"
+
+[workspace]

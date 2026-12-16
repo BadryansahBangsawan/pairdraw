@@ -69,7 +69,28 @@ pub fn rasterize_noto_emoji(faces: &Faces, text: &str) -> Option<Image> {
     ));
     canvas.scale((scale as f32, scale as f32));
     paragraph.paint(canvas, skia_safe::Point::new(0.0, 0.0));
-    Some(surface.image_snapshot())
+    let snapshot = surface.image_snapshot();
+    let info = ImageInfo::new(
+        (EMOJI_IMAGE_SIZE, EMOJI_IMAGE_SIZE),
+        ColorType::RGBA8888,
+        AlphaType::Premul,
+        Some(ColorSpace::new_srgb()),
+    );
+    let mut pixels = vec![0u8; (EMOJI_IMAGE_SIZE * EMOJI_IMAGE_SIZE * 4) as usize];
+    if !snapshot.read_pixels(
+        &info,
+        &mut pixels,
+        (EMOJI_IMAGE_SIZE * 4) as usize,
+        (0, 0),
+        skia_safe::image::CachingHint::Allow,
+    ) {
+        return None;
+    }
+    // CanvasKit's picture serializes the image unpremultiplied and the player premultiplies it
+    // again (ADR-047's scalar rule is CanvasKit's), so the image that draws the same pixels is
+    // built from the same unpremultiplied bytes.
+    core_raster_export::unpremultiply_rgba_canvaskit(&mut pixels);
+    image_from_pixels(&pixels)
 }
 
 #[cfg(test)]

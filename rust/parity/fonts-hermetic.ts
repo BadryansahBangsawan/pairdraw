@@ -2,10 +2,12 @@
 // can reach, and no external network. A recording made under this preload cannot change with what
 // Google, Fontsource or Bunny serve, so two runs give the same bytes.
 //
-// The one face a recording loads from the network is Noto Color Emoji, which `text/prepare.ts`
-// loads for the emoji no document face draws: the provider is answered from the committed bodies
-// in `rust/parity/fonts` (ADR-043 amendment), so the coloured emoji images TS draws are recorded
-// and replayed from that same OFL file run to run.
+// The one face a recording can load from the network is Noto Color Emoji, which `text/prepare.ts`
+// loads for the emoji no document face draws. A capture opts in to it (`PAIRDRAW_COLOUR_EMOJI=1`
+// or `installRecordedWebFonts({ colourEmoji: true })`); then the provider is answered from the
+// committed bodies in `rust/parity/fonts` (ADR-043 amendment), so the coloured emoji images TS
+// draws are recorded and replayed from that same OFL file run to run. Without the opt-in every
+// recorder stays offline and records what it recorded before.
 //
 // Why every manager: `@pairdraw/core/*` resolves to `packages/core/dist` from a file under
 // `packages/cli/` (its tsconfig paths) and to `packages/core/src` from a file under `tests/` or
@@ -67,14 +69,17 @@ const MANIFEST: { exact: Record<string, ManifestEntry> } = JSON.parse(
 )
 
 /** Google's stylesheet for a family, whatever glyph subset its `text` parameter asks for. */
-const NOTO_EMOJI_CSS = 'https://fonts.googleapis.com/css2?family=Noto Color Emoji'
+const NOTO_EMOJI_CSS =
+  'https://fonts.googleapis.com/css2?family=Noto Color Emoji:ital,wght@0,400'
+const NOTO_EMOJI_CSS_URL =
+  /^https:\/\/fonts\.googleapis\.com\/css2\?family=Noto[ +]Color[ +]Emoji:ital,wght@0,400/
 
 /** The recorded provider bodies, answered without a network. */
 function recordedWebFontFetch(): (url: string) => Promise<Response> {
   return async (url: string) => {
     const entry =
       MANIFEST.exact[url] ??
-      (url.startsWith(NOTO_EMOJI_CSS) ? MANIFEST.exact[NOTO_EMOJI_CSS] : undefined)
+      (NOTO_EMOJI_CSS_URL.test(url) ? MANIFEST.exact[NOTO_EMOJI_CSS] : undefined)
     if (!entry) {
       if (process.env.PAIRDRAW_RECORD_LOG_BLOCKED === '1') console.error(`[stub 404] ${url}`)
       return new Response(null, { status: 404, statusText: 'Not Found' })
@@ -87,12 +92,18 @@ function recordedWebFontFetch(): (url: string) => Promise<Response> {
   }
 }
 
+/** Whether a capture asks for the recorded Noto Color Emoji body. */
+const COLOUR_EMOJI_ENV = 'PAIRDRAW_COLOUR_EMOJI'
+
 /**
- * The online providers the recorders replay from committed bodies (`rust/parity/fonts`). Google is
- * on because it serves Noto Color Emoji; every other request it would make is answered by the
- * recording (or a 404), never by the network, exactly as `setWebFontFetch` stubs it in tests.
+ * The online providers a colour-emoji capture replays from committed bodies (`rust/parity/fonts`).
+ * Google is on because it serves Noto Color Emoji; every other request it would make is answered
+ * by the recording (or a 404), never by the network, exactly as `setWebFontFetch` stubs it in
+ * tests. Without `colourEmoji` (or `PAIRDRAW_COLOUR_EMOJI=1`) every manager stays offline.
  */
-export function installRecordedWebFonts(): void {
+export function installRecordedWebFonts(options: { colourEmoji?: boolean } = {}): void {
+  const colourEmoji = options.colourEmoji ?? process.env[COLOUR_EMOJI_ENV] === '1'
+  if (!colourEmoji) return
   const fetcher = recordedWebFontFetch()
   for (const manager of managers) {
     manager.setOnlineFontProviders({ google: true })

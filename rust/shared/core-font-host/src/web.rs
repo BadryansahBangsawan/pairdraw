@@ -80,8 +80,8 @@ impl WebFontFetch for RecordedFontFetch {
         let Some((status, file)) = self.entries.get(url) else {
             return Ok(FetchResponse::new(404, Vec::new()));
         };
-        let body = std::fs::read(self.root.join(file))
-            .map_err(|error| FetchError(error.to_string()))?;
+        let body =
+            std::fs::read(self.root.join(file)).map_err(|error| FetchError(error.to_string()))?;
         Ok(FetchResponse::new(*status, body))
     }
 }

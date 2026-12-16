@@ -133,7 +133,7 @@
     "https://fonts.gstatic.com/s/notocoloremoji/v1/noto-emoji.ttf": {
       "status": 200,
       "contentType": "font/ttf",
-      "file": "fonts/InterRegular-Faces.ttf"
+      "file": "fonts/NotoColorEmoji-Regular.ttf"
     },
     "https://fonts.gstatic.com/s/materialsymbolsrounded/v1/icons.ttf": {
       "status": 200,

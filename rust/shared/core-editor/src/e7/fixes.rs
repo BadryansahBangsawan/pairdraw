@@ -78,7 +78,7 @@ fn bound_to<'a>(node: &'a SceneNode, path: &str) -> Option<&'a JsString> {
 }
 
 /// `canBind(graph, node, path, variableId)` (fixes.ts:53).
-fn can_bind(g: &Graph, node: &SceneNode, path: &str, variable_id: &JsString) -> R<bool> {
+pub(crate) fn can_bind(g: &Graph, node: &SceneNode, path: &str, variable_id: &JsString) -> R<bool> {
     if bound_to(node, path) == Some(variable_id) {
         return Ok(false);
     }
@@ -143,7 +143,7 @@ fn ancestors<'a>(g: &'a Graph, node: &SceneNode) -> Vec<&'a SceneNode> {
 }
 
 /// `canRestructure(graph, node)` (fixes.ts:85).
-fn can_restructure(g: &Graph, node: &SceneNode) -> bool {
+pub(crate) fn can_restructure(g: &Graph, node: &SceneNode) -> bool {
     if node.locked.value().copied().unwrap_or(false) {
         return false;
     }

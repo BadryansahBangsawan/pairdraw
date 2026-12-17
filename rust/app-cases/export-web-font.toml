@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/web-stub-shards.pen", "-f", "svg", "-o", "out/web-stub-shards.svg"]
+status.code = 0
+fs.sandbox = true

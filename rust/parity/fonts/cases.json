@@ -5,13 +5,13 @@
     "requests": [
       {
         "kind": "loadFont",
-        "family": "Stub Sans",
+        "family": "PT Sans",
         "style": "Regular",
         "characters": ""
       }
     ],
     "sample": {
-      "family": "Stub Sans",
+      "family": "PT Sans",
       "weight": 400,
       "italic": false,
       "fontSize": 16,
@@ -26,13 +26,13 @@
     "requests": [
       {
         "kind": "loadFont",
-        "family": "Stub Sans",
+        "family": "PT Sans",
         "style": "Regular",
         "characters": ""
       }
     ],
     "sample": {
-      "family": "Stub Sans",
+      "family": "PT Sans",
       "weight": 400,
       "italic": false,
       "fontSize": 16,
@@ -47,13 +47,13 @@
     "requests": [
       {
         "kind": "loadFont",
-        "family": "Stub Sans",
+        "family": "PT Sans",
         "style": "Bold",
         "characters": ""
       }
     ],
     "sample": {
-      "family": "Stub Sans",
+      "family": "PT Sans",
       "weight": 700,
       "italic": false,
       "fontSize": 16,
@@ -68,19 +68,19 @@
     "requests": [
       {
         "kind": "loadFont",
-        "family": "Stub Variable",
+        "family": "Geist",
         "style": "Regular",
         "characters": ""
       },
       {
         "kind": "loadFont",
-        "family": "Stub Variable",
+        "family": "Geist",
         "style": "Bold",
         "characters": ""
       }
     ],
     "sample": {
-      "family": "Stub Variable",
+      "family": "Geist",
       "weight": 700,
       "italic": false,
       "fontSize": 16,
@@ -95,19 +95,19 @@
     "requests": [
       {
         "kind": "loadFont",
-        "family": "Stub Named",
+        "family": "Geist",
         "style": "Thin",
         "characters": ""
       },
       {
         "kind": "loadFont",
-        "family": "Stub Named",
+        "family": "Geist",
         "style": "NonexistentStyle",
         "characters": ""
       }
     ],
     "sample": {
-      "family": "Stub Named",
+      "family": "Geist",
       "style": "Thin",
       "weight": 100,
       "italic": false,
@@ -123,29 +123,29 @@
     "requests": [
       {
         "kind": "loadFont",
-        "family": "Stub Shards",
+        "family": "Geist",
         "style": "Regular",
         "characters": "Hello"
       },
       {
         "kind": "loadFont",
-        "family": "Stub Shards",
+        "family": "Geist",
         "style": "Regular",
         "characters": "He"
       },
       {
         "kind": "loadFont",
-        "family": "Stub Shards",
+        "family": "Geist",
         "style": "Regular",
         "characters": "World"
       }
     ],
     "sample": {
-      "family": "Stub Shards",
+      "family": "Geist",
       "weight": 400,
       "italic": false,
       "fontSize": 16,
-      "text": "Aa"
+      "text": "Hello"
     }
   },
   {
@@ -177,13 +177,13 @@
     "requests": [
       {
         "kind": "loadFont",
-        "family": "Stub Source VF",
+        "family": "Noto Sans Arabic",
         "style": "Regular",
-        "characters": "A\u30dc"
+        "characters": "A\u0645"
       }
     ],
     "sample": {
-      "family": "Stub Source VF",
+      "family": "Noto Sans Arabic",
       "weight": 400,
       "italic": false,
       "fontSize": 16,
@@ -198,13 +198,13 @@
     "requests": [
       {
         "kind": "loadFont",
-        "family": "Stub Source VF",
+        "family": "Noto Sans Arabic",
         "style": "Regular",
         "characters": "\u8a9e"
       }
     ],
     "sample": {
-      "family": "Stub Source VF",
+      "family": "Noto Sans Arabic",
       "weight": 400,
       "italic": false,
       "fontSize": 16,
@@ -219,13 +219,13 @@
     "requests": [
       {
         "kind": "loadFont",
-        "family": "Stub Source Static",
+        "family": "Aileron",
         "style": "Bold Italic",
         "characters": ""
       }
     ],
     "sample": {
-      "family": "Stub Source Static",
+      "family": "Aileron",
       "weight": 700,
       "italic": true,
       "fontSize": 16,
@@ -240,13 +240,13 @@
     "requests": [
       {
         "kind": "loadFont",
-        "family": "Stub Bunny",
+        "family": "Alef",
         "style": "Bold",
         "characters": ""
       }
     ],
     "sample": {
-      "family": "Stub Bunny",
+      "family": "Alef",
       "weight": 700,
       "italic": false,
       "fontSize": 16,
@@ -261,13 +261,13 @@
     "requests": [
       {
         "kind": "loadFont",
-        "family": "Stub Share",
+        "family": "General Sans",
         "style": "Regular",
         "characters": ""
       }
     ],
     "sample": {
-      "family": "Stub Share",
+      "family": "General Sans",
       "weight": 400,
       "italic": false,
       "fontSize": 16,
@@ -283,13 +283,13 @@
     "requests": [
       {
         "kind": "loadFont",
-        "family": "Stub Source Static",
+        "family": "Aileron",
         "style": "Bold Italic",
         "characters": ""
       }
     ],
     "sample": {
-      "family": "Stub Source Static",
+      "family": "Aileron",
       "weight": 700,
       "italic": true,
       "fontSize": 16,
@@ -348,7 +348,7 @@
     },
     "cacheSeed": [
       {
-        "family": "Stub Cached",
+        "family": "Galada",
         "style": "Regular",
         "file": "fonts/InterRegular-Faces.ttf"
       }
@@ -356,13 +356,13 @@
     "requests": [
       {
         "kind": "loadFont",
-        "family": "Stub Cached",
+        "family": "Galada",
         "style": "Regular",
         "characters": ""
       }
     ],
     "sample": {
-      "family": "Stub Cached",
+      "family": "Galada",
       "weight": 400,
       "italic": false,
       "fontSize": 16,
@@ -412,7 +412,7 @@
         "file": "fonts/InterRegular-Faces.ttf"
       },
       {
-        "family": "Stub Sans",
+        "family": "PT Sans",
         "style": "Regular",
         "file": "fonts/InterRegular-Faces.ttf"
       }
@@ -435,7 +435,7 @@
     },
     "hostCatalog": [
       {
-        "family": "Stub Sans",
+        "family": "PT Sans",
         "faces": [
           {
             "weight": 400,

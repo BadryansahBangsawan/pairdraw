@@ -245,7 +245,7 @@ impl Editor {
             .into_iter()
             .next()
             .ok_or_else(|| undefined_read("id"))?;
-        Ok(Editor {
+        let mut editor = Editor {
             state: EditorState {
                 current_page_id: page,
                 ..EditorState::default()
@@ -262,7 +262,10 @@ impl Editor {
             e3: Default::default(),
             e10: Default::default(),
             live_wraps: Vec::new(),
-        })
+        };
+        let fonts = editor.e10.font_manager.clone();
+        editor.layout.estimate_fonts = Some(fonts);
+        Ok(editor)
     }
 
     /// Brings the container objects wraps hold up to date: call before every script operation,

@@ -92,7 +92,8 @@ pub fn connector_label_placeholder_node(
     editing_text_id: Option<&JsString>,
 ) -> Option<SceneNode> {
     let placeholder = placeholder.filter(|text| !text.is_empty())?;
-    if editing_text_id != node.id.value() {
+    let editing_text_id = editing_text_id?;
+    if node.id.value() != Some(editing_text_id) {
         return None;
     }
     if !node.text.value().is_some_and(|text| text.0.is_empty()) {
@@ -281,6 +282,16 @@ mod tests {
         );
         assert!(
             connector_label_placeholder_node(&graph, &node, Some("Add a label"), None).is_none()
+        );
+        // A synthetic node with no id is not the edited label, even with no editing id.
+        let mut absent = node.clone();
+        absent.id = Field::Absent;
+        assert!(
+            connector_label_placeholder_node(&graph, &absent, Some("Add a label"), None).is_none()
+        );
+        assert!(
+            connector_label_placeholder_node(&graph, &absent, Some("Add a label"), Some(&label))
+                .is_none()
         );
         assert!(
             connector_label_placeholder_node(&graph, &node, Some("Add a label"), Some(&label))

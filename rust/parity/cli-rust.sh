@@ -9,6 +9,7 @@
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 export PAIRDRAW_MCP_DISCOVERY_PATH="/nonexistent/pairdraw-recording/mcp.json"
 export PAIRDRAW_MCP_SOCKET="/nonexistent/pairdraw-recording/mcp.sock"
+export PAIRDRAW_RUST_FONT_RESPONSES="$ROOT/rust/parity/fonts/responses"
 export NO_COLOR=1
 HOME="$(mktemp -d)"
 export HOME

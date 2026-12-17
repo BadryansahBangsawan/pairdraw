@@ -60,7 +60,15 @@ pub fn rasterize_noto_emoji(faces: &Faces, text: &str) -> Option<Image> {
         return None;
     }
     let scale = EMOJI_IMAGE_SIZE as f64 / advance as f64;
-    let mut surface = skia_safe::surfaces::raster_n32_premul((EMOJI_IMAGE_SIZE, EMOJI_IMAGE_SIZE))?;
+    // CanvasKit's `MakeSurface(160, 160)` is RGBA8888, unpremultiplied, sRGB (REVG 7); drawing on
+    // that surface makes the raster match the TS picture replayed on Skia m158 byte for byte.
+    let info = ImageInfo::new(
+        (EMOJI_IMAGE_SIZE, EMOJI_IMAGE_SIZE),
+        ColorType::RGBA8888,
+        AlphaType::Unpremul,
+        Some(ColorSpace::new_srgb()),
+    );
+    let mut surface = skia_safe::surfaces::raster(&info, None, None)?;
     let canvas = surface.canvas();
     canvas.clear(Color::TRANSPARENT);
     canvas.translate((
@@ -70,12 +78,6 @@ pub fn rasterize_noto_emoji(faces: &Faces, text: &str) -> Option<Image> {
     canvas.scale((scale as f32, scale as f32));
     paragraph.paint(canvas, skia_safe::Point::new(0.0, 0.0));
     let snapshot = surface.image_snapshot();
-    let info = ImageInfo::new(
-        (EMOJI_IMAGE_SIZE, EMOJI_IMAGE_SIZE),
-        ColorType::RGBA8888,
-        AlphaType::Premul,
-        Some(ColorSpace::new_srgb()),
-    );
     let mut pixels = vec![0u8; (EMOJI_IMAGE_SIZE * EMOJI_IMAGE_SIZE * 4) as usize];
     if !snapshot.read_pixels(
         &info,
@@ -86,10 +88,6 @@ pub fn rasterize_noto_emoji(faces: &Faces, text: &str) -> Option<Image> {
     ) {
         return None;
     }
-    // CanvasKit's picture serializes the image unpremultiplied and the player premultiplies it
-    // again (ADR-047's scalar rule is CanvasKit's), so the image that draws the same pixels is
-    // built from the same unpremultiplied bytes.
-    core_raster_export::unpremultiply_rgba_canvaskit(&mut pixels);
     image_from_pixels(&pixels)
 }
 
@@ -97,7 +95,8 @@ pub fn rasterize_noto_emoji(faces: &Faces, text: &str) -> Option<Image> {
 mod tests {
     use super::*;
     use core_font_host::{FontHost, bundled_faces};
-    use skia_safe::{ColorType, Paint, Pixmap, surfaces};
+    use skia_safe::canvas::SrcRectConstraint;
+    use skia_safe::{ColorType, FilterMode, MipmapMode, Paint, Pixmap, SamplingOptions, surfaces};
 
     /// Reads a raster surface back as unpremultiplied RGBA.
     fn read_surface(surface: &mut skia_safe::Surface) -> Vec<u8> {
@@ -151,6 +150,61 @@ mod tests {
         assert_eq!(at(50, 3), (255, 0, 0, 255), "inside the square");
         assert_eq!(at(50, 10).3, 0, "below 0.07 em");
         assert_eq!(at(110, 3).3, 0, "right of 1 em");
+    }
+
+    #[test]
+    fn draw_emoji_square_uses_ts_strict_linear_sampling_not_mipmaps() {
+        // A white field with a 1-px black line every 4 source pixels, downscaled to a quarter:
+        // linear mipmaps average the lines into the field, while Strict strips MipmapMode::Linear
+        // in `SkCanvas::onDrawImageRect2` and samples only the 2x2 neighborhood.
+        let mut pixels = vec![0u8; (EMOJI_IMAGE_SIZE * EMOJI_IMAGE_SIZE * 4) as usize];
+        for (index, pixel) in pixels.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let x = index % EMOJI_IMAGE_SIZE as usize;
+            let value = if x.is_multiple_of(4) { 0 } else { 255 };
+            pixel[0] = value;
+            pixel[1] = value;
+            pixel[2] = value;
+            pixel[3] = 255;
+        }
+        let image = image_from_pixels(&pixels).expect("an image");
+        let draw_with = |sampling: SamplingOptions, constraint: SrcRectConstraint| {
+            let mut surface = surfaces::raster_n32_premul((200, 200)).expect("a surface");
+            surface.canvas().clear(Color::TRANSPARENT);
+            surface.canvas().translate((50.0, 100.0));
+            let mut paint = Paint::default();
+            paint.set_anti_alias(true);
+            let src = skia_safe::Rect::from_ltrb(0.0, 0.0, 160.0, 160.0);
+            let dst = skia_safe::Rect::from_ltrb(0.0, -37.2, 40.0, 2.8);
+            surface.canvas().draw_image_rect_with_sampling_options(
+                &image,
+                Some((&src, constraint)),
+                dst,
+                sampling,
+                &paint,
+            );
+            read_surface(&mut surface)
+        };
+        let current = draw_with(
+            SamplingOptions::new(FilterMode::Linear, MipmapMode::Linear),
+            SrcRectConstraint::Strict,
+        );
+        let fast_mipmap = draw_with(
+            SamplingOptions::new(FilterMode::Linear, MipmapMode::Linear),
+            SrcRectConstraint::Fast,
+        );
+        let row =
+            |pixels: &[u8]| -> Vec<u8> { (55..85).map(|x| pixels[(80 * 200 + x) * 4]).collect() };
+        let current_row = row(&current);
+        let mipmap_row = row(&fast_mipmap);
+        assert_ne!(
+            current_row, mipmap_row,
+            "Fast + MipmapMode::Linear averages the lines (the old sampling): {current_row:?} vs {mipmap_row:?}"
+        );
+        assert_eq!(
+            current[(80 * 200 + 60) * 4],
+            255,
+            "the pixel at (60, 80) is the exact Strict-sampled value"
+        );
     }
 
     #[test]

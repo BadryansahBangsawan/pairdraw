@@ -86,10 +86,14 @@ fn number(field: &Field<f64>) -> Option<f64> {
 }
 
 /// `estimateTextSize(node, maxWidth)` (text-measurement.ts:15), the estimate path.
-pub(crate) fn estimate(node: &SceneNode, max_width: Option<f64>) -> (f64, f64) {
+pub(crate) fn estimate(
+    node: &SceneNode,
+    max_width: Option<f64>,
+    fonts: Option<&crate::e10::Fonts>,
+) -> (f64, f64) {
     // `measureTextWithFont` inside `estimateTextSize` (`text-measurement.ts:27`): the loaded
     // fonts measure when they can, before the glyph-width estimate.
-    if let Some(measured) = crate::e10::estimate_measured(node, max_width) {
+    if let Some(measured) = crate::e10::estimate_measured(node, max_width, fonts) {
         return measured;
     }
     let size = number(&node.font_size).unwrap_or(f64::NAN);
@@ -123,9 +127,13 @@ pub(crate) fn estimate(node: &SceneNode, max_width: Option<f64>) -> (f64, f64) {
 /// `measureTextForLayout` (layout/text-measurement.ts:66): measured when a measurer is
 /// installed and can, estimated otherwise, and the node's own size while its fonts are not
 /// prepared.
-pub(crate) fn measure_text_for_layout(node: &SceneNode, max_width: Option<f64>) -> (f64, f64) {
+pub(crate) fn measure_text_for_layout(
+    node: &SceneNode,
+    max_width: Option<f64>,
+    fonts: Option<&crate::e10::Fonts>,
+) -> (f64, f64) {
     let Some(measurer) = core_text::measure::current() else {
-        return estimate(node, max_width);
+        return estimate(node, max_width, fonts);
     };
     if let Some(size) = measurer.measure(node, max_width) {
         return (size.width, size.height);
@@ -133,7 +141,7 @@ pub(crate) fn measure_text_for_layout(node: &SceneNode, max_width: Option<f64>) 
     // Empty text measures nothing but its line, which needs no fonts beyond the default.
     let empty = node.text.value().is_none_or(|t| t.0.is_empty());
     if kind(node) != "TEXT" || empty {
-        return estimate(node, max_width);
+        return estimate(node, max_width, fonts);
     }
     (
         node.width.value().copied().unwrap_or(0.0),
@@ -155,15 +163,19 @@ pub(crate) fn auto_width_wrap_width(node: &SceneNode) -> Option<f64> {
 }
 
 /// `measureAutoWidthText(node, wrapWidth)` (text-measurement.ts:87).
-pub(crate) fn measure_auto_width_text(node: &SceneNode, wrap: Option<f64>) -> (f64, f64) {
-    let measured = measure_text_for_layout(node, wrap);
+pub(crate) fn measure_auto_width_text(
+    node: &SceneNode,
+    wrap: Option<f64>,
+    fonts: Option<&crate::e10::Fonts>,
+) -> (f64, f64) {
+    let measured = measure_text_for_layout(node, wrap, fonts);
     let Some(wrap) = wrap else {
         return measured;
     };
     // Its one-line width, without the max width the paragraph would otherwise wrap it at.
     let mut natural_node = node.clone();
     natural_node.max_width = Field::Value(None);
-    let natural = measure_text_for_layout(&natural_node, None);
+    let natural = measure_text_for_layout(&natural_node, None, fonts);
     if natural.0 > wrap {
         (wrap, measured.1)
     } else {
@@ -176,7 +188,11 @@ fn mode(node: &SceneNode) -> &'static str {
 }
 
 /// `textAutoResizeChanges(node, changes)` (text-auto-resize.ts:44).
-pub(crate) fn text_auto_resize_changes(node: &SceneNode, changes: &NodePatch) -> NodePatch {
+pub(crate) fn text_auto_resize_changes(
+    node: &SceneNode,
+    changes: &NodePatch,
+    fonts: Option<&crate::e10::Fonts>,
+) -> NodePatch {
     if kind(node) != "TEXT" || !has_auto_resize_change(changes) {
         return NodePatch::default();
     }
@@ -188,15 +204,15 @@ pub(crate) fn text_auto_resize_changes(node: &SceneNode, changes: &NodePatch) ->
     let height_mode = mode(&next);
     let width = number(&next.width);
     if height_mode != "HEIGHT" && height_mode != "WIDTH_AND_HEIGHT" {
-        let height = measure_text_for_layout(&next, width).1;
+        let height = measure_text_for_layout(&next, width, fonts).1;
         // `height || null`.
         let value = (height != 0.0 && !height.is_nan()).then_some(height);
         return NodePatch(vec![NodeField::Derivedtextheight(Slot::Value(value))]);
     }
     let measured = if height_mode == "HEIGHT" {
-        measure_text_for_layout(&next, width)
+        measure_text_for_layout(&next, width, fonts)
     } else {
-        measure_auto_width_text(&next, auto_width_wrap_width(&next))
+        measure_auto_width_text(&next, auto_width_wrap_width(&next), fonts)
     };
     let mut resized = NodePatch(vec![
         NodeField::Derivedlayout(Slot::Value(None)),
@@ -264,6 +280,16 @@ pub fn size_auto_resizing_text(
     root_id: &scene_graph::types::JsString,
     wrapping_only: bool,
 ) -> R<bool> {
+    size_auto_resizing_text_with(g, root_id, wrapping_only, None)
+}
+
+/// `size_auto_resizing_text` with the loaded faces of the editor measuring it.
+pub fn size_auto_resizing_text_with(
+    g: &mut scene_graph::scene::Graph,
+    root_id: &scene_graph::types::JsString,
+    wrapping_only: bool,
+    fonts: Option<&crate::e10::Fonts>,
+) -> R<bool> {
     let mut changed = false;
     let mut stack = vec![root_id.clone()];
     while let Some(id) = stack.pop() {
@@ -290,6 +316,7 @@ pub fn size_auto_resizing_text(
         let changes = text_auto_resize_changes(
             &node,
             &NodePatch(vec![NodeField::Textautoresize(Slot::Value(mode_val))]),
+            fonts,
         );
         let new_w = match changes.field("width") {
             Some(NodeField::Width(Slot::Value(w))) => Some(*w),
@@ -301,15 +328,17 @@ pub fn size_auto_resizing_text(
         };
         let resized = new_w.is_some_and(|w| Some(w) != number(&node.width))
             || new_h.is_some_and(|h| Some(h) != number(&node.height));
-        let new_dth = match changes.field("derivedTextHeight") {
-            Some(NodeField::Derivedtextheight(Slot::Value(v))) => Some(*v),
-            _ => None,
+        let measured = match changes.field("derivedTextHeight") {
+            Some(NodeField::Derivedtextheight(Slot::Value(new))) => {
+                match (new, &node.derived_text_height) {
+                    (None, Field::Value(None)) => false,
+                    (None, _) => true,
+                    (Some(new), Field::Value(Some(current))) => new != current,
+                    (Some(_), _) => true,
+                }
+            }
+            _ => false,
         };
-        let cur_dth = match &node.derived_text_height {
-            Field::Value(v) => *v,
-            _ => None,
-        };
-        let measured = new_dth.is_some_and(|v| v != cur_dth);
         if resized || measured {
             g.update_node(&id, changes)?;
         }
@@ -340,7 +369,7 @@ mod tests {
     fn estimates_auto_width_text() {
         let node = text_node("abcd", TextAutoResize::WidthAndHeight);
         let changes = NodePatch(vec![NodeField::Text(Slot::Value(JsString::from("abcdef")))]);
-        let out = text_auto_resize_changes(&node, &changes);
+        let out = text_auto_resize_changes(&node, &changes, None);
         assert_eq!(
             out.field("width"),
             Some(&NodeField::Width(Slot::Value(36.0)))
@@ -365,11 +394,11 @@ mod tests {
             crate::e10::font_state::FontManager::default(),
         ));
         assert!(manager.borrow_mut().load_bundled("Inter", "Regular"));
-        crate::e10::set_estimate_fonts(manager);
         let none: std::rc::Rc<dyn core_text::measure::TextMeasurer> =
             std::rc::Rc::new(|_: &SceneNode, _: Option<f64>| None);
-        let (width, height) =
-            core_text::measure::with(none, || measure_text_for_layout(&node, None));
+        let (width, height) = core_text::measure::with(none, || {
+            measure_text_for_layout(&node, None, Some(&manager))
+        });
         assert_eq!((width, height), (0.0, 17.0));
     }
 
@@ -377,7 +406,7 @@ mod tests {
     fn fixed_text_learns_its_height() {
         let node = text_node("", TextAutoResize::None);
         let changes = NodePatch(vec![NodeField::Fontsize(Slot::Value(0.0))]);
-        let out = text_auto_resize_changes(&node, &changes);
+        let out = text_auto_resize_changes(&node, &changes, None);
         assert_eq!(
             out.0,
             vec![NodeField::Derivedtextheight(Slot::Value(Some(20.0)))]

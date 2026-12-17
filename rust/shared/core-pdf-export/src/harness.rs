@@ -271,18 +271,19 @@ pub const ADAPTER: &str = r#"(function () {
 pub const ENTRY: &str = r#"(function () {
   function pin(clock, offset, random, seed) {
     // The random source the recorder pins: its mulberry32 sequence (`record.ts`) when a seed is
-    // given, otherwise a constant (`capture.ts`), so jsPDF's document id does not depend on how
-    // many values anything read before it. The sequence starts here, where jsPDF starts reading.
-    if (seed === null || seed === undefined) {
-      Math.random = function () { return random }
-    } else {
-      var state = seed | 0
-      Math.random = function () {
-        state = (state + 0x6d2b79f5) | 0
-        var t = Math.imul(state ^ (state >>> 15), 1 | state)
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-      }
+    // given, otherwise a sequence seeded from `random` (`capture.ts`). A constant breaks jsPDF's
+    // `Math.random().toString(35)` PubSub subscriber keys, which drops the `addFont` subscriber,
+    // so embedded fonts silently fall back to a Type1 font. The sequence starts here, where
+    // jsPDF starts reading.
+    var state =
+      seed === null || seed === undefined
+        ? Math.floor((random || 0) * 4294967296) | 0
+        : seed | 0
+    Math.random = function () {
+      state = (state + 0x6d2b79f5) | 0
+      var t = Math.imul(state ^ (state >>> 15), 1 | state)
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
     }
     // Local getters read the pinned instant shifted by the recorder's offset, so the PDF date is
     // the recording's date whatever the host's timezone is.
@@ -328,6 +329,10 @@ pub const ENTRY: &str = r#"(function () {
         return JSON.stringify({ ok: true, texts: out })
       }
       pin(input.clock, input.offset, input.random, input.seed)
+      if (input.prewarm) {
+        var warmLibs = globalThis.__pdf_libs
+        new warmLibs.jsPDF()
+      }
       globalThis.__pdf_install_dom()
       var libs = globalThis.__pdf_libs
       var pages = input.pages

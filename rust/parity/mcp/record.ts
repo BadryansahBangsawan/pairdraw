@@ -1,4 +1,5 @@
-import { mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { spawn } from 'node:child_process'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -6,14 +7,12 @@ import { fileURLToPath } from 'node:url'
 
 import { fromUint8Array } from 'js-base64'
 
-import { IORegistry } from '@pairdraw/core/io'
-import { computeAllLayouts } from '@pairdraw/core/layout'
-import { fontManager } from '@pairdraw/core/text'
-
-import { CLI_IO_FORMATS, populateWholeDocument } from '../../../packages/cli/src/headless.ts'
-import { hermeticFontManagers, installHermeticFonts } from '../fonts-hermetic.ts'
-import { createHeadlessFigma, type HeadlessToolDocument } from '../../../packages/cli/src/tool-data.ts'
+import {
+  openHeadlessFigma,
+  type HeadlessToolDocument
+} from '../../../packages/cli/src/tool-data.ts'
 import { createStdioRPCBridge } from '../../../packages/mcp/src/stdio/bridge.ts'
+import { installRecordedWebFonts } from '../fonts-hermetic.ts'
 import { dumpGraphState } from './dump.ts'
 import { InMemoryJsonRpcClient } from './generate-manifest.ts'
 import {
@@ -24,91 +23,18 @@ import {
   type ShimRuntime
 } from './shim.ts'
 
-// Offline fonts & E11-matched text sizing: no online providers, no web-font fetch, no CanvasKit
-// text measurer installed, and drop loaded faces after each call so TS sizes text with the
-// glyph-width estimate like the Rust headless editor (milestone 3 adds CanvasKit measurement).
-// `installHermeticFonts` covers every fontManager this process can reach, not only the one this
-// file imports: `packages/cli/src/headless.ts` resolves `@pairdraw/core/*` to `dist`, so under a
-// runtime that does not read the tsconfig paths there is a second manager with the default
-// providers on, and it is the one that fetches.
-installHermeticFonts()
-
-const LOADED_FONT_RECORDS = [
-  'loadedFamilies',
-  'loadedFamilyNames',
-  'loadedFamilySources',
-  'unavailableFaces',
-  'supplementalFamilyData',
-  'fileFamilies',
-  'replacedFamilies',
-  'replacedFileData',
-  'remoteCoverage'
-]
-
-function detachFaceListeners(): () => void {
-  const listeners = ['faceListeners', 'unblockListeners'].map((name) => {
-    const record: unknown = Reflect.get(fontManager, name)
-    if (!(record instanceof Set)) throw new Error(`fontManager.${name} is not a Set`)
-    const saved = [...record]
-    record.clear()
-    return { record, saved }
-  })
-  return () => {
-    for (const { record, saved } of listeners) for (const listener of saved) record.add(listener)
-  }
-}
-
-interface ResettableFontResolver {
-  reset(demand?: unknown): void
-}
-
-const fontResolvers: ResettableFontResolver[] = []
-for (const textModulePath of [
-  '../../../packages/core/src/text/index.ts',
-  '../../../packages/core/dist/text/index.js'
-]) {
-  try {
-    const mod = (await import(new URL(textModulePath, import.meta.url).href)) as {
-      fontResolver?: ResettableFontResolver
-    }
-    if (mod.fontResolver && !fontResolvers.includes(mod.fontResolver)) {
-      fontResolvers.push(mod.fontResolver)
-    }
-  } catch (error) {
-    if (textModulePath.includes('/src/')) throw error
-  }
-}
-
-function resetFontResolvers(): void {
-  for (const resolver of fontResolvers) {
-    resolver.reset()
-  }
-}
-
-function dropLoadedFonts(): void {
-  for (const manager of hermeticFontManagers()) {
-    for (const name of LOADED_FONT_RECORDS) {
-      const record: unknown = Reflect.get(manager, name)
-      if (record instanceof Map || record instanceof Set) record.clear()
-    }
-  }
-  resetFontResolvers()
-}
-
-const mcpIo = new IORegistry(CLI_IO_FORMATS)
+// ADR-043: the TS MCP server runs with the product's web-font providers on (Google and
+// Fontsource), answered from the committed bodies in `rust/parity/fonts` so a recording never
+// changes with what a CDN serves. Each transcript line is one fresh MCP server session (its own
+// Node process): font state starts empty, opening the document resolves its fonts as
+// `openHeadlessFigma` does, and the faces a call loads persist across the calls of that
+// transcript but never leak into the next one.
+installRecordedWebFonts()
 
 async function loadHeadlessMcpDocument(filePath: string): Promise<HeadlessToolDocument> {
-  dropLoadedFonts()
-  const bytes = new Uint8Array(await readFile(filePath))
-  const { graph } = await mcpIo.readDocument({
-    name: await realpath(filePath),
-    data: bytes
-  })
-  graph.applyDerivedLayoutDuring(() => computeAllLayouts(graph))
-  populateWholeDocument(graph)
-  const figma = await createHeadlessFigma(graph)
-  dropLoadedFonts()
-  return { graph, figma }
+  // The TS MCP server's open: `loadDocument` (measureTextHeadlessly before a format that lays
+  // out on read), populate, then `measureDocumentText` resolves the document's fonts.
+  return openHeadlessFigma(filePath)
 }
 
 // Deterministic wall-clock & crypto at the source (so PDF CreationDate/ID, import_code
@@ -310,7 +236,10 @@ async function inspectFixture(file: string): Promise<FixtureInfo> {
 
 export interface FakeRPCContext {
   /** A real-app recording checks that every seed actually ran. */
-  onSeedReply?: (request: { command: string; args?: Record<string, unknown> }, reply: unknown) => void
+  onSeedReply?: (
+    request: { command: string; args?: Record<string, unknown> },
+    reply: unknown
+  ) => void
   requests: { command: string; args: Record<string, unknown> }[]
   sendRPC: RPCSender
   close(): Promise<void>
@@ -504,7 +433,6 @@ export async function runCase(
   if (noAppBridge) runtime.sendRPC = noAppBridge.sendRPC
 
   resetDeterministicCrypto()
-  resetFontResolvers()
   // A `file` means the in-process headless runtime; a real-app recording names the document it
   // opened for the replay host to load, and its calls go over RPC.
   if (spec.file && !spec.useRPC) {
@@ -524,7 +452,7 @@ export async function runCase(
     runtime
   })
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair() as [
-    Parameters<typeof InMemoryJsonRpcClient['prototype']['start']> extends never ? never : any,
+    Parameters<(typeof InMemoryJsonRpcClient)['prototype']['start']> extends never ? never : any,
     any
   ]
   const client = new InMemoryJsonRpcClient(clientTransport)
@@ -549,17 +477,10 @@ export async function runCase(
         dumpGraphState(runtime.headless.graph, runtime.headless.figma)
       )
     }
-    const attach = detachFaceListeners()
-    let resp: Awaited<ReturnType<typeof client.request>>
-    try {
-      resp = await client.request('tools/call', {
-        name: call.tool,
-        arguments: call.args
-      })
-    } finally {
-      attach()
-      dropLoadedFonts()
-    }
+    const resp = await client.request('tools/call', {
+      name: call.tool,
+      arguments: call.args
+    })
     if (resp.error !== undefined) {
       replies.push({ jsonrpcError: resp.error })
     } else {
@@ -724,6 +645,9 @@ function buildCases(
     jsx: '<Frame name="Card" width={200} height={100} fill="#ffffff"><Text>Hello</Text></Frame>',
     x: 10,
     y: 20
+  })
+  single('render', 'valid_icon_and_svg', figCircle.file, {
+    jsx: '<Frame name="Art" width={64} height={40} fill="#ffffff"><Icon name="lucide:star" /><svg viewBox="0 0 10 10"><rect width="5" height="5" fill="#000000" /></svg></Frame>'
   })
   single('render', 'err_missing_jsx', figCircle.file, {})
   single('render', 'err_wrong_type', figCircle.file, { jsx: 123 })
@@ -925,7 +849,9 @@ function buildCases(
         reactions: [
           {
             trigger,
-            actions: [{ type: 'NODE', destinationId: vp.destId, navigation: 'CHANGE_TO', transition }]
+            actions: [
+              { type: 'NODE', destinationId: vp.destId, navigation: 'CHANGE_TO', transition }
+            ]
           }
         ]
       })
@@ -936,7 +862,9 @@ function buildCases(
         reactions: [
           {
             trigger,
-            actions: [{ type: 'NODE', destinationId: sp.childId, navigation: 'SCROLL_TO', transition }]
+            actions: [
+              { type: 'NODE', destinationId: sp.childId, navigation: 'SCROLL_TO', transition }
+            ]
           }
         ]
       })
@@ -984,10 +912,16 @@ function buildCases(
     format: 'png',
     path: 'out/circle.png'
   })
-  single('export_image', 'err_no_root_with_path', figCircle.file, {
-    ids: [figCircle.frameIds[0]],
-    path: 'out/circle.png'
-  }, { useMcpRoot: false })
+  single(
+    'export_image',
+    'err_no_root_with_path',
+    figCircle.file,
+    {
+      ids: [figCircle.frameIds[0]],
+      path: 'out/circle.png'
+    },
+    { useMcpRoot: false }
+  )
   single('export_image', 'err_bad_format', figCircle.file, { format: 'gif' })
   single('export_image', 'err_extra_key', figCircle.file, { extra: 1 })
   for (let i = 0; i < 20; i++) {
@@ -1213,13 +1147,37 @@ function buildCases(
   single('document', 'action_open', null, { action: 'open', path: 'design.fig' }, { useRPC: true })
   single('document', 'action_new', null, { action: 'new', path: 'new-doc.fig' }, { useRPC: true })
   single('document', 'action_save', null, { action: 'save', path: 'saved.fig' }, { useRPC: true })
-  single('document', 'action_close', null, { action: 'close', unsaved: 'discard' }, { useRPC: true })
-  single('document', 'action_activate', null, { action: 'activate', document_id: 'doc-1' }, { useRPC: true })
+  single(
+    'document',
+    'action_close',
+    null,
+    { action: 'close', unsaved: 'discard' },
+    { useRPC: true }
+  )
+  single(
+    'document',
+    'action_activate',
+    null,
+    { action: 'activate', document_id: 'doc-1' },
+    { useRPC: true }
+  )
   single('document', 'action_recent', null, { action: 'recent' }, { useRPC: true })
   single('document', 'err_open_missing_path', null, { action: 'open' }, { useRPC: true })
-  single('document', 'err_open_outside_root', null, { action: 'open', path: '../../etc/passwd' }, { useRPC: true })
+  single(
+    'document',
+    'err_open_outside_root',
+    null,
+    { action: 'open', path: '../../etc/passwd' },
+    { useRPC: true }
+  )
   single('document', 'err_activate_missing_id', null, { action: 'activate' }, { useRPC: true })
-  single('document', 'err_no_fs_open', null, { action: 'open', path: 'design.fig' }, { useRPC: true, filesystemEnabled: false })
+  single(
+    'document',
+    'err_no_fs_open',
+    null,
+    { action: 'open', path: 'design.fig' },
+    { useRPC: true, filesystemEnabled: false }
+  )
   single('document', 'err_bad_action', null, { action: 'bogus' }, { useRPC: true })
   for (let i = 0; i < 20; i++) {
     const act = rng.pick(['open', 'new', 'save', 'close', 'activate', 'recent'] as const)
@@ -1239,14 +1197,27 @@ function buildCases(
   single('history', 'err_missing_action', null, {}, { useRPC: true })
   single('history', 'err_extra_key', null, { action: 'undo', extra: 1 }, { useRPC: true })
   for (let i = 0; i < 20; i++) {
-    single('history', `rand_${i}`, null, {
-      action: rng.pick(['undo', 'redo']),
-      ...(rng.bool() ? { document_id: 'doc-1' } : {})
-    }, { useRPC: true })
+    single(
+      'history',
+      `rand_${i}`,
+      null,
+      {
+        action: rng.pick(['undo', 'redo']),
+        ...(rng.bool() ? { document_id: 'doc-1' } : {})
+      },
+      { useRPC: true }
+    )
   }
 
   // 21. get_node
-  for (const view of ['node', 'bounds', 'ancestors', 'children', 'reactions', 'behaviour'] as const) {
+  for (const view of [
+    'node',
+    'bounds',
+    'ancestors',
+    'children',
+    'reactions',
+    'behaviour'
+  ] as const) {
     single('get_node', `view_${view}`, figDs.file, {
       id: view === 'behaviour' ? figDs.componentIds[0] : figDs.frameIds[0],
       view
@@ -1304,7 +1275,10 @@ function buildCases(
   // 24. page
   single('page', 'action_list', figDs.file, { action: 'list' })
   single('page', 'action_create', figDs.file, { action: 'create', name: 'NewPage' })
-  single('page', 'action_switch', figDs.file, { action: 'switch', page: figDs.pageIds[1] ?? figDs.pageIds[0] })
+  single('page', 'action_switch', figDs.file, {
+    action: 'switch',
+    page: figDs.pageIds[1] ?? figDs.pageIds[0]
+  })
   single('page', 'action_bounds', figDs.file, { action: 'bounds' })
   single('page', 'err_create_missing_name', figDs.file, { action: 'create' })
   single('page', 'err_bad_action', figDs.file, { action: 'delete' })
@@ -1337,7 +1311,10 @@ function buildCases(
   for (const op of ['union', 'subtract', 'intersect', 'exclude', 'flatten'] as const) {
     single('combine', `op_${op}`, figCircle.file, {
       op,
-      ids: figCircle.vectorIds.slice(0, 2).length >= 2 ? figCircle.vectorIds.slice(0, 2) : figCircle.allNodeIds.slice(0, 2)
+      ids:
+        figCircle.vectorIds.slice(0, 2).length >= 2
+          ? figCircle.vectorIds.slice(0, 2)
+          : figCircle.allNodeIds.slice(0, 2)
     })
   }
   single('combine', 'err_missing_ids', figCircle.file, { op: 'union' })
@@ -1375,7 +1352,8 @@ function buildCases(
   })
   single('import', 'svg_size_units', figCircle.file, {
     format: 'svg',
-    source: '<svg width="30px" height="12pt" viewBox="0 0 30 12"><path d="M0 0h30v12H0z" fill="#0000ff"/></svg>'
+    source:
+      '<svg width="30px" height="12pt" viewBox="0 0 30 12"><path d="M0 0h30v12H0z" fill="#0000ff"/></svg>'
   })
   single('import', 'svg_size_percent', figCircle.file, {
     format: 'svg',
@@ -1383,52 +1361,64 @@ function buildCases(
   })
   single('import', 'svg_size_missing', figCircle.file, {
     format: 'svg',
-    source: '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" fill="#123456"/></svg>'
+    source:
+      '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" fill="#123456"/></svg>'
   })
   single('import', 'svg_nested_groups', figCircle.file, {
     format: 'svg',
-    source: '<svg width="60" height="60"><g transform="translate(10 10)"><g opacity="0.5" transform="scale(2)"><rect width="10" height="10" fill="#aabbcc"/></g><circle cx="5" cy="5" r="4" fill="#ccaabb"/></g></svg>'
+    source:
+      '<svg width="60" height="60"><g transform="translate(10 10)"><g opacity="0.5" transform="scale(2)"><rect width="10" height="10" fill="#aabbcc"/></g><circle cx="5" cy="5" r="4" fill="#ccaabb"/></g></svg>'
   })
   single('import', 'svg_transform_matrix', figCircle.file, {
     format: 'svg',
-    source: '<svg width="100" height="100"><g transform="matrix(1 0 0.5 1 20 -5)"><rect width="20" height="20" fill="#ff0000"/></g><ellipse cx="50" cy="50" rx="20" ry="10" transform="rotate(30 50 50)" fill="#00ff00"/></svg>'
+    source:
+      '<svg width="100" height="100"><g transform="matrix(1 0 0.5 1 20 -5)"><rect width="20" height="20" fill="#ff0000"/></g><ellipse cx="50" cy="50" rx="20" ry="10" transform="rotate(30 50 50)" fill="#00ff00"/></svg>'
   })
   single('import', 'svg_gradients', figCircle.file, {
     format: 'svg',
-    source: '<svg width="80" height="80"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1" gradientTransform="rotate(45)"><stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff" stop-opacity="0.5"/></linearGradient><radialGradient id="rg" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#000000"/></radialGradient></defs><rect width="80" height="80" fill="url(#lg)"/><circle cx="40" cy="40" r="20" fill="url(#rg)"/></svg>'
+    source:
+      '<svg width="80" height="80"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1" gradientTransform="rotate(45)"><stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff" stop-opacity="0.5"/></linearGradient><radialGradient id="rg" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#000000"/></radialGradient></defs><rect width="80" height="80" fill="url(#lg)"/><circle cx="40" cy="40" r="20" fill="url(#rg)"/></svg>'
   })
   single('import', 'svg_use_defs', figCircle.file, {
     format: 'svg',
-    source: '<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="40" height="40"><defs><path id="p" d="M0 0h10v10z" fill="#ff00ff"/><symbol id="s" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#00ffff"/></symbol></defs><use href="#p" x="2" y="2"/><use xlink:href="#p" x="20" y="20"/><use href="#s" width="10" height="10" x="10" y="26"/></svg>'
+    source:
+      '<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="40" height="40"><defs><path id="p" d="M0 0h10v10z" fill="#ff00ff"/><symbol id="s" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#00ffff"/></symbol></defs><use href="#p" x="2" y="2"/><use xlink:href="#p" x="20" y="20"/><use href="#s" width="10" height="10" x="10" y="26"/></svg>'
   })
   single('import', 'svg_clip_path', figCircle.file, {
     format: 'svg',
-    source: '<svg width="50" height="50"><defs><clipPath id="c"><circle cx="25" cy="25" r="15"/></clipPath></defs><g clip-path="url(#c)"><rect width="50" height="50" fill="#ff8800"/></g></svg>'
+    source:
+      '<svg width="50" height="50"><defs><clipPath id="c"><circle cx="25" cy="25" r="15"/></clipPath></defs><g clip-path="url(#c)"><rect width="50" height="50" fill="#ff8800"/></g></svg>'
   })
   single('import', 'svg_stroke_path', figCircle.file, {
     format: 'svg',
-    source: '<svg width="50" height="50"><path d="M5 5 L45 45" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="round" stroke-linejoin="bevel" stroke-dasharray="4 2"/><rect x="2" y="2" width="20" height="10" rx="4" stroke="#111111" fill="none"/></svg>'
+    source:
+      '<svg width="50" height="50"><path d="M5 5 L45 45" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="round" stroke-linejoin="bevel" stroke-dasharray="4 2"/><rect x="2" y="2" width="20" height="10" rx="4" stroke="#111111" fill="none"/></svg>'
   })
   single('import', 'svg_text_monotone', figCircle.file, {
     format: 'svg',
-    source: '<svg width="80" height="40" viewBox="0 0 80 40"><text x="4" y="20" font-family="Inter" font-size="12" fill="#123456">Hello</text></svg>',
+    source:
+      '<svg width="80" height="40" viewBox="0 0 80 40"><text x="4" y="20" font-family="Inter" font-size="12" fill="#123456">Hello</text></svg>',
     name: 'SvgText'
   })
   single('import', 'svg_text_tspan_runs', figCircle.file, {
     format: 'svg',
-    source: '<svg width="120" height="40"><text x="2" y="24" font-family="Inter" font-size="14"><tspan fill="#ff0000">Bold</tspan><tspan fill="#00ff00" font-size="10" dx="2">small</tspan></text></svg>'
+    source:
+      '<svg width="120" height="40"><text x="2" y="24" font-family="Inter" font-size="14"><tspan fill="#ff0000">Bold</tspan><tspan fill="#00ff00" font-size="10" dx="2">small</tspan></text></svg>'
   })
   single('import', 'svg_text_tspan_bold', figCircle.file, {
     format: 'svg',
-    source: '<svg width="100" height="40"><text x="2" y="24" font-family="Inter" font-size="14"><tspan>plain </tspan><tspan font-weight="bold">Bold</tspan></text></svg>'
+    source:
+      '<svg width="100" height="40"><text x="2" y="24" font-family="Inter" font-size="14"><tspan>plain </tspan><tspan font-weight="bold">Bold</tspan></text></svg>'
   })
   single('import', 'svg_text_styles', figCircle.file, {
     format: 'svg',
-    source: '<svg width="160" height="60"><text x="3" y="30" font-family="Inter, sans-serif" font-size="1.5em" letter-spacing="2" text-anchor="middle" fill="#5500aa">Styled</text></svg>'
+    source:
+      '<svg width="160" height="60"><text x="3" y="30" font-family="Inter, sans-serif" font-size="1.5em" letter-spacing="2" text-anchor="middle" fill="#5500aa">Styled</text></svg>'
   })
   single('import', 'svg_text_missing_face', figCircle.file, {
     format: 'svg',
-    source: '<svg width="80" height="40"><text x="4" y="20" font-family="Geist" font-weight="700">Bold</text></svg>'
+    source:
+      '<svg width="80" height="40"><text x="4" y="20" font-family="Geist" font-weight="700">Bold</text></svg>'
   })
   single('import', 'svg_invalid_markup', figCircle.file, {
     format: 'svg',
@@ -1438,9 +1428,15 @@ function buildCases(
     format: 'svg',
     source: '<svg width="10" height="10"><defs><path id="p" d="M0 0h1v1z"/></defs></svg>'
   })
-  single('import', 'svg_empty_root', figCircle.file, { format: 'svg', source: '<svg width="10" height="10"/>' })
+  single('import', 'svg_empty_root', figCircle.file, {
+    format: 'svg',
+    source: '<svg width="10" height="10"/>'
+  })
   single('import', 'err_missing_source', figCircle.file, { format: 'svg' })
-  single('import', 'err_bad_format', figCircle.file, { format: 'mermaid', source: 'graph TD; A-->B;' })
+  single('import', 'err_bad_format', figCircle.file, {
+    format: 'mermaid',
+    source: 'graph TD; A-->B;'
+  })
   single('import', 'err_extra_key', figCircle.file, {
     format: 'svg',
     source: '<svg/>',
@@ -1477,10 +1473,70 @@ function buildCases(
     ids: [figCircle.frameIds[0]],
     path: 'out/export.pdf'
   })
-  single('export', 'err_no_root_with_path', figCircle.file, {
+  // The `.pen` read's per-node `demandFace` requests settle at the edit's font resolve (REVV 4):
+  // the edit's new face replaces the node subset, which stays as a shard beside the union face.
+  single('export', 'pen_pdf_inline', pen.file, {
+    format: 'pdf',
+    ids: [pen.frameIds[0]]
+  })
+  single('export', 'pen_svg_inline', pen.file, {
     format: 'svg',
-    path: 'out/export.svg'
-  }, { useMcpRoot: false })
+    ids: [pen.frameIds[0]]
+  })
+  add('export', {
+    case: 'pen_set_text_then_export_pdf',
+    file: pen.file,
+    calls: [
+      { tool: 'set_text', args: { id: 'vyafU', content: 'Hello World' } },
+      { tool: 'export', args: { format: 'pdf', ids: ['tMcTy'] } }
+    ]
+  })
+  add('export', {
+    case: 'pen_emoji_set_text_then_export_pdf',
+    file: 'rust/parity/fixtures/figp2-emoji.pen',
+    calls: [
+      { tool: 'set_text', args: { id: 'txt1', content: 'Hello World' } },
+      { tool: 'export', args: { format: 'pdf', ids: ['frame1'] } }
+    ]
+  })
+  add('export', {
+    case: 'pen_render_then_export_pdf',
+    file: pen.file,
+    calls: [
+      {
+        tool: 'render',
+        args: {
+          jsx: '<Frame name="Added" width={120} height={40} fill="#ffffff"><Text font="Geist" size={16}>Hello World</Text></Frame>'
+        }
+      },
+      { tool: 'export', args: { format: 'pdf', ids: [pen.frameIds[0]] } }
+    ]
+  })
+  add('export', {
+    case: 'pen_import_then_export_pdf',
+    file: pen.file,
+    calls: [
+      {
+        tool: 'import',
+        args: {
+          format: 'code',
+          source: '<div style="width:100px;height:20px;background:#00ff00">Hello</div>',
+          language: 'html'
+        }
+      },
+      { tool: 'export', args: { format: 'pdf', ids: [pen.frameIds[0]] } }
+    ]
+  })
+  single(
+    'export',
+    'err_no_root_with_path',
+    figCircle.file,
+    {
+      format: 'svg',
+      path: 'out/export.svg'
+    },
+    { useMcpRoot: false }
+  )
   single('export', 'err_bad_format', figCircle.file, { format: 'html' })
   single('export', 'err_extra_key', figCircle.file, { format: 'svg', extra: 1 })
   for (let i = 0; i < 20; i++) {
@@ -1586,6 +1642,23 @@ function buildCases(
 
   // 31. fonts
   single('fonts', 'action_status', pen.file, { action: 'status' })
+  add('fonts', {
+    case: 'status_before_after_set_text',
+    file: figDs.file,
+    calls: [
+      { tool: 'fonts', args: { action: 'status' } },
+      { tool: 'set_text', args: { id: '1715122401:25', content: 'Status text' } },
+      { tool: 'fonts', args: { action: 'status' } }
+    ]
+  })
+  add('fonts', {
+    case: 'status_after_render_web_font',
+    file: figCircle.file,
+    calls: [
+      { tool: 'render', args: { jsx: '<Text font="Geist" size={16}>Hello</Text>' } },
+      { tool: 'fonts', args: { action: 'status' } }
+    ]
+  })
   single('fonts', 'action_list', pen.file, { action: 'list' })
   single('fonts', 'action_available', pen.file, { action: 'available', family: 'Inter' })
   single('fonts', 'err_bad_action', pen.file, { action: 'install' })
@@ -1714,16 +1787,52 @@ function buildCases(
   }
 
   // 37. browser (app RPC)
-  single('browser', 'action_load', null, { action: 'load', url: 'https://example.com' }, { useRPC: true })
-  single('browser', 'action_screenshot', null, { action: 'screenshot', kind: 'visible' }, { useRPC: true })
+  single(
+    'browser',
+    'action_load',
+    null,
+    { action: 'load', url: 'https://example.com' },
+    { useRPC: true }
+  )
+  single(
+    'browser',
+    'action_screenshot',
+    null,
+    { action: 'screenshot', kind: 'visible' },
+    { useRPC: true }
+  )
   single('browser', 'action_element', null, { action: 'element' }, { useRPC: true })
-  single('browser', 'action_read_element', null, { action: 'read_element', selector: 'button.cta' }, { useRPC: true })
+  single(
+    'browser',
+    'action_read_element',
+    null,
+    { action: 'read_element', selector: 'button.cta' },
+    { useRPC: true }
+  )
   single('browser', 'action_read_outline', null, { action: 'read_outline' }, { useRPC: true })
-  single('browser', 'action_screenshot_to_canvas', null, { action: 'screenshot_to_canvas', kind: 'full' }, { useRPC: true })
+  single(
+    'browser',
+    'action_screenshot_to_canvas',
+    null,
+    { action: 'screenshot_to_canvas', kind: 'full' },
+    { useRPC: true }
+  )
   single('browser', 'action_snapshot', null, { action: 'snapshot' }, { useRPC: true })
   single('browser', 'err_load_missing_url', null, { action: 'load' }, { useRPC: true })
-  single('browser', 'err_screenshot_bad_kind', null, { action: 'screenshot', kind: 'tab' }, { useRPC: true })
-  single('browser', 'err_read_element_empty', null, { action: 'read_element', selector: '' }, { useRPC: true })
+  single(
+    'browser',
+    'err_screenshot_bad_kind',
+    null,
+    { action: 'screenshot', kind: 'tab' },
+    { useRPC: true }
+  )
+  single(
+    'browser',
+    'err_read_element_empty',
+    null,
+    { action: 'read_element', selector: '' },
+    { useRPC: true }
+  )
   single('browser', 'err_bad_action', null, { action: 'click' }, { useRPC: true })
   for (let i = 0; i < 20; i++) {
     const act = rng.pick([
@@ -1747,7 +1856,10 @@ function buildCases(
 
   // 38. image_ai (offline error responses + argument error branches)
   single('image_ai', 'action_generate', figCircle.file, { action: 'generate', prompt: 'a sunset' })
-  single('image_ai', 'action_generate_svg', figCircle.file, { action: 'generate_svg', prompt: 'a star icon' })
+  single('image_ai', 'action_generate_svg', figCircle.file, {
+    action: 'generate_svg',
+    prompt: 'a star icon'
+  })
   single('image_ai', 'action_remove_background', figCircle.file, {
     action: 'remove_background',
     id: figCircle.frameIds[0]
@@ -1779,7 +1891,8 @@ function buildCases(
     ] as const)
     const args: Record<string, unknown> = { action }
     if (action === 'generate' || action === 'generate_svg') args.prompt = `prompt ${i}`
-    if (action === 'remove_background' || action === 'vectorize') args.id = rng.pick(figCircle.frameIds)
+    if (action === 'remove_background' || action === 'vectorize')
+      args.id = rng.pick(figCircle.frameIds)
     if (action === 'replace_background') {
       args.id = rng.pick(figCircle.frameIds)
       args.prompt = `bg ${i}`
@@ -1791,7 +1904,60 @@ function buildCases(
   return byTool
 }
 
+async function readStdin(): Promise<string> {
+  const chunks: Buffer[] = []
+  for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk))
+  return Buffer.concat(chunks).toString('utf8')
+}
+
+async function runWorker(): Promise<void> {
+  const payload = JSON.parse(await readStdin()) as { spec: CaseSpec; mcpRoot: string }
+  const rpcCtx = await startFakeRPCServer(payload.mcpRoot)
+  try {
+    const record = await runCase(payload.spec, payload.mcpRoot, rpcCtx)
+    process.stdout.write(JSON.stringify(record))
+  } finally {
+    await rpcCtx.close()
+  }
+}
+
+/** One transcript is one fresh MCP server session: a fresh process, so no font or measurer leaks. */
+function runCaseInFreshProcess(spec: CaseSpec, mcpRoot: string): Promise<TranscriptLine> {
+  const { promise, resolve, reject } = Promise.withResolvers<TranscriptLine>()
+  const child = spawn(
+    process.execPath,
+    [...process.execArgv, fileURLToPath(import.meta.url), '--worker'],
+    { stdio: ['pipe', 'pipe', 'pipe'] }
+  )
+  let out = ''
+  let err = ''
+  child.stdout.on('data', (chunk: Buffer) => {
+    out += chunk.toString()
+  })
+  child.stderr.on('data', (chunk: Buffer) => {
+    err = (err + chunk.toString()).slice(-4000)
+  })
+  child.on('error', reject)
+  child.on('close', (code) => {
+    if (code !== 0) {
+      reject(new Error(`case "${spec.case}" exited ${code}: ${err}`))
+      return
+    }
+    try {
+      resolve(JSON.parse(out) as TranscriptLine)
+    } catch (error) {
+      reject(new Error(`case "${spec.case}" produced invalid output: ${String(error)}`))
+    }
+  })
+  child.stdin.end(JSON.stringify({ spec, mcpRoot }))
+  return promise
+}
+
 async function main() {
+  if (process.argv.includes('--worker')) {
+    await runWorker()
+    return
+  }
   const outDir = resolve(
     process.argv[2] ?? fileURLToPath(new URL('../../mcp-cases/transcripts', import.meta.url))
   )
@@ -1814,30 +1980,31 @@ async function main() {
   }
   const cssTokenText = await readFile(resolve(REPO_ROOT, FIXTURE_CSS_TOKENS), 'utf8')
 
-  const rpcCtx = await startFakeRPCServer(mcpRoot)
   const rng = createRng(FIXED_SEED)
   const byTool = buildCases(fixtures, cssTokenText, rng)
 
   let totalCases = 0
-  try {
-    for (const spec of CONSOLIDATED_TOOLS) {
-      const cases = byTool.get(spec.name) ?? []
-      if (cases.length === 0) {
-        throw new Error(`No cases defined for tool "${spec.name}"`)
-      }
-      const lines: string[] = []
-      for (const c of cases) {
-        const record = await runCase(c, mcpRoot, rpcCtx)
-        lines.push(JSON.stringify(record))
-      }
-      await writeFile(join(outDir, `${spec.name}.jsonl`), `${lines.join('\n')}\n`, 'utf8')
-      totalCases += lines.length
-    }
-  } finally {
-    await rpcCtx.close()
+  const toolSpecs = [...CONSOLIDATED_TOOLS]
+  let nextTool = 0
+  const recordTool = async (toolName: string): Promise<void> => {
+    const cases = byTool.get(toolName) ?? []
+    if (cases.length === 0) throw new Error(`No cases defined for tool "${toolName}"`)
+    const lines: string[] = []
+    for (const c of cases) lines.push(JSON.stringify(await runCaseInFreshProcess(c, mcpRoot)))
+    await writeFile(join(outDir, `${toolName}.jsonl`), `${lines.join('\n')}\n`, 'utf8')
+    totalCases += lines.length
   }
+  const worker = async (): Promise<void> => {
+    while (nextTool < toolSpecs.length) {
+      const spec = toolSpecs[nextTool++]!
+      await recordTool(spec.name)
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, () => worker()))
 
-  console.log(`Recorded ${totalCases} cases across ${CONSOLIDATED_TOOLS.length} tools into ${outDir}`)
+  console.log(
+    `Recorded ${totalCases} cases across ${CONSOLIDATED_TOOLS.length} tools into ${outDir}`
+  )
 }
 
 if (import.meta.main) await main()

@@ -1,0 +1,27 @@
+{
+  "version": "2.8",
+  "children": [
+    {
+      "type": "frame",
+      "id": "frame1",
+      "name": "Web Font Page",
+      "width": 520,
+      "height": 240,
+      "fill": "#ffffff",
+      "layout": "none",
+      "children": [
+        {
+          "type": "text",
+          "id": "txt1",
+          "name": "Web Text",
+          "content": "Hello",
+          "x": 24,
+          "y": 40,
+          "fontFamily": "Geist",
+          "fontSize": 32,
+          "fill": "#000000"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+@font-face {
+  font-family: 'Noto Sans Arabic';
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 62.5% 100%;
+  src: url(https://fonts.gstatic.com/l/font?kit=nwpPtLGrOAZMl5nJ_wfgRg3DrWFZQMf37n99wudQkjBEmU9Q_OqorFSnzERHp_cnY_NdsNtzU--P8Y5UuByhlKI3t8ZDlDoDXC6RYvSKxAyWByCUvLsQo-3qVEJijB7dhl9KAzoo78w&skey=f979c51db865377e&v=v33) format('woff2');
+  unicode-range: U+20, U+3a, U+41, U+49, U+4d, U+61-63, U+65, U+68-69, U+6e-6f, U+72, U+74, U+627-629, U+62d, U+631, U+639, U+644-645, U+64a, U+661-663, U+fe8d-fe8e, U+fe91-fe92, U+fe94, U+fea3, U+feae, U+fecc, U+fedf, U+fee2-fee3, U+fef4;
+}

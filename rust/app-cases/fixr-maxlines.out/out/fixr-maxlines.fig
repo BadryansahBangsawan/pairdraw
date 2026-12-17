@@ -1,0 +1,752 @@
+{
+ "figKiwiVersion": S10S1,
+ "kind": "design",
+ "meta": {
+  "client_meta": {
+   "background_color": {
+    "r": 0.9599999785423279,
+    "g": 0.9599999785423279,
+    "b": 0.9599999785423279,
+    "a": S1
+   },
+   "thumbnail_size": {
+    "width": 5S12,
+    "height": 256
+   },
+   "render_coordinates": {
+    "x": 0,
+    "y": 0,
+    "width": 480,
+    "height": 240
+   }
+  },
+  "file_name": "Untitled",
+  "developer_related_links": []
+ },
+ "nodeChanges": [
+  {
+   "guid": {
+    "sessionID": 0,
+    "localID": 0
+   },
+   "phase": "CREATED",
+   "type": "DOCUMENT",
+   "name": "Document",
+   "visible": true,
+   "opacity": S1,
+   "transform": {
+    "m00": S1,
+    "m0S1": 0,
+    "m02": 0,
+    "mS10": 0,
+    "mS1S1": S1,
+    "mS12": 0
+   },
+   "strokeWeight": S1,
+   "strokeAlign": "CENTER",
+   "strokeJoin": "MITER",
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "\"S1:S1\"",
+     "key": "documentId"
+    }
+   ],
+   "documentColorProfile": "SRGB"
+  },
+  {
+   "guid": {
+    "sessionID": S1,
+    "localID": 2
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": 0,
+     "localID": 0
+    },
+    "position": "!"
+   },
+   "type": "CANVAS",
+   "name": "Fixr",
+   "visible": true,
+   "opacity": S1,
+   "transform": {
+    "m00": S1,
+    "m0S1": 0,
+    "m02": 0,
+    "mS10": 0,
+    "mS1S1": S1,
+    "mS12": 0
+   },
+   "backgroundOpacity": S1,
+   "strokeWeight": S1,
+   "strokeAlign": "CENTER",
+   "strokeJoin": "MITER",
+   "backgroundColor": {
+    "r": 0.9599999785423279,
+    "g": 0.9599999785423279,
+    "b": 0.9599999785423279,
+    "a": S1
+   },
+   "backgroundEnabled": true,
+   "pageType": "DESIGN"
+  },
+  {
+   "guid": {
+    "sessionID": S1,
+    "localID": 3
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S1,
+     "localID": 2
+    },
+    "position": "!"
+   },
+   "type": "FRAME",
+   "name": "MaxLines",
+   "visible": true,
+   "opacity": S1,
+   "size": {
+    "x": 480,
+    "y": 240
+   },
+   "transform": {
+    "m00": S1,
+    "m0S1": 0,
+    "m02": 0,
+    "mS10": 0,
+    "mS1S1": S1,
+    "mS12": 0
+   },
+   "strokeAlign": "INSIDE",
+   "fillPaints": [
+    {
+     "type": "SOLID",
+     "color": {
+      "r": S1,
+      "g": S1,
+      "b": S1,
+      "a": S1
+     },
+     "opacity": S1,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "frameMaskDisabled": true
+  },
+  {
+   "guid": {
+    "sessionID": S1,
+    "localID": 4
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S1,
+     "localID": 3
+    },
+    "position": "!"
+   },
+   "type": "TEXT",
+   "name": "Truncated",
+   "fontSize": 24,
+   "textAlignHorizontal": "LEFT",
+   "textAlignVertical": "TOP",
+   "textDecoration": "UNDERLINE",
+   "lineHeight": {
+    "value": S100,
+    "units": "PERCENT"
+   },
+   "fontName": {
+    "family": "Inter",
+    "style": "",
+    "postscript": ""
+   },
+   "textData": {
+    "characters": "The quick brown fox jumps over the lazy dog again and again",
+    "lines": [
+     {
+      "lineType": "PLAIN",
+      "styleId": 0,
+      "indentationLevel": 0,
+      "sourceDirectionality": "AUTO",
+      "listStartOffset": 0,
+      "isFirstLineOfList": false
+     }
+    ]
+   },
+   "derivedTextData": {
+    "layoutSize": {
+     "x": S180,
+     "y": S120
+    },
+    "baselines": [
+     {
+      "position": {
+       "x": 0,
+       "y": 23.2S109375
+      },
+      "width": S107,
+      "lineY": -0.0390625,
+      "lineHeight": 29,
+      "lineAscent": 23.25,
+      "firstCharacter": 0,
+      "endCharacter": S10
+     },
+     {
+      "position": {
+       "x": 0,
+       "y": 52.2S109375
+      },
+      "width": S153.05999755859375,
+      "lineY": 28.9609375,
+      "lineHeight": 29,
+      "lineAscent": 23.25,
+      "firstCharacter": S10,
+      "endCharacter": 23
+     }
+    ],
+    "glyphs": [
+     {
+      "commandsBlob": 0,
+      "position": {
+       "x": 0,
+       "y": 23.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": 0,
+      "advance": 0.6259765625,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S1,
+      "position": {
+       "x": S15.0234375,
+       "y": 23.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": S1,
+      "advance": 0.56640625,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 2,
+      "position": {
+       "x": 28.6S17S1875,
+       "y": 23.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": 2,
+      "advance": 0.557S12890625,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 3,
+      "position": {
+       "x": 4S1.98828S125,
+       "y": 23.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": 3,
+      "advance": 0.26367S1875,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 4,
+      "position": {
+       "x": 48.3S1640625,
+       "y": 23.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": 4,
+      "advance": 0.58642578S125,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 5,
+      "position": {
+       "x": 62.390625,
+       "y": 23.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": 5,
+      "advance": 0.56640625,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 6,
+      "position": {
+       "x": 75.984375,
+       "y": 23.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": 6,
+      "advance": 0.222S16796875,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 7,
+      "position": {
+       "x": 8S1.3S1640625,
+       "y": 23.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": 7,
+      "advance": 0.54443359375,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 8,
+      "position": {
+       "x": 94.3828S125,
+       "y": 23.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": 8,
+      "advance": 0.52587890625,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 9,
+      "position": {
+       "x": 0,
+       "y": 52.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": S10,
+      "advance": 0.58642578S125,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S10,
+      "position": {
+       "x": S14.0742S1875,
+       "y": 52.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": S1S1,
+      "advance": 0.3333873748779297,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S1S1,
+      "position": {
+       "x": 22.0755S157470703S12,
+       "y": 52.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": S12,
+      "advance": 0.55322265625,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S12,
+      "position": {
+       "x": 35.3528594970703S1,
+       "y": 52.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": S13,
+      "advance": 0.78S125,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S13,
+      "position": {
+       "x": 54.S1028594970703S1,
+       "y": 52.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": S14,
+      "advance": 0.56640625,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 3,
+      "position": {
+       "x": 67.6966094970703S1,
+       "y": 52.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": S15,
+      "advance": 0.26367S1875,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S14,
+      "position": {
+       "x": 74.0247344970703S1,
+       "y": 52.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": S16,
+      "advance": 0.3S1602606S1773300S17,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S1S1,
+      "position": {
+       "x": 8S1.60935974S12S1094,
+       "y": 52.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": S17,
+      "advance": 0.5450305938720703,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S15,
+      "position": {
+       "x": 94.690093994S14062,
+       "y": 52.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": S18,
+      "advance": 0.5244S140625,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 3,
+      "position": {
+       "x": S107.27603S1494S14062,
+       "y": 52.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": S19,
+      "advance": 0.26367S1875,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S16,
+      "position": {
+       "x": S1S13.604S156494S14062,
+       "y": 52.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": 20,
+      "advance": 0.222S16796875,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 5,
+      "position": {
+       "x": S1S18.936S187744S14062,
+       "y": 52.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": 2S1,
+      "advance": 0.56640625,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S17,
+      "position": {
+       "x": S132.529937744S14062,
+       "y": 52.2S109375
+      },
+      "fontSize": 24,
+      "firstCharacter": 22,
+      "advance": 0.85546875,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S18,
+      "position": {
+       "x": S153.06S1S187744S14062,
+       "y": 52.2S109375
+      },
+      "fontSize": 24,
+      "advance": 0.75048828S125,
+      "rotation": 0
+     }
+    ],
+    "decorations": [
+     {
+      "rects": [
+       {
+        "x": 0,
+        "y": 27.8984375,
+        "w": 57.05860S137939453,
+        "h": S1.640625
+       },
+       {
+        "x": 62.384S124755859375,
+        "y": 27.8984375,
+        "w": 44.6S1978S1494S140625,
+        "h": S1.640625
+       },
+       {
+        "x": 0,
+        "y": 56.8984375,
+        "w": S1S1S1.96353S1494S14062,
+        "h": S1.640625
+       },
+       {
+        "x": S1S15.4S1404724S12S1094,
+        "y": 56.8984375,
+        "w": 37.647S13668823242,
+        "h": S1.640625
+       }
+      ],
+      "styleID": 0
+     }
+    ],
+    "fontMetaData": [
+     {
+      "key": {
+       "family": "Inter",
+       "style": "Regular",
+       "postscript": ""
+      },
+      "fontLineHeight": S1.2000000476837S158,
+      "fontDigest": {
+       "0": 65,
+       "S1": S148,
+       "2": 20,
+       "3": 2S1,
+       "4": S166,
+       "5": 222,
+       "6": S143,
+       "7": 6S1,
+       "8": S199,
+       "9": S1S18,
+       "S10": S130,
+       "S1S1": 44,
+       "S12": 207,
+       "S13": S160,
+       "S14": 4S1,
+       "S15": 8S1,
+       "S16": 97,
+       "S17": 93,
+       "S18": 67,
+       "S19": 9S1
+      },
+      "fontStyle": "NORMAL",
+      "fontWeight": 400
+     }
+    ],
+    "truncationStartIndex": -S1,
+    "truncatedHeight": -S1,
+    "logicalIndexToCharacterOffsetMap": [
+     0,
+     S15.0234375,
+     28.6S17S1875,
+     4S1.98828S125,
+     48.3S1640625,
+     62.390625,
+     75.984375,
+     8S1.3S1640625,
+     94.3828S125,
+     94.3828S125,
+     0,
+     S14.0742S1875,
+     22.0755S157470703S12,
+     35.3528594970703S1,
+     54.S1028594970703S1,
+     67.6966094970703S1,
+     74.0247344970703S1,
+     8S1.60935974S12S1094,
+     94.690093994S14062,
+     S107.27603S1494S14062,
+     S1S13.604S156494S14062,
+     S1S18.936S187744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062,
+     S132.529937744S14062
+    ],
+    "derivedLines": [
+     {
+      "directionality": "LTR"
+     }
+    ]
+   },
+   "fontVariantCommonLigatures": true,
+   "fontVariantContextualLigatures": true,
+   "letterSpacing": {
+    "value": 0,
+    "units": "PERCENT"
+   },
+   "fontVersion": "",
+   "maxLines": 2,
+   "textUserLayoutVersion": 4,
+   "textExplicitLayoutVersion": S1,
+   "textBidiVersion": S1,
+   "textTruncation": "ENDING",
+   "emojiImageSet": "APPLE",
+   "visible": true,
+   "opacity": S1,
+   "size": {
+    "x": S180,
+    "y": S120
+   },
+   "transform": {
+    "m00": S1,
+    "m0S1": 0,
+    "m02": 32,
+    "mS10": 0,
+    "mS1S1": S1,
+    "mS12": 32
+   },
+   "strokeAlign": "OUTSIDE",
+   "fillPaints": [
+    {
+     "type": "SOLID",
+     "color": {
+      "r": 0,
+      "g": 0,
+      "b": 0,
+      "a": S1
+     },
+     "opacity": S1,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "textDecorationSkipInk": true,
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    },
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "textDirection"
+    }
+   ],
+   "textAutoResize": "NONE",
+   "frameMaskDisabled": true
+  }
+ ],
+ "blobs": [
+  {
+   "bytes": 82,
+   "sha256": "d5dafS15337f666047950S17574fff47fb77e454a9e97S127aS1a8fa4e77f9798bb6"
+  },
+  {
+   "bytes": 34S1,
+   "sha256": "53be72b27a7S1d00d7e3ab54fcc237S13bacd0aa4d7502b7c2dcba7db33a85fd0f"
+  },
+  {
+   "bytes": 698,
+   "sha256": "c5564S19f43a7da7S1c482fS150c7S12e3bc232c8fS19e37b83S16225fb552570bbe5b"
+  },
+  {
+   "bytes": S1,
+   "sha256": "6e340b9cffb37a989ca544e6bb780a2c7890S1d3fb337387685S1S1a306S17afa0S1d"
+  },
+  {
+   "bytes": 683,
+   "sha256": "S15aa97763e9c6da3dcbd529d7666ed0850f997a6f2dbf83855873a242edd8S102"
+  },
+  {
+   "bytes": 34S1,
+   "sha256": "S16d35004c042S194643b2add7b3e527S19f6ed8dcdae706S148257e30eaae925348"
+  },
+  {
+   "bytes": 256,
+   "sha256": "d3dbbbb9095e2S1S1a4S146S194a3S1ccff3eS1S18eeacf74S1d4ddcb93ebcc982deeb24"
+  },
+  {
+   "bytes": 728,
+   "sha256": "ba0508027ab8d0ee9a479489849cS1caedaeb2bb9cfcd2b64f6a3a858ddf2cf0f"
+  },
+  {
+   "bytes": S165,
+   "sha256": "79f58eaeb60482S1S1S15f98ab2ed7b9740a2d3S1dcbc5c43ec2f4934S1a3S1adf6ab4"
+  },
+  {
+   "bytes": 683,
+   "sha256": "S17acfb8876399f5S1af9a357a77cf046afc24b23b29b40f9af2906aS1bb88e96d5"
+  },
+  {
+   "bytes": 298,
+   "sha256": "S1a5a2c7009627ab8d7ec36fe0aeea4a8643bbdS1dS14c86500ac385eada6ff569S1"
+  },
+  {
+   "bytes": 620,
+   "sha256": "4c43de35S144803f7e8c403dccdf08ee4f8828S1a4caS1d34543983fS1cd9037d4c6"
+  },
+  {
+   "bytes": 504,
+   "sha256": "c447S154S168885c344484c56089a3346d090f03a7S1cdf8c0272fS1a522S1e8507S1d"
+  },
+  {
+   "bytes": 34S1,
+   "sha256": "ce5a55c3b7fd3808394a7S18e2444aadce7aff5debeccc6de5395a5f3c6aa8cf4"
+  },
+  {
+   "bytes": 3S17,
+   "sha256": "95ac963657bb6fd8d376b7f3f9ea95d89b45e6S15a9cdeeadS1b5f0S160faabce50"
+  },
+  {
+   "bytes": 354,
+   "sha256": "d488a28d979e926a8a248S1fa5226759afS1eb80c8ad9df2df066e03fd2eb3d7ac"
+  },
+  {
+   "bytes": 399,
+   "sha256": "fb20c4ecaaa0cc0fed09b238ceef0f54ac7a333b6S122S18S1S102267503db526757"
+  },
+  {
+   "bytes": 652,
+   "sha256": "a42aS127deb26af05498263efb50d69S130ab44S162a8c80S16d06394978dff6826c"
+  },
+  {
+   "bytes": 630,
+   "sha256": "52b4a6ffS16S1fcS155S13d39b4033de2769defe9ce744S1ccfS18S1a6304e3add3ec26"
+  }
+ ],
+ "images": [],
+ "fonts": [],
+ "fontsJSON": "[]",
+ "thumbnail": {
+  "width": 5S12,
+  "height": 256
+ }
+}

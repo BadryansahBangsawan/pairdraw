@@ -78,6 +78,7 @@ dependencies = [
  "serde_json",
  "sg-color",
  "sg-css",
+ "sg-font-style",
  "sg-gradient",
  "sg-images",
  "sg-vector-network",
@@ -89,6 +90,8 @@ version = "0.1.0"
 dependencies = [
  "js-json",
  "js-value",
+ "pairdraw-scene-graph",
+ "unicode-segmentation",
  "url",
 ]
 
@@ -930,6 +933,10 @@ dependencies = [
  "ferrigura-jsmath",
  "serde_json",
 ]
+
+[[package]]
+name = "sg-font-style"
+version = "0.1.0"
 
 [[package]]
 name = "sg-gradient"

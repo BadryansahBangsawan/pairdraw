@@ -28,11 +28,24 @@ use crate::driver::with_editor;
 
 pub(crate) use edit::Snapshot;
 pub(crate) use fonts::load_bound_fonts;
-pub(crate) use measure::estimate as estimate_text_size;
 
 /// The headless estimate of a text node's size (`measureTextForLayout` on the estimate path).
 pub fn text_size(node: &SceneNode, max_width: Option<f64>) -> (f64, f64) {
-    measure::estimate(node, max_width)
+    measure::estimate(node, max_width, None)
+}
+
+/// `measureTextForLayout` with the installed measurer, for callers outside the editor.
+pub fn measured_text_size(node: &SceneNode, max_width: Option<f64>) -> (f64, f64) {
+    measure_text_for_layout(node, max_width, None)
+}
+
+/// `text_size` with the loaded faces of the editor measuring it.
+pub(crate) fn text_size_with(
+    node: &SceneNode,
+    max_width: Option<f64>,
+    fonts: Option<&crate::e10::Fonts>,
+) -> (f64, f64) {
+    measure::estimate(node, max_width, fonts)
 }
 pub use measure::size_auto_resizing_text;
 pub(crate) use measure::{

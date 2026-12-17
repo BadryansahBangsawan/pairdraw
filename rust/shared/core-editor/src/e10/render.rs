@@ -4,7 +4,7 @@
 
 use std::cell::RefCell;
 
-use design_jsx::renderer::{NoLayout, RenderOptions, render_roots_fresh, tree_from_json};
+use design_jsx::renderer::{RenderOptions, render_roots_fresh, tree_from_json};
 use js_value::JsValue;
 use scene_graph::scene::Graph;
 use scene_graph::types::JsString;
@@ -40,8 +40,9 @@ fn js_error_text(error: &str) -> String {
     {
         return format!("ReferenceError: {error}");
     }
-    if error.starts_with("Cannot read propert")
-        || error.starts_with("Cannot set propert")
+    let lower = error.to_ascii_lowercase();
+    if lower.starts_with("cannot read propert")
+        || lower.starts_with("cannot set propert")
         || error.starts_with("Cannot convert")
         || error.ends_with(" is not a function")
         || error.ends_with(" is not iterable")
@@ -119,11 +120,12 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let insert_index = match &replacement {
         Some(node) => {
             let id = node.id.value();
-            parent_node
+            let index = parent_node
                 .child_ids
                 .value()
                 .and_then(|ids| ids.iter().position(|child| Some(child) == id))
-                .map(|index| index as f64)
+                .map_or(-1.0, |index| index as f64);
+            Some(index)
         }
         None => args::num(input, "insert_index"),
     };
@@ -216,7 +218,13 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         let mut fresh = |graph: &mut Graph| -> Result<(), String> {
             crate::driver::with_editor(script, |e| e.flush_pending_layout(graph))
         };
-        render_roots_fresh(&NoLayout, g, &tree, &options, &mut fresh)
+        render_roots_fresh(
+            &super::icons::RenderArtworkHost,
+            g,
+            &tree,
+            &options,
+            &mut fresh,
+        )
     };
     let _ = crate::driver::with_editor(host.script, |e| {
         e.e10.random_ids = counter.get();
@@ -226,6 +234,9 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         Ok(results) => results,
         Err(error) => return Err(js_error_text(&error)),
     };
+    // `renderJSX` collects prop warnings on the graph as it renders, before `finishRenderPlacement`
+    // inserts the roots and deletes the replaced layer.
+    let mut warnings: Vec<String> = design_jsx::warnings::unsupported_prop_warnings(host.g, &tree)?;
     if let Some(index) = insert_index {
         for (offset, result) in results.iter().enumerate() {
             let id = JsString::from(result.id.as_str());
@@ -244,15 +255,13 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         .map(|result| JsString::from(result.id.as_str()))
         .collect();
     host.fresh()?;
-    if let Err(error) = crate::e9::layout_authored_nodes(host.g, &ids) {
+    let fonts = crate::driver::with_editor(host.script, |e| Ok(e.e10.font_manager.clone()))?;
+    if let Err(error) = crate::e9::layout_authored_nodes_with(host.g, &ids, Some(&fonts)) {
         return Err(js_error_text(&error));
     }
     let Some(first) = results.first() else {
         return Err("Error: JSX must return a Figma element (Frame, Text, etc)".to_owned());
     };
-    let mut warnings: Vec<String> = design_jsx::warnings::unsupported_prop_warnings(host.g, &tree)?
-        .into_iter()
-        .collect();
     for warning in &helper_warnings {
         if !warnings.contains(warning) {
             warnings.push(warning.clone());

@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["shell", "rust/parity/fixtures/pencil_simple.pen", "-o", "out/shell.fig"]
+status.code = 0
+fs.sandbox = true
+fs.base = "shell-set-text-pen.in"

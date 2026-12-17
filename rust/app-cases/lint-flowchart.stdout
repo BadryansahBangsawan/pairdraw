@@ -1,0 +1,463 @@
+{
+  "messages": [
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Text\" is not descriptive",
+      "nodeId": "[..]:4",
+      "nodeName": "Text",
+      "nodePath": [
+        "Page 1",
+        "Start",
+        "Text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Text"
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Text\" is not descriptive",
+      "nodeId": "[..]:6",
+      "nodeName": "Text",
+      "nodePath": [
+        "Page 1",
+        "Ready?",
+        "Text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Text"
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Text\" is not descriptive",
+      "nodeId": "[..]:8",
+      "nodeName": "Text",
+      "nodePath": [
+        "Page 1",
+        "Store",
+        "Text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Text"
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Text\" is not descriptive",
+      "nodeId": "[..]:10",
+      "nodeName": "Text",
+      "nodePath": [
+        "Page 1",
+        "Stop",
+        "Text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Text"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: width: 46.66",
+      "nodeId": "[..]:11",
+      "nodeName": "Connector line",
+      "nodePath": [
+        "Page 1",
+        "Connector line"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "width": 46.66
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "width": 47
+        }
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Line\" is not descriptive",
+      "nodeId": "[..]:12",
+      "nodeName": "Line",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Line"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Line"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: width: 46.66",
+      "nodeId": "[..]:12",
+      "nodeName": "Line",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Line"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "width": 46.66
+      }
+    },
+    {
+      "ruleId": "consistent-radius",
+      "severity": "info",
+      "message": "Corner radius 3px is not in scale",
+      "nodeId": "[..]:13",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Use a radius token or a scale value",
+      "data": {
+        "radius": 3
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "cornerRadius": 4
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "no-hidden-layers",
+      "severity": "info",
+      "message": "Hidden layer detected",
+      "nodeId": "[..]:13",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Delete if unused or keep only if required for component states",
+      "suggestions": [
+        {
+          "kind": "delete"
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: -35.17, y: -20.5",
+      "nodeId": "[..]:13",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": -35.17,
+        "y": -20.5
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": -35,
+          "y": -20
+        }
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: -26.67",
+      "nodeId": "[..]:14",
+      "nodeName": "Label",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Label"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": -26.67
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": -27
+        }
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: y: 31.5, width: 150.66000000000003",
+      "nodeId": "[..]:15",
+      "nodeName": "Connector line",
+      "nodePath": [
+        "Page 1",
+        "Connector line"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "y": 31.5,
+        "width": 150.66000000000003
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "y": 32,
+          "width": 151
+        }
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Line\" is not descriptive",
+      "nodeId": "[..]:16",
+      "nodeName": "Line",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Line"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Line"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: y: 20.5, width: 150.66000000000003",
+      "nodeId": "[..]:16",
+      "nodeName": "Line",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Line"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "y": 20.5,
+        "width": 150.66000000000003
+      }
+    },
+    {
+      "ruleId": "consistent-radius",
+      "severity": "info",
+      "message": "Corner radius 3px is not in scale",
+      "nodeId": "[..]:17",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Use a radius token or a scale value",
+      "data": {
+        "radius": 3
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "cornerRadius": 4
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 53.33000000000004",
+      "nodeId": "[..]:17",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 53.33000000000004
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 53
+        }
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 61.83000000000004, y: 8.5",
+      "nodeId": "[..]:18",
+      "nodeName": "Label",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Label"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 61.83000000000004,
+        "y": 8.5
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 62,
+          "y": 9
+        }
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: width: 150.66000000000003, height: 140.5",
+      "nodeId": "[..]:19",
+      "nodeName": "Connector line",
+      "nodePath": [
+        "Page 1",
+        "Connector line"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "width": 150.66000000000003,
+        "height": 140.5
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "width": 151,
+          "height": 141
+        }
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Line\" is not descriptive",
+      "nodeId": "[..]:20",
+      "nodeName": "Line",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Line"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Line"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: width: 150.66000000000003",
+      "nodeId": "[..]:20",
+      "nodeName": "Line",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Line"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "width": 150.66000000000003
+      }
+    },
+    {
+      "ruleId": "consistent-radius",
+      "severity": "info",
+      "message": "Corner radius 3px is not in scale",
+      "nodeId": "[..]:21",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Use a radius token or a scale value",
+      "data": {
+        "radius": 3
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "cornerRadius": 4
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 62.83000000000004, y: 99.5",
+      "nodeId": "[..]:21",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 62.83000000000004,
+        "y": 99.5
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 63,
+          "y": 100
+        }
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 71.33000000000004",
+      "nodeId": "[..]:22",
+      "nodeName": "Label",
+      "nodePath": [
+        "Page 1",
+        "Connector line",
+        "Label"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 71.33000000000004
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 71
+        }
+      }
+    }
+  ],
+  "errorCount": 0,
+  "warningCount": 0,
+  "infoCount": 23
+}

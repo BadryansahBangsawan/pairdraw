@@ -4,7 +4,10 @@
 //! reads over the bundled font files, with no Skia and no network: only the bundled faces can
 //! load, and the provider catalog is empty as an offline host's.
 
+use std::collections::HashMap;
 use std::fmt;
+use std::rc::Rc;
+use std::sync::Arc;
 
 use scene_graph::scene::shared_styles::range_font_style;
 use scene_graph::types::{CharacterStyleOverride, Field, FontVariation, SceneNode};
@@ -70,14 +73,24 @@ fn bundled_styles(family: &str) -> Vec<&'static str> {
 #[derive(Clone)]
 pub enum FontData {
     Static(&'static [u8]),
+    Owned(Arc<[u8]>),
 }
 
 impl FontData {
     pub fn bytes(&self) -> &[u8] {
         match self {
             FontData::Static(data) => data,
+            FontData::Owned(data) => data,
         }
     }
+}
+
+/// A face loaded through a session's font host: the file's bytes and its source
+/// (`bundled`, `google`, `fontsource`, `registered`, ...).
+pub type HostFontLoader = Rc<dyn Fn(&str, &str) -> Option<(Vec<u8>, Option<String>)>>;
+
+fn loaded_key(family: &str, style: &str) -> String {
+    format!("{family}|{style}")
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -152,10 +165,33 @@ pub enum FamilyVariation {
     },
 }
 
-#[derive(Clone, Debug, Default)]
+/// The cross-thread half of a shared manager: loaded faces, their sources and hosted families
+/// (no session loader callback, which belongs to one host/thread).
+#[derive(Clone, Default)]
+pub struct SharedFontData {
+    loaded: Vec<(String, String, FontData)>,
+    sources: HashMap<String, String>,
+    host_families: Option<Vec<String>>,
+}
+
+#[derive(Clone, Default)]
 pub struct FontManager {
     /// Loaded faces in load order: `(family, style key, data)`.
     loaded: Vec<(String, String, FontData)>,
+    /// Where each loaded face came from (`FontLoadedSource`).
+    sources: HashMap<String, String>,
+    /// The session host a face not in the bundle loads from (`FontManager.loadFont`).
+    host_loader: Option<HostFontLoader>,
+    /// `fontManager.listFamilies()` from the session host (`list_available_fonts`).
+    host_families: Option<Vec<String>>,
+}
+
+impl fmt::Debug for FontManager {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("FontManager")
+            .field("loaded", &self.loaded.len())
+            .finish()
+    }
 }
 
 fn u16_at(data: &[u8], offset: usize) -> Option<u16> {
@@ -466,14 +502,45 @@ impl FontManager {
         };
         self.loaded
             .push((family.to_owned(), style.to_owned(), FontData::Static(data)));
+        self.sources
+            .insert(loaded_key(family, style), "bundled".to_owned());
         true
     }
 
     /// `fontManager.loadFont(family, style)`: a CSS generic keyword draws the bundled face of
     /// its class and registers under the keyword (`manager.ts:522,546`); other families load
-    /// only when bundled on this host.
+    /// from the bundle or the session's font host (web, installed, registered).
     pub fn load_font(&mut self, family: &str, style: &str) -> bool {
         if self.is_style_loaded(family, style) {
+            return true;
+        }
+        if let Some(kind) = generic_font_family_class(family) {
+            for candidate in generic_font_families(kind) {
+                if bundled_data(candidate, style).is_some() {
+                    return self.load_local_face(family, style);
+                }
+            }
+        }
+        if bundled_data(family, style).is_some() {
+            return self.load_local_face(family, style);
+        }
+        let Some(loader) = self.host_loader.clone() else {
+            return false;
+        };
+        let Some((bytes, source)) = loader(family, style) else {
+            return false;
+        };
+        self.mark_host_loaded(family, style, FontData::Owned(Arc::from(bytes)), source);
+        true
+    }
+
+    /// Loads a bundled or generic face and tells the session's font host, so the process host's
+    /// state learns it too (`manager.ts` has one `fontManager` for every load).
+    fn load_local_face(&mut self, family: &str, style: &str) -> bool {
+        if let Some(loader) = self.host_loader.clone()
+            && let Some((bytes, source)) = loader(family, style)
+        {
+            self.mark_host_loaded(family, style, FontData::Owned(Arc::from(bytes)), source);
             return true;
         }
         if let Some(kind) = generic_font_family_class(family) {
@@ -481,21 +548,102 @@ impl FontManager {
                 if let Some(data) = bundled_data(candidate, style) {
                     self.loaded
                         .push((family.to_owned(), style.to_owned(), FontData::Static(data)));
+                    self.sources
+                        .insert(loaded_key(family, style), "bundled".to_owned());
                     return true;
                 }
             }
-            return false;
         }
         self.load_bundled(family, style)
     }
 
-    /// Merges loaded faces from another manager, keeping this manager's existing order.
-    pub fn merge_from(&mut self, other: &FontManager) {
-        for (family, style, data) in &other.loaded {
+    /// Installs the session font host a face loads through.
+    pub fn set_host_loader(&mut self, loader: HostFontLoader) {
+        self.host_loader = Some(loader);
+    }
+
+    /// Records the session host's available families (`listFamilyOptions`).
+    pub fn set_host_families(&mut self, families: Vec<String>) {
+        self.host_families = Some(families);
+    }
+
+    /// The session host's available families, when one is installed.
+    pub fn hosted_families(&self) -> Option<Vec<String>> {
+        self.host_families.clone()
+    }
+
+    /// Marks a face the session's font host loaded, from its bytes and source.
+    pub fn mark_host_face(
+        &mut self,
+        family: &str,
+        style: &str,
+        bytes: Vec<u8>,
+        source: Option<String>,
+    ) {
+        self.mark_host_loaded(family, style, FontData::Owned(Arc::from(bytes)), source);
+    }
+
+    /// Marks a face the font host loaded (or had already loaded), with its source.
+    pub fn mark_host_loaded(
+        &mut self,
+        family: &str,
+        style: &str,
+        data: FontData,
+        source: Option<String>,
+    ) {
+        if let Some(entry) = self
+            .loaded
+            .iter_mut()
+            .find(|(f, st, _)| f == family && st == style)
+        {
+            entry.2 = data;
+        } else {
+            self.loaded
+                .push((family.to_owned(), style.to_owned(), data));
+        }
+        if let Some(source) = source {
+            self.sources.insert(loaded_key(family, style), source);
+        }
+    }
+
+    /// `fontManager.loadedFontSource(family, style)`.
+    pub fn loaded_source(&self, family: &str, style: &str) -> Option<&str> {
+        self.sources
+            .get(&loaded_key(family, style))
+            .map(String::as_str)
+    }
+
+    /// The shared half of this manager, for the process-wide recorder state.
+    pub fn shared_snapshot(&self) -> SharedFontData {
+        SharedFontData {
+            loaded: self.loaded.clone(),
+            sources: self.sources.clone(),
+            host_families: self.host_families.clone(),
+        }
+    }
+
+    /// A manager holding a shared snapshot's faces (no session loader).
+    pub fn from_shared(data: &SharedFontData) -> Self {
+        let mut manager = FontManager::default();
+        manager.apply_shared(data);
+        manager
+    }
+
+    /// Merges a shared snapshot's faces, keeping this manager's existing order.
+    pub fn apply_shared(&mut self, data: &SharedFontData) {
+        for (family, style, font_data) in &data.loaded {
             if !self.is_style_loaded(family, style) {
                 self.loaded
-                    .push((family.clone(), style.clone(), data.clone()));
+                    .push((family.clone(), style.clone(), font_data.clone()));
             }
+        }
+        for (key, source) in &data.sources {
+            self.sources
+                .entry(key.clone())
+                .or_insert_with(|| source.clone());
+        }
+        if data.host_families.is_some() {
+            self.host_families = data.host_families.clone();
         }
     }
 
@@ -1206,6 +1354,45 @@ mod tests {
             Some(Vec::new())
         );
         assert!(named_instances(&data).is_empty());
+    }
+
+    #[test]
+    fn load_font_informs_the_host_for_bundled_and_generic_faces() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        let calls: Rc<RefCell<Vec<(String, String)>>> = Rc::new(RefCell::new(Vec::new()));
+        let recorded = calls.clone();
+        let mut manager = FontManager::default();
+        manager.set_host_loader(Rc::new(move |family: &str, style: &str| {
+            recorded
+                .borrow_mut()
+                .push((family.to_owned(), style.to_owned()));
+            let candidate = if generic_font_family_class(family).is_some() {
+                "Inter"
+            } else {
+                family
+            };
+            let data = bundled_data(candidate, style)?;
+            Some((data.to_vec(), Some("bundled".to_owned())))
+        }));
+        assert!(manager.load_font("Inter", "Regular"));
+        assert!(manager.load_font("sans-serif", "Regular"));
+        assert_eq!(
+            *calls.borrow(),
+            vec![
+                ("Inter".to_owned(), "Regular".to_owned()),
+                ("sans-serif".to_owned(), "Regular".to_owned())
+            ],
+            "bundled and generic loads both tell the session host, as TS's one manager does"
+        );
+        assert_eq!(manager.loaded_source("Inter", "Regular"), Some("bundled"));
+        assert_eq!(
+            manager.loaded_source("sans-serif", "Regular"),
+            Some("bundled")
+        );
+        assert!(manager.is_style_loaded("Inter", "Regular"));
+        assert!(manager.is_style_loaded("sans-serif", "Regular"));
     }
 
     #[test]

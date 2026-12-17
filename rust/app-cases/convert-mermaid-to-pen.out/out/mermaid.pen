@@ -1,0 +1,411 @@
+{
+  "children": [
+    {
+      "alignItems": "center",
+      "children": [
+        {
+          "content": "Start",
+          "fill": {
+            "color": "#000000",
+            "opacity": 0.8,
+            "type": "color"
+          },
+          "fontSize": 16,
+          "fontWeight": 500,
+          "height": "fit_content",
+          "id": "[..]:4",
+          "letterSpacing": -0.176,
+          "lineHeight": 1.5,
+          "name": "Text",
+          "textAlign": "center",
+          "textGrowth": "fixed-width",
+          "type": "text",
+          "width": "fill_container",
+          "x": 8,
+          "y": 16
+        }
+      ],
+      "cornerRadius": 6,
+      "fill": {
+        "color": "#FFFFFF",
+        "type": "color"
+      },
+      "height": 56,
+      "id": "[..]:3",
+      "justifyContent": "center",
+      "layout": "vertical",
+      "name": "Start",
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "stroke": {
+        "color": "#757575",
+        "type": "color"
+      },
+      "strokeAlignment": "center",
+      "strokeWidth": 4,
+      "type": "frame",
+      "width": 96,
+      "y": 24
+    },
+    {
+      "alignItems": "center",
+      "children": [
+        {
+          "content": "Ready?",
+          "fill": {
+            "color": "#000000",
+            "opacity": 0.8,
+            "type": "color"
+          },
+          "fontSize": 16,
+          "fontWeight": 500,
+          "height": "fit_content",
+          "id": "[..]:6",
+          "letterSpacing": -0.176,
+          "lineHeight": 1.5,
+          "name": "Text",
+          "textAlign": "center",
+          "textGrowth": "fixed-width",
+          "type": "text",
+          "width": "fill_container",
+          "x": 36,
+          "y": 20
+        }
+      ],
+      "cornerRadius": 6,
+      "fill": {
+        "color": "#FFFFFF",
+        "type": "color"
+      },
+      "height": 64,
+      "id": "[..]:5",
+      "justifyContent": "center",
+      "layout": "vertical",
+      "name": "Ready?",
+      "padding": [
+        20,
+        36,
+        20,
+        36
+      ],
+      "stroke": {
+        "color": "#757575",
+        "type": "color"
+      },
+      "strokeAlignment": "center",
+      "strokeWidth": 4,
+      "type": "frame",
+      "width": 128,
+      "x": 156,
+      "y": 20
+    },
+    {
+      "alignItems": "center",
+      "children": [
+        {
+          "content": "Store",
+          "fill": {
+            "color": "#000000",
+            "opacity": 0.8,
+            "type": "color"
+          },
+          "fontSize": 16,
+          "fontWeight": 500,
+          "height": "fit_content",
+          "id": "[..]:8",
+          "letterSpacing": -0.176,
+          "lineHeight": 1.5,
+          "name": "Text",
+          "textAlign": "center",
+          "textGrowth": "fixed-width",
+          "type": "text",
+          "width": "fill_container",
+          "x": 8,
+          "y": 56
+        }
+      ],
+      "cornerRadius": 6,
+      "fill": {
+        "color": "#FFFFFF",
+        "type": "color"
+      },
+      "height": 104,
+      "id": "[..]:7",
+      "justifyContent": "center",
+      "layout": "vertical",
+      "name": "Store",
+      "padding": [
+        56,
+        8,
+        24,
+        8
+      ],
+      "stroke": {
+        "color": "#757575",
+        "type": "color"
+      },
+      "strokeAlignment": "center",
+      "strokeWidth": 4,
+      "type": "frame",
+      "width": 96,
+      "x": 448
+    },
+    {
+      "alignItems": "center",
+      "children": [
+        {
+          "content": "Stop",
+          "fill": {
+            "color": "#000000",
+            "opacity": 0.8,
+            "type": "color"
+          },
+          "fontSize": 16,
+          "fontWeight": 500,
+          "height": "fit_content",
+          "id": "[..]:10",
+          "letterSpacing": -0.176,
+          "lineHeight": 1.5,
+          "name": "Text",
+          "textAlign": "center",
+          "textGrowth": "fixed-width",
+          "type": "text",
+          "width": "fill_container",
+          "x": 8,
+          "y": 16
+        }
+      ],
+      "cornerRadius": 6,
+      "fill": {
+        "color": "#FFFFFF",
+        "type": "color"
+      },
+      "height": 56,
+      "id": "[..]:9",
+      "justifyContent": "center",
+      "layout": "vertical",
+      "name": "Stop",
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "stroke": {
+        "color": "#757575",
+        "type": "color"
+      },
+      "strokeAlignment": "center",
+      "strokeWidth": 4,
+      "type": "frame",
+      "width": 96,
+      "x": 448,
+      "y": 144
+    },
+    {
+      "children": [
+        {
+          "cornerRadius": 24,
+          "geometry": "M0 0L46.66 0",
+          "height": 0,
+          "id": "[..]:12",
+          "name": "Line",
+          "stroke": {
+            "color": "#757575",
+            "type": "color"
+          },
+          "strokeAlignment": "center",
+          "strokeLinecap": "round",
+          "strokeLinejoin": "round",
+          "strokeWidth": 4,
+          "type": "path",
+          "viewBox": [
+            0,
+            0,
+            46.66,
+            0
+          ],
+          "width": 46.66
+        },
+        {
+          "cornerRadius": 3,
+          "enabled": false,
+          "fill": {
+            "color": "#FFFFFF",
+            "type": "color"
+          },
+          "height": 41,
+          "id": "[..]:13",
+          "name": "Label background",
+          "type": "rectangle",
+          "width": 117,
+          "x": -35.17,
+          "y": -20.5
+        },
+        {
+          "content": "",
+          "fill": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "fontSize": 16,
+          "fontWeight": 500,
+          "height": 24,
+          "id": "[..]:14",
+          "lineHeight": 1.5,
+          "name": "Label",
+          "textAlign": "center",
+          "type": "text",
+          "width": 100,
+          "x": -26.67,
+          "y": -12
+        }
+      ],
+      "height": 0,
+      "id": "[..]:11",
+      "name": "Connector line",
+      "type": "frame",
+      "width": 46.66,
+      "x": 104,
+      "y": 52
+    },
+    {
+      "children": [
+        {
+          "cornerRadius": 24,
+          "geometry": "M0 0L53.33000000000004 0M97.33000000000004 0L150.66000000000003 0",
+          "height": 0,
+          "id": "[..]:16",
+          "name": "Line",
+          "stroke": {
+            "color": "#757575",
+            "type": "color"
+          },
+          "strokeAlignment": "center",
+          "strokeLinecap": "round",
+          "strokeLinejoin": "round",
+          "strokeWidth": 4,
+          "type": "path",
+          "viewBox": [
+            0,
+            0,
+            150.66,
+            0
+          ],
+          "width": 150.66,
+          "y": 20.5
+        },
+        {
+          "cornerRadius": 3,
+          "fill": {
+            "color": "#FFFFFF",
+            "type": "color"
+          },
+          "height": 41,
+          "id": "[..]:17",
+          "name": "Label background",
+          "type": "rectangle",
+          "width": 44,
+          "x": 53.33
+        },
+        {
+          "content": "yes",
+          "fill": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "fontSize": 16,
+          "fontWeight": 500,
+          "height": 24,
+          "id": "[..]:18",
+          "lineHeight": 1.5,
+          "name": "Label",
+          "textAlign": "center",
+          "type": "text",
+          "width": 27,
+          "x": 61.83,
+          "y": 8.5
+        }
+      ],
+      "height": 41,
+      "id": "[..]:15",
+      "name": "Connector line",
+      "type": "frame",
+      "width": 150.66,
+      "x": 292,
+      "y": 31.5
+    },
+    {
+      "children": [
+        {
+          "cornerRadius": 24,
+          "geometry": "M0 0L12 0L12 120L62.83000000000004 120M99.82999999999998 120L150.66000000000003 120",
+          "height": 120,
+          "id": "[..]:20",
+          "name": "Line",
+          "stroke": {
+            "color": "#757575",
+            "type": "color"
+          },
+          "strokeAlignment": "center",
+          "strokeLinecap": "round",
+          "strokeLinejoin": "round",
+          "strokeWidth": 4,
+          "type": "path",
+          "viewBox": [
+            0,
+            0,
+            150.66,
+            120
+          ],
+          "width": 150.66
+        },
+        {
+          "cornerRadius": 3,
+          "fill": {
+            "color": "#FFFFFF",
+            "type": "color"
+          },
+          "height": 41,
+          "id": "[..]:21",
+          "name": "Label background",
+          "type": "rectangle",
+          "width": 37,
+          "x": 62.83,
+          "y": 99.5
+        },
+        {
+          "content": "no",
+          "fill": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "fontSize": 16,
+          "fontWeight": 500,
+          "height": 24,
+          "id": "[..]:22",
+          "lineHeight": 1.5,
+          "name": "Label",
+          "textAlign": "center",
+          "type": "text",
+          "width": 20,
+          "x": 71.33,
+          "y": 108
+        }
+      ],
+      "height": 140.5,
+      "id": "[..]:19",
+      "name": "Connector line",
+      "type": "frame",
+      "width": 150.66,
+      "x": 292,
+      "y": 52
+    }
+  ],
+  "name": "Page 1",
+  "version": "2.21"
+}

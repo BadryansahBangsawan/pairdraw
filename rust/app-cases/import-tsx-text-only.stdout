@@ -1,0 +1,18 @@
+{
+  "input": "rust/parity/fixtures/import-text-only.tsx",
+  "output": "[CWD]/out/text.fig",
+  "format": "fig",
+  "pages": 1,
+  "rootElements": 1,
+  "report": {
+    "placeholders": 0,
+    "componentsAsFrames": 0,
+    "droppedProps": 1,
+    "approximations": 0,
+    "imagesAsPlaceholders": 0,
+    "layers": 1,
+    "variantsStripped": 0,
+    "tokensBound": 0,
+    "tokensAmbiguous": 0
+  }
+}

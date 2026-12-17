@@ -53,13 +53,18 @@ pub(super) fn read_member(value: &V, member: &str) -> R<V> {
 /// `updateNode` with fields TS stores as given: the patch check refuses a value the TS driver's
 /// own check refuses (`InvalidField`), and a `layoutGrids` value the TS type forbids is kept in
 /// the raw grid slots the scene graph stores it in.
-pub(super) fn typed_edit(g: &mut Graph, id: &JsString, fields: Vec<(&str, V)>) -> R<()> {
+pub(super) fn typed_edit(
+    editor: &Editor,
+    g: &mut Graph,
+    id: &JsString,
+    fields: Vec<(&str, V)>,
+) -> R<()> {
     let kept: Vec<(&str, V)> = fields
         .into_iter()
         .filter(|(_, v)| !matches!(v, V::Undef))
         .collect();
     value::to_patch(&obj(kept.clone()))?;
-    Editor::edit_node(
+    editor.edit_node(
         g,
         id,
         kept.into_iter().map(|(k, v)| (units(k), v)).collect(),
@@ -206,18 +211,18 @@ impl Editor {
                     changes.push((units("primaryAxisSizing"), s("FIXED")));
                     changes.push((units("counterAxisSizing"), s("FIXED")));
                 }
-                Self::edit_node(g, id, changes)
+                self.edit_node(g, id, changes)
             }
             "itemSpacing" | "counterAxisSpacing" => {
                 let n = finite_number(g, &value, prop, &format!("set_{prop}"))?;
-                Self::edit_node(g, id, vec![(units(prop), V::Num(n))])
+                self.edit_node(g, id, vec![(units(prop), V::Num(n))])
             }
             "minWidth" | "maxWidth" | "minHeight" | "maxHeight" => {
                 let limit = match value {
                     V::Null => V::Null,
                     other => V::Num(finite_number(g, &other, prop, &format!("set_{prop}"))?),
                 };
-                Self::edit_node(g, id, vec![(units(prop), limit)])
+                self.edit_node(g, id, vec![(units(prop), limit)])
             }
             "layoutGrow" => {
                 if !matches!(value, V::Num(n) if n == 0.0 || n == 1.0) {
@@ -225,12 +230,12 @@ impl Editor {
                         "in set_layoutGrow: Property \"layoutGrow\" failed validation: Expected one of the following, but none matched:\n  Invalid input: expected 0\n  Invalid input: expected 1",
                     ));
                 }
-                Self::edit_node(g, id, vec![(units(prop), value)])
+                self.edit_node(g, id, vec![(units(prop), value)])
             }
             "counterAxisAlignContent" => {
                 let node = self.raw(g, id)?;
                 Self::prepare_followed_field_edit(g, &node, prop, "stack-counter-align-content")?;
-                Self::edit_node(g, id, vec![(units(prop), value)])
+                self.edit_node(g, id, vec![(units(prop), value)])
             }
             "primaryAxisSizingMode" | "counterAxisSizingMode" => {
                 let field = &prop[..prop.len() - "Mode".len()];
@@ -244,7 +249,7 @@ impl Editor {
                         js_string(g, &value)?
                     )));
                 };
-                Self::edit_node(g, id, vec![(units(field), s(mode))])
+                self.edit_node(g, id, vec![(units(field), s(mode))])
             }
             "layoutSizingHorizontal" | "layoutSizingVertical" => {
                 let sizing = ["FIXED", "HUG", "FILL"]
@@ -269,7 +274,7 @@ impl Editor {
                 let V::Obj(fields) = updates else {
                     return Ok(());
                 };
-                Self::edit_node(g, id, fields)
+                self.edit_node(g, id, fields)
             }
             "constrainProportions" => self.set_aspect_ratio_lock(g, id, value.truthy()),
             "layoutAlign" => {
@@ -278,7 +283,7 @@ impl Editor {
                 } else {
                     value
                 };
-                typed_edit(g, id, vec![("layoutAlignSelf", mapped)])
+                typed_edit(self, g, id, vec![("layoutAlignSelf", mapped)])
             }
             "constraints" => {
                 let node = self.raw(g, id)?;
@@ -298,6 +303,7 @@ impl Editor {
                     _ => (read_member(&value, "horizontal")?, value.get("vertical")),
                 };
                 typed_edit(
+                    self,
                     g,
                     id,
                     vec![
@@ -342,11 +348,11 @@ impl Editor {
                         other => obj(vec![("$rawGrid", other)]),
                     })
                     .collect();
-                typed_edit(g, id, vec![("layoutGrids", V::Arr(out))])
+                typed_edit(self, g, id, vec![("layoutGrids", V::Arr(out))])
             }
             _ => {
                 if let Some(field) = plain_field(prop) {
-                    return Self::edit_node(g, id, vec![(units(field), value)]);
+                    return self.edit_node(g, id, vec![(units(field), value)]);
                 }
                 self.text_set(g, id, prop, value)
             }
@@ -373,6 +379,6 @@ impl Editor {
         } else {
             V::Null
         };
-        Self::edit_node(g, id, vec![(units("targetAspectRatio"), target)])
+        self.edit_node(g, id, vec![(units("targetAspectRatio"), target)])
     }
 }

@@ -11,8 +11,8 @@
 use std::collections::HashSet;
 
 use core_font_host::{
-    DEFAULT_FONT_FAMILY, EMOJI_METRICS_FAMILY, FontHost, ParagraphOptions,
-    SECTION_TITLE_FONT_FAMILY, ShapedLine, text_font_face,
+    DEFAULT_FONT_FAMILY, EMOJI_METRICS_FAMILY, Faces, FontHost, ParagraphOptions, glyph_index_data,
+    text_font_face,
 };
 use core_skia_paths::{
     ShapeSource, base_shape_path, copy, from_svg, is_even_odd, make_boolean_operation_path,
@@ -24,6 +24,7 @@ use core_svg_export::{
     SvgTextLine, geometry_blob_to_svg_path, node_outline_path, render_nodes_to_svg,
     render_region_svg, slice_region,
 };
+use pairdraw_renderer::text::placed::laid_out_glyphs;
 use scene_graph::scene::Graph;
 use scene_graph::scene::geometry::ancestor_turn::VisualBounds;
 use scene_graph::scene::geometry::text_overflow::text_vertical_offset;
@@ -219,10 +220,16 @@ pub fn text_layout(host: &FontHost, node: &SceneNode) -> Option<Vec<SvgTextLine>
         return None;
     }
     let units = node.text.value().map_or(&[][..], |text| &text.0);
+    // `canShape` (`shape.ts:34`): empty text has no shaped glyphs.
+    if units.is_empty() {
+        return None;
+    }
     let shown = core_font_host::shown_text(node);
     if shown.encode_utf16().count() != units.len() {
         return None;
     }
+    // `host.layout` (`buildParagraph`) lays an auto-width node out at its own width already;
+    // laying it out again at `layoutWidth` would centre it inside the 1e6 unwrapped box.
     let mut layout = host
         .layout(
             node,
@@ -232,19 +239,39 @@ pub fn text_layout(host: &FontHost, node: &SceneNode) -> Option<Vec<SvgTextLine>
             },
         )
         .ok()?;
-    layout
-        .layout(host.faces(), core_font_host::layout_width(node, None))
-        .ok()?;
     let height = layout.height();
-    let metrics = layout.lines().to_vec();
-    let shaped = layout.shaped_lines();
-    if shaped.is_empty() || shaped.len() != metrics.len() {
-        return None;
-    }
+    // `shapeText` (`shape.ts:145`): Figma saves no baseline for the empty line after a closing
+    // line break.
+    let metrics: Vec<_> = layout
+        .lines()
+        .iter()
+        .enumerate()
+        .filter(|(index, line)| *index == 0 || line.start_index < units.len())
+        .map(|(_, line)| line.clone())
+        .collect();
     let offset_y = text_vertical_offset(node, height);
+    // `laidOutGlyphs`: the glyphs the canvas places, re-shaped with HarfBuzz when CanvasKit's runs
+    // do not map to the font's glyphs one to one (complex scripts such as Arabic).
+    let glyphs = laid_out_glyphs(node, host.faces(), &mut layout, &shown, offset_y)?;
     let mut characters: Vec<Option<SvgCharacterEdges>> = vec![None; units.len()];
-    for line in &shaped {
-        collect_glyphs(&shown, line, units.len(), &mut characters);
+    for glyph in &glyphs {
+        let Some(first) = glyph.first_character else {
+            continue;
+        };
+        if first >= units.len() {
+            continue;
+        }
+        let edges = SvgCharacterEdges {
+            left: glyph.x,
+            right: glyph.x + glyph.advance,
+        };
+        characters[first] = Some(match characters[first] {
+            Some(known) => SvgCharacterEdges {
+                left: known.left.min(edges.left),
+                right: known.right.max(edges.right),
+            },
+            None => edges,
+        });
     }
     let fallbacks = fallback_faces(host, node, &shown, &characters);
     Some(
@@ -263,53 +290,6 @@ pub fn text_layout(host: &FontHost, node: &SceneNode) -> Option<Vec<SvgTextLine>
     )
 }
 
-/// The glyphs of one shaped line: each character's edges.
-fn collect_glyphs(
-    shown: &str,
-    line: &ShapedLine,
-    text_len: usize,
-    characters: &mut [Option<SvgCharacterEdges>],
-) {
-    for run in &line.runs {
-        let origin = run.positions.first().copied().unwrap_or(0.0);
-        for index in 0..run.glyphs.len() {
-            let (Some(&x), Some(&byte)) =
-                (run.positions.get(index * 2), run.utf8_starts.get(index))
-            else {
-                continue;
-            };
-            // The last glyph's advance ends where the run's pen ends.
-            let advance = run
-                .positions
-                .get((index + 1) * 2)
-                .map_or(origin + run.advance_x - x, |next| next - x);
-            let first = utf16_index(shown, byte);
-            if first >= text_len {
-                continue;
-            }
-            let edges = SvgCharacterEdges {
-                left: x,
-                right: x + advance,
-            };
-            characters[first] = Some(match characters[first] {
-                Some(known) => SvgCharacterEdges {
-                    left: known.left.min(edges.left),
-                    right: known.right.max(edges.right),
-                },
-                None => edges,
-            });
-        }
-    }
-}
-
-/// The UTF-16 index a byte offset of `text` stands at, as `utf16IndicesByUtf8` maps one.
-fn utf16_index(text: &str, byte: usize) -> usize {
-    text.get(..byte).map_or_else(
-        || text.encode_utf16().count(),
-        |prefix| prefix.encode_utf16().count(),
-    )
-}
-
 /// The Unicode scalar at UTF-16 offset `index`, as `String.prototype.codePointAt` reads it.
 fn code_point_at(units: &[u16], index: usize) -> Option<char> {
     char::decode_utf16(units.get(index..)?.iter().copied())
@@ -318,15 +298,25 @@ fn code_point_at(units: &[u16], index: usize) -> Option<char> {
 }
 
 /// `fallbackFaces` (`pdf/prepare.ts:132`) and `characterFace` (`canvas/text/placed.ts:173`): the
-/// face of each drawn character the paragraph draws from another family than its text's own,
-/// walking `paragraphSourceFamilies` in order and skipping `EMOJI_METRICS_FAMILY`.
+/// face of each drawn character the paragraph draws from another family or shard than its text's
+/// own, walking `paragraphSourceFamilies` in order and skipping `EMOJI_METRICS_FAMILY`.
 fn fallback_faces(
     host: &FontHost,
     node: &SceneNode,
     shown: &str,
     characters: &[Option<SvgCharacterEdges>],
 ) -> Vec<Option<SvgFallbackFace>> {
-    let faces = host.faces();
+    fallback_faces_with(host.faces(), node, shown, characters)
+}
+
+/// The same `characterFace` walk over the faces a host or a test provides.
+fn fallback_faces_with(
+    faces: &Faces,
+    node: &SceneNode,
+    shown: &str,
+    characters: &[Option<SvgCharacterEdges>],
+) -> Vec<Option<SvgFallbackFace>> {
+    let (letter_fallbacks, cjk_fallbacks) = faces.fallback_families();
     let shown_units: Vec<u16> = shown.encode_utf16().collect();
     let runs = node.style_runs.value().cloned().unwrap_or_default();
     let mut fallbacks: Vec<Option<SvgFallbackFace>> = vec![None; characters.len()];
@@ -345,98 +335,114 @@ fn fallback_faces(
             })
             .map(|run| &run.style);
         let (requested, style) = text_font_face(node, run);
-        let (weight, italic) = run.map_or_else(
-            || {
-                (
-                    node.font_weight.value().copied().unwrap_or(400.0),
-                    node.italic.value().copied().unwrap_or(false),
-                )
-            },
-            |style| {
-                (
-                    style
-                        .font_weight
-                        .value()
-                        .copied()
-                        .unwrap_or(node.font_weight.value().copied().unwrap_or(400.0)),
-                    style
-                        .italic
-                        .value()
-                        .copied()
-                        .unwrap_or_else(|| node.italic.value().copied().unwrap_or(false)),
-                )
-            },
-        );
-        // `fontAt`: the face the paragraph asks every family for is the loaded face of the
-        // character's own family, or its requested weight/slant/style when that family is absent.
-        let (drawn_weight, drawn_italic, drawn_style) =
-            match faces.loaded_face(&requested, weight, italic, &style) {
-                Some(loaded) => (
-                    loaded.weight,
-                    loaded.italic,
-                    faces.drawn_style_key(&requested, weight, italic, &style),
-                ),
-                None => (weight, italic, style.clone()),
-            };
-        // `paragraphSourceFamilies`: own family, default family, loaded script fallbacks, then
-        // emoji metrics.
-        let mut candidates: Vec<(&str, bool)> = Vec::new();
-        candidates.push((requested.as_str(), false));
+        let weight = run
+            .and_then(|style| style.font_weight.value().copied())
+            .filter(|weight| *weight != 0.0)
+            .or_else(|| {
+                node.font_weight
+                    .value()
+                    .copied()
+                    .filter(|weight| *weight != 0.0)
+            })
+            .unwrap_or(400.0);
+        let italic = run
+            .and_then(|style| style.italic.value().copied())
+            .unwrap_or_else(|| node.italic.value().copied().unwrap_or(false));
+        // `fontAt`: the face every family is asked for is the loaded face of the character's own
+        // family, or its requested weight/slant/style when that family is absent.
+        let loaded = faces.loaded_face(&requested, weight, italic, &style);
+        let exact = faces
+            .family(&requested)
+            .is_some_and(|family| family.is_style_loaded(&style));
+        let (drawn_weight, drawn_italic) = loaded
+            .map(|loaded| (loaded.weight, loaded.italic))
+            .unwrap_or((weight, italic));
+        let drawn_style = if loaded.is_some() && !exact {
+            faces.drawn_style_key(&requested, weight, italic, &style)
+        } else {
+            style.clone()
+        };
+        // `paragraphSourceFamilies`: own family, default family, the loaded letter and CJK
+        // script fallbacks, then the emoji metrics face; de-duplicated in that order.
+        let mut candidates: Vec<String> =
+            Vec::with_capacity(3 + letter_fallbacks.len() + cjk_fallbacks.len());
+        candidates.push(requested.clone());
         if requested != DEFAULT_FONT_FAMILY {
-            candidates.push((DEFAULT_FONT_FAMILY, false));
+            candidates.push(DEFAULT_FONT_FAMILY.to_owned());
         }
-        for family in &faces.families {
-            let name = family.name.as_str();
-            if name != requested
-                && name != DEFAULT_FONT_FAMILY
-                && name != EMOJI_METRICS_FAMILY
-                && name != SECTION_TITLE_FONT_FAMILY
-            {
-                candidates.push((name, true));
-            }
-        }
-        if requested != EMOJI_METRICS_FAMILY {
-            candidates.push((EMOJI_METRICS_FAMILY, false));
-        }
-        for (family_name, script_fallback) in candidates {
-            let Some(family) = faces.family(family_name) else {
-                continue;
-            };
-            let cand_style = if script_fallback {
-                if family.is_style_loaded("Regular") {
+        candidates.extend(letter_fallbacks.iter().cloned());
+        candidates.extend(cjk_fallbacks.iter().cloned());
+        candidates.push(EMOJI_METRICS_FAMILY.to_owned());
+        let mut seen: HashSet<String> = HashSet::with_capacity(candidates.len());
+        candidates.retain(|family| seen.insert(family.clone()));
+        for family_name in candidates {
+            // `sourceStyle`: a script fallback draws in Regular, every other family in the
+            // primary's loaded face.
+            let script_fallback = family_name != requested
+                && (letter_fallbacks.iter().any(|name| name == &family_name)
+                    || cjk_fallbacks.iter().any(|name| name == &family_name));
+            let candidate_style = if script_fallback {
+                if faces
+                    .family(&family_name)
+                    .is_some_and(|family| family.is_style_loaded("Regular"))
+                {
                     "Regular".to_owned()
                 } else {
                     continue;
                 }
             } else {
-                if family
-                    .loaded_face(drawn_weight, drawn_italic, &drawn_style)
+                if faces
+                    .loaded_face(&family_name, drawn_weight, drawn_italic, &drawn_style)
                     .is_none()
                 {
                     continue;
                 }
-                if family.is_style_loaded(&drawn_style) {
+                if faces
+                    .family(&family_name)
+                    .is_some_and(|family| family.is_style_loaded(&drawn_style))
+                {
                     drawn_style.clone()
                 } else {
-                    faces.drawn_style_key(family_name, drawn_weight, drawn_italic, &drawn_style)
+                    faces.drawn_style_key(&family_name, drawn_weight, drawn_italic, &drawn_style)
                 }
             };
-            let covers = faces
-                .typeface(family_name, &cand_style)
-                .is_some_and(|typeface| typeface.unichar_to_glyph(ch as i32) != 0);
-            if covers {
-                if family_name != requested && family_name != EMOJI_METRICS_FAMILY {
-                    fallbacks[index] = Some(SvgFallbackFace {
-                        family: family_name.to_owned(),
-                        style: cand_style,
-                        file: 0,
-                    });
-                }
-                break;
+            let Some(file) = covering_file(faces, &family_name, &candidate_style, ch) else {
+                continue;
+            };
+            if (family_name != requested || file != 0) && family_name != EMOJI_METRICS_FAMILY {
+                fallbacks[index] = Some(SvgFallbackFace {
+                    family: family_name,
+                    style: candidate_style,
+                    file,
+                });
             }
+            break;
         }
     }
     fallbacks
+}
+
+/// The file of `family` at `style` that maps `character`, if any: 0 for the style's own file,
+/// then the index of a shard after it, as `characterFace` picks them.
+fn covering_file(faces: &Faces, family: &str, style: &str, character: char) -> Option<usize> {
+    if let Some(data) = faces.loaded_bytes(family, style)
+        && glyph_index_data(data, character) != 0
+    {
+        return Some(0);
+    }
+    for (index, name) in faces
+        .render_shard_families(family, style)
+        .iter()
+        .enumerate()
+    {
+        let Some((_, data)) = faces.named_files().iter().find(|(held, _)| held == name) else {
+            continue;
+        };
+        if glyph_index_data(data.bytes(), character) != 0 {
+            return Some(index + 1);
+        }
+    }
+    None
 }
 
 /// Whether a node or anything under it is a visible vector mask with a stroke band to keep.
@@ -576,12 +582,14 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use core_font_host::FontHost;
+    use core_font_host::{Faces, FontHost};
     use core_svg_export::SvgExportOptions;
     use scene_graph::scene::Graph;
     use scene_graph::types::{JsString, NodeField, NodePatch, Slot, TextAutoResize};
 
-    use super::{render_nodes_to_laid_out_svg, text_layout, utf16_index};
+    use super::{
+        SvgCharacterEdges, fallback_faces_with, render_nodes_to_laid_out_svg, text_layout,
+    };
 
     fn text_graph(family: &str, content: &str) -> (Graph, JsString, JsString) {
         let mut next_id = 0usize;
@@ -608,22 +616,6 @@ mod tests {
             )
             .expect("text node creates");
         (graph, page_id, node_id)
-    }
-
-    #[test]
-    fn utf16_offsets_count_surrogate_pairs() {
-        let text = "aé😀b";
-        assert_eq!(utf16_index(text, 0), 0);
-        assert_eq!(utf16_index(text, 1), 1);
-        assert_eq!(utf16_index(text, 3), 2);
-        // The emoji is four UTF-8 bytes and two UTF-16 units.
-        assert_eq!(utf16_index(text, 7), 4);
-        assert_eq!(utf16_index(text, text.len()), 5);
-    }
-
-    #[test]
-    fn utf16_offsets_clamp_past_the_text() {
-        assert_eq!(utf16_index("ab", 9), 2);
     }
 
     #[test]
@@ -677,6 +669,104 @@ mod tests {
         assert!(
             fallbacks[1].is_none(),
             "emoji drawn by Pairdraw Emoji Metrics must not be emitted as a fallback face: {fallbacks:?}"
+        );
+    }
+
+    fn noto_naskh_data() -> &'static [u8] {
+        core_font_host::bundled_faces()
+            .iter()
+            .find(|face| face.family == "Noto Naskh Arabic" && face.style == "Regular")
+            .expect("Noto Naskh Arabic is bundled")
+            .data
+    }
+
+    fn drawn_characters(count: usize) -> Vec<Option<SvgCharacterEdges>> {
+        vec![
+            Some(SvgCharacterEdges {
+                left: 0.0,
+                right: 1.0,
+            });
+            count
+        ]
+    }
+
+    #[test]
+    fn loaded_family_outside_script_fallbacks_is_not_a_fallback_candidate() {
+        let mut faces = Faces::new().expect("faces load");
+        faces
+            .register("Noto Naskh Arabic", "Regular")
+            .expect("the bundled face");
+        let (graph, _page_id, node_id) = text_graph("Inter", "مرحبا");
+        let node = graph.node(&node_id).expect("node exists");
+        let fallbacks = fallback_faces_with(&faces, node, "مرحبا", &drawn_characters(5));
+        assert!(
+            fallbacks.iter().all(Option::is_none),
+            "a loaded family outside letter/CJK fallbacks is not in paragraphSourceFamilies: {fallbacks:?}"
+        );
+        // The SVG export caller reaches the same candidate list: no tspan switches to the
+        // unrelated loaded family.
+        let mut host = FontHost::new().expect("bundled fonts load");
+        host.register_font_file("Noto Naskh Arabic", "Regular", noto_naskh_data())
+            .expect("noto registers");
+        let svg = render_nodes_to_laid_out_svg(
+            &graph,
+            &_page_id,
+            &[node_id],
+            &SvgExportOptions::default(),
+            &host,
+        )
+        .expect("svg export succeeds")
+        .expect("svg output present");
+        assert!(
+            !svg.contains("Noto Naskh Arabic"),
+            "a loaded family outside paragraphSourceFamilies must not become a fallback span:\n{svg}"
+        );
+    }
+
+    #[test]
+    fn empty_text_has_no_pdf_text_layout() {
+        let host = FontHost::new().expect("bundled fonts load");
+        let (graph, _page_id, node_id) = text_graph("Inter", "");
+        let node = graph.node(&node_id).expect("node exists");
+        assert!(
+            text_layout(&host, node).is_none(),
+            "empty text has no shaped glyphs (shapeText canShape)"
+        );
+    }
+
+    #[test]
+    fn trailing_newline_drops_the_final_empty_line() {
+        let host = FontHost::new().expect("bundled fonts load");
+        let (graph, _page_id, node_id) = text_graph("Inter", "Hi\n");
+        let node = graph.node(&node_id).expect("node exists");
+        let lines = text_layout(&host, node).expect("text lays out");
+        assert_eq!(
+            lines.len(),
+            1,
+            "the empty line after a closing break is omitted"
+        );
+    }
+
+    #[test]
+    fn fallback_candidates_follow_letter_then_cjk_order() {
+        let mut faces = Faces::new().expect("faces load");
+        faces
+            .register("Noto Naskh Arabic", "Regular")
+            .expect("the bundled face");
+        faces
+            .register_font_data("Late Arabic", "Regular", noto_naskh_data())
+            .expect("alias face registers");
+        faces.set_fallback_families(
+            vec!["Late Arabic".to_owned()],
+            vec!["Noto Naskh Arabic".to_owned()],
+        );
+        let (graph, _page_id, node_id) = text_graph("Inter", "مرحبا");
+        let node = graph.node(&node_id).expect("node exists");
+        let fallbacks = fallback_faces_with(&faces, node, "مرحبا", &drawn_characters(5));
+        assert_eq!(
+            fallbacks[0].as_ref().map(|face| face.family.as_str()),
+            Some("Late Arabic"),
+            "paragraphSourceFamilies walks letter fallbacks before CJK fallbacks: {fallbacks:?}"
         );
     }
 }

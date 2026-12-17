@@ -22,23 +22,23 @@ use crate::patch;
 /// `IconPath` (`icons/types.ts:4`): one path of an icon.
 #[derive(Clone, Debug)]
 pub struct IconPath {
-    vector_network: VectorNetwork,
-    fill: Option<String>,
-    fill_opacity: f64,
-    stroke: Option<String>,
-    stroke_width: f64,
-    stroke_cap: String,
-    stroke_join: String,
+    pub(crate) vector_network: VectorNetwork,
+    pub(crate) fill: Option<String>,
+    pub(crate) fill_opacity: f64,
+    pub(crate) stroke: Option<String>,
+    pub(crate) stroke_width: f64,
+    pub(crate) stroke_cap: String,
+    pub(crate) stroke_join: String,
 }
 
 /// `IconData` (`icons/types.ts:18`): the paths an icon set serves for one name.
 #[derive(Clone, Debug)]
 pub struct IconData {
-    prefix: String,
-    name: String,
-    width: f64,
-    paths: Vec<IconPath>,
-    options: Option<JsValue>,
+    pub(crate) prefix: String,
+    pub(crate) name: String,
+    pub(crate) width: f64,
+    pub(crate) paths: Vec<IconPath>,
+    pub(crate) options: Option<JsValue>,
 }
 
 impl IconData {
@@ -71,7 +71,7 @@ fn json_field<'a>(entries: &'a [(Vec<u16>, Json)], key: &str) -> Option<&'a Json
 }
 
 /// A `vectorNetwork` from the driver's JSON, through the typed node-field decoder.
-fn decode_network(value: &Json) -> R<VectorNetwork> {
+pub(crate) fn decode_network(value: &Json) -> R<VectorNetwork> {
     let entries = vec![(
         "icon".encode_utf16().collect::<Vec<u16>>(),
         Json::Obj(vec![(
@@ -151,11 +151,16 @@ fn string(text: &str) -> JsString {
     JsString(text.encode_utf16().collect())
 }
 
+/// `parseColor(value)`: a CSS color as the scene color, or black when it is not one.
 fn color_text(value: &str) -> R<Color> {
-    core_html_import::style::parse_color(Some(value.to_owned()))
-        .ok()
-        .flatten()
-        .ok_or_else(|| format!("InvalidOp: \"{value}\" is not a color"))
+    let parsed = sg_color::parse_color(value.to_owned(), None)?;
+    let channel = |key: &str| parsed.get(key).and_then(serde_json::Value::as_f64);
+    Ok(Color {
+        r: channel("r").unwrap_or(f64::NAN),
+        g: channel("g").unwrap_or(f64::NAN),
+        b: channel("b").unwrap_or(f64::NAN),
+        a: channel("a").unwrap_or(f64::NAN),
+    })
 }
 
 /// `solid(color, opacity)`: a `SOLID` fill as the icon imports write one.

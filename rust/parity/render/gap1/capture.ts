@@ -301,10 +301,12 @@ async function main(): Promise<void> {
   await rm(OUT, { recursive: true, force: true })
   await mkdir(OUT, { recursive: true })
   const ck = await initCanvasKit()
+  // By default no Noto Color Emoji face is served (the real Google catalog has no matching
+  // subset), so emoji paragraphs draw blank and no emoji raster artifacts are written. Only the
+  // opt-in `PAIRDRAW_COLOUR_EMOJI=1` serves the committed full Noto TTF and records the colour
+  // rasters under `emoji/` for `gap1c_probe`.
   const emojiRasters =
-    process.env.PAIRDRAW_COLOUR_EMOJI === '1'
-      ? instrumentEmojiRasters(ck)
-      : new Map<string, EmojiRaster>()
+    process.env.PAIRDRAW_COLOUR_EMOJI === '1' ? instrumentEmojiRasters(ck) : new Map()
   const { renderer } = await headlessRenderer(ck)
   const grabs = instrument(ck, renderer)
   const manifest: string[] = []

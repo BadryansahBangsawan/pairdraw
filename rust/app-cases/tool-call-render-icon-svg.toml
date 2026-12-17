@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "render", "rust/parity/fixtures/pencil_simple.pen", "--args-file", "-"]
+status.code = 0
+fs.sandbox = true

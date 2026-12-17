@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["convert", "rust/parity/fixtures/flowchart.mmd", "-f", "pen", "-o", "out/mermaid.pen"]
+status.code = 0
+fs.sandbox = true
+fs.base = "convert-mermaid-to-pen.in"

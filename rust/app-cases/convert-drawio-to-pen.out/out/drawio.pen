@@ -1,0 +1,612 @@
+{
+  "children": [
+    {
+      "alignItems": "center",
+      "children": [
+        {
+          "content": "Order placed",
+          "fill": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "fontSize": 12,
+          "height": "fit_content",
+          "id": "[..]:4",
+          "letterSpacing": -0.132,
+          "lineHeight": 1.5,
+          "name": "Text",
+          "textAlign": "center",
+          "textAlignVertical": "middle",
+          "textGrowth": "fixed-width",
+          "type": "text",
+          "width": "fill_container",
+          "x": 20.5,
+          "y": 26
+        }
+      ],
+      "cornerRadius": 6,
+      "fill": {
+        "color": "#D5E8D4",
+        "type": "color"
+      },
+      "height": 70,
+      "id": "[..]:3",
+      "justifyContent": "center",
+      "layout": "vertical",
+      "name": "Order placed",
+      "padding": [
+        10.25252538136467,
+        20.5,
+        10.25252538136467,
+        20.5
+      ],
+      "stroke": {
+        "color": "#82B366",
+        "type": "color"
+      },
+      "strokeAlignment": "center",
+      "strokeWidth": 1,
+      "type": "frame",
+      "width": 140,
+      "x": 40,
+      "y": 40
+    },
+    {
+      "alignItems": "center",
+      "children": [
+        {
+          "content": "In stock?",
+          "fill": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "fontSize": 12,
+          "height": "fit_content",
+          "id": "[..]:6",
+          "letterSpacing": -0.132,
+          "lineHeight": 1.5,
+          "name": "Text",
+          "textAlign": "center",
+          "textAlignVertical": "middle",
+          "textGrowth": "fixed-width",
+          "type": "text",
+          "width": "fill_container",
+          "x": 34,
+          "y": 41
+        }
+      ],
+      "cornerRadius": 6,
+      "fill": {
+        "color": "#FFF2CC",
+        "type": "color"
+      },
+      "height": 100,
+      "id": "[..]:5",
+      "justifyContent": "center",
+      "layout": "vertical",
+      "name": "In stock?",
+      "padding": [
+        29,
+        34,
+        29,
+        34
+      ],
+      "stroke": {
+        "color": "#D6B656",
+        "type": "color"
+      },
+      "strokeAlignment": "center",
+      "strokeWidth": 1,
+      "type": "frame",
+      "width": 120,
+      "x": 260,
+      "y": 25
+    },
+    {
+      "alignItems": "center",
+      "children": [
+        {
+          "content": "Ship order",
+          "fill": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "fontSize": 12,
+          "height": "fit_content",
+          "id": "[..]:8",
+          "letterSpacing": -0.132,
+          "lineHeight": 1.5,
+          "name": "Text",
+          "textAlign": "center",
+          "textAlignVertical": "middle",
+          "textGrowth": "fixed-width",
+          "type": "text",
+          "width": "fill_container",
+          "x": 8,
+          "y": 21
+        }
+      ],
+      "cornerRadius": 24,
+      "fill": {
+        "color": "#DAE8FC",
+        "type": "color"
+      },
+      "height": 60,
+      "id": "[..]:7",
+      "justifyContent": "center",
+      "layout": "vertical",
+      "name": "Ship order",
+      "padding": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "stroke": {
+        "color": "#6C8EBF",
+        "type": "color"
+      },
+      "strokeAlignment": "center",
+      "strokeWidth": 1,
+      "type": "frame",
+      "width": 140,
+      "x": 460,
+      "y": 45
+    },
+    {
+      "alignItems": "center",
+      "children": [
+        {
+          "content": "Inventory",
+          "fill": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "fontSize": 12,
+          "height": "fit_content",
+          "id": "[..]:10",
+          "letterSpacing": -0.132,
+          "lineHeight": 1.5,
+          "name": "Text",
+          "textAlign": "center",
+          "textAlignVertical": "middle",
+          "textGrowth": "fixed-width",
+          "type": "text",
+          "width": "fill_container",
+          "x": 8,
+          "y": 55
+        }
+      ],
+      "cornerRadius": 6,
+      "fill": {
+        "color": "#E1D5E7",
+        "type": "color"
+      },
+      "height": 100,
+      "id": "[..]:9",
+      "justifyContent": "center",
+      "layout": "vertical",
+      "name": "Inventory",
+      "padding": [
+        48,
+        8,
+        20,
+        8
+      ],
+      "stroke": {
+        "color": "#9673A6",
+        "type": "color"
+      },
+      "strokeAlignment": "center",
+      "strokeWidth": 1,
+      "type": "frame",
+      "width": 80,
+      "x": 280,
+      "y": 220
+    },
+    {
+      "alignItems": "center",
+      "children": [
+        {
+          "content": "Back-order",
+          "fill": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "fontSize": 12,
+          "height": "fit_content",
+          "id": "[..]:12",
+          "letterSpacing": -0.132,
+          "lineHeight": 1.5,
+          "name": "Text",
+          "textAlign": "center",
+          "textAlignVertical": "middle",
+          "textGrowth": "fixed-width",
+          "type": "text",
+          "width": "fill_container",
+          "x": 8,
+          "y": 21
+        }
+      ],
+      "cornerRadius": 6,
+      "fill": {
+        "color": "#F8CECC",
+        "type": "color"
+      },
+      "height": 80,
+      "id": "[..]:11",
+      "justifyContent": "center",
+      "layout": "vertical",
+      "name": "Back-order",
+      "padding": [
+        8,
+        8,
+        28,
+        8
+      ],
+      "stroke": {
+        "color": "#B85450",
+        "type": "color"
+      },
+      "strokeAlignment": "center",
+      "strokeWidth": 1,
+      "type": "frame",
+      "width": 140,
+      "x": 460,
+      "y": 220
+    },
+    {
+      "content": "Checked nightly",
+      "fill": {
+        "color": "#666666",
+        "type": "color"
+      },
+      "fontSize": 12,
+      "fontStyle": "italic",
+      "height": 30,
+      "id": "[..]:13",
+      "name": "Checked nightly",
+      "textAlignVertical": "middle",
+      "textGrowth": "fixed-width-height",
+      "type": "text",
+      "width": 160,
+      "x": 40,
+      "y": 250
+    },
+    {
+      "children": [
+        {
+          "cornerRadius": 24,
+          "geometry": "M0 0L73.25 0",
+          "height": 0,
+          "id": "[..]:15",
+          "name": "Line",
+          "stroke": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "strokeAlignment": "center",
+          "strokeLinecap": "round",
+          "strokeLinejoin": "round",
+          "strokeWidth": 1,
+          "type": "path",
+          "viewBox": [
+            0,
+            0,
+            73.25,
+            0
+          ],
+          "width": 73.25
+        },
+        {
+          "cornerRadius": 3,
+          "enabled": false,
+          "fill": {
+            "color": "#FFFFFF",
+            "type": "color"
+          },
+          "height": 41,
+          "id": "[..]:16",
+          "name": "Label background",
+          "type": "rectangle",
+          "width": 117,
+          "x": -21.875,
+          "y": -20.5
+        },
+        {
+          "content": "",
+          "fill": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "fontSize": 12,
+          "height": 24,
+          "id": "[..]:17",
+          "lineHeight": 2,
+          "name": "Label",
+          "textAlign": "center",
+          "textAlignVertical": "middle",
+          "type": "text",
+          "width": 100,
+          "x": -13.375,
+          "y": -12
+        }
+      ],
+      "height": 0,
+      "id": "[..]:14",
+      "name": "Connector line",
+      "type": "frame",
+      "width": 73.25,
+      "x": 183.5,
+      "y": 75
+    },
+    {
+      "children": [
+        {
+          "cornerRadius": 24,
+          "geometry": "M0 0L18.125 0M55.125 0L73.25 0",
+          "height": 0,
+          "id": "[..]:19",
+          "name": "Line",
+          "stroke": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "strokeAlignment": "center",
+          "strokeLinecap": "round",
+          "strokeLinejoin": "round",
+          "strokeWidth": 1,
+          "type": "path",
+          "viewBox": [
+            0,
+            0,
+            73.25,
+            0
+          ],
+          "width": 73.25,
+          "y": 20.5
+        },
+        {
+          "cornerRadius": 3,
+          "fill": {
+            "color": "#FFFFFF",
+            "type": "color"
+          },
+          "height": 41,
+          "id": "[..]:20",
+          "name": "Label background",
+          "type": "rectangle",
+          "width": 37,
+          "x": 18.125
+        },
+        {
+          "content": "yes",
+          "fill": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "fontSize": 12,
+          "height": 24,
+          "id": "[..]:21",
+          "lineHeight": 2,
+          "name": "Label",
+          "textAlign": "center",
+          "textAlignVertical": "middle",
+          "type": "text",
+          "width": 20,
+          "x": 26.625,
+          "y": 8.5
+        }
+      ],
+      "height": 41,
+      "id": "[..]:18",
+      "name": "Connector line",
+      "type": "frame",
+      "width": 73.25,
+      "x": 383.5,
+      "y": 54.5
+    },
+    {
+      "children": [
+        {
+          "cornerRadius": 24,
+          "geometry": "M0 0L36.5 0L36.5 85L75.5 85M107.5 85L146.5 85L146.5 141.75",
+          "height": 141.75,
+          "id": "[..]:23",
+          "name": "Line",
+          "stroke": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "strokeAlignment": "center",
+          "strokeLinecap": "round",
+          "strokeLinejoin": "round",
+          "strokeWidth": 1,
+          "type": "path",
+          "viewBox": [
+            0,
+            0,
+            146.5,
+            141.75
+          ],
+          "width": 146.5
+        },
+        {
+          "cornerRadius": 3,
+          "fill": {
+            "color": "#FFFFFF",
+            "type": "color"
+          },
+          "height": 41,
+          "id": "[..]:24",
+          "name": "Label background",
+          "type": "rectangle",
+          "width": 32,
+          "x": 75.5,
+          "y": 64.5
+        },
+        {
+          "content": "no",
+          "fill": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "fontSize": 12,
+          "height": 24,
+          "id": "[..]:25",
+          "lineHeight": 2,
+          "name": "Label",
+          "textAlign": "center",
+          "textAlignVertical": "middle",
+          "type": "text",
+          "width": 15,
+          "x": 84,
+          "y": 73
+        }
+      ],
+      "height": 141.75,
+      "id": "[..]:22",
+      "name": "Connector line",
+      "type": "frame",
+      "width": 146.5,
+      "x": 383.5,
+      "y": 75
+    },
+    {
+      "children": [
+        {
+          "cornerRadius": 24,
+          "geometry": "M0 0L0 88",
+          "height": 88,
+          "id": "[..]:27",
+          "name": "Line",
+          "stroke": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "strokeAlignment": "center",
+          "strokeLinecap": "round",
+          "strokeLinejoin": "round",
+          "strokeWidth": 1,
+          "type": "path",
+          "viewBox": [
+            0,
+            0,
+            0,
+            88
+          ],
+          "width": 0
+        },
+        {
+          "cornerRadius": 3,
+          "enabled": false,
+          "fill": {
+            "color": "#FFFFFF",
+            "type": "color"
+          },
+          "height": 41,
+          "id": "[..]:28",
+          "name": "Label background",
+          "type": "rectangle",
+          "width": 117,
+          "x": -58.5,
+          "y": 23.5
+        },
+        {
+          "content": "",
+          "fill": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "fontSize": 12,
+          "height": 24,
+          "id": "[..]:29",
+          "lineHeight": 2,
+          "name": "Label",
+          "textAlign": "center",
+          "textAlignVertical": "middle",
+          "type": "text",
+          "width": 100,
+          "x": -50,
+          "y": 32
+        }
+      ],
+      "height": 88,
+      "id": "[..]:26",
+      "name": "Connector line",
+      "type": "frame",
+      "width": 0,
+      "x": 320,
+      "y": 128.5
+    },
+    {
+      "children": [
+        {
+          "cornerRadius": 24,
+          "geometry": "M0.006099319332065534 114.87797634816168C196.50794629381073 121.26428637483222 196.50794629381073 13.264286374832224 0 0",
+          "height": 114.878,
+          "id": "[..]:31",
+          "name": "Line",
+          "stroke": {
+            "color": "#B85450",
+            "type": "color"
+          },
+          "strokeAlignment": "center",
+          "strokeLinecap": "round",
+          "strokeLinejoin": "round",
+          "strokeWidth": 1,
+          "type": "path",
+          "viewBox": [
+            0,
+            0,
+            147.382,
+            114.878
+          ],
+          "width": 147.382
+        },
+        {
+          "cornerRadius": 3,
+          "enabled": false,
+          "fill": {
+            "color": "#FFFFFF",
+            "type": "color"
+          },
+          "height": 41,
+          "id": "[..]:32",
+          "name": "Label background",
+          "type": "rectangle",
+          "width": 117,
+          "x": 88.882,
+          "y": 44.308
+        },
+        {
+          "content": "",
+          "fill": {
+            "color": "#000000",
+            "type": "color"
+          },
+          "fontSize": 12,
+          "height": 24,
+          "id": "[..]:33",
+          "lineHeight": 2,
+          "name": "Label",
+          "textAlign": "center",
+          "textAlignVertical": "middle",
+          "type": "text",
+          "width": 100,
+          "x": 97.382,
+          "y": 52.808
+        }
+      ],
+      "height": 114.878,
+      "id": "[..]:30",
+      "name": "Connector line",
+      "type": "frame",
+      "width": 147.382,
+      "x": 533.492,
+      "y": 105.236
+    }
+  ],
+  "name": "Order flow",
+  "version": "2.21"
+}

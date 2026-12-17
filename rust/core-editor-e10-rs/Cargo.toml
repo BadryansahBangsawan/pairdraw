@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 core-editor = { path = "../shared/core-editor" }
+core-font-host = { path = "../shared/core-font-host" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
 sg-script = { path = "../shared/sg-script" }
 napi = { version = "3", features = ["async"] }

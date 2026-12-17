@@ -283,7 +283,11 @@ impl Editor {
                     ("textAutoResize", s("WIDTH_AND_HEIGHT")),
                     ("width", V::Num(0.0)),
                 ]))?;
-                let sized = crate::e6::text_auto_resize_changes(&node, &defaults);
+                let sized = crate::e6::text_auto_resize_changes(
+                    &node,
+                    &defaults,
+                    Some(&self.e10.font_manager),
+                );
                 let mut changes = Vec::new();
                 value::assign(&mut changes, &value::from_patch(&defaults));
                 value::assign(&mut changes, &value::from_patch(&sized));

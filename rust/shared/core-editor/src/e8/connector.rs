@@ -74,7 +74,7 @@ impl Editor {
         id: &JsString,
         changes: Vec<(Vec<u16>, V)>,
     ) -> R<()> {
-        Self::edit_node(g, id, changes)?;
+        self.edit_node(g, id, changes)?;
         if g.node(id).is_some_and(|n| kind(n) == "CONNECTOR") {
             g.layout_connector(id, false, false)?;
         }

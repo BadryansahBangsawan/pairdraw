@@ -1,15 +1,27 @@
 {
   "unit": "e10.ts",
-  "files": 3911,
-  "fingerprint": "7b9b6fa97b28aac7",
+  "files": 3912,
+  "fingerprint": "19a9e34927a18e25",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
     "messages": true
   },
-  "cases": 1845,
-  "cases_hash": "8cf0a2bd1373c120",
-  "generated": 1846,
+  "cases": 1883,
+  "cases_hash": "fd9aac464afc113b",
+  "coverage": {
+    "lines": 33,
+    "reached": 31,
+    "files": [
+      {
+        "file": "e10/record-preload.mjs",
+        "lines": 33,
+        "reached": 31,
+        "missed": "25-26"
+      }
+    ]
+  },
+  "generated": 1884,
   "dropped": 0,
   "inapplicable": 0
 }

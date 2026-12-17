@@ -57,6 +57,120 @@ interface Grab {
   supersampled: number[] | null;
 }
 
+interface EmojiRaster {
+  key: string;
+  text: string;
+  skp: Uint8Array;
+  pixels: Uint8Array;
+}
+
+/** A filename for an emoji text: its code points in hex. */
+function emojiKey(text: string): string {
+  const points = Array.from(text, (character) =>
+    (character.codePointAt(0) ?? 0).toString(16)
+  );
+  return `emoji-${points.join("-")}`;
+}
+
+/**
+ * Records every emoji raster `rasterizeNotoEmoji` paints: a 160 px surface whose canvas also
+ * mirrors its calls into a `PictureRecorder`, so the paragraph draw can be replayed on Skia m158.
+ */
+function instrumentEmojiRasters(ck: CanvasKit): Map<string, EmojiRaster> {
+  const rasters = new Map<string, EmojiRaster>();
+  const paragraphText = new WeakMap<object, string>();
+
+  const makeFromFontCollection =
+    ck.ParagraphBuilder.MakeFromFontCollection.bind(ck.ParagraphBuilder);
+  ck.ParagraphBuilder.MakeFromFontCollection = (style, collection) => {
+    const builder = makeFromFontCollection(style, collection);
+    let text = "";
+    return new Proxy(builder, {
+      get(target, prop) {
+        if (prop === "addText") {
+          return (value: string) => {
+            text += value;
+            return target.addText(value);
+          };
+        }
+        if (prop === "build") {
+          return () => {
+            const paragraph = target.build();
+            paragraphText.set(paragraph as unknown as object, text);
+            return paragraph;
+          };
+        }
+        const value = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+  };
+
+  const makeSurface = ck.MakeSurface.bind(ck);
+  ck.MakeSurface = (width: number, height: number) => {
+    const surface = makeSurface(width, height);
+    if (!surface || width !== 160 || height !== 160) return surface;
+    const realCanvas = surface.getCanvas();
+    const recorder = new ck.PictureRecorder();
+    const recording = recorder.beginRecording(ck.XYWHRect(0, 0, width, height));
+    let text = "";
+    const mirror = (prop: string | symbol, args: unknown[]) => {
+      const method = Reflect.get(recording, prop, recording);
+      if (typeof method === "function") method.apply(recording, args);
+    };
+    const canvas = new Proxy(realCanvas, {
+      get(target, prop) {
+        const value = Reflect.get(target, prop, target);
+        if (typeof value !== "function") return value;
+        if (prop === "drawParagraph") {
+          return (paragraph: object, x: number, y: number) => {
+            text = paragraphText.get(paragraph) ?? "";
+            const result = value.call(target, paragraph, x, y);
+            mirror(prop, [paragraph, x, y]);
+            return result;
+          };
+        }
+        return (...args: unknown[]) => {
+          const result = value.apply(target, args);
+          mirror(prop, args);
+          return result;
+        };
+      },
+    });
+    const wrapped = new Proxy(surface, {
+      get(target, prop) {
+        if (prop === "getCanvas") return () => canvas;
+        if (prop === "makeImageSnapshot") {
+          return () => {
+            const image = target.makeImageSnapshot();
+            const pixels = image.readPixels(0, 0, {
+              width,
+              height,
+              colorType: ck.ColorType.RGBA_8888,
+              alphaType: ck.AlphaType.Premul,
+              colorSpace: ck.ColorSpace.SRGB,
+            });
+            const picture = recorder.finishRecordingAsPicture();
+            const skp = picture.serialize();
+            picture.delete();
+            recorder.delete();
+            if (!(pixels instanceof Uint8Array) || !skp)
+              throw new Error("emoji raster capture failed");
+            const key = emojiKey(text);
+            rasters.set(key, { key, text, skp, pixels });
+            return image;
+          };
+        }
+        const value = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    return wrapped as typeof surface;
+  };
+
+  return rasters;
+}
+
 type Renderer = {
   renderSceneToCanvas: (c: Canvas, g: SceneGraph, p: string) => void;
   supersampledOutput: { outputFromWorld: number[] } | null;
@@ -129,6 +243,7 @@ async function main(): Promise<void> {
   await rm(OUT, { recursive: true, force: true });
   await mkdir(OUT, { recursive: true });
   const ck = await initCanvasKit();
+  const emojiRasters = instrumentEmojiRasters(ck);
   const { renderer } = await headlessRenderer(ck);
   const grabs = instrument(ck, renderer);
   const manifest: string[] = [];
@@ -186,6 +301,20 @@ async function main(): Promise<void> {
     await capture(doc.name, "documents", graph, page.id);
   }
   await writeFile(join(OUT, "manifest.tsv"), manifest.join(""));
+  if (emojiRasters.size > 0) {
+    const dir = join(OUT, "emoji");
+    await mkdir(dir, { recursive: true });
+    const rows: string[] = [];
+    for (const raster of [...emojiRasters.values()].sort((a, b) =>
+      a.key.localeCompare(b.key)
+    )) {
+      await writeFile(join(dir, `${raster.key}.skp`), raster.skp);
+      await writeFile(join(dir, `${raster.key}.rgba`), raster.pixels);
+      rows.push(`${raster.key}\t${raster.text}\t160\t160\n`);
+    }
+    await writeFile(join(dir, "manifest.tsv"), rows.join(""));
+    console.error(`captured ${emojiRasters.size} emoji rasters into ${dir}`);
+  }
   console.error(`captured ${manifest.length} fixtures into ${OUT}`);
 }
 

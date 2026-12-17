@@ -13,6 +13,11 @@ for arg in "$@"; do
         if bun "$ROOT/rust/parity/fig-dump.ts" "$arg" > "$arg.dump"; then mv "$arg.dump" "$arg"; else rm -f "$arg.dump"; fi
       fi
       ;;
+    out/*.pdf)
+      if [ -f "$arg" ]; then
+        if ! bun "$ROOT/rust/parity/pdf/canon.ts" "$arg"; then exit 1; fi
+      fi
+      ;;
   esac
 done
 exit $status

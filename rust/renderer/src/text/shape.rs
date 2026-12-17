@@ -8,8 +8,7 @@
 //! of their own, and `textDecorationRects` (`canvas/text/decorations.ts`).
 
 use core_font_host::{
-    EMOJI_METRICS_FAMILY, Faces, FontHost, OutlineCommand, ParagraphOptions, glyph_outline,
-    shown_text,
+    EMOJI_METRICS_FAMILY, Faces, FontHost, OutlineCommand, ParagraphOptions, shown_text,
 };
 use core_text::emoji::is_emoji_presentation;
 use core_text::graphemes::next_grapheme_boundary;
@@ -22,7 +21,9 @@ use scene_graph::types::SceneNode;
 use crate::text::decorations::{
     DecoratedGlyph, Ink, KEYCAP_FRAME, KeycapCommand, has_decoration, text_decoration_rects,
 };
-use crate::text::placed::{LaidOutGlyph, character_family, laid_out_glyphs};
+use crate::text::placed::{
+    LaidOutGlyph, character_family, laid_out_glyphs, source_outline, source_units_per_em,
+};
 
 /// The combining enclosing keycap, which draws a frame around the character before it
 /// (`canvas/text/keycap.ts`).
@@ -91,18 +92,9 @@ fn saved_outline(
         return Some(keycap_commands(glyph.font_size));
     }
     let source = glyph.source.as_ref()?;
-    let upem = faces
-        .typeface(&source.family, &source.style)?
-        .units_per_em()
-        .map(f64::from)?;
+    let upem = source_units_per_em(faces, source)?;
     let scale = glyph.font_size / upem;
-    let commands = glyph_outline(
-        faces,
-        &source.family,
-        &source.style,
-        &source.variations,
-        glyph.id,
-    )?;
+    let commands = source_outline(faces, source, glyph.id)?;
     Some(
         commands
             .iter()
@@ -321,7 +313,7 @@ pub fn shape_text(faces: &Faces, host: &FontHost, node: &SceneNode) -> Option<Sh
 
 #[cfg(test)]
 mod tests {
-    use super::{Faces, FontHost, shape_text};
+    use super::{Faces, FontHost, LaidOutGlyph, shape_text};
     use scene_graph::types::{Field, JsString, NodeType, SceneNode, TextDecoration};
 
     fn text_node(content: &str) -> SceneNode {
@@ -334,6 +326,22 @@ mod tests {
             text_decoration: Field::Value(TextDecoration::Underline),
             ..SceneNode::default()
         }
+    }
+
+    #[test]
+    fn a_glyph_without_a_source_saves_no_outline() {
+        let faces = Faces::new().expect("faces");
+        let glyph = LaidOutGlyph {
+            id: 1,
+            x: 0.0,
+            y: 0.0,
+            font_size: 12.0,
+            first_character: Some(0),
+            advance: 5.0,
+            line_left: 0.0,
+            source: None,
+        };
+        assert!(super::saved_outline(&faces, &glyph, None, false, false).is_none());
     }
 
     #[test]

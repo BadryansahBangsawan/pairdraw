@@ -127,10 +127,14 @@ fn families(names: &[&str]) -> Vec<String> {
 fn google_resolves_a_static_face_in_the_recorded_order() {
     let (mut resolver, stub) = resolver(&[(ProviderId::Google, true)]);
     let resolved = resolver
-        .fetch_font(&families(&["Stub Sans"]), "Regular", "")
+        .fetch_font(&families(&["PT Sans"]), "Regular", "")
         .expect("a face resolves");
     assert_eq!(resolved.provider, ProviderId::Google);
-    assert_eq!(resolved.buffers.len(), 1);
+    assert_eq!(
+        resolved.buffers.len(),
+        4,
+        "the four latin/cyrillic subset files"
+    );
     assert!(
         !crate::is_woff2(&resolved.buffers[0]),
         "the WOFF2 file decodes to an sfnt"
@@ -145,7 +149,7 @@ fn google_resolves_a_static_face_in_the_recorded_order() {
 fn google_asks_css2_three_times_for_the_formats_it_serves() {
     let (mut resolver, stub) = resolver(&[(ProviderId::Google, true)]);
     resolver
-        .fetch_font(&families(&["Stub Sans"]), "Bold", "")
+        .fetch_font(&families(&["PT Sans"]), "Bold", "")
         .expect("a face resolves");
     assert_eq!(
         stub.borrow().urls,
@@ -158,13 +162,13 @@ fn google_asks_css2_three_times_for_the_formats_it_serves() {
 fn a_variable_google_face_asks_for_its_ranges() {
     let (mut resolver, stub) = resolver(&[(ProviderId::Google, true)]);
     let resolved = resolver
-        .fetch_font(&families(&["Stub Variable"]), "Regular", "")
+        .fetch_font(&families(&["Geist"]), "Regular", "")
         .expect("a face resolves");
-    assert_eq!(resolved.buffers.len(), 1);
+    assert_eq!(resolved.buffers.len(), 5, "the five Geist subset files");
     let urls = stub.borrow().urls.clone();
     assert!(
         urls.iter()
-            .any(|url| url.contains("family=Stub Variable:ital,opsz,wght@0,14..32,100..900")),
+            .any(|url| url.contains("family=Geist:ital,wght@0,100..900")),
         "{urls:?}"
     );
 }
@@ -173,7 +177,7 @@ fn a_variable_google_face_asks_for_its_ranges() {
 fn a_glyph_request_splits_covered_and_text_faces() {
     let (mut resolver, stub) = resolver(&[(ProviderId::Google, true)]);
     let resolved = resolver
-        .fetch_font(&families(&["Stub Shards"]), "Regular", "Hello")
+        .fetch_font(&families(&["Geist"]), "Regular", "Hello")
         .expect("a face resolves");
     assert_eq!(resolved.buffers.len(), 1);
     assert_eq!(
@@ -200,10 +204,10 @@ fn material_symbols_resolve_from_the_icon_catalogue() {
 fn fontsource_resolves_a_variable_shard_for_the_covered_subset() {
     let (mut resolver, stub) = resolver(&[(ProviderId::Fontsource, true)]);
     let resolved = resolver
-        .fetch_font(&families(&["Stub Source VF"]), "Regular", "Aボ")
+        .fetch_font(&families(&["Noto Sans Arabic"]), "Regular", "Aم")
         .expect("a face resolves");
     assert_eq!(resolved.provider, ProviderId::Fontsource);
-    assert_eq!(resolved.buffers.len(), 2, "the latin and kana shards");
+    assert_eq!(resolved.buffers.len(), 2, "the latin and arabic shards");
     assert_eq!(
         stub.borrow().urls,
         recorded_urls("fontsource_variable_shards_covered")
@@ -214,7 +218,7 @@ fn fontsource_resolves_a_variable_shard_for_the_covered_subset() {
 fn an_uncovered_character_falls_back_to_the_first_face() {
     let (mut resolver, stub) = resolver(&[(ProviderId::Fontsource, true)]);
     let resolved = resolver
-        .fetch_font(&families(&["Stub Source VF"]), "Regular", "語")
+        .fetch_font(&families(&["Noto Sans Arabic"]), "Regular", "語")
         .expect("a face resolves");
     assert_eq!(resolved.buffers.len(), 1);
     assert_eq!(
@@ -227,7 +231,7 @@ fn an_uncovered_character_falls_back_to_the_first_face() {
 fn fontsource_serves_a_static_italic_face() {
     let (mut resolver, stub) = resolver(&[(ProviderId::Fontsource, true)]);
     resolver
-        .fetch_font(&families(&["Stub Source Static"]), "Bold Italic", "")
+        .fetch_font(&families(&["Aileron"]), "Bold Italic", "")
         .expect("a face resolves");
     assert_eq!(
         stub.borrow().urls,
@@ -239,13 +243,13 @@ fn fontsource_serves_a_static_italic_face() {
 fn bunny_and_fontshare_serve_their_stylesheets() {
     let (mut bunny, bunny_stub) = resolver(&[(ProviderId::Bunny, true)]);
     bunny
-        .fetch_font(&families(&["Stub Bunny"]), "Bold", "")
+        .fetch_font(&families(&["Alef"]), "Bold", "")
         .expect("a bunny face resolves");
     assert_eq!(bunny_stub.borrow().urls, recorded_urls("bunny_static_bold"));
 
     let (mut fontshare, fontshare_stub) = resolver(&[(ProviderId::Fontshare, true)]);
     fontshare
-        .fetch_font(&families(&["Stub Share"]), "Regular", "")
+        .fetch_font(&families(&["General Sans"]), "Regular", "")
         .expect("a fontshare face resolves");
     assert_eq!(
         fontshare_stub.borrow().urls,
@@ -258,7 +262,7 @@ fn a_family_google_lacks_falls_through_to_fontsource() {
     let (mut resolver, stub) =
         resolver(&[(ProviderId::Google, true), (ProviderId::Fontsource, true)]);
     let resolved = resolver
-        .fetch_font(&families(&["Stub Source Static"]), "Bold Italic", "")
+        .fetch_font(&families(&["Aileron"]), "Bold Italic", "")
         .expect("a face resolves");
     assert_eq!(resolved.provider, ProviderId::Fontsource);
     assert_eq!(
@@ -290,12 +294,13 @@ fn a_failed_family_is_not_asked_again() {
 }
 
 #[test]
-fn emoji_text_asks_noto_for_its_characters() {
+fn emoji_text_resolves_no_noto_for_its_characters() {
     let (mut resolver, stub) = resolver(&[(ProviderId::Google, true)]);
-    let resolved = resolver
-        .fetch_font(&families(&["Noto Color Emoji"]), "Regular", "😀")
-        .expect("an emoji face resolves");
-    assert_eq!(resolved.buffers.len(), 1);
+    let resolved = resolver.fetch_font(&families(&["Noto Color Emoji"]), "Regular", "😀");
+    assert!(
+        resolved.is_none(),
+        "the real Google catalog has no matching subset for Noto Color Emoji, as TS resolves none"
+    );
     assert_eq!(
         stub.borrow().urls,
         recorded_urls("noto_color_emoji_prepare")
@@ -307,7 +312,7 @@ fn disabled_providers_resolve_nothing() {
     let (mut resolver, stub) = resolver(&[]);
     assert!(
         resolver
-            .fetch_font(&families(&["Stub Sans"]), "Regular", "")
+            .fetch_font(&families(&["PT Sans"]), "Regular", "")
             .is_none()
     );
     assert!(stub.borrow().urls.is_empty());
@@ -332,7 +337,7 @@ fn subsets_add_the_scripts_the_text_names() {
 
 #[test]
 fn a_font_face_rule_reads_its_declarations() {
-    let css = "/* latin */\n@font-face {\n  font-family: 'Stub Sans';\n  font-style: normal;\n  font-weight: 100 900;\n  src: url(https://example.test/a.woff2) format('woff2'), url(/b.ttf) format('truetype');\n  unicode-range: U+0000-00FF, U+3000-303F;\n}\n";
+    let css = "/* latin */\n@font-face {\n  font-family: 'Geist';\n  font-style: normal;\n  font-weight: 100 900;\n  src: url(https://example.test/a.woff2) format('woff2'), url(/b.ttf) format('truetype');\n  unicode-range: U+0000-00FF, U+3000-303F;\n}\n";
     let subsets = split_css_into_subsets(css);
     assert_eq!(subsets.len(), 1);
     assert_eq!(subsets[0].subset.as_deref(), Some("latin"));
@@ -367,16 +372,164 @@ fn a_relative_source_resolves_against_the_stylesheet() {
     assert_eq!(source.url, "https://fonts.googleapis.com/s/x.ttf");
 }
 
+type DeadlineEvent = (String, Option<std::time::Instant>);
+type DeadlineLog = Rc<RefCell<Vec<DeadlineEvent>>>;
+
+/// Records the download deadline the resolver sets around one `fetchFont` call and the deadline
+/// visible to each request, proving the budget covers the whole download (TS `fetchWithin`).
+struct DeadlineFetch {
+    inner: SharedStub,
+    deadline: Option<std::time::Instant>,
+    events: DeadlineLog,
+}
+
+impl WebFontFetch for DeadlineFetch {
+    fn fetch(&mut self, url: &str, init: &FetchInit) -> Result<FetchResponse, FetchError> {
+        self.events
+            .borrow_mut()
+            .push(("fetch".to_owned(), self.deadline));
+        self.inner.fetch(url, init)
+    }
+
+    fn set_download_deadline(&mut self, deadline: Option<std::time::Instant>) {
+        self.deadline = deadline;
+        self.events.borrow_mut().push(("set".to_owned(), deadline));
+    }
+}
+
+#[test]
+fn one_deadline_covers_every_request_of_a_download() {
+    let stub = Rc::new(RefCell::new(StubFetch::new()));
+    let events: DeadlineLog = Rc::new(RefCell::new(Vec::new()));
+    let mut resolver = WebFontResolver::new();
+    resolver.set_enabled(&[
+        (ProviderId::Google, true),
+        (ProviderId::Fontsource, false),
+        (ProviderId::Bunny, false),
+        (ProviderId::Fontshare, false),
+    ]);
+    resolver.set_remote_fetch(Some(Box::new(DeadlineFetch {
+        inner: stub,
+        deadline: None,
+        events: events.clone(),
+    })));
+    let resolved = resolver
+        .fetch_font(&["Geist".to_owned()], "Regular", "Helo")
+        .expect("the recorded family resolves");
+    assert!(!resolved.buffers.is_empty());
+    let events = events.borrow();
+    let first = events
+        .first()
+        .cloned()
+        .expect("the resolver sets a deadline first");
+    assert_eq!(first.0, "set");
+    let deadline = first.1.expect("a download has a deadline");
+    let mut requests = 0usize;
+    for (kind, value) in events.iter().skip(1) {
+        if kind == "fetch" {
+            requests += 1;
+            assert_eq!(
+                *value,
+                Some(deadline),
+                "every request of one download shares the same deadline"
+            );
+        }
+    }
+    assert!(requests >= 2, "metadata, CSS and the font file are bounded");
+    assert_eq!(events.last().expect("the deadline is cleared").0, "set");
+    assert_eq!(events.last().expect("cleared").1, None);
+}
+
 #[test]
 fn google_css_parses_as_the_providers_return_it() {
-    let css = std::fs::read_to_string(Path::new(RESPONSES).join("css/google-stub-sans-400.css"))
-        .expect("the stub reads");
+    let css = std::fs::read_to_string(Path::new(RESPONSES).join("web/3e68ce7bb1dc0699.css"))
+        .expect("the captured Geist text subset stylesheet reads");
     let faces = extract_font_face_data(&css);
     assert_eq!(faces.len(), 1);
     assert_eq!(
         faces[0].weight,
-        Some(crate::provider::FaceWeight::Number(400.0))
+        Some(crate::provider::FaceWeight::Range("100 900".to_owned()))
+    );
+    assert_eq!(
+        faces[0].unicode_range.as_deref(),
+        Some(
+            &[
+                "U+48".to_owned(),
+                "U+65".to_owned(),
+                "U+6c".to_owned(),
+                "U+6f".to_owned()
+            ][..]
+        )
     );
     let default_options = ResolveOptions::default();
     assert!(default_options.variable_axis.is_empty());
+}
+
+/// The recorded bodies, but the stylesheet stalls past the download deadline when `slow` is set.
+struct SlowCssFetch {
+    inner: SharedStub,
+    deadline: Option<std::time::Instant>,
+    slow: Rc<RefCell<bool>>,
+}
+
+impl WebFontFetch for SlowCssFetch {
+    fn set_download_deadline(&mut self, deadline: Option<std::time::Instant>) {
+        self.deadline = deadline;
+    }
+
+    fn fetch(&mut self, url: &str, init: &FetchInit) -> Result<FetchResponse, FetchError> {
+        if url.contains("PT Sans") && *self.slow.borrow() {
+            self.inner.borrow_mut().urls.push(url.to_owned());
+            let remaining = self
+                .deadline
+                .map(|deadline| deadline.saturating_duration_since(std::time::Instant::now()))
+                .unwrap_or_default();
+            std::thread::sleep(remaining + std::time::Duration::from_millis(5));
+            return Err(FetchError::timed_out());
+        }
+        self.inner.fetch(url, init)
+    }
+}
+
+#[test]
+fn a_deadline_expiry_ends_the_download_without_retry_or_poisoning() {
+    let stub = Rc::new(RefCell::new(StubFetch::new()));
+    let slow = Rc::new(RefCell::new(true));
+    let mut resolver = WebFontResolver::new();
+    resolver.set_remote_fetch(Some(Box::new(SlowCssFetch {
+        inner: stub.clone(),
+        deadline: None,
+        slow: slow.clone(),
+    })));
+    let timeout = std::time::Duration::from_millis(25);
+    let css_url = "family=PT Sans:ital,wght@0,400";
+    let resolved = resolver.fetch_font_within(&["PT Sans".to_owned()], "Regular", "", timeout);
+    assert!(resolved.is_none(), "an expired download resolves nothing");
+    let timeout_urls = stub.borrow().urls.clone();
+    assert!(
+        !timeout_urls.iter().any(|url| url.contains("fontsource")),
+        "an expired download does not try the next provider: {timeout_urls:?}"
+    );
+    let timeout_css_hits = timeout_urls
+        .iter()
+        .filter(|url| url.contains(css_url))
+        .count();
+    assert_eq!(
+        timeout_css_hits, 1,
+        "the stylesheet was requested once before the timeout: {timeout_urls:?}"
+    );
+
+    // The failed key was not recorded: a later call asks Google for the stylesheet again.
+    *slow.borrow_mut() = false;
+    let resolved = resolver
+        .fetch_font_within(&["PT Sans".to_owned()], "Regular", "", timeout)
+        .expect("a later download resolves the recorded family");
+    assert_eq!(resolved.provider, ProviderId::Google);
+    assert!(!resolved.buffers.is_empty());
+    let urls = stub.borrow().urls.clone();
+    let css_hits = urls.iter().filter(|url| url.contains(css_url)).count();
+    assert_eq!(
+        css_hits, 4,
+        "the timed-out key was not poisoned: one timed-out stylesheet request plus the three CSS requests of a successful download: {urls:?}"
+    );
 }

@@ -1,0 +1,8 @@
+@font-face {
+  font-family: 'Noto Sans Arabic';
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 62.5% 100%;
+  src: url(https://fonts.gstatic.com/l/font?kit=nwpPtLGrOAZMl5nJ_wfgRg3DrWFZQMf37n99wrioD6mlDIfqLld5HL4RNOk-2Y1WGA&skey=f979c51db865377e&v=v33) format('woff2');
+  unicode-range: U+627-629, U+631, U+639, U+644, U+64a, U+661-663;
+}

@@ -112,6 +112,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
+name = "canvas-pure"
+version = "0.1.0"
+dependencies = [
+ "ferrigura-jsmath",
+ "js-json",
+ "js-object",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde",
+ "serde_json",
+ "sg-color",
+]
+
+[[package]]
 name = "cc"
 version = "1.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -193,6 +207,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-raster-export"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "skia-safe",
+]
+
+[[package]]
 name = "core-skia-paths"
 version = "0.1.0"
 dependencies = [
@@ -229,6 +251,7 @@ dependencies = [
  "core-font-host",
  "core-skia-paths",
  "core-svg-export",
+ "pairdraw-renderer",
  "pairdraw-scene-graph",
  "skia-safe",
 ]
@@ -242,6 +265,16 @@ dependencies = [
  "pairdraw-scene-graph",
  "unicode-segmentation",
  "url",
+]
+
+[[package]]
+name = "core-vector"
+version = "0.1.0"
+dependencies = [
+ "ferrigura-jsmath",
+ "js-json",
+ "js-value",
+ "serde_json",
 ]
 
 [[package]]
@@ -357,6 +390,86 @@ name = "ferrigura-jsmath"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94e357379c8ef1a38407a4a989e598a6500526fa0fff06cc87ef036985817780"
+
+[[package]]
+name = "fflate"
+version = "0.8.3"
+
+[[package]]
+name = "fig-font"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "js-object",
+ "serde_json",
+]
+
+[[package]]
+name = "fig-image-walk"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-value",
+ "sg-shaders",
+ "sha1",
+ "valibot",
+]
+
+[[package]]
+name = "fig-import"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "ferrigura-jsmath",
+ "fig-font",
+ "fig-paint",
+ "fig-style-runs",
+ "fig-vector",
+ "js-json",
+ "pairdraw-scene-graph",
+ "serde_json",
+ "url",
+]
+
+[[package]]
+name = "fig-kiwi"
+version = "0.1.0"
+dependencies = [
+ "fflate",
+ "js-json",
+ "js-value",
+ "kiwi",
+ "kiwi-text-schema",
+ "sg-images",
+ "zstd",
+]
+
+[[package]]
+name = "fig-paint"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "serde_json",
+]
+
+[[package]]
+name = "fig-style-runs"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "fig-font",
+ "fig-paint",
+ "serde_json",
+]
+
+[[package]]
+name = "fig-vector"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "fig-paint",
+ "serde_json",
+]
 
 [[package]]
 name = "filetime"
@@ -691,6 +804,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "kiwi"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-object",
+ "js-value",
+]
+
+[[package]]
+name = "kiwi-text-schema"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -761,6 +891,50 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "pairdraw-fig-graph"
+version = "0.1.0"
+dependencies = [
+ "core-text",
+ "emit",
+ "fig-image-walk",
+ "fig-import",
+ "fig-kiwi",
+ "fig-paint",
+ "indexmap",
+ "js-json",
+ "js-value",
+ "kiwi",
+ "pairdraw-scene-graph",
+ "serde_json",
+ "sg-font-style",
+ "sg-images",
+ "sg-order-keys",
+ "valibot",
+]
+
+[[package]]
+name = "pairdraw-renderer"
+version = "0.1.0"
+dependencies = [
+ "canvas-pure",
+ "core-font-host",
+ "core-raster-export",
+ "core-skia-paths",
+ "core-text",
+ "core-vector",
+ "ferrigura-jsmath",
+ "js-value",
+ "pairdraw-fig-graph",
+ "pairdraw-scene-graph",
+ "serde_json",
+ "sg-color",
+ "sg-gradient",
+ "sg-parse-path",
+ "sg-shaders",
+ "skia-safe",
+]
 
 [[package]]
 name = "pairdraw-scene-graph"
@@ -1073,6 +1247,14 @@ name = "sg-images"
 version = "0.1.0"
 dependencies = [
  "sha1",
+]
+
+[[package]]
+name = "sg-order-keys"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "serde_json",
 ]
 
 [[package]]
@@ -1636,3 +1818,31 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+
+[[package]]
+name = "zstd"
+version = "0.13.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b04655dc7bf4abd8ebe23dac6bef20fceea52a29ad19e37a4101b3951d7e8b45"
+dependencies = [
+ "zstd-safe",
+]
+
+[[package]]
+name = "zstd-safe"
+version = "7.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "df2575690b2a3eccad509fe7898cdde32a5afca06a06449ff4dcfb318c7b7281"
+dependencies = [
+ "zstd-sys",
+]
+
+[[package]]
+name = "zstd-sys"
+version = "2.2.0+zstd.1.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c3f4089cda6dda4dc43c43dd9f8964140064fd2f752f3da46c3a483c3c175160"
+dependencies = [
+ "cc",
+ "pkg-config",
+]

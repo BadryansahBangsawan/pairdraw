@@ -461,7 +461,7 @@ name = "gap1c-probe"
 version = "0.1.0"
 dependencies = [
  "cc",
- "core-raster-export",
+ "core-font-host",
  "pairdraw-renderer",
  "pairdraw-scene-graph",
  "serde",

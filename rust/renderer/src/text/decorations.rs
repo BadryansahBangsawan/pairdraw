@@ -8,7 +8,7 @@ use skia_safe::paint::Style;
 use skia_safe::{Canvas, Font, Paint, Path, PathBuilder, Point};
 
 use crate::text::ink::{InkSpan, outline_ink};
-use core_font_host::glyph_outline;
+use crate::text::placed::{SourceFace, source_outline, source_units_per_em};
 
 /// Figma's Inter metrics for text drawn without its font (`UNLOADED_FONT_METRICS`).
 const UNLOADED_FONT_METRICS: FontDecorationMetrics = FontDecorationMetrics {
@@ -44,10 +44,8 @@ pub enum Ink {
     LaidOut {
         id: u16,
         font_size: f64,
-        family: String,
-        style: String,
-        /// The design axes the face is drawn at, as the paragraph draws it.
-        variations: Vec<(String, f64)>,
+        /// The face the glyph's outline comes from.
+        source: SourceFace,
     },
     /// A shaped outline in pixels with y down, as `outlineInk` takes it: font-unit commands
     /// whose y goes up from the baseline.
@@ -80,12 +78,10 @@ impl DecoratedGlyph {
             Ink::LaidOut {
                 id,
                 font_size,
-                family,
-                style,
-                variations,
+                source,
             } => {
-                let upem = f64::from(faces.typeface(family, style)?.units_per_em()?);
-                let commands = glyph_outline(faces, family, style, variations, *id)?;
+                let upem = source_units_per_em(faces, source)?;
+                let commands = source_outline(faces, source, *id)?;
                 outline_ink(&commands, *font_size / upem, self.x, self.y, top, bottom)
             }
             Ink::Shaped(commands) => outline_ink(commands, 1.0, self.x, self.y, top, bottom),

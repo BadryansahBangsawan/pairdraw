@@ -13,8 +13,9 @@ use std::fs;
 use std::path::Path;
 use std::process::ExitCode;
 
+use core_font_host::{FontHost, NOTO_COLOR_EMOJI_FAMILY, bundled_faces};
 use pairdraw_renderer::text::emoji::raster::rasterize_noto_emoji;
-use pairdraw_renderer::{SkiaState, recorded_emoji_faces, render_scene_to_canvas, sk_matrix};
+use pairdraw_renderer::{SkiaState, render_scene_to_canvas, sk_matrix};
 use scene_graph::types::JsString;
 use serde::Deserialize;
 use skia_safe::image::CachingHint;
@@ -29,6 +30,14 @@ unsafe extern "C" {
         reference_len: usize,
     ) -> bool;
     fn gap1c_play_plain(
+        data: *const u8,
+        size: usize,
+        width: i32,
+        height: i32,
+        pixels: *mut u8,
+        row_bytes: usize,
+    ) -> bool;
+    fn gap1c_play_unpremul(
         data: *const u8,
         size: usize,
         width: i32,
@@ -101,6 +110,58 @@ fn describe(stats: &Stats) -> String {
             "{} pixels differ, largest channel difference {}",
             stats.differing, stats.largest
         )
+    }
+}
+
+/// The independent CanvasKit scalar unpremultiply rule (ADR-047), written here so the proof
+/// never shares the implementation under test.
+fn unpremultiply_rule(pixels: &mut [u8]) {
+    const INV_255: f32 = 1.0 / 255.0;
+    for pixel in pixels.as_chunks_mut::<4>().0 {
+        let alpha = pixel[3];
+        if alpha == 255 {
+            continue;
+        }
+        if alpha == 0 {
+            pixel[0] = 0;
+            pixel[1] = 0;
+            pixel[2] = 0;
+            continue;
+        }
+        let alpha_f = f32::from(alpha) * INV_255;
+        let inverse = 1.0 / alpha_f;
+        for channel in &mut pixel[0..3] {
+            let value = (f32::from(*channel) * INV_255 * inverse * 255.0).clamp(0.0, 255.0);
+            *channel = (value + 0.5) as u8;
+        }
+    }
+}
+
+/// Replays a picture on the surface CanvasKit's `MakeSurface(160, 160)` makes: RGBA8888,
+/// unpremultiplied, sRGB.
+fn play_unpremul(bytes: &[u8], width: usize, height: usize) -> Result<Vec<u8>, String> {
+    let row = width * 4;
+    let mut pixels = vec![0u8; row * height];
+    let (wide, tall) = (
+        i32::try_from(width).map_err(|error| error.to_string())?,
+        i32::try_from(height).map_err(|error| error.to_string())?,
+    );
+    // SAFETY: `pixels` holds `row * height` bytes, the size the shim draws into; it reads `bytes`
+    // only during the call.
+    let ok = unsafe {
+        gap1c_play_unpremul(
+            bytes.as_ptr(),
+            bytes.len(),
+            wide,
+            tall,
+            pixels.as_mut_ptr(),
+            row,
+        )
+    };
+    if ok {
+        Ok(pixels)
+    } else {
+        Err("Skia could not draw the picture on an unpremultiplied surface".to_owned())
     }
 }
 
@@ -190,6 +251,21 @@ fn read_rgba_unpremul(
     Ok(pixels)
 }
 
+/// The font host a capture's render draws with: the bundled faces plus the recorded Noto Color
+/// Emoji face the TS capture drew with (the committed full TTF, ADR-043).
+fn probe_host() -> Result<FontHost, String> {
+    let root =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../parity/fonts/responses");
+    let noto = fs::read(root.join("fonts/NotoColorEmoji-Regular.ttf"))
+        .map_err(|error| format!("the recorded Noto Color Emoji file did not load: {error}"))?;
+    let mut host = FontHost::new()?;
+    for face in bundled_faces() {
+        let _ = host.load_bundled(face.family, face.style)?;
+    }
+    host.register_font_file(NOTO_COLOR_EMOJI_FAMILY, "Regular", &noto)?;
+    Ok(host)
+}
+
 fn render_scene(scene: &Scene) -> Result<Vec<u8>, String> {
     let mut graph = sg_script::build_graph(&scene.script, sg_script::no_extra_ops)?;
     for (hash, encoded) in &scene.images {
@@ -199,13 +275,20 @@ fn render_scene(scene: &Scene) -> Result<Vec<u8>, String> {
     }
     graph.document_color_space =
         JsString::from(scene.document_color_space.as_deref().unwrap_or("srgb"));
-    let page_id = JsString::from(scene.page_id.as_str());
 
+    pairdraw_renderer::configure_recorded_web_fonts(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../parity/fonts/responses"),
+    )?;
+    let page_id = JsString::from(scene.page_id.as_str());
+    let node_ids = graph
+        .node(&page_id)
+        .and_then(|node| node.child_ids.value().cloned())
+        .unwrap_or_default();
     let mut state = SkiaState::new();
     state.use_document_color_space(Some(&graph.document_color_space));
     state.supersampled_output = scene.supersampled_output;
     state.export_fonts_settled = true;
-    state.emoji_faces = recorded_emoji_faces();
+    state.resolve_fonts(&graph, &node_ids)?;
 
     let (Ok(width), Ok(height)) = (i32::try_from(scene.width), i32::try_from(scene.height)) else {
         return Err("bad surface size".to_owned());
@@ -263,7 +346,8 @@ fn prove_emoji(dir: &Path, failed: &mut bool) -> Result<(), String> {
     let emoji_dir = dir.join("emoji");
     let manifest = fs::read_to_string(emoji_dir.join("manifest.tsv"))
         .map_err(|error| format!("emoji/manifest.tsv: {error}"))?;
-    let faces = recorded_emoji_faces().ok_or("the recorded Noto Color Emoji file did not load")?;
+    let host = probe_host()?;
+    let faces = host.faces();
     let mut count = 0usize;
     for line in manifest.lines().filter(|line| !line.is_empty()) {
         let fields: Vec<&str> = line.split('\t').collect();
@@ -277,21 +361,21 @@ fn prove_emoji(dir: &Path, failed: &mut bool) -> Result<(), String> {
         if ts_premul.len() != 160 * 160 * 4 {
             return Err(format!("{key}.rgba: {} bytes", ts_premul.len()));
         }
-        let played = play_plain(&skp, 160, 160)?;
-        let mut played_unpremul = played.clone();
-        core_raster_export::unpremultiply_rgba_canvaskit(&mut played_unpremul);
+        let played_premul = play_plain(&skp, 160, 160)?;
+        let played_unpremul = play_unpremul(&skp, 160, 160)?;
         let mut ts_unpremul = ts_premul.clone();
-        core_raster_export::unpremultiply_rgba_canvaskit(&mut ts_unpremul);
+        // The probe's own scalar rule, deliberately not `core_raster_export`'s.
+        unpremultiply_rule(&mut ts_unpremul);
 
-        let image = rasterize_noto_emoji(&faces, text)
+        let image = rasterize_noto_emoji(faces, text)
             .ok_or_else(|| format!("{key}: Rust rasterize_noto_emoji returned none"))?;
         let rust_unpremul = read_rgba_unpremul(&image, 160, 160)?;
 
         let replay_vs_rust = compare(&played_unpremul, &rust_unpremul);
-        let engine_premul = compare(&played, &ts_premul);
+        let engine_premul = compare(&played_premul, &ts_premul);
         let engine_unpremul = compare(&played_unpremul, &ts_unpremul);
         println!(
-            "{key} {text}: m158 replay vs Rust raster {}; CanvasKit vs m158 premul {}; unpremul {}",
+            "{key} {text}: m158 unpremul replay vs Rust raster {}; CanvasKit vs m158 premul {}; unpremul {}",
             describe(&replay_vs_rust),
             describe(&engine_premul),
             describe(&engine_unpremul)
@@ -321,6 +405,7 @@ fn prove_emoji(dir: &Path, failed: &mut bool) -> Result<(), String> {
 fn prove_fixtures(dir: &Path, failed: &mut bool) -> Result<(), String> {
     let manifest = fs::read_to_string(dir.join("manifest.tsv"))
         .map_err(|error| format!("manifest.tsv: {error}"))?;
+    let mut substituted_any = false;
     for line in manifest.lines().filter(|line| !line.is_empty()) {
         let fields: Vec<&str> = line.split('\t').collect();
         let [name, _class, ..] = fields[..] else {
@@ -344,9 +429,15 @@ fn prove_fixtures(dir: &Path, failed: &mut bool) -> Result<(), String> {
             describe(&before),
             describe(&after)
         );
-        if after.differing != 0 || ambiguous != 0 || substituted == 0 {
+        if substituted > 0 {
+            substituted_any = true;
+        }
+        if after.differing != 0 || ambiguous != 0 || worst != 0 {
             *failed = true;
         }
+    }
+    if !substituted_any {
+        return Err("no fixture embedded an emoji image to substitute".to_owned());
     }
     Ok(())
 }

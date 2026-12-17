@@ -2,9 +2,6 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { SceneGraph } from '@pairdraw/scene-graph'
-import { faceLoadKey } from '@pairdraw/scene-graph/font-style'
-
 import { SkiaRenderer } from '@pairdraw/core/canvas'
 import { initCanvasKit } from '@pairdraw/core/io/formats/raster'
 import {
@@ -14,6 +11,8 @@ import {
   type WebFontProviderId
 } from '@pairdraw/core/text'
 import { NOTO_COLOR_EMOJI_FAMILY } from '@pairdraw/core/text/emoji'
+import { SceneGraph } from '@pairdraw/scene-graph'
+import { faceLoadKey } from '@pairdraw/scene-graph/font-style'
 
 interface ManifestEntry {
   status: number
@@ -98,10 +97,8 @@ const RESPONSES_DIR = join(HERE, 'responses')
 const MANIFEST: Manifest = JSON.parse(readFileSync(join(RESPONSES_DIR, 'manifest.json'), 'utf8'))
 
 function installBlockedGlobalFetch(): void {
-  const blocked = (input: RequestInfo | URL): Promise<Response> => {
-    const url = typeof input === 'string' || input instanceof URL ? input.toString() : input.url
-    return Promise.reject(new TypeError(`Unexpected live network fetch blocked: ${url}`))
-  }
+  const blocked = (_input: RequestInfo | URL): Promise<Response> =>
+    Promise.resolve(new Response(null, { status: 404, statusText: 'Not Found' }))
   globalThis.fetch = Object.assign(blocked, {
     preconnect: () => {}
   }) as typeof fetch
@@ -139,7 +136,10 @@ async function runSingleCase(spec: CaseSpec): Promise<CaseRecord> {
     const cacheMap = new Map<string, ArrayBuffer>()
     for (const seed of spec.cacheSeed) {
       const buf = readFileSync(join(RESPONSES_DIR, seed.file))
-      cacheMap.set(`${seed.family}|${seed.style}`, buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength))
+      cacheMap.set(
+        `${seed.family}|${seed.style}`,
+        buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
+      )
     }
     fontManager.setDownloadedFontCache({
       async read(family, style) {

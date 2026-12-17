@@ -2,9 +2,20 @@
 //! via the vendored HarfBuzz 15.0.0 subsetter (matching harfbuzzjs 1.6.4's `harfbuzz-subset.wasm`).
 
 use std::collections::HashMap;
+use std::sync::Mutex;
 
 use crate::variation::axes_of;
 
+/// The vendored HarfBuzz 15.0.0 is built with `HB_NO_MT` and `-fno-threadsafe-statics`
+/// (`hb1500_shim.cc`, `build.rs`), so its static singletons, reference counts and lazy statics are
+/// not synchronized: every call into that build is serialized through this one process-wide lock.
+static HB1500_LOCK: Mutex<()> = Mutex::new(());
+
+// SAFETY: `pd_hb1500_static_font_instance` and `pd_hb1500_free` are defined in
+// `src/hb1500_shim.cc` with the `extern "C"` signatures below and linked into this crate by
+// `build.rs`. Every call into them holds `HB1500_LOCK`, because the vendored build has no
+// thread safety of its own. The shim copies its result into `malloc`'d memory reported through
+// `out_data`/`out_len`, which the caller releases with `pd_hb1500_free`.
 #[expect(
     unsafe_code,
     reason = "FFI to the vendored HarfBuzz 15.0.0 subsetter shim in src/hb1500_shim.cc"
@@ -46,7 +57,12 @@ pub fn font_instance_variations(data: &[u8], variations: &[(String, f64)]) -> Ve
     axes.into_iter()
         .filter_map(|axis| {
             let value = set.get(axis.tag.as_str()).copied()?;
-            let clamped = value.max(axis.min).min(axis.max);
+            // JS `Math.min(axis.max, Math.max(axis.min, value))` keeps NaN as NaN.
+            let clamped = if value.is_nan() {
+                f64::NAN
+            } else {
+                value.max(axis.min).min(axis.max)
+            };
             Some((axis.tag, clamped))
         })
         .collect()
@@ -59,6 +75,9 @@ pub fn static_font_instance(data: &[u8], variations: &[(String, f64)]) -> Option
     if data.is_empty() {
         return None;
     }
+    let _lock = HB1500_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let tags: Vec<u32> = variations.iter().map(|(axis, _)| axis_tag(axis)).collect();
     let values: Vec<f32> = variations.iter().map(|(_, value)| *value as f32).collect();
     let mut out_ptr: *mut u8 = std::ptr::null_mut();
@@ -138,17 +157,57 @@ mod tests {
 
         let static_font = bundled_data("Pairdraw Section Title", "SemiBold").expect("static font");
         assert!(font_instance_variations(static_font, &[("wght".to_owned(), 600.0)]).is_empty());
+
+        // JS `Math.min(max, Math.max(min, NaN))` is NaN, not the axis minimum.
+        let nan = font_instance_variations(inter, &[("wght".to_owned(), f64::NAN)]);
+        assert_eq!(nan.len(), 1);
+        assert_eq!(nan[0].0, "wght");
+        assert!(nan[0].1.is_nan());
+    }
+
+    #[test]
+    fn static_font_instance_serializes_concurrent_calls() {
+        let inter = bundled_data("Inter", "Regular").expect("InterVariable bundled");
+        let weights = [400.0, 600.0, 700.0];
+        let expected: Vec<Vec<u8>> = weights
+            .iter()
+            .map(|weight| {
+                static_font_instance(inter, &[("wght".to_owned(), *weight)])
+                    .expect("HarfBuzz cuts Inter sequentially")
+            })
+            .collect();
+        let handles: Vec<_> = (0..9)
+            .map(|index| {
+                let expected = expected.clone();
+                std::thread::spawn(move || {
+                    let at = index % weights.len();
+                    let weight = weights[at];
+                    let cut = static_font_instance(inter, &[("wght".to_owned(), weight)])?;
+                    assert_eq!(cut, expected[at]);
+                    let again = static_font_instance(inter, &[("wght".to_owned(), weight)])?;
+                    assert_eq!(again, cut);
+                    Some(cut.len())
+                })
+            })
+            .collect();
+        for handle in handles {
+            let len = handle
+                .join()
+                .expect("thread finishes")
+                .expect("HarfBuzz cuts Inter");
+            assert!(len > 0);
+        }
     }
 
     #[test]
     fn static_font_instance_cuts_inter_matching_harfbuzzjs_164() {
+        // Exact bytes recorded from harfbuzzjs 1.6.4 `staticFontInstance` on InterVariable.ttf.
         let inter = bundled_data("Inter", "Regular").expect("InterVariable bundled");
         let cut = static_font_instance(
             inter,
             &[("wght".to_owned(), 600.0), ("opsz".to_owned(), 18.0)],
         )
         .expect("HarfBuzz 15.0.0 cuts InterVariable");
-        // Exact bytes recorded from harfbuzzjs 1.6.4 `staticFontInstance` on InterVariable.ttf.
         assert_eq!(cut.len(), 345_700);
         assert_eq!(
             format!("{:x}", Sha256::digest(&cut)),

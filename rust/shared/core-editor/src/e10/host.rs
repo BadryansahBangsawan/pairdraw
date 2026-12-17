@@ -51,6 +51,12 @@ impl Host<'_> {
         crate::driver::with_editor(self.script, |e| e.flush_pending_layout(g))
     }
 
+    /// `runLayoutForImpact` after edits written straight to `g`: `runLayoutForNode` on each
+    /// root of the pending layout scope, as TS's pending layout recorder flushes on a fresh read.
+    pub fn layout_after_direct_edits(&mut self, ids: &[JsString]) -> R<()> {
+        crate::e9::layout_for_impact(self.g, ids, &[])
+    }
+
     fn run(&mut self, name: &str, fields: Vec<(&str, Json)>) -> R<V> {
         let mut op: Vec<(Vec<u16>, Json)> = fields
             .into_iter()

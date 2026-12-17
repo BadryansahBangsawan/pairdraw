@@ -10,20 +10,28 @@
  *
  * The clock and `Math.random` are pinned here, never in the TS sources: jsPDF writes the creation
  * date and a document id from them, so two runs of this recorder with the same pin are identical,
- * and the Rust sandbox installs the same pin (a constant, `2026-01-02T03:04:05Z`).
+ * and the Rust sandbox installs the same pin (`2026-01-02T03:04:05Z`, a mulberry32 sequence seeded
+ * from `PINNED_RANDOM`; a constant breaks jsPDF's PubSub subscriber keys).
  * `capture.sh` runs it with `TZ=UTC` and the hermetic font preload of ADR-043.
  */
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { fromUint8Array } from 'js-base64'
 
+import { renderJSX } from '../../../packages/core/dist/design-jsx/index.js'
+import {
+  renderNodesToSVG,
+  renderRegionSVG
+} from '../../../packages/core/dist/io/formats/svg/index.js'
+import { fontManager } from '../../../packages/core/dist/text/index.js'
 import type { SceneGraph as SceneGraphType } from '@pairdraw/scene-graph'
-import { SceneGraph } from '@pairdraw/scene-graph'
+import { SceneGraph, setIdSession } from '@pairdraw/scene-graph'
 
-import { measureDocumentText } from '../../../packages/cli/src/headless.ts'
-import { renderJSX } from '../../../packages/core/src/design-jsx/index.ts'
+// The product CLI's built Core and headless measurer module graph, not a second source copy.
 import {
   exportPDFDocument,
   planPDFPages,
@@ -31,16 +39,19 @@ import {
   type PDFFontFace,
   type PDFMode,
   type PDFPageSpec
-} from '../../../packages/core/src/io/formats/pdf/index.ts'
-import { preparePDFFonts, withPDFTextLayout } from '../../../packages/core/src/io/formats/pdf/prepare.ts'
+} from '../../../packages/core/dist/io/formats/pdf/index.js'
 import {
-  renderNodesToSVG,
-  renderRegionSVG
-} from '../../../packages/core/src/io/formats/svg/index.ts'
+  preparePDFFonts,
+  withPDFTextLayout
+} from '../../../packages/core/dist/io/formats/pdf/prepare.js'
+import {
+  measureDocumentText,
+  measureTextHeadlessly
+} from '../../../packages/cli/src/headless.ts'
 
-import { setIdSession } from '../../../packages/scene-graph/src/ids.ts'
 import { encodeNode } from '../scene-graph/core.ts'
-import { REPO } from '../render/fixtures.ts'
+
+export const REPO = resolve(fileURLToPath(new URL('../../..', import.meta.url)))
 
 // --- Pinned clock and random source -------------------------------------------------------------
 
@@ -48,10 +59,25 @@ import { REPO } from '../render/fixtures.ts'
 export const FIXED_NOW = Date.UTC(2026, 0, 2, 3, 4, 5)
 
 /**
- * The pinned random source: a constant, so jsPDF's document id does not depend on how many values
- * anything read before it. The sandbox installs the same constant.
+ * The random source the recorder pins: a mulberry32 sequence seeded from this value, so two runs
+ * agree and jsPDF's `Math.random().toString(35)` PubSub subscriber keys stay distinct (a constant
+ * would drop the `addFont` subscriber and silently omit embedded fonts). The sandbox installs the
+ * same sequence (`record.ts` / core-pdf-export harness).
  */
 export const PINNED_RANDOM = 0.5
+
+let randomState = 0
+/** Restarts the pinned sequence where jsPDF starts reading, as the Rust entry point does. */
+function seedPinnedRandom(): void {
+  randomState = Math.floor(PINNED_RANDOM * 4294967296) | 0
+}
+seedPinnedRandom()
+Math.random = () => {
+  randomState = (randomState + 0x6d2b79f5) | 0
+  let t = Math.imul(randomState ^ (randomState >>> 15), 1 | randomState)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
 
 const RealDate = Date
 
@@ -66,7 +92,6 @@ const PinnedDate = new Proxy(RealDate, {
 })
 
 globalThis.Date = PinnedDate as DateConstructor
-Math.random = () => PINNED_RANDOM
 // The scene graph's node ids carry a session number; pin it so the scene JSON names the same ids
 // on every run, and the Rust replay rebuilds the graph the plan was made on.
 setIdSession(1)
@@ -87,6 +112,10 @@ interface Fixture {
   embedFonts?: boolean
   /** Explicit font files (repo-relative path, or null for missing) passed to `renderPagesToPDFDetailed`. */
   explicitFonts?: Array<{ family: string; style: string; path: string | null; missing?: string }>
+  /** Document font files loaded before measuring and exporting, on both the oracle and the replay. */
+  documentFonts?: Array<{ family: string; style: string; path: string }>
+  /** A graph edit after JSX render and before layout measurement. */
+  after?: (graph: SceneGraphType) => void
 }
 
 const FIXTURES: Fixture[] = [
@@ -222,6 +251,41 @@ const FIXTURES: Fixture[] = [
       <Text x={20} y={70} size={22} color="#1d4ed8">Keycap 1\uFE0F\u20E3 2\uFE0F\u20E3</Text>`)
   },
   {
+    name: 'text-font-order',
+    mode: 'single',
+    embedFonts: true,
+    // Both faces are static, so `localeCompare` order (arial before Inter) allocates the
+    // EmbeddedFont aliases and writes the report in a different order than code-point order.
+    documentFonts: [
+      { family: 'arial', style: 'Regular', path: 'packages/core/assets/Inter-SemiBold.ttf' },
+      { family: 'Inter', style: 'Regular', path: 'packages/core/assets/Inter-SemiBold.ttf' }
+    ],
+    jsx: box(`
+      <Text x={20} y={20} size={22} fontFamily="arial" color="#111827">Lowercase family arial</Text>
+      <Text x={20} y={70} size={22} fontFamily="Inter" color="#1d4ed8">Uppercase family Inter</Text>`)
+  },
+  {
+    name: 'text-font-style-keys',
+    mode: 'single',
+    embedFonts: true,
+    // One missing face used with two style names ("Regular" and "regular" load as `Regular`
+    // but keep their own names): two `(family, style, name)` faces, so two fallback entries.
+    jsx: box(`
+      <Text name="StyleA" x={20} y={20} size={22} fontFamily="MissingFont" color="#111827">Style Regular</Text>
+      <Text name="StyleB" x={20} y={70} size={22} fontFamily="MissingFont" color="#1d4ed8">Style regular</Text>`),
+    after: (graph) => {
+      graph.updateNode(nameId(graph, 'StyleA'), { fontStyle: 'Regular' })
+      graph.updateNode(nameId(graph, 'StyleB'), { fontStyle: 'regular' })
+    }
+  },
+  {
+    name: 'text-arabic',
+    mode: 'single',
+    embedFonts: true,
+    jsx: box(`
+      <Text x={20} y={20} size={24} fontFamily="Noto Naskh Arabic" color="#111827">Noto Arabic: مرحبا بالعالم ١٢٣</Text>`)
+  },
+  {
     name: 'vector-mask',
     mode: 'single',
     jsx: box(`
@@ -269,7 +333,15 @@ async function buildGraph(fixture: Fixture): Promise<SceneGraphType> {
   const graph = new SceneGraph()
   const page = graph.getPages()[0]
   if (!page) throw new Error('no page')
+  for (const face of fixture.documentFonts ?? []) {
+    const raw = await readFile(join(REPO, face.path))
+    const data = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)
+    await fontManager.markLoaded(face.family, face.style, data)
+  }
+  // The product path has CanvasKit's measurer loaded before its JSX render lays text out.
+  await measureTextHeadlessly()
   await renderJSX(graph, fixture.jsx, { parentId: page.id, x: 0, y: 0 })
+  fixture.after?.(graph)
   if (fixture.image) {
     const bytes = new Uint8Array(await readFile(join(REPO, fixture.image)))
     const hash = createHash('sha1').update(bytes).digest('hex')
@@ -348,6 +420,7 @@ export async function recordFixture(fixture: Fixture): Promise<{ name: string; b
         })
       )
     : undefined
+  seedPinnedRandom()
   const result = resolvedExplicitFonts
     ? (await preparePDFFonts(graph, specs),
       await withPDFTextLayout((textLayout) =>
@@ -369,6 +442,15 @@ export async function recordFixture(fixture: Fixture): Promise<{ name: string; b
     ...(face.missing ? { missing: face.missing } : {}),
     ...(face.data ? { data: fromUint8Array(new Uint8Array(face.data)) } : {})
   }))
+  const documentFontsJSON = fixture.documentFonts
+    ? await Promise.all(
+        fixture.documentFonts.map(async (face) => {
+          const raw = await readFile(join(REPO, face.path))
+          const data = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)
+          return { family: face.family, style: face.style, data: fromUint8Array(new Uint8Array(data)) }
+        })
+      )
+    : undefined
   const payload = {
     name: fixture.name,
     request: {
@@ -378,6 +460,7 @@ export async function recordFixture(fixture: Fixture): Promise<{ name: string; b
       embedFonts
     },
     ...(explicitFontsJSON ? { explicitFonts: explicitFontsJSON } : {}),
+    ...(documentFontsJSON ? { documentFonts: documentFontsJSON } : {}),
     scene: sceneJSON(graph),
     pageId,
     images: imageJSON(graph),
@@ -393,12 +476,34 @@ export async function recordFixture(fixture: Fixture): Promise<{ name: string; b
   return { name: fixture.name, bytes: result.data.length }
 }
 
+/**
+ * Every fixture stands for one PDF export in a fresh TS process: the CLI and MCP product paths
+ * run one document per process, and the headless measurer (`measureTextHeadlessly`) loads the
+ * fonts each process starts with. Running each fixture in its own Bun process gives the oracle
+ * that product state instead of resetting one process's font manager mid-flight (which left the
+ * module-level text measurer resolved over a wiped manager and corrupted its text sizes).
+ */
 async function main(): Promise<void> {
-  if (ONLY.length === 0) await rm(OUT, { recursive: true, force: true })
+  if (process.env.PAIRDRAW_PDF_CAPTURE_SINGLE !== '1') {
+    if (ONLY.length === 0) await rm(OUT, { recursive: true, force: true })
+    await mkdir(OUT, { recursive: true })
+    const script = fileURLToPath(import.meta.url)
+    const preload = fileURLToPath(new URL('../fonts-hermetic.ts', import.meta.url))
+    for (const fixture of FIXTURES) {
+      if (ONLY.length > 0 && !ONLY.some((prefix) => fixture.name.startsWith(prefix))) continue
+      const child = spawnSync(process.execPath, ['--preload', preload, script, OUT, fixture.name], {
+        stdio: 'inherit',
+        env: { ...process.env, PAIRDRAW_PDF_CAPTURE_SINGLE: '1' }
+      })
+      if (child.error) throw child.error
+      if (child.status !== 0) process.exit(child.status ?? 1)
+    }
+    return
+  }
   await mkdir(OUT, { recursive: true })
+  const only = ONLY[0]
   for (const fixture of FIXTURES) {
-    const name = fixture.name
-    if (ONLY.length > 0 && !ONLY.some((prefix) => name.startsWith(prefix))) continue
+    if (fixture.name !== only) continue
     const recorded = await recordFixture(fixture)
     console.log(`recorded ${recorded.name}: ${recorded.bytes} bytes`)
   }

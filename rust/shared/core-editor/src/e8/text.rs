@@ -411,7 +411,7 @@ impl Editor {
     pub(super) fn text_set(&mut self, g: &mut Graph, id: &JsString, prop: &str, value: V) -> R<()> {
         match prop {
             "autoRename" => {
-                return Self::edit_node(g, id, vec![(value::units("autoRename"), value)]);
+                return self.edit_node(g, id, vec![(value::units("autoRename"), value)]);
             }
             "textStyleId" => {
                 // `textStyleChanges(node, { textStyleId })`: ranges stop keeping their own.
@@ -440,7 +440,11 @@ impl Editor {
                 // A raw value survives only as the typed patch; the plain-value round trip would
                 // read it back as the value itself and fail the field check. The auto-sized
                 // text's size follows as `editNode` makes it.
-                let sized = crate::e6::text_auto_resize_changes(&node, &changes);
+                let sized = crate::e6::text_auto_resize_changes(
+                    &node,
+                    &changes,
+                    Some(&self.e10.font_manager),
+                );
                 let changes = changes.spread(&sized);
                 let changed: Vec<JsString> = changes
                     .0
@@ -506,7 +510,7 @@ impl Editor {
                 let V::Obj(fields) = fields else {
                     return Ok(());
                 };
-                return Self::edit_node(g, id, fields);
+                return self.edit_node(g, id, fields);
             }
             _ => {}
         }

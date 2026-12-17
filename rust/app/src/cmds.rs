@@ -157,12 +157,6 @@ fn reads(name: &str) -> bool {
         || lower.ends_with(".drawio.svg")
 }
 
-/// Whether a document name is a Mermaid diagram, whose TS read measures its text with CanvasKit.
-fn is_mermaid(name: &str) -> bool {
-    let lower = name.to_lowercase();
-    lower.ends_with(".mmd") || lower.ends_with(".mermaid")
-}
-
 /// `loadDocument` up to the reader: a missing file and a format no reader takes are errors; a
 /// document the engine would read is declined until the reader is wired.
 fn load_document(file: &str) -> R {
@@ -222,10 +216,15 @@ fn open_document(file: &str) -> Result<Doc, Error> {
             || ext.as_deref() == Some("drawio")
             || ext.as_deref() == Some("dio") =>
         {
+            // `loadDocument` measures a format that lays out as it is read
+            // (`measureTextHeadlessly`): the headless process loads its default faces and the
+            // measurer the read lays out with.
+            core_font_host::install_shared().map_err(Error::Decline)?;
+            doc::seed_pen_session();
             let graph = core_editor::e9::read_drawio_document(&bytes)
                 .map_err(|e| Error::Decline(format!("drawio read: {e}")))?;
             let mut doc = Doc::from_graph(graph);
-            doc.layout_gap = Some("drawio text measured with CanvasKit (render parity)".into());
+            doc.layout(None).map_err(Error::Decline)?;
             Ok(doc)
         }
         Some("mmd" | "mermaid") => {
@@ -428,7 +427,21 @@ fn fonts(ctx: &Ctx, out: &mut Out, file: &str) -> R {
     if roots.is_empty() {
         roots.push(graph.root_id().clone());
     }
-    let data = core_font_readiness::font_readiness(graph, &roots)
+    let host = core_font_host::install_shared().map_err(Error::Decline)?;
+    let previous = host.borrow().enabled_online_font_providers();
+    host.borrow_mut().set_online_font_providers(&[]);
+    host.borrow_mut().set_web_font_fetch(None);
+    let resolved = host
+        .borrow_mut()
+        .resolve_graph_fonts(graph, &roots, "", false);
+    let restore: Vec<_> = previous
+        .into_iter()
+        .map(|provider| (provider, true))
+        .collect();
+    host.borrow_mut().set_online_font_providers(&restore);
+    resolved.map_err(|e| Error::Decline(format!("fonts: {e}")))?;
+    let source = CmdStatusSource(host.clone());
+    let data = core_font_readiness::font_readiness_with(graph, &roots, &source)
         .map_err(|e| Error::Decline(format!("fonts: {e}")))?
         .json();
     let data: Value = serde_json::from_str(&data).map_err(|e| Error::Decline(e.to_string()))?;
@@ -744,13 +757,13 @@ fn run_tool_data(ctx: &Ctx) -> R {
 }
 
 /// `previewScale`.
-fn preview_scale(ctx: &Ctx) -> Result<(), Error> {
+fn preview_scale(ctx: &Ctx) -> Result<f64, Error> {
     let value = ctx.str("preview-scale").unwrap_or_else(|| "1".into());
     let scale = js_number(&value);
     if !scale.is_finite() || !(0.1..=4.0).contains(&scale) {
         return Err(plain("--preview-scale must be a number from 0.1 to 4"));
     }
-    Ok(())
+    Ok(scale)
 }
 
 fn find_tool(name: &str) -> Result<&'static serde_json::Value, Error> {
@@ -861,7 +874,7 @@ fn tool_call(ctx: &Ctx, out: &mut Out) -> R {
             "--write and --output need a document file; in the running app, use `pairdraw documents save`",
         ));
     }
-    preview_scale(ctx)?;
+    let scale = preview_scale(ctx)?;
     let name = ctx.str("name").unwrap_or_default();
     let definition = find_tool(&name)?;
     // The document opens before stdin is read: a document the Rust engine cannot answer for must
@@ -874,7 +887,7 @@ fn tool_call(ctx: &Ctx, out: &mut Out) -> R {
         .map_err(|e| Error::Decline(format!("page load: {e}")))?;
     // `openHeadlessFigma` measures the document's text before the tools run, so an edit lays out
     // against the faces it asks for rather than the estimate.
-    core_font_host::install_shared().map_err(Error::Decline)?;
+    prepare_tool_session(doc.graph())?;
     if let Some(gap) = &doc.layout_gap {
         return decline(gap.clone());
     }
@@ -949,6 +962,7 @@ fn tool_call(ctx: &Ctx, out: &mut Out) -> R {
                         resolved.display()
                     )));
                 };
+                crate::rpc::flush_tool_pending_layout(&mut doc);
                 write_document_file(&mut doc, &resolved, format, None, out)?;
                 if !ctx.flag("json") {
                     out.err_line(&format!("Written to {}", resolved.display()));
@@ -958,6 +972,20 @@ fn tool_call(ctx: &Ctx, out: &mut Out) -> R {
                 out.err_line("⚠ Changes were not saved; pass --write or --output");
             }
             None => {}
+        }
+        if let Some(target) = ctx.some("preview-output") {
+            match preview_render(&mut doc, scale).and_then(|bytes| write_preview(&target, &bytes)) {
+                Ok(output) => {
+                    if !ctx.flag("json") {
+                        out.err_line(&format!("Preview: {}", output.display()));
+                    }
+                }
+                Err(message) => {
+                    if !ctx.flag("json") {
+                        out.err_line(&format!("⚠ No preview: {message}"));
+                    }
+                }
+            }
         }
     }
     Ok(Outcome::Exit(0))
@@ -1357,7 +1385,12 @@ fn import_code(
         // `prepareForExport` (`raster/headless.ts:94`, `renderer/fonts.ts:185`): the preview is
         // laid out with the renderer measuring the text, so `renderThumbnail` sizes the PNG from
         // that measured layout while the records written above keep the unmeasured one.
-        let state = pairdraw_renderer::SkiaState::new();
+        let mut state = pairdraw_renderer::SkiaState::new();
+        let page_nodes = laid_out
+            .node(&laid_page)
+            .and_then(|page| page.child_ids.value().cloned())
+            .unwrap_or_default();
+        state.resolve_fonts(&laid_out, &page_nodes).ok()?;
         let measurer = state.font_host.clone()?.install();
         let mut layout_state = core_editor::layout::State::default();
         let laid = core_editor::layout::compute_all_layouts(
@@ -1430,17 +1463,7 @@ fn import_code(
             FsError::Unknown(reason) => Error::Decline(reason),
         })?;
     } else {
-        let (bytes, warnings) = core_editor::e9::write_document_bytes_with_thumbnail(
-            &mut graph, "fig", None, thumbnail,
-        )
-        .map_err(|error| Error::Decline(format!("fig write: {error}")))?;
-        for warning in warnings {
-            out.err_line(&format!("⚠ {warning}"));
-        }
-        fsx::write_file_atomic(&output, &bytes).map_err(|error| match error {
-            FsError::Known(message) => plain(message),
-            FsError::Unknown(reason) => Error::Decline(reason),
-        })?;
+        write_graph_file(&mut graph, &output, "fig", None, thumbnail, out)?;
     }
     let summary = serde_json::json!({
         "input": path,
@@ -1573,7 +1596,12 @@ fn import(ctx: &Ctx, out: &mut Out) -> R {
             // `prepareForExport` (`raster/headless.ts:94`, `renderer/fonts.ts:185`): the preview
             // is laid out with the renderer measuring the text, so `renderThumbnail` sizes the
             // PNG from that measured layout while the records above keep the unmeasured one.
-            let state = pairdraw_renderer::SkiaState::new();
+            let mut state = pairdraw_renderer::SkiaState::new();
+            let page_nodes = laid_out
+                .node(&laid_page)
+                .and_then(|page| page.child_ids.value().cloned())
+                .unwrap_or_default();
+            state.resolve_fonts(&laid_out, &page_nodes).ok()?;
             let measurer = state.font_host.clone()?.install();
             let mut layout_state = core_editor::layout::State::default();
             let laid = core_editor::layout::compute_all_layouts(
@@ -1794,7 +1822,7 @@ fn run_render_tool(doc: &mut Doc, args: &serde_json::Map<String, Value>) -> Resu
     }
 
     let results = design_jsx::renderer::render_roots(
-        &design_jsx::renderer::NoLayout,
+        &core_editor::e10::RenderArtworkHost,
         doc.graph_mut(),
         &tree,
         &design_jsx::renderer::RenderOptions {
@@ -1830,8 +1858,55 @@ fn run_render_tool(doc: &mut Doc, args: &serde_json::Map<String, Value>) -> Resu
         .iter()
         .map(|r| JsString::from(r.id.as_str()))
         .collect();
+    let created_ids: Vec<JsString> = {
+        let graph = doc.graph();
+        let mut ids = root_ids.clone();
+        for root in &root_ids {
+            for (id, _) in graph.flatten_tree(Some(root), 0.0) {
+                if !ids.contains(&id) {
+                    ids.push(id);
+                }
+            }
+        }
+        ids
+    };
+    let text_ids: Vec<JsString> = {
+        let graph = doc.graph();
+        let mut ids = Vec::new();
+        for id in &created_ids {
+            if graph.node(id).and_then(|node| node.type_.value().copied())
+                == Some(scene_graph::types::NodeType::Text)
+            {
+                ids.push(id.clone());
+            }
+        }
+        ids
+    };
+    // `editDocument`: load the fonts the rendered text needs (web faces included) before layout,
+    // as `resolveFontReadiness` runs before the pending layout flush in TS.
+    if !text_ids.is_empty() {
+        let host = core_font_host::process_host().map_err(Error::Decline)?;
+        host.borrow_mut()
+            .resolve_graph_fonts(doc.graph(), &text_ids, "", false)
+            .map_err(Error::Decline)?;
+    }
     core_editor::e9::layout_authored_nodes(doc.graph_mut(), &root_ids)
         .map_err(|e| Error::Decline(format!("render layout: {e}")))?;
+    // `editDocument`'s post-step sizes auto-resizing text in the resolved faces; its writes record
+    // pending layout, so lay out the ancestors and connectors the resized text moved.
+    if !text_ids.is_empty() {
+        for id in &text_ids {
+            let _ = core_editor::e6::size_auto_resizing_text(doc.graph_mut(), id, false);
+        }
+        let mut changed = created_ids.clone();
+        for id in &text_ids {
+            if !changed.contains(id) {
+                changed.push(id.clone());
+            }
+        }
+        core_editor::e9::layout_for_impact(doc.graph_mut(), &changed, &created_ids)
+            .map_err(|e| Error::Decline(format!("render layout: {e}")))?;
+    }
 
     let first = &results[0];
     let mut warnings = Vec::new();
@@ -2086,7 +2161,7 @@ fn normalize_asset_key(name: &str) -> String {
 
 /// `ensureLibraryAssetKeys`: each publishable component without a key takes one from its name,
 /// distinct from every key the document already uses.
-fn ensure_library_asset_keys(graph: &mut Graph) -> Vec<(JsString, String, bool)> {
+fn ensure_library_asset_keys(graph: &mut Graph) -> Result<Vec<(JsString, String, bool)>, Error> {
     let mut roots: Vec<JsString> = Vec::new();
     for node in graph.nodes() {
         let kind = node.type_.value();
@@ -2152,12 +2227,17 @@ fn ensure_library_asset_keys(graph: &mut Graph) -> Vec<(JsString, String, bool)>
             suffix += 1;
         }
         used.insert(key.clone());
-        if let Some(node) = graph.node_mut(&id) {
-            node.component_key = Field::Value(Some(JsString::from(key.as_str())));
-        }
+        graph
+            .update_node(
+                &id,
+                scene_graph::types::NodePatch(vec![scene_graph::types::NodeField::Componentkey(
+                    scene_graph::types::Slot::Value(Some(JsString::from(key.as_str()))),
+                )]),
+            )
+            .map_err(plain)?;
         assigned.push((id, key, false));
     }
-    assigned
+    Ok(assigned)
 }
 
 /// `new Date().toISOString()`.
@@ -2202,15 +2282,27 @@ fn libraries_publish(ctx: &Ctx, out: &mut Out) -> R {
         .map_err(|error| Error::Decline(format!("libraries publish page load: {error}")))?;
     if ctx.flag("write") {
         // Preflight the write before any catalog file exists: a decline after the revision was
-        // stored would fall back to the original and publish a second time.
-        if let Err(error) = core_editor::e9::write_document_bytes(doc.graph_mut(), "fig", None) {
+        // stored would fall back to the original and publish a second time. The write runs with
+        // TS's `withFigExportRuntime` runtime: the process font host when one is installed, else
+        // the empty font manager a CLI process starts with (shaping returns no glyphs, no digests).
+        let (shaper, digests) = fig_write_runtime();
+        let digests = digests(doc.graph());
+        if let Err(error) = core_editor::e9::write_document_bytes_with_preview(
+            doc.graph_mut(),
+            "fig",
+            None,
+            None,
+            Some(&*shaper),
+            None,
+            Some(digests),
+        ) {
             fsx::ensure_write_target(Path::new(&file)).map_err(fs_error)?;
             return Err(Error::Decline(format!("fig write: {error}")));
         }
     }
     // A component without an asset key takes the one its name gives; `--write` keeps it in the
     // source, so renaming the component later does not change its identity across revisions.
-    let assigned = ensure_library_asset_keys(doc.graph_mut());
+    let assigned = ensure_library_asset_keys(doc.graph_mut())?;
     let fresh = assigned.iter().filter(|(_, _, existing)| !existing).count();
     let current = read_library_summaries(Path::new(&root))?
         .into_iter()
@@ -2495,7 +2587,7 @@ enum ShellCommand {
     Tools,
     Help(Option<String>),
     Save(Option<String>),
-    Preview,
+    Preview(Option<String>),
     Exit,
     Call {
         name: String,
@@ -2552,10 +2644,7 @@ fn parse_shell_line(line: &str) -> Result<ShellCommand, String> {
         "help" => ShellCommand::Help(shell_string(source)?),
         "tools" => ShellCommand::Tools,
         "save" => ShellCommand::Save(shell_string(source)?),
-        "preview" => {
-            shell_string(source)?;
-            ShellCommand::Preview
-        }
+        "preview" => ShellCommand::Preview(shell_string(source)?),
         "exit" | "quit" => ShellCommand::Exit,
         _ => {
             let args = match source.trim() {
@@ -2590,8 +2679,8 @@ fn shell_completions() -> Vec<String> {
 
 /// `Shell.leave`: with unsaved changes an interactive shell warns once and refuses; the same ask
 /// again, with no command between, discards them.
-fn shell_leave(unsaved: bool, leave_requested: &Cell<bool>, how: &str) -> bool {
-    if !unsaved || leave_requested.get() {
+fn shell_leave(unsaved: bool, interactive: bool, leave_requested: &Cell<bool>, how: &str) -> bool {
+    if !unsaved || !interactive || leave_requested.get() {
         return true;
     }
     leave_requested.set(true);
@@ -2608,8 +2697,57 @@ fn shell_leave(unsaved: bool, leave_requested: &Cell<bool>, how: &str) -> bool {
 /// (`shell/run.ts`). A terminal gets the original's banner and prompt (`createInterface` with
 /// `terminal: true`), Tab completion over the command and tool names, Ctrl+C on a half-typed
 /// line clearing it and on an empty line leaving, and Ctrl+D ending the input.
+/// Renders the page preview `export_image` gives for `{format: "PNG", scale}`.
+fn preview_render(doc: &mut Doc, scale: f64) -> Result<Vec<u8>, String> {
+    crate::rpc::flush_tool_pending_layout(doc);
+    let page = doc
+        .pages()
+        .first()
+        .and_then(|page| page.id.value().cloned())
+        .ok_or_else(|| "No visible nodes to export".to_owned())?;
+    let node_ids: Vec<JsString> = doc
+        .graph()
+        .node(&page)
+        .map(|node| {
+            doc::children(node)
+                .iter()
+                .filter(|id| {
+                    doc.graph()
+                        .node(id)
+                        .and_then(|node| node.type_.value().copied())
+                        != Some(NodeType::Slice)
+                })
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default();
+    let format = core_export::raster_format("PNG")
+        .ok_or_else(|| "Unsupported image format: PNG".to_owned())?;
+    let image = core_export::export_image(
+        doc.graph_mut(),
+        &page,
+        &node_ids,
+        format,
+        scale,
+        1280.0,
+        None,
+    )?;
+    Ok(image.bytes)
+}
+
+/// `writePreview`: writes the PNG at the resolved path and returns it.
+fn write_preview(path: &str, bytes: &[u8]) -> Result<std::path::PathBuf, String> {
+    let output = resolve_path(Path::new(path));
+    fsx::write_file_atomic(&output, bytes).map_err(|error| match error {
+        FsError::Known(message) => message,
+        FsError::Unknown(reason) => reason,
+    })?;
+    Ok(output)
+}
+
 fn shell(ctx: &Ctx, out: &mut Out) -> R {
-    preview_scale(ctx)?;
+    let scale = preview_scale(ctx)?;
+    let preview_output = ctx.some("preview-output");
     let file = file_arg(ctx);
     if file.is_none() && ctx.flag("output") {
         return Err(plain(
@@ -2624,12 +2762,9 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
         .map_err(|e| Error::Decline(format!("page load: {e}")))?;
     // `openHeadlessFigma` measures the document's text before the tools run, so an edit lays out
     // against the faces it asks for rather than the estimate.
-    core_font_host::install_shared().map_err(Error::Decline)?;
+    prepare_tool_session(doc.graph())?;
     if let Some(gap) = &doc.layout_gap {
         return decline(gap.clone());
-    }
-    if ctx.some("preview-output").is_some() {
-        return decline("shell --preview-output (render parity)");
     }
     let interactive = fsx::stdin_is_terminal();
     let unsaved = Rc::new(Cell::new(false));
@@ -2658,13 +2793,13 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
                     shell_terminal::TerminalInput::Line(line) => return Some(line),
                     // Ctrl+C on an empty line: rustyline ended the line; ask to leave.
                     shell_terminal::TerminalInput::Interrupted => {
-                        if shell_leave(unsaved.get(), &leave_requested, "Ctrl+C") {
+                        if shell_leave(unsaved.get(), interactive, &leave_requested, "Ctrl+C") {
                             return None;
                         }
                     }
                     // Ctrl+D on an empty line ends the input; its newline is written.
                     shell_terminal::TerminalInput::Eof => {
-                        if shell_leave(unsaved.get(), &leave_requested, "Ctrl+D") {
+                        if shell_leave(unsaved.get(), interactive, &leave_requested, "Ctrl+D") {
                             return None;
                         }
                     }
@@ -2691,6 +2826,9 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
     };
     let mut failures = 0usize;
     for line in lines {
+        // TS awaits each shell line from its async input stream; that await lets the `.pen`
+        // read's pending per-node font demands settle before the command runs.
+        core_font_host::settle_pen_demands_now();
         let command = match parse_shell_line(&line) {
             Ok(command) => command,
             Err(message) => {
@@ -2700,7 +2838,7 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
             }
         };
         if let ShellCommand::Exit = command {
-            if shell_leave(unsaved.get(), &leave_requested, "exit()") {
+            if shell_leave(unsaved.get(), interactive, &leave_requested, "exit()") {
                 break;
             }
             continue;
@@ -2752,6 +2890,13 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
                                 "save(\"path.fig\")".into(),
                                 vec![("".into(), "save the document".into())],
                             ),
+                            (
+                                "preview()".into(),
+                                vec![(
+                                    "".into(),
+                                    "write a PNG of the current page; preview(\"path.png\")".into(),
+                                )],
+                            ),
                             ("exit()".into(), vec![("".into(), "leave the shell".into())]),
                         ],
                         true,
@@ -2762,12 +2907,12 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
                 let target = path
                     .or_else(|| ctx.some("output"))
                     .or_else(|| Some(file.clone()));
-                let Some(target) = target else {
+                let Some(display) = target else {
                     failures += 1;
                     out.err_line("✗ This document has no .fig path yet; pass one, as in save(\"design.fig\")");
                     continue;
                 };
-                let target = resolve_path(Path::new(&target));
+                let target = resolve_path(Path::new(&display));
                 if !target
                     .extension()
                     .and_then(|extension| extension.to_str())
@@ -2783,10 +2928,11 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
                     ));
                     continue;
                 }
+                crate::rpc::flush_tool_pending_layout(&mut doc);
                 match write_document_file(&mut doc, &target, "fig", None, out) {
                     Ok(_) => {
                         unsaved.set(false);
-                        out.err_line(&format!("✓ Saved {}", target.display()));
+                        out.err_line(&format!("✓ Saved {display}"));
                     }
                     Err(error) => {
                         failures += 1;
@@ -2794,9 +2940,24 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
                     }
                 }
             }
-            ShellCommand::Preview => {
-                failures += 1;
-                out.err_line("✗ Preview: render parity is not ported");
+            ShellCommand::Preview(path) => {
+                let target = path.or_else(|| preview_output.clone());
+                let Some(target) = target else {
+                    failures += 1;
+                    out.err_line(
+                        "✗ Pass a path, as in preview(\"page.png\"), or start with --preview-output",
+                    );
+                    continue;
+                };
+                match preview_render(&mut doc, scale)
+                    .and_then(|bytes| write_preview(&target, &bytes))
+                {
+                    Ok(output) => out.err_line(&format!("Preview: {}", output.display())),
+                    Err(message) => {
+                        failures += 1;
+                        out.err_line(&format!("✗ {message}"));
+                    }
+                }
             }
             ShellCommand::Call { name, args } => {
                 let Some(def) = spec::tools()
@@ -2851,8 +3012,18 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
                     continue;
                 }
                 let effect = def["effect"].as_str().unwrap_or("");
-                if matches!(effect, "create" | "modify" | "delete") {
+                if matches!(effect, "write" | "create" | "modify" | "delete") {
                     unsaved.set(true);
+                    if let Some(target) = &preview_output {
+                        match preview_render(&mut doc, scale)
+                            .and_then(|bytes| write_preview(target, &bytes))
+                        {
+                            Ok(output) => out.err_line(&format!("Preview: {}", output.display())),
+                            Err(message) => {
+                                out.err_line(&format!("⚠ No preview: {message}"));
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -2980,55 +3151,61 @@ fn lint(ctx: &Ctx, out: &mut Out) -> R {
 
 const FONT_POLICIES: &[&str] = &["allow", "strict", "warn"];
 
+/// The CLI's live font readiness query (`readFontReadiness` over the process host).
+struct CmdStatusSource(Rc<std::cell::RefCell<core_font_host::FontHost>>);
+
+impl core_font_readiness::FontStatusSource for CmdStatusSource {
+    fn loaded_source(&self, family: &str, style: &str) -> Option<String> {
+        self.0
+            .borrow()
+            .loaded_font_source(family, style)
+            .map(|source| source.as_str().to_owned())
+    }
+
+    fn is_family_loaded(&self, family: &str) -> bool {
+        self.0.borrow().is_family_loaded(family)
+    }
+}
+
 /// `reportFontStatus` (`export/font-policy.ts`): the faces a document could not load, reported
 /// as `policy` asks — a warning, a failure before anything is written, or nothing.
 fn report_font_status(
-    graph: &Graph,
-    roots: &[JsString],
+    readiness: &core_font_host::FontReadiness,
     policy: &str,
     out: &mut Out,
 ) -> Result<(), Error> {
     if policy == "allow" {
         return Ok(());
     }
-    let readiness = core_font_readiness::font_readiness(graph, roots)
-        .map_err(|error| Error::Decline(format!("font readiness: {error}")))?;
-    let core_font_readiness::V::Obj(entries) = readiness else {
-        return Ok(());
-    };
-    let field = |name: &str| {
-        entries
-            .iter()
-            .find(|(key, _)| *key == name)
-            .map(|(_, value)| value)
-    };
-    if matches!(field("faithful"), Some(core_font_readiness::V::Bool(true))) {
+    let names: Vec<String> = readiness
+        .faces
+        .iter()
+        .filter(|face| face.status != core_font_host::ReadinessStatus::Available)
+        .map(|face| format!("{} {}", face.family, face.name))
+        .collect();
+    if names.is_empty() {
         return Ok(());
     }
-    let Some(core_font_readiness::V::Arr(issues)) = field("issues") else {
-        return Ok(());
-    };
-    let text = |issue: &core_font_readiness::V, name: &str| match issue {
-        core_font_readiness::V::Obj(fields) => fields
-            .iter()
-            .find(|(key, _)| *key == name)
-            .map(|(_, value)| match value {
-                core_font_readiness::V::Str(units) => String::from_utf16_lossy(units),
-                _ => String::new(),
-            })
-            .unwrap_or_default(),
-        _ => String::new(),
-    };
-    let names: Vec<String> = issues
-        .iter()
-        .map(|issue| format!("{} {}", text(issue, "family"), text(issue, "name")))
-        .collect();
     let message = format!("Font substitution: {}", names.join(", "));
     if policy == "strict" {
         return Err(plain(message));
     }
     out.fail(&message);
     Ok(())
+}
+
+/// `openHeadlessFigma`'s `measureDocumentText`: the process font host with `loadFonts`'s faces
+/// and the document's faces resolved (providers on, as TS headless does).
+fn prepare_tool_session(
+    graph: &Graph,
+) -> Result<Rc<std::cell::RefCell<core_font_host::FontHost>>, Error> {
+    crate::rpc::reset_tool_pending_layout();
+    let host = core_font_host::install_shared().map_err(Error::Decline)?;
+    let roots = graph.get_pages(true);
+    host.borrow_mut()
+        .resolve_graph_fonts(graph, &roots, "", false)
+        .map_err(Error::Decline)?;
+    Ok(host)
 }
 
 fn convert(ctx: &Ctx, out: &mut Out) -> R {
@@ -3048,9 +3225,6 @@ fn convert(ctx: &Ctx, out: &mut Out) -> R {
         )));
     }
     let file = require_file(file_arg(ctx))?;
-    if is_mermaid(&file) {
-        return decline("mermaid text measured with CanvasKit (render parity)");
-    }
     let mut doc = open_document(&file)?;
     doc.load_all()
         .map_err(|e| Error::Decline(format!("page load: {e}")))?;
@@ -3059,12 +3233,17 @@ fn convert(ctx: &Ctx, out: &mut Out) -> R {
         .filter(|format| !format.is_empty())
         .unwrap_or_else(|| "fig".into())
         .to_lowercase();
-    // A format that lays out as it is read (`.pen`) was laid out as it was read, with its text
-    // measured. The output keeps those sizes, so the faces it cannot load are reported and it is
-    // laid out again, as the app and raster export draw it.
-    if document_format(&file) == Some("pen") {
+    // A format that lays out as it is read (`.pen`, draw.io, Mermaid) was laid out as it was
+    // read, with its text measured. The output keeps those sizes, so the faces it cannot load are
+    // reported and it is laid out again, as the app and raster export draw it.
+    if lays_out_on_read(&file) {
         let roots = doc.graph().get_pages(true);
-        report_font_status(doc.graph(), &roots, &policy, out)?;
+        let host = core_font_host::install_shared().map_err(Error::Decline)?;
+        let readiness = host
+            .borrow_mut()
+            .resolve_graph_fonts(doc.graph(), &roots, "", false)
+            .map_err(|error| Error::Decline(format!("font readiness: {error}")))?;
+        report_font_status(&readiness, &policy, out)?;
         core_editor::e9::layout_authored_nodes(doc.graph_mut(), &roots)
             .map_err(|error| Error::Decline(format!("layout: {error}")))?;
     }
@@ -3153,9 +3332,6 @@ fn export(ctx: &Ctx, out: &mut Out) -> R {
     if format == "STORYBOOK" {
         return decline("storybook export");
     }
-    if is_mermaid(&file) {
-        return decline("mermaid text measured with CanvasKit (render parity)");
-    }
     // exportFromFile: the document is read, then the target checked.
     let mut doc = open_document(&file)?;
     reject_node_with_page(ctx)?;
@@ -3185,6 +3361,9 @@ fn export(ctx: &Ctx, out: &mut Out) -> R {
     }
     if matches!(format.as_str(), "PNG" | "JPG" | "WEBP") {
         return export_raster(ctx, &file, &mut doc, page.as_ref(), page_id.as_ref(), out);
+    }
+    if format == "PDF" {
+        return export_pdf(ctx, &file, &mut doc, page.as_ref(), page_id.as_ref(), out);
     }
     decline(format!("export {}", format.to_lowercase()))
 }
@@ -3288,15 +3467,20 @@ fn write_document_file(
         let mut preview = |graph: &mut scene_graph::scene::Graph| {
             fig_thumbnail_preview(graph, page.as_ref(), &mut warnings)
         };
-        let written = write_graph_file_preview(
-            doc.graph_mut(),
-            file,
-            format,
-            document_name,
-            meta,
-            Some(&mut preview),
-            out,
-        );
+        let written = match doc.fig_patch_target() {
+            Some((session, tracker)) => {
+                write_fig_patched_file(session, tracker, file, document_name, meta, &mut preview)
+            }
+            None => write_graph_file_preview(
+                doc.graph_mut(),
+                file,
+                format,
+                document_name,
+                meta,
+                Some(&mut preview),
+                out,
+            ),
+        };
         drop(preview);
         for warning in warnings {
             out.err_line(&warning);
@@ -3378,6 +3562,36 @@ fn write_graph_file(
     write_graph_file_preview(graph, file, format, document_name, thumbnail, None, out)
 }
 
+type FigShaper = Box<dyn Fn(&SceneNode) -> Option<core_editor::e9::ShapedText>>;
+
+/// `withFigExportRuntime` for the CLI: the process font host's shaper and font digests when one is
+/// installed (the headless runtime loads fonts on a `.pen` read or `measureDocumentText`), else
+/// the empty font manager a CLI process starts with: `shapeText` yields no glyphs and
+/// `settleFontDigestMap` is an empty map.
+fn fig_write_runtime() -> (FigShaper, Box<core_editor::e9::FontDigestProvider>) {
+    let Some(host) = core_font_host::shared() else {
+        return (
+            Box::new(|_node: &SceneNode| None),
+            Box::new(|_graph: &scene_graph::scene::Graph| core_editor::e9::FontDigestMap::new()),
+        );
+    };
+    let shaper: FigShaper = {
+        let host = host.clone();
+        Box::new(move |node: &SceneNode| {
+            let host = host.borrow();
+            pairdraw_renderer::text::shape::shape_text(host.faces(), &host, node)
+        })
+    };
+    let digests: Box<core_editor::e9::FontDigestProvider> = {
+        let host = host.clone();
+        Box::new(move |graph: &scene_graph::scene::Graph| {
+            let host = host.borrow();
+            crate::fig_fonts::document_font_digests(graph, host.faces())
+        })
+    };
+    (shaper, digests)
+}
+
 /// [`write_graph_file`] with a `.fig` preview that draws after the records are encoded.
 fn write_graph_file_preview(
     graph: &mut scene_graph::scene::Graph,
@@ -3388,26 +3602,22 @@ fn write_graph_file_preview(
     preview: Option<&mut core_editor::e9::PreviewFn<'_>>,
     out: &mut Out,
 ) -> Result<usize, Error> {
+    // TS `writeDocumentFile`'s fig write settles a `.pen` read's pending per-node demands before
+    // `settleFontDigestMap` reads the faces (convert measured the union first, so its requests
+    // are in flight); a fig export with no resolved faces leaves them for the preview.
+    core_font_host::settle_pen_demands_if_armed();
     // `withFigExportRuntime`: a write of text with no saved glyphs shapes it with the process's
     // font host, exactly as the canvas draws it. A process that never installed the host (an
     // import, whose text the TS write also leaves unshaped) writes no glyphs.
-    type Shaper = Box<dyn Fn(&SceneNode) -> Option<core_editor::e9::ShapedText>>;
-    let shaper: Option<Shaper> = core_font_host::shared().map(|host| {
-        Box::new(move |node: &SceneNode| {
-            pairdraw_renderer::text::shape::shape_text(host.faces(), &host, node)
-        }) as Shaper
-    });
-    // `settleFontDigestMap`: the digests every text record's `fontMetaData` carries.
-    let digests = core_font_host::shared()
-        .map(|host| crate::fig_fonts::document_font_digests(graph, host.faces()));
+    let (shaper, digests) = fig_write_runtime();
     let (bytes, warnings) = match core_editor::e9::write_document_bytes_with_preview(
         graph,
         format,
         document_name,
         thumbnail,
-        shaper.as_deref(),
+        Some(&*shaper),
         preview,
-        digests,
+        Some(digests(graph)),
     ) {
         Ok(written) => written,
         Err(error) => {
@@ -3428,6 +3638,62 @@ fn write_graph_file_preview(
         FsError::Unknown(reason) => Error::Decline(reason),
     })?;
     Ok(bytes.len())
+}
+
+/// `exportFigFile`'s archive-reuse path (`writePatchedFigFile`) for the CLI: a `.fig` opened from
+/// an archive saves as that archive with only its changed records rewritten, shaped and with
+/// font digests exactly as the fresh writer takes them.
+fn write_fig_patched_file(
+    session: &mut fig_session::Session,
+    tracker: &mut core_editor::e9::ArchiveTracker,
+    file: &Path,
+    document_name: Option<&str>,
+    thumbnail: Option<core_editor::e9::HeadlessThumbnail>,
+    preview: &mut core_editor::e9::PreviewFn<'_>,
+) -> Result<usize, Error> {
+    // `withFigExportRuntime`: a host installed by the command (a `.pen` read, `measureDocumentText`)
+    // shapes and digests with its faces; without one the process font manager is empty, as a CLI
+    // process starts, so shaping yields no glyphs and the digest map is empty.
+    let (shaper, digests) = fig_write_runtime();
+    let options = core_editor::e9::FigWriteOptions {
+        document_name: document_name
+            .map(|name| scene_graph::types::JsString(name.encode_utf16().collect())),
+        thumbnail_page_id: None,
+        headless_thumbnail: thumbnail,
+        font_digest_map: None,
+    };
+    let written = core_editor::e9::export_fig_file_with_archive_with_provider(
+        session,
+        tracker,
+        &options,
+        Some(&*shaper),
+        Some(digests.as_ref()),
+        Some(preview),
+    );
+    let (bytes, _) = match written {
+        Ok(written) => written,
+        Err(error) => {
+            fsx::ensure_write_target(file).map_err(|target| match target {
+                FsError::Known(message) => plain(message),
+                FsError::Unknown(reason) => Error::Decline(reason),
+            })?;
+            return Err(Error::Decline(format!("fig write: {error}")));
+        }
+    };
+    fsx::write_file_atomic(file, &bytes).map_err(|error| match error {
+        FsError::Known(message) => plain(message),
+        FsError::Unknown(reason) => Error::Decline(reason),
+    })?;
+    Ok(bytes.len())
+}
+
+/// Whether the input's reader lays its layers out as it reads them (`laysOutOnRead`).
+fn lays_out_on_read(file: &str) -> bool {
+    let lower = file.to_lowercase();
+    let ext = lower.rsplit_once('.').map_or("", |(_, ext)| ext);
+    matches!(ext, "pen" | "drawio" | "dio" | "mmd" | "mermaid")
+        || lower.ends_with(".drawio.png")
+        || lower.ends_with(".drawio.svg")
 }
 
 /// The document format a file name names (`writeDocumentFile` without a format), or `None`.
@@ -3554,6 +3820,29 @@ fn export_jsx(
     Ok(Outcome::Exit(0))
 }
 
+/// `findPageId(graph, nodeId)` (`io/subgraph.ts`): the CANVAS parent of a node, or the node itself
+/// when it is a CANVAS with no parent; a CANVAS whose parent is the document node is not a page
+/// target, where `Graph::page_of`'s `closest` would answer itself.
+fn export_page_id(
+    graph: &scene_graph::scene::Graph,
+    id: &scene_graph::types::JsString,
+) -> Option<scene_graph::types::JsString> {
+    let mut current = graph.node(id);
+    while let Some(node) = current {
+        let Some(parent_id) = node.parent_id.value().and_then(|p| p.as_ref()) else {
+            return (node.type_.value() == Some(&scene_graph::types::NodeType::Canvas))
+                .then(|| node.id.value().cloned())
+                .flatten();
+        };
+        let parent = graph.node(parent_id)?;
+        if parent.type_.value() == Some(&scene_graph::types::NodeType::Canvas) {
+            return parent.id.value().cloned();
+        }
+        current = Some(parent);
+    }
+    None
+}
+
 fn export_svg(
     ctx: &Ctx,
     file: &str,
@@ -3585,7 +3874,7 @@ fn export_svg(
     // `resolveExportNodes`: a node exports from its own page, anything else from the requested
     // page (the first page by default), with slices left out of a page's layers.
     let target_pid = match &node_id {
-        Some(id) => match doc.graph().page_of(id) {
+        Some(id) => match export_page_id(doc.graph(), id) {
             Some(pid) => pid,
             None => return Err(plain("Nothing to export.")),
         },
@@ -3622,18 +3911,28 @@ fn export_svg(
         color_space,
         ..Default::default()
     };
-    // The text is shaped and laid out as the canvas draws it, with the bundled faces; a boolean
+    // The text is shaped and laid out as the canvas draws it, with the resolved faces; a boolean
     // without stored geometry and a mask's stroke band come from the same Skia path operations.
     let host = core_font_host::install_shared().map_err(Error::Decline)?;
-    let Some(data) = core_svg_layout::render_nodes_to_laid_out_svg(
-        doc.graph(),
+    core_export::resolve_svg_fonts(
+        &mut host.borrow_mut(),
+        doc.graph_mut(),
         &target_pid,
         &node_ids,
-        &options,
-        &host,
     )
-    .map_err(plain)?
-    else {
+    .map_err(Error::Decline)?;
+    let data = {
+        let shared = host.borrow();
+        core_svg_layout::render_nodes_to_laid_out_svg(
+            doc.graph(),
+            &target_pid,
+            &node_ids,
+            &options,
+            &shared,
+        )
+        .map_err(plain)?
+    };
+    let Some(data) = data else {
         return Err(plain("Nothing to export."));
     };
     let output = resolve_export_output(file, ctx.some("output"), "svg", None);
@@ -3661,10 +3960,8 @@ fn export_raster(
     let mut node_id = None;
     if let Some(id) = &node_arg {
         let js_id = scene_graph::types::JsString(id.encode_utf16().collect());
-        if doc.graph().node(&js_id).is_none() {
-            doc.load_all()
-                .map_err(|e| Error::Decline(format!("page load: {e}")))?;
-        }
+        doc.populate_node_page(&js_id)
+            .map_err(|e| Error::Decline(format!("page load: {e}")))?;
         if doc.graph().node(&js_id).is_none() {
             return Err(plain("Nothing to export."));
         }
@@ -3680,15 +3977,27 @@ fn export_raster(
     // `resolveExportNodes`: a node exports from its own page, anything else from the requested
     // page (the first page by default).
     let target_pid = match &node_id {
-        Some(id) => doc
-            .graph()
-            .page_of(id)
-            .ok_or_else(|| plain("Nothing to export."))?,
+        Some(id) => export_page_id(doc.graph(), id).ok_or_else(|| plain("Nothing to export."))?,
         None => page_id
             .cloned()
             .or_else(|| doc.pages().first().and_then(|p| p.id.value().cloned()))
             .ok_or_else(|| plain("Nothing to export."))?,
     };
+    // `applyExportFontPolicy`: raster exports report missing faces (and strict fails) before
+    // anything is drawn; `allow` skips the resolve so the format's own font pass comes first.
+    let policy = ctx.str("font-policy").unwrap_or_default();
+    if policy != "allow" {
+        let roots: Vec<scene_graph::types::JsString> = match &node_id {
+            Some(id) => vec![id.clone()],
+            None => vec![target_pid.clone()],
+        };
+        let host = core_font_host::process_host().map_err(Error::Decline)?;
+        let readiness = host
+            .borrow_mut()
+            .resolve_graph_fonts(doc.graph(), &roots, "", false)
+            .map_err(|error| Error::Decline(format!("font readiness: {error}")))?;
+        report_font_status(&readiness, &policy, out)?;
+    }
 
     if ctx.flag("thumbnail") {
         let width = number_in_range(
@@ -3708,6 +4017,24 @@ fn export_raster(
             None => 100.0,
         };
         let mut state = pairdraw_renderer::SkiaState::new();
+        let page_children = doc
+            .graph()
+            .node(&target_pid)
+            .and_then(|page| page.child_ids.value().cloned())
+            .unwrap_or_default();
+        state
+            .resolve_fonts(doc.graph(), &page_children)
+            .map_err(plain)?;
+        if let Some(host) = state.font_host.clone() {
+            let measurer = host.install();
+            let mut layout_state = core_editor::layout::State::default();
+            let _ = core_editor::layout::compute_all_layouts(
+                &mut layout_state,
+                doc.graph_mut(),
+                Some(&target_pid),
+            );
+            drop(measurer);
+        }
         let image = pairdraw_renderer::export::render_thumbnail(
             &mut state,
             doc.graph_mut(),
@@ -3783,6 +4110,118 @@ fn export_raster(
     Ok(Outcome::Exit(0))
 }
 
+/// `export --format pdf`: `exportPDFDocument(graph, specs, { embedFonts: true })` for the page or
+/// the node, as the TS CLI's `pdf` IO format runs it.
+fn export_pdf(
+    ctx: &Ctx,
+    file: &str,
+    doc: &mut Doc,
+    page: Option<&Page>,
+    page_id: Option<&scene_graph::types::JsString>,
+    out: &mut Out,
+) -> R {
+    if let Some(gap) = &doc.layout_gap {
+        return decline(gap.clone());
+    }
+    let node_arg = ctx.some("node");
+    let mut node_id = None;
+    if let Some(id) = &node_arg {
+        let js_id = scene_graph::types::JsString(id.encode_utf16().collect());
+        doc.populate_node_page(&js_id)
+            .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+        if doc.graph().node(&js_id).is_none() {
+            return Err(plain("Nothing to export"));
+        }
+        node_id = Some(js_id);
+    } else if let Some(pid) = page_id {
+        doc.load_page(pid)
+            .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    }
+    let policy = ctx.str("font-policy").unwrap_or_default();
+    if policy != "allow" {
+        let roots: Vec<scene_graph::types::JsString> = match &node_id {
+            Some(id) => vec![id.clone()],
+            None => page_id.cloned().into_iter().collect(),
+        };
+        let host = core_font_host::process_host().map_err(Error::Decline)?;
+        let readiness = host
+            .borrow_mut()
+            .resolve_graph_fonts(doc.graph(), &roots, "", false)
+            .map_err(|error| Error::Decline(format!("font readiness: {error}")))?;
+        report_font_status(&readiness, &policy, out)?;
+    }
+    let (target_pid, node_ids) = match &node_id {
+        Some(id) => {
+            let pid = export_page_id(doc.graph(), id).ok_or_else(|| plain("Nothing to export"))?;
+            (pid, vec![id.clone()])
+        }
+        None => {
+            let pid = page_id.cloned().ok_or_else(|| plain("Nothing to export"))?;
+            let page_node = doc
+                .graph()
+                .node(&pid)
+                .ok_or_else(|| plain("Nothing to export"))?;
+            let ids = doc::children(page_node)
+                .iter()
+                .filter(|id| {
+                    doc.graph()
+                        .node(id)
+                        .and_then(|node| node.type_.value().copied())
+                        != Some(NodeType::Slice)
+                })
+                .cloned()
+                .collect::<Vec<_>>();
+            (pid, ids)
+        }
+    };
+    if node_ids.is_empty() {
+        return Err(plain("Nothing to export"));
+    }
+    let specs = core_pdf_export::plan_pdf_pages(
+        doc.graph(),
+        &core_pdf_export::PdfPlanInput {
+            mode: core_pdf_export::PdfMode::Single,
+            ids: Some(node_ids),
+            page_ids: None,
+            current_page_id: target_pid,
+        },
+    )
+    .map_err(|error| plain(error.0))?;
+    let color_space =
+        if String::from_utf16_lossy(&doc.graph().document_color_space.0) == "display-p3" {
+            core_svg_export::RenderColorSpace::DisplayP3
+        } else {
+            core_svg_export::RenderColorSpace::Srgb
+        };
+    // TS's PDF export runs on the process `fontManager` state the policy pass above and the
+    // document read have loaded; `paragraphSourceFamilies` keeps unrelated loaded families out.
+    let host = core_font_host::process_host().map_err(Error::Decline)?;
+    let result = {
+        let mut host = host.borrow_mut();
+        core_pdf_export::export_pdf_document(
+            doc.graph(),
+            &specs,
+            &mut host,
+            color_space,
+            true,
+            None,
+            &core_pdf_export::PdfExportOptions::default(),
+        )
+    }
+    .map_err(plain)?;
+    let Some(result) = result else {
+        return Err(plain("Nothing to export"));
+    };
+    if result.data.is_empty() {
+        return Err(plain("Nothing to export"));
+    }
+    let output = resolve_export_output(file, ctx.some("output"), "pdf", None);
+    write_export_file(&output, &result.data, out)?;
+    let label = export_target_label(doc, page, page_id, node_arg.as_deref(), false);
+    out.line(&format!("✓ Target: {label}"));
+    Ok(Outcome::Exit(0))
+}
+
 /// `export --format fig`: the whole document unless a page or a node names a part of it. A part
 /// is written as the subgraph `extractExportGraph` extracts (`formats.ts:211`).
 fn export_fig(
@@ -3828,8 +4267,29 @@ fn export_fig(
         let (mut extracted, extracted_page) =
             core_editor::extract_export_scope(doc.graph(), scope, &ids)
                 .map_err(|error| Error::Decline(format!("export subgraph: {error}")))?;
-        let thumbnail = fig_thumbnail_for_page(&mut extracted, extracted_page.as_ref(), out);
-        write_graph_file(&mut extracted, &output, "fig", Some(name), thumbnail, out)?
+        let meta = match &extracted_page {
+            Some(page) => fig_thumbnail_meta(&mut extracted, page),
+            None => None,
+        };
+        let mut warnings: Vec<String> = Vec::new();
+        let size = {
+            let mut preview = |graph: &mut scene_graph::scene::Graph| {
+                fig_thumbnail_preview(graph, extracted_page.as_ref(), &mut warnings)
+            };
+            write_graph_file_preview(
+                &mut extracted,
+                &output,
+                "fig",
+                Some(name),
+                meta,
+                Some(&mut preview),
+                out,
+            )?
+        };
+        for warning in warnings {
+            out.err_line(&warning);
+        }
+        size
     };
     out.line(&format!(
         "✓ Exported {} ({:.1} KB)",
@@ -3874,7 +4334,7 @@ fn projection_target(
         node_id = Some(js_id);
     }
     let target_pid = match &node_id {
-        Some(id) => match doc.graph().page_of(id) {
+        Some(id) => match export_page_id(doc.graph(), id) {
             Some(pid) => pid,
             None => return Err(plain("Nothing to export.")),
         },
@@ -3970,7 +4430,9 @@ fn export_html(
     if standalone && tailwind {
         return decline("export html: standalone Tailwind stylesheet");
     }
-    if ctx.str("fonts").as_deref() == Some("assets") {
+    if ctx.str("fonts").as_deref() == Some("assets")
+        && ctx.str("assets").as_deref() == Some("external")
+    {
         return decline("export html: font assets");
     }
     let (_, node_arg, target_pid, document) = project_for_export(

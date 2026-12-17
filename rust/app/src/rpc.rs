@@ -4,10 +4,71 @@
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 
+use std::cell::RefCell;
+
 use crate::Out;
 use crate::doc::{self, Doc, children, kind, name, num};
-use scene_graph::scene::Graph;
+use scene_graph::scene::mutation_impact::SceneMutationImpact;
+use scene_graph::scene::{Delivery, Flags, Graph};
 use scene_graph::types::{JsString, SceneNode};
+
+thread_local! {
+    /// The pending layout edits a CLI tool session has not laid out yet: TS's per-graph
+    /// `pendingByGraph` recorder, kept across `shell` lines.
+    static TOOL_PENDING_LAYOUT: RefCell<SceneMutationImpact> = RefCell::new(SceneMutationImpact::new());
+}
+
+/// `startPendingLayout` for a fresh CLI tool session.
+pub fn reset_tool_pending_layout() {
+    TOOL_PENDING_LAYOUT.with(|pending| *pending.borrow_mut() = SceneMutationImpact::new());
+}
+
+/// `flushPendingLayout(graph)`: lays out the edits recorded since the last read, feeding the
+/// archive tracker and returning the journal deliveries the layout pass wrote.
+fn flush_tool_pending_layout_events(doc: &mut Doc) -> Vec<(Delivery, Flags)> {
+    let pending = TOOL_PENDING_LAYOUT.with(|cell| std::mem::take(&mut *cell.borrow_mut()));
+    if !pending.changed_node_ids.is_empty() {
+        let mut changed: Vec<JsString> = Vec::new();
+        for id in pending
+            .changed_node_ids
+            .iter()
+            .chain(&pending.previous_parent_ids)
+            .chain(&pending.current_parent_ids)
+        {
+            if !changed.contains(id) {
+                changed.push(id.clone());
+            }
+        }
+        let created: Vec<JsString> = pending.created_node_ids.iter().cloned().collect();
+        let _ = core_editor::e9::layout_for_impact(doc.graph_mut(), &changed, &created);
+    }
+    doc.drain_graph_events()
+}
+
+/// `flushPendingLayout(graph)` before a CLI save or preview.
+pub fn flush_tool_pending_layout(doc: &mut Doc) {
+    let _ = doc.drain_graph_events();
+    let _ = flush_tool_pending_layout_events(doc);
+}
+
+fn record_unfiltered(events: &[(Delivery, Flags)], impact: &mut SceneMutationImpact) {
+    for (delivery, _) in events {
+        if let Delivery::Node(event) = delivery {
+            impact.record(event);
+        }
+    }
+}
+
+fn record_pending(events: &[(Delivery, Flags)], impact: &mut SceneMutationImpact) {
+    for (delivery, flags) in events {
+        if flags.layout || flags.derived_layout || flags.imported_state {
+            continue;
+        }
+        if let Delivery::Node(event) = delivery {
+            impact.record(event);
+        }
+    }
+}
 
 /// `walkNodes`: depth first, stopping when `f` returns false.
 fn walk(graph: &Graph, id: &JsString, f: &mut dyn FnMut(&SceneNode) -> bool) -> bool {
@@ -694,6 +755,46 @@ pub fn reorder_tool_result(tool: &str, value: &mut Value) {
         reorder_page_tree(value);
         return;
     }
+    if tool == "get_font_status" {
+        reorder(value, &["faithful", "faces", "issues"]);
+        if let Some(faces) = value.get_mut("faces").and_then(Value::as_array_mut) {
+            for face in faces {
+                reorder(
+                    face,
+                    &[
+                        "family",
+                        "style",
+                        "name",
+                        "status",
+                        "source",
+                        "substituteFamily",
+                        "reason",
+                        "nodeIds",
+                        "nodeNames",
+                    ],
+                );
+            }
+        }
+        if let Some(issues) = value.get_mut("issues").and_then(Value::as_array_mut) {
+            for issue in issues {
+                reorder(
+                    issue,
+                    &[
+                        "family",
+                        "style",
+                        "name",
+                        "status",
+                        "source",
+                        "substituteFamily",
+                        "reason",
+                        "nodeIds",
+                        "nodeNames",
+                    ],
+                );
+            }
+        }
+        return;
+    }
     if tool != "get_node" {
         return;
     }
@@ -790,12 +891,69 @@ pub fn node(doc: &Doc, id: &str, json_out: bool, out: &mut Out) -> Result<(), St
 /// Runs tool operations on the document's graph, as `query` runs its `toolRun` script: the graph
 /// moves into an editor for the run, and the `swapDocGraph` operation at both ends moves it back.
 pub fn run_tool_ops(doc: &mut Doc, calls: &[Value]) -> Result<Vec<Value>, String> {
-    let mut ops = Vec::with_capacity(calls.len() + 4);
-    ops.push(json!({ "op": "swapDocGraph" }));
-    ops.push(json!({ "op": "editorCreate" }));
-    ops.push(json!({ "op": "toolsCreate" }));
-    ops.extend(calls.iter().cloned());
-    ops.push(json!({ "op": "swapDocGraph" }));
+    if calls.len() != 1 {
+        let mut ops = Vec::with_capacity(calls.len() + 4);
+        ops.push(json!({ "op": "swapDocGraph" }));
+        ops.push(json!({ "op": "editorCreate" }));
+        ops.push(json!({ "op": "toolsCreate" }));
+        ops.push(json!({ "op": "syncHostFonts" }));
+        ops.extend(calls.iter().cloned());
+        ops.push(json!({ "op": "swapDocGraph" }));
+        return run_tool_script(doc, &ops);
+    }
+    let call = &calls[0];
+    let is_tool = call.get("op").and_then(Value::as_str) == Some("toolRun");
+    if !is_tool {
+        let ops = vec![
+            json!({ "op": "swapDocGraph" }),
+            json!({ "op": "editorCreate" }),
+            json!({ "op": "toolsCreate" }),
+            json!({ "op": "syncHostFonts" }),
+            call.clone(),
+            json!({ "op": "swapDocGraph" }),
+        ];
+        return run_tool_script(doc, &ops);
+    }
+    // `runHeadlessTool`'s `editDocument` around a CLI tool call: flush the edits left pending
+    // by earlier calls (the tool's first read), run the tool, size the text nodes the unfiltered
+    // impact touched, and keep this edit's writes as the pending layout for the next call.
+    let _ = doc.drain_graph_events();
+    let flushed = flush_tool_pending_layout_events(doc);
+    let ops = vec![
+        json!({ "op": "swapDocGraph" }),
+        json!({ "op": "editorCreate" }),
+        json!({ "op": "toolsCreate" }),
+        json!({ "op": "syncHostFonts" }),
+        call.clone(),
+        json!({ "op": "swapDocGraph" }),
+    ];
+    let results = run_tool_script(doc, &ops)?;
+    let tool_events = doc.drain_graph_events();
+    let mut impact = SceneMutationImpact::new();
+    record_unfiltered(&flushed, &mut impact);
+    record_unfiltered(&tool_events, &mut impact);
+    let text_ids: Vec<JsString> = impact
+        .changed_node_ids
+        .iter()
+        .filter(|id| {
+            doc.graph()
+                .node(id)
+                .is_some_and(|node| kind(node) == "TEXT")
+        })
+        .cloned()
+        .collect();
+    size_cli_text_nodes(doc.graph_mut(), &text_ids)?;
+    let size_events = doc.drain_graph_events();
+    TOOL_PENDING_LAYOUT.with(|cell| {
+        let mut pending = cell.borrow_mut();
+        *pending = SceneMutationImpact::new();
+        record_pending(&tool_events, &mut pending);
+        record_pending(&size_events, &mut pending);
+    });
+    Ok(results)
+}
+
+fn run_tool_script(doc: &mut Doc, ops: &[Value]) -> Result<Vec<Value>, String> {
     let script_text = serde_json::to_string(&ops).map_err(|error| error.to_string())?;
     let placeholder = core_editor::e9::fresh_pen_graph()?;
     let held = std::mem::replace(doc.graph_mut(), placeholder);
@@ -808,7 +966,12 @@ pub fn run_tool_ops(doc: &mut Doc, calls: &[Value]) -> Result<Vec<Value>, String
     });
     let output = run_result?;
     let parsed: Value = serde_json::from_str(&output).map_err(|error| error.to_string())?;
-    Ok(parsed["results"].as_array().cloned().unwrap_or_default())
+    let mut results: Vec<Value> = parsed["results"].as_array().cloned().unwrap_or_default();
+    // The internal `syncHostFonts` op sits before the calls; keep the caller's result indices.
+    if results.len() > 3 {
+        results.remove(3);
+    }
+    Ok(results)
 }
 
 /// Applies lint fixes on the document's graph through an editor, as `editorApplyLintFixes` does;
@@ -882,7 +1045,75 @@ fn query_extra_ops(
         });
         return Some(Ok("null".to_owned()));
     }
+    if name == "syncHostFonts" {
+        return Some(sync_tool_fonts(script));
+    }
     core_editor::driver::editor_ops(script, g, name, op, Some(core_editor::e10::ops))
+}
+
+/// `resolveFontReadiness` + `sizeAutoResizingText` for the text nodes an edit touched.
+fn size_cli_text_nodes(g: &mut Graph, text_ids: &[JsString]) -> Result<(), String> {
+    if text_ids.is_empty() {
+        return Ok(());
+    }
+    if let Ok(host) = core_font_host::process_host() {
+        host.borrow_mut()
+            .resolve_graph_fonts(g, text_ids, "", false)?;
+    }
+    for id in text_ids {
+        let _ = core_editor::e6::size_auto_resizing_text(g, id, false);
+    }
+    Ok(())
+}
+
+/// Gives the E10 font state the session's process font host: its loaded faces and their sources,
+/// and a loader for faces a tool asks for (`fontManager` in TS is the host itself).
+pub(crate) fn sync_tool_fonts(script: &mut sg_script::Script) -> Result<String, String> {
+    let Some(host) = core_font_host::shared() else {
+        return Ok("null".to_owned());
+    };
+    let families = host.borrow().list_families();
+    let entries: Vec<(String, String, Option<String>, Vec<u8>)> = host
+        .borrow()
+        .loaded_entries()
+        .into_iter()
+        .map(|(family, style, source, data)| {
+            (
+                family,
+                style,
+                source.map(|source| source.as_str().to_owned()),
+                data.bytes().to_vec(),
+            )
+        })
+        .collect();
+    core_editor::driver::with_editor(script, |e| {
+        let host_for_loader = host.clone();
+        e.e10
+            .font_manager
+            .borrow_mut()
+            .set_host_loader(std::rc::Rc::new(move |family: &str, style: &str| {
+                let mut host = host_for_loader.borrow_mut();
+                if !host.load_font(family, style, "").unwrap_or(false) {
+                    return None;
+                }
+                let source = host
+                    .loaded_font_source(family, style)
+                    .map(|source| source.as_str().to_owned());
+                let bytes = host.loaded_data(family, style)?;
+                Some((bytes, source))
+            }));
+        let mut manager = e.e10.font_manager.borrow_mut();
+        for (family, style, source, bytes) in entries {
+            manager.mark_host_face(&family, &style, bytes, source);
+            let pair = (family, style);
+            if !e.e10.loaded_fonts.contains(&pair) {
+                e.e10.loaded_fonts.push(pair);
+            }
+        }
+        manager.set_host_families(families);
+        Ok(())
+    })?;
+    Ok("null".to_owned())
 }
 
 pub fn query(

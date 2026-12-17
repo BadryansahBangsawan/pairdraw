@@ -1,0 +1,54 @@
+{
+  "page": "Page 1",
+  "children": [
+    {
+      "id": "[..]:3",
+      "type": "SHAPE_WITH_TEXT",
+      "name": "Start",
+      "w": 96,
+      "h": 56
+    },
+    {
+      "id": "[..]:5",
+      "type": "SHAPE_WITH_TEXT",
+      "name": "Ready?",
+      "w": 128,
+      "h": 64
+    },
+    {
+      "id": "[..]:7",
+      "type": "SHAPE_WITH_TEXT",
+      "name": "Store",
+      "w": 96,
+      "h": 104
+    },
+    {
+      "id": "[..]:9",
+      "type": "SHAPE_WITH_TEXT",
+      "name": "Stop",
+      "w": 96,
+      "h": 56
+    },
+    {
+      "id": "[..]:11",
+      "type": "CONNECTOR",
+      "name": "Connector line",
+      "w": 46.66,
+      "h": 0
+    },
+    {
+      "id": "[..]:15",
+      "type": "CONNECTOR",
+      "name": "Connector line",
+      "w": 150.66000000000003,
+      "h": 41
+    },
+    {
+      "id": "[..]:19",
+      "type": "CONNECTOR",
+      "name": "Connector line",
+      "w": 150.66000000000003,
+      "h": 140.5
+    }
+  ]
+}

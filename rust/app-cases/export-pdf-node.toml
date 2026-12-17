@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/slots.fig", "--node", "13:5", "-f", "pdf", "-o", "out/node.pdf"]
+status.code = 0
+fs.sandbox = true
+fs.base = "export-pdf-node.in"

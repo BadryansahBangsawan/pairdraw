@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/slots.fig", "-f", "html", "--fonts", "assets", "-o", "out/index.html"]
+status.code = 0
+fs.sandbox = true
+fs.base = "export-html-fonts-inline.in"

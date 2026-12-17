@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/flowchart.mmd", "-f", "pdf", "-o", "out/mermaid.pdf"]
+status.code = 0
+fs.sandbox = true
+fs.base = "export-pdf-mermaid.in"

@@ -2,10 +2,11 @@
 //! provider's metadata, families and failures, and the faces a family or a text resolves to.
 
 use std::collections::{HashMap, HashSet};
+use std::time::Instant;
 
 use sg_font_style::parse;
 
-use crate::fetch::{FetchInit, WebFontFetch};
+use crate::fetch::{FetchError, FetchInit, FetchResponse, WebFontFetch};
 use crate::js_number;
 use crate::provider::{
     Axis, AxisValue, FontFace, FontProperties, FontSource, ProviderId, ProviderSet, RemoteSource,
@@ -380,22 +381,55 @@ impl WebFontResolver {
         style: &str,
         characters: &str,
     ) -> Option<ResolvedWebFont> {
+        self.fetch_font_within(
+            families,
+            style,
+            characters,
+            crate::fetch::WEB_FONT_FETCH_TIMEOUT,
+        )
+    }
+
+    /// `fetchWithin(this.webFonts.fetchFont(...), signal, ms)`: on expiry the download ends at
+    /// once (no later provider is tried) and nothing is recorded in `failedFonts`.
+    pub(crate) fn fetch_font_within(
+        &mut self,
+        families: &[String],
+        style: &str,
+        characters: &str,
+        timeout: std::time::Duration,
+    ) -> Option<ResolvedWebFont> {
         let providers = self.enabled.clone();
         if providers.is_empty() || self.fetcher.is_none() {
             return None;
         }
-        for family in families {
+        // The budget covers every request of this download (metadata, stylesheet and files).
+        let deadline = std::time::Instant::now() + timeout;
+        if let Some(fetcher) = self.fetcher.as_mut() {
+            fetcher.set_download_deadline(Some(deadline));
+        }
+        let mut resolved = None;
+        'families: for family in families {
             for provider in &providers {
-                let buffers = self.fetch_from_provider(family, style, *provider, characters);
-                if !buffers.is_empty() {
-                    return Some(ResolvedWebFont {
-                        buffers,
-                        provider: *provider,
-                    });
+                if std::time::Instant::now() >= deadline {
+                    break 'families;
+                }
+                match self.fetch_from_provider(family, style, *provider, characters, deadline) {
+                    ProviderFetch::Resolved(buffers) => {
+                        resolved = Some(ResolvedWebFont {
+                            buffers,
+                            provider: *provider,
+                        });
+                        break 'families;
+                    }
+                    ProviderFetch::NotFound => {}
+                    ProviderFetch::Aborted => break 'families,
                 }
             }
         }
-        None
+        if let Some(fetcher) = self.fetcher.as_mut() {
+            fetcher.set_download_deadline(None);
+        }
+        resolved
     }
 
     fn fetch_from_provider(
@@ -404,21 +438,30 @@ impl WebFontResolver {
         style: &str,
         provider: ProviderId,
         characters: &str,
-    ) -> Vec<Vec<u8>> {
+        deadline: std::time::Instant,
+    ) -> ProviderFetch {
         let coverage = normalized_coverage_text(characters);
         let key = format!("{}|{family}|{style}|{coverage}", provider.label());
         if self.failed.contains(&key) {
-            return Vec::new();
+            return ProviderFetch::NotFound;
         }
         let Some(mut fetcher) = self.fetcher.take() else {
-            return Vec::new();
+            return ProviderFetch::NotFound;
         };
         let result = self.load_from_provider(fetcher.as_mut(), family, style, provider, &coverage);
         self.fetcher = Some(fetcher);
+        let Ok(result) = result else {
+            return ProviderFetch::Aborted;
+        };
+        if std::time::Instant::now() >= deadline {
+            return ProviderFetch::Aborted;
+        }
         if result.is_empty() {
             self.failed.insert(key);
+            ProviderFetch::NotFound
+        } else {
+            ProviderFetch::Resolved(result)
         }
-        result
     }
 
     fn load_from_provider(
@@ -428,7 +471,30 @@ impl WebFontResolver {
         style: &str,
         provider: ProviderId,
         characters: &str,
-    ) -> Vec<Vec<u8>> {
+    ) -> Result<Vec<Vec<u8>>, ()> {
+        // TS bounds the whole download with one abort signal: a timeout in metadata, stylesheet
+        // or a font file ends the download at once, so remember one even when a provider turns
+        // the error into "no result".
+        let mut tracked = TimeoutTrackingFetch {
+            inner: fetch,
+            timed_out: std::cell::Cell::new(false),
+        };
+        let result =
+            self.load_from_provider_tracked(&mut tracked, family, style, provider, characters);
+        if tracked.timed_out.get() {
+            return Err(());
+        }
+        result
+    }
+
+    fn load_from_provider_tracked(
+        &mut self,
+        fetch: &mut dyn WebFontFetch,
+        family: &str,
+        style: &str,
+        provider: ProviderId,
+        characters: &str,
+    ) -> Result<Vec<Vec<u8>>, ()> {
         let (weight, italic) = parse(style);
         let properties = self
             .sets
@@ -456,23 +522,54 @@ impl WebFontResolver {
             .get_mut(&provider)
             .and_then(|set| set.resolve_font(fetch, family, &options))
         else {
-            return Vec::new();
+            return Ok(Vec::new());
         };
         let sources = resolved_remote_faces(&result.fonts, characters);
         let mut buffers = Vec::new();
         for source in sources {
             let response = match fetch.fetch(&source.url, &FetchInit::none()) {
                 Ok(response) => response,
-                Err(_) => return Vec::new(),
+                Err(error) if error.is_timeout() => return Err(()),
+                Err(_) => return Ok(Vec::new()),
             };
             if !response.ok() {
                 continue;
             }
             match sfnt_font(response.body) {
                 Ok(bytes) => buffers.push(bytes),
-                Err(_) => return Vec::new(),
+                Err(_) => return Ok(Vec::new()),
             }
         }
-        buffers
+        Ok(buffers)
+    }
+}
+
+enum ProviderFetch {
+    Resolved(Vec<Vec<u8>>),
+    NotFound,
+    Aborted,
+}
+
+/// Records whether any request of the provider's download timed out (`AbortError` in TS).
+struct TimeoutTrackingFetch<'a> {
+    inner: &'a mut dyn WebFontFetch,
+    timed_out: std::cell::Cell<bool>,
+}
+
+impl WebFontFetch for TimeoutTrackingFetch<'_> {
+    fn fetch(&mut self, url: &str, init: &FetchInit) -> Result<FetchResponse, FetchError> {
+        match self.inner.fetch(url, init) {
+            Ok(response) => Ok(response),
+            Err(error) => {
+                if error.is_timeout() {
+                    self.timed_out.set(true);
+                }
+                Err(error)
+            }
+        }
+    }
+
+    fn set_download_deadline(&mut self, deadline: Option<Instant>) {
+        self.inner.set_download_deadline(deadline);
     }
 }

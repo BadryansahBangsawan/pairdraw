@@ -9,6 +9,7 @@ pub mod ink;
 pub mod outlines;
 pub mod placed;
 pub mod shape;
+mod unicode_data;
 
 use std::collections::HashMap;
 
@@ -128,10 +129,9 @@ fn draw_keycap_frames(
     // Style runs index the source text, which a case such as `ß` to `SS` makes shorter.
     let mut source_index_at: HashMap<usize, usize> = HashMap::new();
     let mut shown_index = 0usize;
-    for (index, character) in text.chars().enumerate() {
-        let _ = index;
-        source_index_at.insert(shown_index, shown_index);
-        shown_index += character.len_utf16();
+    for (character, source_index) in core_font_host::shown_characters(node) {
+        source_index_at.insert(shown_index, source_index);
+        shown_index += character.encode_utf16().count().max(1);
     }
     let Some(glyphs) = laid_out_glyphs(node, faces, layout, &text, y) else {
         return;

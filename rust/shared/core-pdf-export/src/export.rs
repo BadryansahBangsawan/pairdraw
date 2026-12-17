@@ -19,7 +19,7 @@ use crate::fonts::{PdfFontEmbedding, PdfFontFace, PdfFontReport, plan_font_embed
 use crate::harness::{ADAPTER, ENTRY, PRELUDE};
 use crate::plan::PdfPageSpec;
 use crate::plan::plan_pdf_pages;
-use crate::prepare::{pdf_font_faces, prepare_pdf_fonts};
+use crate::prepare::{pdf_font_faces, pdf_written_characters, prepare_pdf_fonts};
 
 const BUNDLE: &str = include_str!("../vendor/pdf/pdf.bundle.js.txt");
 
@@ -305,6 +305,13 @@ pub fn export_pdf_document(
     options: &PdfExportOptions,
 ) -> Result<Option<PdfExportResult>, String> {
     let readiness = prepare_pdf_fonts(host, graph, specs)?;
+    // `preparePDFFonts` (`prepare.ts`) makes a jsPDF document to read Arabic presentation forms
+    // before the export makes its own, consuming the pinned random sequence's first values.
+    let node_ids: Vec<_> = specs
+        .iter()
+        .flat_map(|spec| spec.node_ids.iter().cloned())
+        .collect();
+    let prewarm = !pdf_written_characters(graph, &node_ids)?.is_empty();
     let embedding: Option<Rc<RefCell<PdfFontEmbedding>>> = if embed_fonts {
         let faces = match explicit_fonts {
             Some(explicit) => explicit.to_vec(),
@@ -366,6 +373,7 @@ pub fn export_pdf_document(
         "offset": offset,
         "random": random,
         "seed": options.random_seed,
+        "prewarm": prewarm,
         "pages": pages
             .iter()
             .map(|page| json!({
@@ -421,6 +429,7 @@ pub fn export_pdf_document(
             "offset": offset,
             "random": random,
             "seed": options.random_seed,
+            "prewarm": prewarm,
             "pages": new_pages
                 .iter()
                 .map(|page| json!({

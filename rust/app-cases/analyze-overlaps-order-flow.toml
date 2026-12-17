@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["analyze", "overlaps", "rust/parity/fixtures/order-flow.drawio", "--json"]
+status.code = 0
+fs.sandbox = true

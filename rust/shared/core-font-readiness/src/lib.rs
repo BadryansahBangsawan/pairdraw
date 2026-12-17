@@ -259,8 +259,7 @@ fn strings(items: &[Vec<u16>]) -> V {
     V::Arr(items.iter().cloned().map(V::Str).collect())
 }
 
-/// `resolveFontReadiness(graph, rootIds)` in the headless CLI's font setting.
-pub fn font_readiness(g: &Graph, root_ids: &[JsString]) -> R<V> {
+fn collect_uses(g: &Graph, root_ids: &[JsString]) -> Vec<Use> {
     let mut uses: Vec<Use> = Vec::new();
     let mut index: HashMap<(String, String, Vec<u16>), usize> = HashMap::new();
     for node in root_text_nodes(g, root_ids) {
@@ -291,6 +290,75 @@ pub fn font_readiness(g: &Graph, root_ids: &[JsString]) -> R<V> {
         };
         order.partial_cmp(&0.0).unwrap_or(std::cmp::Ordering::Equal)
     });
+    uses
+}
+
+/// The loaded state `readFontReadiness` asks of a font manager.
+pub trait FontStatusSource {
+    fn loaded_source(&self, family: &str, style: &str) -> Option<String>;
+    fn is_family_loaded(&self, family: &str) -> bool;
+    fn unavailable_reason(&self, family: &str, style: &str) -> Option<String> {
+        let _ = (family, style);
+        None
+    }
+}
+
+/// `readFontReadiness` with a live font manager's loaded state (`readiness.ts`).
+pub fn font_readiness_with(
+    g: &Graph,
+    root_ids: &[JsString],
+    source: &dyn FontStatusSource,
+) -> R<V> {
+    let uses = collect_uses(g, root_ids);
+    let mut faces = Vec::new();
+    let mut issues = Vec::new();
+    for face in &uses {
+        let mut reason = V::Null;
+        let (status, loaded_source, substitute) =
+            if let Some(found) = source.loaded_source(&face.family, &face.style) {
+                ("available", s(&found), V::Null)
+            } else {
+                let reason_text = source.unavailable_reason(&face.family, &face.style);
+                if let Some(reason_text) = &reason_text {
+                    reason = s(reason_text);
+                }
+                if source.is_family_loaded(&face.family) {
+                    ("substituted", V::Null, s(&face.family))
+                } else if source
+                    .loaded_source(DEFAULT_FONT_FAMILY, "Regular")
+                    .is_some()
+                {
+                    ("substituted", V::Null, s(DEFAULT_FONT_FAMILY))
+                } else {
+                    ("unresolved", V::Null, V::Null)
+                }
+            };
+        let value = V::Obj(vec![
+            ("family", s(&face.family)),
+            ("style", s(&face.style)),
+            ("name", V::Str(face.name.clone())),
+            ("status", s(status)),
+            ("source", loaded_source),
+            ("substituteFamily", substitute),
+            ("reason", reason),
+            ("nodeIds", strings(&face.node_ids)),
+            ("nodeNames", strings(&face.node_names)),
+        ]);
+        if status != "available" {
+            issues.push(value.clone());
+        }
+        faces.push(value);
+    }
+    Ok(V::Obj(vec![
+        ("faithful", V::Bool(issues.is_empty())),
+        ("faces", V::Arr(faces)),
+        ("issues", V::Arr(issues)),
+    ]))
+}
+
+/// `resolveFontReadiness(graph, rootIds)` in the headless CLI's font setting.
+pub fn font_readiness(g: &Graph, root_ids: &[JsString]) -> R<V> {
+    let uses = collect_uses(g, root_ids);
     let available_of = |face: &Use| loads_bundled(&face.family, &face.style);
     let loaded_families: Vec<bool> = uses.iter().map(available_of).collect();
     let has_available = |family: &str| {

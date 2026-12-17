@@ -65,14 +65,25 @@ unsafe extern "C" {
     /// The nominal glyph of `codepoint`, or 0 when the font has none.
     fn pd_hb_glyph_index(font_data: *const u8, font_size: usize, codepoint: u32) -> u32;
 
-    /// Shapes UTF-16 `text` into `[glyph, cluster, advance]` triples in font units; returns the
-    /// glyph count, or -1 when `capacity` cannot hold them.
+    /// The units per em of the font at `font_data`.
+    fn pd_hb_upem(font_data: *const u8, font_size: usize) -> u32;
+
+    /// Shapes UTF-16 `text` into `[glyph, cluster, advance, x_offset, y_offset]` tuples in font
+    /// units; returns the glyph count, or -1 when `capacity` cannot hold them.
     fn pd_hb_shape(
         font_data: *const u8,
         font_size: usize,
         axis_tags: *const u32,
         axis_values: *const f32,
         axis_count: usize,
+        has_direction: i32,
+        rtl: i32,
+        language: *const u8,
+        feature_tags: *const u32,
+        feature_values: *const u32,
+        feature_starts: *const u32,
+        feature_ends: *const u32,
+        feature_count: usize,
         text: *const u16,
         text_length: usize,
         out: *mut f64,
@@ -80,11 +91,49 @@ unsafe extern "C" {
     ) -> i64;
 }
 
-/// A four-character axis tag as HarfBuzz reads it.
+/// One OpenType feature set for shaping: its four-character tag, value, and the UTF-16 run-text
+/// range it applies to (`None` for all of it), as `ShapingFeature` (`harfbuzz.ts:296`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ShapingFeature {
+    pub tag: String,
+    pub value: u32,
+    pub start: Option<usize>,
+    pub end: Option<usize>,
+}
+
+/// How a segment is shaped, apart from the font and its axes (`ShapingOptions`, `harfbuzz.ts:307`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ShapingOptions {
+    pub features: Vec<ShapingFeature>,
+    pub rtl: Option<bool>,
+    pub language: Option<String>,
+}
+
+/// JS `/\s/.test(character)` for one character: the WhiteSpace and LineTerminator set, which
+/// excludes U+0085 and includes U+FEFF.
+pub fn is_js_whitespace(character: char) -> bool {
+    matches!(
+        u32::from(character),
+        0x0009..=0x000d
+            | 0x0020
+            | 0x00a0
+            | 0x1680
+            | 0x2000..=0x200a
+            | 0x2028
+            | 0x2029
+            | 0x202f
+            | 0x205f
+            | 0x3000
+            | 0xfeff
+    )
+}
+
+/// A four-character axis tag as harfbuzzjs's `hb_tag` reads it: `charCodeAt(i) & 255` per UTF-16
+/// code unit, with missing positions 0.
 fn tag_of(axis: &str) -> u32 {
-    let bytes = axis.as_bytes();
-    let at = |index: usize| u32::from(*bytes.get(index).unwrap_or(&b' '));
-    (at(0) << 24) | (at(1) << 16) | (at(2) << 8) | at(3)
+    let mut units = axis.encode_utf16();
+    let mut at = || u32::from(units.next().unwrap_or(0) & 0xff);
+    (at() << 24) | (at() << 16) | (at() << 8) | at()
 }
 
 /// The design axes as the shim's arrays.
@@ -95,12 +144,75 @@ fn axes(variations: &[(String, f64)]) -> (Vec<u32>, Vec<f32>) {
     )
 }
 
+#[cfg(test)]
+mod tests {
+    use super::{pd_hb_outline, pd_hb_shape, tag_of};
+
+    #[test]
+    fn a_tag_follows_harfbuzzjs_utf16_units_and_zero_padding() {
+        // `hb_tag` reads `charCodeAt(i) & 255`; missing positions are 0, not spaces.
+        assert_eq!(tag_of("sm"), 0x736d_0000);
+        assert_eq!(tag_of("liga"), 0x6c69_6761);
+        // Non-ASCII is read as UTF-16 code units, not UTF-8 bytes.
+        assert_eq!(tag_of("é"), 0xe900_0000);
+        assert_eq!(tag_of("😀"), 0x3d00_0000);
+    }
+
+    #[test]
+    #[expect(
+        unsafe_code,
+        reason = "calls the C shim directly with counts that force hb_malloc to fail"
+    )]
+    fn an_allocation_failure_returns_without_indexing_null() {
+        let data: [u8; 0] = [];
+        let tags = [0u32; 1];
+        let values = [0.0f32; 1];
+        let features = [0u32; 1];
+        let mut out = [0.0f64; 8];
+        // SAFETY: pointers are valid for their declared lengths; the huge counts are chosen so
+        // the shim's hb_malloc fails before it reads past them.
+        unsafe {
+            assert_eq!(
+                pd_hb_outline(
+                    data.as_ptr(),
+                    0,
+                    tags.as_ptr(),
+                    values.as_ptr(),
+                    1usize << 50,
+                    0,
+                    out.as_mut_ptr(),
+                    out.len(),
+                ),
+                -2
+            );
+            assert_eq!(
+                pd_hb_shape(
+                    data.as_ptr(),
+                    0,
+                    tags.as_ptr(),
+                    values.as_ptr(),
+                    0,
+                    0,
+                    0,
+                    std::ptr::null(),
+                    features.as_ptr(),
+                    features.as_ptr(),
+                    features.as_ptr(),
+                    features.as_ptr(),
+                    1usize << 50,
+                    std::ptr::null(),
+                    0,
+                    out.as_mut_ptr(),
+                    out.len(),
+                ),
+                -2
+            );
+        }
+    }
+}
+
 /// `glyphCommands`' outline: `glyph_id` of the face drawn from `family`'s `style` file, at the
 /// design axes `variations` set, in font units.
-#[expect(
-    unsafe_code,
-    reason = "the C shim draws the outline; every pointer passed lives for the call"
-)]
 pub fn glyph_outline(
     faces: &Faces,
     family: &str,
@@ -108,7 +220,20 @@ pub fn glyph_outline(
     variations: &[(String, f64)],
     glyph_id: u16,
 ) -> Option<Vec<OutlineCommand>> {
-    let data = faces.loaded_data(family, style)?;
+    let data = faces.loaded_bytes(family, style)?;
+    glyph_outline_data(data, variations, glyph_id)
+}
+
+/// `glyphCommands`' outline from a font file's bytes, at `variations`, in font units.
+#[expect(
+    unsafe_code,
+    reason = "the C shim draws the outline; every pointer passed lives for the call"
+)]
+pub fn glyph_outline_data(
+    data: &[u8],
+    variations: &[(String, f64)],
+    glyph_id: u16,
+) -> Option<Vec<OutlineCommand>> {
     let (tags, values) = axes(variations);
     let mut capacity = 2048usize;
     loop {
@@ -128,7 +253,7 @@ pub fn glyph_outline(
             )
         };
         if written < 0 {
-            if capacity >= 1 << 20 {
+            if written == -2 || capacity >= 1 << 20 {
                 return None;
             }
             capacity <<= 1;
@@ -167,25 +292,71 @@ pub struct ShapedAdvance {
 }
 
 /// `shapeText`'s glyphs of `text` in the face drawn from `family`'s `style` file at `variations`:
-/// HarfBuzz's default features, UTF-16 clusters, advances and offsets in font units.
-#[expect(
-    unsafe_code,
-    reason = "the C shim shapes the segment; every pointer passed lives for the call"
-)]
+/// UTF-16 clusters, advances and offsets in font units, shaped with `shaping`.
 pub fn shape_segment(
     faces: &Faces,
     family: &str,
     style: &str,
     variations: &[(String, f64)],
     text: &[u16],
+    shaping: &ShapingOptions,
 ) -> Option<Vec<ShapedAdvance>> {
-    let data = faces.loaded_data(family, style)?;
+    let data = faces.loaded_bytes(family, style)?;
+    shape_segment_data(data, variations, text, shaping)
+}
+
+/// `shapeText`'s glyphs of `text` from a font file's bytes, at `variations`, with `shaping`.
+#[expect(
+    unsafe_code,
+    reason = "the C shim shapes the segment; every pointer passed lives for the call"
+)]
+pub fn shape_segment_data(
+    data: &[u8],
+    variations: &[(String, f64)],
+    text: &[u16],
+    shaping: &ShapingOptions,
+) -> Option<Vec<ShapedAdvance>> {
     let (tags, values) = axes(variations);
+    let feature_tags: Vec<u32> = shaping
+        .features
+        .iter()
+        .map(|feature| tag_of(&feature.tag))
+        .collect();
+    let feature_values: Vec<u32> = shaping
+        .features
+        .iter()
+        .map(|feature| feature.value)
+        .collect();
+    let feature_starts: Vec<u32> = shaping
+        .features
+        .iter()
+        .map(|feature| feature.start.map_or(0, |start| start as u32))
+        .collect();
+    let feature_ends: Vec<u32> = shaping
+        .features
+        .iter()
+        .map(|feature| feature.end.map_or(u32::MAX, |end| end as u32))
+        .collect();
+    let language = shaping
+        .language
+        .as_deref()
+        .filter(|language| !language.is_empty())
+        .map(|language| {
+            let mut bytes = language.as_bytes().to_vec();
+            bytes.push(0);
+            bytes
+        });
+    let language_ptr = language
+        .as_ref()
+        .map_or(std::ptr::null(), |bytes| bytes.as_ptr());
+    let has_direction = i32::from(shaping.rtl.is_some());
+    let rtl = i32::from(shaping.rtl == Some(true));
     let mut capacity = text.len() + 16;
     loop {
         let mut out = vec![0.0_f64; capacity * 5];
-        // SAFETY: `data` and `text` outlive the call, `tags` and `values` hold `tags.len()`
-        // entries, and `out` holds `capacity * 5` doubles the shim may write.
+        // SAFETY: `data`, `text`, `tags`, `values`, the feature arrays and `language` outlive the
+        // call, they hold the lengths passed, and `out` holds `capacity * 5` doubles the shim may
+        // write.
         let written = unsafe {
             pd_hb_shape(
                 data.as_ptr(),
@@ -193,6 +364,14 @@ pub fn shape_segment(
                 tags.as_ptr(),
                 values.as_ptr(),
                 tags.len(),
+                has_direction,
+                rtl,
+                language_ptr,
+                feature_tags.as_ptr(),
+                feature_values.as_ptr(),
+                feature_starts.as_ptr(),
+                feature_ends.as_ptr(),
+                feature_tags.len(),
                 text.as_ptr(),
                 text.len(),
                 out.as_mut_ptr(),
@@ -200,7 +379,7 @@ pub fn shape_segment(
             )
         };
         if written < 0 {
-            if capacity >= 1 << 20 {
+            if written == -2 || capacity >= 1 << 20 {
                 return None;
             }
             capacity <<= 1;
@@ -221,16 +400,31 @@ pub fn shape_segment(
 }
 
 /// `fontHasGlyphSync(family, style, char)`: `glyphIndex(parsed, char) !== 0`.
+pub fn font_has_glyph(faces: &Faces, family: &str, style: &str, character: char) -> bool {
+    let Some(data) = faces.loaded_bytes(family, style) else {
+        return false;
+    };
+    glyph_index_data(data, character) != 0
+}
+
+/// `glyphIndex(parsed, character)`: the glyph a font file maps `character` to, 0 when it has none.
 #[expect(
     unsafe_code,
     reason = "the C shim reads the cmap; `data` outlives the call"
 )]
-pub fn font_has_glyph(faces: &Faces, family: &str, style: &str, character: char) -> bool {
-    let Some(data) = faces.loaded_data(family, style) else {
-        return false;
-    };
+pub fn glyph_index_data(data: &[u8], character: char) -> u16 {
     // SAFETY: `data` outlives the call and the shim only reads it.
-    unsafe { pd_hb_glyph_index(data.as_ptr(), data.len(), u32::from(character)) != 0 }
+    unsafe { pd_hb_glyph_index(data.as_ptr(), data.len(), u32::from(character)) as u16 }
+}
+
+/// The units per em of a font file's bytes (`parsed.face.upem`).
+#[expect(
+    unsafe_code,
+    reason = "the C shim reads the font header; `data` outlives the call"
+)]
+pub fn font_units_per_em_data(data: &[u8]) -> f64 {
+    // SAFETY: `data` outlives the call and the shim only reads it.
+    f64::from(unsafe { pd_hb_upem(data.as_ptr(), data.len()) })
 }
 
 /// `faceStyleKey({ fontWeight, italic, fontStyle })` (`scene-graph/font-style.ts:149`): the
@@ -313,7 +507,7 @@ pub fn text_outline_supported(faces: &Faces, node: &SceneNode) -> bool {
         .collect();
     if faces_at
         .iter()
-        .any(|(family, style)| faces.loaded_data(family, style).is_none())
+        .any(|(family, style)| faces.loaded_bytes(family, style).is_none())
     {
         return false;
     }
@@ -503,11 +697,9 @@ fn style_segments(
 
 /// The `fontSize / upem` scale factor of a loaded face.
 fn face_scale(faces: &Faces, style: &TextOutlineStyle) -> Option<f64> {
-    let upem = faces
-        .typeface(&style.font_family, &style.face_key)?
-        .units_per_em()
-        .map(f64::from)?;
-    Some(style.font_size / upem)
+    let data = faces.loaded_bytes(&style.font_family, &style.face_key)?;
+    let upem = font_units_per_em_data(data);
+    (upem > 0.0).then(|| style.font_size / upem)
 }
 
 /// `characterAdvances(node, line)` (`text/outlines.ts:201`): each UTF-16 code unit's shaped
@@ -523,6 +715,7 @@ fn character_advances(faces: &Faces, node: &SceneNode, line: &TextLine<'_>) -> O
             &segment.style.face_key,
             &segment.style.variations,
             &line.text[segment.start..segment.end],
+            &ShapingOptions::default(),
         )?;
         for glyph in glyphs {
             if let Some(slot) = advances.get_mut(segment.start + glyph.cluster) {
@@ -534,8 +727,8 @@ fn character_advances(faces: &Faces, node: &SceneNode, line: &TextLine<'_>) -> O
 }
 
 /// JS `/\s/.test(char)` on a single UTF-16 code unit.
-fn is_js_whitespace(unit: u16) -> bool {
-    char::from_u32(u32::from(unit)).is_some_and(|ch| ch.is_whitespace() || ch == '\u{FEFF}')
+fn is_js_whitespace_unit(unit: u16) -> bool {
+    char::from_u32(u32::from(unit)).is_some_and(is_js_whitespace)
 }
 
 /// `wrapLine(node, line)` (`text/outlines.ts:220`).
@@ -555,7 +748,7 @@ fn wrap_line<'a>(faces: &Faces, node: &SceneNode, line: TextLine<'a>) -> Vec<Tex
 
     while index < line.text.len() {
         cursor += advances[index];
-        if is_js_whitespace(line.text[index]) {
+        if is_js_whitespace_unit(line.text[index]) {
             last_break = Some(index + 1);
         }
         if cursor <= width || index == line_start {
@@ -628,15 +821,11 @@ fn line_glyphs(
             &segment.style.face_key,
             &segment.style.variations,
             &line.text[segment.start..segment.end],
+            &ShapingOptions::default(),
         )?;
         for glyph in shaped {
-            let commands = glyph_outline(
-                faces,
-                &segment.style.font_family,
-                &segment.style.face_key,
-                &segment.style.variations,
-                glyph.id,
-            )?;
+            let data = faces.loaded_bytes(&segment.style.font_family, &segment.style.face_key)?;
+            let commands = glyph_outline_data(data, &segment.style.variations, glyph.id)?;
             let offset_x = glyph.x_offset * scale;
             let offset_y = 0.0 - glyph.y_offset * scale;
             glyphs.push(TextOutlineGlyph {

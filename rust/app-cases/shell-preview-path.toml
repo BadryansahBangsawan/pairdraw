@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["shell", "rust/parity/fixtures/slots.fig"]
+status.code = 0
+fs.sandbox = true
+fs.base = "shell-preview-path.in"

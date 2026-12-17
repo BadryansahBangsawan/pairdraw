@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["libraries", "publish", "out/src.fig", "--root", "out/root", "--id", "testlib", "--name", "Test", "--write"]
+status.code = 1
+fs.sandbox = true

@@ -7,6 +7,7 @@
  * so a recording mints `0:1`, `0:2`, ... whatever ran before. The body is a dynamic import
  * because a static one would be linked before this hook exists.
  */
+import './e10/record-preload.mjs'
 import { registerHooks } from 'node:module'
 
 registerHooks({

@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "get_font_status", "rust/parity/fixtures/design-system.fig", "--args", "{}", "--json"]
+status.code = 0
+fs.sandbox = true

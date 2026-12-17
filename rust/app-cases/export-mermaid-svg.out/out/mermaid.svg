@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="548" height="204" viewBox="0 0 548 204">
+  <defs>
+    <clipPath id="clip0">
+      <path d="M0 24C0 10.75 21.49 0 48 0C74.51 0 96 10.75 96 24L96 80C96 93.25 74.51 104 48 104C21.49 104 0 93.25 0 80Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(2, 26)">
+    <path d="M0 6C0 2.69 2.69 0 6 0L90 0C93.31 0 96 2.69 96 6L96 50C96 53.31 93.31 56 90 56L6 56C2.69 56 0 53.31 0 50Z" fill="#FFFFFF" stroke="#757575" stroke-width="4"/>
+    <g transform="translate(8, 16)">
+      <text font-family="Inter" font-size="16" font-weight="500" fill="#000000" fill-opacity="0.8" letter-spacing="-0.18" xml:space="preserve"><tspan x="22.13" y="17.82">Start</tspan></text>
+    </g>
+  </g>
+  <g transform="translate(158, 22)">
+    <path d="M58.63 2.68C61.6 1.2 66.4 1.2 69.37 2.68L122.63 29.32C125.6 30.8 125.6 33.2 122.63 34.68L69.37 61.32C66.4 62.8 61.6 62.8 58.63 61.32L5.37 34.68C2.4 33.2 2.4 30.8 5.37 29.32Z" fill="#FFFFFF" stroke="#757575" stroke-width="4"/>
+    <g transform="translate(36, 20)">
+      <text font-family="Inter" font-size="16" font-weight="500" fill="#000000" fill-opacity="0.8" letter-spacing="-0.18" xml:space="preserve"><tspan x="0.48" y="17.82">Ready?</tspan></text>
+    </g>
+  </g>
+  <g transform="translate(450, 2)">
+    <path d="M0 24C0 10.75 21.49 0 48 0C74.51 0 96 10.75 96 24L96 80C96 93.25 74.51 104 48 104C21.49 104 0 93.25 0 80Z" fill="#FFFFFF" stroke="#757575" stroke-width="4"/>
+    <path d="M0 24C0 37.25 21.49 48 48 48C74.51 48 96 37.25 96 24" fill="none" stroke="#757575" stroke-width="4" clip-path="url(#clip0)"/>
+    <g transform="translate(8, 56)">
+      <text font-family="Inter" font-size="16" font-weight="500" fill="#000000" fill-opacity="0.8" letter-spacing="-0.18" xml:space="preserve"><tspan x="20.29" y="17.82">Store</tspan></text>
+    </g>
+  </g>
+  <g transform="translate(450, 146)">
+    <path d="M0 6C0 2.69 2.69 0 6 0L90 0C93.31 0 96 2.69 96 6L96 50C96 53.31 93.31 56 90 56L6 56C2.69 56 0 53.31 0 50Z" fill="#FFFFFF" stroke="#757575" stroke-width="4"/>
+    <g transform="translate(8, 16)">
+      <text font-family="Inter" font-size="16" font-weight="500" fill="#000000" fill-opacity="0.8" letter-spacing="-0.18" xml:space="preserve"><tspan x="22.86" y="17.82">Stop</tspan></text>
+    </g>
+  </g>
+  <g transform="translate(106, 54)">
+    <g>
+      <path d="M0 0L28.66 0" fill="none" stroke="#757575" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M46.66 0L26.66 -11.55L26.66 11.55Z" fill="#757575"/>
+    </g>
+    <g transform="translate(-26.67, -12)">
+      <text x="50" y="16" font-family="Inter" font-size="16" font-weight="500" fill="#000000" text-anchor="middle"></text>
+    </g>
+  </g>
+  <g transform="translate(294, 33.5)">
+    <g transform="translate(0, 20.5)">
+      <path d="M0 0L53.33 0M97.33 0L132.66 0" fill="none" stroke="#757575" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M150.66 0L130.66 -11.55L130.66 11.55Z" fill="#757575"/>
+    </g>
+    <g transform="translate(53.33, 0)">
+      <rect width="44" height="41" rx="3" ry="3" fill="#FFFFFF"/>
+    </g>
+    <g transform="translate(61.83, 8.5)">
+      <text font-family="Inter" font-size="16" font-weight="500" fill="#000000" xml:space="preserve"><tspan x="0.17" y="17.82">yes</tspan></text>
+    </g>
+  </g>
+  <g transform="translate(294, 54)">
+    <g>
+      <path d="M0 0L6 0C9.31 0 12 2.69 12 6L12 96C12 109.25 22.75 120 36 120L62.83 120M99.83 120L132.66 120" fill="none" stroke="#757575" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M150.66 120L130.66 108.45L130.66 131.55Z" fill="#757575"/>
+    </g>
+    <g transform="translate(62.83, 99.5)">
+      <rect width="37" height="41" rx="3" ry="3" fill="#FFFFFF"/>
+    </g>
+    <g transform="translate(71.33, 108)">
+      <text font-family="Inter" font-size="16" font-weight="500" fill="#000000" xml:space="preserve"><tspan x="0.43" y="17.82">no</tspan></text>
+    </g>
+  </g>
+</svg>

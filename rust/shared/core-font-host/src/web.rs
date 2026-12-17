@@ -4,15 +4,17 @@
 //! the coverage a glyph subset was cut to, and names the files a family was split across as
 //! `renderFamily` and `renderShardFamilies` do.
 
+use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use core_web_font::{
     FetchError, FetchInit, FetchResponse, ProviderId, WebFontFetch, WebFontResolver,
-    normalized_coverage_text,
+    normalized_coverage_text, process_web_font_fetch,
 };
 use scene_graph::scene::components::locale_compare;
+use scene_graph::types::{NodeType, SceneNode};
 use sg_font_style::{names_weight, normalize_font_family, parse};
 
 use crate::fonts::{DEFAULT_FONT_FAMILY, Faces, FontData, bundled_data};
@@ -21,43 +23,19 @@ use crate::variation::{axes_of, has_named_instance};
 /// `NOTO_COLOR_EMOJI_FAMILY` (`text/emoji.ts:11`).
 pub const NOTO_COLOR_EMOJI_FAMILY: &str = "Noto Color Emoji";
 
-/// The recorded provider bodies of `rust/parity/fonts` (`responses/manifest.json`), served without
-/// a network exactly as the TS recorders' `setWebFontFetch` stub serves them (ADR-043).
+/// The recorded provider bodies of `rust/parity/fonts` (`responses/manifest.json`), with the
+/// remote-loading helper core uses over a [`WebFontManager`].
 #[derive(Clone, Debug)]
 pub struct RecordedFontFetch {
-    root: PathBuf,
-    entries: HashMap<String, (u16, String)>,
+    inner: core_web_font::RecordedFontFetch,
 }
 
 impl RecordedFontFetch {
     /// The bodies of the fonts recording directory `root`.
     pub fn new(root: impl Into<PathBuf>) -> Result<Self, String> {
-        let root = root.into();
-        let text = std::fs::read_to_string(root.join("manifest.json"))
-            .map_err(|error| format!("{}: {error}", root.display()))?;
-        let manifest: serde_json::Value =
-            serde_json::from_str(&text).map_err(|error| format!("manifest.json: {error}"))?;
-        let mut entries = HashMap::new();
-        if let Some(exact) = manifest.get("exact").and_then(|value| value.as_object()) {
-            for (url, entry) in exact {
-                let status = entry.get("status").and_then(|value| value.as_u64());
-                let file = entry.get("file").and_then(|value| value.as_str());
-                entries.insert(
-                    url.clone(),
-                    (
-                        status.unwrap_or(200) as u16,
-                        file.unwrap_or_default().to_owned(),
-                    ),
-                );
-            }
-        }
-        Ok(Self { root, entries })
-    }
-
-    /// The recording committed beside this crate, or `None` outside a checkout of the repository.
-    pub fn parity_fonts() -> Option<Self> {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../parity/fonts/responses");
-        Self::new(root).ok()
+        Ok(Self {
+            inner: core_web_font::RecordedFontFetch::new(root)?,
+        })
     }
 
     /// `loadRemoteFont(family, style, characters)` answered from the recording: the same metadata,
@@ -69,20 +47,115 @@ impl RecordedFontFetch {
         characters: &str,
     ) -> Option<FontData> {
         let mut manager = WebFontManager::new().ok()?;
-        manager.set_online_font_providers(&[(ProviderId::Google, true)]);
+        manager.set_online_font_providers(&[
+            (ProviderId::Google, true),
+            (ProviderId::Fontsource, true),
+        ]);
         manager.set_web_font_fetch(Some(Box::new(self.clone())));
         manager.load_remote_font(family, style, characters)
     }
 }
 
 impl WebFontFetch for RecordedFontFetch {
-    fn fetch(&mut self, url: &str, _init: &FetchInit) -> Result<FetchResponse, FetchError> {
-        let Some((status, file)) = self.entries.get(url) else {
-            return Ok(FetchResponse::new(404, Vec::new()));
-        };
-        let body =
-            std::fs::read(self.root.join(file)).map_err(|error| FetchError(error.to_string()))?;
-        Ok(FetchResponse::new(*status, body))
+    fn fetch(&mut self, url: &str, init: &FetchInit) -> Result<FetchResponse, FetchError> {
+        self.inner.fetch(url, init)
+    }
+}
+
+#[cfg(test)]
+pub(crate) static TEST_CONFIG_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Restores the process's startup web-font configuration for tests that change it.
+#[cfg(test)]
+pub(crate) fn reset_web_font_config_for_tests() {
+    core_web_font::configure_process_fetch_offline();
+    provider_config()
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take();
+}
+
+/// Resets the provider defaults to TS's: Google and Fontsource on.
+fn reset_provider_defaults() {
+    provider_config()
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take();
+}
+
+impl crate::FontHost {
+    /// Product paths: resolve web fonts through the real blocking HTTP client (`UreqFetch`).
+    pub fn configure_live_web_fonts() {
+        core_web_font::configure_process_fetch_live();
+        reset_provider_defaults();
+        crate::apply_process_font_config();
+    }
+
+    /// Parity: resolve web fonts from a recorded responses directory through `RecordedFontFetch`.
+    pub fn configure_recorded_web_fonts(root: impl AsRef<Path>) -> Result<(), String> {
+        core_web_font::configure_process_fetch_recorded(root.as_ref().to_path_buf())?;
+        reset_provider_defaults();
+        crate::apply_process_font_config();
+        Ok(())
+    }
+
+    /// Parity for the MCP recorder (`record.ts` calls `installHermeticFonts`: providers off and
+    /// no web fetch; recorded responses stay configured for a test that enables a provider).
+    pub fn configure_recorded_web_fonts_without_providers(
+        root: impl AsRef<Path>,
+    ) -> Result<(), String> {
+        core_web_font::configure_process_fetch_recorded(root.as_ref().to_path_buf())?;
+        provider_config()
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .replace(Vec::new());
+        crate::apply_process_font_config();
+        Ok(())
+    }
+
+    /// Product default: live fetch unless `PAIRDRAW_RUST_FONT_RESPONSES` names a recorded responses
+    /// directory (the parity harnesses set it for the CLI binary). A fetch a test already
+    /// configured (recorded) is left alone.
+    pub fn configure_web_fonts_from_env() -> Result<(), String> {
+        if let Some(path) = std::env::var_os("PAIRDRAW_RUST_FONT_RESPONSES") {
+            let path = PathBuf::from(path);
+            if !path.as_os_str().is_empty() {
+                return Self::configure_recorded_web_fonts(path);
+            }
+        }
+        core_web_font::configure_process_fetch_live_if_offline();
+        reset_provider_defaults();
+        crate::apply_process_font_config();
+        Ok(())
+    }
+}
+
+/// The online providers a new manager starts with: TS's default (Google and Fontsource on)
+/// unless a process (the MCP recorder's `installHermeticFonts`) turned them all off.
+type ProviderDefaults = std::sync::RwLock<Option<Vec<(ProviderId, bool)>>>;
+
+static PROVIDER_DEFAULTS: LazyLock<ProviderDefaults> =
+    LazyLock::new(|| std::sync::RwLock::new(None));
+
+fn provider_config() -> &'static ProviderDefaults {
+    &PROVIDER_DEFAULTS
+}
+
+/// TS's `DEFAULT_WEB_FONT_PROVIDER_SETTINGS` (`resolver.ts:33-38`).
+const DEFAULT_PROVIDER_SETTINGS: [(ProviderId, bool); 4] = [
+    (ProviderId::Google, true),
+    (ProviderId::Fontsource, true),
+    (ProviderId::Bunny, false),
+    (ProviderId::Fontshare, false),
+];
+
+fn apply_provider_defaults(resolver: &mut WebFontResolver) {
+    let defaults = provider_config()
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    match defaults.as_ref() {
+        Some(settings) => resolver.set_enabled(settings),
+        None => resolver.set_enabled(&DEFAULT_PROVIDER_SETTINGS),
     }
 }
 
@@ -192,86 +265,6 @@ fn merge_family_options(
     options
 }
 
-/// Lightweight font-family catalog owned by [`crate::FontHost`] so headless sessions can answer
-/// `list_family_options` / `list_families` without duplicating Skia's `Faces`.
-pub(crate) struct FontCatalog {
-    resolver: WebFontResolver,
-    local_fonts: Option<Box<dyn LocalFontSource>>,
-    host_families: Vec<String>,
-    registered_families: Vec<String>,
-}
-
-impl FontCatalog {
-    /// Offline hermetic default (ADR-043): online providers disabled until a host enables them.
-    pub(crate) fn new_offline() -> Self {
-        let mut resolver = WebFontResolver::new();
-        resolver.set_enabled(&[]);
-        Self {
-            resolver,
-            local_fonts: None,
-            host_families: Vec::new(),
-            registered_families: Vec::new(),
-        }
-    }
-
-    pub(crate) fn set_online_font_providers(&mut self, settings: &[(ProviderId, bool)]) {
-        self.resolver.set_enabled(settings);
-    }
-
-    pub(crate) fn set_web_font_fetch(&mut self, fetcher: Option<Box<dyn WebFontFetch>>) {
-        self.resolver.set_remote_fetch(fetcher);
-    }
-
-    pub(crate) fn set_host_font_families(&mut self, families: Vec<String>) {
-        self.host_families = families;
-    }
-
-    pub(crate) fn set_local_font_source(&mut self, source: Option<Box<dyn LocalFontSource>>) {
-        self.local_fonts = source;
-    }
-
-    pub(crate) fn mark_registered_family(&mut self, family: &str) {
-        if !self.registered_families.iter().any(|f| f == family) {
-            self.registered_families.push(family.to_owned());
-        }
-    }
-
-    pub(crate) fn registered_family_options(&self) -> Vec<FontFamilyOption> {
-        let mut options: Vec<FontFamilyOption> = self
-            .registered_families
-            .iter()
-            .map(|family| FontFamilyOption {
-                family: family.clone(),
-                source: FamilySource::Document,
-            })
-            .collect();
-        options.sort_by(|a, b| cmp_locale(&a.family, &b.family));
-        options
-    }
-
-    pub(crate) fn list_family_options(&mut self) -> Vec<FontFamilyOption> {
-        let local_families = self
-            .local_fonts
-            .as_mut()
-            .map(|source| source.list_families())
-            .unwrap_or_default();
-        let registered = self.registered_family_options();
-        merge_family_options(
-            &mut self.resolver,
-            local_families,
-            &self.host_families,
-            registered,
-        )
-    }
-
-    pub(crate) fn list_families(&mut self) -> Vec<String> {
-        self.list_family_options()
-            .into_iter()
-            .map(|option| option.family)
-            .collect()
-    }
-}
-
 /// Where a loaded face's file came from, as `FontLoadedSource`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LoadedSource {
@@ -338,13 +331,113 @@ fn key(family: &str, style: &str) -> String {
     format!("{family}|{style}")
 }
 
+/// The process-wide part of a manager's state: what the shared module `fontManager` keeps
+/// across sessions in TS. Skia collections stay per thread; only this data moves.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ManagerState {
+    loaded: Vec<(String, String, Option<LoadedSource>, FontData)>,
+    coverage: HashMap<String, BTreeSet<char>>,
+    supplemental: HashMap<String, Vec<FontData>>,
+    replaced_files: HashMap<String, Vec<FontData>>,
+    replaced_families: Vec<String>,
+    letter_fallbacks: Vec<String>,
+    cjk_fallbacks: Vec<String>,
+    host_families: Vec<String>,
+}
+
+impl ManagerState {
+    /// Unions another snapshot into this one; the later writer wins for one face's bytes.
+    pub(crate) fn merge(&mut self, other: &ManagerState) {
+        for (family, style, source, data) in &other.loaded {
+            let held = key(family, style);
+            if let Some(slot) = self
+                .loaded
+                .iter_mut()
+                .find(|(known_family, known_style, _, _)| key(known_family, known_style) == held)
+            {
+                if !slot.3.same_bytes(data) {
+                    *slot = (family.clone(), style.clone(), *source, data.clone());
+                } else if slot.2.is_none() && source.is_some() {
+                    slot.2 = *source;
+                }
+            } else {
+                self.loaded
+                    .push((family.clone(), style.clone(), *source, data.clone()));
+            }
+        }
+        for (held, chars) in &other.coverage {
+            self.coverage
+                .entry(held.clone())
+                .or_default()
+                .extend(chars.iter().copied());
+        }
+        for (held, files) in &other.supplemental {
+            let slot = self.supplemental.entry(held.clone()).or_default();
+            for data in files {
+                if !slot.iter().any(|file| file.same_bytes(data)) {
+                    slot.push(data.clone());
+                }
+            }
+        }
+        for (held, files) in &other.replaced_files {
+            let slot = self.replaced_files.entry(held.clone()).or_default();
+            for data in files {
+                if !slot.iter().any(|file| file.same_bytes(data)) {
+                    slot.push(data.clone());
+                }
+            }
+        }
+        for family in &other.replaced_families {
+            if !self.replaced_families.contains(family) {
+                self.replaced_families.push(family.clone());
+            }
+        }
+        for family in &other.letter_fallbacks {
+            if !self.letter_fallbacks.contains(family) {
+                self.letter_fallbacks.push(family.clone());
+            }
+        }
+        for family in &other.cjk_fallbacks {
+            if !self.cjk_fallbacks.contains(family) {
+                self.cjk_fallbacks.push(family.clone());
+            }
+        }
+        if !other.host_families.is_empty() {
+            self.host_families = other.host_families.clone();
+        }
+    }
+}
+
+/// Which `productionFontLoader` candidate wins for a `.pen` read's demand, decided when the
+/// demand starts (as TS's resolver evaluates `registered` -> `local` -> `cache` -> `remote` then).
+#[derive(Clone, Debug)]
+enum PenDemandChoice {
+    /// A bundled/local file draws the face.
+    Local,
+    /// The host's downloaded-font cache held these bytes when the demand started.
+    Cache(Vec<u8>),
+    /// The node's characters are fetched from a provider when the demand settles.
+    Remote,
+}
+
+/// One face the `.pen` read's `measureTextNode` demanded (`demandFace`), kept until the union
+/// fetch resolves so its own subset replaces the union face.
+#[derive(Clone, Debug)]
+struct PenDemand {
+    key: String,
+    family: String,
+    style: String,
+    characters: String,
+    choice: PenDemandChoice,
+}
+
 /// The font manager a headless host runs: the bundled faces of `loadFonts`, and the provider
 /// downloads behind a stubbed fetch.
 pub struct WebFontManager {
     faces: Faces,
-    resolver: WebFontResolver,
+    resolver: RefCell<WebFontResolver>,
     cache: Option<Box<dyn DownloadedFontCache>>,
-    local_fonts: Option<Box<dyn LocalFontSource>>,
+    local_fonts: RefCell<Option<Box<dyn LocalFontSource>>>,
     host_families: Vec<String>,
     loaded: HashMap<String, FontData>,
     loaded_family_names: HashSet<String>,
@@ -354,17 +447,64 @@ pub struct WebFontManager {
     replaced_files: HashMap<String, Vec<FontData>>,
     replaced_families: HashSet<String>,
     file_names: Vec<(FontData, String)>,
+    letter_fallbacks: Vec<String>,
+    cjk_fallbacks: Vec<String>,
+    pen_demands: Vec<PenDemand>,
+    /// Whether a font resolution has run while `pen_demands` was pending, so the demands' fetch
+    /// requests are in flight (TS's convert: union loaded, demands settle at the next real await).
+    pen_demands_armed: bool,
 }
 
 impl WebFontManager {
     /// `loadFonts`: the provider and the bundled faces, with the provider settings TS starts
     /// with (Google and Fontsource on).
     pub fn new() -> Result<Self, String> {
-        let mut manager = Self {
-            faces: Faces::new()?,
-            resolver: WebFontResolver::new(),
+        let mut manager = Self::with_faces(Faces::new()?);
+        // `loadFonts` loads these three through `fontManager.loadFont`, so the manager knows
+        // their files and their source before any other face asks for them.
+        for (family, style) in [
+            (DEFAULT_FONT_FAMILY, "Regular"),
+            (crate::fonts::EMOJI_METRICS_FAMILY, "Regular"),
+            (crate::fonts::SECTION_TITLE_FONT_FAMILY, "SemiBold"),
+        ] {
+            if let Some(data) = bundled_data(family, style) {
+                let held = key(family, style);
+                manager.loaded.insert(held.clone(), FontData::Static(data));
+                manager.loaded_family_names.insert(family.to_owned());
+                manager.sources.insert(held, LoadedSource::Bundled);
+            }
+        }
+        manager.refresh_faces_metadata();
+        Ok(manager)
+    }
+
+    /// An empty manager (`FontHost::load_font` over a host that starts with no faces).
+    pub fn new_empty() -> Result<Self, String> {
+        Ok(Self::with_faces(Faces::new_empty()?))
+    }
+
+    /// A manager whose fetch comes from the process configuration (product paths use `UreqFetch`).
+    pub fn new_for_product() -> Result<Self, String> {
+        let mut manager = Self::new()?;
+        manager.apply_configured_fetch();
+        Ok(manager)
+    }
+
+    /// An empty manager with the configured fetch (`FontHost::load_font`).
+    pub fn new_empty_for_product() -> Result<Self, String> {
+        let mut manager = Self::new_empty()?;
+        manager.apply_configured_fetch();
+        Ok(manager)
+    }
+
+    fn with_faces(faces: Faces) -> Self {
+        let mut resolver = WebFontResolver::new();
+        apply_provider_defaults(&mut resolver);
+        Self {
+            faces,
+            resolver: RefCell::new(resolver),
             cache: None,
-            local_fonts: None,
+            local_fonts: RefCell::new(None),
             host_families: Vec::new(),
             loaded: HashMap::new(),
             loaded_family_names: HashSet::new(),
@@ -374,25 +514,213 @@ impl WebFontManager {
             replaced_files: HashMap::new(),
             replaced_families: HashSet::new(),
             file_names: Vec::new(),
-        };
-        // `loadFonts` loads these three through `fontManager.loadFont`, so the manager knows
-        // their files and their source before any other face asks for them.
-        for (family, style) in [
-            (DEFAULT_FONT_FAMILY, "Regular"),
-            (crate::fonts::EMOJI_METRICS_FAMILY, "Regular"),
-            (crate::fonts::SECTION_TITLE_FONT_FAMILY, "SemiBold"),
-        ] {
-            if let Some(data) = bundled_data(family, style) {
-                manager
-                    .loaded
-                    .insert(key(family, style), FontData::Static(data));
-                manager.loaded_family_names.insert(family.to_owned());
-                manager
-                    .sources
-                    .insert(key(family, style), LoadedSource::Bundled);
+            letter_fallbacks: Vec::new(),
+            cjk_fallbacks: Vec::new(),
+            pen_demands: Vec::new(),
+            pen_demands_armed: false,
+        }
+    }
+
+    /// A manager adopting faces another host already registered.
+    pub fn from_faces(faces: Faces) -> Self {
+        let loaded = faces.loaded_faces();
+        let mut manager = Self::with_faces(faces);
+        for (family, style, data) in loaded {
+            let held = key(&family, &style);
+            if manager.loaded.contains_key(&held) {
+                continue;
+            }
+            // The snapshot already registered every face in its provider and recorded the
+            // render names the layout asks for; adopting them must not recompute those names
+            // (a replaced family draws under its own file name, as TS's `renderFamily` returns).
+            manager.loaded.insert(held.clone(), data);
+            manager.loaded_family_names.insert(family.clone());
+            manager.sources.insert(held, LoadedSource::Bundled);
+        }
+        manager
+    }
+
+    pub(crate) fn apply_configured_fetch(&mut self) {
+        if let Some(fetch) = process_web_font_fetch() {
+            self.set_web_font_fetch(Some(fetch));
+        }
+    }
+
+    /// Re-applies the process fetch and provider defaults after a process-wide configuration.
+    pub(crate) fn apply_process_config(&mut self) {
+        apply_provider_defaults(&mut self.resolver.borrow_mut());
+        // `Offline` clears a fetch a previous configuration installed.
+        let fetch = process_web_font_fetch();
+        self.set_web_font_fetch(fetch);
+    }
+
+    /// A fresh `Faces` with every face this manager loaded, its shards, render names and
+    /// fallback families (the renderer's snapshot of the manager's state).
+    pub fn snapshot_faces(&mut self) -> Result<Faces, String> {
+        let mut faces = Faces::new_empty()?;
+        let entries = self.loaded_entries();
+        for (family, style, _, data) in &entries {
+            let _ = faces.register_data(family, style, data);
+        }
+        let named = self.faces.named_files().to_vec();
+        for (name, data) in named {
+            faces.register_named(&name, &data);
+        }
+        let metadata = self.render_metadata();
+        apply_render_metadata(&mut faces, metadata);
+        Ok(faces)
+    }
+
+    /// Re-records render names and fallbacks on the shared faces after a load.
+    fn refresh_faces_metadata(&mut self) {
+        self.copy_render_metadata();
+    }
+
+    /// The manager's state for the process-wide store.
+    pub(crate) fn export_state(&self) -> ManagerState {
+        ManagerState {
+            loaded: self.loaded_entries(),
+            coverage: self.coverage.clone(),
+            supplemental: self.supplemental.clone(),
+            replaced_files: self.replaced_files.clone(),
+            replaced_families: self.replaced_families.iter().cloned().collect(),
+            letter_fallbacks: self.letter_fallbacks.clone(),
+            cjk_fallbacks: self.cjk_fallbacks.clone(),
+            host_families: self.host_families.clone(),
+        }
+    }
+
+    /// Merges state another session loaded into this manager.
+    pub(crate) fn import_state(&mut self, state: &ManagerState) {
+        let mut changed = false;
+        for (family, style, source, data) in &state.loaded {
+            let held = key(family, style);
+            if self
+                .loaded
+                .get(&held)
+                .is_some_and(|existing| existing.same_bytes(data))
+            {
+                if let Some(source) = source {
+                    self.sources.insert(held, *source);
+                }
+                self.loaded_family_names.insert(family.clone());
+                continue;
+            }
+            if let Some(source) = source {
+                self.mark_loaded(family, style, data.clone(), *source);
+            } else {
+                self.register_and_cache(family, style, data.clone(), None);
+            }
+            self.loaded_family_names.insert(family.clone());
+            changed = true;
+        }
+        for (held, chars) in &state.coverage {
+            self.coverage
+                .entry(held.clone())
+                .or_default()
+                .extend(chars.iter().copied());
+        }
+        for (held, files) in &state.supplemental {
+            let Some((family, style)) = held.rsplit_once('|') else {
+                continue;
+            };
+            for data in files {
+                self.register_supplemental(family, style, data.clone());
             }
         }
-        Ok(manager)
+        for (held, files) in &state.replaced_files {
+            let slot = self.replaced_files.entry(held.clone()).or_default();
+            for data in files {
+                if !slot.iter().any(|file| file.same_bytes(data)) {
+                    slot.push(data.clone());
+                    changed = true;
+                }
+            }
+        }
+        for family in &state.replaced_families {
+            if self.replaced_families.insert(family.clone()) {
+                changed = true;
+            }
+        }
+        for family in &state.letter_fallbacks {
+            if !self.letter_fallbacks.iter().any(|known| known == family) {
+                self.letter_fallbacks.push(family.clone());
+                changed = true;
+            }
+        }
+        for family in &state.cjk_fallbacks {
+            if !self.cjk_fallbacks.iter().any(|known| known == family) {
+                self.cjk_fallbacks.push(family.clone());
+                changed = true;
+            }
+        }
+        if !state.host_families.is_empty() && self.host_families != state.host_families {
+            self.host_families = state.host_families.clone();
+        }
+        if changed {
+            self.refresh_faces_metadata();
+        }
+    }
+
+    /// Every face this manager holds loaded, with its source.
+    pub fn loaded_entries(&self) -> Vec<(String, String, Option<LoadedSource>, FontData)> {
+        self.loaded
+            .iter()
+            .filter_map(|(held, data)| {
+                let (family, style) = held.rsplit_once('|')?;
+                Some((
+                    family.to_owned(),
+                    style.to_owned(),
+                    self.sources.get(held).copied(),
+                    data.clone(),
+                ))
+            })
+            .collect()
+    }
+
+    /// `shardData(family, style)`: the files after the style's own.
+    pub fn shard_data(&self, family: &str, style: &str) -> Vec<FontData> {
+        self.supplemental
+            .get(&key(family, style))
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    /// `loadedData(family, style)`: the bytes loaded for the style, even when the provider
+    /// rejected the face (`registerAndCache` keeps them like TS's `loadedFamilies`).
+    pub fn loaded_data(&self, family: &str, style: &str) -> Option<Vec<u8>> {
+        self.loaded
+            .get(&key(family, style))
+            .map(|data| data.bytes().to_vec())
+    }
+
+    fn render_metadata(&mut self) -> RenderMetadata {
+        let keys: Vec<String> = self.loaded.keys().cloned().collect();
+        let mut metadata = RenderMetadata::default();
+        for held in keys {
+            let Some((family, style)) = held.rsplit_once('|') else {
+                continue;
+            };
+            let family = family.to_owned();
+            let style = style.to_owned();
+            let render = self.render_family(&family, &style);
+            let shards = self.render_shard_families(&family, &style);
+            metadata.render_names.push((family, style, render, shards));
+        }
+        metadata.letter = self.letter_fallbacks.clone();
+        metadata.cjk = self.cjk_fallbacks.clone();
+        metadata
+    }
+
+    fn copy_render_metadata(&mut self) {
+        let metadata = self.render_metadata();
+        apply_render_metadata(&mut self.faces, metadata);
+    }
+
+    /// The faces this manager loaded, ready for a renderer and paragraph builder.
+    pub fn into_faces(mut self) -> Faces {
+        self.copy_render_metadata();
+        self.faces
     }
 
     pub fn faces(&self) -> &Faces {
@@ -412,12 +740,17 @@ impl WebFontManager {
 
     /// `setOnlineFontProviders`.
     pub fn set_online_font_providers(&mut self, settings: &[(ProviderId, bool)]) {
-        self.resolver.set_enabled(settings);
+        self.resolver.borrow_mut().set_enabled(settings);
+    }
+
+    /// `enabledOnlineFontProviders`.
+    pub fn enabled_online_font_providers(&self) -> Vec<ProviderId> {
+        self.resolver.borrow().enabled_providers()
     }
 
     /// `setWebFontFetch`.
     pub fn set_web_font_fetch(&mut self, fetcher: Option<Box<dyn WebFontFetch>>) {
-        self.resolver.set_remote_fetch(fetcher);
+        self.resolver.borrow_mut().set_remote_fetch(fetcher);
     }
 
     /// `setDownloadedFontCache`.
@@ -427,7 +760,7 @@ impl WebFontManager {
 
     /// `resetWebFontFailures`.
     pub fn reset_web_font_failures(&mut self, family: Option<&str>, style: Option<&str>) {
-        self.resolver.reset_failures(family, style);
+        self.resolver.borrow_mut().reset_failures(family, style);
     }
 
     /// `setHostFontCatalog` (family names): the system font families a desktop host lists.
@@ -437,7 +770,7 @@ impl WebFontManager {
 
     /// Installs the desktop local-font source seam (`localFonts.list()`).
     pub fn set_local_font_source(&mut self, source: Option<Box<dyn LocalFontSource>>) {
-        self.local_fonts = source;
+        *self.local_fonts.borrow_mut() = source;
     }
 
     /// `markLoaded(family, style, data, source)`: registers a font file the caller already has.
@@ -448,7 +781,9 @@ impl WebFontManager {
         data: FontData,
         source: LoadedSource,
     ) -> FontData {
-        self.register_and_cache(family, style, data, Some(source))
+        let loaded = self.register_and_cache(family, style, data, Some(source));
+        self.refresh_faces_metadata();
+        loaded
     }
 
     /// `registeredFamilyOptions`: families loaded from font files (`LoadedSource::Registered`),
@@ -475,15 +810,17 @@ impl WebFontManager {
     }
 
     /// `listFamilyOptions` (`packages/core/src/text/font/manager.ts:378-398`).
-    pub fn list_family_options(&mut self) -> Vec<FontFamilyOption> {
+    pub fn list_family_options(&self) -> Vec<FontFamilyOption> {
         let local_families = self
             .local_fonts
+            .borrow_mut()
             .as_mut()
             .map(|source| source.list_families())
             .unwrap_or_default();
         let registered = self.registered_family_options();
+        let mut resolver = self.resolver.borrow_mut();
         merge_family_options(
-            &mut self.resolver,
+            &mut resolver,
             local_families,
             &self.host_families,
             registered,
@@ -491,7 +828,7 @@ impl WebFontManager {
     }
 
     /// `listFamilies` (`packages/core/src/text/font/manager.ts:355-358`).
-    pub fn list_families(&mut self) -> Vec<String> {
+    pub fn list_families(&self) -> Vec<String> {
         self.list_family_options()
             .into_iter()
             .map(|option| option.family)
@@ -501,6 +838,12 @@ impl WebFontManager {
     /// `loadFont(family, style, characters)`: the file a text draws in, from whatever source has
     /// it, or `None` when none does.
     pub fn load_font(&mut self, family: &str, style: &str, characters: &str) -> Option<FontData> {
+        let loaded = self.find_font(family, style, characters);
+        self.refresh_faces_metadata();
+        loaded
+    }
+
+    fn find_font(&mut self, family: &str, style: &str, characters: &str) -> Option<FontData> {
         if is_generic_family(family) {
             return self.load_generic_font(family, style);
         }
@@ -527,7 +870,16 @@ impl WebFontManager {
         style: &str,
         characters: &str,
     ) -> Option<FontData> {
-        self.download_font(family, style, characters)
+        let loaded = self.download_font(family, style, characters);
+        self.refresh_faces_metadata();
+        loaded
+    }
+
+    /// `loadBundledFont` (the bundled files draw this face).
+    pub fn load_bundled_face(&mut self, family: &str, style: &str) -> bool {
+        let loaded = self.load_bundled_font(family, style).is_some();
+        self.refresh_faces_metadata();
+        loaded
     }
 
     /// `loadCachedFont`: the downloaded file the host's cache kept.
@@ -558,6 +910,25 @@ impl WebFontManager {
     /// `isLoaded(family)`.
     pub fn is_loaded(&self, family: &str) -> bool {
         self.loaded_family_names.contains(family)
+    }
+
+    /// The loaded script fallback families, letter scripts then CJK.
+    pub(crate) fn fallback_families(&self) -> (&[String], &[String]) {
+        (&self.letter_fallbacks, &self.cjk_fallbacks)
+    }
+
+    pub(crate) fn push_letter_fallback(&mut self, family: &str) {
+        if !self.letter_fallbacks.iter().any(|known| known == family) {
+            self.letter_fallbacks.push(family.to_owned());
+            self.refresh_faces_metadata();
+        }
+    }
+
+    pub(crate) fn push_cjk_fallback(&mut self, family: &str) {
+        if !self.cjk_fallbacks.iter().any(|known| known == family) {
+            self.cjk_fallbacks.push(family.to_owned());
+            self.refresh_faces_metadata();
+        }
     }
 
     /// Whether the face draws `character`: its typeface maps it to a glyph.
@@ -668,8 +1039,159 @@ impl WebFontManager {
 
     /// `downloadFont`: the provider fetch, its named-instance check, and its cache write.
     fn download_font(&mut self, family: &str, style: &str, characters: &str) -> Option<FontData> {
+        self.download_font_in(family, style, characters, true)
+    }
+
+    /// Records the faces a text node demands while a `.pen` read lays out on read: TS's
+    /// `measureTextNode` -> `isNodeFontLoaded` -> `requiredFacesReadiness` -> `demandFace` runs
+    /// before `if (!node.text)`, deduplicates by the resolver's face key, and skips a face
+    /// already loaded (`isStyleLoaded`).
+    pub(crate) fn record_pen_read_demands(&mut self, node: &SceneNode) {
+        if node.type_.value() != Some(&NodeType::Text) {
+            return;
+        }
+        let characters = node
+            .text
+            .value()
+            .map(|text| String::from_utf16_lossy(&text.0))
+            .unwrap_or_default();
+        let mut faces: Vec<(String, String)> = Vec::new();
+        let (family, style) = crate::text_font_face(node, None);
+        faces.push((family, style));
+        if let Some(runs) = node.style_runs.value() {
+            for run in runs {
+                let (family, style) = crate::text_font_face(node, Some(&run.style));
+                if !faces.iter().any(|(f, s)| f == &family && s == &style) {
+                    faces.push((family, style));
+                }
+            }
+        }
+        for (family, style) in faces {
+            // `registered`: `demandFace` returns before starting a demand when the style is loaded,
+            // and the resolver's first candidate (`isStyleLoaded`) would answer true as well.
+            if self.is_style_loaded(&family, &style) {
+                continue;
+            }
+            let demand_key = format!(
+                "face:{}:{}",
+                family.trim().to_lowercase(),
+                style.to_lowercase()
+            );
+            if self
+                .pen_demands
+                .iter()
+                .any(|demand| demand.key == demand_key)
+            {
+                continue;
+            }
+            // `local` -> `cache` -> `remote`, evaluated now, when the demand starts (REVV 5):
+            // a union fetch that writes the cache before settlement must not change this choice.
+            let choice = if bundled_data(&family, &style).is_some() {
+                PenDemandChoice::Local
+            } else if let Some(bytes) = self.read_downloaded_font(&family, &style, "") {
+                PenDemandChoice::Cache(bytes)
+            } else {
+                PenDemandChoice::Remote
+            };
+            self.pen_demands.push(PenDemand {
+                key: demand_key,
+                family,
+                style,
+                characters: characters.clone(),
+                choice,
+            });
+        }
+    }
+
+    /// Settles the demands recorded during a `.pen` read once the union faces have loaded, as
+    /// TS's pending `demandFace` resolutions land after the union fetch under the recorded fetch:
+    /// the candidate order is registered (false when the demand started), local (installed or
+    /// bundled), cache, then remote with the node's own text, which replaces the union face and
+    /// keeps it as a supplemental shard.
+    pub(crate) fn settle_pen_demands(&mut self) {
+        self.pen_demands_armed = false;
+        let demands = std::mem::take(&mut self.pen_demands);
+        if demands.is_empty() {
+            return;
+        }
+        let mut changed = false;
+        for demand in demands {
+            match demand.choice {
+                PenDemandChoice::Local => {
+                    if !self.is_style_loaded(&demand.family, &demand.style)
+                        && self
+                            .load_bundled_font(&demand.family, &demand.style)
+                            .is_some()
+                    {
+                        changed = true;
+                    }
+                }
+                PenDemandChoice::Cache(bytes) => {
+                    let data = FontData::Owned(Arc::from(bytes));
+                    self.register_and_cache(
+                        &demand.family,
+                        &demand.style,
+                        data,
+                        Some(LoadedSource::Cache),
+                    );
+                    changed = true;
+                }
+                PenDemandChoice::Remote => {
+                    if self
+                        .load_face_subset(&demand.family, &demand.style, &demand.characters)
+                        .is_some()
+                    {
+                        changed = true;
+                    }
+                }
+            }
+        }
+        if changed {
+            self.refresh_faces_metadata();
+        }
+    }
+
+    /// A font resolution ran while the `.pen` read's demands were pending: TS's demand fetches
+    /// are now in flight, so the next real await settles them (convert after `measureDocumentText`).
+    pub(crate) fn arm_pen_demands(&mut self) {
+        if !self.pen_demands.is_empty() {
+            self.pen_demands_armed = true;
+        }
+    }
+
+    /// Settles the `.pen` read's pending demands only when a font resolution has run since the
+    /// read (the demands' requests are then in flight, as TS's convert leaves them after
+    /// `measureDocumentText`): a fig write with no resolved faces leaves them for the preview.
+    pub(crate) fn settle_pen_demands_if_armed(&mut self) {
+        if self.pen_demands_armed {
+            self.settle_pen_demands();
+        }
+    }
+
+    /// `demandFace` over a face already loaded: the per-node demand TS starts while it lays out
+    /// the `.pen` read, whose fetch resolved after the union load and replaced the union face
+    /// with this node's own subset.
+    pub fn load_face_subset(
+        &mut self,
+        family: &str,
+        style: &str,
+        characters: &str,
+    ) -> Option<FontData> {
+        let loaded = self.download_font_in(family, style, characters, false);
+        self.refresh_faces_metadata();
+        loaded
+    }
+
+    fn download_font_in(
+        &mut self,
+        family: &str,
+        style: &str,
+        characters: &str,
+        merge_coverage: bool,
+    ) -> Option<FontData> {
         let coverage = self.coverage.get(&key(family, style)).cloned();
-        if !characters.is_empty()
+        if merge_coverage
+            && !characters.is_empty()
             && coverage.as_ref().is_some_and(|coverage| {
                 characters
                     .chars()
@@ -678,19 +1200,32 @@ impl WebFontManager {
         {
             return self.loaded.get(&key(family, style)).cloned();
         }
-        let mut requested = coverage
-            .as_ref()
-            .map(|coverage| coverage.iter().collect::<String>())
-            .unwrap_or_default();
-        requested.push_str(characters);
-        let requested = normalized_coverage_text(&requested);
+        // A `.pen` read's pending demands were requested before this new provider fetch; TS's
+        // fetch await lets their responses settle first (REVV 4: set_text's new face replaces
+        // the demand's subset, keeping the union and the subset as shards).
+        if self.pen_demands_armed && !self.pen_demands.is_empty() {
+            self.settle_pen_demands();
+        }
+        let requested = if merge_coverage {
+            let mut requested = coverage
+                .as_ref()
+                .map(|coverage| coverage.iter().collect::<String>())
+                .unwrap_or_default();
+            requested.push_str(characters);
+            normalized_coverage_text(&requested)
+        } else {
+            normalized_coverage_text(characters)
+        };
         let normalized = normalize_font_family(family);
         let families = if normalized == family {
             vec![family.to_owned()]
         } else {
             vec![family.to_owned(), normalized]
         };
-        let resolved = self.resolver.fetch_font(&families, style, &requested)?;
+        let resolved = self
+            .resolver
+            .borrow_mut()
+            .fetch_font(&families, style, &requested)?;
         let primary = resolved.buffers.first()?.clone();
         let data = FontData::Owned(Arc::from(primary));
         if !names_weight(style) && !has_named_instance(data.bytes(), style) {
@@ -834,6 +1369,21 @@ impl WebFontManager {
             cache.write(family, style, data, characters);
         }
     }
+}
+
+#[derive(Default)]
+struct RenderMetadata {
+    render_names: Vec<(String, String, String, Vec<String>)>,
+    letter: Vec<String>,
+    cjk: Vec<String>,
+}
+
+fn apply_render_metadata(target: &mut Faces, metadata: RenderMetadata) {
+    for (family, style, render, shards) in metadata.render_names {
+        target.set_render_family(&family, &style, render);
+        target.set_shard_families(&family, &style, shards);
+    }
+    target.set_fallback_families(metadata.letter, metadata.cjk);
 }
 
 /// `fontFaceRenderFamily` (`text/font/faces.ts:94`).

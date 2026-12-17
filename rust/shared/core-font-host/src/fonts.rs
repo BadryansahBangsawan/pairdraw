@@ -313,6 +313,13 @@ pub struct Faces {
     pub families: Vec<Family>,
     /// Files registered under a name of their own (a family's shards, a style's own file name).
     named: Vec<(String, FontData)>,
+    /// Names a paragraph asks CanvasKit for, by `(family, style)` (`renderFamily`).
+    render_names: Vec<((String, String), String)>,
+    /// Files after the style's own (`renderShardFamilies`).
+    shard_names: Vec<((String, String), Vec<String>)>,
+    /// Script fallback families the editor loaded, in renderer order.
+    letter_fallbacks: Vec<String>,
+    cjk_fallbacks: Vec<String>,
     /// Paragraph collections: one per half-leading setting, as TS shares one per provider
     /// (`makeParagraphBuilder`) because a collection's paragraph cache ignores half leading.
     normal: FontCollection,
@@ -332,6 +339,10 @@ impl Faces {
         Ok(Faces {
             families: Vec::new(),
             named: Vec::new(),
+            render_names: Vec::new(),
+            shard_names: Vec::new(),
+            letter_fallbacks: Vec::new(),
+            cjk_fallbacks: Vec::new(),
             normal: FontCollection::new(),
             half_leading: FontCollection::new(),
             provider: Rc::new(RefCell::new(provider)),
@@ -438,10 +449,24 @@ impl Faces {
             .find(|loaded| loaded.name == family)
         {
             Some(loaded) => {
-                if !loaded.is_style_loaded(style) {
+                if let Some(existing) = loaded.styles.iter_mut().find(|(loaded, _)| loaded == style)
+                {
+                    // `registerAndCache` replaces the style's file (the union face becomes a
+                    // supplemental shard, the node's subset the face drawn now).
+                    if existing.1.same_bytes(data) {
+                        return Ok(());
+                    }
+                    existing.1 = data.clone();
+                    match loaded
+                        .typefaces
+                        .iter_mut()
+                        .find(|(loaded, _)| loaded == style)
+                    {
+                        Some(existing) => existing.1 = typeface,
+                        None => loaded.typefaces.push((style.to_owned(), typeface)),
+                    }
+                } else {
                     loaded.styles.push((style.to_owned(), data.clone()));
-                }
-                if !loaded.typefaces.iter().any(|(loaded, _)| loaded == style) {
                     loaded.typefaces.push((style.to_owned(), typeface));
                 }
             }
@@ -503,15 +528,6 @@ impl Faces {
         self.family(family)?.named_instance_variations(style)
     }
 
-    /// `loadedData(family, style)` for a bundled file: the renderer's HarfBuzz path needs a file
-    /// the binary holds, and only bundled faces draw there.
-    pub fn loaded_data(&self, family: &str, style: &str) -> Option<&'static [u8]> {
-        match self.family(family)?.data(style)? {
-            FontData::Static(data) => Some(data),
-            FontData::Owned(_) => None,
-        }
-    }
-
     /// `loadedData(family, style)`: the bytes of the file that draws the style, when loaded.
     pub fn loaded_bytes(&self, family: &str, style: &str) -> Option<&[u8]> {
         self.family(family)?.data(style).map(FontData::bytes)
@@ -520,6 +536,17 @@ impl Faces {
     /// The files registered under a name of their own, as `renderShardFamilies` names them.
     pub fn named_files(&self) -> &[(String, FontData)] {
         &self.named
+    }
+
+    /// Every loaded face, by family and style key, for a manager that adopts these faces.
+    pub fn loaded_faces(&self) -> Vec<(String, String, FontData)> {
+        let mut faces = Vec::new();
+        for family in &self.families {
+            for (style, data) in &family.styles {
+                faces.push((family.name.clone(), style.clone(), data.clone()));
+            }
+        }
+        faces
     }
 
     /// The typeface that draws `family` in `style`, or the family's first file when the style
@@ -567,16 +594,53 @@ impl Faces {
         )
     }
 
-    /// `renderFamily(family, style)`: the family CanvasKit is asked for. A family drawn by one
-    /// file keeps its own name, which is every headless family.
-    pub fn render_family(&self, family: &str, _style: &str) -> String {
-        family.to_owned()
+    /// Records the name paragraph building asks CanvasKit for (`renderFamily`).
+    pub fn set_render_family(&mut self, family: &str, style: &str, name: String) {
+        let key = (family.to_owned(), style.to_owned());
+        if let Some((_, held)) = self.render_names.iter_mut().find(|(held, _)| *held == key) {
+            *held = name;
+        } else {
+            self.render_names.push((key, name));
+        }
     }
 
-    /// `renderShardFamilies(family, style)`: the extra files a family's style was split into;
-    /// none headlessly.
-    pub fn render_shard_families(&self, _family: &str, _style: &str) -> Vec<String> {
-        Vec::new()
+    /// Records the names of the style's coverage shards (`renderShardFamilies`).
+    pub fn set_shard_families(&mut self, family: &str, style: &str, names: Vec<String>) {
+        let key = (family.to_owned(), style.to_owned());
+        if let Some((_, held)) = self.shard_names.iter_mut().find(|(held, _)| *held == key) {
+            *held = names;
+        } else {
+            self.shard_names.push((key, names));
+        }
+    }
+
+    /// Records the loaded script fallback families, letter scripts then CJK.
+    pub fn set_fallback_families(&mut self, letter: Vec<String>, cjk: Vec<String>) {
+        self.letter_fallbacks = letter;
+        self.cjk_fallbacks = cjk;
+    }
+
+    /// The loaded script fallback families, letter scripts then CJK.
+    pub fn fallback_families(&self) -> (&[String], &[String]) {
+        (&self.letter_fallbacks, &self.cjk_fallbacks)
+    }
+
+    /// `renderFamily(family, style)`: the family CanvasKit is asked for.
+    pub fn render_family(&self, family: &str, style: &str) -> String {
+        self.render_names
+            .iter()
+            .find(|((held_family, held_style), _)| held_family == family && held_style == style)
+            .map(|(_, name)| name.clone())
+            .unwrap_or_else(|| family.to_owned())
+    }
+
+    /// `renderShardFamilies(family, style)`: the extra files a family's style was split into.
+    pub fn render_shard_families(&self, family: &str, style: &str) -> Vec<String> {
+        self.shard_names
+            .iter()
+            .find(|((held_family, held_style), _)| held_family == family && held_style == style)
+            .map(|(_, names)| names.clone())
+            .unwrap_or_default()
     }
 
     /// The collection paragraphs of this half-leading setting are built with.
@@ -597,17 +661,21 @@ fn four_byte_tag(axis: &str) -> skia_safe::FourByteTag {
 }
 
 /// `resolveParagraphFontFamilies`: the family in the face it draws the face in, the default
-/// family, the script fallbacks (none headlessly: they come from installed or web fonts), then
-/// the emoji metrics.
+/// family, the script fallbacks (letter scripts then CJK), then the emoji metrics.
 pub fn resolve_paragraph_font_families(
     families: &Faces,
     primary: &str,
     style: &str,
 ) -> Vec<String> {
-    let render_primary = families.render_family(primary, style);
-    let mut resolved = vec![render_primary];
+    let mut resolved = vec![families.render_family(primary, style)];
+    resolved.extend(families.render_shard_families(primary, style));
     if primary != DEFAULT_FONT_FAMILY {
         resolved.push(DEFAULT_FONT_FAMILY.to_owned());
+    }
+    let (letter, cjk) = families.fallback_families();
+    for family in letter.iter().chain(cjk.iter()) {
+        resolved.push(families.render_family(family, "Regular"));
+        resolved.extend(families.render_shard_families(family, "Regular"));
     }
     resolved.push(EMOJI_METRICS_FAMILY.to_owned());
     let mut seen = Vec::new();

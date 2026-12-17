@@ -50,14 +50,14 @@ fn given_height(shape: &SceneNode) -> f64 {
     }
 }
 
-/// The text's size when wrapped at `width`: the estimate, as the headless editor measures.
-fn wrapped_height(label: &SceneNode, width: f64) -> f64 {
-    crate::e6::estimate_text_size(label, Some(width)).1
+/// The text's size when wrapped at `width`, as `measureTextForLayout` measures it.
+fn wrapped_height(label: &SceneNode, width: f64, fonts: Option<&crate::e10::Fonts>) -> f64 {
+    crate::e6::measure_text_for_layout(label, Some(width), fonts).1
 }
 
 /// `shapeWithTextFit(graph, shape)` (layout/shape-with-text.ts:24): the height and padding the
 /// shape takes for its label.
-fn fit_fields(g: &Graph, shape: &SceneNode) -> R<Fields> {
+fn fit_fields(g: &Graph, shape: &SceneNode, fonts: Option<&crate::e10::Fonts>) -> R<Fields> {
     let label = label_of(g, shape).and_then(|id| g.node(&id));
     let truncates = shape.shape_truncates.value().copied().unwrap_or(false);
     let kind = shape_kind(shape);
@@ -71,7 +71,7 @@ fn fit_fields(g: &Graph, shape: &SceneNode) -> R<Fields> {
         && has_text(label)
         && !truncates
     {
-        height = fit_height(kind, width, height, |max| wrapped_height(label, max))?;
+        height = fit_height(kind, width, height, |max| wrapped_height(label, max, fonts))?;
     }
     let mut f = Fields::default();
     f.num("height", height);
@@ -80,7 +80,7 @@ fn fit_fields(g: &Graph, shape: &SceneNode) -> R<Fields> {
 }
 
 /// `labelFit(shape, label)` (layout/shape-with-text.ts:84).
-fn label_fit(shape: &SceneNode, label: &SceneNode) -> R<Fields> {
+fn label_fit(shape: &SceneNode, label: &SceneNode, fonts: Option<&crate::e10::Fonts>) -> R<Fields> {
     let mut whole = Fields::default();
     whole
         .str("textAutoResize", "HEIGHT")
@@ -95,7 +95,7 @@ fn label_fit(shape: &SceneNode, label: &SceneNode) -> R<Fields> {
         num_of(shape, "width"),
         num_of(shape, "height"),
     )?;
-    if wrapped_height(label, b.width) <= b.height {
+    if wrapped_height(label, b.width, fonts) <= b.height {
         return Ok(whole);
     }
     let mut cut = Fields::default();
@@ -127,13 +127,18 @@ fn update_changed(g: &mut Graph, id: &JsString, fields: &Fields) -> R<()> {
 /// `fitShapeWithTextFrame(graph, shape)` (layout/shape-with-text.ts:96): fits a shape with text
 /// and its label before its auto layout places the label.
 pub fn fit_frame(g: &mut Graph, id: &JsString) -> R<()> {
+    fit_frame_with(g, id, None)
+}
+
+/// `fitShapeWithTextFrame` measuring its label with the editor's loaded faces.
+pub fn fit_frame_with(g: &mut Graph, id: &JsString, fonts: Option<&crate::e10::Fonts>) -> R<()> {
     let Some(shape) = g.node(id).cloned() else {
         return Ok(());
     };
     if kind(&shape) != "SHAPE_WITH_TEXT" {
         return Ok(());
     }
-    let fit = fit_fields(g, &shape)?;
+    let fit = fit_fields(g, &shape, fonts)?;
     update_changed(g, id, &fit)?;
     let Some(fitted) = g.node(id).cloned() else {
         return Ok(());
@@ -141,7 +146,7 @@ pub fn fit_frame(g: &mut Graph, id: &JsString) -> R<()> {
     if let Some(label_id) = label_of(g, &fitted)
         && let Some(label) = g.node(&label_id).cloned()
     {
-        let fit = label_fit(&fitted, &label)?;
+        let fit = label_fit(&fitted, &label, fonts)?;
         update_changed(g, &label_id, &fit)?;
     }
     Ok(())

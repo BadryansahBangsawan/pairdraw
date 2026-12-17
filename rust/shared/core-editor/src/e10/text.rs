@@ -73,7 +73,7 @@ fn is_bare_email(typed: &str) -> bool {
     if local.is_empty() || domain.is_empty() || domain.contains('@') {
         return false;
     }
-    let bad = |c: char| c.is_whitespace() || matches!(c, '@' | '/' | ':');
+    let bad = |c: char| js_space(c) || matches!(c, '@' | '/' | ':');
     if local.chars().any(bad) || domain.chars().any(bad) {
         return false;
     }
@@ -84,11 +84,11 @@ fn is_bare_email(typed: &str) -> bool {
 }
 
 fn js_space(c: char) -> bool {
-    c.is_whitespace() || c == '\u{FEFF}'
+    js_value::ops::is_js_space(c)
 }
 
 pub(super) fn js_trim(text: &str) -> &str {
-    text.trim_matches(js_space)
+    design_jsx::renderer::js_trim(text)
 }
 
 /// `isOpenableLinkURL` (`text/hyperlink.ts`): `http:`, `https:`, or `mailto:` with a target,
@@ -230,7 +230,12 @@ pub(super) fn parse_font_features(
 }
 
 /// `editNode(graph, id, changes, fitOptions)` (`figma-api/accessor-utils.ts`).
-pub(super) fn edit_text_node(g: &mut Graph, id: &JsString, changes: Vec<(Vec<u16>, V)>) -> R<()> {
+pub(super) fn edit_text_node(
+    g: &mut Graph,
+    id: &JsString,
+    changes: Vec<(Vec<u16>, V)>,
+    fonts: Option<&crate::e10::Fonts>,
+) -> R<()> {
     assert_node_editable(g, id)?;
     let applied: Vec<(Vec<u16>, V)> = changes
         .into_iter()
@@ -246,6 +251,7 @@ pub(super) fn edit_text_node(g: &mut Graph, id: &JsString, changes: Vec<(Vec<u16
             let sized = crate::e6::text_auto_resize_changes(
                 before,
                 &value::to_patch(&V::Obj(applied.clone()))?,
+                fonts,
             );
             value::assign(&mut applied, &value::from_patch(&sized));
             let patch = value::to_patch(&V::Obj(applied))?;
@@ -284,6 +290,11 @@ pub(super) fn edit_text_node(g: &mut Graph, id: &JsString, changes: Vec<(Vec<u16
     Ok(())
 }
 
+/// The editor's loaded faces for text edits run on `host.script`.
+pub(super) fn host_fonts(host: &mut Host<'_>) -> R<crate::e10::Fonts> {
+    crate::driver::with_editor(host.script, |e| Ok(e.e10.font_manager.clone()))
+}
+
 fn assert_property_fonts(host: &mut Host<'_>, node_id: &JsString, method: &str) -> R<()> {
     let Some(node) = host.g.node(node_id).cloned() else {
         return Ok(());
@@ -308,6 +319,7 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             s(&format!("Node \"{}\" is not a TEXT node", text_str(&id.0))),
         )]));
     }
+    let fonts = host_fonts(host)?;
     let hyperlink = match requested_hyperlink(args::raw(input, "hyperlink")) {
         RequestedLink::None => None,
         RequestedLink::Link(link) => Some(link),
@@ -325,6 +337,7 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             host.g,
             &node_id,
             vec![(units("textAlignHorizontal"), V::Str(align_h))],
+            Some(&fonts),
         )?;
         updated.push(s("textAlignHorizontal"));
     }
@@ -334,6 +347,7 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             host.g,
             &node_id,
             vec![(units("textAlignVertical"), V::Str(align_v))],
+            Some(&fonts),
         )?;
         updated.push(s("textAlignVertical"));
     }
@@ -343,6 +357,7 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             host.g,
             &node_id,
             vec![(units("textAutoResize"), V::Str(auto_resize))],
+            Some(&fonts),
         )?;
         updated.push(s("textAutoResize"));
     }
@@ -364,7 +379,7 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 ("updated", V::Arr(updated)),
             ]));
         };
-        edit_text_node(host.g, &node_id, fields)?;
+        edit_text_node(host.g, &node_id, fields, Some(&fonts))?;
         updated.push(s("textDecoration"));
     }
     if let Some(features) = font_features {
@@ -409,7 +424,7 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 ("updated", V::Arr(updated)),
             ]));
         };
-        edit_text_node(host.g, &node_id, fields)?;
+        edit_text_node(host.g, &node_id, fields, Some(&fonts))?;
         updated.push(s("hyperlink"));
     }
     Ok(obj(vec![

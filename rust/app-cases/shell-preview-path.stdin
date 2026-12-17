@@ -1,0 +1,2 @@
+preview("out/page.png")
+exit()

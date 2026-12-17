@@ -735,6 +735,10 @@ fn reply_text_json(reply: &Value) -> Option<Value> {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn replay_all_mcp_transcripts() {
+    pairdraw_mcp_host::configure_recorded_web_fonts(
+        repo_root().join("rust/parity/fonts/responses"),
+    )
+    .expect("the font recording loads");
     let repo = repo_root();
     let runner = CachedEditorRunner::new();
     let transcripts_dir = repo.join("rust/mcp-cases/transcripts");

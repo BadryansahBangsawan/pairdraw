@@ -49,6 +49,7 @@ pub(super) fn measure_property_text(
     g: &mut Graph,
     instance: &JsString,
     definition: &scene_graph::types::ComponentPropertyDefinition,
+    fonts: Option<&crate::e10::Fonts>,
 ) -> R<()> {
     if definition.type_ != ComponentPropertyType::Text || g.node(instance).is_none() {
         return Ok(());
@@ -62,7 +63,7 @@ pub(super) fn measure_property_text(
             continue;
         };
         let text = NodePatch(vec![NodeField::Text(crate::slot(&node.text))]);
-        let changes = crate::e6::text_auto_resize_changes(node, &text);
+        let changes = crate::e6::text_auto_resize_changes(node, &text, fonts);
         if !changes.0.is_empty() {
             g.update_node(&target.node, changes)?;
         }
@@ -93,7 +94,7 @@ impl Editor {
                 continue;
             }
             g.apply_component_property_value(id, definition, value)?;
-            measure_property_text(g, id, definition)?;
+            measure_property_text(g, id, definition, Some(&self.e10.font_manager))?;
         }
         Ok(())
     }

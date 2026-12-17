@@ -12,6 +12,7 @@ use scene_graph::types::{CharacterStyleOverride, Field, JsString, SceneNode, Sha
 use sg_font_style::{load_key, spelling, standard_name};
 
 use super::args;
+use super::font_state::FontManager;
 use super::host::Host;
 use crate::R;
 use crate::driver::with_editor;
@@ -150,11 +151,8 @@ fn cmp_locale(a: &[u16], b: &[u16]) -> std::cmp::Ordering {
 pub fn get_font_status(host: &mut Host<'_>, _input: &JsValue) -> R<V> {
     host.fresh()?;
     let page_id = with_editor(host.script, |e| Ok(e.state.current_page_id.clone()))?;
-    let loaded = with_editor(host.script, |e| Ok(e.e10.loaded_fonts.clone()))?;
-    let is_face_loaded =
-        |family: &str, style: &str| loaded.iter().any(|(f, st)| f == family && st == style);
-    let is_family_loaded = |family: &str| loaded.iter().any(|(f, _)| f == family);
-    let default_loaded = is_face_loaded(DEFAULT_FONT_FAMILY, "Regular");
+    let fonts = with_editor(host.script, |e| Ok(e.e10.font_manager.clone()))?;
+    let fonts = fonts.borrow();
 
     let mut uses: Vec<FaceUse> = Vec::new();
     let mut index: HashMap<(String, String, Vec<u16>), usize> = HashMap::new();
@@ -184,15 +182,16 @@ pub fn get_font_status(host: &mut Host<'_>, _input: &JsValue) -> R<V> {
     let mut faces = Vec::new();
     let mut issues = Vec::new();
     for face in &uses {
-        let (status, source, substitute) = if is_face_loaded(&face.family, &face.style) {
-            ("available", s("bundled"), V::Null)
-        } else if is_family_loaded(&face.family) {
-            ("substituted", V::Null, s(&face.family))
-        } else if default_loaded {
-            ("substituted", V::Null, s(DEFAULT_FONT_FAMILY))
-        } else {
-            ("unresolved", V::Null, V::Null)
-        };
+        let (status, source, substitute) =
+            if let Some(source) = fonts.loaded_source(&face.family, &face.style) {
+                ("available", s(source), V::Null)
+            } else if fonts.is_family_loaded(&face.family) {
+                ("substituted", V::Null, s(&face.family))
+            } else if fonts.is_style_loaded(DEFAULT_FONT_FAMILY, "Regular") {
+                ("substituted", V::Null, s(DEFAULT_FONT_FAMILY))
+            } else {
+                ("unresolved", V::Null, V::Null)
+            };
         let entry = obj(vec![
             ("family", s(&face.family)),
             ("style", s(&face.style)),
@@ -250,7 +249,7 @@ struct DocFaceUse {
 }
 
 /// `listDocumentFonts(graph)` (`text/replace-fonts.ts`).
-fn list_document_fonts(g: &Graph, loaded: &[(String, String)], filter: Option<&str>) -> V {
+fn list_document_fonts(g: &Graph, fonts: &FontManager, filter: Option<&str>) -> V {
     let mut uses: IndexMap<(String, String), DocFaceUse> = IndexMap::new();
     let mut add = |node: &SceneNode, style: &CharacterStyleOverride| {
         let face = node_face(node, style);
@@ -292,9 +291,7 @@ fn list_document_fonts(g: &Graph, loaded: &[(String, String)], filter: Option<&s
     let mut rows: Vec<(bool, String, Vec<u16>, usize)> = uses
         .into_values()
         .map(|u| {
-            let missing = !loaded
-                .iter()
-                .any(|(f, st)| f == &u.family && st == &u.load_style);
+            let missing = !fonts.is_style_loaded(&u.family, &u.load_style);
             (missing, u.family, u.style, u.layer_ids.len())
         })
         .collect();
@@ -329,10 +326,11 @@ pub fn list_fonts(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let family_filter = args::text(input, "family").map(|u| text_str(&u));
     let scope = args::text(input, "scope").map(|u| text_str(&u));
     if scope.as_deref() == Some("document") {
-        let loaded = with_editor(host.script, |e| Ok(e.e10.loaded_fonts.clone()))?;
+        let fonts = with_editor(host.script, |e| Ok(e.e10.font_manager.clone()))?;
+        let fonts = fonts.borrow();
         return Ok(list_document_fonts(
             host.g,
-            &loaded,
+            &fonts,
             family_filter.as_deref(),
         ));
     }
@@ -370,24 +368,27 @@ pub fn list_fonts(host: &mut Host<'_>, input: &JsValue) -> R<V> {
 /// session's installed font host (`FontManager.listFamilies`), deduplicates, applies the optional
 /// case-insensitive substring `family` filter, and sorts with `localeCompare`.
 pub fn list_available_fonts(host: &mut Host<'_>, input: &JsValue) -> R<V> {
-    let _ = host;
     let family_filter = args::text(input, "family").map(|u| text_str(&u));
-    // `fontManager.listFamilyOptions()`: an installed host answers with its own catalog (the
-    // bundled default plus whatever online/local sources that host enabled); with no host, the
-    // E10 driver sees the online providers' catalog (Google + Fontsource, snapshotted at
-    // 003ed1ce49).
+    // `fontManager.listFamilyOptions()`: the installed host answers with its own catalog (the
+    // bundled default plus whatever online/local sources that host enabled); with no measurer
+    // but a session font host, the families recorded when the session synced it; with no host,
+    // the E10 driver sees the providers' families as recorded: `font_catalog.txt` is generated
+    // from the recorded Google, Material Symbols and Fontsource metadata responses by
+    // `rust/parity/core-engine/e10/generate-catalog.ts` (ADR-043).
     let mut families: Vec<String> =
         match core_text::measure::current().and_then(|measurer| measurer.list_families()) {
             Some(host) => host,
             None => {
-                let mut catalog = vec![DEFAULT_FONT_FAMILY.to_owned()];
-                catalog.extend(
-                    include_str!("font_catalog.txt")
+                let fonts = with_editor(host.script, |e| Ok(e.e10.font_manager.clone()))?;
+                let hosted = fonts.borrow().hosted_families();
+                match hosted {
+                    Some(families) => families,
+                    None => include_str!("font_catalog.txt")
                         .lines()
                         .filter(|line| !line.is_empty())
-                        .map(str::to_owned),
-                );
-                catalog
+                        .map(str::to_owned)
+                        .collect(),
+                }
             }
         };
     let mut seen = std::collections::HashSet::with_capacity(families.len());

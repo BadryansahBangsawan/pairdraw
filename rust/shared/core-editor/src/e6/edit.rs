@@ -87,11 +87,11 @@ fn binds_visibility(node: &SceneNode) -> bool {
 impl Editor {
     /// The fields an update writes (nodes.ts:94): `styleDetachmentChanges(node, {...changes,
     /// ...strokeLineChanges, ...textAutoResizeChanges, ...pathTextEditChanges})`.
-    fn update_changes(node: &SceneNode, changes: &NodePatch) -> R<NodePatch> {
+    fn update_changes(&self, node: &SceneNode, changes: &NodePatch) -> R<NodePatch> {
         let merged = spread(
             &spread(
                 &spread(changes, &stroke_line_changes(node, changes)),
-                &text_auto_resize_changes(node, changes),
+                &text_auto_resize_changes(node, changes, Some(&self.e10.font_manager)),
             ),
             &path_text_edit_changes(node, changes)?,
         );
@@ -140,7 +140,7 @@ impl Editor {
         let Some(node) = g.node(id).cloned() else {
             return Ok(());
         };
-        let next = Self::update_changes(&node, changes)?;
+        let next = self.update_changes(&node, changes)?;
         let overridden = changed_override_fields(&node, &next);
         g.update_node(id, next.clone())?;
         if !overridden.is_empty() {
@@ -185,7 +185,7 @@ impl Editor {
         label: JsString,
     ) -> R<()> {
         let id = &crate::node_id(node);
-        let next = Self::update_changes(node, changes)?;
+        let next = self.update_changes(node, changes)?;
         let owner = match g.find_instance_ancestor(id) {
             Some(owner) => {
                 let state = g
@@ -333,7 +333,10 @@ impl Editor {
             return Ok(());
         };
         let patch = spread(
-            &spread(&text_auto_resize_changes(&node, changes), changes),
+            &spread(
+                &text_auto_resize_changes(&node, changes, Some(&self.e10.font_manager)),
+                changes,
+            ),
             &path_text_edit_changes(&node, changes)?,
         );
         g.update_node(id, patch)?;

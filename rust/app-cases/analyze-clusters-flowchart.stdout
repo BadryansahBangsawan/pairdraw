@@ -1,0 +1,26 @@
+{
+  "clusters": [
+    {
+      "signature": "SHAPE_WITH_TEXT:100x60|TEXT:1",
+      "nodes": [
+        {
+          "id": "[..]:3",
+          "name": "Start",
+          "type": "SHAPE_WITH_TEXT",
+          "width": 96,
+          "height": 56,
+          "childCount": 1
+        },
+        {
+          "id": "[..]:9",
+          "name": "Stop",
+          "type": "SHAPE_WITH_TEXT",
+          "width": 96,
+          "height": 56,
+          "childCount": 1
+        }
+      ]
+    }
+  ],
+  "totalNodes": 21
+}

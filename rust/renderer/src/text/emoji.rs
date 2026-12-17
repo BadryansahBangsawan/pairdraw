@@ -7,8 +7,8 @@ use std::collections::HashMap;
 
 use canvas_pure::text::snap_derived_glyph_baseline;
 use core_font_host::{
-    DEFAULT_FONT_FAMILY, EMOJI_METRICS_FAMILY, Faces, ParagraphOptions, font_has_glyph,
-    may_hold_emoji, shown_text, text_font_face,
+    EMOJI_METRICS_FAMILY, Faces, ParagraphOptions, font_has_glyph, may_hold_emoji, shown_text,
+    text_font_face,
 };
 use core_text::graphemes::next_grapheme_boundary;
 use scene_graph::scene::geometry::text_overflow::text_vertical_offset;
@@ -76,10 +76,10 @@ fn rasterize_emoji(state: &mut SkiaState, platform: bool, text: &str) -> Option<
         // The browser's 2D canvas draws it; see `rasterize_platform_emoji` for milestone 4.
         return raster::rasterize_platform_emoji(text).ok();
     }
-    if state.emoji_faces.is_none() {
-        state.emoji_faces = crate::render_emoji_faces();
-    }
-    raster::rasterize_noto_emoji(state.emoji_faces.as_ref()?, text)
+    // `canvas/text/emoji/index.ts:37-40`: Noto draws from the face the font host loaded (the
+    // renderer's `fontProvider` in TS), and draws nothing while no Noto face is loaded.
+    let host = state.font_host.as_ref()?;
+    raster::rasterize_noto_emoji(host.faces(), text)
 }
 
 fn emoji_image(state: &mut SkiaState, text: &str) -> Option<Image> {
@@ -115,14 +115,17 @@ fn draw_emoji_square(canvas: &Canvas, image: &Image, size: f64, paint: &Paint) {
         size as f32,
         (0.07 * size) as f32,
     );
-    // `drawImageRectOptions` asks for linear mipmaps, but CanvasKit 0.41.1 builds none for the
-    // images it rasterizes, so the recorded oracle draws them unfiltered by mipmaps; Skia m158
-    // would generate them, which moves the emoji's edge pixels (gap1, 2754 -> 568 pixels).
+    // CanvasKit 0.41.1 records `DRAW_IMAGE_RECT2` with `filter=Linear (1), mipmap=Linear (2),
+    // constraint=kStrict_SrcRectConstraint (0)`. Skia m158 strips `MipmapMode::Linear` to `None`
+    // under `kStrict_SrcRectConstraint` in `SkCanvas::onDrawImageRect2` (`SkCanvas.cpp:2257`), so
+    // passing TS's own Strict + Linear/Linear call draws the same pixels without generating
+    // mipmaps; passing Fast + Linear/Linear would generate them and move the emoji's edge pixels
+    // (gap1, 2754 -> 568 pixels).
     canvas.draw_image_rect_with_sampling_options(
         image,
-        Some((&src, SrcRectConstraint::Fast)),
+        Some((&src, SrcRectConstraint::Strict)),
         dst,
-        SamplingOptions::new(FilterMode::Linear, MipmapMode::None),
+        SamplingOptions::new(FilterMode::Linear, MipmapMode::Linear),
         paint,
     );
 }
@@ -168,8 +171,9 @@ pub fn draw_saved_emoji(state: &mut SkiaState, canvas: &Canvas, node: &SceneNode
     });
 }
 
-/// `characterFamily` for one character of `text`: the family the paragraph draws it in, falling
-/// back through the node's own family, the default family and the emoji metrics.
+/// `characterFamily` for one character of `text` (`placed.ts:173-195`): the family the paragraph
+/// draws it in, falling back through the node's own family (and its rendered file name), the
+/// default family, the loaded letter and CJK script fallbacks, and the emoji metrics.
 fn character_family(faces: &Faces, node: &SceneNode, text: &str, index: usize) -> Option<String> {
     let units: Vec<u16> = text.encode_utf16().collect();
     let character = char::decode_utf16(units.get(index..)?.iter().copied())
@@ -184,19 +188,19 @@ fn character_family(faces: &Faces, node: &SceneNode, text: &str, index: usize) -
         .and_then(|run| run.style.font_weight.value().copied())
         .filter(|weight| *weight != 0.0)
         .or_else(|| node.font_weight.value().copied())
+        .filter(|weight| *weight != 0.0)
         .unwrap_or(400.0);
     let italic = run
         .and_then(|run| run.style.italic.value().copied())
         .unwrap_or_else(|| node.italic.value().copied().unwrap_or(false));
-    let mut families = vec![primary];
-    if families[0] != DEFAULT_FONT_FAMILY {
-        families.push(DEFAULT_FONT_FAMILY.to_owned());
-    }
-    // Headless has no installed letter or CJK fallback faces, as `resolveFontReadiness` notes.
-    families.push(EMOJI_METRICS_FAMILY.to_owned());
-    for family in families {
+    let (letter, cjk) = faces.fallback_families();
+    for family in canvas_pure::text::paragraph_source_families(&primary, letter, cjk) {
         let drawn = faces.drawn_style_key(&family, weight, italic, &style);
         if font_has_glyph(faces, &family, &drawn, character) {
+            return Some(family);
+        }
+        let rendered = faces.render_family(&family, &drawn);
+        if rendered != family && font_has_glyph(faces, &rendered, &drawn, character) {
             return Some(family);
         }
     }
@@ -301,6 +305,7 @@ pub fn draw_text_emoji(state: &mut SkiaState, canvas: &Canvas, node: &SceneNode)
 #[cfg(test)]
 mod tests {
     use super::*;
+    use core_font_host::DEFAULT_FONT_FAMILY;
     use scene_graph::types::{DerivedTextGlyph, Field, JsString, NodeType};
 
     fn text_node(content: &str) -> SceneNode {
@@ -353,21 +358,77 @@ mod tests {
         assert_eq!(emoji_text(&glyph), "");
     }
 
+    /// The committed Noto Color Emoji file, read directly so the test never depends on the
+    /// process environment's colour opt-in.
+    fn noto_emoji_bytes() -> Vec<u8> {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../parity/fonts/responses/fonts/NotoColorEmoji-Regular.ttf");
+        std::fs::read(&path).expect("the committed Noto Color Emoji file reads")
+    }
+
+    /// The committed Noto Color Emoji face registered on a fresh host.
+    fn noto_host() -> core_font_host::FontHost {
+        let data = noto_emoji_bytes();
+        let mut host = core_font_host::FontHost::new().expect("a host");
+        host.register_font_file(core_font_host::NOTO_COLOR_EMOJI_FAMILY, "Regular", &data)
+            .expect("Noto registers");
+        host
+    }
+
+    /// `characterFamily` falls through the loaded script fallbacks before the emoji metrics: a
+    /// symbol a loaded fallback family covers is not classified as a colour emoji (REVR 4).
+    #[test]
+    fn character_family_uses_loaded_script_fallbacks_before_emoji_metrics() {
+        let noto = noto_emoji_bytes();
+        let mut faces = Faces::new_empty().expect("faces");
+        faces
+            .register_owned("Custom Fallback", "Regular", std::sync::Arc::from(noto))
+            .expect("fallback registers");
+        faces.set_fallback_families(vec!["Custom Fallback".to_owned()], Vec::new());
+        let mut node = text_node("🎨");
+        node.font_family = Field::Value(JsString::from("Missing Family"));
+        assert_eq!(
+            character_family(&faces, &node, "🎨", 0).as_deref(),
+            Some("Custom Fallback")
+        );
+    }
+
+    /// `characterFamily` also asks the family's `renderFamily` name, as TS `characterFace` does.
+    #[test]
+    fn character_family_checks_the_render_family_name() {
+        let noto = noto_emoji_bytes();
+        let mut faces = Faces::new_empty().expect("faces");
+        faces
+            .register_owned("Rendered Fallback", "Regular", std::sync::Arc::from(noto))
+            .expect("rendered fallback registers");
+        faces.set_render_family("Alias Fallback", "Regular", "Rendered Fallback".to_owned());
+        faces.set_fallback_families(vec!["Alias Fallback".to_owned()], Vec::new());
+        let mut node = text_node("🎨");
+        node.font_family = Field::Value(JsString::from("Missing Family"));
+        assert_eq!(
+            character_family(&faces, &node, "🎨", 0).as_deref(),
+            Some("Alias Fallback")
+        );
+    }
+
     /// `emojiImage` caches what it rasterized, keyed by the font generation as Noto draws it.
     #[test]
     fn emoji_image_caches_by_font_generation() {
         let mut state = SkiaState {
-            emoji_faces: Some(
-                crate::recorded_emoji_faces().expect("the recorded Noto Color Emoji file loads"),
-            ),
+            font_host: Some(std::rc::Rc::new(noto_host())),
             ..SkiaState::default()
         };
         let image =
             emoji_image(&mut state, "⭐").expect("the recorded Noto Color Emoji file draws");
+        assert_eq!(
+            image.alpha_type(),
+            skia_safe::AlphaType::Unpremul,
+            "the emoji image holds unpremultiplied sRGB pixels (ADR-047)"
+        );
         let info = skia_safe::ImageInfo::new(
             (image.width(), image.height()),
             skia_safe::ColorType::RGBA8888,
-            skia_safe::AlphaType::Premul,
+            skia_safe::AlphaType::Unpremul,
             Some(skia_safe::ColorSpace::new_srgb()),
         );
         let mut pixels = vec![0u8; (image.width() * image.height() * 4) as usize];
@@ -388,15 +449,34 @@ mod tests {
             })
             .count();
         assert!(colored > 0, "the emoji draws in colour");
+        // Exact CanvasKit scalar unpremultiplied values (ADR-047) at a translucent edge pixel.
+        let exact_pixel = pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .copied()
+            .find(|pixel| pixel[3] > 0 && pixel[3] < 255)
+            .expect("the star has translucent edge pixels");
+        assert_eq!(
+            exact_pixel,
+            emoji_star_translucent_pixel(),
+            "the image holds CanvasKit's scalar unpremultiplied values"
+        );
         assert!(
-            state.emoji_image_cache.get("noto:0:⭐").is_some(),
-            "the null image is cached under the Noto key"
+            matches!(state.emoji_image_cache.get("noto:0:⭐"), Some(Some(_))),
+            "the rasterized image is cached under the Noto key"
         );
         state.font_generation = 7;
         assert!(
             state.emoji_image_cache.get("noto:7:⭐").is_none(),
             "a later font generation reads another key"
         );
+    }
+
+    fn emoji_star_translucent_pixel() -> [u8; 4] {
+        // The first translucent pixel of ⭐ as CanvasKit's scalar unpremultiply rule gives it
+        // (premultiplied 10, 9, 2 at alpha 10; ADR-047).
+        [255, 230, 51, 10]
     }
 
     #[test]

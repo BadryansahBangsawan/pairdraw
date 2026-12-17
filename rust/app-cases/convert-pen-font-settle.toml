@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["convert", "rust/parity/fixtures/pencil_simple.pen", "-f", "fig", "-o", "out/conv.fig"]
+status.code = 0
+fs.sandbox = true
+fs.base = "convert-pen-font-settle.in"

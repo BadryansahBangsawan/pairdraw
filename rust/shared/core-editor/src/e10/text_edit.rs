@@ -38,12 +38,13 @@ pub(super) fn pairdraw_edit(host: &mut Host<'_>, node_id: &JsString, patch: Node
 }
 
 /// `edit_text_patch`: a typed patch through `edit_text_node`.
-pub(super) fn edit_text_patch(g: &mut Graph, id: &JsString, patch: NodePatch) -> R<()> {
+pub(super) fn edit_text_patch(host: &mut Host<'_>, id: &JsString, patch: NodePatch) -> R<()> {
+    let fonts = super::text::host_fonts(host)?;
     let fields = value::from_patch(&patch);
     let V::Obj(entries) = fields else {
         return Ok(());
     };
-    edit_text_node(g, id, entries)
+    edit_text_node(host.g, id, entries, Some(&fonts))
 }
 
 /// `textNodeFor(figma, id)` (`tools/modify/text.ts:306`).
@@ -177,28 +178,7 @@ pub(super) fn paragraph_styles_for_characters(
 
 /// `String.prototype.trim` (`generatedFrameKind(...).namedByText` checks the type).
 fn js_trim(text: &str) -> &str {
-    text.trim_matches(|c: char| {
-        c.is_whitespace()
-            || matches!(
-                c,
-                '\u{0009}'
-                    | '\u{000A}'
-                    | '\u{000B}'
-                    | '\u{000C}'
-                    | '\u{000D}'
-                    | '\u{0020}'
-                    | '\u{00A0}'
-                    | '\u{1680}'
-                    | '\u{2000}'
-                    ..='\u{200A}'
-                        | '\u{2028}'
-                        | '\u{2029}'
-                        | '\u{202F}'
-                        | '\u{205F}'
-                        | '\u{3000}'
-                        | '\u{FEFF}'
-            )
-    })
+    design_jsx::renderer::js_trim(text)
 }
 
 /// `textLayerName(type, text)` (`scene-graph/src/node-defaults.ts:71`).
@@ -299,7 +279,7 @@ pub(super) fn apply_range_style(
     };
     let runs = crate::e6::style_runs_with_patch(&node, start, end, patch);
     edit_text_patch(
-        host.g,
+        host,
         node_id,
         NodePatch(vec![NodeField::Styleruns(Slot::Value(runs))]),
     )
@@ -326,7 +306,7 @@ pub fn set_text(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         NodeField::Textparagraphs(Slot::Value(paragraphs)),
         NodeField::Styleruns(Slot::Value(runs)),
     ]);
-    edit_text_patch(host.g, &node_id, patch)?;
+    edit_text_patch(host, &node_id, patch)?;
     rename_text_layer(host.g, &node_id, &text_str(&text));
     Ok(obj(vec![("id", V::Str(id.0)), ("text", V::Str(text))]))
 }
@@ -344,10 +324,12 @@ pub fn set_text_resize(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     super::font_tools::assert_node_text_fonts(host.script, "set_textAutoResize", &node)
         .map_err(|message| format!("Error: {message}"))?;
     let mode = args::text(input, "mode").unwrap_or_default();
+    let fonts = super::text::host_fonts(host)?;
     edit_text_node(
         host.g,
         &node_id,
         vec![(units("textAutoResize"), V::Str(mode.clone()))],
+        Some(&fonts),
     )?;
     Ok(obj(vec![
         ("id", V::Str(id.0)),

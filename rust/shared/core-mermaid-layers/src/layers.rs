@@ -12,8 +12,9 @@ use scene_graph::scene::connectors::{
 };
 use scene_graph::scene::shape_with_text::{label_box, shape_kind};
 use scene_graph::types::{
-    Color, ConnectorEndpoint, ConnectorLineType, ConnectorMagnet, JsString, NodeField, NodePatch,
-    SceneNode, Slot, StrokeCap, Vector, decode_node_patch,
+    Color, ConnectorEndpoint, ConnectorLineType, ConnectorMagnet, Field, JsString, LayoutAlignSelf,
+    NodeField, NodePatch, SceneNode, SceneNodeTextTruncation, Slot, StrokeCap, TextAutoResize,
+    Vector, decode_node_patch,
 };
 use serde_json::{Map, Value, json};
 
@@ -644,7 +645,15 @@ fn shape_with_text_width_for(
     if !has_text {
         return Ok(min);
     }
-    let natural = core_editor::e6::text_size(&label, Some(UNWRAPPED)).0;
+    // `wholeText(label, UNWRAPPED)`: a label's whole text on one line, not cut short by a
+    // truncation it already has, measured as the canvas lays it out.
+    let mut whole = label.clone();
+    whole.text_auto_resize = Field::Value(TextAutoResize::Height);
+    whole.layout_align_self = Field::Value(LayoutAlignSelf::Stretch);
+    whole.text_truncation = Field::Value(SceneNodeTextTruncation::Disabled);
+    whole.max_lines = Field::Value(None);
+    whole.width = Field::Value(UNWRAPPED);
+    let natural = core_editor::e6::measured_text_size(&whole, Some(UNWRAPPED)).0;
     let needed = natural.ceil().min(line_width);
     let kind = shape_kind(shape);
     let holds = |width: f64| -> Result<bool, String> {
@@ -1055,6 +1064,12 @@ pub fn add_flowchart(
         }
         let added = added_so_far(builder.graph);
         created = Some(added.clone());
+        // `await resolveFontReadiness(graph, added)`: the labels' faces load before the widths and
+        // layout that measure them.
+        if let Ok(host) = core_font_host::process_host() {
+            host.borrow_mut()
+                .resolve_graph_fonts(builder.graph, &added, "", false)?;
+        }
         for node in &chart.nodes {
             builder.fit_width(node)?;
         }

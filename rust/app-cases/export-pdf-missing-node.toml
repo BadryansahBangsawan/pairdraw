@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/slots.fig", "--node", "nope", "-f", "pdf", "-o", "out/none.pdf"]
+status.code = 1
+fs.sandbox = true
+fs.base = "export-pdf-missing-node.in"

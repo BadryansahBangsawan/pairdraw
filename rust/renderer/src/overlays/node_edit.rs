@@ -11,8 +11,8 @@ use scene_graph::matrix::{Mat3, invert, map_point};
 use scene_graph::scene::Graph;
 use scene_graph::scene::values::num;
 use scene_graph::types::{
-    Field, HandleMirroring, SceneNode, Vector, VectorNetwork, VectorSegment, VectorVertex,
-    WindingRule,
+    Field, HandleMirroring, NodeField, SceneNode, Slot, Vector, VectorNetwork, VectorSegment,
+    VectorVertex, WindingRule, decode_node_patch, encode_node,
 };
 use skia_safe::{Canvas, ClipOp, Color4f, Paint, PaintStyle, PathBuilder, Rect};
 
@@ -195,6 +195,38 @@ fn handle_visible_vertices(
     visible
 }
 
+/// A copy of `node` with the live network and regenerated fill geometry, as `drawLiveShape`
+/// patches the node: `regenerateFillGeometry(localNetwork, origFillGeometry, node.cornerRadius)`
+/// with TS's default `cornerRadius = 0`, without decoding the whole node.
+fn patched_live_node(node: &SceneNode, local: &VectorNetwork) -> SceneNode {
+    let mut patched = node.clone();
+    let regenerated = (|| {
+        let node_json: serde_json::Value = serde_json::from_str(&encode_node(node)).ok()?;
+        let mut local_node = node.clone();
+        local_node.vector_network = Field::Value(Some(local.clone()));
+        let local_json: serde_json::Value = serde_json::from_str(&encode_node(&local_node)).ok()?;
+        let corner_radius = node.corner_radius.value().copied().unwrap_or(0.0);
+        let fill_geometry = core_vector::regenerate_fill_geometry(
+            local_json.get("vectorNetwork").cloned()?,
+            node_json.get("fillGeometry").cloned()?,
+            serde_json::json!(corner_radius),
+        )
+        .ok()?;
+        let patch =
+            decode_node_patch(&serde_json::json!({ "fillGeometry": fill_geometry }).to_string())
+                .ok()?;
+        patch.0.into_iter().find_map(|field| match field {
+            NodeField::Fillgeometry(Slot::Value(paths)) => Some(Field::Value(paths)),
+            _ => None,
+        })
+    })();
+    if let Some(fill_geometry) = regenerated {
+        patched.fill_geometry = fill_geometry;
+    }
+    patched.vector_network = Field::Value(Some(local.clone()));
+    patched
+}
+
 /// `drawLiveShape` (`node-edit-overlay.ts:139`): the layer drawn from the live network.
 fn draw_live_shape(state: &mut SkiaState, canvas: &Canvas, graph: &Graph, edit: &NodeEditState) {
     let Some(node) = graph.node(&edit.node_id) else {
@@ -203,8 +235,7 @@ fn draw_live_shape(state: &mut SkiaState, canvas: &Canvas, graph: &Graph, edit: 
     let Some(local) = local_network(graph, node, edit) else {
         return;
     };
-    let mut patched = node.clone();
-    patched.vector_network = Field::Value(Some(local));
+    let mut patched = patched_live_node(node, &local);
     // Strokes draw the live network, not a stale imported stroke blob.
     patched.stroke_geometry = Field::Value(Vec::new());
     if let Some(id) = node.id.value().and_then(|id| id.to_rust()) {
@@ -730,10 +761,24 @@ fn draw_region_hatch(state: &SkiaState, canvas: &Canvas, graph: &Graph, edit: &N
 
 #[cfg(test)]
 mod tests {
-    use super::{handle_visible_vertices, hatch_positions, transform_box_corners};
+    use super::{
+        handle_visible_vertices, hatch_positions, patched_live_node, transform_box_corners,
+    };
     use crate::SkiaState;
     use crate::overlays::state::{NodeEditState, PenSegment, Vec2};
+    use scene_graph::scene::{Graph, IdGen};
+    use scene_graph::types::{Field, GeometryPath, WindingRule, decode_node_patch};
+    use std::cell::RefCell;
     use std::collections::BTreeSet;
+    use std::rc::Rc;
+
+    fn counter() -> IdGen {
+        let mut n = 0;
+        Rc::new(RefCell::new(move |_: &Graph| {
+            n += 1;
+            format!("0:{n}")
+        }))
+    }
 
     fn segment(start: usize, end: usize) -> PenSegment {
         PenSegment {
@@ -790,6 +835,45 @@ mod tests {
         // The region's origin moves the lines with it: c = 5 + k·10 covers 0..40.
         let moved = hatch_positions(0.0, 0.0, 20.0, 20.0, 5.0, 0.0, 10.0);
         assert_eq!(moved, vec![-5.0, 5.0, 15.0, 25.0, 35.0, 45.0]);
+    }
+
+    #[test]
+    fn live_shape_regenerates_fill_geometry_without_a_corner_radius() {
+        let mut graph = Graph::new(counter()).unwrap_or_else(|error| panic!("{error}"));
+        graph.drain();
+        let page = graph.get_pages(false).remove(0);
+        let fields = decode_node_patch(
+            r#"{"vectorNetwork":{"vertices":[{"x":0,"y":0},{"x":50,"y":0}],"segments":[{"start":0,"end":1,"tangentStart":{"x":0,"y":0},"tangentEnd":{"x":0,"y":0}}],"regions":[]}}"#,
+        )
+        .unwrap_or_else(|error| panic!("{error}"));
+        let id = graph
+            .create_node("VECTOR", &page, &fields)
+            .unwrap_or_else(|error| panic!("{error}"));
+        let mut node = graph.node(&id).expect("the node").clone();
+        node.fill_geometry = Field::Value(vec![GeometryPath {
+            commands_blob: vec![99],
+            fill_style_id: Field::Absent,
+            fills: Field::Absent,
+            winding_rule: WindingRule::Nonzero,
+        }]);
+        node.corner_radius = Field::Absent;
+        let network = node
+            .vector_network
+            .value()
+            .and_then(Option::as_ref)
+            .expect("the live network")
+            .clone();
+        let patched = patched_live_node(&node, &network);
+        assert_eq!(patched.corner_radius, Field::Absent);
+        let paths = patched
+            .fill_geometry
+            .value()
+            .expect("fillGeometry stays present");
+        assert_eq!(paths.len(), 1);
+        // TS defaults an absent cornerRadius to 0, so the open chain is rebuilt.
+        assert_ne!(paths[0].commands_blob, vec![99]);
+        assert_eq!(paths[0].commands_blob.len(), 18);
+        assert_eq!(paths[0].winding_rule, WindingRule::Nonzero);
     }
 
     #[test]

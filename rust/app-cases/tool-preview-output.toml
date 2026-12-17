@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "create_shape", "rust/parity/fixtures/slots.fig", "--args", '{"type":"FRAME","x":0,"y":0,"width":320,"height":200}', "--preview-output", "out/tool-preview.png"]
+status.code = 0
+fs.sandbox = true
+fs.base = "tool-preview-output.in"

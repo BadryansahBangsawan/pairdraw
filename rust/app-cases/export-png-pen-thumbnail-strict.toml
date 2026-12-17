@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/pencil_simple.pen", "-f", "png", "--thumbnail", "--font-policy", "strict", "-o", "out/thumb-strict.png"]
+status.code = 0
+fs.sandbox = true
+fs.base = "export-png-pen-thumbnail-strict.in"

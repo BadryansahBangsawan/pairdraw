@@ -317,7 +317,12 @@ impl Editor {
     }
 
     /// `editNode(graph, id, changes, fitOptions)` (accessor-utils.ts).
-    pub(super) fn edit_node(g: &mut Graph, id: &JsString, changes: Vec<(Vec<u16>, V)>) -> R<()> {
+    pub(super) fn edit_node(
+        &self,
+        g: &mut Graph,
+        id: &JsString,
+        changes: Vec<(Vec<u16>, V)>,
+    ) -> R<()> {
         assert_node_editable(g, id)?;
         let applied: Vec<(Vec<u16>, V)> = changes
             .into_iter()
@@ -334,6 +339,7 @@ impl Editor {
                 let sized = crate::e6::text_auto_resize_changes(
                     before,
                     &value::to_patch(&V::Obj(applied.clone()))?,
+                    Some(&self.e10.font_manager),
                 );
                 value::assign(&mut applied, &value::from_patch(&sized));
                 let patch = value::to_patch(&V::Obj(applied))?;
@@ -458,7 +464,7 @@ impl Editor {
                 if crate::text::named_by_text(&node) {
                     changes.push((units("autoRename"), V::Bool(false)));
                 }
-                Self::edit_node(g, id, changes)?;
+                self.edit_node(g, id, changes)?;
                 let node = self.raw(g, id)?;
                 let in_set = kind(&node) == "COMPONENT"
                     && truthy_parent(&node)
@@ -469,10 +475,10 @@ impl Editor {
                 }
                 Ok(())
             }
-            "visible" | "locked" => Self::edit_node(g, id, vec![(units(prop), value)]),
+            "visible" | "locked" => self.edit_node(g, id, vec![(units(prop), value)]),
             "opacity" => {
                 let opacity = finite_number(g, &value, "opacity", "set_opacity")?;
-                Self::edit_node(g, id, vec![(units("opacity"), V::Num(opacity))])
+                self.edit_node(g, id, vec![(units("opacity"), V::Num(opacity))])
             }
             "expanded" => Self::proxy_update(g, id, obj(vec![("expanded", value)])),
             "x" | "y" => {
@@ -706,4 +712,62 @@ impl Editor {
 /// `isGeneratedFrame(node)` (scene-graph `generated/index.ts`).
 pub(super) fn is_generated_frame(node: &SceneNode) -> bool {
     matches!(kind(node), "SHAPE_WITH_TEXT" | "STICKY" | "CONNECTOR")
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use scene_graph::scene::Graph;
+    use scene_graph::types::decode_node_patch;
+
+    use crate::Editor;
+
+    /// An E8 text resize measures with the editor's loaded face, not the glyph-width estimate.
+    #[test]
+    fn edit_node_measures_with_the_editors_loaded_fonts() {
+        let counter = Rc::new(RefCell::new(0_u64));
+        let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            let mut next = counter.borrow_mut();
+            *next += 1;
+            format!("0:{next}")
+        }));
+        let mut g = Graph::new(ids).expect("graph");
+        let page = g.get_pages(false).into_iter().next().expect("page");
+        let props = decode_node_patch(
+            r#"{"name":"T","text":"Hello world","fontFamily":"Inter","fontSize":16,"width":100,"height":20,"textAutoResize":"WIDTH_AND_HEIGHT"}"#,
+        )
+        .expect("props");
+        let id = g.create_node("TEXT", &page, &props).expect("text");
+        let next = g
+            .node(&page)
+            .and_then(|node| node.child_ids.value().map(|ids| ids.len() as f64))
+            .unwrap_or(0.0);
+        g.insert_child_at(&id, &page, next).expect("insert");
+        let editor = Editor::new(&g).expect("editor");
+        assert!(
+            editor
+                .e10
+                .font_manager
+                .borrow_mut()
+                .load_bundled("Inter", "Regular")
+        );
+        let before = g.node(&id).cloned().expect("text");
+        let loaded = editor
+            .e10
+            .font_manager
+            .borrow()
+            .estimate_text_size(&before, Some(80.0))
+            .expect("measured");
+        editor
+            .edit_node(
+                &mut g,
+                &id,
+                vec![(super::units("maxWidth"), crate::e8::value::V::Num(80.0))],
+            )
+            .expect("set maxWidth");
+        let height = g.node(&id).and_then(|node| node.height.value().copied());
+        assert_eq!(height, Some(loaded.1));
+    }
 }

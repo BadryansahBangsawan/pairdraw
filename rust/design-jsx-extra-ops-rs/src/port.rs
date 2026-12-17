@@ -1152,7 +1152,6 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
             };
             let node_type = string_of(field(&parsed.op, "nodeType")).unwrap_or_default();
             let lookup = |graph: &Graph, name: &JsString| lookup_by_name(graph, name);
-            let mut fresh = |_: &mut Graph| Ok(());
             match element_overrides(
                 &mut graph,
                 &node_type,
@@ -1160,7 +1159,7 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
                 &parent,
                 &lookup,
                 &mut property_ids,
-                &mut fresh,
+                &mut |_: &mut Graph| Ok(()),
             ) {
                 Ok((overrides, bindings)) => {
                     let mut binding_entries = Vec::new();
@@ -1256,7 +1255,6 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
                 return Ok(encode(&error_json("invalid script")));
             };
             let lookup = |graph: &Graph, name: &JsString| lookup_by_name(graph, name);
-            let mut fresh = |_: &mut Graph| Ok(());
             let (overrides, bindings) = match element_overrides(
                 &mut graph,
                 &node_type,
@@ -1264,7 +1262,7 @@ pub fn run_extra_ops_script(script: String) -> Result<String, String> {
                 &parent,
                 &lookup,
                 &mut property_ids,
-                &mut fresh,
+                &mut |_: &mut Graph| Ok(()),
             ) {
                 Ok(value) => value,
                 Err(error) => return Ok(encode(&error_json(clean_error(&error)))),

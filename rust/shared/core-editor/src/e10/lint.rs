@@ -11,6 +11,7 @@ use sg_script::read::{field, node_fields};
 use super::args;
 use super::host::Host;
 use crate::R;
+use crate::e7::fixes::{can_bind, can_restructure};
 use crate::e7::lint::{LintOptions, lint as run_linter};
 use crate::e8::value::{V, decode, node_object, obj, s, units};
 
@@ -231,15 +232,16 @@ fn ancestors(g: &Graph, id: &JsString) -> Vec<JsString> {
 
 /// `applyLintFixes(graphFixTarget(graph), requests)` (`lint/fixes.ts:107`): the graph written
 /// directly, without the app's layout pass, as the headless tool writes it.
-fn apply_fixes(host: &mut Host<'_>, requests: &[(JsString, Json)]) -> R<f64> {
+fn apply_fixes(g: &mut Graph, requests: &[(JsString, Json)]) -> R<(f64, Vec<JsString>)> {
     let mut updates: Vec<(JsString, NodePatch)> = Vec::new();
     let mut conversions: Vec<JsString> = Vec::new();
     let mut deletions: Vec<JsString> = Vec::new();
     let mut components: Vec<JsString> = Vec::new();
+    let mut changed: Vec<JsString> = Vec::new();
     let mut applied = 0.0;
     for (id, fix) in requests {
         let Json::Obj(entries) = fix else { continue };
-        let Some(node) = host.g.node(id) else {
+        let Some(node) = g.node(id) else {
             continue;
         };
         let raw = node_object(node);
@@ -249,8 +251,19 @@ fn apply_fixes(host: &mut Host<'_>, requests: &[(JsString, Json)]) -> R<f64> {
                 let Some(Json::Str(variable_id)) = field(entries, "variableId") else {
                     continue;
                 };
-                host.g
-                    .bind_variable(id, &path, &JsString(variable_id.clone()))?;
+                let variable_id = JsString(variable_id.clone());
+                if !can_bind(g, node, &path, &variable_id)? {
+                    continue;
+                }
+                g.bind_variable(id, &path, &variable_id)?;
+                // As `editDocument`'s `syncEditedComponents`: a bound field changed inside a
+                // component syncs its instances and lays their pages out like a set fix.
+                if let Some(component) =
+                    g.closest(id, &mut |_, node| Ok(crate::kind(node) == "COMPONENT"))?
+                    && !components.contains(&component)
+                {
+                    components.push(component);
+                }
             }
             "set" => {
                 let Some(Json::Obj(changes)) = field(entries, "changes") else {
@@ -270,9 +283,8 @@ fn apply_fixes(host: &mut Host<'_>, requests: &[(JsString, Json)]) -> R<f64> {
                 let patch = node_fields(&op, "changes")?;
                 // The graph's own component sync follows an edit: the instance that inherits the
                 // changed field takes it, as `editDocument`'s drain does.
-                if let Some(component) = host
-                    .g
-                    .closest(id, &mut |_, node| Ok(crate::kind(node) == "COMPONENT"))?
+                if let Some(component) =
+                    g.closest(id, &mut |_, node| Ok(crate::kind(node) == "COMPONENT"))?
                     && !components.contains(&component)
                 {
                     components.push(component);
@@ -283,68 +295,87 @@ fn apply_fixes(host: &mut Host<'_>, requests: &[(JsString, Json)]) -> R<f64> {
                 }
             }
             "convert-to-frame" => {
-                if !raw.get("type").same(&s("GROUP")) || conversions.contains(id) {
+                if !raw.get("type").same(&s("GROUP"))
+                    || conversions.contains(id)
+                    || !can_restructure(g, node)
+                {
                     continue;
                 }
                 conversions.push(id.clone());
             }
             "delete" => {
-                if raw.get("visible").truthy() || deletions.contains(id) {
+                if raw.get("visible").truthy()
+                    || deletions.contains(id)
+                    || !can_restructure(g, node)
+                {
                     continue;
                 }
                 deletions.push(id.clone());
+                if let Some(parent) = g
+                    .node(id)
+                    .and_then(|node| node.parent_id.value().cloned().flatten())
+                    && !changed.contains(&parent)
+                {
+                    changed.push(parent);
+                }
             }
             _ => continue,
+        }
+        if !changed.contains(id) {
+            changed.push(id.clone());
         }
         applied += 1.0;
     }
     for (id, patch) in updates {
-        host.g.update_node(&id, patch)?;
+        g.update_node(&id, patch)?;
     }
     for id in conversions {
         // `graph.updateNode(nodeId, { type: 'FRAME' })`, the only change `convertToFrame` makes.
-        host.g.update_node(
+        g.update_node(
             &id,
             NodePatch(vec![NodeField::Type(Slot::Value(NodeType::Frame))]),
         )?;
     }
     let roots: Vec<JsString> = deletions
         .iter()
-        .filter(|id| g_ancestors_clear(host.g, id, &deletions))
+        .filter(|id| g_ancestors_clear(g, id, &deletions))
         .cloned()
         .collect();
     for id in roots {
-        host.g.delete_node(&id)?;
+        g.delete_node(&id)?;
     }
     if !components.is_empty() {
-        components.sort_by_key(|id| ancestors(host.g, id).len());
-        host.g.sync_instances_together(&components)?;
-        // `flushComponentSync` lays out the pages its sync changed; do the same so the instances
-        // take the component's new size before the tool returns.
-        let mut seeds = components.clone();
-        for component in &components {
-            seeds.extend(host.g.get_instances(component));
-        }
+        components.sort_by_key(|id| ancestors(g, id).len());
+        g.sync_instances_together(&components)?;
+        // `syncEditedComponents`: sync the instances, then lay out the pages that changed (the
+        // edited subtrees, their components and those components' instances).
         let mut pages: Vec<JsString> = Vec::new();
-        for seed in seeds {
-            if let Some(page) = host
-                .g
-                .closest(&seed, &mut |_, node| Ok(crate::kind(node) == "CANVAS"))?
+        let add_page = |id: &JsString, pages: &mut Vec<JsString>| {
+            if let Some(page) = g.page_of(id)
                 && !pages.contains(&page)
             {
                 pages.push(page);
             }
+        };
+        for id in &changed {
+            add_page(id, &mut pages);
         }
-        let script = &mut *host.script;
-        let g = &mut *host.g;
-        crate::driver::with_editor(script, |editor| {
-            for page in &pages {
-                crate::layout::compute_all_layouts(&mut editor.layout, g, Some(page))?;
+        for component in &components {
+            add_page(component, &mut pages);
+            for instance in g.get_instances(component) {
+                add_page(&instance, &mut pages);
             }
-            Ok(())
-        })?;
+        }
+        let mut state = crate::layout::State::default();
+        if pages.is_empty() {
+            crate::layout::compute_all_layouts(&mut state, g, None)?;
+        } else {
+            for page in &pages {
+                crate::layout::compute_all_layouts(&mut state, g, Some(page))?;
+            }
+        }
     }
-    Ok(applied)
+    Ok((applied, changed))
 }
 
 fn g_ancestors_clear(g: &Graph, id: &JsString, deletions: &[JsString]) -> bool {
@@ -357,10 +388,97 @@ fn g_ancestors_clear(g: &Graph, id: &JsString, deletions: &[JsString]) -> bool {
 pub fn lint_fix(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     let found = messages(host, input)?;
     let requests = lint_fix_requests(&found, args::boolean(input, "suggestions").unwrap_or(false));
-    let applied = apply_fixes(host, &requests)?;
+    let (applied, changed) = apply_fixes(host.g, &requests)?;
+    // `lint_fix` reads `figma.graph` again for what remains, which flushes the layout its direct
+    // graph edits queued (`applyLintFixes` writes the graph without the editor's API).
+    host.layout_after_direct_edits(&changed)?;
     let remaining = summary(&messages(host, input)?);
     Ok(obj(vec![
         ("applied", V::Num(applied)),
         ("remaining", remaining),
     ]))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use scene_graph::scene::Graph;
+    use scene_graph::scene::variables::{VarType, VarValue};
+    use scene_graph::types::{JsString, NodePatch};
+
+    use super::apply_fixes;
+
+    #[test]
+    fn a_bind_variable_fix_in_a_component_syncs_its_instance() {
+        let next_id = Rc::new(RefCell::new(0u32));
+        let id_gen: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            let mut next = next_id.borrow_mut();
+            let id = format!("0:{}", *next);
+            *next += 1;
+            id
+        }));
+        let mut g = Graph::new(id_gen).expect("graph");
+        let page = g.get_pages(false)[0].clone();
+        let component = g
+            .create_node(
+                "COMPONENT",
+                &page,
+                &scene_graph::types::decode_node_patch(
+                    r#"{"name":"Comp","width":100,"height":100}"#,
+                )
+                .expect("component props"),
+            )
+            .expect("component");
+        let child = g
+            .create_node(
+                "RECTANGLE",
+                &component,
+                &scene_graph::types::decode_node_patch(
+                    r#"{"name":"Part","width":20,"height":20,"cornerRadius":8}"#,
+                )
+                .expect("child props"),
+            )
+            .expect("child");
+        let collection = g
+            .create_collection(JsString::from("C"))
+            .expect("collection");
+        let variable = g
+            .create_variable(
+                JsString::from("radius"),
+                VarType::Float,
+                collection,
+                Some(VarValue::Num(8.0)),
+            )
+            .expect("variable");
+        let instance = g
+            .create_instance(&component, &page, &NodePatch(Vec::new()))
+            .expect("instance creates")
+            .expect("instance");
+        let instance_child = g
+            .node(&instance)
+            .and_then(|node| node.child_ids.value().cloned())
+            .and_then(|ids| ids.first().cloned())
+            .expect("instance child");
+        let variable_name = String::from_utf16_lossy(&variable.0);
+        let request = format!(
+            r#"{{"kind":"bind-variable","path":"cornerRadius","variableId":"{variable_name}","variableName":"radius"}}"#
+        );
+        let units: Vec<u16> = request.encode_utf16().collect();
+        let json = js_json::parse(&units).expect("request json");
+        let (applied, _) = apply_fixes(&mut g, &[(child.clone(), json)]).expect("fix applies");
+        assert_eq!(applied, 1.0);
+        for id in [child, instance_child] {
+            let bound = g
+                .node(&id)
+                .and_then(|node| node.bound_variables.value().cloned())
+                .and_then(|bound| bound.get("cornerRadius").cloned());
+            assert_eq!(
+                bound,
+                Some(variable.clone()),
+                "the fix binds cornerRadius on the component child and its instance child"
+            );
+        }
+    }
 }

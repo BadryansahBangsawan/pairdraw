@@ -378,10 +378,10 @@ impl Editor {
                 }
                 _ => ("arcData", parse_arc_data(&value)?),
             };
-            return Self::edit_node(g, id, vec![(units(change.0), change.1)]);
+            return self.edit_node(g, id, vec![(units(change.0), change.1)]);
         }
         match prop {
-            "blendMode" | "clipsContent" => Self::edit_node(g, id, vec![(units(prop), value)]),
+            "blendMode" | "clipsContent" => self.edit_node(g, id, vec![(units(prop), value)]),
             "annotations" => {
                 let items = match &value {
                     V::Arr(items) => items.clone(),
@@ -446,7 +446,7 @@ impl Editor {
                         ),
                     ]));
                 }
-                super::layout::typed_edit(g, id, vec![("annotations", V::Arr(out))])
+                super::layout::typed_edit(self, g, id, vec![("annotations", V::Arr(out))])
             }
             "strokeWeight" => {
                 let owner = crate::node_id(&self.stroke_owner(g, id)?);
@@ -460,7 +460,7 @@ impl Editor {
             "dashPattern" => {
                 let owner = crate::node_id(&self.stroke_owner(g, id)?);
                 let dashes = dash_pattern_values(g, &value)?;
-                Self::edit_node(g, &owner, vec![(units("dashPattern"), dashes)])
+                self.edit_node(g, &owner, vec![(units("dashPattern"), dashes)])
             }
             "strokeCap" | "strokeJoin" => {
                 let node = if prop == "strokeCap" {
@@ -490,7 +490,7 @@ impl Editor {
                 } else {
                     crate::node_id(&node)
                 };
-                Self::edit_node(
+                self.edit_node(
                     g,
                     &target,
                     vec![(units(prop), value), (units("strokes"), strokes)],
@@ -498,7 +498,7 @@ impl Editor {
             }
             "strokeMiterLimit" => {
                 let n = finite_number(g, &value, prop, "set_strokeMiterLimit")?;
-                Self::edit_node(g, id, vec![(units(prop), V::Num(n))])
+                self.edit_node(g, id, vec![(units(prop), V::Num(n))])
             }
             "strokeTopWeight" | "strokeBottomWeight" | "strokeLeftWeight" | "strokeRightWeight" => {
                 let n = finite_number(g, &value, prop, &format!("set_{prop}"))?;
@@ -514,7 +514,7 @@ impl Editor {
             }
             "cornerSmoothing" => {
                 let n = finite_number(g, &value, prop, "set_cornerSmoothing")?;
-                Self::edit_node(g, id, vec![(units(prop), V::Num(n))])
+                self.edit_node(g, id, vec![(units(prop), V::Num(n))])
             }
             "cornerRadius" => {
                 if matches!(value, V::Mixed) {
@@ -531,14 +531,14 @@ impl Editor {
                     fields.push((units(corner), V::Num(n)));
                 }
                 fields.push((units("independentCorners"), V::Bool(false)));
-                Self::edit_node(g, id, fields)
+                self.edit_node(g, id, fields)
             }
             "topLeftRadius" | "topRightRadius" | "bottomLeftRadius" | "bottomRightRadius" => {
                 let node = self.raw(g, id)?;
                 let mut fields = independent_corner_changes(&node)?;
                 let n = finite_number(g, &value, prop, &format!("set_{prop}"))?;
                 value::assign(&mut fields, &obj(vec![(prop, V::Num(n))]));
-                Self::edit_node(g, id, fields)
+                self.edit_node(g, id, fields)
             }
             "overflowDirection" => {
                 let node = self.raw(g, id)?;
@@ -550,11 +550,11 @@ impl Editor {
                     )));
                 }
                 let checked = checked_enum(g, &value, &OVERFLOW_DIRECTIONS, "overflowDirection")?;
-                Self::edit_node(g, id, vec![(units(prop), checked)])
+                self.edit_node(g, id, vec![(units(prop), checked)])
             }
             "scrollBehavior" => {
                 let checked = checked_enum(g, &value, &SCROLL_BEHAVIORS, "scrollBehavior")?;
-                Self::edit_node(g, id, vec![(units(prop), checked)])
+                self.edit_node(g, id, vec![(units(prop), checked)])
             }
             "fillStyleId" => {
                 let node = self.raw(g, id)?;
@@ -567,9 +567,9 @@ impl Editor {
                     let V::Obj(fields) = value::from_patch(&changes) else {
                         return Ok(());
                     };
-                    return Self::edit_node(g, id, fields);
+                    return self.edit_node(g, id, fields);
                 }
-                Self::edit_node(g, id, vec![(units("fillStyleId"), stored)])
+                self.edit_node(g, id, vec![(units("fillStyleId"), stored)])
             }
             "isMask" => {
                 let node = self.raw(g, id)?;

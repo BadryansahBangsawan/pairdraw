@@ -3248,10 +3248,24 @@ const FONT_WORLD: Op[] = [
   node('TEXT', '0:7', { name: 'Inside', text: 'x', width: 20, height: 10 }) // 0:8
 ]
 
-// A text layer whose only purpose is to load Inter Regular in its own script, so a case that
-// depends on loaded fonts replays the same alone and in recorded order.
-const LOADER: Op = node('TEXT', P, { name: 'Loader', text: 'x', width: 20, height: 10 }) // 0:9
+// A text layer whose only purpose is to load every Inter face the cases below read (Regular,
+// Bold, Bold Italic) in its own script, so a case that depends on loaded fonts replays the same
+// alone and in recorded order.
+const LOADER_FIELDS: Op = {
+  name: 'Loader',
+  text: 'Load Inter Regular',
+  width: 20,
+  height: 10,
+  styleRuns: [
+    { start: 0, length: 9, style: { fontWeight: 700 } },
+    { start: 9, length: 9, style: { fontWeight: 700, italic: true } }
+  ]
+}
+const LOADER: Op = node('TEXT', P, LOADER_FIELDS) // 0:9 after FONT_WORLD
 const LOAD_INTER: Op = tool('set_text', { id: '0:9', text: 'Load Inter Regular' })
+// After no earlier node: the loader takes id 0:3.
+const LOADER_FIRST: Op = node('TEXT', P, LOADER_FIELDS)
+const LOAD_INTER_FIRST: Op = tool('set_text', { id: '0:3', text: 'Load Inter Regular' })
 
 // Font read tools before and after a tool loads the faces. Unloaded-font refusals run before
 // any face is loaded in this first FONT script (a FRAME's `textFonts` is empty, so `loadFonts`
@@ -3276,15 +3290,15 @@ add(...FONT_WORLD, tool('set_text', { id: '0:3', text: 'Line one\nLine two' }), 
 add(...FONT_WORLD, LOADER, LOAD_INTER, tool('set_text', { id: '9:9', text: 'x' }), tool('set_text', { id: '0:7', text: 'x' }), tool('set_text', {}), tool('set_text', { id: '0:3', text: 5 }), tool('set_text', { id: '0:3', text: 'ok', extra: 1 }))
 
 // set_font: whole face, size, per-range axes, and the validation and load errors.
-add(...FONT_WORLD, tool('set_font', { id: '0:3', family: 'Inter', style: 'Bold', size: 20 }), tool('get_node', { id: '0:3' }), tool('set_font', { id: '0:3', size: 22 }), tool('get_node', { id: '0:3' }), tool('get_font_status'))
+add(...FONT_WORLD, LOADER, LOAD_INTER, tool('set_font', { id: '0:3', family: 'Inter', style: 'Bold', size: 20 }), tool('get_node', { id: '0:3' }), tool('set_font', { id: '0:3', size: 22 }), tool('get_node', { id: '0:3' }), tool('get_font_status'))
 add(...FONT_WORLD, tool('set_font', { id: '0:3', family: 'Inter', style: 'SemiBold', variations: { wght: 650 } }), tool('get_node', { id: '0:3' }), tool('set_font', { id: '0:3', variations: { wght: 450 } }), tool('get_node', { id: '0:3' }), tool('set_font', { id: '0:3', family: 'Inter', style: 'Italic' }), tool('get_node', { id: '0:3' }))
 add(...FONT_WORLD, tool('set_font', { id: '9:9', family: 'Inter' }), tool('set_font', { id: '0:3', variations: { w: 1 } }), tool('set_font', { id: '0:3', family: 'Nope' }), tool('set_font', { id: '0:3', variations: { nope: 1 } }), tool('set_font', { id: '0:3', size: 0 }), tool('set_font', { id: '0:3', family: 'Inter', style: 5 }))
 
 // set_font_range: size, colour, link, face and axes, features, and the range/argument errors.
-add(...FONT_WORLD, tool('set_font_range', { id: '0:3', start: 0, end: 5, color: '#ff0000' }), tool('get_node', { id: '0:3' }), tool('set_font_range', { id: '0:3', start: 0, end: 5, size: 9 }), tool('set_font_range', { id: '0:3', start: 0, end: 5, hyperlink: 'example.com' }), tool('get_node', { id: '0:3', include_text_runs: true }))
+add(...FONT_WORLD, LOADER, LOAD_INTER, tool('set_font_range', { id: '0:3', start: 0, end: 5, color: '#ff0000' }), tool('get_node', { id: '0:3' }), tool('set_font_range', { id: '0:3', start: 0, end: 5, size: 9 }), tool('set_font_range', { id: '0:3', start: 0, end: 5, hyperlink: 'example.com' }), tool('get_node', { id: '0:3', include_text_runs: true }))
 add(...FONT_WORLD, tool('set_font_range', { id: '0:3', start: 0, end: 5, family: 'Inter', style: 'Bold', variations: { wght: 600 } }), tool('get_node', { id: '0:3', include_text_runs: true }), tool('set_font_range', { id: '0:3', start: 0, end: 5, font_features: { TNUM: true, LIGA: false } }), tool('get_node', { id: '0:3', include_text_runs: true }), tool('set_font_range', { id: '0:3', start: 0, end: 5, hyperlink: null }), tool('set_font_range', { id: '0:3', start: 1, end: 3, color: 'nope' }))
 add(...FONT_WORLD, tool('set_font_range', { id: '0:3', start: 0, end: 5, hyperlink: 'mailto:hi@example.com', font_features: { LIGA: true }, size: 12 }), tool('get_node', { id: '0:3', include_text_runs: true }))
-add(...FONT_WORLD, tool('set_font_range', { id: '9:9', start: 0, end: 1, size: 12 }), tool('set_font_range', { id: '0:7', start: 0, end: 1, size: 12 }), tool('set_font_range', { id: '0:3', start: 0, end: 1 }), tool('set_font_range', { id: '0:3', start: 5, end: 2, color: '#f00' }), tool('set_font_range', { id: '0:3', start: 0, end: 99, color: '#f00' }), tool('set_font_range', { id: '0:3', start: 2, end: 3, color: '#f00' }), tool('set_font_range', { id: '0:6', start: 1, end: 3, size: 10 }), tool('set_font_range', { id: '0:3', start: 0, end: 1, variations: { w: 1 } }), tool('set_font_range', { id: '0:3', start: 0, end: 1, variations: { nope: 1 } }))
+add(...FONT_WORLD, LOADER, LOAD_INTER, tool('set_font_range', { id: '9:9', start: 0, end: 1, size: 12 }), tool('set_font_range', { id: '0:7', start: 0, end: 1, size: 12 }), tool('set_font_range', { id: '0:3', start: 0, end: 1 }), tool('set_font_range', { id: '0:3', start: 5, end: 2, color: '#f00' }), tool('set_font_range', { id: '0:3', start: 0, end: 99, color: '#f00' }), tool('set_font_range', { id: '0:3', start: 2, end: 3, color: '#f00' }), tool('set_font_range', { id: '0:6', start: 1, end: 3, size: 10 }), tool('set_font_range', { id: '0:3', start: 0, end: 1, variations: { w: 1 } }), tool('set_font_range', { id: '0:3', start: 0, end: 1, variations: { nope: 1 } }))
 
 // set_text_range_style and set_text_resize.
 add(...FONT_WORLD, tool('set_text_range_style', { id: '0:3', start: 0, end: 5, line_height: 12, letter_spacing: 2, text_case: 'UPPER', text_decoration: 'UNDERLINE' }), tool('get_node', { id: '0:3', include_text_runs: true }), tool('set_text_range_style', { id: '0:3', start: 0, end: 5, line_height: 0 }), tool('set_text_range_style', { id: '0:3', start: 6, end: 11, text_case: 'LOWER' }), tool('get_node', { id: '0:3', include_text_runs: true }))
@@ -3312,8 +3326,8 @@ add(tool('render', { replace_id: '9:9', jsx: '<Frame/>' }), tool('render', { jsx
 add(...FONT_WORLD, LOADER, LOAD_INTER, tool('set_text', { id: '0:4', text: 'Measured after load' }), { op: 'updateNode', id: '0:4', changes: { text: 'Measured text' } }, tool('get_node', { id: '0:4' }))
 add(node('TEXT', P, { name: 'Loader', text: 'x', width: 20, height: 10 }), tool('set_text', { id: '0:3', text: 'x' }), tool('render', { jsx: '<Frame flex="col" w={40}><Text w={200} h={100} grow={1}>Hello world</Text></Frame>' }), tool('get_page_tree'))
 add(...FONT_WORLD, LOADER, LOAD_INTER, tool('render', { jsx: '<Frame flex="col"><Text w={30}>Hello world</Text></Frame>' }), tool('get_page_tree'))
-add(tool('render', { jsx: '<Component name="Btn"><Text text={property("label", "Hi")}/></Component>' }), tool('get_page_tree'))
-add(tool('render', { jsx: '<Frame bogusProp={1} w="big"><Text>Hi</Text></Frame>' }), tool('get_page_tree'))
+add(LOADER_FIRST, LOAD_INTER_FIRST, tool('render', { jsx: '<Component name="Btn"><Text text={property("label", "Hi")}/></Component>' }), tool('get_page_tree'))
+add(LOADER_FIRST, LOAD_INTER_FIRST, tool('render', { jsx: '<Frame bogusProp={1} w="big"><Text>Hi</Text></Frame>' }), tool('get_page_tree'))
 add(tool('render', { jsx: '<Frame shadow={dropShadow({ blur: 4, x: 1, y: 2, radius: 3, spread: 0, visible: true })}/>' }), tool('get_page_tree'))
 add(tool('render', { jsx: '<Frame w={unknownIdent}/>' }))
 add(tool('render', { jsx: '<Icon/>' }), tool('render', { jsx: '<svg/>' }), tool('render', { jsx: '<svg><g/></svg>' }))
@@ -3328,13 +3342,153 @@ add(node('TEXT', P, { name: 'Old', text: 'Old', autoRename: true }), tool('set_t
 add(node('SHAPE_WITH_TEXT', P, { name: 'Old shape', autoRename: true }), node('TEXT', '0:3', { name: 'Body', text: 'Old' }), tool('set_text', { id: '0:4', text: 'New label' }), tool('get_node', { id: '0:3' }))
 add(node('TEXT', P, { name: 'Fixed', text: 'Old', autoRename: false }), tool('set_text', { id: '0:3', text: 'New' }), tool('get_node', { id: '0:3' }))
 add(node('TEXT', P, { name: 'Style', sharedStyleType: 'TEXT', fontFamily: 'Inter', fontWeight: 400, text: 'x', width: 20, height: 10 }), node('TEXT', P, { name: 'Run', text: 'xy', width: 20, height: 10, styleRuns: [{ start: 0, length: 1, style: { fontFamily: '' } }] }), tool('replace_fonts', { replacements: [{ from: { family: 'Inter', style: 'Regular' }, to: { family: 'Inter', style: 'Bold' } }] }), tool('get_node', { id: '0:3' }), tool('get_node', { id: '0:4', include_text_runs: true }))
-add(...FONT_WORLD, tool('set_font', { id: '0:3', family: 'sans-serif', style: 'Regular' }), tool('get_node', { id: '0:3' }), tool('get_font_status'), tool('list_fonts', { scope: 'document' }), tool('set_font', { id: '0:3', family: 'system-ui', style: 'Bold' }), tool('get_node', { id: '0:3' }), tool('list_available_fonts'))
+add(...FONT_WORLD, LOADER, LOAD_INTER, tool('set_font', { id: '0:3', family: 'sans-serif', style: 'Regular' }), tool('get_node', { id: '0:3' }), tool('get_font_status'), tool('list_fonts', { scope: 'document' }), tool('set_font', { id: '0:3', family: 'system-ui', style: 'Bold' }), tool('get_node', { id: '0:3' }), tool('list_available_fonts'))
 add(...FONT_WORLD, LOADER, LOAD_INTER, tool('set_font', { id: '0:3', family: 'Inter', style: 'Regular' }), tool('get_node', { id: '0:3' }), tool('set_font', { id: '0:4', variations: { wght: 500 } }), tool('get_node', { id: '0:4' }), tool('set_text_resize', { id: '0:3', mode: 'HEIGHT' }), tool('get_node', { id: '0:3' }), tool('set_font', { id: '0:3', size: 20 }), tool('get_node', { id: '0:3' }), tool('set_text', { id: '0:3', text: '' }), tool('set_font', { id: '0:3', variations: { wght: 500 } }), tool('get_node', { id: '0:3' }))
 add(...FONT_WORLD, LOADER, LOAD_INTER, tool('set_font', { id: '0:3', family: 'Noto Naskh Arabic', style: 'Regular', variations: { wght: 500 } }), tool('set_font', { id: '0:5', variations: { wght: 450 } }), tool('get_node', { id: '0:5' }), tool('set_font', { id: '0:7', family: 'Inter' }))
 add(...FONT_WORLD, LOADER, LOAD_INTER, tool('set_font_range', { id: '0:6', start: 2, end: 3, size: 10 }), tool('set_font_range', { id: '0:3', start: 0, end: 5, variations: { wght: 500 } }), tool('get_node', { id: '0:3', include_text_runs: true }), tool('set_font_range', { id: '0:3', start: 0, end: 5, font_features: { TNUM: true }, variations: { wght: 550 } }), tool('get_node', { id: '0:3', include_text_runs: true }), tool('set_font_range', { id: '0:3', start: 0, end: 5, color: 'rgba(255, 0, 0, 0.5)' }), tool('set_font_range', { id: '0:3', start: 0, end: 5, hyperlink: '' }), tool('get_node', { id: '0:3', include_text_runs: true }))
 add(...FONT_WORLD, LOADER, LOAD_INTER, tool('set_text_range_style', { id: '0:3', start: 0, end: 5, letter_spacing: -2, text_case: 'TITLE', text_decoration: 'STRIKETHROUGH' }), tool('get_node', { id: '0:3', include_text_runs: true }), tool('set_text_range_style', { id: '0:3', start: 0, end: 5, text_case: 'SMALL_CAPS' }), tool('set_text_range_style', { id: '0:3', start: 0, end: 5, line_height: -1 }), tool('set_text_range_style', { id: '0:3', start: 1, end: 3, line_height: 2 }), tool('set_text_range_style', { id: '0:3', start: 2, end: 2, line_height: 2 }), tool('set_text_range_style', { id: '0:3', start: 0, end: 5, text_case: 'ORIGINAL', text_decoration: 'NONE' }), tool('set_text_range_style', {}))
 add(...FONT_WORLD, LOADER, LOAD_INTER, tool('set_text_resize', { id: '0:7', mode: 'NONE' }), tool('set_text_resize', { id: '0:3', mode: 'NONE' }), tool('get_node', { id: '0:3' }), tool('set_text_resize', {}), tool('set_text_resize', { id: '0:3', mode: 'HEIGHT', extra: 1 }))
 add(tool('render', { jsx: '<Frame/>', parent_id: '0:2' }), tool('render', { jsx: '<Frame/>' }), tool('get_page_tree'))
+
+// Lane E10R3: the branches the REVL review named, with their errors.
+add(
+  tool('list_available_fonts', { family: 'Inter' }),
+  tool('list_available_fonts', { family: 'noto' }),
+  tool('list_available_fonts', { family: 'NOT A REAL FAMILY' })
+)
+add(LOADER_FIRST, LOAD_INTER_FIRST, tool('render', { jsx: '<Icon name="lucide:heart"/>' }), tool('get_page_tree'))
+add(tool('render', { jsx: '<Icon name="lucide:nope"/>' }))
+add(tool('render', { jsx: '<Icon name="heart"/>' }))
+add(LOADER_FIRST, LOAD_INTER_FIRST, tool('render', { jsx: '<Icon name="lucide:star"/>' }), tool('get_page_tree'))
+add(LOADER_FIRST, LOAD_INTER_FIRST, tool('render', { jsx: '<Icon name="lucide:edit"/>' }), tool('get_page_tree'))
+add(LOADER_FIRST, LOAD_INTER_FIRST, tool('render', { jsx: '<Icon name="material-symbols-outlined:home"/>' }), tool('get_page_tree'))
+add(LOADER_FIRST, LOAD_INTER_FIRST, tool('render', { jsx: '<Icon name="lucide:unrecorded"/>' }))
+add(LOADER_FIRST, LOAD_INTER_FIRST, tool('render', { jsx: '<Icon name="material-symbols-outlined:nope"/>' }))
+add(LOADER_FIRST, LOAD_INTER_FIRST, tool('render', { jsx: '<Component name="C"><Icon name="lucide:heart" visible={property("show", false)}/></Component>' }), tool('get_page_tree'))
+add(LOADER_FIRST, LOAD_INTER_FIRST, tool('render', { jsx: '<Icon name="lucide:heart" visible={false}/>' }), tool('get_page_tree'))
+add(LOADER_FIRST, LOAD_INTER_FIRST, tool('render', { jsx: '<svg viewBox="0 0 10 10" visible={false}><rect width="5" height="5"/></svg>' }), tool('get_page_tree'))
+add(LOADER_FIRST, LOAD_INTER_FIRST, tool('render', { jsx: '<svg viewBox="0 0 10 10"><path d="M0 0 L10 10" fill="notacolor"/></svg>' }), tool('get_page_tree'))
+add(LOADER_FIRST, LOAD_INTER_FIRST, tool('render', { jsx: '<svg viewBox="0 0 24 24" w={16}><path d="M0 0 L10 10 Z" fill="currentColor"/></svg>' }), tool('get_page_tree'))
+add(tool('render', { jsx: '<svg viewBox="0 0 10 10" size={20} body="<circle cx=\"5\" cy=\"5\" r=\"4\" fill=\"#ff0000\"/>" />' }), tool('get_page_tree'))
+add(tool('render', { jsx: '<svg viewBox="0 0 10 10"><rect x="0" y="0" width="5" height="5"/></svg>' }), tool('get_page_tree'))
+add(tool('render', { jsx: '<Frame w={null.foo}/>' }))
+add(
+  LOADER_FIRST,
+  LOAD_INTER_FIRST,
+  tool('render', { jsx: '<Component name="C"><Frame visible={property("show", true)} w={10} h={10}/></Component>' }),
+  tool('get_page_tree')
+)
+add(
+  LOADER_FIRST,
+  LOAD_INTER_FIRST,
+  tool('render', { jsx: '<Component name="A" w={10} h={10}/><Component name="C"><Instance of={property("icon", "A")}/></Component>' }),
+  tool('get_page_tree')
+)
+add(
+  LOADER_FIRST,
+  LOAD_INTER_FIRST,
+  tool('render', { jsx: '<Component name="C"><Text text={property("label")}/></Component>' })
+)
+add(
+  LOADER_FIRST,
+  LOAD_INTER_FIRST,
+  tool('render', { jsx: '<Component name="C"><Text text={property("a", "x")}/><Text text={property("b", "y")}/><Frame visible={property("c", true)}/></Component>' }),
+  tool('get_page_tree')
+)
+add(
+  LOADER_FIRST,
+  LOAD_INTER_FIRST,
+  tool('render', { jsx: '<Component name="C"><Text text={{ name: "x", defaultValue: "y" }} /></Component>' }),
+  tool('get_page_tree')
+)
+add(
+  LOADER_FIRST,
+  LOAD_INTER_FIRST,
+  tool('render', { jsx: '<Frame custom={{ name: "x", defaultValue: "y" }} />' }),
+  tool('get_page_tree')
+)
+add(
+  tool('render', { jsx: '<ComponentSet name="Btn"><Component name="State=On" w={10} h={10}/><Component name="State=Off" w={10} h={10}/></ComponentSet>' }),
+  tool('get_page_tree')
+)
+add(LOADER_FIRST, LOAD_INTER_FIRST, tool('render', { jsx: '<Frame style={{ opacity: "bad" }} />' }))
+add(LOADER_FIRST, LOAD_INTER_FIRST, tool('render', { jsx: '<Frame name="Box" ref="notref" />' }))
+add(
+  LOADER_FIRST,
+  LOAD_INTER_FIRST,
+  tool('render', { jsx: '<Frame name="Dup" w={10} h={10}/><Frame name="Dup" w={10} h={10}/><Connector from="Dup" to="Missing"/>' }),
+  tool('get_page_tree')
+)
+add(
+  LOADER_FIRST,
+  LOAD_INTER_FIRST,
+  tool('render', { jsx: '<Component name="MySwitch" properties={{ label: { type: "TEXT", defaultValue: "On" } }}><Text text={property("label", "On")}/></Component><Switch.Root component="MySwitch" label="Off" />' }),
+  tool('get_page_tree')
+)
+add(
+  LOADER_FIRST,
+  LOAD_INTER_FIRST,
+  tool('render', { jsx: '<Component name="Old"><Text text={property("label", "Hi")}/></Component>' }),
+  tool('render', { replace_id: '0:4', jsx: '<Frame name="R"><Instance of="Old" label="x"/></Frame>' })
+)
+add(
+  node('TEXT', P, { name: 'Para', text: 'a\nb', width: 80, height: 14, textParagraphs: [{ listType: 'ORDERED', indentation: 1, paragraphSpacing: 12 }, { listType: 'NONE', indentation: 0 }] }),
+  tool('set_text', { id: '0:3', text: 'x\ny' }),
+  tool('get_node', { id: '0:3' })
+)
+add(
+  node('STICKY', P, { name: 'Old', width: 100, height: 100, autoRename: true }),
+  node('TEXT', '0:3', { name: 'Body', text: 'Old' }),
+  node('TEXT', '0:3', { name: 'Author', text: 'Me' }),
+  tool('set_text', { id: '0:4', text: 'New note' }),
+  tool('get_node', { id: '0:3' })
+)
+add(
+  node('CONNECTOR', P, { name: 'Old', width: 100, height: 0, autoRename: true }),
+  node('VECTOR', '0:3', { width: 100, height: 0 }),
+  node('RECTANGLE', '0:3', { width: 10, height: 10 }),
+  node('TEXT', '0:3', { name: 'Label', text: 'Old' }),
+  tool('set_text', { id: '0:6', text: 'New' }),
+  tool('get_node', { id: '0:3' })
+)
+add(node('TEXT', P, { name: 'Old', text: 'Old', autoRename: true }), tool('set_text', { id: '0:3', text: '   ' }), tool('get_node', { id: '0:3' }))
+add(
+  node('TEXT', P, { name: 'Style', sharedStyleType: 'TEXT', internalOnly: true, fontFamily: 'Inter', fontWeight: 400, text: 'x', width: 20, height: 10 }),
+  node('TEXT', P, { name: 'Label', fontFamily: 'Inter', fontWeight: 400, text: 'y', width: 20, height: 10 }),
+  tool('replace_fonts', {
+    replacements: [
+      { from: { family: 'Inter', style: 'regular' }, to: { family: 'Inter', style: 'Bold' } },
+      { from: { family: 'Noto Naskh Arabic', style: 'Regular' }, to: { family: 'Inter', style: 'Regular' } }
+    ]
+  }),
+  tool('get_node', { id: '0:3' }),
+  tool('get_node', { id: '0:4' })
+)
+add(
+  ...FONT_WORLD,
+  LOADER,
+  LOAD_INTER,
+  tool('set_font_range', { id: '0:3', start: 0, end: 5, color: '' }),
+  tool('set_font_range', { id: '0:3', start: 0, end: 5, style: '' }),
+  tool('set_font_range', { id: '0:3', start: 0, end: 5, color: 'red' }),
+  tool('get_node', { id: '0:3', include_text_runs: true })
+)
+add(
+  node('TEXT', P, { name: 'Missing', text: 'Hi', fontFamily: 'Nope', width: 40, height: 20 }),
+  tool('set_text_properties', { id: '0:3', auto_resize: 'HEIGHT' })
+)
+add(
+  node('TEXT', P, { name: 'Old', text: 'Old', autoRename: true }),
+  tool('set_text', { id: '0:3', text: '\u0085Hello\u0085' }),
+  tool('get_node', { id: '0:3' })
+)
+add(
+  ...FONT_WORLD,
+  LOADER,
+  LOAD_INTER,
+  tool('set_font_range', { id: '0:3', start: 0, end: 5, hyperlink: '\u0085example.com' }),
+  tool('get_node', { id: '0:3', include_text_runs: true })
+)
 
 const lines = scripts.map((script) =>
   JSON.stringify({ fn: 'runEditorE10Script', args: [JSON.stringify(script)] })

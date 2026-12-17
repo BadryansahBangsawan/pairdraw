@@ -1214,7 +1214,7 @@ fn create_text_piece(
     let Some(mut node) = g.node(&id).cloned() else {
         return Ok(());
     };
-    let (width, height) = crate::e6::measure_text_for_layout(&node, None);
+    let (width, height) = crate::e6::measure_text_for_layout(&node, None, None);
     let own_width = width / scale;
     let left = own_width * anchor_offset(&piece.anchor);
     let world = matrix::multiply(

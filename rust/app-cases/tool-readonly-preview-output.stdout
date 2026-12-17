@@ -1,0 +1,91 @@
+{
+  "page": "Page 1",
+  "children": [
+    {
+      "id": "13:5",
+      "type": "COMPONENT",
+      "name": "C",
+      "w": 200,
+      "h": 40,
+      "children": [
+        {
+          "id": "13:4",
+          "type": "TEXT",
+          "name": "Label",
+          "w": 24,
+          "h": 15,
+          "text": "VAR"
+        }
+      ]
+    },
+    {
+      "id": "13:8",
+      "type": "COMPONENT",
+      "name": "W",
+      "w": 220,
+      "h": 60,
+      "children": [
+        {
+          "id": "13:6",
+          "type": "INSTANCE",
+          "name": "C",
+          "w": 200,
+          "h": 40,
+          "children": [
+            {
+              "id": "0:4",
+              "type": "TEXT",
+              "name": "Label",
+              "w": 37,
+              "h": 15,
+              "text": "INNER"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "13:9",
+      "type": "INSTANCE",
+      "name": "direct",
+      "w": 200,
+      "h": 40,
+      "children": [
+        {
+          "id": "0:5",
+          "type": "TEXT",
+          "name": "Label",
+          "w": 37,
+          "h": 15,
+          "text": "INNER"
+        }
+      ]
+    },
+    {
+      "id": "13:11",
+      "type": "INSTANCE",
+      "name": "placed",
+      "w": 220,
+      "h": 60,
+      "children": [
+        {
+          "id": "0:6",
+          "type": "INSTANCE",
+          "name": "C",
+          "w": 200,
+          "h": 40,
+          "children": [
+            {
+              "id": "0:7",
+              "type": "TEXT",
+              "name": "Label",
+              "w": 41,
+              "h": 15,
+              "text": "OUTER"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

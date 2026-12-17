@@ -17,6 +17,7 @@ import { SceneGraph } from '@pairdraw/scene-graph'
 import { SkiaRenderer } from '../../../../packages/core/src/canvas/renderer.ts'
 import { initializeRendererPaints } from '../../../../packages/core/src/canvas/renderer/paints.ts'
 import { renderFromEditorState } from '../../../../packages/core/src/canvas/renderer/pipeline.ts'
+import { regenerateFillGeometry } from '../../../../packages/core/src/vector/fill-geometry.ts'
 import { createEditor, type Editor } from '../../../../packages/core/src/editor/create.ts'
 import type { EditorState } from '../../../../packages/core/src/editor/types.ts'
 import { resolveEditorProfile } from '../../../../packages/core/src/editor/views/profile.ts'
@@ -260,6 +261,88 @@ const FIXTURES = [
         vectorNetwork: { vertices: localVertices, segments, regions }
       })
       const vertices = localVertices.map((vertex) => ({
+        x: nodeX + vertex.x,
+        y: nodeY + vertex.y,
+        cornerRadius: vertex.cornerRadius
+      }))
+      editor.select([node.id])
+      editor.state.nodeEditState = {
+        nodeId: node.id,
+        vertices,
+        segments,
+        regions,
+        selectedVertexIndices: new Set<number>(),
+        selectedSegmentIndices: new Set<number>(),
+        selectedRegions: new Set<number>(),
+        hoveredRegion: null
+      }
+    }
+  },
+  {
+    name: 'fixr-node-edit-fillgeometry',
+    setup({ graph, editor }: { graph: SceneGraph; editor: Editor }) {
+      const pageId = editor.state.currentPageId
+      const frame = graph.createNode('FRAME', pageId, {
+        name: 'Fixr',
+        x: 0,
+        y: 0,
+        width: DEFAULT_WIDTH,
+        height: DEFAULT_HEIGHT,
+        fills: [{ type: 'SOLID', color: WHITE, opacity: 1, visible: true }]
+      })
+      const localVertices = [
+        { x: 0, y: 0, cornerRadius: 18 },
+        { x: 200, y: 0 },
+        { x: 200, y: 150, cornerRadius: 18 },
+        { x: 0, y: 150 },
+        { x: 50, y: 40, cornerRadius: 10 },
+        { x: 150, y: 40 },
+        { x: 150, y: 110, cornerRadius: 10 },
+        { x: 50, y: 110 }
+      ]
+      const segments = [
+        { start: 0, end: 1, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+        { start: 1, end: 2, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+        { start: 2, end: 3, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+        { start: 3, end: 0, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+        { start: 4, end: 5, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+        { start: 5, end: 6, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+        { start: 6, end: 7, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+        { start: 7, end: 4, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }
+      ]
+      const regions = [
+        {
+          windingRule: 'EVENODD' as const,
+          loops: [
+            [0, 1, 2, 3],
+            [4, 5, 6, 7]
+          ]
+        }
+      ]
+      const fillGeometry = regenerateFillGeometry(
+        { vertices: localVertices, segments, regions },
+        [{ windingRule: 'EVENODD' as const, commandsBlob: new Uint8Array([0]) }],
+        0
+      )
+      const nodeX = 120
+      const nodeY = 90
+      const node = graph.createNode('VECTOR', frame.id, {
+        name: 'FilledGeometry',
+        x: nodeX,
+        y: nodeY,
+        width: 200,
+        height: 150,
+        fills: [{ type: 'SOLID', color: BLUE, opacity: 1, visible: true }],
+        vectorNetwork: { vertices: localVertices, segments, regions },
+        fillGeometry
+      })
+      // Drag two vertices: the live shape must rebuild its fillGeometry from the edited
+      // network, not draw the stored pre-edit blob.
+      const editedVertices = localVertices.map((vertex) => ({ ...vertex }))
+      editedVertices[2].x += 40
+      editedVertices[2].y += 20
+      editedVertices[5].y -= 15
+      const vertices = editedVertices.map((vertex) => ({
         x: nodeX + vertex.x,
         y: nodeY + vertex.y,
         cornerRadius: vertex.cornerRadius

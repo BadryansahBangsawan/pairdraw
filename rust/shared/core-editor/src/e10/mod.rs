@@ -20,6 +20,7 @@ mod font_tools;
 pub mod fonts;
 pub mod guard;
 mod host;
+mod icons;
 mod json;
 mod jsx;
 mod lint;
@@ -45,6 +46,10 @@ mod viewport;
 mod xpath;
 
 pub use fill::set_image_fill;
+pub use icons::{
+    GlyphCommand, GlyphOutline, RenderArtworkHost, create_artwork, icon,
+    set_material_symbols_hooks, svg,
+};
 pub(crate) use xpath::query_ids;
 
 use indexmap::IndexMap;
@@ -75,22 +80,21 @@ pub struct State {
     /// Bundled font faces `(family, load_style)` loaded during this session.
     pub loaded_fonts: Vec<(String, String)>,
     /// The session's font manager (the bundled faces, their variations and glyph advances).
-    pub font_manager: std::rc::Rc<std::cell::RefCell<font_state::FontManager>>,
+    pub font_manager: Fonts,
 }
+
+/// The loaded faces an editor measures text with: the font manager its own state owns.
+pub(crate) type Fonts = std::rc::Rc<std::cell::RefCell<font_state::FontManager>>;
 
 #[derive(Default)]
 struct SharedFonts {
-    manager: font_state::FontManager,
+    manager: font_state::SharedFontData,
     loaded: Vec<(String, String)>,
 }
 
 static SHARED_FONTS: std::sync::LazyLock<std::sync::Mutex<SharedFonts>> =
     std::sync::LazyLock::new(|| std::sync::Mutex::new(SharedFonts::default()));
 static SHARE_FONTS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-fn shared_fonts() -> &'static std::sync::Mutex<SharedFonts> {
-    &SHARED_FONTS
-}
 
 /// Whether the parity driver's scripts share one font manager, as the TS module's `fontManager`
 /// is shared across `runEditorE10Script` calls in one process.
@@ -110,10 +114,12 @@ fn sync_shared_fonts(script: &mut Script) {
             e.e10.loaded_fonts.clone(),
         ))
     });
-    if let Ok((manager, loaded)) = state
-        && let Ok(mut shared) = shared_fonts().lock()
-    {
-        shared.manager.merge_from(&manager);
+    if let Ok((manager, loaded)) = state {
+        let snapshot = manager.shared_snapshot();
+        let mut shared = SHARED_FONTS
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        shared.manager = merge_shared(&shared.manager, &snapshot);
         for pair in loaded {
             if !shared.loaded.contains(&pair) {
                 shared.loaded.push(pair);
@@ -122,43 +128,30 @@ fn sync_shared_fonts(script: &mut Script) {
     }
 }
 
-thread_local! {
-    /// The loaded fonts `estimateTextSize`'s `measureTextWithFont` reads (`text-measurement.ts:27`),
-    /// as the TS module-level `fontManager` does. A per-editor font manager registers here when
-    /// the editor is built; layout calls `configureTextLeafWithoutMeasurer` regardless.
-    static ESTIMATE_FONTS: std::cell::RefCell<Option<std::rc::Rc<std::cell::RefCell<font_state::FontManager>>>> =
-        const { std::cell::RefCell::new(None) };
-}
-
-pub(crate) fn set_estimate_fonts(fonts: std::rc::Rc<std::cell::RefCell<font_state::FontManager>>) {
-    ESTIMATE_FONTS.with(|current| *current.borrow_mut() = Some(fonts));
-}
-
-/// `measureTextWithFont` as `estimateTextSize` calls it, over the active editor's loaded faces.
+/// `measureTextWithFont` as `estimateTextSize` calls it, over the editor's loaded faces.
 pub(crate) fn estimate_measured(
     node: &scene_graph::types::SceneNode,
     max_width: Option<f64>,
+    fonts: Option<&Fonts>,
 ) -> Option<(f64, f64)> {
-    let fonts = ESTIMATE_FONTS.with(|current| current.borrow().clone())?;
-    fonts.borrow().estimate_text_size(node, max_width)
+    fonts?.borrow().estimate_text_size(node, max_width)
 }
 
 impl Default for State {
     fn default() -> Self {
         let shared = SHARE_FONTS.load(std::sync::atomic::Ordering::SeqCst);
         let (manager, loaded) = if shared {
-            match shared_fonts().lock() {
-                Ok(state) => (state.manager.clone(), state.loaded.clone()),
-                Err(poisoned) => {
-                    let state = poisoned.into_inner();
-                    (state.manager.clone(), state.loaded.clone())
-                }
-            }
+            let state = SHARED_FONTS
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            (
+                font_state::FontManager::from_shared(&state.manager),
+                state.loaded.clone(),
+            )
         } else {
             (font_state::FontManager::default(), Vec::new())
         };
-        let font_manager = std::rc::Rc::new(std::cell::RefCell::new(manager));
-        set_estimate_fonts(font_manager.clone());
+        let font_manager: Fonts = std::rc::Rc::new(std::cell::RefCell::new(manager));
         State {
             reaction_ids: 0,
             random_ids: 0,
@@ -167,6 +160,17 @@ impl Default for State {
             font_manager,
         }
     }
+}
+
+/// Merges two shared font snapshots, keeping the left one's face order and filling missing
+/// sources/hosted families from the right.
+fn merge_shared(
+    left: &font_state::SharedFontData,
+    right: &font_state::SharedFontData,
+) -> font_state::SharedFontData {
+    let mut merged = font_state::FontManager::from_shared(left);
+    merged.apply_shared(right);
+    merged.shared_snapshot()
 }
 
 /// One canned answer of `toolsCreate`'s `fetch` (`figma-api/images.ts` `ImageFetch`).
@@ -471,6 +475,19 @@ mod tests {
         name: &str,
         op: Op<'_>,
     ) -> Option<R<String>> {
+        if name == "orphan" {
+            let parent = text(op, "parent").unwrap_or_default();
+            let child = text(op, "child").unwrap_or_default();
+            if let Some(node) = g.node_mut(&parent) {
+                let kept: Vec<JsString> = node
+                    .child_ids
+                    .value()
+                    .map(|ids| ids.iter().filter(|id| **id != child).cloned().collect())
+                    .unwrap_or_default();
+                node.child_ids = scene_graph::types::Field::Value(kept);
+            }
+            return Some(Ok(UNDEFINED.to_owned()));
+        }
         if name != "rawTool" {
             return super::ops(script, g, name, op);
         }
@@ -527,6 +544,131 @@ mod tests {
                 "Please call figma.loadFontAsync({ family: \\\"Inter\\\", style: \\\"Regular\\\" }) and await the returned promise first."
             ),
             "{out}"
+        );
+    }
+
+    #[test]
+    fn replace_id_absent_from_parent_children_fails_insertion_index() {
+        let script = r#"[{"op":"editorCreate"},{"op":"toolsCreate"},{"op":"createNode","type":"FRAME","parent":"0:2","overrides":{"name":"Box","width":100,"height":100}},{"op":"createNode","type":"RECTANGLE","parent":"0:3","overrides":{"name":"Old","width":20,"height":20}},{"op":"orphan","parent":"0:3","child":"0:4"},{"op":"toolRun","name":"render","args":{"replace_id":"0:4","jsx":"<Frame/>"}}]"#;
+        let out = sg_script::run_graph_script_with(script, chained).unwrap_or_default();
+        assert!(
+            out.contains("Render insertion index must be a non-negative integer"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn estimate_fonts_belong_to_each_editor() {
+        use std::rc::Rc;
+        super::SHARE_FONTS.store(false, std::sync::atomic::Ordering::SeqCst);
+        let counter = Rc::new(std::cell::RefCell::new(0_u64));
+        let ids: scene_graph::scene::IdGen = Rc::new(std::cell::RefCell::new(move |_: &Graph| {
+            let mut next = counter.borrow_mut();
+            *next += 1;
+            format!("0:{next}")
+        }));
+        let mut g = Graph::new(ids).expect("graph");
+        let page = g.get_pages(false).into_iter().next().expect("page");
+        let props = scene_graph::types::decode_node_patch(
+            r#"{"text":"","width":100,"height":100,"fontFamily":"Inter","fontSize":0}"#,
+        )
+        .expect("props");
+        let id = g.create_node("TEXT", &page, &props).expect("text");
+        let next = g
+            .node(&page)
+            .and_then(|node| node.child_ids.value().map(|ids| ids.len() as f64))
+            .unwrap_or(0.0);
+        g.insert_child_at(&id, &page, next).expect("insert");
+        let mut editor1 = crate::Editor::new(&g).expect("editor1");
+        assert!(
+            editor1
+                .e10
+                .font_manager
+                .borrow_mut()
+                .load_bundled("Inter", "Regular")
+        );
+        let _editor2 = crate::Editor::new(&g).expect("editor2");
+        editor1
+            .update_node(
+                &mut g,
+                &id,
+                &scene_graph::types::NodePatch(vec![scene_graph::types::NodeField::Fontsize(
+                    scene_graph::types::Slot::Value(0.0),
+                )]),
+            )
+            .expect("update");
+        let height = g
+            .node(&id)
+            .and_then(|node| node.derived_text_height.value().copied().flatten());
+        assert_eq!(height, Some(17.0));
+    }
+
+    #[test]
+    fn lint_fix_applies_only_allowed_fixes_and_lays_out_changed_layers() {
+        let script = r#"[{"op":"editorCreate"},{"op":"toolsCreate"},
+{"op":"createNode","type":"FRAME","parent":"0:2","overrides":{"name":"Row","width":100,"height":20,"layoutMode":"HORIZONTAL"}},
+{"op":"createNode","type":"RECTANGLE","parent":"0:3","overrides":{"name":"Hidden","width":10,"height":10,"visible":false}},
+{"op":"createNode","type":"RECTANGLE","parent":"0:3","overrides":{"name":"Shown","width":10,"height":10,"x":50,"y":0}},
+{"op":"createNode","type":"COMPONENT","parent":"0:2","overrides":{"name":"Comp","width":50,"height":50}},
+{"op":"createNode","type":"RECTANGLE","parent":"0:6","overrides":{"name":"HiddenInComp","width":5,"height":5,"visible":false}},
+{"op":"createNode","type":"RECTANGLE","parent":"0:2","overrides":{"name":"HiddenLocked","width":5,"height":5,"visible":false,"locked":true}},
+{"op":"toolRun","name":"lint_fix","args":{"suggestions":true}},
+{"op":"editorGetNode","id":"0:3"},
+{"op":"editorGetNode","id":"0:4"},
+{"op":"editorGetNode","id":"0:5"},
+{"op":"editorGetNode","id":"0:7"},
+{"op":"editorGetNode","id":"0:8"}]"#;
+        let out = sg_script::run_graph_script_with(script, chained).unwrap_or_default();
+        assert!(out.contains(r#""applied":1"#), "{out}");
+        // The unlocked hidden layer is deleted; the locked and in-component ones stay.
+        assert!(out.contains(r#""childIds":["0:5"]"#), "{out}");
+        assert!(out.contains(r#""name":"HiddenInComp""#), "{out}");
+        assert!(out.contains(r#""name":"HiddenLocked""#), "{out}");
+        // `layout_after_direct_edits` lays the auto layout frame out again: the shown child
+        // starts at 0 instead of the stale x it was authored at.
+        let shown = out
+            .split(r#""id":"0:5","independentCorners""#)
+            .nth(1)
+            .unwrap_or(out.as_str());
+        assert!(shown.contains(r#""x":0"#), "{out}");
+    }
+
+    #[test]
+    fn lint_fix_bind_variable_in_a_component_syncs_its_instance() {
+        let script = r#"[{"op":"editorCreate"},{"op":"toolsCreate"},
+{"op":"createCollection","name":"C"},
+{"op":"createVariable","name":"radius","type":"FLOAT","collectionId":"0:3","value":8},
+{"op":"createNode","type":"COMPONENT","parent":"0:2","overrides":{"name":"Comp","width":100,"height":100}},
+{"op":"createNode","type":"RECTANGLE","parent":"0:6","overrides":{"name":"Part","width":20,"height":20,"cornerRadius":8}},
+{"op":"createInstance","componentId":"0:6","parent":"0:2","overrides":{}},
+{"op":"rawTool","name":"lint_fix","args":{"suggestions":true}},
+{"op":"editorGetNode","id":"0:7"},
+{"op":"editorGetNode","id":"0:9"}]"#;
+        let out = sg_script::run_graph_script_with(script, chained).unwrap_or_default();
+        assert!(out.contains(r#""applied":1"#), "{out}");
+        let results = out.split("\"events\"").next().unwrap_or(&out);
+        assert_eq!(
+            results
+                .matches(r#""boundVariables":{"cornerRadius":"0:5"}"#)
+                .count(),
+            2,
+            "binding a variable in a component syncs both the component child and its instance child: {out}"
+        );
+    }
+
+    #[test]
+    fn refused_edit_reverts_without_relaying_out_the_page() {
+        let script = r#"[{"op":"editorCreate"},{"op":"toolsCreate"},
+{"op":"createNode","type":"FRAME","parent":"0:2","overrides":{"name":"Row","width":100,"height":40,"layoutMode":"HORIZONTAL"}},
+{"op":"createNode","type":"TEXT","parent":"0:3","overrides":{"name":"T","text":"Hi","fontFamily":"Inter","fontSize":12,"width":40,"height":20,"x":50,"y":0}},
+{"op":"designMemorySet","memory":{"version":1,"colors":{"fromSystem":false,"values":[],"enforce":"refuse"},"fonts":{"fromSystem":false,"values":[],"enforce":"refuse"},"fontSizes":{"fromSystem":false,"values":[12],"enforce":"refuse"},"spacing":{"fromSystem":false,"values":[],"enforce":"refuse"},"radius":{"fromSystem":false,"values":[],"enforce":"refuse"},"decisions":[],"examples":[]}},
+{"op":"toolRun","name":"update_node","args":{"id":"0:4","font_size":13},"designMemory":"refuse"},
+{"op":"editorGetNode","id":"0:4"}]"#;
+        let out = sg_script::run_graph_script_with(script, chained).unwrap_or_default();
+        assert!(out.contains("Refused by the document"), "{out}");
+        assert!(
+            out.contains(r#""x":50"#),
+            "the revert puts the layer back without laying the page out: {out}"
         );
     }
 }

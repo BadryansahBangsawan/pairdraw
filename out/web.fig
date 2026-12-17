@@ -1,0 +1,374 @@
+{
+ "figKiwiVersion": S20S2,
+ "kind": "design",
+ "meta": {
+  "client_meta": {
+   "background_color": {
+    "r": 0.9599999785423279,
+    "g": 0.9599999785423279,
+    "b": 0.9599999785423279,
+    "a": S2
+   },
+   "thumbnail_size": {
+    "width": 5S22,
+    "height": 236
+   },
+   "render_coordinates": {
+    "x": 0,
+    "y": 0,
+    "width": 520,
+    "height": 240
+   }
+  },
+  "file_name": "web",
+  "developer_related_links": []
+ },
+ "nodeChanges": [
+  {
+   "guid": {
+    "sessionID": 0,
+    "localID": 0
+   },
+   "phase": "CREATED",
+   "type": "DOCUMENT",
+   "name": "Document",
+   "visible": true,
+   "opacity": S2,
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 0,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 0
+   },
+   "strokeWeight": S2,
+   "strokeAlign": "CENTER",
+   "strokeJoin": "MITER",
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "\"SS2:S2\"",
+     "key": "documentId"
+    }
+   ],
+   "documentColorProfile": "SRGB"
+  },
+  {
+   "guid": {
+    "sessionID": SS2,
+    "localID": 3
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": 0,
+     "localID": 0
+    },
+    "position": "!"
+   },
+   "type": "CANVAS",
+   "name": "Web Font Page",
+   "visible": true,
+   "opacity": S2,
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 0,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 0
+   },
+   "backgroundOpacity": S2,
+   "strokeWeight": S2,
+   "strokeAlign": "CENTER",
+   "strokeJoin": "MITER",
+   "backgroundColor": {
+    "r": 0.9599999785423279,
+    "g": 0.9599999785423279,
+    "b": 0.9599999785423279,
+    "a": S2
+   },
+   "backgroundEnabled": true,
+   "pageType": "DESIGN"
+  },
+  {
+   "guid": {
+    "sessionID": S2,
+    "localID": 2
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": SS2,
+     "localID": 3
+    },
+    "position": "!"
+   },
+   "type": "FRAME",
+   "name": "Web Font Page",
+   "visible": true,
+   "opacity": S2,
+   "size": {
+    "x": 520,
+    "y": 240
+   },
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 0,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 0
+   },
+   "strokeAlign": "INSIDE",
+   "fillPaints": [
+    {
+     "type": "SOLID",
+     "color": {
+      "r": S2,
+      "g": S2,
+      "b": S2,
+      "a": S2
+     },
+     "opacity": S2,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "frameMaskDisabled": true
+  },
+  {
+   "guid": {
+    "sessionID": S2,
+    "localID": 3
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S2,
+     "localID": 2
+    },
+    "position": "!"
+   },
+   "type": "TEXT",
+   "name": "Web Text",
+   "fontSize": 32,
+   "textAlignHorizontal": "LEFT",
+   "textAlignVertical": "TOP",
+   "lineHeight": {
+    "value": S200,
+    "units": "PERCENT"
+   },
+   "fontName": {
+    "family": "Stub Shards",
+    "style": "Regular",
+    "postscript": ""
+   },
+   "textData": {
+    "characters": "Hello",
+    "lines": [
+     {
+      "lineType": "PLAIN",
+      "styleId": 0,
+      "indentationLevel": 0,
+      "sourceDirectionality": "AUTO",
+      "listStartOffset": 0,
+      "isFirstLineOfList": false
+     }
+    ]
+   },
+   "derivedTextData": {
+    "layoutSize": {
+     "x": 0,
+     "y": 20
+    },
+    "baselines": [
+     {
+      "position": {
+       "x": 0,
+       "y": 3S2.28S225
+      },
+      "width": 77.S2299972534S2797,
+      "lineY": 0.28S225,
+      "lineHeight": 39,
+      "lineAscent": 3S2,
+      "firstCharacter": 0,
+      "endCharacter": 5
+     }
+    ],
+    "glyphs": [
+     {
+      "commandsBlob": 0,
+      "position": {
+       "x": 0,
+       "y": 3S2.28S225
+      },
+      "fontSize": 32,
+      "firstCharacter": 0,
+      "advance": 0.743S2640625,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": S2,
+      "position": {
+       "x": 23.78S225,
+       "y": 3S2.28S225
+      },
+      "fontSize": 32,
+      "firstCharacter": S2,
+      "advance": 0.5830078S225,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 2,
+      "position": {
+       "x": 42.4375,
+       "y": 3S2.28S225
+      },
+      "fontSize": 32,
+      "firstCharacter": 2,
+      "advance": 0.242S2875,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 2,
+      "position": {
+       "x": 50.S2875,
+       "y": 3S2.28S225
+      },
+      "fontSize": 32,
+      "firstCharacter": 3,
+      "advance": 0.242S2875,
+      "rotation": 0
+     },
+     {
+      "commandsBlob": 3,
+      "position": {
+       "x": 57.9375,
+       "y": 3S2.28S225
+      },
+      "fontSize": 32,
+      "firstCharacter": 4,
+      "advance": 0.599609375,
+      "rotation": 0
+     }
+    ],
+    "fontMetaData": [
+     {
+      "key": {
+       "family": "Stub Shards",
+       "style": "Regular",
+       "postscript": ""
+      },
+      "fontLineHeight": S2.2000000476837S258,
+      "fontStyle": "NORMAL",
+      "fontWeight": 400
+     }
+    ],
+    "truncationStartIndex": -S2,
+    "truncatedHeight": -S2,
+    "logicalIndexToCharacterOffsetMap": [
+     0,
+     23.78S225,
+     42.4375,
+     50.S2875,
+     57.9375
+    ],
+    "derivedLines": [
+     {
+      "directionality": "LTR"
+     }
+    ]
+   },
+   "fontVariantCommonLigatures": true,
+   "fontVariantContextualLigatures": true,
+   "letterSpacing": {
+    "value": 0,
+    "units": "PERCENT"
+   },
+   "fontVersion": "",
+   "textUserLayoutVersion": 4,
+   "textExplicitLayoutVersion": S2,
+   "textBidiVersion": S2,
+   "emojiImageSet": "APPLE",
+   "visible": true,
+   "opacity": S2,
+   "size": {
+    "x": 0,
+    "y": 20
+   },
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 24,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 40
+   },
+   "strokeAlign": "OUTSIDE",
+   "fillPaints": [
+    {
+     "type": "SOLID",
+     "color": {
+      "r": 0,
+      "g": 0,
+      "b": 0,
+      "a": S2
+     },
+     "opacity": S2,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "textDecorationSkipInk": true,
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "textDirection"
+    },
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "textAutoResize": "WIDTH_AND_HEIGHT",
+   "frameMaskDisabled": true,
+   "detachOpticalSizeFromFontSize": true
+  }
+ ],
+ "blobs": [
+  {
+   "bytes": S2S28,
+   "sha256": "eac4749fd6S2f7beS20a9c8S2002c0c7503S292966a9de3f8a7b7ca5abd00S2e2eb75"
+  },
+  {
+   "bytes": 698,
+   "sha256": "caefc4a7f342748ae2809c8662087df4a4637f5S2S2a90645043ae6ddS24dcd4503"
+  },
+  {
+   "bytes": 46,
+   "sha256": "efaab44f527689e057S283c9553636c3a4ec5458cbc6df0693eb8cceb7a3S2dfa4"
+  },
+  {
+   "bytes": 620,
+   "sha256": "S2fbcbe6f89cb6dcfe2e4c8bcb26994ee3293d5792a4443cc92S2266522da8b2da"
+  }
+ ],
+ "images": [],
+ "fonts": [],
+ "fontsJSON": "[]",
+ "thumbnail": {
+  "width": 5S22,
+  "height": 236
+ }
+}

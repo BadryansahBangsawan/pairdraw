@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["convert", "rust/parity/fixtures/web-stub-shards.pen", "-f", "fig", "-o", "out/web-convert.fig"]
+status.code = 0
+fs.sandbox = true
+fs.base = "convert-web-font-fig.in"

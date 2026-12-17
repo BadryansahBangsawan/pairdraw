@@ -252,15 +252,32 @@ fn is_ltr_script(code: u32) -> bool {
         || in_range(code, 0xa720, 0xa7ff) // Latin Extended-D
 }
 
-/// `transformTextCase` (text/case.ts:22) for the cases a node can set.
-fn transform_text_case(units: &[u16], case: &str) -> String {
+/// `transformTextCase` (text/case.ts:22) for the cases a node can set, with `continuesWord`.
+fn transform_text_case(units: &[u16], case: &str, continues_word: bool) -> String {
     let text = text_string(units);
     match case {
         "UPPER" => text.to_uppercase(),
         "LOWER" => text.to_lowercase(),
-        "TITLE" => capitalize_words(&text),
+        "TITLE" => {
+            let rest_len = if continues_word {
+                text.char_indices()
+                    .take_while(|(_, character)| is_word_character(*character))
+                    .map(|(index, character)| index + character.len_utf8())
+                    .last()
+                    .unwrap_or(0)
+            } else {
+                0
+            };
+            let rest = &text[..rest_len];
+            rest.to_lowercase() + &capitalize_words(&text[rest_len..])
+        }
         _ => text,
     }
+}
+
+/// A character the word regexes treat as a letter, mark or number.
+fn is_word_character(character: char) -> bool {
+    character.is_alphanumeric() || is_word_mark(character)
 }
 
 /// `capitalized`: each word's first character upper, the rest lower.
@@ -284,6 +301,17 @@ fn capitalize_words(text: &str) -> String {
 /// A combining mark goes on with its word.
 fn is_word_mark(character: char) -> bool {
     matches!(u32::from(character), 0x0300..=0x036f | 0x1ab0..=0x1aff | 0x20d0..=0x20ff)
+}
+
+/// `continuesWord(text, index)` (`text/case.ts:48`): whether the character before `index` goes
+/// on with a word.
+fn continues_word(units: &[u16], index: usize) -> bool {
+    if index == 0 {
+        return false;
+    }
+    let start = index.saturating_sub(2);
+    let slice = String::from_utf16_lossy(units.get(start..index.min(units.len())).unwrap_or(&[]));
+    slice.chars().last().is_some_and(is_word_character)
 }
 
 /// `laidOutText` (canvas/text/keycap.ts:22): a keycap mark as a zero-width space, offsets kept.
@@ -347,7 +375,11 @@ pub fn shown_text_slice(node: &SceneNode, start: usize, end: usize) -> String {
         if to <= from {
             continue;
         }
-        shown.push_str(&transform_text_case(&units[from..to], &case));
+        shown.push_str(&transform_text_case(
+            &units[from..to],
+            &case,
+            continues_word(units, from),
+        ));
     }
     shown
 }
@@ -364,9 +396,47 @@ pub fn shown_text(node: &SceneNode) -> String {
         .map(|case| case.as_str())
         .unwrap_or("ORIGINAL");
     if runs.iter().all(|run| run.style.text_case.value().is_none()) {
-        return transform_text_case(text_units(node), node_case);
+        return transform_text_case(text_units(node), node_case, false);
     }
     shown_text_slice(node, 0, text_units(node).len())
+}
+
+/// `shownCharacters(node)` (`text/case.ts:111`): each character of the shown text with the
+/// UTF-16 index of the source character it comes from.
+pub fn shown_characters(node: &SceneNode) -> Vec<(String, usize)> {
+    let units = text_units(node);
+    let mut result: Vec<(String, usize)> = Vec::new();
+    for (segment_start, segment_end, case) in text_case_segments(node) {
+        let slice = units.get(segment_start..segment_end).unwrap_or(&[]);
+        let whole: Vec<char> =
+            transform_text_case(slice, &case, continues_word(units, segment_start))
+                .chars()
+                .collect();
+        let slice_text = String::from_utf16_lossy(slice);
+        let mut sources: Vec<(Vec<char>, usize)> = Vec::new();
+        let mut source_index = segment_start;
+        for source_character in slice_text.chars() {
+            let source_units: Vec<u16> = source_character.encode_utf16(&mut [0; 2]).to_vec();
+            let shown =
+                transform_text_case(&source_units, &case, continues_word(units, source_index));
+            sources.push((shown.chars().collect(), source_index));
+            source_index += source_character.len_utf16();
+        }
+        let aligned = sources.iter().map(|(shown, _)| shown.len()).sum::<usize>() == whole.len();
+        let mut at = 0usize;
+        for (shown, source_index) in sources {
+            for character in shown {
+                let character = if aligned {
+                    whole.get(at).copied().unwrap_or(character)
+                } else {
+                    character
+                };
+                result.push((character.to_string(), source_index));
+                at += 1;
+            }
+        }
+    }
+    result
 }
 
 /// `buildTruncateOpts(node)` (paragraph/index.ts:57).

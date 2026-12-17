@@ -36,20 +36,12 @@ use super::fig_io::{file_of, object, parse_buffer_result, script_error};
 use super::fig_write::{
     Options as WriteOptions, Setup, SetupOptions, THUMBNAIL_1X1, append_variable_node_changes,
     fig_extras_meta, fig_image_entries, name_images_for_figma, needs_shaping, place_slot_content,
-    write_fig_file_with_archive,
 };
 
 // --- Helpers -----------------------------------------------------------------------------------
 
 fn to_patch_guid(g: Guid) -> PatchGuid {
     PatchGuid {
-        session_id: g.session_id,
-        local_id: g.local_id,
-    }
-}
-
-fn from_patch_guid(g: PatchGuid) -> Guid {
-    Guid {
         session_id: g.session_id,
         local_id: g.local_id,
     }
@@ -365,6 +357,13 @@ impl ArchiveTracker {
         let deliveries = g.drain();
         for (delivery, flags) in deliveries {
             self.process(&delivery, flags);
+        }
+    }
+
+    /// Processes deliveries drained from the graph's journal by the caller.
+    pub fn record_events(&mut self, deliveries: &[(Delivery, Flags)]) {
+        for (delivery, flags) in deliveries {
+            self.process(delivery, *flags);
         }
     }
 
@@ -1183,11 +1182,13 @@ fn document_record(setup: &Setup<'_>, info: &FigArchiveRecordInfo) -> JsObject {
     rec
 }
 
-fn baseline_records(
+fn baseline_records<'a>(
     source: &Graph,
     tracker: &ArchiveTracker,
     record_owners: &IndexMap<JsString, JsString>,
     guids: &IndexSet<String>,
+    font_digest_map: Option<&IndexMap<JsString, Vec<u8>>>,
+    shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
 ) -> R<Option<HashMap<String, JsObject>>> {
     let graph = archived_graph(source, tracker)?;
     let empty_blobs = vec![Vec::new(); tracker.info.blob_count];
@@ -1198,9 +1199,9 @@ fn baseline_records(
         record_owners: Some(record_owners),
         archive_resource_ids: None,
         unread_variables: &[],
-        font_digest_map: None,
+        font_digest_map: font_digest_map.cloned(),
     };
-    let mut setup = Setup::prepare_with(&graph, &setup_opts)?;
+    let mut setup = Setup::prepare_with(&graph, &setup_opts)?.with_shaper(shape_text);
     let mut ids: IndexSet<JsString> = IndexSet::new();
     for guid in guids {
         let gkey = JsString::from(guid.as_str());
@@ -1249,11 +1250,13 @@ fn baseline_records(
     Ok(Some(map))
 }
 
-fn narrow_to_changed_fields(
+fn narrow_to_changed_fields<'a>(
     source: &Graph,
     tracker: &ArchiveTracker,
     record_owners: &IndexMap<JsString, JsString>,
     written: Vec<JsObject>,
+    font_digest_map: Option<&IndexMap<JsString, Vec<u8>>>,
+    shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
 ) -> R<(Vec<JsObject>, Vec<FigRecordFieldPatch>)> {
     let archived: HashSet<&str> = tracker.info.record_ids.iter().map(String::as_str).collect();
     let mut guids: IndexSet<String> = IndexSet::new();
@@ -1268,7 +1271,14 @@ fn narrow_to_changed_fields(
     let baseline = if guids.is_empty() {
         None
     } else {
-        baseline_records(source, tracker, record_owners, &guids)?
+        baseline_records(
+            source,
+            tracker,
+            record_owners,
+            &guids,
+            font_digest_map,
+            shape_text,
+        )?
     };
     let mut records = Vec::new();
     let mut fields = Vec::new();
@@ -1375,11 +1385,13 @@ fn load_component_use_pages(
     Ok(loaded)
 }
 
-fn build_patch(
+fn build_patch<'a>(
     source: &Graph,
     tracker: &ArchiveTracker,
     changes: &ArchiveChangeSummary,
     by_guid: &IndexMap<JsString, JsString>,
+    font_digest_map: Option<&IndexMap<JsString, Vec<u8>>>,
+    shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
 ) -> R<Option<FigRecordPatch>> {
     let plan = plan_records(source, changes, by_guid);
     let empty_blobs = vec![Vec::new(); tracker.info.blob_count];
@@ -1390,9 +1402,9 @@ fn build_patch(
         record_owners: Some(by_guid),
         archive_resource_ids: Some(&changes.resource_ids),
         unread_variables: &tracker.info.unread_variables,
-        font_digest_map: None,
+        font_digest_map: font_digest_map.cloned(),
     };
-    let mut setup = Setup::prepare_with(source, &setup_opts)?;
+    let mut setup = Setup::prepare_with(source, &setup_opts)?.with_shaper(shape_text);
     let Some(mut records) = write_records(&mut setup, &plan, true)? else {
         return Ok(None);
     };
@@ -1417,8 +1429,14 @@ fn build_patch(
             records.push(rec);
         }
     }
-    let (narrowed_records, narrowed_fields) =
-        narrow_to_changed_fields(source, tracker, by_guid, records)?;
+    let (narrowed_records, narrowed_fields) = narrow_to_changed_fields(
+        source,
+        tracker,
+        by_guid,
+        records,
+        font_digest_map,
+        shape_text,
+    )?;
     let new_blobs = setup.blobs[tracker.info.blob_count..].to_vec();
     Ok(Some(FigRecordPatch {
         records: narrowed_records,
@@ -1429,11 +1447,42 @@ fn build_patch(
     }))
 }
 
-/// Full `exportFigFile` flow when an archive is attached to the opened session.
-pub fn export_fig_file_with_archive(
+/// `withFigExportRuntime`'s `shapeText` installed for text
+/// with no saved glyphs, as the fresh `.fig` writer takes it.
+#[cfg(test)]
+fn export_fig_file_with_archive_and_shaper<'a>(
     session: &mut Session,
     tracker: &mut ArchiveTracker,
     options: &WriteOptions,
+    shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
+) -> R<(Vec<u8>, &'static str)> {
+    export_fig_file_with_archive_with_preview(session, tracker, options, shape_text, None)
+}
+
+/// [`export_fig_file_with_archive_and_shaper`] with the CLI's deferred preview: the thumbnail
+/// draws after the patch records are serialized (`figFileExtras` after `encodeMessage`), so its
+/// layout pass never reaches them.
+#[cfg(test)]
+fn export_fig_file_with_archive_with_preview<'a>(
+    session: &mut Session,
+    tracker: &mut ArchiveTracker,
+    options: &WriteOptions,
+    shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
+    preview: Option<&mut super::fig_write::PreviewFn<'_>>,
+) -> R<(Vec<u8>, &'static str)> {
+    export_fig_file_with_archive_with_provider(session, tracker, options, shape_text, None, preview)
+}
+
+/// [`export_fig_file_with_archive_with_preview`] with the font digests read from the graph after
+/// any pending pages load, as `settleFontDigestMap(graph)` runs inside `prepareFigExport` after
+/// TS's `loadComponentUsePages`/`populateReaderExport`.
+pub fn export_fig_file_with_archive_with_provider<'a>(
+    session: &mut Session,
+    tracker: &mut ArchiveTracker,
+    options: &WriteOptions,
+    shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
+    font_digests: Option<&super::FontDigestProvider>,
+    mut preview: Option<&mut super::fig_write::PreviewFn<'_>>,
 ) -> R<(Vec<u8>, &'static str)> {
     tracker.drain_events(&mut session.graph);
     let board = session.graph.document_kind.to_string() == "board";
@@ -1450,7 +1499,8 @@ pub fn export_fig_file_with_archive(
         }
     }
 
-    if needs_shaping(&session.graph) {
+    if needs_shaping(&session.graph) && options.headless_thumbnail.is_none() && shape_text.is_none()
+    {
         return Err("Unported: text the writer shapes with CanvasKit (slice E9 .fig write)".into());
     }
 
@@ -1460,7 +1510,17 @@ pub fn export_fig_file_with_archive(
         if load_component_use_pages(session, tracker, &changes, &by_guid)? {
             by_guid = fig_checkpoint_records(&session.checkpoint()?);
         }
-        if let Some(mut patch) = build_patch(&session.graph, tracker, &changes, &by_guid)? {
+        let digests = font_digests
+            .map(|provider| provider(&session.graph))
+            .or_else(|| options.font_digest_map.clone());
+        if let Some(mut patch) = build_patch(
+            &session.graph,
+            tracker,
+            &changes,
+            &by_guid,
+            digests.as_ref(),
+            shape_text,
+        )? {
             // `writePatchedFigFile`: name every image reference by its SHA-1, then write the
             // images the archive does not already hold.
             let names = name_images_for_figma(&mut patch.records, &session.graph.images);
@@ -1474,12 +1534,26 @@ pub fn export_fig_file_with_archive(
                 .into_iter()
                 .filter(|(name, _)| !archived_images.contains(name))
                 .collect();
-            let (meta, level, board) = fig_extras_meta(&session.graph, options, None)?;
+            let thumbnail: Option<Vec<u8>> = match preview.as_mut() {
+                Some(preview) => preview(&mut session.graph),
+                None => options
+                    .headless_thumbnail
+                    .as_ref()
+                    .map(|thumbnail| thumbnail.png.clone()),
+            };
+            let drew = thumbnail.as_deref().is_some_and(|png| !png.is_empty());
+            let size =
+                super::fig_write::preview_meta_size(drew, options.headless_thumbnail.as_ref());
+            let (meta, level, board) = fig_extras_meta(&session.graph, options, size)?;
+            let thumbnail_png: &[u8] = thumbnail
+                .as_deref()
+                .filter(|png| !png.is_empty())
+                .unwrap_or(&THUMBNAIL_1X1);
             let patched = patch_fig_archive(
                 &tracker.bytes,
                 &patch,
                 &FigPatchedArchiveInput {
-                    thumbnail_png: &THUMBNAIL_1X1,
+                    thumbnail_png,
                     meta_json: &meta,
                     images,
                     fonts: None,
@@ -1500,11 +1574,17 @@ pub fn export_fig_file_with_archive(
         }
         tracker.complete = true;
     }
-    write_fig_file_with_archive(
-        &session.graph,
-        options,
+    let mut effective = options.clone();
+    if let Some(provider) = font_digests {
+        effective.font_digest_map = Some(provider(&session.graph));
+    }
+    super::fig_write::write_fig_file_with_archive_with_preview(
+        &mut session.graph,
+        &effective,
         &tracker.info.unread_variables,
         Some(&tracker.bytes),
+        shape_text,
+        preview,
     )
 }
 
@@ -1537,7 +1617,10 @@ fn record_value(value: &JsValue) -> R<serde_json::Value> {
     Ok(parsed)
 }
 
-fn open_session_with_info(bytes: &[u8], populate: Populate) -> R<(Session, FigArchiveRecordInfo)> {
+pub fn open_session_with_info(
+    bytes: &[u8],
+    populate: Populate,
+) -> R<(Session, FigArchiveRecordInfo)> {
     let parsed = parse_fig_buffer(bytes, None).map_err(script_error)?;
     let mut all_js_objects = Vec::with_capacity(parsed.canvas.node_changes.len());
     let mut resources = Vec::new();
@@ -1866,12 +1949,7 @@ pub fn save_patchable(script: &mut Script, op: Op<'_>) -> R<String> {
         .map(|t| String::from_utf16_lossy(&t.0))
         .unwrap_or_else(|| "doc".to_owned());
     let reopen = matches!(field(op, "reopen"), Some(Json::Bool(true)));
-    let options = WriteOptions {
-        document_name: optional_text(op, "documentName")?,
-        thumbnail_page_id: optional_text(op, "thumbnailPageId")?,
-        headless_thumbnail: None,
-        font_digest_map: None,
-    };
+    let runtime = super::fig_export_runtime();
     let mut doc = PATCHABLE
         .with(|list| {
             let mut list = list.borrow_mut();
@@ -1879,8 +1957,24 @@ pub fn save_patchable(script: &mut Script, op: Op<'_>) -> R<String> {
             Some(list.remove(at))
         })
         .ok_or_else(|| invalid(format!("no patchable document \"{name}\"")))?;
-
-    let saved = export_fig_file_with_archive(&mut doc.1.session, &mut doc.1.tracker, &options);
+    let options = WriteOptions {
+        document_name: optional_text(op, "documentName")?,
+        thumbnail_page_id: optional_text(op, "thumbnailPageId")?,
+        headless_thumbnail: None,
+        font_digest_map: None,
+    };
+    let shape_text = runtime.as_ref().map(|runtime| &*runtime.shape_text);
+    let font_digests = runtime
+        .as_ref()
+        .map(|runtime| &*runtime.font_digest_map as &super::FontDigestProvider);
+    let saved = export_fig_file_with_archive_with_provider(
+        &mut doc.1.session,
+        &mut doc.1.tracker,
+        &options,
+        shape_text,
+        font_digests,
+        None,
+    );
     PATCHABLE.with(|list| list.borrow_mut().push(doc));
 
     let result = saved.and_then(|(bytes, extension)| {
@@ -2289,7 +2383,579 @@ pub fn record_patch_op(op: Op<'_>) -> R<String> {
     }))
 }
 
-#[allow(dead_code)]
-fn unused_from_patch(g: PatchGuid) -> Guid {
-    from_patch_guid(g)
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use fig_graph::export::text::{ShapedBaseline, ShapedGlyph, ShapedText};
+    use fig_kiwi::canvas::parse_fig_buffer;
+    use js_value::JsValue;
+    use scene_graph::scene::Graph;
+    use scene_graph::types::{JsString, NodeField, NodePatch, SceneNode, Slot};
+
+    use super::{ArchiveTracker, export_fig_file_with_archive_and_shaper, open_session_with_info};
+    use crate::e9::fig_write;
+
+    fn fake_shape(node: &SceneNode) -> Option<ShapedText> {
+        let length = node.text.value().map_or(0usize, |text| text.0.len());
+        Some(ShapedText {
+            glyphs: vec![ShapedGlyph {
+                commands: Some(Vec::new()),
+                x: 0.0,
+                y: 0.0,
+                font_size: 18.0,
+                first_character: Some(0.0),
+                advance: 10.0,
+                emoji_code_points: None,
+            }],
+            baselines: vec![ShapedBaseline {
+                first_character: 0.0,
+                end_character: length as f64,
+                x: 0.0,
+                y: 0.0,
+                width: 10.0 * length as f64,
+                line_y: 0.0,
+                line_height: 20.0,
+                line_ascent: 14.0,
+            }],
+            logical_index_to_character_offset_map: vec![0.0; length],
+            decorations: Vec::new(),
+        })
+    }
+
+    #[test]
+    fn patched_write_shapes_text_and_forwards_font_digests() {
+        let mut next_id = 0usize;
+        let mut graph = Graph::new(Rc::new(RefCell::new(move |_: &Graph| {
+            let id = format!("0:{next_id}");
+            next_id += 1;
+            id
+        })))
+        .expect("graph creates");
+        let page_id = graph.get_pages(false)[0].clone();
+        let text_id = graph
+            .create_node(
+                "TEXT",
+                &page_id,
+                &NodePatch(vec![
+                    NodeField::Text(Slot::Value(JsString::from("Old"))),
+                    NodeField::Fontfamily(Slot::Value(JsString::from("Inter"))),
+                    NodeField::Fontsize(Slot::Value(18.0)),
+                ]),
+            )
+            .expect("text node creates");
+        // The fresh archive carries different digests, so the patched record can only hold
+        // `[1, 2, 3, 4]` if `build_patch` forwards the patched options' map.
+        let mut first_digests = indexmap::IndexMap::new();
+        first_digests.insert(JsString::from("Inter|Regular"), vec![9u8, 9, 9, 9]);
+        let mut digests = indexmap::IndexMap::new();
+        digests.insert(JsString::from("Inter|Regular"), vec![1u8, 2, 3, 4]);
+        let shaper = |node: &SceneNode| fake_shape(node);
+        let shaper_fn: &fig_graph::export::context::ShapeTextFn<'_> = &shaper;
+        let first = fig_write::export_fig_file_with_shaper(
+            &graph,
+            &fig_write::Options {
+                document_name: None,
+                thumbnail_page_id: None,
+                headless_thumbnail: None,
+                font_digest_map: Some(first_digests),
+            },
+            Some(shaper_fn),
+        )
+        .expect("fresh shaped write");
+
+        let (mut session, info) =
+            open_session_with_info(&first.0, fig_session::Populate::All).expect("opens");
+        let mut tracker = ArchiveTracker::attach(&mut session.graph, first.0.clone(), info, true);
+        session
+            .graph
+            .update_node(
+                &text_id,
+                NodePatch(vec![
+                    NodeField::Text(Slot::Value(JsString::from("New"))),
+                    NodeField::Derivedtextglyphs(Slot::Value(None)),
+                    NodeField::Fontstyle(Slot::Value(None)),
+                ]),
+            )
+            .expect("edits text");
+        let options = fig_write::Options {
+            document_name: None,
+            thumbnail_page_id: None,
+            headless_thumbnail: None,
+            font_digest_map: Some(digests),
+        };
+        let (bytes, _) = export_fig_file_with_archive_and_shaper(
+            &mut session,
+            &mut tracker,
+            &options,
+            Some(shaper_fn),
+        )
+        .expect("patched shaped write");
+
+        let parsed = parse_fig_buffer(&bytes, None).expect("archive parses");
+        let mut digests_seen: Vec<Vec<u8>> = Vec::new();
+        for record in &parsed.canvas.node_changes {
+            let JsValue::Object(object) = record.to_js() else {
+                continue;
+            };
+            let Some(JsValue::Object(derived)) = object.get("derivedTextData") else {
+                continue;
+            };
+            let Some(JsValue::Array(fonts)) = derived.get("fontMetaData") else {
+                continue;
+            };
+            for font in fonts {
+                let JsValue::Object(entry) = font else {
+                    continue;
+                };
+                let Some(JsValue::Bytes(digest)) = entry.get("fontDigest") else {
+                    continue;
+                };
+                digests_seen.push(digest.clone());
+            }
+        }
+        assert!(
+            digests_seen.contains(&vec![1u8, 2, 3, 4]),
+            "patched record carries the forwarded fontDigest: {digests_seen:?}"
+        );
+        let (reopened, _) =
+            open_session_with_info(&bytes, fig_session::Populate::All).expect("reopens");
+        let node = reopened.graph.node(&text_id).expect("text node survives");
+        assert!(
+            node.derived_text_glyphs
+                .value()
+                .and_then(|glyphs| glyphs.as_ref())
+                .is_some_and(|glyphs| !glyphs.is_empty()),
+            "patched text carries shaped glyphs"
+        );
+    }
+    #[test]
+    fn patched_write_uses_headless_thumbnail_png() {
+        let mut next_id = 0usize;
+        let mut graph = Graph::new(Rc::new(RefCell::new(move |_: &Graph| {
+            let id = format!("0:{next_id}");
+            next_id += 1;
+            id
+        })))
+        .expect("graph creates");
+        let page_id = graph.get_pages(false)[0].clone();
+        let text_id = graph
+            .create_node(
+                "TEXT",
+                &page_id,
+                &NodePatch(vec![
+                    NodeField::Text(Slot::Value(JsString::from("Old"))),
+                    NodeField::Fontfamily(Slot::Value(JsString::from("Inter"))),
+                    NodeField::Fontsize(Slot::Value(18.0)),
+                ]),
+            )
+            .expect("text node creates");
+        let shaper = |node: &SceneNode| fake_shape(node);
+        let shaper_fn: &fig_graph::export::context::ShapeTextFn<'_> = &shaper;
+        let first = fig_write::export_fig_file_with_shaper(
+            &graph,
+            &fig_write::Options {
+                document_name: None,
+                thumbnail_page_id: None,
+                headless_thumbnail: None,
+                font_digest_map: None,
+            },
+            Some(shaper_fn),
+        )
+        .expect("fresh shaped write");
+        let (mut session, info) =
+            open_session_with_info(&first.0, fig_session::Populate::All).expect("opens");
+        let mut tracker = ArchiveTracker::attach(&mut session.graph, first.0.clone(), info, true);
+        session
+            .graph
+            .update_node(
+                &text_id,
+                NodePatch(vec![
+                    NodeField::Text(Slot::Value(JsString::from("New"))),
+                    NodeField::Derivedtextglyphs(Slot::Value(None)),
+                ]),
+            )
+            .expect("edits text");
+        let thumbnail = vec![137u8, 80, 78, 71, 1, 2, 3];
+        let options = fig_write::Options {
+            document_name: None,
+            thumbnail_page_id: None,
+            headless_thumbnail: Some(fig_write::HeadlessThumbnail {
+                png: thumbnail.clone(),
+                size: [512.0, 512.0],
+                region: [0.0, 0.0, 100.0, 100.0],
+            }),
+            font_digest_map: None,
+        };
+        let (bytes, _) =
+            export_fig_file_with_archive_and_shaper(&mut session, &mut tracker, &options, None)
+                .expect("patched write with a headless thumbnail");
+        let parsed = parse_fig_buffer(&bytes, None).expect("archive parses");
+        assert_eq!(parsed.thumbnail_png.as_deref(), Some(thumbnail.as_slice()));
+    }
+    #[test]
+    fn patch_save_uses_the_installed_font_runtime() {
+        use std::cell::Cell;
+
+        use super::reset_patchable;
+        use crate::e9::{FigExportRuntime, set_fig_export_runtime};
+
+        let mut next_id = 0usize;
+        let mut graph = Graph::new(Rc::new(RefCell::new(move |_: &Graph| {
+            let id = format!("0:{next_id}");
+            next_id += 1;
+            id
+        })))
+        .expect("graph creates");
+        let page_id = graph.get_pages(false)[0].clone();
+        let text_id = graph
+            .create_node(
+                "TEXT",
+                &page_id,
+                &NodePatch(vec![
+                    NodeField::Text(Slot::Value(JsString::from("Old"))),
+                    NodeField::Fontfamily(Slot::Value(JsString::from("Inter"))),
+                    NodeField::Fontsize(Slot::Value(18.0)),
+                ]),
+            )
+            .expect("text node creates");
+        let shaper = |node: &SceneNode| fake_shape(node);
+        let shaper_fn: &fig_graph::export::context::ShapeTextFn<'_> = &shaper;
+        let first = fig_write::export_fig_file_with_shaper(
+            &graph,
+            &fig_write::Options {
+                document_name: None,
+                thumbnail_page_id: None,
+                headless_thumbnail: None,
+                font_digest_map: None,
+            },
+            Some(shaper_fn),
+        )
+        .expect("fresh shaped write");
+        let data = pen::images::encode_base64(&first.0);
+
+        let digests_called = Rc::new(Cell::new(false));
+        let shape_called = Rc::new(Cell::new(false));
+        let digests_flag = digests_called.clone();
+        let shape_flag = shape_called.clone();
+        set_fig_export_runtime(Some(Rc::new(FigExportRuntime {
+            shape_text: Box::new(move |node: &SceneNode| {
+                shape_flag.set(true);
+                fake_shape(node)
+            }),
+            font_digest_map: Box::new(move |_graph: &Graph| {
+                digests_flag.set(true);
+                indexmap::IndexMap::new()
+            }),
+        })));
+        reset_patchable();
+        crate::e9::reset_files();
+        crate::e9::reset_deferred_reads();
+        let script = format!(
+            r#"[{{"op":"editorCreate"}},{{"op":"figOpenPatchable","name":"a","data":"{data}"}},{{"op":"figPatchEdit","name":"a","ops":[{{"op":"updateNode","id":"{text_id}","changes":{{"text":"New","derivedTextGlyphs":null}}}}]}},{{"op":"figPatchSave","name":"a","reopen":false}}]"#
+        );
+        let out = sg_script::run_graph_script_settling(
+            &script,
+            |script, g, name, op| {
+                crate::driver::editor_ops(script, g, name, op, Some(crate::e9::ops))
+            },
+            |script, _, out| crate::e9::settle_deferred_reads(script, out),
+        )
+        .expect("script runs");
+        set_fig_export_runtime(None);
+        reset_patchable();
+        crate::e9::reset_files();
+        assert!(
+            !out.contains("\"error\""),
+            "figPatchSave succeeded: {out:.200}"
+        );
+        assert!(
+            digests_called.get(),
+            "save_patchable used the runtime digest provider"
+        );
+        assert!(shape_called.get(), "save_patchable used the runtime shaper");
+    }
+
+    fn patchable_text_doc() -> (fig_session::Session, ArchiveTracker, JsString) {
+        let mut next_id = 0usize;
+        let mut graph = Graph::new(Rc::new(RefCell::new(move |_: &Graph| {
+            let id = format!("0:{next_id}");
+            next_id += 1;
+            id
+        })))
+        .expect("graph creates");
+        let page_id = graph.get_pages(false)[0].clone();
+        let text_id = graph
+            .create_node(
+                "TEXT",
+                &page_id,
+                &NodePatch(vec![
+                    NodeField::Text(Slot::Value(JsString::from("Old"))),
+                    NodeField::Fontfamily(Slot::Value(JsString::from("Inter"))),
+                    NodeField::Fontsize(Slot::Value(18.0)),
+                ]),
+            )
+            .expect("text node creates");
+        let shaper = |node: &SceneNode| fake_shape(node);
+        let shaper_fn: &fig_graph::export::context::ShapeTextFn<'_> = &shaper;
+        let first = fig_write::export_fig_file_with_shaper(
+            &graph,
+            &fig_write::Options {
+                document_name: None,
+                thumbnail_page_id: None,
+                headless_thumbnail: None,
+                font_digest_map: None,
+            },
+            Some(shaper_fn),
+        )
+        .expect("fresh shaped write");
+        let (mut session, info) =
+            open_session_with_info(&first.0, fig_session::Populate::All).expect("opens");
+        let tracker = ArchiveTracker::attach(&mut session.graph, first.0.clone(), info, true);
+        session
+            .graph
+            .update_node(
+                &text_id,
+                NodePatch(vec![
+                    NodeField::Text(Slot::Value(JsString::from("New"))),
+                    NodeField::Derivedtextglyphs(Slot::Value(None)),
+                ]),
+            )
+            .expect("edits text");
+        (session, tracker, text_id)
+    }
+
+    fn assert_placeholder_thumbnail(bytes: &[u8]) {
+        let parsed = parse_fig_buffer(bytes, None).expect("archive parses");
+        assert_eq!(
+            parsed.thumbnail_png.as_deref(),
+            Some(fig_write::THUMBNAIL_1X1.as_slice())
+        );
+        let meta = parsed.meta_json.expect("meta.json");
+        assert!(
+            meta.contains("\"thumbnail_size\":{\"width\":1,\"height\":1}"),
+            "{meta}"
+        );
+        assert!(
+            meta.contains("\"render_coordinates\":{\"x\":0,\"y\":0,\"width\":0,\"height\":0}"),
+            "{meta}"
+        );
+    }
+
+    #[test]
+    fn patched_write_preview_failure_or_empty_png_uses_placeholder() {
+        let options = fig_write::Options {
+            document_name: None,
+            thumbnail_page_id: None,
+            headless_thumbnail: Some(fig_write::HeadlessThumbnail {
+                png: Vec::new(),
+                size: [512.0, 256.0],
+                region: [0.0, 0.0, 520.0, 240.0],
+            }),
+            font_digest_map: None,
+        };
+        let (mut session, mut tracker, _) = patchable_text_doc();
+        let mut failed = |_: &mut Graph| -> Option<Vec<u8>> { None };
+        let (bytes, _) = super::export_fig_file_with_archive_with_preview(
+            &mut session,
+            &mut tracker,
+            &options,
+            None,
+            Some(&mut failed),
+        )
+        .expect("patched write with failed preview");
+        assert_placeholder_thumbnail(&bytes);
+
+        let (mut session, mut tracker, _) = patchable_text_doc();
+        let mut empty = |_: &mut Graph| -> Option<Vec<u8>> { Some(Vec::new()) };
+        let (bytes, _) = super::export_fig_file_with_archive_with_preview(
+            &mut session,
+            &mut tracker,
+            &options,
+            None,
+            Some(&mut empty),
+        )
+        .expect("patched write with empty preview");
+        assert_placeholder_thumbnail(&bytes);
+    }
+
+    #[test]
+    fn patched_write_empty_headless_thumbnail_png_uses_placeholder() {
+        let (mut session, mut tracker, _) = patchable_text_doc();
+        let options = fig_write::Options {
+            document_name: None,
+            thumbnail_page_id: None,
+            headless_thumbnail: Some(fig_write::HeadlessThumbnail {
+                png: Vec::new(),
+                size: [512.0, 256.0],
+                region: [0.0, 0.0, 520.0, 240.0],
+            }),
+            font_digest_map: None,
+        };
+        let (bytes, _) =
+            export_fig_file_with_archive_and_shaper(&mut session, &mut tracker, &options, None)
+                .expect("patched write with empty headless thumbnail");
+        assert_placeholder_thumbnail(&bytes);
+    }
+
+    #[test]
+    fn digest_provider_runs_after_pending_pages_load() {
+        use std::cell::Cell;
+
+        let mut next_id = 0usize;
+        let mut graph = Graph::new(Rc::new(RefCell::new(move |_: &Graph| {
+            let id = format!("0:{next_id}");
+            next_id += 1;
+            id
+        })))
+        .expect("graph creates");
+        let second = graph
+            .add_page(&JsString::from("Second page"))
+            .expect("page creates");
+        graph
+            .create_node(
+                "TEXT",
+                &second,
+                &NodePatch(vec![
+                    NodeField::Text(Slot::Value(JsString::from("Later"))),
+                    NodeField::Fontfamily(Slot::Value(JsString::from("Inter"))),
+                    NodeField::Fontsize(Slot::Value(18.0)),
+                ]),
+            )
+            .expect("text node creates");
+        graph
+            .images
+            .insert(JsString::from("image-key"), vec![1, 2, 3, 4]);
+        let shaper = |node: &SceneNode| fake_shape(node);
+        let shaper_fn: &fig_graph::export::context::ShapeTextFn<'_> = &shaper;
+        let first = fig_write::export_fig_file_with_shaper(
+            &graph,
+            &fig_write::Options {
+                document_name: None,
+                thumbnail_page_id: None,
+                headless_thumbnail: None,
+                font_digest_map: None,
+            },
+            Some(shaper_fn),
+        )
+        .expect("fresh two-page archive");
+        let (mut session, info) =
+            open_session_with_info(&first.0, fig_session::Populate::FirstPage).expect("opens");
+        let hash = info
+            .image_hashes
+            .first()
+            .cloned()
+            .expect("archive lists its image");
+        let mut tracker = ArchiveTracker::attach(&mut session.graph, first.0.clone(), info, false);
+        // The archive image no longer matches its hash, so the write falls back to the full writer,
+        // which loads the pending pages before the digests are settled.
+        session
+            .graph
+            .images
+            .insert(JsString::from(hash.as_str()), vec![9, 8, 7]);
+        let called = Rc::new(Cell::new(false));
+        let saw_later = Rc::new(Cell::new(false));
+        let called_flag = called.clone();
+        let later_flag = saw_later.clone();
+        let provider = move |graph: &Graph| {
+            called_flag.set(true);
+            let later = graph.nodes().any(|node| {
+                node.text
+                    .value()
+                    .is_some_and(|text| text.0 == "Later".encode_utf16().collect::<Vec<_>>())
+            });
+            later_flag.set(later);
+            indexmap::IndexMap::new()
+        };
+        let options = fig_write::Options {
+            document_name: None,
+            thumbnail_page_id: None,
+            headless_thumbnail: None,
+            font_digest_map: None,
+        };
+        super::export_fig_file_with_archive_with_provider(
+            &mut session,
+            &mut tracker,
+            &options,
+            Some(shaper_fn),
+            Some(&provider),
+            None,
+        )
+        .expect("fallback write");
+        assert!(called.get(), "digest provider was called");
+        assert!(
+            saw_later.get(),
+            "digest provider saw the pending page's text after it loaded"
+        );
+    }
+
+    #[test]
+    fn patched_write_fallback_to_full_write_keeps_preview() {
+        let mut next_id = 0usize;
+        let mut graph = Graph::new(Rc::new(RefCell::new(move |_: &Graph| {
+            let id = format!("0:{next_id}");
+            next_id += 1;
+            id
+        })))
+        .expect("graph creates");
+        graph
+            .images
+            .insert(JsString::from("image-key"), vec![1, 2, 3, 4]);
+        let first = fig_write::export_fig_file(
+            &graph,
+            &fig_write::Options {
+                document_name: None,
+                thumbnail_page_id: None,
+                headless_thumbnail: None,
+                font_digest_map: None,
+            },
+        )
+        .expect("fresh archive with an image");
+        let (mut session, info) =
+            open_session_with_info(&first.0, fig_session::Populate::All).expect("opens");
+        let hash = info
+            .image_hashes
+            .first()
+            .cloned()
+            .expect("archive lists its image");
+        let mut tracker = ArchiveTracker::attach(&mut session.graph, first.0.clone(), info, true);
+        // The archive image no longer matches its hash, so `archiveImagesNamedForFigma` declines
+        // reuse and the write falls back to `writeFigFile`.
+        session
+            .graph
+            .images
+            .insert(JsString::from(hash.as_str()), vec![9, 8, 7]);
+        let thumbnail = vec![137u8, 80, 78, 71, 1, 2, 3];
+        let options = fig_write::Options {
+            document_name: None,
+            thumbnail_page_id: None,
+            headless_thumbnail: Some(fig_write::HeadlessThumbnail {
+                png: Vec::new(),
+                size: [512.0, 256.0],
+                region: [0.0, 0.0, 520.0, 240.0],
+            }),
+            font_digest_map: None,
+        };
+        let mut preview = |_: &mut Graph| -> Option<Vec<u8>> { Some(thumbnail.clone()) };
+        let (bytes, _) = super::export_fig_file_with_archive_with_preview(
+            &mut session,
+            &mut tracker,
+            &options,
+            None,
+            Some(&mut preview),
+        )
+        .expect("fallback full write");
+        let parsed = parse_fig_buffer(&bytes, None).expect("archive parses");
+        assert_eq!(parsed.thumbnail_png.as_deref(), Some(thumbnail.as_slice()));
+        let meta = parsed.meta_json.expect("meta.json");
+        assert!(
+            meta.contains("\"thumbnail_size\":{\"width\":512,\"height\":256}"),
+            "{meta}"
+        );
+        assert!(
+            meta.contains("\"render_coordinates\":{\"x\":0,\"y\":0,\"width\":520,\"height\":240}"),
+            "{meta}"
+        );
+    }
 }

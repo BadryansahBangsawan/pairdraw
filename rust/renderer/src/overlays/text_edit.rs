@@ -288,6 +288,19 @@ mod tests {
             r#"{"text":"AB","fills":[{"type":"SOLID","color":{"r":1,"g":0,"b":0,"a":1},"opacity":1,"visible":true},{"type":"SOLID","color":{"r":0,"g":1,"b":0,"a":1},"opacity":1,"visible":true}]}"#,
         );
         assert_eq!(text_caret_color(&two, 1), TEXT_CARET_COLOR);
+        // A style run at the character before the caret overrides the node's fill.
+        let styled = text_node(
+            r#"{"text":"ABC","fills":[{"type":"SOLID","color":{"r":0,"g":0,"b":1,"a":1},"opacity":1,"visible":true}],"styleRuns":[{"start":1,"length":1,"style":{"fills":[{"type":"SOLID","color":{"r":1,"g":0,"b":0,"a":0.5},"opacity":0.5,"visible":true}]}}]}"#,
+        );
+        let at_run = text_caret_color(&styled, 2);
+        assert_eq!(at_run.r, 1.0_f32);
+        assert_eq!(at_run.a, 0.25_f32);
+        let before_run = text_caret_color(&styled, 1);
+        assert_eq!(before_run.b, 1.0_f32);
+        assert_eq!(before_run.a, 1.0_f32);
+        let at_start = text_caret_color(&styled, 0);
+        assert_eq!(at_start.b, 1.0_f32);
+        assert_eq!(at_start.r, 0.0_f32);
     }
 
     #[test]

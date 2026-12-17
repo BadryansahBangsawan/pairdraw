@@ -165,6 +165,36 @@ fn page_child_ids(graph: &Graph, page_id: &JsString) -> Vec<JsString> {
         .unwrap_or_default()
 }
 
+/// `sliceRegion(graph, nodeIds) ? page.childIds : nodeIds` (`svg/text/layout.ts:27`,
+/// `render.ts`): the ids `resolveFontReadiness` prepares for an export.
+pub fn font_prepare_ids(
+    graph: &mut Graph,
+    page_id: &JsString,
+    node_ids: &[JsString],
+) -> Result<Vec<JsString>, String> {
+    let is_slice = export::slice_region(graph, node_ids)?.is_some();
+    Ok(if is_slice {
+        page_child_ids(graph, page_id)
+    } else {
+        node_ids.to_vec()
+    })
+}
+
+/// `renderNodesToLaidOutSVG`'s font preparation: the SVG format awaits its dynamic imports
+/// before `resolveFontReadiness`, so the `.pen` read's pending per-node subsets settle first and
+/// the union load then replaces them (TS `svgFormat.exportContent`).
+pub fn resolve_svg_fonts(
+    host: &mut FontHost,
+    graph: &mut Graph,
+    page_id: &JsString,
+    node_ids: &[JsString],
+) -> Result<Vec<JsString>, String> {
+    host.settle_pen_font_demands();
+    let prepare_ids = font_prepare_ids(graph, page_id, node_ids)?;
+    host.resolve_graph_fonts(graph, &prepare_ids, "", false)?;
+    Ok(prepare_ids)
+}
+
 /// `fontFaceDemand(family, style).key` (`text/resolver/index.ts:21-27`).
 fn face_demand_key(family: &str, style: &str) -> String {
     format!(
@@ -272,7 +302,7 @@ fn is_node_font_loaded(
 /// glyph-width estimate, while recording the async face demand for subsequent exports in the same
 /// session.
 struct ExportMeasurer {
-    host: FontHost,
+    host: Rc<FontHost>,
     settled: HashSet<String>,
     demanded: Rc<RefCell<HashSet<String>>>,
 }
@@ -285,7 +315,7 @@ impl TextMeasurer for ExportMeasurer {
         if node.text.value().is_none_or(|text| text.0.is_empty()) {
             return None;
         }
-        if !is_node_font_loaded(&self.host, &self.settled, &self.demanded, node) {
+        if !is_node_font_loaded(self.host.as_ref(), &self.settled, &self.demanded, node) {
             return None;
         }
         let width = layout_width(node, max_width);
@@ -299,42 +329,40 @@ impl TextMeasurer for ExportMeasurer {
 }
 
 /// `prepareForExport(graph, pageId, prepareIds)` (`canvas/renderer/fonts.ts:185-199`,
-/// `text/prepare.ts:52-112`): loads bundled faces and default substitutes for `prepare_ids`,
-/// marks unavailable faces of `prepare_ids` as settled (`exhausted`), then lays `page_id` out as
-/// derived layout with `ExportMeasurer`.
+/// `text/prepare.ts:52-112`): resolves every face for `prepare_ids` the way TS headless does
+/// (providers on, configured fetch, default substitutes, fallbacks and Noto emoji), marks
+/// unavailable faces of `prepare_ids` as settled (`exhausted`), then lays `page_id` out as
+/// derived layout with `ExportMeasurer` over the resolved faces. Returns the font host the
+/// renderer must draw with.
 fn prepare_for_export(
     graph: &mut Graph,
     page_id: &JsString,
     prepare_ids: &[JsString],
     settled: &mut HashSet<String>,
-) -> Result<(), String> {
-    let mut host = FontHost::new()?;
-    let faces = collect_export_faces(graph, prepare_ids);
-    for (family, style) in &faces {
-        let _ = host.load_bundled(family, style)?;
-    }
-    for (family, style) in &faces {
-        if family == DEFAULT_FONT_FAMILY || host.faces().family(family).is_some() {
-            continue;
-        }
-        let (weight, italic) = sg_font_style::parse(style);
-        let default_style = sg_font_style::face_load_key(weight, italic);
-        let _ = host.load_bundled(DEFAULT_FONT_FAMILY, &default_style)?;
-    }
-    let mut any_unavailable = false;
-    for (family, style) in &faces {
-        if !is_style_loaded(&host, family, style) {
-            any_unavailable = true;
-            settled.insert(face_demand_key(family, style));
+) -> Result<Rc<FontHost>, String> {
+    // One web-capable manager per process, as TS's `fontManager` singleton: catalogs, stylesheets
+    // and loaded faces persist across exports and renders.
+    let shared = core_font_host::process_host()?;
+    {
+        let mut host = shared.borrow_mut();
+        // TS `headlessRenderNodes` / `headlessRenderThumbnail` await the renderer's bundled
+        // `loadFonts` before `prepareForExport`'s `resolveFontReadiness`: the `.pen` read's
+        // pending per-node demands settle before the union load (or over the policy's union).
+        host.settle_pen_font_demands();
+        host.resolve_graph_fonts(graph, prepare_ids, "", true)?;
+        let faces = collect_export_faces(graph, prepare_ids);
+        for (family, style) in &faces {
+            if !host.is_style_loaded(family, style) {
+                settled.insert(face_demand_key(family, style));
+            }
         }
     }
-    if any_unavailable || !settled.is_empty() {
-        let _ = host.load_bundled(DEFAULT_FONT_FAMILY, "Regular")?;
-    }
+    let snapshot = shared.borrow_mut().snapshot_faces()?;
+    let host = Rc::new(FontHost::from_faces(snapshot));
     let demanded = Rc::new(RefCell::new(HashSet::new()));
     let result = {
         let _guard = measure::install(Rc::new(ExportMeasurer {
-            host,
+            host: Rc::clone(&host),
             settled: settled.clone(),
             demanded: Rc::clone(&demanded),
         }));
@@ -344,7 +372,8 @@ fn prepare_for_export(
         })
     };
     settled.extend(demanded.borrow().iter().cloned());
-    result
+    result?;
+    Ok(host)
 }
 
 /// `renderNodesToImage` (`render.ts:349`, `headless.ts:73-74`) on the app's graph: a slice's own
@@ -364,8 +393,9 @@ pub fn render_nodes(
         node_ids.to_vec()
     };
     let mut settled = HashSet::new();
-    prepare_for_export(graph, page_id, &prepare_ids, &mut settled)?;
+    let host = prepare_for_export(graph, page_id, &prepare_ids, &mut settled)?;
     let mut state = SkiaState::new();
+    state.font_host = Some(host);
     // `prepareForExport` (`raster/headless.ts:74`, `:94`): every font is settled before an
     // export draws, so a family the host lacks draws substituted instead of blank.
     state.export_fonts_settled = true;
@@ -409,8 +439,9 @@ fn render_selection_with_settled(
     } else {
         node_ids.to_vec()
     };
-    prepare_for_export(graph, page_id, &prepare_ids, settled)?;
+    let host = prepare_for_export(graph, page_id, &prepare_ids, settled)?;
     let mut state = SkiaState::new();
+    state.font_host = Some(host);
     state.export_fonts_settled = true;
     if is_slice {
         return export::render_nodes_to_image(&mut state, graph, page_id, node_ids, options);
@@ -517,15 +548,17 @@ pub fn fig_thumbnail(
 ) -> (Option<FigThumbnail>, Option<String>) {
     let prepare_ids = page_child_ids(graph, page_id);
     let mut settled = HashSet::new();
-    if let Err(error) = prepare_for_export(graph, page_id, &prepare_ids, &mut settled) {
-        return (None, Some(error));
-    }
+    let host = match prepare_for_export(graph, page_id, &prepare_ids, &mut settled) {
+        Ok(host) => host,
+        Err(error) => return (None, Some(error)),
+    };
     let frame = match export::thumbnail_frame(graph, page_id, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT) {
         Ok(Some(frame)) => frame,
         Ok(None) => return (None, None),
         Err(error) => return (None, Some(error)),
     };
     let mut state = SkiaState::new();
+    state.font_host = Some(host);
     state.export_fonts_settled = true;
     let png = match export::render_thumbnail(
         &mut state,
@@ -988,6 +1021,9 @@ mod tests {
     use super::pixelmatch;
     use sha2::{Digest, Sha256};
 
+    /// The process font host and its configuration are one global per test binary.
+    static FONT_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     /// pixelmatch 7.2.0's output on a seeded 37x23 pair, as the JS package computes it
     /// (`bun` run of the package with the same generator): 758 red pixels, this output hash.
     #[test]
@@ -1030,6 +1066,187 @@ mod tests {
     }
 
     #[test]
+    fn prepare_for_export_resolves_recorded_web_fonts_and_rejects_unresolvable_noto() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        use scene_graph::types::{JsString, NodeField, NodePatch, Slot, TextAutoResize};
+
+        let _fonts = FONT_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+        core_font_host::reset_process_fonts();
+        core_font_host::FontHost::configure_recorded_web_fonts(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../parity/fonts/responses"),
+        )
+        .expect("the font recording configures");
+        let prepare_one = |family: &str, text: &str| {
+            let next_id = RefCell::new(0u32);
+            let id_gen: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &_| {
+                let mut n = next_id.borrow_mut();
+                let id = format!("0:{}", *n);
+                *n += 1;
+                id
+            }));
+            let mut graph = scene_graph::scene::Graph::new(id_gen).expect("graph");
+            let page_id = graph.get_pages(false)[0].clone();
+            graph
+                .create_node(
+                    "TEXT",
+                    &page_id,
+                    &NodePatch(vec![
+                        NodeField::Text(Slot::Value(JsString::from(text))),
+                        NodeField::Fontfamily(Slot::Value(JsString::from(family))),
+                        NodeField::Fontsize(Slot::Value(24.0)),
+                        NodeField::Fontweight(Slot::Value(400.0)),
+                        NodeField::Textautoresize(Slot::Value(TextAutoResize::WidthAndHeight)),
+                    ]),
+                )
+                .expect("text");
+            let mut settled = std::collections::HashSet::new();
+            (
+                super::prepare_for_export(
+                    &mut graph,
+                    &page_id,
+                    std::slice::from_ref(&page_id),
+                    &mut settled,
+                )
+                .expect("prepare"),
+                settled,
+            )
+        };
+        let (web_host, _) = prepare_one("Geist", "Hello");
+        assert!(
+            web_host.faces().loaded_bytes("Geist", "Regular").is_some(),
+            "the recorded Google family is downloaded into the renderer host"
+        );
+        let (emoji_host, _) = prepare_one("Inter", "🎨");
+        assert!(
+            emoji_host
+                .faces()
+                .loaded_bytes(core_font_host::NOTO_COLOR_EMOJI_FAMILY, "Regular")
+                .is_none(),
+            "the real provider catalogs resolve no Noto Color Emoji, as TS resolves none"
+        );
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+    }
+
+    #[test]
+    fn prepare_for_export_shares_one_process_font_manager_and_its_caches() {
+        use std::cell::{Cell, RefCell};
+        use std::path::PathBuf;
+        use std::rc::Rc;
+
+        use core_font_host::{
+            FetchError, FetchInit, FetchResponse, ProviderId, WebFontFetch, reset_process_fonts,
+        };
+        use scene_graph::types::{JsString, NodeField, NodePatch, Slot, TextAutoResize};
+
+        let _fonts = FONT_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+        struct CountingFetch {
+            count: Rc<Cell<usize>>,
+            body: Vec<u8>,
+            css: String,
+            meta: Vec<u8>,
+        }
+
+        impl WebFontFetch for CountingFetch {
+            fn fetch(&mut self, url: &str, _init: &FetchInit) -> Result<FetchResponse, FetchError> {
+                self.count.set(self.count.get() + 1);
+                if url.starts_with("https://fonts.googleapis.com/css2") {
+                    return Ok(FetchResponse::new(200, self.css.clone().into_bytes()));
+                }
+                if url == "https://shards.test/regular.ttf" {
+                    return Ok(FetchResponse::new(200, self.body.clone()));
+                }
+                if url.starts_with("https://fonts.google.com/metadata") {
+                    return Ok(FetchResponse::new(200, self.meta.clone()));
+                }
+                Ok(FetchResponse::new(404, Vec::new()))
+            }
+        }
+
+        reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../parity/fonts/responses");
+        let body = std::fs::read(root.join("fonts/InterVariable-Named.ttf")).expect("font");
+        let meta = std::fs::read(root.join("catalog/google.json")).expect("metadata");
+        let count = Rc::new(Cell::new(0usize));
+        let host = core_font_host::process_host().expect("process host");
+        host.borrow_mut().set_online_font_providers(&[
+            (ProviderId::Google, true),
+            (ProviderId::Fontsource, false),
+            (ProviderId::Bunny, false),
+            (ProviderId::Fontshare, false),
+        ]);
+        host.borrow_mut()
+            .set_web_font_fetch(Some(Box::new(CountingFetch {
+                count: count.clone(),
+                body,
+                meta,
+                css: "@font-face { font-family: 'Geist'; font-style: normal; \
+                  font-weight: 400; src: url(https://shards.test/regular.ttf) \
+                  format('woff2'); unicode-range: U+0000-00FF; }\n"
+                    .to_owned(),
+            })));
+
+        let next_id = RefCell::new(0u32);
+        let id_gen: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &_| {
+            let mut n = next_id.borrow_mut();
+            let id = format!("0:{}", *n);
+            *n += 1;
+            id
+        }));
+        let mut graph = scene_graph::scene::Graph::new(id_gen).expect("graph");
+        let page_id = graph.get_pages(false)[0].clone();
+        graph
+            .create_node(
+                "TEXT",
+                &page_id,
+                &NodePatch(vec![
+                    NodeField::Text(Slot::Value(JsString::from("Hello"))),
+                    NodeField::Fontfamily(Slot::Value(JsString::from("Geist"))),
+                    NodeField::Fontsize(Slot::Value(16.0)),
+                    NodeField::Fontweight(Slot::Value(400.0)),
+                    NodeField::Textautoresize(Slot::Value(TextAutoResize::WidthAndHeight)),
+                ]),
+            )
+            .expect("text");
+
+        let mut settled = std::collections::HashSet::new();
+        let first = super::prepare_for_export(
+            &mut graph,
+            &page_id,
+            std::slice::from_ref(&page_id),
+            &mut settled,
+        )
+        .expect("first prepare");
+        assert!(first.faces().loaded_bytes("Geist", "Regular").is_some());
+        let after_first = count.get();
+        assert!(after_first > 0, "the first export downloaded the face");
+        let second = super::prepare_for_export(
+            &mut graph,
+            &page_id,
+            std::slice::from_ref(&page_id),
+            &mut settled,
+        )
+        .expect("second prepare");
+        assert!(second.faces().loaded_bytes("Geist", "Regular").is_some());
+        assert_eq!(
+            count.get(),
+            after_first,
+            "a second export in the same process reuses the manager's loaded face and caches"
+        );
+        reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+    }
+
+    #[test]
     fn prepare_for_export_settles_only_prepare_ids_faces() {
         use std::cell::RefCell;
         use std::rc::Rc;
@@ -1037,6 +1254,12 @@ mod tests {
         use scene_graph::types::{
             AxisSizingMode, JsString, LayoutMode, NodeField, NodePatch, Slot, TextAutoResize,
         };
+
+        let _fonts = FONT_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
 
         let next_id = RefCell::new(0u32);
         let id_gen: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &_| {
@@ -1104,7 +1327,7 @@ mod tests {
         // frame_b ("JetBrains Mono") stays unsettled and keeps the glyph-width estimate,
         // frame_c ("Inter") is already loaded and measures with Skia.
         let mut settled = std::collections::HashSet::new();
-        super::prepare_for_export(
+        let _host = super::prepare_for_export(
             &mut graph,
             &page_id,
             std::slice::from_ref(&frame_a),
@@ -1145,7 +1368,7 @@ mod tests {
 
         // A second prepare_for_export in the same session (like diff_visual's second render)
         // sees the JetBrains Mono face that the first pass's demandFace settled asynchronously.
-        super::prepare_for_export(
+        let _host = super::prepare_for_export(
             &mut graph,
             &page_id,
             std::slice::from_ref(&frame_a),
@@ -1162,5 +1385,62 @@ mod tests {
             Some(skia_size.0),
             "second export updates hug frame for demanded JetBrains Mono"
         );
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+    }
+
+    #[test]
+    fn export_font_prepare_ids_expands_a_slice_to_the_page_children() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        use scene_graph::types::{JsString, NodeField, NodePatch, Slot};
+
+        let _fonts = FONT_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+        let next_id = RefCell::new(0u32);
+        let id_gen: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &_| {
+            let mut n = next_id.borrow_mut();
+            let id = format!("0:{}", *n);
+            *n += 1;
+            id
+        }));
+        let mut graph = scene_graph::scene::Graph::new(id_gen).expect("graph");
+        let page_id = graph.get_pages(false)[0].clone();
+        let text_id = graph
+            .create_node(
+                "TEXT",
+                &page_id,
+                &NodePatch(vec![
+                    NodeField::Text(Slot::Value(JsString::from("Hello"))),
+                    NodeField::Width(Slot::Value(80.0)),
+                    NodeField::Height(Slot::Value(20.0)),
+                ]),
+            )
+            .expect("text");
+        let slice_id = graph
+            .create_node(
+                "SLICE",
+                &page_id,
+                &NodePatch(vec![
+                    NodeField::X(Slot::Value(10.0)),
+                    NodeField::Y(Slot::Value(20.0)),
+                    NodeField::Width(Slot::Value(100.0)),
+                    NodeField::Height(Slot::Value(50.0)),
+                ]),
+            )
+            .expect("slice");
+        let children = graph
+            .node(&page_id)
+            .and_then(|page| page.child_ids.value().cloned())
+            .expect("page children");
+        let prepared = super::font_prepare_ids(&mut graph, &page_id, &[slice_id])
+            .expect("a slice prepares the page");
+        assert_eq!(prepared, children, "a slice expands to every page child");
+        let direct = super::font_prepare_ids(&mut graph, &page_id, std::slice::from_ref(&text_id))
+            .expect("a node keeps its id");
+        assert_eq!(direct, vec![text_id], "a non-slice prepares its ids");
     }
 }

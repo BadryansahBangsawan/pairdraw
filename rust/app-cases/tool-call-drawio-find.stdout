@@ -1,0 +1,10 @@
+{
+  "count": 1,
+  "nodes": [
+    {
+      "id": "[..]:7",
+      "name": "Ship order",
+      "type": "SHAPE_WITH_TEXT"
+    }
+  ]
+}

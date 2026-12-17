@@ -1330,6 +1330,7 @@ fn iso_from_millis(millis: i64) -> String {
 /// The thumbnail a headless write carries when no CanvasKit renderer draws one: the meta size
 /// and page rectangle, plus PNG bytes whose header names the rendered size (pixels are not
 /// compared; `fig-dump` reads the size only).
+#[derive(Clone)]
 pub struct HeadlessThumbnail {
     pub png: Vec<u8>,
     pub size: [f64; 2],
@@ -1337,6 +1338,7 @@ pub struct HeadlessThumbnail {
 }
 
 /// What `exportFigFile` options carry in this driver.
+#[derive(Clone)]
 pub struct Options {
     pub document_name: Option<JsString>,
     pub thumbnail_page_id: Option<JsString>,
@@ -1384,7 +1386,43 @@ pub(crate) fn write_fig_file_with_archive_and_shaper<'a>(
         .headless_thumbnail
         .as_ref()
         .map(|thumbnail| thumbnail.png.as_slice());
-    finish_fig(message, g, options, png, None)
+    let drew = png.is_some_and(|png| !png.is_empty());
+    finish_fig(
+        message,
+        g,
+        options,
+        png,
+        preview_meta_size(drew, options.headless_thumbnail.as_ref()),
+    )
+}
+
+/// `writeFigFile` with a deferred preview: the records are encoded first, then the preview draws
+/// on the layout it settles (`figFileExtras` runs after `encodeMessage`), so the preview's
+/// layout pass never reaches the records.
+pub(crate) fn write_fig_file_with_archive_with_preview<'a>(
+    g: &'a mut Graph,
+    options: &Options,
+    unread: &[FigUnreadVariable],
+    original_archive: Option<&[u8]>,
+    shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
+    mut preview: Option<&mut PreviewFn<'_>>,
+) -> R<(Vec<u8>, &'static str)> {
+    let message = build_fig_message(g, options, unread, original_archive, shape_text)?;
+    let png: Option<Vec<u8>> = match preview.as_mut() {
+        Some(preview) => preview(g),
+        None => options
+            .headless_thumbnail
+            .as_ref()
+            .map(|thumbnail| thumbnail.png.clone()),
+    };
+    let drew = png.as_deref().is_some_and(|png| !png.is_empty());
+    finish_fig(
+        message,
+        &*g,
+        options,
+        png.as_deref(),
+        preview_meta_size(drew, options.headless_thumbnail.as_ref()),
+    )
 }
 
 /// `exportFigFile` as the CLI writes a document: the records are encoded first, then the
@@ -1396,15 +1434,7 @@ pub fn export_fig_file_with_preview<'a>(
     shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
     preview: &mut PreviewFn<'_>,
 ) -> R<(Vec<u8>, &'static str)> {
-    let message = build_fig_message(g, options, &[], None, shape_text)?;
-    let png = preview(g);
-    finish_fig(
-        message,
-        &*g,
-        options,
-        png.as_deref(),
-        preview_meta_size(png.is_some(), options.headless_thumbnail.as_ref()),
-    )
+    write_fig_file_with_archive_with_preview(g, options, &[], None, shape_text, Some(preview))
 }
 
 /// A `.fig` preview renderer (`renderFigThumbnailPNG`): the page preview's PNG, drawn on the
@@ -1413,7 +1443,7 @@ pub type PreviewFn<'a> = dyn FnMut(&mut Graph) -> Option<Vec<u8>> + 'a;
 
 /// `renderFigThumbnail` (`setup.ts:97`): a preview that draws nothing leaves the 1x1 placeholder,
 /// whose size and empty region `meta.json` records; one that draws keeps the frame's.
-fn preview_meta_size(
+pub(crate) fn preview_meta_size(
     drew: bool,
     thumbnail: Option<&HeadlessThumbnail>,
 ) -> Option<([f64; 2], [f64; 4])> {

@@ -731,14 +731,11 @@ fn collect(graph: &Graph, tree: &TreeNode, warnings: &mut Vec<String>) -> Result
             }
         }
     }
-    let properties: Vec<String> = if runtime == "instance" {
+    let properties: Vec<String> =
         crate::renderer::component_prop_names_for_props(graph, &tree.props)
             .into_iter()
             .map(|name| String::from_utf16_lossy(&name.0))
-            .collect()
-    } else {
-        Vec::new()
-    };
+            .collect();
     let fields = element_fields(runtime);
     if !fields.is_empty() {
         warnings.extend(element_prop_warnings(&fields, &props, element));

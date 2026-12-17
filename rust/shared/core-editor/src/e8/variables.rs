@@ -158,7 +158,7 @@ impl Editor {
     /// `setVariableModes(target, internals, variableModes)`.
     fn set_variable_modes(&mut self, g: &mut Graph, id: &JsString, modes: V) -> R<()> {
         self.raw(g, id)?;
-        Editor::edit_node(g, id, vec![(units("variableModes"), modes)])?;
+        self.edit_node(g, id, vec![(units("variableModes"), modes)])?;
         self.reconcile_variable_layouts(g, &Scope::Subtrees(vec![id.clone()]))?;
         Ok(())
     }

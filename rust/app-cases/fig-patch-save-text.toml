@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "set_text", "rust/parity/fixtures/variable-override-precedence.fig", "--args", '{"id":"0:4","text":"Edited text"}', "--output", "out/edit-text.fig", "--json"]
+status.code = 0
+fs.sandbox = true
+fs.base = "fig-patch-save-text.in"

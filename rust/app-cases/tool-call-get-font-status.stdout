@@ -1,0 +1,53 @@
+{
+  "faithful": true,
+  "faces": [
+    {
+      "family": "Inter",
+      "style": "Medium",
+      "name": "Medium",
+      "status": "available",
+      "source": "bundled",
+      "substituteFamily": null,
+      "reason": null,
+      "nodeIds": [
+        "1715122401:25",
+        "1715122401:27",
+        "0:3"
+      ],
+      "nodeNames": [
+        "Label"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Regular",
+      "name": "Regular",
+      "status": "available",
+      "source": "bundled",
+      "substituteFamily": null,
+      "reason": null,
+      "nodeIds": [
+        "1715122401:32"
+      ],
+      "nodeNames": [
+        "Body"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "SemiBold",
+      "name": "Semi Bold",
+      "status": "available",
+      "source": "bundled",
+      "substituteFamily": null,
+      "reason": null,
+      "nodeIds": [
+        "1715122401:30"
+      ],
+      "nodeNames": [
+        "Title"
+      ]
+    }
+  ],
+  "issues": []
+}

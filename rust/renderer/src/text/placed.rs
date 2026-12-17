@@ -4,22 +4,52 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use canvas_pure::text::{laid_out_text, paragraph_source_families, utf16_indices_by_utf8};
 use core_font_host::{
-    DEFAULT_FONT_FAMILY, Faces, ShapedRun, TextLayout, drawn_variations, shape_segment,
+    DEFAULT_FONT_FAMILY, Faces, ShapedRun, ShapingFeature, ShapingOptions, TextLayout,
+    drawn_variations, font_units_per_em_data, glyph_index_data, glyph_outline_data,
+    is_js_whitespace, resolve_node_text_direction, shape_segment_data, shown_characters,
     text_font_face, text_length_pixels,
 };
 use scene_graph::types::{
-    Field, FontVariation, JsString, SceneNode, StyleRun, TextLength, TextLengthUnit,
+    Field, FontFeature, FontVariation, JsString, SceneNode, StyleRun, TextLength, TextLengthUnit,
 };
 
 /// The ellipsis that ends text cut short (`text/ellipsis.ts`).
 const ELLIPSIS: char = '\u{2026}';
 
-/// One outline source: the face a glyph's outline comes from and the axes it is drawn at.
+/// One outline source: the face a glyph's outline comes from, which of its files (0 for its own,
+/// then its shards) and the axes it is drawn at.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SourceFace {
     pub family: String,
     pub style: String,
     pub variations: Vec<(String, f64)>,
+    pub file: usize,
+}
+
+/// The file bytes of a source: the style's own file, or one of its shards by index.
+pub fn source_data<'a>(faces: &'a Faces, source: &SourceFace) -> Option<&'a [u8]> {
+    if source.file == 0 {
+        return faces.loaded_bytes(&source.family, &source.style);
+    }
+    let names = faces.render_shard_families(&source.family, &source.style);
+    let name = names.get(source.file - 1)?;
+    faces
+        .named_files()
+        .iter()
+        .find(|(held, _)| held == name)
+        .map(|(_, data)| data.bytes())
+}
+
+/// The 1-based file indices of a style's shards, in `FontManager.shardData` order, that the host
+/// has registered under their render names.
+fn shard_indices(faces: &Faces, family: &str, style: &str) -> Vec<usize> {
+    faces
+        .render_shard_families(family, style)
+        .iter()
+        .enumerate()
+        .filter(|(_, name)| faces.named_files().iter().any(|(held, _)| held == *name))
+        .map(|(index, _)| index + 1)
+        .collect()
 }
 
 /// A glyph of laid-out text where the renderer draws it, with the face its outline comes from.
@@ -38,12 +68,6 @@ pub struct LaidOutGlyph {
     pub line_left: f64,
     /// The font the glyph's outline comes from, or `None` when no font confirmed it.
     pub source: Option<SourceFace>,
-    /// The family of the face the paragraph draws the character in, and the style key that face
-    /// is loaded under, as `fontAt` resolves them from the character it draws.
-    pub family: String,
-    pub style: String,
-    /// The design axes the face is drawn at (`drawnFontVariations`).
-    pub variations: Vec<(String, f64)>,
 }
 
 /// The font a character asks for, and the face the paragraph draws it in (`fontAt`).
@@ -152,9 +176,10 @@ fn font_at(faces: &Faces, node: &SceneNode, index: usize) -> FontAt {
 }
 
 /// The families a paragraph's text falls back through: its family, the default family, the
-/// script fallback faces loaded on the host (none headlessly), then the emoji metrics.
-fn source_families(_faces: &Faces, primary: &str) -> Vec<String> {
-    paragraph_source_families(primary, &[], &[])
+/// loaded script fallback faces, then the emoji metrics.
+fn source_families(faces: &Faces, primary: &str) -> Vec<String> {
+    let (letter, cjk) = faces.fallback_families();
+    paragraph_source_families(primary, letter, cjk)
 }
 
 /// `loadedFace(...).style`: the style key of the face `family` draws the asked style in.
@@ -176,9 +201,18 @@ fn loaded_style(
     })
 }
 
-/// `sourceStyle`: the style a family of the paragraph is drawn in. Headless has no script
-/// fallback families registered, so every family takes the style its own face draws.
+/// `sourceStyle`: the style a family of the paragraph is drawn in: the face its own family draws
+/// the asked style in, and Regular for the script fallbacks.
 fn source_style(faces: &Faces, family: &str, font: &FontAt) -> Option<String> {
+    let (letter, cjk) = faces.fallback_families();
+    let script_fallback = family != font.family
+        && (letter.iter().any(|name| name == family) || cjk.iter().any(|name| name == family));
+    if script_fallback {
+        return faces
+            .family(family)
+            .is_some_and(|loaded| loaded.is_style_loaded("Regular"))
+            .then(|| "Regular".to_owned());
+    }
     loaded_style(
         faces,
         family,
@@ -188,7 +222,8 @@ fn source_style(faces: &Faces, family: &str, font: &FontAt) -> Option<String> {
     )
 }
 
-/// `candidateSources`: each file the paragraph may have drawn a character in, in its order.
+/// `candidateSources`: each file the paragraph may have drawn a character in, in its order: each
+/// family's own file, then its shards.
 fn candidate_sources(faces: &Faces, font: &FontAt) -> Vec<SourceFace> {
     let mut sources = Vec::new();
     for family in source_families(faces, &font.family) {
@@ -197,40 +232,64 @@ fn candidate_sources(faces: &Faces, font: &FontAt) -> Vec<SourceFace> {
         };
         if faces.loaded_bytes(&family, &style).is_some() {
             sources.push(SourceFace {
-                family,
-                style,
+                family: family.clone(),
+                style: style.clone(),
                 variations: font.variations.clone(),
+                file: 0,
+            });
+        }
+        for file in shard_indices(faces, &family, &style) {
+            sources.push(SourceFace {
+                family: family.clone(),
+                style: style.clone(),
+                variations: font.variations.clone(),
+                file,
             });
         }
     }
     sources
 }
 
-fn typeface_glyph(faces: &Faces, source: &SourceFace, character: char) -> u16 {
-    faces
-        .typeface(&source.family, &source.style)
-        .map_or(0, |typeface| typeface.unichar_to_glyph(character as i32))
+fn source_glyph(faces: &Faces, source: &SourceFace, character: char) -> u16 {
+    source_data(faces, source).map_or(0, |data| glyph_index_data(data, character))
 }
 
 fn source_covers(faces: &Faces, source: &SourceFace, text: &str) -> bool {
     text.chars()
-        .all(|character| typeface_glyph(faces, source, character) != 0)
+        .all(|character| source_glyph(faces, source, character) != 0)
+}
+
+/// `GlyphOutlineSource.outline`: glyph `glyph_id`'s outline in font units at `font_size`.
+pub fn source_outline(
+    faces: &Faces,
+    source: &SourceFace,
+    glyph_id: u16,
+) -> Option<Vec<core_font_host::OutlineCommand>> {
+    let data = source_data(faces, source)?;
+    glyph_outline_data(data, &source.variations, glyph_id)
+}
+
+/// The units per em of a source's file.
+pub fn source_units_per_em(faces: &Faces, source: &SourceFace) -> Option<f64> {
+    let data = source_data(faces, source)?;
+    let upem = font_units_per_em_data(data);
+    (upem > 0.0).then_some(upem)
 }
 
 /// `GlyphOutlineSource.shape`: HarfBuzz's glyphs of `text` in this font, in em units.
-fn source_shape(faces: &Faces, source: &SourceFace, text: &str) -> Option<Vec<ShapedGlyphOut>> {
-    let upem = faces
-        .typeface(&source.family, &source.style)?
-        .units_per_em()
-        .map(f64::from)?;
+fn source_shape(
+    faces: &Faces,
+    source: &SourceFace,
+    text: &str,
+    shaping: &ShapingOptions,
+) -> Option<Vec<ShapedGlyphOut>> {
+    let data = source_data(faces, source)?;
+    let upem = font_units_per_em_data(data);
+    if upem <= 0.0 {
+        return None;
+    }
     let units: Vec<u16> = text.encode_utf16().collect();
-    let glyphs = shape_segment(
-        faces,
-        &source.family,
-        &source.style,
-        &source.variations,
-        &units,
-    )?;
+    let glyphs = shape_segment_data(data, &source.variations, &units, shaping)?;
     Some(
         glyphs
             .into_iter()
@@ -265,29 +324,9 @@ fn code_point_at(units: &[u16], index: usize) -> Option<(char, usize)> {
     }
 }
 
+/// `DRAWN_AS_NOTHING`: whitespace and `Default_Ignorable_Code_Point`, as Bun 1.4.2 defines them.
 fn is_drawn_as_nothing(character: char) -> bool {
-    if character.is_whitespace() || character == '\u{feff}' {
-        return true;
-    }
-    let value = u32::from(character);
-    matches!(
-        value,
-        0x034f
-            | 0x115f
-            | 0x1160
-            | 0x17b4
-            | 0x17b5
-            | 0x180b..=0x180f
-            | 0x200b..=0x200f
-            | 0x202a..=0x202e
-            | 0x2060..=0x206f
-            | 0x3164
-            | 0xfe00..=0xfe0f
-            | 0xffa0
-            | 0x1bca0..=0x1bca3
-            | 0x1d173..=0x1d17a
-            | 0xe0000..=0xe0fff
-    )
+    is_js_whitespace(character) || crate::text::unicode_data::is_default_ignorable(character)
 }
 
 /// `RunShape`: the run's characters as the paragraph laid them out.
@@ -298,6 +337,7 @@ struct RunShape<'a> {
     next_boundary: BTreeMap<usize, usize>,
     start: usize,
     end: usize,
+    shaping: ShapingOptions,
 }
 
 impl RunShape<'_> {
@@ -354,12 +394,12 @@ fn drew_run(faces: &Faces, source: &SourceFace, run: &ShapedRun, shape: &RunShap
         if chars.next().is_some() {
             return false;
         }
-        *glyph == 0 || first.is_whitespace() || typeface_glyph(faces, source, first) == *glyph
+        *glyph == 0 || is_js_whitespace(first) || source_glyph(faces, source, first) == *glyph
     });
     if mapped {
         return true;
     }
-    let Some(glyphs) = source_shape(faces, source, &shape.run_text) else {
+    let Some(glyphs) = source_shape(faces, source, &shape.run_text, &shape.shaping) else {
         return false;
     };
     glyphs.len() == run.glyphs.len()
@@ -409,12 +449,111 @@ fn letter_spacing_of(node: &SceneNode, run: Option<&StyleRun>) -> f64 {
     text_length_pixels(&spacing, size)
 }
 
-fn style_runs_over(node: &SceneNode, start: usize, end: usize) -> Vec<Option<&StyleRun>> {
+fn style_runs_over<'a>(
+    node: &'a SceneNode,
+    start: usize,
+    end: usize,
+    source_at: &impl Fn(usize) -> usize,
+) -> Vec<Option<&'a StyleRun>> {
     let mut runs = Vec::with_capacity(end.saturating_sub(start));
+    let mut current: Option<&StyleRun> = None;
     for index in start..end {
-        runs.push(style_run_at(node, index));
+        let source = source_at(index) as f64;
+        let inside =
+            current.is_some_and(|run| source >= run.start && source < run.start + run.length);
+        if !inside {
+            current = style_run_at(node, source as usize);
+        }
+        runs.push(current);
     }
     runs
+}
+
+/// The features a style run shapes its characters with (`featuresOf`).
+fn features_of(node: &SceneNode, run: Option<&StyleRun>) -> Vec<ShapingFeature> {
+    let features: Vec<FontFeature> = run
+        .and_then(|run| run.style.font_features.value().cloned())
+        .or_else(|| node.font_features.value().cloned())
+        .unwrap_or_default();
+    features
+        .into_iter()
+        .map(|feature| ShapingFeature {
+            tag: String::from_utf16_lossy(&feature.tag.0).to_lowercase(),
+            value: u32::from(feature.enabled),
+            start: None,
+            end: None,
+        })
+        .collect()
+}
+
+fn same_style(left: Option<&StyleRun>, right: Option<&StyleRun>) -> bool {
+    match (left, right) {
+        (Some(left), Some(right)) => std::ptr::eq(left, right),
+        (None, None) => true,
+        _ => false,
+    }
+}
+
+/// `runShaping`: how the paragraph shaped a run: the features of each style run in it, its
+/// direction, and its style's language.
+fn run_shaping(
+    node: &SceneNode,
+    run: &ShapedRun,
+    offsets: &[usize],
+    styles: &[Option<&StyleRun>],
+) -> ShapingOptions {
+    let glyph_count = run.glyphs.len();
+    let mut ranges: Vec<(usize, Vec<ShapingFeature>)> = Vec::new();
+    for (index, style) in styles.iter().enumerate() {
+        if index > 0 && same_style(*style, styles[index - 1]) {
+            continue;
+        }
+        let features = features_of(node, *style);
+        if ranges.last().is_none_or(|(_, last)| last != &features) {
+            ranges.push((index, features));
+        }
+    }
+    let features = if ranges.len() == 1 {
+        ranges[0].1.clone()
+    } else {
+        let mut out = Vec::new();
+        for (index, (start, features)) in ranges.iter().enumerate() {
+            let end = ranges
+                .get(index + 1)
+                .map_or(styles.len(), |(start, _)| *start);
+            for feature in features {
+                out.push(ShapingFeature {
+                    start: Some(*start),
+                    end: Some(end),
+                    ..feature.clone()
+                });
+            }
+        }
+        out
+    };
+    let first = offsets.first().copied().unwrap_or(0);
+    let last = if glyph_count == 0 {
+        first
+    } else {
+        offsets.get(glyph_count - 1).copied().unwrap_or(first)
+    };
+    let rtl = if glyph_count > 1 && first != last {
+        first > last
+    } else {
+        resolve_node_text_direction(node) == "RTL"
+    };
+    let style = styles.first().copied().flatten().map(|run| &run.style);
+    let language = match style.map(|style| &style.text_language) {
+        Some(Field::Value(value)) => value.clone(),
+        _ => node.text_language.value().cloned().flatten(),
+    }
+    .map(|language| String::from_utf16_lossy(&language.0))
+    .filter(|language| !language.is_empty());
+    ShapingOptions {
+        features,
+        rtl: Some(rtl),
+        language,
+    }
 }
 
 /// `runOutline`: the font a run was shaped with, or the glyphs to reshape it to.
@@ -424,6 +563,7 @@ fn run_outline(
     shaped_units: &[u16],
     run: &ShapedRun,
     character_at: &impl Fn(usize) -> usize,
+    source_at: &impl Fn(usize) -> usize,
 ) -> Option<RunOutline> {
     if run.glyphs.is_empty() {
         return None;
@@ -444,6 +584,8 @@ fn run_outline(
         next_boundary.insert(*boundary, boundaries.get(index + 1).copied().unwrap_or(end));
     }
     let run_text = String::from_utf16_lossy(shaped_units.get(start..end).unwrap_or(&[]));
+    let styles = style_runs_over(node, start, end, source_at);
+    let shaping = run_shaping(node, run, &offsets, &styles);
     let shape = RunShape {
         text: shaped_units,
         run_text,
@@ -451,9 +593,9 @@ fn run_outline(
         next_boundary,
         start,
         end,
+        shaping,
     };
-    let font = font_at(faces, node, start);
-    let styles = style_runs_over(node, start, end);
+    let font = font_at(faces, node, source_at(start));
     let characters = drawn_characters(run, &shape);
     let mut primary: Option<SourceFace> = None;
     for source in candidate_sources(faces, &font) {
@@ -468,7 +610,7 @@ fn run_outline(
         }
     }
     let primary = primary?;
-    let glyphs = source_shape(faces, &primary, &shape.run_text)?;
+    let glyphs = source_shape(faces, &primary, &shape.run_text, &shape.shaping)?;
     let letter_spacing = styles
         .iter()
         .map(|style| letter_spacing_of(node, *style))
@@ -487,15 +629,16 @@ fn ellipsis_source(
     node: &SceneNode,
     run: &ShapedRun,
     character_at: &impl Fn(usize) -> usize,
+    source_at: &impl Fn(usize) -> usize,
 ) -> Option<SourceFace> {
     if run.glyphs.len() != 1 {
         return None;
     }
-    let offset = character_at(*run.utf8_starts.first()?);
+    let offset = source_at(character_at(*run.utf8_starts.first()?));
     let font = font_at(faces, node, offset);
     candidate_sources(faces, &font)
         .into_iter()
-        .find(|source| typeface_glyph(faces, source, ELLIPSIS) == run.glyphs[0])
+        .find(|source| source_glyph(faces, source, ELLIPSIS) == run.glyphs[0])
 }
 
 struct LineOutline {
@@ -510,14 +653,17 @@ fn line_run_outline(
     run: &ShapedRun,
     ends_truncated: bool,
     character_at: &impl Fn(usize) -> usize,
+    source_at: &impl Fn(usize) -> usize,
 ) -> LineOutline {
-    if ends_truncated && let Some(source) = ellipsis_source(faces, node, run, character_at) {
+    if ends_truncated
+        && let Some(source) = ellipsis_source(faces, node, run, character_at, source_at)
+    {
         return LineOutline {
             outline: Some(RunOutline::Source(source)),
             ellipsis: true,
         };
     }
-    let outline = run_outline(faces, node, shaped_units, run, character_at);
+    let outline = run_outline(faces, node, shaped_units, run, character_at, source_at);
     let drop = ends_truncated && matches!(outline, Some(RunOutline::Reshaped(_)));
     LineOutline {
         outline: if drop { None } else { outline },
@@ -564,11 +710,6 @@ fn reshaped_glyphs(
         };
         let advance = glyph.advance * run.size + spacing;
         let first_character = Some(outline.start + glyph.cluster);
-        let (family, style, variations) = (
-            outline.source.family.clone(),
-            outline.source.style.clone(),
-            outline.source.variations.clone(),
-        );
         placed.push(LaidOutGlyph {
             id: glyph.id,
             x: x + glyph.x_offset * run.size,
@@ -578,32 +719,10 @@ fn reshaped_glyphs(
             advance,
             line_left,
             source: Some(outline.source.clone()),
-            family,
-            style,
-            variations,
         });
         x += advance;
     }
     placed
-}
-
-/// The face info a glyph draws its outline in, as the renderer's decorations and outlines read it.
-fn drawn_face_for(
-    faces: &Faces,
-    node: &SceneNode,
-    source_index: usize,
-    size: f64,
-    source: Option<&SourceFace>,
-) -> (String, String, Vec<(String, f64)>) {
-    if let Some(source) = source {
-        return (
-            source.family.clone(),
-            source.style.clone(),
-            source.variations.clone(),
-        );
-    }
-    let run = style_run_at(node, source_index);
-    core_font_host::drawn_face(faces, node, run.map(|run| &run.style), size)
 }
 
 /// A list marker's glyphs as Figma saves them (`markerGlyphs`).
@@ -618,6 +737,7 @@ fn marker_glyphs(
             family: marker.face_family.clone(),
             style: marker.face_style.clone(),
             variations: Vec::new(),
+            file: 0,
         });
     let baseline = marker.baseline();
     let lines = marker.shaped_lines();
@@ -638,15 +758,6 @@ fn marker_glyphs(
                     advance: next_x - x,
                     line_left: marker_x,
                     source: source.clone(),
-                    family: source
-                        .as_ref()
-                        .map_or_else(String::new, |face| face.family.clone()),
-                    style: source
-                        .as_ref()
-                        .map_or_else(String::new, |face| face.style.clone()),
-                    variations: source
-                        .as_ref()
-                        .map_or_else(Vec::new, |face| face.variations.clone()),
                 });
             }
         }
@@ -669,13 +780,25 @@ fn character_face_at(
         let Some(style) = source_style(faces, &family, &font) else {
             continue;
         };
-        let source = SourceFace {
+        let own = SourceFace {
             family: family.clone(),
-            style,
+            style: style.clone(),
             variations: font.variations.clone(),
+            file: 0,
         };
-        if typeface_glyph(faces, &source, character) != 0 {
-            return Some((source.family, source.style));
+        if source_glyph(faces, &own, character) != 0 {
+            return Some((own.family, own.style));
+        }
+        for file in shard_indices(faces, &family, &style) {
+            let shard = SourceFace {
+                family: family.clone(),
+                style: style.clone(),
+                variations: font.variations.clone(),
+                file,
+            };
+            if source_glyph(faces, &shard, character) != 0 {
+                return Some((family, style));
+            }
         }
     }
     None
@@ -721,11 +844,8 @@ pub fn laid_out_glyphs(
                 .extend(marker_glyphs(faces, marker, offset_y));
         }
     }
-    let utf16 = utf16_indices_by_utf8(text);
-    let utf16_len = text.encode_utf16().count();
-    let character_at = |offset: usize| utf16.get(offset).copied().unwrap_or(utf16_len);
-    // `sourceIndices`: case changes that keep the length map one to one.
-    let source_at = |index: usize| index;
+    let character_at = utf16_relative(text);
+    let source_at = source_indices(node, text);
     let mut glyphs = Vec::new();
     let last_line_index = shaped.len().saturating_sub(1);
     for (line_index, line) in shaped.iter().enumerate() {
@@ -745,6 +865,7 @@ pub fn laid_out_glyphs(
                 run,
                 ends_truncated,
                 &character_at,
+                &source_at,
             );
             if let Some(RunOutline::Reshaped(reshaper)) = &outline
                 && !same_clusters(run, reshaper, &character_at)
@@ -767,13 +888,6 @@ pub fn laid_out_glyphs(
                     .and_then(|reshaper| reshaper.glyphs.get(index))
                     .map_or(run.glyphs[index], |glyph| glyph.id);
                 let size = run.size;
-                let (family, style, variations) = drawn_face_for(
-                    faces,
-                    node,
-                    source_at(source),
-                    if size == 0.0 { 14.0 } else { size },
-                    outline_source,
-                );
                 glyphs.push(LaidOutGlyph {
                     id,
                     x,
@@ -783,9 +897,6 @@ pub fn laid_out_glyphs(
                     advance: next_x - x,
                     line_left: left,
                     source: outline_source.cloned(),
-                    family,
-                    style,
-                    variations,
                 });
             }
         }
@@ -793,24 +904,347 @@ pub fn laid_out_glyphs(
     Some(glyphs)
 }
 
+/// `utf16IndicesByUtf8`, with an offset past the text mapping to its UTF-16 length (`text.length`).
+fn utf16_relative(text: &str) -> impl Fn(usize) -> usize {
+    let utf16 = utf16_indices_by_utf8(text);
+    let utf16_len = text.encode_utf16().count();
+    move |offset: usize| utf16.get(offset).copied().unwrap_or(utf16_len)
+}
+
+/// `sourceIndices`: the character of the node's own text each character of the shown `text`
+/// comes from, which its style run is found by.
+fn source_indices(node: &SceneNode, text: &str) -> impl Fn(usize) -> usize {
+    let units: Vec<u16> = text.encode_utf16().collect();
+    let raw = node
+        .text
+        .value()
+        .map_or_else(Vec::new, |value| value.0.clone());
+    let indices = if units == raw {
+        None
+    } else {
+        let mut indices = Vec::new();
+        for (character, source_index) in shown_characters(node) {
+            indices.extend(std::iter::repeat_n(
+                source_index,
+                character.encode_utf16().count().max(1),
+            ));
+        }
+        Some(indices)
+    };
+    move |index| {
+        indices
+            .as_ref()
+            .map_or(index, |list| list.get(index).copied().unwrap_or(index))
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::code_point_at;
+    use std::sync::Arc;
+
+    use super::{
+        character_family, code_point_at, is_drawn_as_nothing, source_indices, utf16_relative,
+    };
+    use core_font_host::{FontHost, ParagraphOptions, ShapedRun, bundled_faces};
+    use scene_graph::types::{
+        CharacterStyleOverride, Field, FontFeature, JsString, NodeType, SceneNode, StyleRun,
+        TextCase, TextDirection,
+    };
+
+    fn text_node(text: &str, family: &str) -> SceneNode {
+        SceneNode {
+            type_: Field::Value(NodeType::Text),
+            text: Field::Value(JsString(text.encode_utf16().collect())),
+            font_family: Field::Value(JsString(family.encode_utf16().collect())),
+            font_size: Field::Value(32.0),
+            width: Field::Value(400.0),
+            height: Field::Value(80.0),
+            ..SceneNode::default()
+        }
+    }
 
     #[test]
     fn utf8_offsets_past_the_text_map_to_its_utf16_length() {
         // `🎨` is 4 UTF-8 bytes and 2 UTF-16 units: an out-of-range byte offset must map to the
         // UTF-16 length (3), not the UTF-8 byte length (5), so slices stay in UTF-16 units.
         let text = "🎨a";
-        let utf16 = canvas_pure::text::utf16_indices_by_utf8(text);
-        let len = text.encode_utf16().count();
-        assert_eq!(len, 3);
-        assert_eq!(utf16.get(4).copied().unwrap_or(len), 2);
-        assert_eq!(utf16.get(5).copied().unwrap_or(len), 3);
-        assert_eq!(utf16.get(99).copied().unwrap_or(len), 3);
+        let character_at = utf16_relative(text);
+        assert_eq!(character_at(0), 0);
+        assert_eq!(character_at(4), 2);
+        assert_eq!(character_at(5), 3);
+        assert_eq!(character_at(99), 3);
         let units: Vec<u16> = text.encode_utf16().collect();
         let (character, width) = code_point_at(&units, 0).expect("the emoji");
         assert_eq!(character, '🎨');
         assert_eq!(width, 2);
+    }
+
+    #[test]
+    fn source_indices_follow_a_length_changing_case() {
+        let mut node = text_node("ßa", "Inter");
+        node.text_case = Field::Value(TextCase::Upper);
+        let source_at = source_indices(&node, "SSA");
+        assert_eq!(source_at(0), 0);
+        assert_eq!(source_at(1), 0);
+        assert_eq!(source_at(2), 1);
+        // The identity path keeps the index that is past the source text.
+        let unchanged = source_indices(&node, "ßa");
+        assert_eq!(unchanged(1), 1);
+    }
+
+    #[test]
+    fn drawn_as_nothing_matches_the_ts_regexes() {
+        // `DRAWN_AS_NOTHING = /[\s\p{Default_Ignorable_Code_Point}]/u` as Bun 1.4.2 matches it.
+        for character in [
+            '\u{00ad}', '\u{061c}', '\u{fff0}', '\u{fff8}', '\u{feff}', '\u{200b}', ' ',
+        ] {
+            assert!(
+                is_drawn_as_nothing(character),
+                "U+{:04X} draws nothing",
+                u32::from(character)
+            );
+        }
+        for character in ['\u{0085}', 'a', '1'] {
+            assert!(
+                !is_drawn_as_nothing(character),
+                "U+{:04X} draws",
+                u32::from(character)
+            );
+        }
+        // `/\s/.test`: U+0085 is not whitespace, U+FEFF is.
+        assert!(core_font_host::is_js_whitespace('\u{feff}'));
+        assert!(!core_font_host::is_js_whitespace('\u{0085}'));
+    }
+
+    #[test]
+    fn run_shaping_carries_style_features_direction_and_language() {
+        let mut node = text_node("abc", "Inter");
+        node.text_direction = Field::Value(TextDirection::Rtl);
+        node.text_language = Field::Value(Some(JsString::from("tr")));
+        node.style_runs = Field::Value(vec![
+            StyleRun {
+                start: 0.0,
+                length: 1.0,
+                style: CharacterStyleOverride {
+                    font_features: Field::Value(vec![FontFeature {
+                        enabled: true,
+                        tag: JsString::from("zero"),
+                    }]),
+                    ..CharacterStyleOverride::default()
+                },
+            },
+            StyleRun {
+                start: 1.0,
+                length: 2.0,
+                style: CharacterStyleOverride {
+                    font_features: Field::Value(vec![FontFeature {
+                        enabled: false,
+                        tag: JsString::from("LIGA"),
+                    }]),
+                    text_language: Field::Value(Some(JsString::from("en"))),
+                    ..CharacterStyleOverride::default()
+                },
+            },
+        ]);
+        let run = ShapedRun {
+            glyphs: vec![1, 2, 3],
+            positions: Vec::new(),
+            advance_x: 0.0,
+            advance_y: 0.0,
+            size: 32.0,
+            font_family: "Inter".to_owned(),
+            utf8_starts: vec![0, 1, 2],
+        };
+        let offsets = vec![2, 1, 0];
+        let run_styles = super::style_runs_over(&node, 0, 3, &|index| index);
+        let shaping = super::run_shaping(&node, &run, &offsets, &run_styles);
+        assert_eq!(shaping.rtl, Some(true));
+        // The first style run's language and the first range's features apply.
+        assert_eq!(shaping.language.as_deref(), Some("tr"));
+        assert_eq!(shaping.features.len(), 2);
+        assert_eq!(shaping.features[0].tag, "zero");
+        assert_eq!(shaping.features[0].start, Some(0));
+        assert_eq!(shaping.features[0].end, Some(1));
+        assert_eq!(shaping.features[1].tag, "liga");
+        assert_eq!(shaping.features[1].value, 0);
+        assert_eq!(shaping.features[1].start, Some(1));
+        assert_eq!(shaping.features[1].end, Some(3));
+        // A single style's features shape the whole run globally.
+        let mut single = text_node("abc", "Inter");
+        single.text_direction = Field::Value(TextDirection::Rtl);
+        let run_styles = super::style_runs_over(&single, 0, 3, &|index| index);
+        let shaping = super::run_shaping(&single, &run, &[0, 0, 0], &run_styles);
+        assert!(shaping.features.is_empty());
+        assert_eq!(shaping.rtl, Some(true));
+    }
+
+    #[test]
+    fn a_fallback_family_is_a_source_and_draws() {
+        let mut faces = core_font_host::Faces::new().expect("faces");
+        faces
+            .register("Noto Naskh Arabic", "Regular")
+            .expect("the bundled face");
+        faces.set_fallback_families(vec!["Noto Naskh Arabic".to_owned()], Vec::new());
+        let host = FontHost::from_faces(faces);
+        let node = text_node("مرحبا", "Inter");
+        assert_eq!(
+            character_family(host.faces(), &node, "مرحبا", 0).as_deref(),
+            Some("Noto Naskh Arabic")
+        );
+        let options = ParagraphOptions {
+            half_leading: true,
+            ..ParagraphOptions::default()
+        };
+        let mut layout = host.layout(&node, &options).expect("lays out");
+        let glyphs = super::laid_out_glyphs(&node, host.faces(), &mut layout, "مرحبا", 0.0)
+            .expect("placed glyphs");
+        assert!(!glyphs.is_empty());
+        assert!(
+            glyphs.iter().all(
+                |glyph| glyph.source.as_ref().is_some_and(|source| source.family
+                    == "Noto Naskh Arabic"
+                    && source.style == "Regular")
+            ),
+            "every glyph comes from the fallback face"
+        );
+    }
+
+    #[test]
+    fn a_style_run_after_a_length_changing_case_draws_its_character() {
+        let mut node = text_node("ßa", "Inter");
+        node.text_case = Field::Value(TextCase::Upper);
+        node.text_decoration = Field::Value(scene_graph::types::TextDecoration::Underline);
+        node.style_runs = Field::Value(vec![StyleRun {
+            start: 1.0,
+            length: 1.0,
+            style: CharacterStyleOverride {
+                font_family: Field::Value(JsString::from("Pairdraw Section Title")),
+                font_style: Field::Value(Some(JsString::from("SemiBold"))),
+                ..CharacterStyleOverride::default()
+            },
+        }]);
+        let host = FontHost::new().expect("host");
+        let options = ParagraphOptions {
+            half_leading: true,
+            ..ParagraphOptions::default()
+        };
+        let text = core_font_host::shown_text(&node);
+        assert_eq!(text, "SSA");
+        let mut layout = host.layout(&node, &options).expect("lays out");
+        let glyphs = super::laid_out_glyphs(&node, host.faces(), &mut layout, &text, 0.0)
+            .expect("placed glyphs");
+        let last = glyphs
+            .iter()
+            .find(|glyph| glyph.first_character == Some(2))
+            .expect("the A glyph");
+        assert_eq!(
+            last.source.as_ref().map(|source| source.family.as_str()),
+            Some("Pairdraw Section Title")
+        );
+        let first = glyphs
+            .iter()
+            .find(|glyph| glyph.first_character == Some(0))
+            .expect("the first S glyph");
+        assert_eq!(
+            first.source.as_ref().map(|source| source.family.as_str()),
+            Some("Inter")
+        );
+        let decorated = crate::text::derived::laid_out_decorated_glyphs(&glyphs);
+        let rects =
+            crate::text::decorations::text_decoration_rects(&node, &decorated, host.faces());
+        assert!(
+            !rects.is_empty(),
+            "the underlined text has a decoration rect"
+        );
+    }
+
+    #[test]
+    fn a_shard_file_is_a_candidate_source() {
+        let inter = bundled_faces()
+            .iter()
+            .find(|face| face.family == "Inter" && face.style == "Regular")
+            .map(|face| face.data)
+            .expect("the bundled Inter file");
+        let arabic = bundled_faces()
+            .iter()
+            .find(|face| face.family == "Noto Naskh Arabic")
+            .map(|face| face.data)
+            .expect("the bundled Arabic file");
+        let mut faces = core_font_host::Faces::new().expect("faces");
+        faces
+            .register_font_data("Shard Family", "Regular", inter)
+            .expect("own file registers");
+        faces.set_shard_families(
+            "Shard Family",
+            "Regular",
+            vec!["Shard Family file 1".to_owned()],
+        );
+        faces.register_named(
+            "Shard Family file 1",
+            &core_font_host::FontData::Static(arabic),
+        );
+        let host = FontHost::from_faces(faces);
+        let node = text_node("مرحبا", "Shard Family");
+        assert_eq!(
+            character_family(host.faces(), &node, "مرحبا", 0).as_deref(),
+            Some("Shard Family")
+        );
+        let options = ParagraphOptions {
+            half_leading: true,
+            ..ParagraphOptions::default()
+        };
+        let mut layout = host.layout(&node, &options).expect("lays out");
+        let glyphs = super::laid_out_glyphs(&node, host.faces(), &mut layout, "مرحبا", 0.0)
+            .expect("placed glyphs");
+        assert!(!glyphs.is_empty());
+        assert!(
+            glyphs.iter().all(|glyph| glyph
+                .source
+                .as_ref()
+                .is_some_and(|source| source.family == "Shard Family" && source.file == 1)),
+            "every glyph comes from the shard file"
+        );
+        let shaped = crate::text::shape::shape_text(host.faces(), &host, &node)
+            .expect("shaped saved glyphs");
+        assert!(
+            shaped.glyphs.iter().all(|glyph| glyph.commands.is_some()),
+            "the shard outlines every glyph"
+        );
+    }
+
+    #[test]
+    fn an_owned_face_draws_and_outlines() {
+        let data = bundled_faces()
+            .iter()
+            .find(|face| face.family == "Inter" && face.style == "Regular")
+            .map(|face| face.data)
+            .expect("the bundled Inter file");
+        let mut faces = core_font_host::Faces::new().expect("faces");
+        faces
+            .register_owned("Owned Face", "Regular", Arc::from(data))
+            .expect("owned face registers");
+        let host = FontHost::from_faces(faces);
+        let node = text_node("Hello", "Owned Face");
+        let options = ParagraphOptions {
+            half_leading: true,
+            ..ParagraphOptions::default()
+        };
+        let mut layout = host.layout(&node, &options).expect("lays out");
+        let glyphs = super::laid_out_glyphs(&node, host.faces(), &mut layout, "Hello", 0.0)
+            .expect("placed glyphs");
+        assert!(
+            glyphs.iter().all(|glyph| glyph
+                .source
+                .as_ref()
+                .is_some_and(|source| source.family == "Owned Face" && source.file == 0)),
+            "every glyph comes from the owned face"
+        );
+        let shaped = crate::text::shape::shape_text(host.faces(), &host, &node)
+            .expect("shaped saved glyphs");
+        assert!(!shaped.glyphs.is_empty());
+        assert!(
+            shaped.glyphs.iter().all(|glyph| glyph.commands.is_some()),
+            "owned face outlines every glyph"
+        );
     }
 }

@@ -555,7 +555,7 @@ impl Editor {
     /// Puts a change's layers back as they were before it, for a refused edit: the design guard's
     /// undo, as `applyDocumentChange(graph, change, 'before')` does without a history step.
     pub fn revert_document_change(&mut self, g: &mut Graph, change: &Change) -> R<()> {
-        self.restore_document_change(g, change, Side::Before, false)
+        Self::apply_document_change(g, change, Side::Before)
     }
 
     /// `recordEdit(ctx, { label, rollbackOnThrow, ownStep }, run)`: the edit's changes are one

@@ -66,6 +66,12 @@ struct Comparison {
 }
 
 fn main() -> ExitCode {
+    if let Err(error) = pairdraw_renderer::configure_recorded_web_fonts(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../parity/fonts/responses"),
+    ) {
+        eprintln!("fonts: {error}");
+        return ExitCode::FAILURE;
+    }
     let args: Vec<String> = std::env::args().collect();
     let Some(dir) = args.get(1) else {
         eprintln!("usage: renderer-parity <capture-dir> [name-prefix ...]");
@@ -277,8 +283,13 @@ fn render(scene: &Scene) -> Result<Vec<u8>, String> {
     state.supersampled_output = scene.supersampled_output;
     state.sticky_placeholder = scene.sticky_placeholder.clone();
     // The capture renders the raster export (`headlessRenderNodes` → `prepareForExport`), so its
-    // fonts are settled: `exportFontsSettled` is true there.
+    // fonts are resolved with the recorded provider responses and settled.
     state.export_fonts_settled = true;
+    let node_ids = graph
+        .node(&page_id)
+        .and_then(|node| node.child_ids.value().cloned())
+        .unwrap_or_default();
+    state.resolve_fonts(&graph, &node_ids)?;
 
     let (Ok(width), Ok(height)) = (i32::try_from(scene.width), i32::try_from(scene.height)) else {
         return Err("bad surface size".to_owned());

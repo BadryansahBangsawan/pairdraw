@@ -7,10 +7,11 @@ use std::thread;
 
 use base64::Engine as _;
 use core_editor::e9::read_pen_document;
+use core_editor::e10::RenderArtworkHost;
 use core_editor::e10::table::tools;
 use core_editor::e11::run_op;
 use core_editor::layout::{State as LayoutState, compute_all_layouts};
-use design_jsx::renderer::{NoLayout, RenderOptions, render_roots, tree_from_json};
+use design_jsx::renderer::{RenderOptions, render_roots, tree_from_json};
 use fig_kiwi::canvas::parse_fig_buffer;
 use fig_session::{Archive, Populate, Session};
 use js_value::{JsObject, JsValue};
@@ -76,6 +77,9 @@ struct ActorInit {
     checkpoint: Option<std::rc::Rc<GraphCheckpoint>>,
     /// A `.fig` checkpoint replaces every node, so the counter restarts after the restore.
     post_restore_reset: bool,
+    /// The replay runner emulates a fresh recorder process per case, whose font manager is
+    /// reset (`record.ts`'s `dropLoadedFonts`); product sessions keep the process's one host.
+    reset_fonts: bool,
     rx: mpsc::Receiver<HostMsg>,
     ready_tx: mpsc::Sender<Result<(), String>>,
 }
@@ -320,6 +324,17 @@ fn host_ops(
     let Some(init) = PENDING_INIT.with(|cell| cell.borrow_mut().take()) else {
         return Some(Err("mcpHost already consumed".to_owned()));
     };
+    // Product sessions resolve web fonts with the real client unless a parity harness configured
+    // a recorded responses directory (which this leaves alone). A broken configuration surfaces
+    // as the session's start error, as TS's failed load does.
+    if let Err(err) = core_font_host::FontHost::configure_web_fonts_from_env() {
+        let _ = init.ready_tx.send(Err(err.clone()));
+        return Some(Err(err));
+    }
+    crate::install_material_symbols_hooks();
+    if init.reset_fonts {
+        core_font_host::reset_process_fonts();
+    }
     // The oracle resets the id session before it loads a fixture (`record.ts`), so every id the
     // read, `editorCreate` and a tool call draw is the production allocator's `2:N` (oracle ids).
     pen::read::reset_script_state(2);
@@ -343,6 +358,20 @@ fn host_ops(
             return Some(Err(err));
         }
     };
+    // `loadDocument` measures with CanvasKit's paragraphs before a format that lays out on read
+    // (`.pen` here), as `measureTextHeadlessly` does on its first call; a `.fig` reads first.
+    let lays_out_on_read = matches!(init.source, Some(DocumentSource::Pen { .. }));
+    let mut measurer = if lays_out_on_read {
+        match crate::font_host::Measurer::new() {
+            Ok(measurer) => Some(measurer),
+            Err(err) => {
+                let _ = init.ready_tx.send(Err(err.clone()));
+                return Some(Err(err));
+            }
+        }
+    } else {
+        None
+    };
     let post_restore_reset = init.post_restore_reset;
     let init_res = if let Some(cp) = init.checkpoint {
         init_from_checkpoint(script, &mut graph, &cp).inspect(|()| {
@@ -361,17 +390,22 @@ fn host_ops(
         let _ = init.ready_tx.send(Err(err.clone()));
         return Some(Err(err));
     }
-    // `measureDocumentText`: text is sized with CanvasKit's paragraphs in the bundled faces, not
-    // the estimate, from the read on.
-    let measurer = match crate::font_host::Measurer::new() {
-        Ok(measurer) => measurer,
-        Err(err) => {
-            let _ = init.ready_tx.send(Err(err.clone()));
-            return Some(Err(err));
-        }
+    let measurer = match measurer.take() {
+        Some(measurer) => measurer,
+        None => match crate::font_host::Measurer::new() {
+            Ok(measurer) => measurer,
+            Err(err) => {
+                let _ = init.ready_tx.send(Err(err.clone()));
+                return Some(Err(err));
+            }
+        },
     };
     let mut measure_layout = LayoutState::default();
     if let Err(err) = measurer.measure_document_text(&mut graph, &mut measure_layout) {
+        let _ = init.ready_tx.send(Err(err.clone()));
+        return Some(Err(err));
+    }
+    if let Err(err) = sync_session_fonts(script) {
         let _ = init.ready_tx.send(Err(err.clone()));
         return Some(Err(err));
     }
@@ -410,6 +444,9 @@ fn host_ops(
                 let before = write_label
                     .as_ref()
                     .map(|_| scene_graph::scene::checkpoint::capture_graph_checkpoint(&graph));
+                // Fonts another session loaded since this one's last request are visible before
+                // this request reads the session's font state.
+                let _ = sync_session_fonts(script);
                 let reply = handle_request(script, &mut graph, &mut history, &req);
                 if let (Some(label), Some(before)) = (write_label, before)
                     && reply.ok
@@ -417,6 +454,9 @@ fn host_ops(
                     history.undo.push((label, before));
                     history.redo.clear();
                 }
+                // Every path that loads fonts (export, import, render, glyph measurer, raster)
+                // loaded them on the process host; keep the session's E10 font state in step.
+                let _ = sync_session_fonts(script);
                 let _ = reply_tx.send(reply);
             }
             HostMsg::Dump(dump_tx) => {
@@ -447,6 +487,7 @@ impl EditorToolHost {
                     source: Some(source),
                     checkpoint: None,
                     post_restore_reset,
+                    reset_fonts: false,
                     rx,
                     ready_tx,
                 });
@@ -562,6 +603,7 @@ impl CachedEditorRunner {
                             *cell.borrow_mut() = Some(ActorInit {
                                 source,
                                 post_restore_reset: checkpoint.is_some(),
+                                reset_fonts: true,
                                 checkpoint,
                                 rx: host_rx,
                                 ready_tx,
@@ -653,32 +695,18 @@ impl ToolHost for EditorSessionHost {
 }
 
 fn load_checkpoint(path: &Path) -> Result<GraphCheckpoint, String> {
-    let source = DocumentSource::from_path(path)?;
-    pen::read::reset_script_state(2);
-    let mut g = core_editor::e9::fresh_pen_graph().map_err(|e| format!("{e:?}"))?;
-    match source {
-        DocumentSource::Empty => {}
-        DocumentSource::Pen { path, text } => {
-            let mut read_asset = |_: &str| None;
-            let mut open_import = |_: &str| None;
-            read_pen_document(&mut g, Some(path), &text, &mut read_asset, &mut open_import)?;
-            let mut layout_state = LayoutState::default();
-            g.apply_derived_layout_during(|graph| {
-                compute_all_layouts(&mut layout_state, graph, None)
-            })?;
-        }
-        DocumentSource::Fig { bytes, .. } => {
-            fig_session::reset_generated_ids();
-            let archive = archive_of(&bytes)?;
-            let mut session = Session::open(archive, Populate::All)?;
-            let mut layout_state = LayoutState::default();
-            let _ = session.graph.apply_derived_layout_during(|graph| {
-                compute_all_layouts(&mut layout_state, graph, None)
-            });
-            return Ok(capture_graph_checkpoint(&session.graph));
-        }
-    }
-    Ok(capture_graph_checkpoint(&g))
+    // TS's `CachedEditorRunner` caches only `.fig` archives; a `.pen` is read per session.
+    let DocumentSource::Fig { bytes, .. } = DocumentSource::from_path(path)? else {
+        return Err(format!("{} is not a .fig archive", path.display()));
+    };
+    fig_session::reset_generated_ids();
+    let archive = archive_of(&bytes)?;
+    let mut session = Session::open(archive, Populate::All)?;
+    let mut layout_state = LayoutState::default();
+    let _ = session
+        .graph
+        .apply_derived_layout_during(|graph| compute_all_layouts(&mut layout_state, graph, None));
+    Ok(capture_graph_checkpoint(&session.graph))
 }
 
 fn init_from_checkpoint(
@@ -724,10 +752,61 @@ fn archive_of(bytes: &[u8]) -> Result<Archive, String> {
     })
 }
 
+/// Gives the E10 font state the session's process font host: its loaded faces and their sources,
+/// and a loader for faces a tool asks for (`fontManager` in TS is the host itself).
+fn sync_session_fonts(script: &mut Script) -> Result<(), String> {
+    let host = core_font_host::process_host()?;
+    let families = host.borrow().list_families();
+    let entries: Vec<(String, String, Option<String>, Vec<u8>)> = host
+        .borrow()
+        .loaded_entries()
+        .into_iter()
+        .map(|(family, style, source, data)| {
+            (
+                family,
+                style,
+                source.map(|source| source.as_str().to_owned()),
+                data.bytes().to_vec(),
+            )
+        })
+        .collect();
+    core_editor::driver::with_editor(script, |e| {
+        let host_for_loader = host.clone();
+        e.e10
+            .font_manager
+            .borrow_mut()
+            .set_host_loader(std::rc::Rc::new(move |family: &str, style: &str| {
+                let mut host = host_for_loader.borrow_mut();
+                if !host.load_font(family, style, "").unwrap_or(false) {
+                    return None;
+                }
+                let source = host
+                    .loaded_font_source(family, style)
+                    .map(|source| source.as_str().to_owned());
+                let bytes = host.loaded_data(family, style)?;
+                Some((bytes, source))
+            }));
+        let mut manager = e.e10.font_manager.borrow_mut();
+        for (family, style, source, bytes) in entries {
+            manager.mark_host_face(&family, &style, bytes, source);
+            let pair = (family, style);
+            if !e.e10.loaded_fonts.contains(&pair) {
+                e.e10.loaded_fonts.push(pair);
+            }
+        }
+        manager.set_host_families(families);
+        Ok(())
+    })?;
+    Ok(())
+}
+
 fn init_editor(script: &mut Script, g: &mut Graph, source: DocumentSource) -> Result<(), String> {
     match source {
         DocumentSource::Empty => {}
         DocumentSource::Pen { path, text } => {
+            // The read lays the `.pen` out with `measureTextHeadlessly`'s measurer, where TS's
+            // `measureTextNode` fires the un-awaited per-node `demandFace` calls.
+            let _pen_read = core_font_host::begin_pen_read_demands();
             let mut read_asset = |_: &str| None;
             let mut open_import = |_: &str| None;
             read_pen_document(g, Some(path), &text, &mut read_asset, &mut open_import)?;
@@ -1804,7 +1883,7 @@ fn run_render(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> 
         property_seed: None,
         property_counter: None,
     };
-    let results = match render_roots(&NoLayout, g, &tree, &options) {
+    let results = match render_roots(&RenderArtworkHost, g, &tree, &options) {
         Ok(results) => results,
         Err(error) => return ToolCallReply::err(strip_error(&error)),
     };
@@ -1823,15 +1902,53 @@ fn run_render(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> 
         .iter()
         .map(|result| JsString(result.id.encode_utf16().collect()))
         .collect();
-    let glyph_measurer = match make_font_glyph_measurer(g, &ids) {
-        Ok(measurer) => measurer,
-        Err(error) => return ToolCallReply::err(error),
+    let created_ids: Vec<JsString> = {
+        let mut found = ids.clone();
+        for root in &ids {
+            for (id, _) in g.flatten_tree(Some(root), 0.0) {
+                if !found.contains(&id) {
+                    found.push(id);
+                }
+            }
+        }
+        found
     };
-    let layout_res = core_text::measure::with(glyph_measurer, || {
-        core_editor::e9::layout_authored_nodes(g, &ids)
-    });
-    if let Err(error) = layout_res {
+    // `editDocument`: load the fonts the rendered text needs (web faces and icons included)
+    // before layout, as TS resolves the faces before the pending layout flush.
+    let text_ids = text_ids_under(g, &ids);
+    if !text_ids.is_empty() {
+        let font_host = match core_font_host::process_host() {
+            Ok(host) => host,
+            Err(error) => return ToolCallReply::err(error),
+        };
+        if let Err(error) = font_host
+            .borrow_mut()
+            .resolve_graph_fonts(g, &text_ids, "", false)
+        {
+            return ToolCallReply::err(error);
+        }
+        if let Err(error) = sync_session_fonts(script) {
+            return ToolCallReply::err(error);
+        }
+    }
+    if let Err(error) = core_editor::e9::layout_authored_nodes(g, &ids) {
         return ToolCallReply::err(strip_error(&error));
+    }
+    // `editDocument`'s post-step sizes auto-resizing text in the resolved faces; its writes record
+    // pending layout, so lay out the ancestors and connectors the resized text moved.
+    if !text_ids.is_empty() {
+        for id in &text_ids {
+            let _ = core_editor::e6::size_auto_resizing_text(g, id, false);
+        }
+        let mut changed = created_ids.clone();
+        for id in &text_ids {
+            if !changed.contains(id) {
+                changed.push(id.clone());
+            }
+        }
+        if let Err(error) = core_editor::e9::layout_for_impact(g, &changed, &created_ids) {
+            return ToolCallReply::err(strip_error(&error));
+        }
     }
     let Some(first) = results.first() else {
         return ToolCallReply::err("JSX must return a Figma element (Frame, Text, etc)");
@@ -1917,96 +2034,48 @@ fn run_export_svg(script: &mut Script, g: &mut Graph, args: &Map<String, Value>)
     if format != "svg" {
         return run_export_pdf(script, g, args);
     }
-    let Some(page) = export_page(script, g) else {
-        return ToolCallReply::err("No visible nodes to export");
-    };
-    let mut ids = export_ids(args, "ids");
-    if ids.is_empty() {
-        ids = page_child_ids(g, &page);
-    }
-    if ids.is_empty() {
-        return ToolCallReply::err("No visible nodes to export");
-    }
-    let color_space = if String::from_utf16_lossy(&g.document_color_space.0) == "display-p3" {
-        core_svg_export::RenderColorSpace::DisplayP3
-    } else {
-        core_svg_export::RenderColorSpace::Srgb
-    };
-    let options = core_svg_export::SvgExportOptions {
-        color_space,
-        ..Default::default()
-    };
-    // A host of this session's own, not `install_shared`: that guard is never dropped, and the
-    // replay runner reuses one thread for every session, so a leaked shared host would measure the
-    // next session's document (the estimate the recordings hold) away.
-    let host = match core_font_host::FontHost::new() {
-        Ok(host) => host,
-        Err(error) => return ToolCallReply::err(error),
-    };
-    match core_svg_layout::render_nodes_to_laid_out_svg(g, &page, &ids, &options, &host) {
-        Ok(Some(svg)) => {
-            let mut out = Map::new();
-            out.insert("svg".to_owned(), Value::String(svg));
-            ToolCallReply::ok(Value::Object(out))
+    run_edit_scope(script, g, |script, g| {
+        let Some(page) = export_page(script, g) else {
+            return ToolCallReply::err("No visible nodes to export");
+        };
+        let mut ids = export_ids(args, "ids");
+        if ids.is_empty() {
+            ids = page_child_ids(g, &page);
         }
-        Ok(None) => ToolCallReply::err("No visible nodes to export"),
-        Err(error) => ToolCallReply::err(error),
-    }
-}
-
-/// Mirrors `editDocument` (`packages/cli/src/headless.ts:311-316`) around a raster export:
-/// `prepareForExport` lays the page out as derived layout with Skia text measurement, then
-/// `editDocument` runs `sizeAutoResizingText` on every TEXT node whose geometry changed once the
-/// export measurer is gone.
-fn settle_export_text_mutations(g: &mut Graph, events_start: usize) {
-    let mut text_ids: Vec<JsString> = Vec::new();
-    LAYOUT_EVENTS.with(|cell| {
-        if let Some(events) = cell.borrow().as_ref() {
-            let mut list = events.borrow_mut();
-            for (event, _) in list.iter().skip(events_start) {
-                let id = match event {
-                    NodeEvent::Updated(id, _) | NodeEvent::PreviewUpdated(id, _) => {
-                        Some(id.clone())
-                    }
-                    NodeEvent::Created(node) => node.id.value().cloned(),
-                    _ => None,
-                };
-                if let Some(id) = id
-                    && g.node(&id).and_then(|node| node.type_.value().copied())
-                        == Some(scene_graph::types::NodeType::Text)
-                    && !text_ids.contains(&id)
-                {
-                    text_ids.push(id);
-                }
+        if ids.is_empty() {
+            return ToolCallReply::err("No visible nodes to export");
+        }
+        let color_space = if String::from_utf16_lossy(&g.document_color_space.0) == "display-p3" {
+            core_svg_export::RenderColorSpace::DisplayP3
+        } else {
+            core_svg_export::RenderColorSpace::Srgb
+        };
+        let options = core_svg_export::SvgExportOptions {
+            color_space,
+            ..Default::default()
+        };
+        let host = match core_font_host::process_host() {
+            Ok(host) => host,
+            Err(error) => return ToolCallReply::err(error),
+        };
+        if let Err(error) = core_export::resolve_svg_fonts(&mut host.borrow_mut(), g, &page, &ids) {
+            return ToolCallReply::err(error);
+        }
+        let _ = sync_session_fonts(script);
+        let snapshot = match host.borrow_mut().snapshot_faces() {
+            Ok(faces) => faces,
+            Err(error) => return ToolCallReply::err(error),
+        };
+        let host = core_font_host::FontHost::from_faces(snapshot);
+        match core_svg_layout::render_nodes_to_laid_out_svg(g, &page, &ids, &options, &host) {
+            Ok(Some(svg)) => {
+                let mut out = Map::new();
+                out.insert("svg".to_owned(), Value::String(svg));
+                ToolCallReply::ok(Value::Object(out))
             }
-            list.truncate(events_start);
+            Ok(None) => ToolCallReply::err("No visible nodes to export"),
+            Err(error) => ToolCallReply::err(error),
         }
-    });
-    if !text_ids.is_empty() {
-        let estimate: Rc<dyn core_text::measure::TextMeasurer> = Rc::new(
-            |node: &scene_graph::types::SceneNode, max_width: Option<f64>| {
-                let (width, height) = core_editor::e6::text_size(node, max_width);
-                Some(core_text::measure::TextSize { width, height })
-            },
-        );
-        core_text::measure::with(estimate, || {
-            for id in &text_ids {
-                let _ = core_editor::e6::size_auto_resizing_text(g, id, false);
-            }
-        });
-    }
-    LAYOUT_EVENTS.with(|cell| {
-        if let Some(events) = cell.borrow().as_ref() {
-            events.borrow_mut().truncate(events_start);
-        }
-    });
-}
-
-fn layout_events_len() -> usize {
-    LAYOUT_EVENTS.with(|cell| {
-        cell.borrow()
-            .as_ref()
-            .map_or(0, |events| events.borrow().len())
     })
 }
 
@@ -2019,129 +2088,133 @@ fn run_export_pdf(script: &mut Script, g: &mut Graph, args: &Map<String, Value>)
         .get("embed_fonts")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    let Some(page) = export_page(script, g) else {
-        return ToolCallReply::err("No visible nodes to export");
-    };
-    let mode = match args.get("mode").and_then(Value::as_str).unwrap_or("single") {
-        "frames" => core_pdf_export::PdfMode::Frames,
-        "pages" => core_pdf_export::PdfMode::Pages,
-        _ => core_pdf_export::PdfMode::Single,
-    };
-    let ids = export_ids(args, "ids");
-    let page_ids = export_ids(args, "page_ids");
-    let input = core_pdf_export::PdfPlanInput {
-        mode,
-        ids: (!ids.is_empty()).then_some(ids),
-        page_ids: (!page_ids.is_empty()).then_some(page_ids),
-        current_page_id: page,
-    };
-    let specs = match core_pdf_export::plan_pdf_pages(g, &input) {
-        Ok(specs) => specs,
-        Err(error) => return ToolCallReply::err(error.0),
-    };
-    let mut host = match core_font_host::FontHost::new_empty() {
-        Ok(host) => host,
-        Err(error) => return ToolCallReply::err(error),
-    };
-    let color_space = if String::from_utf16_lossy(&g.document_color_space.0) == "display-p3" {
-        core_svg_export::RenderColorSpace::DisplayP3
-    } else {
-        core_svg_export::RenderColorSpace::Srgb
-    };
-    let options = core_pdf_export::PdfExportOptions {
-        clock_millis: Some(1_796_947_200_000),
-        utc_offset_minutes: Some(540),
-        random_seed: Some(0x1234_5678),
-        ..core_pdf_export::PdfExportOptions::default()
-    };
-    let result = match core_pdf_export::export_pdf_document(
-        g,
-        &specs,
-        &mut host,
-        color_space,
-        embed_fonts,
-        None,
-        &options,
-    ) {
-        Ok(Some(result)) => result,
-        Ok(None) => return ToolCallReply::err("No visible nodes to export"),
-        Err(error) => return ToolCallReply::err(error),
-    };
-    if result.data.is_empty() {
-        return ToolCallReply::err("No visible nodes to export");
-    }
-    let mut out = Map::new();
-    out.insert(
-        "mimeType".to_owned(),
-        Value::String("application/pdf".to_owned()),
-    );
-    out.insert(
-        "base64".to_owned(),
-        Value::String(base64::engine::general_purpose::STANDARD.encode(&result.data)),
-    );
-    out.insert(
-        "byteLength".to_owned(),
-        Value::Number(serde_json::Number::from(result.data.len() as u64)),
-    );
-    out.insert(
-        "pageCount".to_owned(),
-        Value::Number(serde_json::Number::from(result.pages.len() as u64)),
-    );
-    let pages: Vec<Value> = result
-        .pages
-        .iter()
-        .enumerate()
-        .map(|(index, page)| {
-            let mut entry = Map::new();
-            entry.insert(
-                "page".to_owned(),
-                Value::Number(serde_json::Number::from(index as u64 + 1)),
-            );
-            if let Some(label) = &page.label {
-                entry.insert("name".to_owned(), Value::String(label.clone()));
-            }
-            entry.insert(
-                "width".to_owned(),
-                Value::Number(serde_json::Number::from(page.width.round() as i64)),
-            );
-            entry.insert(
-                "height".to_owned(),
-                Value::Number(serde_json::Number::from(page.height.round() as i64)),
-            );
-            Value::Object(entry)
-        })
-        .collect();
-    out.insert("pages".to_owned(), Value::Array(pages));
-    if let Some(fonts) = &result.fonts {
-        let mut fonts_obj = Map::new();
-        fonts_obj.insert(
-            "embedded".to_owned(),
-            Value::Array(
-                fonts
-                    .embedded
-                    .iter()
-                    .map(|f| Value::String(f.clone()))
-                    .collect(),
-            ),
+    run_edit_scope(script, g, |script, g| {
+        let Some(page) = export_page(script, g) else {
+            return ToolCallReply::err("No visible nodes to export");
+        };
+        let mode = match args.get("mode").and_then(Value::as_str).unwrap_or("single") {
+            "frames" => core_pdf_export::PdfMode::Frames,
+            "pages" => core_pdf_export::PdfMode::Pages,
+            _ => core_pdf_export::PdfMode::Single,
+        };
+        let ids = export_ids(args, "ids");
+        let page_ids = export_ids(args, "page_ids");
+        let input = core_pdf_export::PdfPlanInput {
+            mode,
+            ids: (!ids.is_empty()).then_some(ids),
+            page_ids: (!page_ids.is_empty()).then_some(page_ids),
+            current_page_id: page,
+        };
+        let specs = match core_pdf_export::plan_pdf_pages(g, &input) {
+            Ok(specs) => specs,
+            Err(error) => return ToolCallReply::err(error.0),
+        };
+        let shared_host = match core_font_host::process_host() {
+            Ok(host) => host,
+            Err(error) => return ToolCallReply::err(error),
+        };
+        let mut host_guard = shared_host.borrow_mut();
+        let host = &mut *host_guard;
+        let color_space = if String::from_utf16_lossy(&g.document_color_space.0) == "display-p3" {
+            core_svg_export::RenderColorSpace::DisplayP3
+        } else {
+            core_svg_export::RenderColorSpace::Srgb
+        };
+        let options = core_pdf_export::PdfExportOptions {
+            clock_millis: Some(1_796_947_200_000),
+            utc_offset_minutes: Some(540),
+            random_seed: Some(0x1234_5678),
+            ..core_pdf_export::PdfExportOptions::default()
+        };
+        let result = match core_pdf_export::export_pdf_document(
+            g,
+            &specs,
+            host,
+            color_space,
+            embed_fonts,
+            None,
+            &options,
+        ) {
+            Ok(Some(result)) => result,
+            Ok(None) => return ToolCallReply::err("No visible nodes to export"),
+            Err(error) => return ToolCallReply::err(error),
+        };
+        if result.data.is_empty() {
+            return ToolCallReply::err("No visible nodes to export");
+        }
+        let mut out = Map::new();
+        out.insert(
+            "mimeType".to_owned(),
+            Value::String("application/pdf".to_owned()),
         );
-        fonts_obj.insert(
-            "fallback".to_owned(),
-            Value::Array(
-                fonts
-                    .fallback
-                    .iter()
-                    .map(|fb| {
-                        let mut item = Map::new();
-                        item.insert("face".to_owned(), Value::String(fb.face.clone()));
-                        item.insert("reason".to_owned(), Value::String(fb.reason.clone()));
-                        Value::Object(item)
-                    })
-                    .collect(),
-            ),
+        out.insert(
+            "base64".to_owned(),
+            Value::String(base64::engine::general_purpose::STANDARD.encode(&result.data)),
         );
-        out.insert("fonts".to_owned(), Value::Object(fonts_obj));
-    }
-    ToolCallReply::ok(Value::Object(out))
+        out.insert(
+            "byteLength".to_owned(),
+            Value::Number(serde_json::Number::from(result.data.len() as u64)),
+        );
+        out.insert(
+            "pageCount".to_owned(),
+            Value::Number(serde_json::Number::from(result.pages.len() as u64)),
+        );
+        let pages: Vec<Value> = result
+            .pages
+            .iter()
+            .enumerate()
+            .map(|(index, page)| {
+                let mut entry = Map::new();
+                entry.insert(
+                    "page".to_owned(),
+                    Value::Number(serde_json::Number::from(index as u64 + 1)),
+                );
+                if let Some(label) = &page.label {
+                    entry.insert("name".to_owned(), Value::String(label.clone()));
+                }
+                entry.insert(
+                    "width".to_owned(),
+                    Value::Number(serde_json::Number::from(page.width.round() as i64)),
+                );
+                entry.insert(
+                    "height".to_owned(),
+                    Value::Number(serde_json::Number::from(page.height.round() as i64)),
+                );
+                Value::Object(entry)
+            })
+            .collect();
+        out.insert("pages".to_owned(), Value::Array(pages));
+        if let Some(fonts) = &result.fonts {
+            let mut fonts_obj = Map::new();
+            fonts_obj.insert(
+                "embedded".to_owned(),
+                Value::Array(
+                    fonts
+                        .embedded
+                        .iter()
+                        .map(|f| Value::String(f.clone()))
+                        .collect(),
+                ),
+            );
+            fonts_obj.insert(
+                "fallback".to_owned(),
+                Value::Array(
+                    fonts
+                        .fallback
+                        .iter()
+                        .map(|fb| {
+                            let mut item = Map::new();
+                            item.insert("face".to_owned(), Value::String(fb.face.clone()));
+                            item.insert("reason".to_owned(), Value::String(fb.reason.clone()));
+                            Value::Object(item)
+                        })
+                        .collect(),
+                ),
+            );
+            out.insert("fonts".to_owned(), Value::Object(fonts_obj));
+        }
+        ToolCallReply::ok(Value::Object(out))
+    })
 }
 
 /// `export_image` (`tools/vector/export.ts` `exportImage`): a raster of the layers at a bounded
@@ -2151,123 +2224,125 @@ fn run_export_image(
     g: &mut Graph,
     args: &Map<String, Value>,
 ) -> ToolCallReply {
-    let Some(page) = export_page(script, g) else {
-        return ToolCallReply::err("No visible nodes to export");
-    };
-    let mut ids = export_ids(args, "ids");
-    if ids.is_empty() {
-        ids = page_child_ids(g, &page)
-            .into_iter()
-            .filter(|id| {
-                g.node(id).and_then(|node| node.type_.value().copied())
-                    != Some(scene_graph::types::NodeType::Slice)
-            })
-            .collect();
-    }
-    let format_name = args
-        .get("format")
-        .and_then(Value::as_str)
-        .unwrap_or("PNG")
-        .to_uppercase();
-    let Some(format) = core_export::raster_format(&format_name) else {
-        return ToolCallReply::err(format!("Unsupported image format: {format_name}"));
-    };
-    let scale = args.get("scale").and_then(args_number).unwrap_or(1.0);
-    let max_edge = args.get("maxEdge").and_then(args_number).unwrap_or(1280.0);
-    let quality = args
-        .get("quality")
-        .and_then(args_number)
-        .map(|quality| quality as u32);
-    let events_start = layout_events_len();
-    let exported = core_export::export_image(g, &page, &ids, format, scale, max_edge, quality);
-    settle_export_text_mutations(g, events_start);
-    match exported {
-        Ok(image) => {
-            let mime = match format {
-                core_export::RasterFormat::Png => "image/png",
-                core_export::RasterFormat::Jpg => "image/jpeg",
-                core_export::RasterFormat::Webp => "image/webp",
-            };
-            let mut out = Map::new();
-            out.insert("mimeType".to_owned(), Value::String(mime.to_owned()));
-            out.insert(
-                "base64".to_owned(),
-                Value::String(base64::engine::general_purpose::STANDARD.encode(&image.bytes)),
-            );
-            out.insert("byteLength".to_owned(), Value::from(image.bytes.len()));
-            out.insert("width".to_owned(), Value::from(image.width));
-            out.insert("height".to_owned(), Value::from(image.height));
-            out.insert("scale".to_owned(), Value::from(image.scale));
-            if let Some(quality) = quality.filter(|_| format != core_export::RasterFormat::Png) {
-                out.insert("quality".to_owned(), Value::from(u64::from(quality)));
-            }
-            ToolCallReply::ok(Value::Object(out))
+    let _ = sync_session_fonts(script);
+    run_edit_scope(script, g, |script, g| {
+        let Some(page) = export_page(script, g) else {
+            return ToolCallReply::err("No visible nodes to export");
+        };
+        let mut ids = export_ids(args, "ids");
+        if ids.is_empty() {
+            ids = page_child_ids(g, &page)
+                .into_iter()
+                .filter(|id| {
+                    g.node(id).and_then(|node| node.type_.value().copied())
+                        != Some(scene_graph::types::NodeType::Slice)
+                })
+                .collect();
         }
-        Err(error) => ToolCallReply::err(error),
-    }
+        let format_name = args
+            .get("format")
+            .and_then(Value::as_str)
+            .unwrap_or("PNG")
+            .to_uppercase();
+        let Some(format) = core_export::raster_format(&format_name) else {
+            return ToolCallReply::err(format!("Unsupported image format: {format_name}"));
+        };
+        let scale = args.get("scale").and_then(args_number).unwrap_or(1.0);
+        let max_edge = args.get("maxEdge").and_then(args_number).unwrap_or(1280.0);
+        let quality = args
+            .get("quality")
+            .and_then(args_number)
+            .map(|quality| quality as u32);
+        let exported = core_export::export_image(g, &page, &ids, format, scale, max_edge, quality);
+        match exported {
+            Ok(image) => {
+                let mime = match format {
+                    core_export::RasterFormat::Png => "image/png",
+                    core_export::RasterFormat::Jpg => "image/jpeg",
+                    core_export::RasterFormat::Webp => "image/webp",
+                };
+                let mut out = Map::new();
+                out.insert("mimeType".to_owned(), Value::String(mime.to_owned()));
+                out.insert(
+                    "base64".to_owned(),
+                    Value::String(base64::engine::general_purpose::STANDARD.encode(&image.bytes)),
+                );
+                out.insert("byteLength".to_owned(), Value::from(image.bytes.len()));
+                out.insert("width".to_owned(), Value::from(image.width));
+                out.insert("height".to_owned(), Value::from(image.height));
+                out.insert("scale".to_owned(), Value::from(image.scale));
+                if let Some(quality) = quality.filter(|_| format != core_export::RasterFormat::Png)
+                {
+                    out.insert("quality".to_owned(), Value::from(u64::from(quality)));
+                }
+                ToolCallReply::ok(Value::Object(out))
+            }
+            Err(error) => ToolCallReply::err(error),
+        }
+    })
 }
 
 /// `diff` (`shim.ts` `diff` family) with `mode: "visual"`: `diff_visual`'s body.
 fn run_diff_visual(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> ToolCallReply {
-    flush_pending_layout_events(script, g);
-    let Some(from) = args.get("from").and_then(Value::as_str) else {
-        return ToolCallReply::err(
-            "Invalid arguments for diff:\n× Missing required argument \"from\"\n  → at from",
-        );
-    };
-    let Some(to) = args.get("to").and_then(Value::as_str) else {
-        return ToolCallReply::err(
-            "Invalid arguments for diff:\n× Missing required argument \"to\"\n  → at to",
-        );
-    };
-    let from = JsString(from.encode_utf16().collect());
-    let to = JsString(to.encode_utf16().collect());
-    let scale = args.get("scale").and_then(args_number).unwrap_or(1.0);
-    let max_edge = args.get("maxEdge").and_then(args_number).unwrap_or(1280.0);
-    let threshold = args.get("threshold").and_then(args_number).unwrap_or(0.1);
-    let events_start = layout_events_len();
-    let diffed = core_export::visual_diff(g, &from, &to, scale, max_edge, threshold);
-    settle_export_text_mutations(g, events_start);
-    match diffed {
-        Ok(diff) => {
-            let mut out = Map::new();
-            out.insert("mimeType".to_owned(), Value::String("image/png".to_owned()));
-            out.insert(
-                "base64".to_owned(),
-                Value::String(base64::engine::general_purpose::STANDARD.encode(&diff.png)),
+    let _ = sync_session_fonts(script);
+    run_edit_scope(script, g, |_script, g| {
+        let Some(from) = args.get("from").and_then(Value::as_str) else {
+            return ToolCallReply::err(
+                "Invalid arguments for diff:\n× Missing required argument \"from\"\n  → at from",
             );
-            out.insert("byteLength".to_owned(), Value::from(diff.png.len()));
-            out.insert("width".to_owned(), Value::from(f64::from(diff.width)));
-            out.insert("height".to_owned(), Value::from(f64::from(diff.height)));
-            out.insert("scale".to_owned(), Value::from(diff.scale));
-            out.insert(
-                "changedPixels".to_owned(),
-                Value::from(u64::from(diff.changed_pixels)),
+        };
+        let Some(to) = args.get("to").and_then(Value::as_str) else {
+            return ToolCallReply::err(
+                "Invalid arguments for diff:\n× Missing required argument \"to\"\n  → at to",
             );
-            out.insert(
-                "totalPixels".to_owned(),
-                Value::from(u64::from(diff.total_pixels)),
-            );
-            out.insert("changedRatio".to_owned(), Value::from(diff.changed_ratio));
-            out.insert(
-                "changedBounds".to_owned(),
-                match diff.changed_bounds {
-                    Some(bounds) => {
-                        let mut value = Map::new();
-                        value.insert("x".to_owned(), Value::from(bounds.x));
-                        value.insert("y".to_owned(), Value::from(bounds.y));
-                        value.insert("width".to_owned(), Value::from(bounds.width));
-                        value.insert("height".to_owned(), Value::from(bounds.height));
-                        Value::Object(value)
-                    }
-                    None => Value::Null,
-                },
-            );
-            out.insert("sizeChanged".to_owned(), Value::Bool(diff.size_changed));
-            ToolCallReply::ok(Value::Object(out))
+        };
+        let from = JsString(from.encode_utf16().collect());
+        let to = JsString(to.encode_utf16().collect());
+        let scale = args.get("scale").and_then(args_number).unwrap_or(1.0);
+        let max_edge = args.get("maxEdge").and_then(args_number).unwrap_or(1280.0);
+        let threshold = args.get("threshold").and_then(args_number).unwrap_or(0.1);
+        let diffed = core_export::visual_diff(g, &from, &to, scale, max_edge, threshold);
+        match diffed {
+            Ok(diff) => {
+                let mut out = Map::new();
+                out.insert("mimeType".to_owned(), Value::String("image/png".to_owned()));
+                out.insert(
+                    "base64".to_owned(),
+                    Value::String(base64::engine::general_purpose::STANDARD.encode(&diff.png)),
+                );
+                out.insert("byteLength".to_owned(), Value::from(diff.png.len()));
+                out.insert("width".to_owned(), Value::from(f64::from(diff.width)));
+                out.insert("height".to_owned(), Value::from(f64::from(diff.height)));
+                out.insert("scale".to_owned(), Value::from(diff.scale));
+                out.insert(
+                    "changedPixels".to_owned(),
+                    Value::from(u64::from(diff.changed_pixels)),
+                );
+                out.insert(
+                    "totalPixels".to_owned(),
+                    Value::from(u64::from(diff.total_pixels)),
+                );
+                out.insert("changedRatio".to_owned(), Value::from(diff.changed_ratio));
+                out.insert(
+                    "changedBounds".to_owned(),
+                    match diff.changed_bounds {
+                        Some(bounds) => {
+                            let mut value = Map::new();
+                            value.insert("x".to_owned(), Value::from(bounds.x));
+                            value.insert("y".to_owned(), Value::from(bounds.y));
+                            value.insert("width".to_owned(), Value::from(bounds.width));
+                            value.insert("height".to_owned(), Value::from(bounds.height));
+                            Value::Object(value)
+                        }
+                        None => Value::Null,
+                    },
+                );
+                out.insert("sizeChanged".to_owned(), Value::Bool(diff.size_changed));
+                ToolCallReply::ok(Value::Object(out))
+            }
+            Err(error) => ToolCallReply::err(error),
         }
-        Err(error) => ToolCallReply::err(error),
-    }
+    })
 }
 
 fn run_import(
@@ -2312,12 +2387,15 @@ fn run_import(
         }
     }
     let fonts = svg_import_fonts(script, source, args.get("color").and_then(Value::as_str));
-    let mut font_host = match core_font_host::FontHost::new() {
+    let font_host = match core_font_host::process_host() {
         Ok(host) => host,
         Err(error) => return ToolCallReply::err(error),
     };
     for font in &fonts {
-        match font_host.load_bundled(&font.family, &font.style) {
+        match font_host
+            .borrow_mut()
+            .load_font(&font.family, &font.style, "")
+        {
             Ok(true) => {}
             Ok(false) => {
                 return ToolCallReply::err(format!(
@@ -2328,13 +2406,18 @@ fn run_import(
             Err(error) => return ToolCallReply::err(error),
         }
     }
-    let measurer = font_glyph_measurer(font_host);
-    let result = core_text::measure::with(measurer, || run_op(script, g, "svgImport", &op));
+    // `flush_pending_layout_events` emptied the earlier events before laying them out; the
+    // layout writes it emitted are part of this edit's unfiltered impact.
+    let events_start = 0;
+    let result = run_op(script, g, "svgImport", &op);
     let Some(result) = result else {
         return ToolCallReply::err("Unported: svgImport");
     };
     match result {
         Ok(raw) => {
+            if let Err(error) = finish_edit_document(script, g, events_start) {
+                return ToolCallReply::err(error);
+            }
             let created = serde_json::from_str::<Value>(&raw).unwrap_or(Value::Null);
             let Value::String(id) = created else {
                 return ToolCallReply::err("No supported SVG elements found in the markup");
@@ -2564,55 +2647,6 @@ fn svg_import_fonts(
     fonts
 }
 
-/// The headless estimate measurer over a host whose faces are loaded: `measureTextWithFont` first,
-/// the glyph-width estimate when the face is unloaded.
-fn font_glyph_measurer(
-    font_host: core_font_host::FontHost,
-) -> Rc<dyn core_text::measure::TextMeasurer> {
-    Rc::new(
-        move |node: &scene_graph::types::SceneNode, max_width: Option<f64>| {
-            if let Some(size) = font_host.measure_text_with_font(node, max_width) {
-                return Some(size);
-            }
-            let (width, height) = core_editor::e6::text_size(node, max_width);
-            Some(core_text::measure::TextSize { width, height })
-        },
-    )
-}
-
-/// Builds a session-local `estimateTextSize` -> `measureTextWithFont` measurer
-/// (`packages/core/src/layout/text-measurement.ts:16-39`, `text/font/glyphs.ts:128-152`) with any
-/// bundled faces referenced under `root_ids` loaded, matching TS's headless recorder (`record.ts`)
-/// where no CanvasKit measurer is installed.
-fn make_font_glyph_measurer(
-    g: &Graph,
-    root_ids: &[JsString],
-) -> Result<Rc<dyn core_text::measure::TextMeasurer>, String> {
-    let mut font_host = core_font_host::FontHost::new()?;
-    let bundled = core_font_host::bundled_faces();
-    let mut stack: Vec<JsString> = root_ids.to_vec();
-    while let Some(id) = stack.pop() {
-        let Some(node) = g.node(&id) else {
-            continue;
-        };
-        if let Some(children) = node.child_ids.value() {
-            stack.extend(children.iter().cloned());
-        }
-        if node.type_.value().copied() != Some(scene_graph::types::NodeType::Text) {
-            continue;
-        }
-        for face in core_editor::e10::fonts::collect_named_node_font_faces(node) {
-            if bundled
-                .iter()
-                .any(|b| b.family == face.family && b.style == face.style)
-            {
-                let _ = font_host.load_bundled(&face.family, &face.style);
-            }
-        }
-    }
-    Ok(font_glyph_measurer(font_host))
-}
-
 /// The x or y a transfer patch already carries.
 fn patch_number(patch: &scene_graph::types::NodePatch, name: &str) -> Option<f64> {
     match patch.field(name)? {
@@ -2735,33 +2769,19 @@ fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
     if let Err(error) = scene_graph::scene::transfer::apply_graph_transfer(g, &plan) {
         return ToolCallReply::err(strip_error(&error));
     }
-    // In TS, `import_code.loadFonts` is a no-op so `import_code.execute` runs without loaded fonts
-    // (`estimateTextSize`), and `codeLayerNodes` reads through `figma.graph`'s `freshRead` proxy,
-    // flushing pending layout from `applyGraphTransfer` before `layoutAuthoredNodes`. Then
-    // `editDocument` (`shim.ts:401-405`) resolves fonts and calls `sizeAutoResizingText` on the
-    // created TEXT nodes under `measureTextWithFont`.
-    let estimate: Rc<dyn core_text::measure::TextMeasurer> = Rc::new(
-        |node: &scene_graph::types::SceneNode, max_width: Option<f64>| {
-            let (width, height) = core_editor::e6::text_size(node, max_width);
-            Some(core_text::measure::TextSize { width, height })
-        },
-    );
-    let layer_ids = core_text::measure::with(estimate, || -> Result<Vec<JsString>, String> {
-        flush_pending_layout_events(script, g);
-        // `bindCodeTokens(codeLayerNodes(graph, ids), graph, report)`: the layers now hold the
-        // document's own variable IDs.
-        let layer_ids = dom_css_code_import::tokens::code_layer_nodes(g, &plan.root_ids);
-        let mut tokens_report = dom_css_code_import::tokens::TokenBindingReport::default();
-        dom_css_code_import::tokens::bind_code_tokens(g, &layer_ids, &mut tokens_report);
-        report.tokens_bound = tokens_report.tokens_bound;
-        report.tokens_ambiguous = tokens_report.tokens_ambiguous;
-        core_editor::e9::layout_authored_nodes(g, &plan.root_ids).map_err(|e| strip_error(&e))?;
-        Ok(layer_ids)
-    });
-    let layer_ids = match layer_ids {
-        Ok(ids) => ids,
-        Err(error) => return ToolCallReply::err(error),
-    };
+    // The tool runs with the session's CanvasKit-equivalent measurer installed (openHeadlessFigma
+    // installed it); `editDocument` then resolves the created text's faces and sizes it with it.
+    flush_pending_layout_events(script, g);
+    // `bindCodeTokens(codeLayerNodes(graph, ids), graph, report)`: the layers now hold the
+    // document's own variable IDs.
+    let layer_ids = dom_css_code_import::tokens::code_layer_nodes(g, &plan.root_ids);
+    let mut tokens_report = dom_css_code_import::tokens::TokenBindingReport::default();
+    dom_css_code_import::tokens::bind_code_tokens(g, &layer_ids, &mut tokens_report);
+    report.tokens_bound = tokens_report.tokens_bound;
+    report.tokens_ambiguous = tokens_report.tokens_ambiguous;
+    if let Err(error) = core_editor::e9::layout_authored_nodes(g, &plan.root_ids) {
+        return ToolCallReply::err(strip_error(&error));
+    }
     let text_ids: Vec<JsString> = layer_ids
         .into_iter()
         .filter(|id| {
@@ -2770,15 +2790,22 @@ fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
         })
         .collect();
     if !text_ids.is_empty() {
-        let glyph_measurer = match make_font_glyph_measurer(g, &text_ids) {
-            Ok(measurer) => measurer,
+        let font_host = match core_font_host::process_host() {
+            Ok(host) => host,
             Err(error) => return ToolCallReply::err(error),
         };
-        core_text::measure::with(glyph_measurer, || {
-            for id in &text_ids {
-                let _ = core_editor::e6::size_auto_resizing_text(g, id, false);
-            }
-        });
+        if let Err(error) = font_host
+            .borrow_mut()
+            .resolve_graph_fonts(g, &text_ids, "", false)
+        {
+            return ToolCallReply::err(error);
+        }
+        if let Err(error) = sync_session_fonts(script) {
+            return ToolCallReply::err(error);
+        }
+        for id in &text_ids {
+            let _ = core_editor::e6::size_auto_resizing_text(g, id, false);
+        }
     }
     let mut ids_json = Vec::new();
     let mut layers = Vec::new();
@@ -2836,6 +2863,63 @@ fn run_set_image_fill(
     tool_reply(script, g, result)
 }
 
+/// `editDocument`'s post-step (`shim.ts:392-410`): resolve the faces of the text nodes the edit
+/// changed, size them with the installed measurer, then sync components.
+fn finish_edit_document(
+    script: &mut Script,
+    g: &mut Graph,
+    events_start: usize,
+) -> Result<(), String> {
+    let mut impact = scene_graph::scene::mutation_impact::SceneMutationImpact::new();
+    LAYOUT_EVENTS.with(|cell| {
+        if let Some(events) = cell.borrow().as_ref() {
+            for (event, _flags) in events.borrow().iter().skip(events_start) {
+                impact.record(event);
+            }
+        }
+    });
+    let text_ids: Vec<JsString> = impact
+        .changed_node_ids
+        .iter()
+        .filter(|id| {
+            g.node(id).and_then(|node| node.type_.value().copied())
+                == Some(scene_graph::types::NodeType::Text)
+        })
+        .cloned()
+        .collect();
+    if text_ids.is_empty() {
+        return Ok(());
+    }
+    let host = core_font_host::process_host()?;
+    host.borrow_mut()
+        .resolve_graph_fonts(g, &text_ids, "", false)?;
+    sync_session_fonts(script)?;
+    for id in &text_ids {
+        let _ = core_editor::e6::size_auto_resizing_text(g, id, false);
+    }
+    Ok(())
+}
+
+/// Runs a tool the way `editDocument` wraps every core tool: flush the edits left pending by
+/// earlier steps (the tool's first geometry read), run the tool, then `finish_edit_document`
+/// and the component sync.
+fn run_edit_scope<F>(script: &mut Script, g: &mut Graph, body: F) -> ToolCallReply
+where
+    F: FnOnce(&mut Script, &mut Graph) -> ToolCallReply,
+{
+    flush_pending_layout_events(script, g);
+    // The pre-call flush emptied the earlier events and appended the layout writes it produced;
+    // those writes are part of this edit's unfiltered impact.
+    let events_start = 0;
+    let reply = body(script, g);
+    if let Err(error) = finish_edit_document(script, g, events_start) {
+        return ToolCallReply::err(error);
+    }
+    let _ = run_op(script, g, "flushComponentSync", &[]);
+    flush_component_sync_from_events(script, g);
+    reply
+}
+
 fn execute_core_step(
     script: &mut Script,
     g: &mut Graph,
@@ -2845,6 +2929,9 @@ fn execute_core_step(
     // Every TS tool starts with a geometry read (`figma.getNodeById`), which flushes the edits
     // the previous step left pending; do the same before this step.
     flush_pending_layout_events(script, g);
+    // The pre-call flush emptied the earlier events and appended the layout writes it produced;
+    // those writes are part of this edit's unfiltered impact.
+    let events_start = 0;
     match core_editor::e10::execute_tool_guarded(
         script,
         g,
@@ -2853,21 +2940,28 @@ fn execute_core_step(
         core_editor::e10::guard::Mode::Refuse,
     ) {
         Ok(v) => {
+            let json_val = match v_to_json(&v) {
+                Ok(json_val) => json_val,
+                Err(message) => return ToolCallReply::err(message),
+            };
+            // A refused or failed call already rolled its edit back (`guard::run`); nothing it
+            // touched is sized or synced again, as `runSingleCoreTool` returns the refusal before
+            // `editDocument`'s drain.
+            if let Some(err_str) = json_val.get("error").and_then(Value::as_str) {
+                let _ = sync_session_fonts(script);
+                return ToolCallReply::err(err_str.to_owned());
+            }
+            if let Err(error) = finish_edit_document(script, g, events_start) {
+                return ToolCallReply::err(error);
+            }
             // The oracle wraps every core tool in `editDocument` (shim.ts:392-410); its async
             // drain runs the component sync the edit queued, which `flushComponentSync` is.
             let _ = run_op(script, g, "flushComponentSync", &[]);
             flush_component_sync_from_events(script, g);
-            match v_to_json(&v) {
-                Ok(json_val) => {
-                    if let Some(err_str) = json_val.get("error").and_then(Value::as_str) {
-                        return ToolCallReply::err(err_str.to_owned());
-                    }
-                    ToolCallReply::ok(json_val)
-                }
-                Err(message) => ToolCallReply::err(message),
-            }
+            ToolCallReply::ok(json_val)
         }
         Err(err) => {
+            let _ = sync_session_fonts(script);
             if err.starts_with("Unported") {
                 return ToolCallReply::err(err);
             }
@@ -2875,6 +2969,22 @@ fn execute_core_step(
             ToolCallReply::err(cleaned.to_owned())
         }
     }
+}
+
+/// Puts a composition's steps back after one failed: the graph as it was, no pending layout
+/// events from the thrown-away steps, and the font state in step with the process.
+fn roll_back_composition(
+    script: &mut Script,
+    g: &mut Graph,
+    checkpoint: &scene_graph::scene::checkpoint::GraphCheckpoint,
+) {
+    let _ = checkpoint.restore(g);
+    LAYOUT_EVENTS.with(|cell| {
+        if let Some(events) = cell.borrow().as_ref() {
+            events.borrow_mut().clear();
+        }
+    });
+    let _ = sync_session_fonts(script);
 }
 
 fn run_composition(script: &mut Script, g: &mut Graph, steps: &[(&str, JsValue)]) -> ToolCallReply {
@@ -2886,7 +2996,7 @@ fn run_composition(script: &mut Script, g: &mut Graph, steps: &[(&str, JsValue)]
     for (old_tool, args) in steps {
         let reply = execute_core_step(script, g, old_tool, args);
         if !reply.ok {
-            let _ = checkpoint.restore(g);
+            roll_back_composition(script, g, &checkpoint);
             return reply;
         }
         last_reply = reply;
@@ -2922,8 +3032,8 @@ const SET_TEXT_PROP_KEYS: [&str; 7] = [
 ];
 
 /// Consolidated `set_text` tool (`shim.ts`): runs `update_node` (when `content` is given) and/or
-/// `set_text_properties` in one atomic composition on a session-local `FontHost` (never
-/// `install_shared`, so no measurer leaks across replay sessions).
+/// `set_text_properties` in one atomic composition through the session's process font host,
+/// resolving the edited text's fonts before sizing it again (`editDocument`).
 fn run_set_text(
     script: &mut Script,
     g: &mut Graph,
@@ -2961,117 +3071,48 @@ fn run_set_text(
         steps.push(("set_text_properties", JsValue::Object(prop_args)));
     }
 
-    // TS's headless recorder has no CanvasKit measurer (`record.ts`); `measureTextWithFont`
-    // (`text/font/glyphs.ts`) reads glyph advances from the loaded font file's default instance
-    // (weight 400 for `InterVariable.ttf`), so a session-local `FontHost` measuring `Inter` at its
-    // default instance matches TS's exact widths.
-    let mut font_host = match core_font_host::FontHost::new() {
+    let node_characters = match has_content {
+        Some(JsValue::String(units)) => String::from_utf16_lossy(units),
+        _ => g
+            .node(&node_id)
+            .map(core_font_host::shown_text)
+            .unwrap_or_default(),
+    };
+    let font_host = match core_font_host::process_host() {
         Ok(host) => host,
         Err(err) => return ToolCallReply::err(err),
     };
     if let Some(node) = g.node(&node_id) {
-        let bundled = core_font_host::bundled_faces();
         for face in core_editor::e10::fonts::collect_named_node_font_faces(node) {
-            if bundled
-                .iter()
-                .any(|b| b.family == face.family && b.style == face.style)
+            let _ = font_host
+                .borrow_mut()
+                .load_font(&face.family, &face.style, &node_characters);
+        }
+    }
+    let _ = sync_session_fonts(script);
+    run_composition(script, g, &steps)
+}
+
+/// The TEXT ids in the subtrees rooted at `roots` (the layers `render` created).
+fn text_ids_under(g: &Graph, roots: &[JsString]) -> Vec<JsString> {
+    let mut ids = Vec::new();
+    for root in roots {
+        let Some(node) = g.node(root) else {
+            continue;
+        };
+        if node.type_.value().copied() == Some(scene_graph::types::NodeType::Text) {
+            ids.push(root.clone());
+        }
+        for (id, _) in g.flatten_tree(Some(root), 0.0) {
+            if g.node(&id).and_then(|node| node.type_.value().copied())
+                == Some(scene_graph::types::NodeType::Text)
+                && !ids.contains(&id)
             {
-                if face.family == "Inter" && face.style.ends_with("Italic") {
-                    let _ = font_host.load_bundled("Inter", "Regular Italic");
-                } else if face.family != "Inter" {
-                    let _ = font_host.load_bundled(&face.family, &face.style);
-                }
-                let pair = (face.family.clone(), face.style.clone());
-                let _ = core_editor::driver::with_editor(script, |e| {
-                    if !e.e10.loaded_fonts.contains(&pair) {
-                        e.e10.loaded_fonts.push(pair);
-                    }
-                    Ok(())
-                });
+                ids.push(id);
             }
         }
     }
-    let default_instance_measurer: Rc<dyn core_text::measure::TextMeasurer> = Rc::new(
-        move |node: &scene_graph::types::SceneNode, max_width: Option<f64>| {
-            let family = node
-                .font_family
-                .value()
-                .filter(|f| !f.0.is_empty())
-                .map(|f| String::from_utf16_lossy(&f.0))
-                .unwrap_or_else(|| "Inter".to_owned());
-            if family == "Inter" {
-                let mut probe = node.clone();
-                probe.font_weight = scene_graph::types::Field::Value(400.0);
-                probe.font_style = scene_graph::types::Field::Value(None);
-                return font_host.measure_text(&probe, max_width);
-            }
-            font_host.measure_text(node, max_width)
-        },
-    );
-
-    let keep_stored_box: Rc<dyn core_text::measure::TextMeasurer> =
-        Rc::new(|_: &scene_graph::types::SceneNode, _: Option<f64>| None);
-
-    core_text::measure::with(default_instance_measurer, || {
-        let run_step =
-            |script: &mut Script, g: &mut Graph, old_tool: &str, args: &JsValue| -> ToolCallReply {
-                flush_pending_layout_events(script, g);
-                match core_editor::e10::execute_tool_guarded(
-                    script,
-                    g,
-                    old_tool,
-                    args,
-                    core_editor::e10::guard::Mode::Refuse,
-                ) {
-                    Ok(v) => {
-                        let _ = core_editor::e6::size_auto_resizing_text(g, &node_id, false);
-                        let _ = run_op(script, g, "flushComponentSync", &[]);
-                        // Component-sync layout in TS runs without a CanvasKit measurer
-                        // (`configureTextLeafWithoutMeasurer`), keeping synced instance text boxes.
-                        core_text::measure::with(Rc::clone(&keep_stored_box), || {
-                            flush_component_sync_from_events(script, g);
-                        });
-                        match v_to_json(&v) {
-                            Ok(json_val) => {
-                                if let Some(err_str) = json_val.get("error").and_then(Value::as_str)
-                                {
-                                    return ToolCallReply::err(err_str.to_owned());
-                                }
-                                ToolCallReply::ok(json_val)
-                            }
-                            Err(message) => ToolCallReply::err(message),
-                        }
-                    }
-                    Err(err) => {
-                        if err.starts_with("Unported") {
-                            return ToolCallReply::err(err);
-                        }
-                        let cleaned = err.strip_prefix("Error: ").unwrap_or(&err);
-                        ToolCallReply::err(cleaned.to_owned())
-                    }
-                }
-            };
-
-        if steps.len() == 1 {
-            return run_step(script, g, steps[0].0, &steps[0].1);
-        }
-        let checkpoint = capture_graph_checkpoint(g);
-        let mut last_reply = ToolCallReply::ok(Value::Object(Map::new()));
-        for (old_tool, args) in &steps {
-            let reply = run_step(script, g, old_tool, args);
-            if !reply.ok {
-                let _ = checkpoint.restore(g);
-                LAYOUT_EVENTS.with(|cell| {
-                    if let Some(events) = cell.borrow().as_ref() {
-                        events.borrow_mut().clear();
-                    }
-                });
-                return reply;
-            }
-            last_reply = reply;
-        }
-        last_reply
-    })
+    ids
 }
 
 fn run_update_node(
@@ -3267,7 +3308,11 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn import_code_marks_layout_width_height_before_derived_fields() {
+    async fn import_code_marks_layout_width_and_height() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        core_font_host::reset_process_fonts();
+        crate::configure_recorded_web_fonts(recorded_fonts_root())
+            .expect("recorded fonts configure");
         let runner = CachedEditorRunner::new();
         let host = runner.start_session(None).expect("session");
         let (tx, rx) = oneshot::channel();
@@ -3310,20 +3355,17 @@ mod tests {
             .iter()
             .filter_map(Value::as_str)
             .collect();
-        assert_eq!(
-            edited,
-            vec![
-                "width",
-                "height",
-                "derivedLayout",
-                "derivedTextGlyphs",
-                "derivedTextHeight",
-            ]
-        );
+        assert_eq!(edited, vec!["width", "height"]);
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn import_svg_loads_fonts_before_creating_layers() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        core_font_host::reset_process_fonts();
+        crate::configure_recorded_web_fonts(recorded_fonts_root())
+            .expect("recorded fonts configure");
         let runner = CachedEditorRunner::new();
         let host = runner.start_session(None).expect("session");
         let before = host.dump_state().await.expect("dump");
@@ -3335,7 +3377,7 @@ mod tests {
                     "name": "import",
                     "args": {
                         "format": "svg",
-                        "source": "<svg width=\"80\" height=\"40\"><text x=\"4\" y=\"20\" font-family=\"Geist\" font-weight=\"700\">Bold</text></svg>"
+                        "source": "<svg width=\"80\" height=\"40\"><text x=\"4\" y=\"20\" font-family=\"Nope\" font-weight=\"700\">Bold</text></svg>"
                     }
                 }),
                 cancelled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
@@ -3346,27 +3388,33 @@ mod tests {
         assert!(!reply.ok);
         assert_eq!(
             reply.error.as_deref(),
-            Some("The font \"Geist Bold\" could not be loaded")
+            Some("The font \"Nope Bold\" could not be loaded")
         );
         let after = host.dump_state().await.expect("dump");
         assert_eq!(before.get("nodes"), after.get("nodes"));
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn import_svg_measures_text_with_headless_glyph_metrics() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        core_font_host::reset_process_fonts();
+        crate::configure_recorded_web_fonts(recorded_fonts_root())
+            .expect("recorded fonts configure");
         let runner = CachedEditorRunner::new();
         let host = runner.start_session(None).expect("session");
         for (source, text, width, height) in [
             (
                 "<svg width=\"120\" height=\"40\"><text x=\"2\" y=\"24\" font-family=\"Inter\" font-size=\"14\"><tspan fill=\"#ff0000\">Bold</tspan><tspan fill=\"#00ff00\" font-size=\"10\" dx=\"2\">small</tspan></text></svg>",
                 "Boldsmall",
-                64.0,
+                55.0,
                 17.0,
             ),
             (
                 "<svg width=\"160\" height=\"60\"><text x=\"3\" y=\"30\" font-family=\"Inter, sans-serif\" font-size=\"1.5em\" letter-spacing=\"2\" text-anchor=\"middle\" fill=\"#5500aa\">Styled</text></svg>",
                 "Styled",
-                5.0,
+                17.0,
                 2.0,
             ),
         ] {
@@ -3407,10 +3455,16 @@ mod tests {
                 "{text} height"
             );
         }
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn render_measures_item_12_width_as_47() {
+    async fn render_measures_item_12_width_as_48() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        core_font_host::reset_process_fonts();
+        crate::configure_recorded_web_fonts(recorded_fonts_root())
+            .expect("recorded fonts configure");
         let runner = CachedEditorRunner::new();
         let host = runner.start_session(None).expect("session");
         let (tx, rx) = oneshot::channel();
@@ -3444,7 +3498,7 @@ mod tests {
                     && n.get("text").and_then(Value::as_str) == Some("Item 12")
             })
             .expect("rendered TEXT node");
-        assert_eq!(text_node.get("width").and_then(Value::as_f64), Some(47.0));
+        assert_eq!(text_node.get("width").and_then(Value::as_f64), Some(48.0));
         assert_eq!(text_node.get("height").and_then(Value::as_f64), Some(17.0));
         let edited: Vec<&str> = text_node
             .pointer("/source/editedFields")
@@ -3462,6 +3516,354 @@ mod tests {
                 "width",
                 "height",
             ]
+        );
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+    }
+
+    static FONT_TEST_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+    fn recorded_fonts_root() -> PathBuf {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../parity/fonts/responses")
+    }
+
+    fn dispatch_tool(
+        host: &impl ToolHost,
+        name: &str,
+        args: Value,
+    ) -> impl Future<Output = ToolCallReply> {
+        let (tx, rx) = oneshot::channel();
+        host.dispatch(request(name, args), tx);
+        async move { rx.await.expect("reply") }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn render_resolves_web_fonts_before_layout_and_lays_out_ancestors() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        core_font_host::reset_process_fonts();
+        crate::configure_recorded_web_fonts(recorded_fonts_root())
+            .expect("recorded fonts configure");
+        let runner = CachedEditorRunner::new();
+        let host = runner.start_session(None).expect("session");
+        let reply = dispatch_tool(
+            &host,
+            "render",
+            serde_json::json!({
+                "jsx": "<Frame layout=\"HORIZONTAL\" padding={8}><Text fontFamily=\"Geist\" fontWeight={400}>345 Slo</Text></Frame>"
+            }),
+        )
+        .await;
+        assert!(reply.ok, "render failed: {:?}", reply.error);
+        let dump = host.dump_state().await.expect("dump");
+        let nodes = dump.get("nodes").and_then(Value::as_array).expect("nodes");
+        let frame = nodes
+            .iter()
+            .find(|n| n.get("name").and_then(Value::as_str) == Some("Frame"))
+            .expect("rendered Frame");
+        let text = nodes
+            .iter()
+            .find(|n| n.get("type").and_then(Value::as_str) == Some("TEXT"))
+            .expect("rendered Text");
+        assert_eq!(frame.get("width").and_then(Value::as_f64), Some(67.0));
+        assert_eq!(frame.get("height").and_then(Value::as_f64), Some(34.0));
+        assert_eq!(text.get("width").and_then(Value::as_f64), Some(51.0));
+        assert_eq!(text.get("height").and_then(Value::as_f64), Some(18.0));
+        assert_eq!(text.get("x").and_then(Value::as_f64), Some(8.0));
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn set_text_composition_rolls_back_all_steps() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        let runner = CachedEditorRunner::new();
+        let host = runner.start_session(None).expect("session");
+        let reply = dispatch_tool(
+            &host,
+            "render",
+            serde_json::json!({ "jsx": "<Text>Old</Text>" }),
+        )
+        .await;
+        assert!(reply.ok, "render failed: {:?}", reply.error);
+        let dump = host.dump_state().await.expect("dump");
+        let text_id = dump
+            .get("nodes")
+            .and_then(Value::as_array)
+            .and_then(|nodes| {
+                nodes
+                    .iter()
+                    .find(|n| n.get("type").and_then(Value::as_str) == Some("TEXT"))
+            })
+            .and_then(|node| node.get("id").and_then(Value::as_str))
+            .expect("rendered text id")
+            .to_owned();
+        // Step 1 changes the content; step 2 refuses an invalid feature tag and the whole
+        // composition puts the text back as it was.
+        let reply = dispatch_tool(
+            &host,
+            "set_text",
+            serde_json::json!({
+                "id": text_id,
+                "content": "Hello",
+                "font_features": { "BAD": true }
+            }),
+        )
+        .await;
+        assert!(!reply.ok, "the invalid feature tag fails the composition");
+        let dump = host.dump_state().await.expect("dump");
+        let restored = dump
+            .get("nodes")
+            .and_then(Value::as_array)
+            .and_then(|nodes| {
+                nodes
+                    .iter()
+                    .find(|n| n.get("id").and_then(Value::as_str) == Some(text_id.as_str()))
+            })
+            .and_then(|node| node.get("text").and_then(Value::as_str));
+        assert_eq!(restored, Some("Old"));
+        // A valid two-step composition finishes and sizes the text it resized.
+        let reply = dispatch_tool(
+            &host,
+            "set_text",
+            serde_json::json!({
+                "id": text_id,
+                "content": "Hello",
+                "auto_resize": "WIDTH_AND_HEIGHT"
+            }),
+        )
+        .await;
+        assert!(reply.ok, "set_text failed: {:?}", reply.error);
+        let dump = host.dump_state().await.expect("dump");
+        let text = dump
+            .get("nodes")
+            .and_then(Value::as_array)
+            .and_then(|nodes| {
+                nodes
+                    .iter()
+                    .find(|n| n.get("id").and_then(Value::as_str) == Some(text_id.as_str()))
+            })
+            .expect("text node");
+        assert_eq!(text.get("text").and_then(Value::as_str), Some("Hello"));
+        assert!(
+            text.get("width").and_then(Value::as_f64).unwrap_or(0.0) > 30.0,
+            "the new content was measured: {text:?}"
+        );
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn session_font_state_is_process_state_before_and_after_each_request() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        core_font_host::reset_process_fonts();
+        let empty =
+            std::env::temp_dir().join(format!("pairdraw-web4-empty-fonts-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&empty);
+        std::fs::create_dir_all(&empty).expect("temp font dir");
+        std::fs::write(empty.join("google.json"), r#"{"familyMetadataList":[]}"#)
+            .expect("google catalog");
+        std::fs::write(empty.join("icons.txt"), ")]}'\n{\"families\":[]}").expect("icons catalog");
+        std::fs::write(empty.join("fontsource.json"), "[]").expect("fontsource catalog");
+        std::fs::write(
+            empty.join("manifest.json"),
+            r#"{"exact":{
+  "https://fonts.google.com/metadata/fonts":{"status":200,"contentType":"application/json","file":"google.json"},
+  "https://fonts.google.com/metadata/icons?key=material_symbols&incomplete=true":{"status":200,"contentType":"text/plain","file":"icons.txt"},
+  "https://api.fontsource.org/v1/fonts":{"status":200,"contentType":"application/json","file":"fontsource.json"}
+}}"#,
+        )
+        .expect("manifest");
+        crate::configure_recorded_web_fonts(&empty).expect("empty recorded config");
+        let circle =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../parity/fixtures/circle-text.fig");
+        let source = DocumentSource::from_path(&circle).expect("circle source");
+        let session1 = EditorToolHost::new(source).expect("session 1");
+        let before = dispatch_tool(
+            &session1,
+            "fonts",
+            serde_json::json!({ "action": "status" }),
+        )
+        .await;
+        let before = serde_json::to_string(&before.result).unwrap_or_default();
+        assert!(before.contains("substituted"), "provider off: {before}");
+
+        crate::configure_recorded_web_fonts(recorded_fonts_root())
+            .expect("providers on recorded config");
+        let session2 = EditorToolHost::new(DocumentSource::Empty).expect("session 2");
+        let loaded = dispatch_tool(
+            &session2,
+            "render",
+            serde_json::json!({ "jsx": "<Text font=\"Galada\" size={16}>Aa</Text>" }),
+        )
+        .await;
+        assert!(loaded.ok, "session 2 render failed: {:?}", loaded.error);
+
+        // Session 1's font state must see what session 2 loaded before handling its request.
+        let after = dispatch_tool(
+            &session1,
+            "fonts",
+            serde_json::json!({ "action": "status" }),
+        )
+        .await;
+        let after = serde_json::to_string(&after.result).unwrap_or_default();
+        assert!(
+            after.contains("\"status\":\"available\"") && after.contains("fontsource"),
+            "session 1 sees the process state before its request: {after}"
+        );
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+        let _ = std::fs::remove_dir_all(&empty);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn execute_core_step_early_refusal_keeps_bundled_fonts_in_step() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        core_font_host::reset_process_fonts();
+        let runner = CachedEditorRunner::new();
+        let memory_fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../parity/fixtures/pencil-memory.fig");
+        let host = runner.start_session(Some(memory_fixture)).expect("session");
+        let dump = host.dump_state().await.expect("dump");
+        let text_id = dump
+            .get("nodes")
+            .and_then(Value::as_array)
+            .and_then(|nodes| {
+                nodes
+                    .iter()
+                    .find(|n| n.get("type").and_then(Value::as_str) == Some("TEXT"))
+            })
+            .and_then(|node| node.get("id").and_then(Value::as_str))
+            .expect("text id")
+            .to_owned();
+        let reply = dispatch_tool(
+            &host,
+            "set_font",
+            serde_json::json!({
+                "id": text_id,
+                "family": "Inter",
+                "style": "Bold",
+                "size": 13
+            }),
+        )
+        .await;
+        assert!(!reply.ok, "the design memory refuses the size");
+        let process = core_font_host::process_host().expect("process host");
+        assert!(
+            process.borrow().is_style_loaded("Inter", "Bold"),
+            "the fonts the refused call loaded stay in the process font state"
+        );
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn pen_export_pdf_embeds_the_union_face_and_keeps_it_as_a_shard() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        core_font_host::reset_process_fonts();
+        crate::configure_recorded_web_fonts(recorded_fonts_root())
+            .expect("recorded fonts configure");
+        let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../parity/fixtures/pencil_simple.pen");
+        let runner = CachedEditorRunner::new();
+        let host = runner.start_session(Some(fixture)).expect("session");
+        let reply = dispatch_tool(
+            &host,
+            "export",
+            serde_json::json!({ "format": "pdf", "embed_fonts": true }),
+        )
+        .await;
+        assert!(reply.ok, "export failed: {:?}", reply.error);
+        let result = reply.result.expect("export result");
+        let pdf = base64::engine::general_purpose::STANDARD
+            .decode(
+                result
+                    .get("base64")
+                    .and_then(Value::as_str)
+                    .expect("pdf base64"),
+            )
+            .expect("pdf decodes");
+        let files = pdf
+            .windows(b"/FontFile2".len())
+            .filter(|window| *window == b"/FontFile2")
+            .count();
+        assert_eq!(files, 4, "TS embeds the 2 subsets and the 2 union shards");
+        let embedded: Vec<&str> = result["fonts"]["embedded"]
+            .as_array()
+            .expect("embedded fonts")
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        assert_eq!(
+            embedded,
+            vec![
+                "JetBrains Mono Regular (wght 400)",
+                "JetBrains Mono Regular (file 2) (wght 400)",
+                "Geist Regular (wght 400)",
+                "Geist Regular (file 2) (wght 400)",
+            ]
+        );
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn pen_set_text_then_pdf_settles_demands_before_the_new_face() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        core_font_host::reset_process_fonts();
+        crate::configure_recorded_web_fonts(recorded_fonts_root())
+            .expect("recorded fonts configure");
+        let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../parity/fixtures/pencil_simple.pen");
+        let runner = CachedEditorRunner::new();
+        let session = runner.start_session(Some(fixture)).expect("session");
+        let reply = dispatch_tool(
+            &session,
+            "set_text",
+            serde_json::json!({ "id": "vyafU", "content": "Hello World" }),
+        )
+        .await;
+        assert!(reply.ok, "set_text failed: {:?}", reply.error);
+        let reply = dispatch_tool(
+            &session,
+            "export",
+            serde_json::json!({ "format": "pdf", "ids": ["tMcTy"] }),
+        )
+        .await;
+        assert!(reply.ok, "export failed: {:?}", reply.error);
+        let dump = session.dump_state().await.expect("dump");
+        let nodes = dump.get("nodes").and_then(Value::as_array).expect("nodes");
+        let node_field = |id: &str, field: &str| -> Option<f64> {
+            nodes
+                .iter()
+                .find(|node| node.get("id").and_then(Value::as_str) == Some(id))
+                .and_then(|node| node.get(field))
+                .and_then(Value::as_f64)
+        };
+        assert_eq!(node_field("vyafU", "width"), Some(93.0));
+        assert_eq!(node_field("vyafU", "height"), Some(16.0));
+        assert_eq!(node_field("0V1hD", "height"), Some(56.0));
+        assert_eq!(node_field("tMcTy", "height"), Some(268.0));
+        let process = core_font_host::process_host().expect("process host");
+        let loaded = process.borrow().loaded_data("Geist", "Regular");
+        let shards: Vec<usize> = process
+            .borrow()
+            .shard_data("Geist", "Regular")
+            .iter()
+            .map(|data| data.bytes().len())
+            .collect();
+        assert_eq!(loaded.as_ref().map(Vec::len), Some(65800));
+        assert_eq!(shards, vec![19132, 5696]);
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+    }
+
+    #[test]
+    fn checkpoint_cache_accepts_only_fig_archives() {
+        let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../parity/fixtures/pencil_simple.pen");
+        assert!(
+            super::load_checkpoint(&fixture).is_err(),
+            "TS's CachedEditorRunner caches only .fig archives; a .pen is read per session"
         );
     }
 }

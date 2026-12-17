@@ -499,7 +499,7 @@ fn apply_style_change(
 ) -> R<()> {
     let changes = crate::e6::style_fields(patch);
     let styled = crate::e6::text_style_changes(node, &changes);
-    edit_text_patch(host.g, node_id, styled)
+    edit_text_patch(host, node_id, styled)
 }
 
 /// `set_font` (`tools/modify/text.ts:166`).

@@ -5,9 +5,7 @@
 //! counter, as the TS read draws them. The other readers are not wired yet.
 
 use crate::fsx;
-use fig_kiwi::canvas::parse_fig_buffer;
-
-use fig_session::{Archive, Populate, Session};
+use fig_session::{Populate, Session};
 use scene_graph::scene::Graph;
 use scene_graph::types::{JsString, NodeField, NodePatch, SceneNode, Slot};
 
@@ -18,6 +16,8 @@ pub fn text(s: &JsString) -> String {
 /// An opened document: a `.fig` session, or the graph another reader made.
 pub struct Doc {
     session: Option<Session>,
+    /// The archive the `.fig` session was opened from, for `writePatchedFigFile`.
+    tracker: Option<core_editor::e9::ArchiveTracker>,
     read: Option<Graph>,
     layout: core_editor::layout::State,
     /// Set when a layout pass met an engine piece not ported yet: the graph's structure is
@@ -25,38 +25,6 @@ pub struct Doc {
     pub layout_gap: Option<String>,
     /// What `printReadWarnings` prints for the read, line by line.
     pub read_warnings: Vec<String>,
-}
-
-fn record_value(value: &js_value::JsValue) -> Result<serde_json::Value, String> {
-    let encoded = pen::encode(value);
-    let mut reader = serde_json::Deserializer::from_str(&encoded);
-    reader.disable_recursion_limit();
-    let parsed = <serde_json::Value as serde::Deserialize>::deserialize(&mut reader)
-        .map_err(|e| e.to_string())?;
-    reader.end().map_err(|e| e.to_string())?;
-    Ok(parsed)
-}
-
-fn archive_of(bytes: &[u8]) -> Result<Archive, String> {
-    let parsed = parse_fig_buffer(bytes, None)?;
-    let mut records = Vec::new();
-    for record in &parsed.canvas.node_changes {
-        records.push(record_value(&record.to_js())?);
-    }
-    let blobs = parsed
-        .canvas
-        .blobs
-        .iter()
-        .map(|blob| serde_json::json!({ "$bytes": blob }))
-        .collect();
-    Ok(Archive {
-        records,
-        blobs,
-        images: parsed.images,
-        fig_kiwi_version: f64::from(parsed.canvas.fig_kiwi_version),
-        fig_schema_deflated: parsed.canvas.fig_schema_deflated,
-        kind: parsed.canvas.kind.name().to_owned(),
-    })
 }
 
 /// Whether `path` is `folder` or below it.
@@ -67,10 +35,19 @@ fn within(folder: &str, path: &str) -> bool {
 impl Doc {
     /// The fig reader of `readDocument`: the first page loaded.
     pub fn open_fig(bytes: &[u8]) -> Result<Doc, String> {
-        let archive = archive_of(bytes)?;
-        let session = Session::open(archive, Populate::FirstPage)?;
+        let (mut session, info) =
+            core_editor::e9::open_session_with_info(bytes, Populate::FirstPage)?;
+        // `parseFigFileMainThread` registers the archive; `populate: 'first-page'` leaves the
+        // records unreleased, so the tracker is not complete.
+        let tracker = core_editor::e9::ArchiveTracker::attach(
+            &mut session.graph,
+            bytes.to_vec(),
+            info,
+            false,
+        );
         let mut doc = Doc {
             session: Some(session),
+            tracker: Some(tracker),
             read: None,
             layout: core_editor::layout::State::default(),
             layout_gap: None,
@@ -81,7 +58,7 @@ impl Doc {
     }
 
     /// `graph.applyDerivedLayoutDuring(() => computeAllLayouts(graph, scope))`.
-    fn layout(&mut self, scope: Option<&JsString>) -> Result<(), String> {
+    pub fn layout(&mut self, scope: Option<&JsString>) -> Result<(), String> {
         let state = &mut self.layout;
         let graph = match (&mut self.session, &mut self.read) {
             (Some(session), _) => &mut session.graph,
@@ -130,6 +107,13 @@ impl Doc {
         }
     }
 
+    /// The `.fig` session and its archive tracker, when the graph was opened from an archive.
+    pub fn fig_patch_target(
+        &mut self,
+    ) -> Option<(&mut Session, &mut core_editor::e9::ArchiveTracker)> {
+        self.session.as_mut().zip(self.tracker.as_mut())
+    }
+
     pub fn graph_mut(&mut self) -> &mut Graph {
         match (&mut self.session, &mut self.read) {
             (Some(session), _) => &mut session.graph,
@@ -137,6 +121,21 @@ impl Doc {
             // INFALLIBLE: every constructor sets one of the two.
             (None, None) => unreachable!("a document without a graph"),
         }
+    }
+
+    /// Drains the graph's journal events and feeds the archive tracker, returning the events.
+    pub fn drain_graph_events(
+        &mut self,
+    ) -> Vec<(scene_graph::scene::Delivery, scene_graph::scene::Flags)> {
+        let events = match (&mut self.session, &mut self.read) {
+            (Some(session), _) => session.graph.drain(),
+            (None, Some(graph)) => graph.drain(),
+            (None, None) => Vec::new(),
+        };
+        if let Some(tracker) = &mut self.tracker {
+            tracker.record_events(&events);
+        }
+        events
     }
 
     /// Reader diagnostics of the `.fig` session.
@@ -155,15 +154,10 @@ impl Doc {
         // `loadDocument` measures a format that lays out as it is read (`headless.ts`
         // `measureTextHeadlessly`): the bundled faces' paragraphs size its text from the read on.
         core_font_host::install_shared()?;
-        // `ids.ts` seeds each process with a random session from 2 up, so the layers a process
-        // adds never share an ID with a copy another process wrote; the parity hooks pin it.
-        if pen::read::ids::session() == 0 {
-            use std::hash::BuildHasher as _;
-            let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
-            std::hash::Hasher::write_u64(&mut hasher, 0);
-            let session = 2 + std::hash::Hasher::finish(&hasher) % 0x7fff_fffe;
-            pen::read::ids::reset(session);
-        }
+        seed_pen_session();
+        // `loadDocument` lays out `.pen` on read (`measureTextHeadlessly`), where TS's
+        // `measureTextNode` fires the un-awaited per-node `demandFace` calls.
+        let _pen_read = core_font_host::begin_pen_read_demands();
         let mut graph = core_editor::e9::fresh_pen_graph()?;
         // The host reads the images and libraries the document names, confined the way the TS
         // host confines them: its own folder, or the working directory when the document is in
@@ -260,6 +254,7 @@ impl Doc {
         }
         let mut doc = Doc {
             session: None,
+            tracker: None,
             read: Some(graph),
             layout: core_editor::layout::State::default(),
             // The text of a `.pen` is measured as the TS reads it (`measureTextHeadlessly`), so its
@@ -283,6 +278,16 @@ impl Doc {
             Some(source) => self.populate(&source),
             None => Ok(()),
         }
+    }
+
+    /// TS `populateNodePage`: awaits the page holding `id`, then its fonts. In Rust the page
+    /// loads synchronously; the await after the `.pen` read settles its pending per-node demands.
+    pub fn populate_node_page(&mut self, id: &JsString) -> Result<(), String> {
+        if self.graph().node(id).is_none() {
+            self.load_all()?;
+        }
+        core_font_host::settle_pen_demands_now();
+        Ok(())
     }
 
     /// `populateAllFigPages`.
@@ -319,8 +324,12 @@ impl Doc {
     /// `mermaidFormat.readDocument` (`mermaidToSceneGraph`): a fresh graph with the flowchart's
     /// layers on its first page, laid out by `addFlowchart`.
     pub fn open_mermaid(text: &str) -> Result<Doc, String> {
+        // `loadDocument` measures a format that lays out as it is read (`measureTextHeadlessly`):
+        // the headless process loads its default faces and the measurer the read lays out with.
+        core_font_host::install_shared().map_err(|error| format!("font host: {error}"))?;
         let chart =
             mermaid::parse_flowchart(text).map_err(|error| format!("mermaid read: {error}"))?;
+        seed_pen_session();
         let mut graph = core_editor::e9::fresh_pen_graph()?;
         let page = graph
             .get_pages(false)
@@ -342,7 +351,7 @@ impl Doc {
             core_mermaid_layers::Placement::default(),
         )?;
         let mut doc = Doc::from_graph(graph);
-        doc.layout_gap = Some("mermaid text measured with CanvasKit (render parity)".into());
+        doc.layout(None)?;
         Ok(doc)
     }
 
@@ -350,6 +359,7 @@ impl Doc {
     pub fn from_graph(graph: Graph) -> Doc {
         Doc {
             session: None,
+            tracker: None,
             read: Some(graph),
             layout: core_editor::layout::State::default(),
             layout_gap: None,
@@ -366,6 +376,19 @@ impl Doc {
             .filter_map(|id| graph.node(id))
             .collect()
     }
+}
+
+/// `ids.ts` seeds each process with a random session from 2 up, so the layers a process adds
+/// never share an ID with a copy another process wrote; the parity hooks pin it.
+pub(crate) fn seed_pen_session() {
+    if pen::read::ids::session() != 0 {
+        return;
+    }
+    use std::hash::BuildHasher as _;
+    let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+    std::hash::Hasher::write_u64(&mut hasher, 0);
+    let session = 2 + std::hash::Hasher::finish(&hasher) % 0x7fff_fffe;
+    pen::read::ids::reset(session);
 }
 
 pub fn name(node: &SceneNode) -> String {

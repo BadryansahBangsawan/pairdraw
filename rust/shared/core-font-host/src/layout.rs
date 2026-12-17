@@ -1135,3 +1135,40 @@ fn place_lines(
     }
     Ok(Some((placed, height)))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::paragraph_shaped_lines;
+    use crate::fonts::Faces;
+    use crate::paragraph::{ParagraphOptions, build};
+    use scene_graph::types::{Field, JsString, NodeType, SceneNode};
+
+    #[test]
+    fn shaped_runs_end_with_the_run_pen_position() {
+        let faces = Faces::new().expect("bundled fonts load");
+        let node = SceneNode {
+            type_: Field::Value(NodeType::Text),
+            text: Field::Value(JsString::from("Hello world")),
+            font_family: Field::Value(JsString::from("Inter")),
+            font_size: Field::Value(16.0),
+            width: Field::Value(400.0),
+            height: Field::Value(50.0),
+            ..SceneNode::default()
+        };
+        let mut paragraph =
+            build(&faces, &node, &ParagraphOptions::default()).expect("a paragraph");
+        paragraph.layout(400.0);
+        let lines = paragraph_shaped_lines(&mut paragraph);
+        assert!(!lines.is_empty());
+        for line in &lines {
+            for run in &line.runs {
+                assert!(!run.glyphs.is_empty());
+                assert_eq!(
+                    run.positions.len(),
+                    (run.glyphs.len() + 1) * 2,
+                    "every glyph has a next pen position and the run ends with its end pen"
+                );
+            }
+        }
+    }
+}

@@ -1,0 +1,2491 @@
+{
+ "figKiwiVersion": 101,
+ "kind": "design",
+ "meta": {
+  "client_meta": {
+   "background_color": {
+    "r": 0.9599999785423279,
+    "g": 0.9599999785423279,
+    "b": 0.9599999785423279,
+    "a": 1
+   },
+   "thumbnail_size": {
+    "width": 512,
+    "height": 191
+   },
+   "render_coordinates": {
+    "x": -2,
+    "y": -2,
+    "width": 548,
+    "height": 204
+   }
+  },
+  "file_name": "Untitled",
+  "developer_related_links": []
+ },
+ "nodeChanges": [
+  {
+   "guid": {
+    "sessionID": 0,
+    "localID": 0
+   },
+   "phase": "CREATED",
+   "type": "DOCUMENT",
+   "name": "Document",
+   "visible": true,
+   "opacity": 1,
+   "transform": {
+    "m00": 1,
+    "m01": 0,
+    "m02": 0,
+    "m10": 0,
+    "m11": 1,
+    "m12": 0
+   },
+   "strokeWeight": 1,
+   "strokeAlign": "CENTER",
+   "strokeJoin": "MITER",
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "\"S1:1\"",
+     "key": "documentId"
+    }
+   ],
+   "documentColorProfile": "SRGB"
+  },
+  {
+   "guid": {
+    "sessionID": S1,
+    "localID": 2
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": 0,
+     "localID": 0
+    },
+    "position": "!"
+   },
+   "type": "CANVAS",
+   "name": "Page 1",
+   "visible": true,
+   "opacity": 1,
+   "transform": {
+    "m00": 1,
+    "m01": 0,
+    "m02": 0,
+    "m10": 0,
+    "m11": 1,
+    "m12": 0
+   },
+   "backgroundOpacity": 1,
+   "strokeWeight": 1,
+   "strokeAlign": "CENTER",
+   "strokeJoin": "MITER",
+   "backgroundColor": {
+    "r": 0.9599999785423279,
+    "g": 0.9599999785423279,
+    "b": 0.9599999785423279,
+    "a": 1
+   },
+   "backgroundEnabled": true,
+   "pageType": "DESIGN"
+  },
+  {
+   "guid": {
+    "sessionID": S1,
+    "localID": 3
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S1,
+     "localID": 2
+    },
+    "position": "!"
+   },
+   "type": "SHAPE_WITH_TEXT",
+   "name": "Start",
+   "visible": true,
+   "opacity": 1,
+   "size": {
+    "x": 96,
+    "y": 56
+   },
+   "transform": {
+    "m00": 1,
+    "m01": 0,
+    "m02": 0,
+    "m10": 0,
+    "m11": 1,
+    "m12": 24
+   },
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "shapeWithTextType": "SQUARE",
+   "shapeUserHeight": 56,
+   "derivedImmutableFrameData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 0
+        }
+       ]
+      },
+      "size": {
+       "x": 96,
+       "y": 56
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 0,
+       "m10": 0,
+       "m11": 1,
+       "m12": 0
+      }
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 1
+        }
+       ]
+      },
+      "derivedTextData": {
+       "layoutSize": {
+        "x": 80,
+        "y": 24
+       },
+       "baselines": [
+        {
+         "position": {
+          "x": 22.126005172729492,
+          "y": 17.8203125
+         },
+         "width": 35.75,
+         "lineY": 0,
+         "lineHeight": 24,
+         "lineAscent": 17.8203125,
+         "firstCharacter": 0,
+         "endCharacter": 5
+        }
+       ],
+       "glyphs": [
+        {
+         "commandsBlob": 0,
+         "position": {
+          "x": 22.126005172729492,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 0,
+         "advance": 0.6330429315567017,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 1,
+         "position": {
+          "x": 32.25469207763672,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 1,
+         "advance": 0.33363986015319824,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 2,
+         "position": {
+          "x": 37.59292984008789,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 2,
+         "advance": 0.5524766445159912,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 3,
+         "position": {
+          "x": 46.43255615234375,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 3,
+         "advance": 0.3872227668762207,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 1,
+         "position": {
+          "x": 52.62812042236328,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 4,
+         "advance": 0.3278670310974121,
+         "rotation": 0
+        }
+       ],
+       "fontMetaData": [
+        {
+         "key": {
+          "family": "Inter",
+          "style": "Medium",
+          "postscript": ""
+         },
+         "fontLineHeight": 1.2000000476837158,
+         "fontDigest": {
+          "0": 65,
+          "1": 148,
+          "2": 20,
+          "3": 21,
+          "4": 166,
+          "5": 222,
+          "6": 143,
+          "7": 61,
+          "8": 199,
+          "9": 118,
+          "10": 130,
+          "11": 44,
+          "12": 207,
+          "13": 160,
+          "14": 41,
+          "15": 81,
+          "16": 97,
+          "17": 93,
+          "18": 67,
+          "19": 91
+         },
+         "fontStyle": "NORMAL",
+         "fontWeight": 500
+        }
+       ],
+       "truncationStartIndex": -1,
+       "truncatedHeight": -1,
+       "logicalIndexToCharacterOffsetMap": [
+        0,
+        10.128686904907227,
+        15.466924667358398,
+        24.306550979614258,
+        30.50211524963379
+       ],
+       "derivedLines": [
+        {
+         "directionality": "LTR"
+        }
+       ]
+      },
+      "size": {
+       "x": 80,
+       "y": 24
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 8,
+       "m10": 0,
+       "m11": 1,
+       "m12": 16
+      }
+     }
+    ],
+    "version": 1
+   },
+   "nodeGenerationData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 0
+        }
+       ]
+      },
+      "cornerRadius": 6,
+      "strokeWeight": 4,
+      "strokeAlign": "CENTER",
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 1,
+         "g": 1,
+         "b": 1,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ],
+      "strokePaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0.4588235318660736,
+         "g": 0.4588235318660736,
+         "b": 0.4588235318660736,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 1
+        }
+       ]
+      },
+      "fontSize": 16,
+      "textAlignHorizontal": "CENTER",
+      "textAlignVertical": "TOP",
+      "lineHeight": {
+       "value": 1.5,
+       "units": "RAW"
+      },
+      "fontName": {
+       "family": "Inter",
+       "style": "Medium",
+       "postscript": ""
+      },
+      "textData": {
+       "characters": "Start",
+       "lines": [
+        {
+         "lineType": "PLAIN",
+         "styleId": 0,
+         "indentationLevel": 0,
+         "sourceDirectionality": "AUTO",
+         "listStartOffset": 0,
+         "isFirstLineOfList": false
+        }
+       ]
+      },
+      "fontVariantCommonLigatures": true,
+      "fontVariantContextualLigatures": true,
+      "letterSpacing": {
+       "value": -1.100000023841858,
+       "units": "PERCENT"
+      },
+      "fontVersion": "",
+      "textUserLayoutVersion": 4,
+      "textExplicitLayoutVersion": 1,
+      "textBidiVersion": 1,
+      "emojiImageSet": "APPLE",
+      "visible": true,
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0,
+         "g": 0,
+         "b": 0,
+         "a": 1
+        },
+        "opacity": 0.800000011920929,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ],
+      "textDecorationSkipInk": true
+     }
+    ],
+    "useFineGrainedSyncing": false,
+    "diffOnlyRemovals": []
+   },
+   "frameMaskDisabled": true
+  },
+  {
+   "guid": {
+    "sessionID": S1,
+    "localID": 5
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S1,
+     "localID": 2
+    },
+    "position": "\""
+   },
+   "type": "SHAPE_WITH_TEXT",
+   "name": "Ready?",
+   "visible": true,
+   "opacity": 1,
+   "size": {
+    "x": 128,
+    "y": 64
+   },
+   "transform": {
+    "m00": 1,
+    "m01": 0,
+    "m02": 156,
+    "m10": 0,
+    "m11": 1,
+    "m12": 20
+   },
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "shapeWithTextType": "DIAMOND",
+   "shapeUserHeight": 56,
+   "derivedImmutableFrameData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 0
+        }
+       ]
+      },
+      "size": {
+       "x": 128,
+       "y": 64
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 0,
+       "m10": 0,
+       "m11": 1,
+       "m12": 0
+      }
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 1
+        }
+       ]
+      },
+      "derivedTextData": {
+       "layoutSize": {
+        "x": 56,
+        "y": 24
+       },
+       "baselines": [
+        {
+         "position": {
+          "x": 0.47887420654296875,
+          "y": 17.8203125
+         },
+         "width": 55.040000915527344,
+         "lineY": 0,
+         "lineHeight": 24,
+         "lineAscent": 17.8203125,
+         "firstCharacter": 0,
+         "endCharacter": 6
+        }
+       ],
+       "glyphs": [
+        {
+         "commandsBlob": 4,
+         "position": {
+          "x": 0.47887420654296875,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 0,
+         "advance": 0.6213671565055847,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 5,
+         "position": {
+          "x": 10.420748710632324,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 1,
+         "advance": 0.5808398127555847,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 2,
+         "position": {
+          "x": 19.71418571472168,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 2,
+         "advance": 0.5524765253067017,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 6,
+         "position": {
+          "x": 28.553810119628906,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 3,
+         "advance": 0.6093127727508545,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 7,
+         "position": {
+          "x": 38.30281448364258,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 4,
+         "advance": 0.5588240623474121,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 8,
+         "position": {
+          "x": 47.24399948120117,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 5,
+         "advance": 0.5173203945159912,
+         "rotation": 0
+        }
+       ],
+       "fontMetaData": [
+        {
+         "key": {
+          "family": "Inter",
+          "style": "Medium",
+          "postscript": ""
+         },
+         "fontLineHeight": 1.2000000476837158,
+         "fontDigest": {
+          "0": 65,
+          "1": 148,
+          "2": 20,
+          "3": 21,
+          "4": 166,
+          "5": 222,
+          "6": 143,
+          "7": 61,
+          "8": 199,
+          "9": 118,
+          "10": 130,
+          "11": 44,
+          "12": 207,
+          "13": 160,
+          "14": 41,
+          "15": 81,
+          "16": 97,
+          "17": 93,
+          "18": 67,
+          "19": 91
+         },
+         "fontStyle": "NORMAL",
+         "fontWeight": 500
+        }
+       ],
+       "truncationStartIndex": -1,
+       "truncatedHeight": -1,
+       "logicalIndexToCharacterOffsetMap": [
+        0,
+        9.941874504089355,
+        19.23531150817871,
+        28.074935913085938,
+        37.82394027709961,
+        46.7651252746582
+       ],
+       "derivedLines": [
+        {
+         "directionality": "LTR"
+        }
+       ]
+      },
+      "size": {
+       "x": 56,
+       "y": 24
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 36,
+       "m10": 0,
+       "m11": 1,
+       "m12": 20
+      }
+     }
+    ],
+    "version": 1
+   },
+   "nodeGenerationData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 0
+        }
+       ]
+      },
+      "cornerRadius": 6,
+      "strokeWeight": 4,
+      "strokeAlign": "CENTER",
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 1,
+         "g": 1,
+         "b": 1,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ],
+      "strokePaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0.4588235318660736,
+         "g": 0.4588235318660736,
+         "b": 0.4588235318660736,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 1
+        }
+       ]
+      },
+      "fontSize": 16,
+      "textAlignHorizontal": "CENTER",
+      "textAlignVertical": "TOP",
+      "lineHeight": {
+       "value": 1.5,
+       "units": "RAW"
+      },
+      "fontName": {
+       "family": "Inter",
+       "style": "Medium",
+       "postscript": ""
+      },
+      "textData": {
+       "characters": "Ready?",
+       "lines": [
+        {
+         "lineType": "PLAIN",
+         "styleId": 0,
+         "indentationLevel": 0,
+         "sourceDirectionality": "AUTO",
+         "listStartOffset": 0,
+         "isFirstLineOfList": false
+        }
+       ]
+      },
+      "fontVariantCommonLigatures": true,
+      "fontVariantContextualLigatures": true,
+      "letterSpacing": {
+       "value": -1.100000023841858,
+       "units": "PERCENT"
+      },
+      "fontVersion": "",
+      "textUserLayoutVersion": 4,
+      "textExplicitLayoutVersion": 1,
+      "textBidiVersion": 1,
+      "emojiImageSet": "APPLE",
+      "visible": true,
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0,
+         "g": 0,
+         "b": 0,
+         "a": 1
+        },
+        "opacity": 0.800000011920929,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ],
+      "textDecorationSkipInk": true
+     }
+    ],
+    "useFineGrainedSyncing": false,
+    "diffOnlyRemovals": []
+   },
+   "frameMaskDisabled": true
+  },
+  {
+   "guid": {
+    "sessionID": S1,
+    "localID": 7
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S1,
+     "localID": 2
+    },
+    "position": "#"
+   },
+   "type": "SHAPE_WITH_TEXT",
+   "name": "Store",
+   "visible": true,
+   "opacity": 1,
+   "size": {
+    "x": 96,
+    "y": 104
+   },
+   "transform": {
+    "m00": 1,
+    "m01": 0,
+    "m02": 448,
+    "m10": 0,
+    "m11": 1,
+    "m12": 0
+   },
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "shapeWithTextType": "ENG_DATABASE",
+   "shapeUserHeight": 56,
+   "derivedImmutableFrameData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 0
+        }
+       ]
+      },
+      "size": {
+       "x": 96,
+       "y": 104
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 0,
+       "m10": 0,
+       "m11": 1,
+       "m12": 0
+      }
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 1
+        }
+       ]
+      },
+      "derivedTextData": {
+       "layoutSize": {
+        "x": 80,
+        "y": 24
+       },
+       "baselines": [
+        {
+         "position": {
+          "x": 20.29408073425293,
+          "y": 17.8203125
+         },
+         "width": 39.40999984741211,
+         "lineY": 0,
+         "lineHeight": 24,
+         "lineAscent": 17.8203125,
+         "firstCharacter": 0,
+         "endCharacter": 5
+        }
+       ],
+       "glyphs": [
+        {
+         "commandsBlob": 0,
+         "position": {
+          "x": 20.29408073425293,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 0,
+         "advance": 0.6330429315567017,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 1,
+         "position": {
+          "x": 30.422767639160156,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 1,
+         "advance": 0.31819891929626465,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 9,
+         "position": {
+          "x": 35.51395034790039,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 2,
+         "advance": 0.5881211757659912,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 3,
+         "position": {
+          "x": 44.92388916015625,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 3,
+         "advance": 0.3523573875427246,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 5,
+         "position": {
+          "x": 50.561607360839844,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 4,
+         "advance": 0.5715193748474121,
+         "rotation": 0
+        }
+       ],
+       "fontMetaData": [
+        {
+         "key": {
+          "family": "Inter",
+          "style": "Medium",
+          "postscript": ""
+         },
+         "fontLineHeight": 1.2000000476837158,
+         "fontDigest": {
+          "0": 65,
+          "1": 148,
+          "2": 20,
+          "3": 21,
+          "4": 166,
+          "5": 222,
+          "6": 143,
+          "7": 61,
+          "8": 199,
+          "9": 118,
+          "10": 130,
+          "11": 44,
+          "12": 207,
+          "13": 160,
+          "14": 41,
+          "15": 81,
+          "16": 97,
+          "17": 93,
+          "18": 67,
+          "19": 91
+         },
+         "fontStyle": "NORMAL",
+         "fontWeight": 500
+        }
+       ],
+       "truncationStartIndex": -1,
+       "truncatedHeight": -1,
+       "logicalIndexToCharacterOffsetMap": [
+        0,
+        10.128686904907227,
+        15.219869613647461,
+        24.62980842590332,
+        30.267526626586914
+       ],
+       "derivedLines": [
+        {
+         "directionality": "LTR"
+        }
+       ]
+      },
+      "size": {
+       "x": 80,
+       "y": 24
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 8,
+       "m10": 0,
+       "m11": 1,
+       "m12": 56
+      }
+     }
+    ],
+    "version": 1
+   },
+   "nodeGenerationData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 0
+        }
+       ]
+      },
+      "cornerRadius": 6,
+      "strokeWeight": 4,
+      "strokeAlign": "CENTER",
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 1,
+         "g": 1,
+         "b": 1,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ],
+      "strokePaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0.4588235318660736,
+         "g": 0.4588235318660736,
+         "b": 0.4588235318660736,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 1
+        }
+       ]
+      },
+      "fontSize": 16,
+      "textAlignHorizontal": "CENTER",
+      "textAlignVertical": "TOP",
+      "lineHeight": {
+       "value": 1.5,
+       "units": "RAW"
+      },
+      "fontName": {
+       "family": "Inter",
+       "style": "Medium",
+       "postscript": ""
+      },
+      "textData": {
+       "characters": "Store",
+       "lines": [
+        {
+         "lineType": "PLAIN",
+         "styleId": 0,
+         "indentationLevel": 0,
+         "sourceDirectionality": "AUTO",
+         "listStartOffset": 0,
+         "isFirstLineOfList": false
+        }
+       ]
+      },
+      "fontVariantCommonLigatures": true,
+      "fontVariantContextualLigatures": true,
+      "letterSpacing": {
+       "value": -1.100000023841858,
+       "units": "PERCENT"
+      },
+      "fontVersion": "",
+      "textUserLayoutVersion": 4,
+      "textExplicitLayoutVersion": 1,
+      "textBidiVersion": 1,
+      "emojiImageSet": "APPLE",
+      "visible": true,
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0,
+         "g": 0,
+         "b": 0,
+         "a": 1
+        },
+        "opacity": 0.800000011920929,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ],
+      "textDecorationSkipInk": true
+     }
+    ],
+    "useFineGrainedSyncing": false,
+    "diffOnlyRemovals": []
+   },
+   "frameMaskDisabled": true
+  },
+  {
+   "guid": {
+    "sessionID": S1,
+    "localID": 9
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S1,
+     "localID": 2
+    },
+    "position": "$"
+   },
+   "type": "SHAPE_WITH_TEXT",
+   "name": "Stop",
+   "visible": true,
+   "opacity": 1,
+   "size": {
+    "x": 96,
+    "y": 56
+   },
+   "transform": {
+    "m00": 1,
+    "m01": 0,
+    "m02": 448,
+    "m10": 0,
+    "m11": 1,
+    "m12": 144
+   },
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "shapeWithTextType": "SQUARE",
+   "shapeUserHeight": 56,
+   "derivedImmutableFrameData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 0
+        }
+       ]
+      },
+      "size": {
+       "x": 96,
+       "y": 56
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 0,
+       "m10": 0,
+       "m11": 1,
+       "m12": 0
+      }
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 1
+        }
+       ]
+      },
+      "derivedTextData": {
+       "layoutSize": {
+        "x": 80,
+        "y": 24
+       },
+       "baselines": [
+        {
+         "position": {
+          "x": 22.862939834594727,
+          "y": 17.8203125
+         },
+         "width": 34.27000045776367,
+         "lineY": 0,
+         "lineHeight": 24,
+         "lineAscent": 17.8203125,
+         "firstCharacter": 0,
+         "endCharacter": 4
+        }
+       ],
+       "glyphs": [
+        {
+         "commandsBlob": 0,
+         "position": {
+          "x": 22.862939834594727,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 0,
+         "advance": 0.6330429315567017,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 1,
+         "position": {
+          "x": 32.99162673950195,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 1,
+         "advance": 0.31819891929626465,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 9,
+         "position": {
+          "x": 38.08280944824219,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 2,
+         "advance": 0.5881209373474121,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 10,
+         "position": {
+          "x": 47.49274444580078,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 3,
+         "advance": 0.6027698516845703,
+         "rotation": 0
+        }
+       ],
+       "fontMetaData": [
+        {
+         "key": {
+          "family": "Inter",
+          "style": "Medium",
+          "postscript": ""
+         },
+         "fontLineHeight": 1.2000000476837158,
+         "fontDigest": {
+          "0": 65,
+          "1": 148,
+          "2": 20,
+          "3": 21,
+          "4": 166,
+          "5": 222,
+          "6": 143,
+          "7": 61,
+          "8": 199,
+          "9": 118,
+          "10": 130,
+          "11": 44,
+          "12": 207,
+          "13": 160,
+          "14": 41,
+          "15": 81,
+          "16": 97,
+          "17": 93,
+          "18": 67,
+          "19": 91
+         },
+         "fontStyle": "NORMAL",
+         "fontWeight": 500
+        }
+       ],
+       "truncationStartIndex": -1,
+       "truncatedHeight": -1,
+       "logicalIndexToCharacterOffsetMap": [
+        0,
+        10.128686904907227,
+        15.219869613647461,
+        24.629804611206055
+       ],
+       "derivedLines": [
+        {
+         "directionality": "LTR"
+        }
+       ]
+      },
+      "size": {
+       "x": 80,
+       "y": 24
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 8,
+       "m10": 0,
+       "m11": 1,
+       "m12": 16
+      }
+     }
+    ],
+    "version": 1
+   },
+   "nodeGenerationData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 0
+        }
+       ]
+      },
+      "cornerRadius": 6,
+      "strokeWeight": 4,
+      "strokeAlign": "CENTER",
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 1,
+         "g": 1,
+         "b": 1,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ],
+      "strokePaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0.4588235318660736,
+         "g": 0.4588235318660736,
+         "b": 0.4588235318660736,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 1
+        }
+       ]
+      },
+      "fontSize": 16,
+      "textAlignHorizontal": "CENTER",
+      "textAlignVertical": "TOP",
+      "lineHeight": {
+       "value": 1.5,
+       "units": "RAW"
+      },
+      "fontName": {
+       "family": "Inter",
+       "style": "Medium",
+       "postscript": ""
+      },
+      "textData": {
+       "characters": "Stop",
+       "lines": [
+        {
+         "lineType": "PLAIN",
+         "styleId": 0,
+         "indentationLevel": 0,
+         "sourceDirectionality": "AUTO",
+         "listStartOffset": 0,
+         "isFirstLineOfList": false
+        }
+       ]
+      },
+      "fontVariantCommonLigatures": true,
+      "fontVariantContextualLigatures": true,
+      "letterSpacing": {
+       "value": -1.100000023841858,
+       "units": "PERCENT"
+      },
+      "fontVersion": "",
+      "textUserLayoutVersion": 4,
+      "textExplicitLayoutVersion": 1,
+      "textBidiVersion": 1,
+      "emojiImageSet": "APPLE",
+      "visible": true,
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0,
+         "g": 0,
+         "b": 0,
+         "a": 1
+        },
+        "opacity": 0.800000011920929,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ],
+      "textDecorationSkipInk": true
+     }
+    ],
+    "useFineGrainedSyncing": false,
+    "diffOnlyRemovals": []
+   },
+   "frameMaskDisabled": true
+  },
+  {
+   "guid": {
+    "sessionID": S1,
+    "localID": 11
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S1,
+     "localID": 2
+    },
+    "position": "%"
+   },
+   "type": "CONNECTOR",
+   "name": "Connector line",
+   "visible": true,
+   "opacity": 1,
+   "size": {
+    "x": 46.65999984741211,
+    "y": 0
+   },
+   "transform": {
+    "m00": 1,
+    "m01": 0,
+    "m02": 104,
+    "m10": 0,
+    "m11": 1,
+    "m12": 52
+   },
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "connectorStart": {
+    "endpointNodeID": {
+     "sessionID": S1,
+     "localID": 3
+    },
+    "position": {
+     "x": 0,
+     "y": 0
+    },
+    "magnet": "RIGHT"
+   },
+   "connectorEnd": {
+    "endpointNodeID": {
+     "sessionID": S1,
+     "localID": 5
+    },
+    "position": {
+     "x": 0,
+     "y": 0
+    },
+    "magnet": "LEFT"
+   },
+   "connectorLineStyle": "ELBOWED",
+   "connectorStartCap": "NONE",
+   "connectorEndCap": "ARROW_EQUILATERAL",
+   "connectorType": "MANUAL",
+   "connectorVersion": 1,
+   "derivedImmutableFrameData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 0
+        }
+       ]
+      },
+      "size": {
+       "x": 46.65999984741211,
+       "y": 0
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 0,
+       "m10": 0,
+       "m11": 1,
+       "m12": 0
+      },
+      "vectorData": {
+       "vectorNetworkBlob": 11,
+       "normalizedSize": {
+        "x": 46.65999984741211,
+        "y": 0
+       },
+       "styleOverrideTable": [
+        {
+         "styleID": 1,
+         "strokeCap": "NONE"
+        },
+        {
+         "styleID": 2,
+         "strokeCap": "ARROW_EQUILATERAL"
+        }
+       ]
+      }
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 1
+        }
+       ]
+      },
+      "size": {
+       "x": 100,
+       "y": 24
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 8.5,
+       "m10": 0,
+       "m11": 1,
+       "m12": 8.5
+      }
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 2
+        }
+       ]
+      },
+      "size": {
+       "x": 117,
+       "y": 41
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": -35.16999816894531,
+       "m10": 0,
+       "m11": 1,
+       "m12": -20.5
+      }
+     }
+    ],
+    "version": 1
+   },
+   "nodeGenerationData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 0
+        }
+       ]
+      },
+      "dashPattern": [],
+      "cornerRadius": 24,
+      "strokeWeight": 4,
+      "strokeCap": "ROUND",
+      "strokePaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0.4588235318660736,
+         "g": 0.4588235318660736,
+         "b": 0.4588235318660736,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 1
+        }
+       ]
+      },
+      "fontSize": 16,
+      "textAlignHorizontal": "CENTER",
+      "textAlignVertical": "TOP",
+      "lineHeight": {
+       "value": 24,
+       "units": "PIXELS"
+      },
+      "fontName": {
+       "family": "Inter",
+       "style": "Medium",
+       "postscript": ""
+      },
+      "textData": {
+       "characters": "",
+       "lines": [
+        {
+         "lineType": "PLAIN",
+         "styleId": 0,
+         "indentationLevel": 0,
+         "sourceDirectionality": "AUTO",
+         "listStartOffset": 0,
+         "isFirstLineOfList": false
+        }
+       ]
+      },
+      "fontVariantCommonLigatures": true,
+      "fontVariantContextualLigatures": true,
+      "letterSpacing": {
+       "value": 0,
+       "units": "PERCENT"
+      },
+      "fontVersion": "",
+      "textUserLayoutVersion": 4,
+      "textExplicitLayoutVersion": 1,
+      "textBidiVersion": 1,
+      "emojiImageSet": "APPLE",
+      "visible": true,
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0,
+         "g": 0,
+         "b": 0,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ],
+      "textDecorationSkipInk": true,
+      "textAutoResize": "WIDTH_AND_HEIGHT"
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 2
+        }
+       ]
+      },
+      "visible": false,
+      "cornerRadius": 3,
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 1,
+         "g": 1,
+         "b": 1,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     }
+    ],
+    "useFineGrainedSyncing": false,
+    "diffOnlyRemovals": []
+   },
+   "frameMaskDisabled": true
+  },
+  {
+   "guid": {
+    "sessionID": S1,
+    "localID": 15
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S1,
+     "localID": 2
+    },
+    "position": "&"
+   },
+   "type": "CONNECTOR",
+   "name": "Connector line",
+   "visible": true,
+   "opacity": 1,
+   "size": {
+    "x": 150.66000366210938,
+    "y": 41
+   },
+   "transform": {
+    "m00": 1,
+    "m01": 0,
+    "m02": 292,
+    "m10": 0,
+    "m11": 1,
+    "m12": 31.5
+   },
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "connectorStart": {
+    "endpointNodeID": {
+     "sessionID": S1,
+     "localID": 5
+    },
+    "position": {
+     "x": 0,
+     "y": 0
+    },
+    "magnet": "RIGHT"
+   },
+   "connectorEnd": {
+    "endpointNodeID": {
+     "sessionID": S1,
+     "localID": 7
+    },
+    "position": {
+     "x": 0,
+     "y": 0
+    },
+    "magnet": "LEFT"
+   },
+   "connectorLineStyle": "ELBOWED",
+   "connectorStartCap": "NONE",
+   "connectorEndCap": "ARROW_EQUILATERAL",
+   "connectorType": "MANUAL",
+   "connectorVersion": 1,
+   "derivedImmutableFrameData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 0
+        }
+       ]
+      },
+      "size": {
+       "x": 150.66000366210938,
+       "y": 0
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 0,
+       "m10": 0,
+       "m11": 1,
+       "m12": 20.5
+      },
+      "vectorData": {
+       "vectorNetworkBlob": 13,
+       "normalizedSize": {
+        "x": 150.66000366210938,
+        "y": 0
+       },
+       "styleOverrideTable": [
+        {
+         "styleID": 1,
+         "strokeCap": "NONE"
+        },
+        {
+         "styleID": 2,
+         "strokeCap": "ARROW_EQUILATERAL"
+        }
+       ]
+      }
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 1
+        }
+       ]
+      },
+      "derivedTextData": {
+       "layoutSize": {
+        "x": 27,
+        "y": 24
+       },
+       "baselines": [
+        {
+         "position": {
+          "x": 0.16765594482421875,
+          "y": 17.8203125
+         },
+         "width": 26.65999984741211,
+         "lineY": 0,
+         "lineHeight": 24,
+         "lineAscent": 17.8203125,
+         "firstCharacter": 0,
+         "endCharacter": 3
+        }
+       ],
+       "glyphs": [
+        {
+         "commandsBlob": 7,
+         "position": {
+          "x": 0.16765594482421875,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 0,
+         "advance": 0.5508203506469727,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 5,
+         "position": {
+          "x": 8.980781555175781,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 1,
+         "advance": 0.58251953125,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 12,
+         "position": {
+          "x": 18.30109405517578,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 2,
+         "advance": 0.533203125,
+         "rotation": 0
+        }
+       ],
+       "fontMetaData": [
+        {
+         "key": {
+          "family": "Inter",
+          "style": "Medium",
+          "postscript": ""
+         },
+         "fontLineHeight": 1.2000000476837158,
+         "fontDigest": {
+          "0": 65,
+          "1": 148,
+          "2": 20,
+          "3": 21,
+          "4": 166,
+          "5": 222,
+          "6": 143,
+          "7": 61,
+          "8": 199,
+          "9": 118,
+          "10": 130,
+          "11": 44,
+          "12": 207,
+          "13": 160,
+          "14": 41,
+          "15": 81,
+          "16": 97,
+          "17": 93,
+          "18": 67,
+          "19": 91
+         },
+         "fontStyle": "NORMAL",
+         "fontWeight": 500
+        }
+       ],
+       "truncationStartIndex": -1,
+       "truncatedHeight": -1,
+       "logicalIndexToCharacterOffsetMap": [
+        0,
+        8.813125610351562,
+        18.133438110351562
+       ],
+       "derivedLines": [
+        {
+         "directionality": "LTR"
+        }
+       ]
+      },
+      "size": {
+       "x": 27,
+       "y": 24
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 8.5,
+       "m10": 0,
+       "m11": 1,
+       "m12": 8.5
+      }
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 2
+        }
+       ]
+      },
+      "size": {
+       "x": 44,
+       "y": 41
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 53.33000183105469,
+       "m10": 0,
+       "m11": 1,
+       "m12": 0
+      }
+     }
+    ],
+    "version": 1
+   },
+   "nodeGenerationData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 0
+        }
+       ]
+      },
+      "dashPattern": [],
+      "cornerRadius": 24,
+      "strokeWeight": 4,
+      "strokeCap": "ROUND",
+      "strokePaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0.4588235318660736,
+         "g": 0.4588235318660736,
+         "b": 0.4588235318660736,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 1
+        }
+       ]
+      },
+      "fontSize": 16,
+      "textAlignHorizontal": "CENTER",
+      "textAlignVertical": "TOP",
+      "lineHeight": {
+       "value": 24,
+       "units": "PIXELS"
+      },
+      "fontName": {
+       "family": "Inter",
+       "style": "Medium",
+       "postscript": ""
+      },
+      "textData": {
+       "characters": "yes",
+       "lines": [
+        {
+         "lineType": "PLAIN",
+         "styleId": 0,
+         "indentationLevel": 0,
+         "sourceDirectionality": "AUTO",
+         "listStartOffset": 0,
+         "isFirstLineOfList": false
+        }
+       ]
+      },
+      "fontVariantCommonLigatures": true,
+      "fontVariantContextualLigatures": true,
+      "letterSpacing": {
+       "value": 0,
+       "units": "PERCENT"
+      },
+      "fontVersion": "",
+      "textUserLayoutVersion": 4,
+      "textExplicitLayoutVersion": 1,
+      "textBidiVersion": 1,
+      "emojiImageSet": "APPLE",
+      "visible": true,
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0,
+         "g": 0,
+         "b": 0,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ],
+      "textDecorationSkipInk": true,
+      "textAutoResize": "WIDTH_AND_HEIGHT"
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 2
+        }
+       ]
+      },
+      "visible": true,
+      "cornerRadius": 3,
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 1,
+         "g": 1,
+         "b": 1,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     }
+    ],
+    "useFineGrainedSyncing": false,
+    "diffOnlyRemovals": []
+   },
+   "frameMaskDisabled": true
+  },
+  {
+   "guid": {
+    "sessionID": S1,
+    "localID": 19
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S1,
+     "localID": 2
+    },
+    "position": "'"
+   },
+   "type": "CONNECTOR",
+   "name": "Connector line",
+   "visible": true,
+   "opacity": 1,
+   "size": {
+    "x": 150.66000366210938,
+    "y": 140.5
+   },
+   "transform": {
+    "m00": 1,
+    "m01": 0,
+    "m02": 292,
+    "m10": 0,
+    "m11": 1,
+    "m12": 52
+   },
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "connectorStart": {
+    "endpointNodeID": {
+     "sessionID": S1,
+     "localID": 5
+    },
+    "position": {
+     "x": 0,
+     "y": 0
+    },
+    "magnet": "RIGHT"
+   },
+   "connectorEnd": {
+    "endpointNodeID": {
+     "sessionID": S1,
+     "localID": 9
+    },
+    "position": {
+     "x": 0,
+     "y": 0
+    },
+    "magnet": "LEFT"
+   },
+   "connectorLineStyle": "ELBOWED",
+   "connectorStartCap": "NONE",
+   "connectorEndCap": "ARROW_EQUILATERAL",
+   "connectorControlPoints": [
+    {
+     "position": {
+      "x": 304,
+      "y": 112
+     },
+     "axis": {
+      "x": 0,
+      "y": 1
+     }
+    }
+   ],
+   "connectorType": "MANUAL",
+   "connectorVersion": 1,
+   "derivedImmutableFrameData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 0
+        }
+       ]
+      },
+      "size": {
+       "x": 150.66000366210938,
+       "y": 120
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 0,
+       "m10": 0,
+       "m11": 1,
+       "m12": 0
+      },
+      "vectorData": {
+       "vectorNetworkBlob": 15,
+       "normalizedSize": {
+        "x": 150.66000366210938,
+        "y": 120
+       },
+       "styleOverrideTable": [
+        {
+         "styleID": 1,
+         "strokeCap": "NONE"
+        },
+        {
+         "styleID": 2,
+         "strokeCap": "ARROW_EQUILATERAL"
+        }
+       ]
+      }
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 1
+        }
+       ]
+      },
+      "derivedTextData": {
+       "layoutSize": {
+        "x": 20,
+        "y": 24
+       },
+       "baselines": [
+        {
+         "position": {
+          "x": 0.43359375,
+          "y": 17.8203125
+         },
+         "width": 19.1299991607666,
+         "lineY": 0,
+         "lineHeight": 24,
+         "lineAscent": 17.8203125,
+         "firstCharacter": 0,
+         "endCharacter": 2
+        }
+       ],
+       "glyphs": [
+        {
+         "commandsBlob": 14,
+         "position": {
+          "x": 0.43359375,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 0,
+         "advance": 0.5966796875,
+         "rotation": 0
+        },
+        {
+         "commandsBlob": 9,
+         "position": {
+          "x": 9.98046875,
+          "y": 17.8203125
+         },
+         "fontSize": 16,
+         "firstCharacter": 1,
+         "advance": 0.59912109375,
+         "rotation": 0
+        }
+       ],
+       "fontMetaData": [
+        {
+         "key": {
+          "family": "Inter",
+          "style": "Medium",
+          "postscript": ""
+         },
+         "fontLineHeight": 1.2000000476837158,
+         "fontDigest": {
+          "0": 65,
+          "1": 148,
+          "2": 20,
+          "3": 21,
+          "4": 166,
+          "5": 222,
+          "6": 143,
+          "7": 61,
+          "8": 199,
+          "9": 118,
+          "10": 130,
+          "11": 44,
+          "12": 207,
+          "13": 160,
+          "14": 41,
+          "15": 81,
+          "16": 97,
+          "17": 93,
+          "18": 67,
+          "19": 91
+         },
+         "fontStyle": "NORMAL",
+         "fontWeight": 500
+        }
+       ],
+       "truncationStartIndex": -1,
+       "truncatedHeight": -1,
+       "logicalIndexToCharacterOffsetMap": [
+        0,
+        9.546875
+       ],
+       "derivedLines": [
+        {
+         "directionality": "LTR"
+        }
+       ]
+      },
+      "size": {
+       "x": 20,
+       "y": 24
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 8.5,
+       "m10": 0,
+       "m11": 1,
+       "m12": 8.5
+      }
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 2
+        }
+       ]
+      },
+      "size": {
+       "x": 37,
+       "y": 41
+      },
+      "transform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 62.83000183105469,
+       "m10": 0,
+       "m11": 1,
+       "m12": 99.5
+      }
+     }
+    ],
+    "version": 1
+   },
+   "nodeGenerationData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 0
+        }
+       ]
+      },
+      "dashPattern": [],
+      "cornerRadius": 24,
+      "strokeWeight": 4,
+      "strokeCap": "ROUND",
+      "strokePaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0.4588235318660736,
+         "g": 0.4588235318660736,
+         "b": 0.4588235318660736,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 1
+        }
+       ]
+      },
+      "fontSize": 16,
+      "textAlignHorizontal": "CENTER",
+      "textAlignVertical": "TOP",
+      "lineHeight": {
+       "value": 24,
+       "units": "PIXELS"
+      },
+      "fontName": {
+       "family": "Inter",
+       "style": "Medium",
+       "postscript": ""
+      },
+      "textData": {
+       "characters": "no",
+       "lines": [
+        {
+         "lineType": "PLAIN",
+         "styleId": 0,
+         "indentationLevel": 0,
+         "sourceDirectionality": "AUTO",
+         "listStartOffset": 0,
+         "isFirstLineOfList": false
+        }
+       ]
+      },
+      "fontVariantCommonLigatures": true,
+      "fontVariantContextualLigatures": true,
+      "letterSpacing": {
+       "value": 0,
+       "units": "PERCENT"
+      },
+      "fontVersion": "",
+      "textUserLayoutVersion": 4,
+      "textExplicitLayoutVersion": 1,
+      "textBidiVersion": 1,
+      "emojiImageSet": "APPLE",
+      "visible": true,
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0,
+         "g": 0,
+         "b": 0,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ],
+      "textDecorationSkipInk": true,
+      "textAutoResize": "WIDTH_AND_HEIGHT"
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S2,
+         "localID": 2
+        }
+       ]
+      },
+      "visible": true,
+      "cornerRadius": 3,
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 1,
+         "g": 1,
+         "b": 1,
+         "a": 1
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     }
+    ],
+    "useFineGrainedSyncing": false,
+    "diffOnlyRemovals": []
+   },
+   "frameMaskDisabled": true
+  }
+ ],
+ "blobs": [
+  {
+   "bytes": 921,
+   "sha256": "dbed3ad23de2bf2d3c7b51e3e16076ca9e2b5a0350563e7fcbc15168b81c22b5"
+  },
+  {
+   "bytes": 292,
+   "sha256": "f30da41972b56c986377e43b5131ee8ff50fd656905d0307bf1fb6e7f7e8985e"
+  },
+  {
+   "bytes": 1058,
+   "sha256": "439aedb4445f92bd1779f879c391de2d2f40d0c72047e9734d1c2ee4a209004a"
+  },
+  {
+   "bytes": 298,
+   "sha256": "04e705050da1c3e937f65b13779bc2fdcdbacf281b980ace27906b155fbe2804"
+  },
+  {
+   "bytes": 428,
+   "sha256": "20c583268a281353d82ab7a9e8d40cbe4529ab2f16a4afa3ce87355614e9391d"
+  },
+  {
+   "bytes": 698,
+   "sha256": "3bdd5d744bf256c3772a021746f6128377698ddd9ff9032545c80b11c2aebd6b"
+  },
+  {
+   "bytes": 683,
+   "sha256": "3b2980d7885daaeadaf006cf1e5a99637c589ee26b43cb51194ee452681831d1"
+  },
+  {
+   "bytes": 400,
+   "sha256": "35c5a68e0f47b9b023c8819128bed5919312bfe94f1055902137e91cd0adb190"
+  },
+  {
+   "bytes": 806,
+   "sha256": "0459df7e1f45bbf215cbf84fd3779b37dfd8a1684125f5905cff2faf6bbaaa38"
+  },
+  {
+   "bytes": 620,
+   "sha256": "75dbefaf1e8b6003f74803c28ea652a902497ae2f46e4ffee3b999250360c00e"
+  },
+  {
+   "bytes": 683,
+   "sha256": "be57d0320676771b1d07345b4b76a2e2fd4e4e406e0117162c7650e9ad05d8bf"
+  },
+  {
+   "bytes": 64,
+   "sha256": "e62dc1512482b38791dff98445a4d6a94796ac4b050f65e6f98199038ca0d8a2"
+  },
+  {
+   "bytes": 746,
+   "sha256": "3a68ac1929538d699eb3fac773732e20fdab1c7fddbc8b61cfa4dfe2f818d124"
+  },
+  {
+   "bytes": 116,
+   "sha256": "caab4d6a74a44c9dc5c5eacc02d5564849c51612e26fbc783bf885149488c9ef"
+  },
+  {
+   "bytes": 341,
+   "sha256": "ca43309ae13499fa6cb4e3f931935b1ddc659ba5877d854db12a1519a3087d09"
+  },
+  {
+   "bytes": 196,
+   "sha256": "cff09ffa434c9a9d4107b0188497208aa3ebf3216c1ae9179c2e59055eaf5287"
+  }
+ ],
+ "images": [],
+ "fonts": [],
+ "fontsJSON": "[]",
+ "thumbnail": {
+  "width": 512,
+  "height": 191
+ }
+}

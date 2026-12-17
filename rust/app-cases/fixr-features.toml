@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "set_text_properties", "rust/parity/fixtures/fixr-features.fig", "--args", '{"id":"1:4","text_decoration":"UNDERLINE"}', "--output", "out/fixr-features.fig", "--json"]
+status.code = 0
+fs.sandbox = true
+fs.base = "fixr-features.in"

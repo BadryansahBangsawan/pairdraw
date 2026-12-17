@@ -711,9 +711,9 @@ impl Editor {
                 let V::Obj(fields) = value::from_patch(&changes) else {
                     return Ok(());
                 };
-                Self::edit_node(g, id, fields)?;
+                self.edit_node(g, id, fields)?;
             } else {
-                Self::edit_node(g, id, vec![(units("fills"), V::Arr(fills))])?;
+                self.edit_node(g, id, vec![(units("fills"), V::Arr(fills))])?;
             }
             return self.apply_paint_bindings(g, id, "fills", &value);
         }
@@ -739,7 +739,7 @@ impl Editor {
                 V::Obj(fields)
             })
             .collect();
-        Self::edit_node(
+        self.edit_node(
             g,
             &owner_id,
             vec![
@@ -1461,6 +1461,6 @@ impl Editor {
     /// The `effects` setter.
     pub(super) fn effects_set(&mut self, g: &mut Graph, id: &JsString, value: V) -> R<()> {
         let effects = parse_effects(&value)?;
-        Self::edit_node(g, id, vec![(units("effects"), V::Arr(effects))])
+        self.edit_node(g, id, vec![(units("effects"), V::Arr(effects))])
     }
 }

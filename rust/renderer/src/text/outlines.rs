@@ -4,14 +4,14 @@
 
 pub use core_font_host::TextOutlineGlyph;
 use core_font_host::{
-    FontHost, OutlineCommand, ParagraphOptions, glyph_outline, shown_text,
-    text_node_to_outline_layout, text_outline_supported,
+    FontHost, OutlineCommand, ParagraphOptions, shown_text, text_node_to_outline_layout,
+    text_outline_supported,
 };
 use scene_graph::scene::geometry::text_overflow::text_vertical_offset;
 use scene_graph::types::SceneNode;
 use skia_safe::{Path, PathBuilder, Point};
 
-use crate::text::placed::laid_out_glyphs;
+use crate::text::placed::{laid_out_glyphs, source_outline, source_units_per_em};
 
 /// `canShape(node, text)` (`canvas/text/shape.ts:31`): case changes that alter UTF-16 length move
 /// glyphs off the characters they came from, and path text is placed along its path, so both skip
@@ -48,25 +48,25 @@ fn shaped_outlines(host: &FontHost, node: &SceneNode) -> Option<Vec<TextOutlineG
     let glyphs = laid_out_glyphs(node, faces, &mut layout, &text, offset_y)?;
     let mut outlines = Vec::with_capacity(glyphs.len());
     for glyph in glyphs {
-        let commands = glyph_outline(
-            faces,
-            &glyph.family,
-            &glyph.style,
-            &glyph.variations,
-            glyph.id,
-        )?;
-        let upem = faces
-            .typeface(&glyph.family, &glyph.style)?
-            .units_per_em()
-            .map(f64::from)?;
-        outlines.push(TextOutlineGlyph {
-            commands,
-            x: glyph.x,
-            y: glyph.y,
-            scale: glyph.font_size / upem,
-        });
+        outlines.push(outlined_glyph(faces, &glyph)?);
     }
     Some(outlines)
+}
+
+/// One laid-out glyph's outline, when a font confirmed its source.
+fn outlined_glyph(
+    faces: &core_font_host::Faces,
+    glyph: &crate::text::placed::LaidOutGlyph,
+) -> Option<TextOutlineGlyph> {
+    let source = glyph.source.as_ref()?;
+    let commands = source_outline(faces, source, glyph.id)?;
+    let upem = source_units_per_em(faces, source)?;
+    Some(TextOutlineGlyph {
+        commands,
+        x: glyph.x,
+        y: glyph.y,
+        scale: glyph.font_size / upem,
+    })
 }
 
 /// `appendOutlineCommand` (`canvas/text/outline-path.ts:4`): one command of a glyph, in font
@@ -137,4 +137,27 @@ pub fn text_glyph_paths(host: &FontHost, node: &SceneNode) -> Option<Vec<Path>> 
         }
     }
     Some(paths)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::outlined_glyph;
+    use crate::text::placed::LaidOutGlyph;
+    use core_font_host::Faces;
+
+    #[test]
+    fn a_glyph_without_a_source_has_no_outline() {
+        let faces = Faces::new().expect("faces");
+        let glyph = LaidOutGlyph {
+            id: 1,
+            x: 0.0,
+            y: 0.0,
+            font_size: 12.0,
+            first_character: Some(0),
+            advance: 5.0,
+            line_left: 0.0,
+            source: None,
+        };
+        assert!(outlined_glyph(&faces, &glyph).is_none());
+    }
 }

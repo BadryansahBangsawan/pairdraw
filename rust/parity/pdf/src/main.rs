@@ -31,6 +31,13 @@ struct ExplicitFontFace {
 }
 
 #[derive(Debug, Deserialize)]
+struct DocumentFont {
+    family: String,
+    style: String,
+    data: String,
+}
+
+#[derive(Debug, Deserialize)]
 struct Fixture {
     name: String,
     request: Request,
@@ -43,6 +50,8 @@ struct Fixture {
     fonts: serde_json::Value,
     #[serde(default, rename = "explicitFonts")]
     explicit_fonts: Option<Vec<ExplicitFontFace>>,
+    #[serde(default, rename = "documentFonts")]
+    document_fonts: Option<Vec<DocumentFont>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -91,7 +100,21 @@ fn replay(fixture: &Fixture, expected: &[u8]) -> Result<(Vec<u8>, Vec<String>), 
     };
     let specs =
         plan_pdf_pages(&graph, &input).map_err(|error| format!("{}: {error}", fixture.name))?;
+    // One headless TS process registers a document's fonts, then runs `renderer.loadFonts()`:
+    // the default face and the emoji metrics face are loaded into the font manager.
     let mut host = core_font_host::FontHost::new_empty()?;
+    if let Some(fonts) = &fixture.document_fonts {
+        for font in fonts {
+            let bytes = BASE64
+                .decode(&font.data)
+                .map_err(|error| format!("{}: document font: {error}", fixture.name))?;
+            host.register_font_file(&font.family, &font.style, &bytes)?;
+        }
+    }
+    host.load_font(core_font_host::DEFAULT_FONT_FAMILY, "Regular", "")?;
+    host.load_font(core_font_host::EMOJI_METRICS_FAMILY, "Regular", "")?;
+    // Load the document's faces; the host's manager updates its faces and render names in place.
+    core_pdf_export::prepare_pdf_fonts(&mut host, &graph, &specs)?;
     let explicit_fonts: Option<Vec<PdfFontFace>> = match &fixture.explicit_fonts {
         Some(list) => {
             let mut faces = Vec::with_capacity(list.len());
@@ -178,6 +201,12 @@ fn first_difference(left: &[u8], right: &[u8]) -> Option<usize> {
 }
 
 fn main() -> ExitCode {
+    if let Err(error) = core_font_host::FontHost::configure_recorded_web_fonts(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../fonts/responses"),
+    ) {
+        eprintln!("fonts: {error}");
+        return ExitCode::FAILURE;
+    }
     if std::env::args().any(|arg| arg == "--print-source") {
         print!("{}", core_pdf_export::sandbox_source());
         return ExitCode::SUCCESS;

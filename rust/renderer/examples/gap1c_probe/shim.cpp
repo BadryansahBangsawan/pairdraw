@@ -92,6 +92,21 @@ extern "C" bool gap1c_play_plain(const void* data, size_t size, int width, int h
     return true;
 }
 
+extern "C" bool gap1c_play_unpremul(const void* data, size_t size, int width, int height,
+                                    void* pixels, size_t row_bytes) {
+    SkDeserialProcs procs = image_procs();
+    sk_sp<SkPicture> picture = SkPicture::MakeFromData(data, size, &procs);
+    if (!picture) return false;
+    // CanvasKit's `MakeSurface(160, 160)` surface: RGBA8888, unpremultiplied, sRGB.
+    SkImageInfo info = SkImageInfo::Make(width, height, kRGBA_8888_SkColorType,
+                                         kUnpremul_SkAlphaType, SkColorSpace::MakeSRGB());
+    std::unique_ptr<SkCanvas> canvas = SkCanvas::MakeRasterDirect(info, pixels, row_bytes);
+    if (!canvas) return false;
+    canvas->clear(SK_ColorTRANSPARENT);
+    canvas->drawPicture(picture);
+    return true;
+}
+
 extern "C" bool gap1c_play_replaced(const void* data, size_t size, int width, int height,
                                     void* pixels, size_t row_bytes, int* substituted,
                                     int* ambiguous, int* worst) {

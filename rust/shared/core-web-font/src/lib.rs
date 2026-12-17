@@ -17,7 +17,11 @@ mod subsets;
 mod tests;
 mod woff2;
 
-pub use fetch::{FetchError, FetchInit, FetchResponse, UreqFetch, WebFontFetch};
+pub use fetch::{
+    FetchError, FetchInit, FetchResponse, RecordedFontFetch, UreqFetch, WebFontFetch,
+    configure_process_fetch_live, configure_process_fetch_live_if_offline,
+    configure_process_fetch_offline, configure_process_fetch_recorded, process_web_font_fetch,
+};
 pub use provider::{
     Axis, AxisValue, DEFAULT_PROVIDER_SETTINGS, FaceMeta, FaceWeight, FontFace, FontProperties,
     FontSource, ProviderId, ProviderSet, ResolveOptions, ResolveResult, WebFontProvider,

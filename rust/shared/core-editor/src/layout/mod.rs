@@ -53,6 +53,8 @@ pub struct State {
     driver_preview_closed: Option<bool>,
     /// The flow memory of `derived.ts`.
     flows: derived::Flows,
+    /// The editor's loaded faces, which text estimates measure with.
+    pub(crate) estimate_fonts: Option<crate::e10::Fonts>,
 }
 
 /// `restoredHuggedSize(frame)` (apply.ts): a frame whose hugged size is held keeps its current
@@ -121,9 +123,10 @@ fn compute_layout_internal(st: &mut State, g: &mut Graph, frame_id: &JsString) -
     if mode(&frame) == "NONE" {
         return Ok(());
     }
+    let fonts = st.estimate_fonts.clone();
     // A shape with text takes its size from its label before laying the label out in it.
     let frame = if kind(&frame) == "SHAPE_WITH_TEXT" {
-        crate::e5::shape_text::fit_frame(g, frame_id)?;
+        crate::e5::shape_text::fit_frame_with(g, frame_id, fonts.as_ref())?;
         let Some(fitted) = g.node(frame_id).cloned() else {
             return Ok(());
         };
@@ -135,7 +138,7 @@ fn compute_layout_internal(st: &mut State, g: &mut Graph, frame_id: &JsString) -
     let mut root = if mode(&frame) == "GRID" {
         build::build_grid_tree(g, &frame, rtl)?
     } else {
-        build::build_yoga_tree(g, &frame, rtl)?
+        build::build_yoga_tree(g, &frame, rtl, fonts.as_ref())?
     };
     yoga::calculate(&mut root, rtl)?;
     apply::apply_yoga_layout(st, g, frame_id, &root)

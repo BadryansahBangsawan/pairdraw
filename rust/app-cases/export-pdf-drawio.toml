@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/order-flow.drawio", "-f", "pdf", "-o", "out/drawio.pdf"]
+status.code = 0
+fs.sandbox = true
+fs.base = "export-pdf-drawio.in"

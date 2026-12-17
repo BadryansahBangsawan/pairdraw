@@ -1,0 +1,749 @@
+{
+  "messages": [
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Text\" is not descriptive",
+      "nodeId": "[..]:4",
+      "nodeName": "Text",
+      "nodePath": [
+        "Order flow",
+        "Order placed",
+        "Text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Text"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 20.5",
+      "nodeId": "[..]:4",
+      "nodeName": "Text",
+      "nodePath": [
+        "Order flow",
+        "Order placed",
+        "Text"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 20.5
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Text\" is not descriptive",
+      "nodeId": "[..]:6",
+      "nodeName": "Text",
+      "nodePath": [
+        "Order flow",
+        "In stock?",
+        "Text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Text"
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Text\" is not descriptive",
+      "nodeId": "[..]:8",
+      "nodeName": "Text",
+      "nodePath": [
+        "Order flow",
+        "Ship order",
+        "Text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Text"
+      }
+    },
+    {
+      "ruleId": "no-mixed-styles",
+      "severity": "info",
+      "message": "Text layer has mixed font styles",
+      "nodeId": "[..]:8",
+      "nodeName": "Text",
+      "nodePath": [
+        "Order flow",
+        "Ship order",
+        "Text"
+      ],
+      "suggest": "Split into separate text layers or unify the text style",
+      "data": {
+        "styleRuns": 1
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Text\" is not descriptive",
+      "nodeId": "[..]:10",
+      "nodeName": "Text",
+      "nodePath": [
+        "Order flow",
+        "Inventory",
+        "Text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Text"
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Text\" is not descriptive",
+      "nodeId": "[..]:12",
+      "nodeName": "Text",
+      "nodePath": [
+        "Order flow",
+        "Back-order",
+        "Text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Text"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 183.5, width: 73.25",
+      "nodeId": "[..]:14",
+      "nodeName": "Connector line",
+      "nodePath": [
+        "Order flow",
+        "Connector line"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 183.5,
+        "width": 73.25
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 184,
+          "width": 73
+        }
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Line\" is not descriptive",
+      "nodeId": "[..]:15",
+      "nodeName": "Line",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Line"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Line"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: width: 73.25",
+      "nodeId": "[..]:15",
+      "nodeName": "Line",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Line"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "width": 73.25
+      }
+    },
+    {
+      "ruleId": "consistent-radius",
+      "severity": "info",
+      "message": "Corner radius 3px is not in scale",
+      "nodeId": "[..]:16",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Use a radius token or a scale value",
+      "data": {
+        "radius": 3
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "cornerRadius": 4
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "no-hidden-layers",
+      "severity": "info",
+      "message": "Hidden layer detected",
+      "nodeId": "[..]:16",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Delete if unused or keep only if required for component states",
+      "suggestions": [
+        {
+          "kind": "delete"
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: -21.875, y: -20.5",
+      "nodeId": "[..]:16",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": -21.875,
+        "y": -20.5
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": -22,
+          "y": -20
+        }
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: -13.375",
+      "nodeId": "[..]:17",
+      "nodeName": "Label",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": -13.375
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": -13
+        }
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 383.5, y: 54.5, width: 73.25",
+      "nodeId": "[..]:18",
+      "nodeName": "Connector line",
+      "nodePath": [
+        "Order flow",
+        "Connector line"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 383.5,
+        "y": 54.5,
+        "width": 73.25
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 384,
+          "y": 55,
+          "width": 73
+        }
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Line\" is not descriptive",
+      "nodeId": "[..]:19",
+      "nodeName": "Line",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Line"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Line"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: y: 20.5, width: 73.25",
+      "nodeId": "[..]:19",
+      "nodeName": "Line",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Line"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "y": 20.5,
+        "width": 73.25
+      }
+    },
+    {
+      "ruleId": "consistent-radius",
+      "severity": "info",
+      "message": "Corner radius 3px is not in scale",
+      "nodeId": "[..]:20",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Use a radius token or a scale value",
+      "data": {
+        "radius": 3
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "cornerRadius": 4
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 18.125",
+      "nodeId": "[..]:20",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 18.125
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 18
+        }
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 26.625, y: 8.5",
+      "nodeId": "[..]:21",
+      "nodeName": "Label",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 26.625,
+        "y": 8.5
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 27,
+          "y": 9
+        }
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 383.5, width: 146.5, height: 141.75",
+      "nodeId": "[..]:22",
+      "nodeName": "Connector line",
+      "nodePath": [
+        "Order flow",
+        "Connector line"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 383.5,
+        "width": 146.5,
+        "height": 141.75
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 384,
+          "width": 147,
+          "height": 142
+        }
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Line\" is not descriptive",
+      "nodeId": "[..]:23",
+      "nodeName": "Line",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Line"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Line"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: width: 146.5, height: 141.75",
+      "nodeId": "[..]:23",
+      "nodeName": "Line",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Line"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "width": 146.5,
+        "height": 141.75
+      }
+    },
+    {
+      "ruleId": "consistent-radius",
+      "severity": "info",
+      "message": "Corner radius 3px is not in scale",
+      "nodeId": "[..]:24",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Use a radius token or a scale value",
+      "data": {
+        "radius": 3
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "cornerRadius": 4
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 75.5, y: 64.5",
+      "nodeId": "[..]:24",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 75.5,
+        "y": 64.5
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 76,
+          "y": 65
+        }
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: y: 128.5",
+      "nodeId": "[..]:26",
+      "nodeName": "Connector line",
+      "nodePath": [
+        "Order flow",
+        "Connector line"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "y": 128.5
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "y": 129
+        }
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Line\" is not descriptive",
+      "nodeId": "[..]:27",
+      "nodeName": "Line",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Line"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Line"
+      }
+    },
+    {
+      "ruleId": "consistent-radius",
+      "severity": "info",
+      "message": "Corner radius 3px is not in scale",
+      "nodeId": "[..]:28",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Use a radius token or a scale value",
+      "data": {
+        "radius": 3
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "cornerRadius": 4
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "no-hidden-layers",
+      "severity": "info",
+      "message": "Hidden layer detected",
+      "nodeId": "[..]:28",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Delete if unused or keep only if required for component states",
+      "suggestions": [
+        {
+          "kind": "delete"
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: -58.5, y: 23.5",
+      "nodeId": "[..]:28",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": -58.5,
+        "y": 23.5
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": -58,
+          "y": 24
+        }
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 533.4920537061893, y: 105.23571362516778, width: 147.38172213527446, height: 114.87797634816168",
+      "nodeId": "[..]:30",
+      "nodeName": "Connector line",
+      "nodePath": [
+        "Order flow",
+        "Connector line"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 533.4920537061893,
+        "y": 105.23571362516778,
+        "width": 147.38172213527446,
+        "height": 114.87797634816168
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 533,
+          "y": 105,
+          "width": 147,
+          "height": 115
+        }
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Line\" is not descriptive",
+      "nodeId": "[..]:31",
+      "nodeName": "Line",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Line"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Line"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: width: 147.38172213527446, height: 114.87797634816168",
+      "nodeId": "[..]:31",
+      "nodeName": "Line",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Line"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "width": 147.38172213527446,
+        "height": 114.87797634816168
+      }
+    },
+    {
+      "ruleId": "consistent-radius",
+      "severity": "info",
+      "message": "Corner radius 3px is not in scale",
+      "nodeId": "[..]:32",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Use a radius token or a scale value",
+      "data": {
+        "radius": 3
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "cornerRadius": 4
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "no-hidden-layers",
+      "severity": "info",
+      "message": "Hidden layer detected",
+      "nodeId": "[..]:32",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Delete if unused or keep only if required for component states",
+      "suggestions": [
+        {
+          "kind": "delete"
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 88.88172213527446, y: 44.30796182464438",
+      "nodeId": "[..]:32",
+      "nodeName": "Label background",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label background"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 88.88172213527446,
+        "y": 44.30796182464438
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 89,
+          "y": 44
+        }
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 97.38172213527446, y: 52.80796182464438",
+      "nodeId": "[..]:33",
+      "nodeName": "Label",
+      "nodePath": [
+        "Order flow",
+        "Connector line",
+        "Label"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 97.38172213527446,
+        "y": 52.80796182464438
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 97,
+          "y": 53
+        }
+      }
+    }
+  ],
+  "errorCount": 0,
+  "warningCount": 0,
+  "infoCount": 37
+}

@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["export", "rust/app-cases/fixtures/fig-emoji.fig", "-f", "pdf", "--font-policy", "strict", "-o", "out/emoji-strict.pdf"]
+status.code = 0
+fs.sandbox = true
+fs.base = "export-pdf-emoji-strict.in"

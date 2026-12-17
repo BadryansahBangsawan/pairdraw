@@ -350,9 +350,6 @@ pub struct SkiaState {
     pub noise_grain_effect: Option<Option<RuntimeEffect>>,
     /// The font host text draws on (`loadFonts`): the faces, paragraphs and shaped lines.
     pub font_host: Option<Rc<core_font_host::FontHost>>,
-    /// The providers the emoji images are rasterized with: Noto Color Emoji alone, so the face
-    /// the text is laid out with is not one Skia's collection can fall back to for text.
-    pub emoji_faces: Option<core_font_host::Faces>,
     /// `emojiImageCache`: the images colour emoji are drawn from (`canvas/text/emoji/index.ts`).
     pub emoji_image_cache: EmojiImageCache,
     /// `imageFilterCache`: the drop shadows, blurs and decal blurs built once per renderer
@@ -456,7 +453,6 @@ impl Default for SkiaState {
             image_adjustments_effect: None,
             noise_grain_effect: None,
             font_host: render_font_host(),
-            emoji_faces: None,
             emoji_image_cache: EmojiImageCache::default(),
             image_filter_cache: HashMap::new(),
             mask_filter_cache: HashMap::new(),
@@ -508,45 +504,45 @@ fn render_font_host() -> Option<std::rc::Rc<core_font_host::FontHost>> {
     Some(std::rc::Rc::new(host))
 }
 
-/// The environment variable that asks a render for the recorded colour emoji font
-/// (`PAIRDRAW_COLOUR_EMOJI=1`), the same opt-in the TS recorder preload reads.
-pub const COLOUR_EMOJI_ENV: &str = "PAIRDRAW_COLOUR_EMOJI";
-
-/// The faces emoji images are rasterized with when a recording asks for them: Noto Color Emoji
-/// from the recorded provider bodies (`prepare.ts` loads it from the provider for the emoji no
-/// loaded face draws). Noto is not one of the renderer's text faces: Skia's paragraph collection
-/// would fall back to it for a character the text faces lack, which CanvasKit's provider never
-/// does. Without the opt-in the host has no Noto, so hermetically recorded oracle pictures that
-/// draw no colour emoji images stay exact.
-pub fn render_emoji_faces() -> Option<core_font_host::Faces> {
-    if std::env::var(COLOUR_EMOJI_ENV).ok().as_deref() != Some("1") {
-        return None;
-    }
-    recorded_emoji_faces()
+/// Configures the process to answer web font requests from a recorded responses directory (parity
+/// harnesses); product binaries call `configure_web_fonts_from_env` instead.
+pub fn configure_recorded_web_fonts(root: impl AsRef<std::path::Path>) -> Result<(), String> {
+    core_font_host::FontHost::configure_recorded_web_fonts(root)
 }
 
-/// Loads the recorded Noto Color Emoji face from the committed provider bodies, whatever the
-/// environment says (tests and the gap1c proof probe).
-pub fn recorded_emoji_faces() -> Option<core_font_host::Faces> {
-    let data = core_font_host::RecordedFontFetch::parity_fonts()?.load_remote_font(
-        core_font_host::NOTO_COLOR_EMOJI_FAMILY,
-        "Regular",
-        "",
-    )?;
-    let mut faces = core_font_host::Faces::new_empty().ok()?;
-    faces
-        .register_owned(
-            core_font_host::NOTO_COLOR_EMOJI_FAMILY,
-            "Regular",
-            std::sync::Arc::from(data.bytes().to_vec()),
-        )
-        .ok()?;
-    Some(faces)
+/// Configures the process web font fetch from the environment (`PAIRDRAW_RUST_FONT_RESPONSES`
+/// names a recorded responses directory, else the real network client).
+pub fn configure_web_fonts_from_env() -> Result<(), String> {
+    core_font_host::FontHost::configure_web_fonts_from_env()
 }
 
 impl SkiaState {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Resolves the fonts `node_ids` draws in the way TS headless `prepareForExport` does
+    /// (`resolveFontReadiness`), using the configured web font fetch, and makes this renderer
+    /// draw and measure with those faces (including Noto Color Emoji for emoji).
+    pub fn resolve_fonts(
+        &mut self,
+        graph: &scene_graph::scene::Graph,
+        node_ids: &[JsString],
+    ) -> Result<(), String> {
+        // One web-capable manager per process (`fontManager` in TS): its loaded faces and
+        // resolver caches persist across renders; the renderer draws a snapshot of its faces.
+        let shared = core_font_host::process_host()?;
+        shared.borrow_mut().load_fonts()?;
+        // TS `headlessRenderThumbnail` awaits the renderer's bundled `loadFonts` before
+        // `prepareForExport`'s `resolveFontReadiness`: the `.pen` read's pending per-node demands
+        // settle before the union load (or over the policy pass's union).
+        shared.borrow_mut().settle_pen_font_demands();
+        shared
+            .borrow_mut()
+            .resolve_graph_fonts(graph, node_ids, "", true)?;
+        let snapshot = shared.borrow_mut().snapshot_faces()?;
+        self.font_host = Some(Rc::new(core_font_host::FontHost::from_faces(snapshot)));
+        Ok(())
     }
 
     /// `useDocumentColorSpace(space)` (`renderer.ts`): the space a paint's colour converts through.

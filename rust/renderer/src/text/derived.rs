@@ -435,13 +435,36 @@ pub fn laid_out_decorated_glyphs(
             first_character: glyph.first_character,
             advance: Some(glyph.advance),
             scale_x: None,
-            ink: Ink::LaidOut {
-                id: glyph.id,
-                font_size: glyph.font_size,
-                family: glyph.family.clone(),
-                style: glyph.style.clone(),
-                variations: glyph.variations.clone(),
+            ink: match &glyph.source {
+                Some(source) => Ink::LaidOut {
+                    id: glyph.id,
+                    font_size: glyph.font_size,
+                    source: source.clone(),
+                },
+                None => Ink::None,
             },
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Ink, laid_out_decorated_glyphs};
+    use crate::text::placed::LaidOutGlyph;
+
+    #[test]
+    fn a_glyph_without_a_confirmed_source_has_no_ink() {
+        let glyph = LaidOutGlyph {
+            id: 42,
+            x: 0.0,
+            y: 0.0,
+            font_size: 12.0,
+            first_character: Some(0),
+            advance: 5.0,
+            line_left: 0.0,
+            source: None,
+        };
+        let decorated = laid_out_decorated_glyphs(&[glyph]);
+        assert!(matches!(decorated[0].ink, Ink::None));
+    }
 }

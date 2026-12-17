@@ -25,8 +25,8 @@ use scene_graph::scene::instances::set_instance_override;
 use scene_graph::scene::variables::Fallback;
 use scene_graph::scene::variables::model::VarValue;
 use scene_graph::types::{
-    Color, ComponentPropertyReference, ComponentPropertyType, InstanceOverrideState, JsString,
-    NodeField, NodePatch, Slot, decode_node_patch,
+    Color, ComponentPropertyReference, ComponentPropertyType, Field, InstanceOverrideState,
+    JsString, NodeField, NodePatch, Slot, VectorNetwork, decode_node_patch,
 };
 
 use crate::component_properties::{
@@ -70,10 +70,51 @@ pub struct RenderOptions {
 }
 
 /// One render's shared state: the layers `ref()` marked, and the seeded property-id source.
-struct RenderContext {
+struct RenderContext<'h> {
+    host: &'h dyn RenderHost,
     refs: LayerRefs,
     ids: PropertyIds,
     connectors: Vec<(JsString, TreeNode)>,
+}
+
+/// One path of an `<Icon>` or inline `<svg>` artwork (`IconPath`).
+#[derive(Clone, Debug)]
+pub struct ArtworkPath {
+    pub vector_network: VectorNetwork,
+    pub fill: Option<String>,
+    pub fill_opacity: f64,
+    pub stroke: Option<String>,
+    pub stroke_width: f64,
+    pub stroke_cap: String,
+    pub stroke_join: String,
+}
+
+/// The artwork an icon provider or an inline `<svg>` builds (`IconData`).
+#[derive(Clone, Debug)]
+pub struct Artwork {
+    pub prefix: String,
+    pub name: String,
+    pub width: f64,
+    pub height: f64,
+    pub paths: Vec<ArtworkPath>,
+    pub options: Option<JsValue>,
+}
+
+/// Inline `<svg>` content: markup, parsed shape children, or both, with the element's props.
+#[derive(Clone, Debug)]
+pub struct SvgSource {
+    pub body: String,
+    pub elements: Vec<TreeNode>,
+    pub props: JsValue,
+}
+
+/// Where to place artwork: its parent, size, colour and frame overrides.
+#[derive(Clone, Debug)]
+pub struct ArtworkPlacement {
+    pub parent_id: JsString,
+    pub size: f64,
+    pub color: Color,
+    pub overrides: JsObject,
 }
 
 /// Engine work a render needs. The driver supplies a host that reports what it cannot do.
@@ -83,6 +124,35 @@ pub trait RenderHost {
     /// # Errors
     /// The host's message.
     fn layout(&self, graph: &mut Graph, root_ids: &[JsString]) -> Result<(), String>;
+
+    /// A named icon such as `lucide:heart` at `size`, or `None` when it does not exist.
+    ///
+    /// # Errors
+    /// The icon provider's message.
+    fn icon(&self, _name: &str, _size: f64) -> Result<Option<Artwork>, String> {
+        Ok(None)
+    }
+
+    /// Inline SVG scaled to `size`, or `None` when it has no supported shapes.
+    ///
+    /// # Errors
+    /// The SVG reader's message.
+    fn svg(&self, _source: &SvgSource, _size: f64) -> Result<Option<Artwork>, String> {
+        Ok(None)
+    }
+
+    /// Vector nodes for the artwork, created under the placement's parent.
+    ///
+    /// # Errors
+    /// The host's message.
+    fn create_artwork(
+        &self,
+        _graph: &mut Graph,
+        _artwork: &Artwork,
+        _placement: &ArtworkPlacement,
+    ) -> Result<JsString, String> {
+        Err("artwork needs the renderer host".to_owned())
+    }
 }
 
 /// A host with no layout: every render must set `deferLayout`, or it fails with this message.
@@ -179,28 +249,8 @@ fn string_value(text: &str) -> JsValue {
 }
 
 /// `String.prototype.trim`: JavaScript's whitespace includes U+FEFF, which Rust's `trim` keeps.
-pub(crate) fn js_trim(text: &str) -> &str {
-    text.trim_matches(|c: char| {
-        matches!(
-            c,
-            '\u{0009}'
-                | '\u{000A}'
-                | '\u{000B}'
-                | '\u{000C}'
-                | '\u{000D}'
-                | '\u{0020}'
-                | '\u{00A0}'
-                | '\u{1680}'
-                | '\u{2000}'
-                ..='\u{200A}'
-                    | '\u{2028}'
-                    | '\u{2029}'
-                    | '\u{202F}'
-                    | '\u{205F}'
-                    | '\u{3000}'
-                    | '\u{FEFF}'
-        )
-    })
+pub fn js_trim(text: &str) -> &str {
+    text.trim_matches(js_value::ops::is_js_space)
 }
 
 /// `textLayerName(type, text)`, from `packages/scene-graph/src/node-defaults.ts`.
@@ -872,6 +922,9 @@ fn apply_instance_overrides(
         mutated = true;
     }
     if mutated {
+        if let Some(node) = graph.node_mut(instance) {
+            node.instance_overrides = Field::Value(state.clone());
+        }
         graph.update_node(
             instance,
             NodePatch(vec![NodeField::Instanceoverrides(Slot::Value(state))]),
@@ -916,7 +969,7 @@ fn render_instance_node(
     graph: &mut Graph,
     tree: &TreeNode,
     parent_id: &JsString,
-    ctx: &mut RenderContext,
+    ctx: &mut RenderContext<'_>,
     fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
     fresh(graph)?;
@@ -1000,6 +1053,11 @@ fn render_instance_node(
                 &JsString(field.to_vec()),
                 override_value(value),
             );
+        }
+        // TS mutates `ownInstanceOverrides(instance)` on the live object before `updateNode`, so
+        // the recorder's `before` snapshot of the instance already carries the new overrides.
+        if let Some(node) = graph.node_mut(&instance) {
+            node.instance_overrides = Field::Value(state.clone());
         }
         graph.update_node(
             &instance,
@@ -1128,6 +1186,7 @@ pub fn render_roots_fresh(
     fresh(graph)?;
     let original_child_count = graph.get_children(&parent_id).len();
     let mut context = RenderContext {
+        host,
         refs: LayerRefs::default(),
         ids: match &options.property_counter {
             Some(counter) => PropertyIds::with_counter(counter.clone()),
@@ -1196,11 +1255,292 @@ pub fn render_tree(
         .ok_or_else(|| "JSX must return a Figma element (Frame, Text, etc)".to_owned())
 }
 
+fn number_prop_or(value: Option<&JsValue>, fallback: f64) -> Result<f64, String> {
+    match value {
+        None | Some(JsValue::Undefined) | Some(JsValue::Null) => Ok(fallback),
+        Some(JsValue::Number(number)) => Ok(*number),
+        Some(other) => js_value::ops::to_number(other),
+    }
+}
+
+/// `parseColor(typeof color === 'string' ? color : '#000000')`.
+fn parse_color_value(input: &JsValue) -> Result<Color, String> {
+    let text = match input {
+        JsValue::String(units) => String::from_utf16_lossy(units),
+        _ => "#000000".to_owned(),
+    };
+    let value = sg_color::parse_color(text, None)?;
+    color_from_serde(&value)
+}
+
+fn color_from_serde(value: &serde_json::Value) -> Result<Color, String> {
+    let channel = |key: &str| {
+        value
+            .get(key)
+            .and_then(serde_json::Value::as_f64)
+            .unwrap_or(f64::NAN)
+    };
+    Ok(Color {
+        r: channel("r"),
+        g: channel("g"),
+        b: channel("b"),
+        a: channel("a"),
+    })
+}
+
+fn color_from_js(value: &JsValue) -> Result<Color, String> {
+    match value {
+        JsValue::Object(object) => {
+            let channel = |key: &str| -> Result<f64, String> {
+                match object.get(key) {
+                    Some(value) => js_value::ops::to_number(value),
+                    None => Ok(f64::NAN),
+                }
+            };
+            Ok(Color {
+                r: channel("r")?,
+                g: channel("g")?,
+                b: channel("b")?,
+                a: channel("a")?,
+            })
+        }
+        other => parse_color_value(other),
+    }
+}
+
+fn bind_solid_paints(
+    graph: &mut Graph,
+    node_id: &JsString,
+    variable_id: &JsString,
+) -> Result<(), String> {
+    let Some(node) = graph.node(node_id).cloned() else {
+        return Ok(());
+    };
+    let fill_fields: Vec<String> = node
+        .fills
+        .value()
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .filter(|(_, fill)| fill.type_ == scene_graph::types::FillType::Solid)
+        .map(|(index, _)| format!("fills/{index}/color"))
+        .collect();
+    let stroke_fields: Vec<String> = node
+        .strokes
+        .value()
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .filter(|(_, stroke)| stroke.type_ == scene_graph::types::FillType::Solid)
+        .map(|(index, _)| format!("strokes/{index}/color"))
+        .collect();
+    for field in fill_fields.iter().chain(stroke_fields.iter()) {
+        graph.bind_variable(node_id, field, variable_id)?;
+    }
+    for child in graph.get_children(node_id) {
+        bind_solid_paints(graph, &child, variable_id)?;
+    }
+    Ok(())
+}
+
+fn place_artwork(
+    graph: &mut Graph,
+    artwork: &Artwork,
+    props: &JsValue,
+    size: f64,
+    parent_id: &JsString,
+    context: &RenderContext<'_>,
+) -> Result<JsString, String> {
+    let parent_layout = graph
+        .node(parent_id)
+        .and_then(|node| node.layout_mode.value().copied())
+        .map_or_else(|| string_value("NONE"), |mode| string_value(mode.as_str()));
+    let mut overrides = JsObject::new();
+    if let Some(JsValue::String(units)) = object_of(props).and_then(|props| props.get("label"))
+        && !units.is_empty()
+    {
+        overrides.insert("name", JsValue::String(units.clone()));
+    }
+    let (w, h) = crate::overrides::apply_size_overrides(props, &mut overrides, &parent_layout)?;
+    if !matches!(w, JsValue::Number(_)) {
+        overrides.insert("width", JsValue::Number(size));
+    }
+    if !matches!(h, JsValue::Number(_)) {
+        overrides.insert("height", JsValue::Number(size));
+    }
+    let modes = match object_of(props).and_then(|props| props.get("mode")) {
+        Some(value) => variable_modes(graph, value)?,
+        None => None,
+    };
+    if let Some(JsValue::Object(map)) = &modes {
+        overrides.insert("variableModes", JsValue::Object(map.clone()));
+    }
+    let color_value = object_of(props)
+        .and_then(|props| props.get("color"))
+        .cloned()
+        .unwrap_or(JsValue::Undefined);
+    let handle = crate::design_vars::variable_handle(&color_value)?;
+    let variable_id = match &handle {
+        Some(handle) => Some(require_variable_id(graph, handle)?),
+        None => None,
+    };
+    let layer = LayerContext {
+        parent_id: parent_id.clone(),
+        modes: modes.clone(),
+    };
+    let resolved = variable_id
+        .as_ref()
+        .and_then(|id| resolve_for_layer(graph, id, &layer));
+    if let Some(handle) = &handle
+        && !matches!(resolved, Some(JsValue::Object(_)))
+    {
+        return Err(format!(
+            "Cannot resolve color variable {} for color",
+            String::from_utf16_lossy(&handle.name.0)
+        ));
+    }
+    let color = match &resolved {
+        Some(value @ JsValue::Object(_)) => color_from_js(value)?,
+        _ => parse_color_value(&color_value)?,
+    };
+    let placement = ArtworkPlacement {
+        parent_id: parent_id.clone(),
+        size,
+        color,
+        overrides,
+    };
+    let node = context.host.create_artwork(graph, artwork, &placement)?;
+    if let Some(variable_id) = &variable_id {
+        bind_solid_paints(graph, &node, variable_id)?;
+    }
+    Ok(node)
+}
+
+/// `renderArtworkNode`: `<Icon>` and inline `<svg>` bind component properties as a VECTOR, then
+/// place their artwork and write the property references and boolean `visible` onto the frame.
+fn render_artwork_node(
+    graph: &mut Graph,
+    tree: &TreeNode,
+    parent_id: &JsString,
+    context: &mut RenderContext<'_>,
+) -> Result<JsString, String> {
+    let lookup = |graph: &Graph, name: &JsString| resolve_component_named(graph, name, None);
+    let bound = bind_properties(
+        graph,
+        &tree.props,
+        "VECTOR",
+        parent_id,
+        &lookup,
+        &mut context.ids,
+    )?;
+    let artwork = TreeNode {
+        kind: tree.kind.clone(),
+        props: bound.props.clone(),
+        children: tree.children.clone(),
+    };
+    let node = if artwork.kind == "icon" {
+        render_icon_node(graph, &artwork, parent_id, context)?
+    } else {
+        render_svg_node(graph, &artwork, parent_id, context)?
+    };
+    let mut metadata = JsObject::new();
+    if !bound.references.is_empty() {
+        metadata.insert(
+            "componentPropertyReferences",
+            references_value(&bound.references),
+        );
+    }
+    if let JsValue::Object(props) = &bound.props
+        && let Some(JsValue::Bool(visible)) = props.get("visible")
+    {
+        metadata.insert("visible", JsValue::Bool(*visible));
+    }
+    if !metadata.is_empty() {
+        graph.update_node(&node, patch_of(&metadata)?)?;
+    }
+    Ok(node)
+}
+
+fn render_icon_node(
+    graph: &mut Graph,
+    tree: &TreeNode,
+    parent_id: &JsString,
+    context: &RenderContext<'_>,
+) -> Result<JsString, String> {
+    let props = object_of(&tree.props);
+    let name_value = props.and_then(|props| props.get("name"));
+    if !name_value.is_some_and(js_value::ops::truthy) {
+        return Err("<Icon> requires a name prop (e.g. name=\"lucide:heart\")".to_owned());
+    }
+    let name = match name_value {
+        Some(JsValue::String(units)) => String::from_utf16_lossy(units),
+        Some(other) => {
+            String::from_utf16_lossy(&js_value::ops::to_js_string(other).unwrap_or_default())
+        }
+        None => String::new(),
+    };
+    let size = number_prop_or(props.and_then(|props| props.get("size")), 24.0)?;
+    let artwork = context
+        .host
+        .icon(&name, size)?
+        .ok_or_else(|| format!("Icon \"{name}\" not found"))?;
+    place_artwork(graph, &artwork, &tree.props, size, parent_id, context)
+}
+
+fn render_svg_node(
+    graph: &mut Graph,
+    tree: &TreeNode,
+    parent_id: &JsString,
+    context: &RenderContext<'_>,
+) -> Result<JsString, String> {
+    let props = object_of(&tree.props);
+    let number_of = |key: &str| match props.and_then(|props| props.get(key)) {
+        Some(JsValue::Number(number)) => *number,
+        _ => 0.0,
+    };
+    let explicit_w = number_of("w");
+    let explicit_h = number_of("h");
+    let size = if explicit_w > 0.0 || explicit_h > 0.0 {
+        explicit_w.max(explicit_h)
+    } else {
+        number_prop_or(props.and_then(|props| props.get("size")), 24.0)?
+    };
+    let body = match props.and_then(|props| props.get("body")) {
+        Some(JsValue::String(units)) if !units.is_empty() => String::from_utf16_lossy(units),
+        _ => {
+            let mut joined = String::new();
+            for child in &tree.children {
+                if let TreeChild::Text(text) = child {
+                    joined.push_str(text);
+                }
+            }
+            joined
+        }
+    };
+    let elements: Vec<TreeNode> = tree
+        .children
+        .iter()
+        .filter_map(|child| match child {
+            TreeChild::Node(node) => Some((**node).clone()),
+            TreeChild::Text(_) => None,
+        })
+        .collect();
+    let source = SvgSource {
+        body,
+        elements,
+        props: tree.props.clone(),
+    };
+    let artwork = context.host.svg(&source, size)?.ok_or_else(|| {
+        "<svg> requires SVG markup, a body prop, or supported SVG shape children".to_owned()
+    })?;
+    place_artwork(graph, &artwork, &tree.props, size, parent_id, context)
+}
+
 fn render_node(
     graph: &mut Graph,
     tree: &TreeNode,
     parent_id: &JsString,
-    context: &mut RenderContext,
+    context: &mut RenderContext<'_>,
     scope: Option<&mut RekaScope>,
     fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
@@ -1225,68 +1565,13 @@ fn render_node_content(
     graph: &mut Graph,
     tree: &TreeNode,
     parent_id: &JsString,
-    context: &mut RenderContext,
+    context: &mut RenderContext<'_>,
     mut scope: Option<&mut RekaScope>,
     fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
     assert_alive(graph, parent_id, fresh)?;
-    if tree.kind == "icon" {
-        let name = object_of(&tree.props)
-            .and_then(|props| props.get("name"))
-            .and_then(|value| match value {
-                JsValue::String(units) if !units.is_empty() => {
-                    Some(String::from_utf16_lossy(units))
-                }
-                _ => None,
-            });
-        return match name {
-            None => Err("<Icon> requires a name prop (e.g. name=\"lucide:heart\")".to_owned()),
-            Some(name) => Err(format!("Icon \"{name}\" not found")),
-        };
-    }
-    if tree.kind == "svg" {
-        let has_body = object_of(&tree.props).is_some_and(|props| match props.get("body") {
-            Some(JsValue::String(units)) => !units.is_empty(),
-            _ => false,
-        });
-        let has_shape = if has_body {
-            let body = object_of(&tree.props)
-                .and_then(|props| props.get("body"))
-                .and_then(|value| match value {
-                    JsValue::String(units) => Some(String::from_utf16_lossy(units)),
-                    _ => None,
-                })
-                .unwrap_or_default()
-                .to_lowercase();
-            [
-                "path", "circle", "ellipse", "rect", "line", "polygon", "polyline",
-            ]
-            .iter()
-            .any(|tag| body.contains(&format!("<{tag}")))
-        } else {
-            fn has_shape_node(node: &TreeNode) -> bool {
-                matches!(
-                    node.kind.as_str(),
-                    "path" | "circle" | "ellipse" | "rect" | "line" | "polygon" | "polyline"
-                ) || node.children.iter().any(|child| match child {
-                    TreeChild::Node(child) => has_shape_node(child),
-                    TreeChild::Text(_) => false,
-                })
-            }
-            tree.children.iter().any(|child| match child {
-                TreeChild::Node(child) => has_shape_node(child),
-                TreeChild::Text(_) => false,
-            })
-        };
-        if !has_shape {
-            return Err(
-                "<svg> requires SVG markup, a body prop, or supported SVG shape children"
-                    .to_owned(),
-            );
-        }
-        return Err(
-            "<svg> artwork needs the renderer host's svg()/createArtwork; not available in the Rust port yet".to_owned(),
-        );
+    if tree.kind == "icon" || tree.kind == "svg" {
+        return render_artwork_node(graph, tree, parent_id, context);
     }
     if let Some(rendered) =
         render_reka_node(graph, tree, parent_id, scope.as_deref_mut(), context, fresh)?
@@ -1516,7 +1801,7 @@ fn render_reka_node(
     tree: &TreeNode,
     parent_id: &JsString,
     scope: Option<&mut RekaScope>,
-    context: &mut RenderContext,
+    context: &mut RenderContext<'_>,
     fresh: Fresh<'_>,
 ) -> Result<Option<JsString>, String> {
     if let Some(container) = crate::reka::container_part(&tree.kind) {
@@ -1654,7 +1939,7 @@ fn render_reka_part(
     tree: &TreeNode,
     parent_id: &JsString,
     scope: Option<&mut RekaScope>,
-    context: &mut RenderContext,
+    context: &mut RenderContext<'_>,
     part: &str,
     fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
@@ -1763,7 +2048,7 @@ fn create_reka_element(
     node_type: &str,
     tree: &TreeNode,
     parent_id: &JsString,
-    context: &mut RenderContext,
+    context: &mut RenderContext<'_>,
     fresh: Fresh<'_>,
 ) -> Result<JsString, String> {
     let lookup = |graph: &Graph, name: &JsString| resolve_component_named(graph, name, None);

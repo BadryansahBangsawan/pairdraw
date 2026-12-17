@@ -907,9 +907,15 @@ fn define_mode<'js>(ctx: &Ctx<'js>, args: Rest<Value<'js>>) -> rquickjs::Result<
 fn property<'js>(ctx: &Ctx<'js>, args: Rest<Value<'js>>) -> rquickjs::Result<Value<'js>> {
     let name = text_arg(&args, 0).unwrap_or_default();
     let default = arg(&args, 1).unwrap_or_else(|| Value::new_undefined(ctx.clone()));
-    Ok(Value::from(object(
+    // The tree crosses the sandbox seam as JSON, which drops a symbol key; the handle carries
+    // the `$property` marker the tree codec writes for `Symbol.for('pairdraw.component-property')`.
+    let handle = object(
         ctx,
         &[("name", string(ctx, &name)), ("defaultValue", default)],
+    )?;
+    Ok(Value::from(object(
+        ctx,
+        &[("$property", Value::from(handle))],
     )?))
 }
 

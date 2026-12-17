@@ -173,22 +173,14 @@ const SUPPORTED_PROPERTIES: [&str; 153] = [
 /// defaultValue}}`.
 pub const PROPERTY_MARKER: &str = "$property";
 
-/// The `property()` handle inside `value`: the `$property` marker, or the JSON `{name,
-/// defaultValue}` the sandbox helper leaves when the symbol key cannot cross the tree seam.
+/// The `property()` handle inside `value`: only the `$property` marker (the tree codec's
+/// `Symbol.for('pairdraw.component-property')`), never a plain `{name, defaultValue}` object.
 fn property_handle(value: &JsValue) -> Option<&JsObject> {
     let JsValue::Object(object) = value else {
         return None;
     };
-    if let Some(handle) = object.get(PROPERTY_MARKER) {
-        return match handle {
-            JsValue::Object(handle) => Some(handle),
-            _ => None,
-        };
-    }
-    match (object.get("name"), object.get("defaultValue")) {
-        (Some(JsValue::String(_)), Some(default)) if !matches!(default, JsValue::Undefined) => {
-            Some(object)
-        }
+    match object.get(PROPERTY_MARKER) {
+        Some(JsValue::Object(handle)) => Some(handle),
         _ => None,
     }
 }

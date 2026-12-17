@@ -13,6 +13,7 @@ name = "core_mermaid_layers"
 mermaid = { path = "../mermaid" }
 scene-graph = { path = "../scene-graph", package = "pairdraw-scene-graph" }
 core-editor = { path = "../core-editor" }
+core-font-host = { path = "../core-font-host" }
 core-arrange = { path = "../core-arrange" }
 sg-color = { path = "../sg-color" }
 sg-css = { path = "../sg-css" }

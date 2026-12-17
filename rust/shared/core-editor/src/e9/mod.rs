@@ -22,8 +22,14 @@ mod tokens;
 mod tokens_project;
 pub(crate) mod tokens_sync;
 
+pub use fig_patch::{
+    ArchiveTracker, export_fig_file_with_archive_with_provider, open_session_with_info,
+};
 pub use fig_write::{Options as FigWriteOptions, export_fig_file};
-pub use layout::{layout_authored_nodes, size_auto_resizing_text};
+pub use layout::{
+    layout_authored_nodes, layout_authored_nodes_with, layout_for_impact, size_auto_resizing_text,
+    size_auto_resizing_text_with,
+};
 pub use pen_io::{
     OpenImport, fresh_pen_graph, read_pen_document, write_document as write_pen_document,
 };
@@ -34,6 +40,37 @@ pub use fig_graph::export::text::{ShapeCommand, ShapedBaseline, ShapedGlyph, Sha
 /// `withFigExportRuntime`'s `shapeText`: the shaper a `.fig` write installs for text with no
 /// saved glyphs.
 pub type ShapeTextFn<'a> = fig_graph::export::context::ShapeTextFn<'a>;
+
+/// `settleFontDigestMap(graph)`: the digests of the font files the document's text uses, by
+/// `family|style`.
+pub type FontDigestMap = indexmap::IndexMap<scene_graph::types::JsString, Vec<u8>>;
+/// A provider that computes [`FontDigestMap`] for a graph.
+pub type FontDigestProvider = dyn Fn(&scene_graph::scene::Graph) -> FontDigestMap;
+
+/// The font runtime a `.fig` patched save reads, as TS's module `fontManager` and
+/// `getCanvasKit` supply it: `shapeText` for text with no saved glyphs, and
+/// `settleFontDigestMap`'s digests by `family|style`.
+pub struct FigExportRuntime {
+    /// `withFigExportRuntime`'s `shapeText`.
+    pub shape_text: Box<ShapeTextFn<'static>>,
+    /// `settleFontDigestMap(graph)`.
+    pub font_digest_map: Box<FontDigestProvider>,
+}
+
+thread_local! {
+    static FIG_EXPORT_RUNTIME: std::cell::RefCell<Option<std::rc::Rc<FigExportRuntime>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Installs (or clears) the font runtime the `figPatchSave` E9 op reads, standing in for the
+/// module `fontManager` and `getCanvasKit` that `savePatchable` reaches in TS.
+pub fn set_fig_export_runtime(runtime: Option<std::rc::Rc<FigExportRuntime>>) {
+    FIG_EXPORT_RUNTIME.with(|slot| *slot.borrow_mut() = runtime);
+}
+
+pub(crate) fn fig_export_runtime() -> Option<std::rc::Rc<FigExportRuntime>> {
+    FIG_EXPORT_RUNTIME.with(|slot| slot.borrow().clone())
+}
 
 /// `writeDocument` for the CLI: the bytes a document format writes, and the warnings it prints.
 /// `document_name` is the archive's file name (the export path's, when it is named after one).
@@ -843,13 +880,24 @@ fn io_write(g: &mut Graph, op: Op<'_>, export: bool) -> R<String> {
 /// `ioWriteDocument` of a `.fig` (`fig-write.ts`): the archive's media type, extension and what it
 /// decodes to, or the error text of a write that throws.
 fn fig_write_result(g: &Graph, op: Op<'_>) -> R<String> {
-    let options = fig_write::Options {
-        document_name: optional_text(op, "documentName")?,
-        thumbnail_page_id: optional_text(op, "thumbnailPageId")?,
-        headless_thumbnail: None,
-        font_digest_map: None,
+    let document_name = optional_text(op, "documentName")?;
+    let thumbnail_page_id = optional_text(op, "thumbnailPageId")?;
+    let runtime = fig_export_runtime();
+    let write = |graph: &Graph| {
+        let options = fig_write::Options {
+            document_name: document_name.clone(),
+            thumbnail_page_id: thumbnail_page_id.clone(),
+            headless_thumbnail: None,
+            font_digest_map: runtime
+                .as_ref()
+                .map(|runtime| (runtime.font_digest_map)(graph)),
+        };
+        fig_write::export_fig_file_with_shaper(
+            graph,
+            &options,
+            runtime.as_ref().map(|runtime| &*runtime.shape_text),
+        )
     };
-    let write = |graph: &Graph| fig_write::export_fig_file(graph, &options);
     let written = match optional_text(op, "opened")? {
         Some(name) => {
             fig_open::with_opened(&String::from_utf16_lossy(&name.0), |graph| Ok(write(graph)))

@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "find_nodes", "rust/parity/fixtures/order-flow.drawio", "--args-file", "-"]
+status.code = 0
+fs.sandbox = true

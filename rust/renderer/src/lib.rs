@@ -7,6 +7,7 @@
 //! `canvas/shapes.ts`, `fills.rs` is `canvas/fills.ts`, `colors.rs` is `canvas/renderer/colors.ts`,
 //! `blend.rs` is `canvas/blend.ts`, and `visual_bounds.rs` is `canvas/renderer/visual-bounds.ts`.
 
+pub mod adjusted_images;
 pub mod blend;
 pub mod boolean;
 pub mod colors;

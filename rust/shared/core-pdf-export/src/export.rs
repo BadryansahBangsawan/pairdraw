@@ -288,8 +288,30 @@ pub fn export_graph_pdf(
     options: &PdfExportOptions,
 ) -> Result<Option<PdfExportResult>, String> {
     let specs = plan_pdf_pages(graph, input).map_err(|error| error.0)?;
+    let baked = bake_for_export(graph, &page_node_ids(&specs)?)?;
+    let graph = baked.as_ref().unwrap_or(graph);
     let pages = prepare_pages(graph, &specs, host, RenderColorSpace::Srgb)?;
     render_pages_to_pdf(&pages, options)
+}
+
+/// Every node a planned export names (`specs.flatMap(spec => spec.nodeIds)`).
+fn page_node_ids(specs: &[PdfPageSpec]) -> Result<Vec<scene_graph::types::JsString>, String> {
+    Ok(specs
+        .iter()
+        .flat_map(|spec| spec.node_ids.iter().cloned())
+        .collect())
+}
+
+/// `document.ts`'s `bakeAdjustedImages` step: the graph with every adjusted image paint baked
+/// to the PNG the raster pipeline draws, when any layer the export names has one.
+fn bake_for_export(
+    graph: &Graph,
+    node_ids: &[scene_graph::types::JsString],
+) -> Result<Option<Graph>, String> {
+    if !core_raster_export::adjusted_images::has_adjusted_image_paints(graph, node_ids) {
+        return Ok(None);
+    }
+    pairdraw_renderer::adjusted_images::bake_adjusted_images(graph, node_ids)
 }
 
 /// Full `exportPDFDocument` (`document.ts:25` + `export.ts:97`): prepares fonts on `host` (if
@@ -304,13 +326,12 @@ pub fn export_pdf_document(
     explicit_fonts: Option<&[PdfFontFace]>,
     options: &PdfExportOptions,
 ) -> Result<Option<PdfExportResult>, String> {
+    let node_ids = page_node_ids(specs)?;
+    let baked = bake_for_export(graph, &node_ids)?;
+    let graph = baked.as_ref().unwrap_or(graph);
     let readiness = prepare_pdf_fonts(host, graph, specs)?;
     // `preparePDFFonts` (`prepare.ts`) makes a jsPDF document to read Arabic presentation forms
     // before the export makes its own, consuming the pinned random sequence's first values.
-    let node_ids: Vec<_> = specs
-        .iter()
-        .flat_map(|spec| spec.node_ids.iter().cloned())
-        .collect();
     let prewarm = !pdf_written_characters(graph, &node_ids)?.is_empty();
     let embedding: Option<Rc<RefCell<PdfFontEmbedding>>> = if embed_fonts {
         let faces = match explicit_fonts {

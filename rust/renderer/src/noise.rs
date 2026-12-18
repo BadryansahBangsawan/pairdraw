@@ -119,7 +119,9 @@ pub fn noise_effect_of(fill: &Fill, color: Color) -> NoiseEffect {
             opacity,
             secondary_color,
             seed: Field::Absent,
+            key_order: scene_graph::types::KeyOrder::default(),
         },
+        key_order: scene_graph::types::KeyOrder::default(),
     }
 }
 

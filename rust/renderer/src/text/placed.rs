@@ -1029,6 +1029,7 @@ mod tests {
                     font_features: Field::Value(vec![FontFeature {
                         enabled: true,
                         tag: JsString::from("zero"),
+                        key_order: scene_graph::types::KeyOrder::default(),
                     }]),
                     ..CharacterStyleOverride::default()
                 },
@@ -1040,6 +1041,7 @@ mod tests {
                     font_features: Field::Value(vec![FontFeature {
                         enabled: false,
                         tag: JsString::from("LIGA"),
+                        key_order: scene_graph::types::KeyOrder::default(),
                     }]),
                     text_language: Field::Value(Some(JsString::from("en"))),
                     ..CharacterStyleOverride::default()

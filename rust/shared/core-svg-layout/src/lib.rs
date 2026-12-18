@@ -28,17 +28,15 @@ use pairdraw_renderer::text::placed::laid_out_glyphs;
 use scene_graph::scene::Graph;
 use scene_graph::scene::geometry::ancestor_turn::VisualBounds;
 use scene_graph::scene::geometry::text_overflow::text_vertical_offset;
-use scene_graph::types::{
-    FillType, FontVariation, ImageFilters, JsString, MaskType, NodeType, SceneNode,
-};
+use scene_graph::types::{FontVariation, JsString, MaskType, NodeType, SceneNode};
 use skia_safe::Path;
 
 /// `renderNodesToLaidOutSVG` (`svg/text/layout.ts`): layers as SVG with their text set as the
 /// canvas sets it, each line on the baseline the canvas gives it, and wrapped paragraphs kept
 /// wrapped.
 ///
-/// Paired `graph` and `host` draw the text; an image paint with adjustments is refused, since
-/// baking it needs the raster pipeline (no recorded case reaches one).
+/// Paired `graph` and `host` draw the text, and an image paint with adjustments is baked to the
+/// PNG the raster pipeline draws (`bakeAdjustedImages`), so the pattern embeds the adjusted pixels.
 pub fn render_nodes_to_laid_out_svg(
     graph: &Graph,
     page_id: &JsString,
@@ -54,12 +52,13 @@ pub fn render_nodes_to_laid_out_svg(
     } else {
         node_ids.to_vec()
     };
-    if has_adjusted_image_paints(graph, &prepare_ids) {
-        return Err(
-            "Unported: an image paint with adjustments (bakeAdjustedImages, raster pipeline)"
-                .to_owned(),
-        );
-    }
+    let baked =
+        if core_raster_export::adjusted_images::has_adjusted_image_paints(graph, &prepare_ids) {
+            pairdraw_renderer::adjusted_images::bake_adjusted_images(graph, &prepare_ids)?
+        } else {
+            None
+        };
+    let graph = baked.as_ref().unwrap_or(graph);
     let stroke_resolver = needs_stroke_outlines(graph, &prepare_ids)
         .then_some(|graph: &Graph, node: &SceneNode| stroke_outline(graph, node));
     let boolean_resolver = needs_boolean_paths(graph)
@@ -482,68 +481,6 @@ fn has_drawn_stroke(node: &SceneNode) -> bool {
         strokes
             .iter()
             .any(|stroke| stroke.visible && stroke.weight > 0.0 && stroke.opacity > 0.0)
-    })
-}
-
-/// Whether any paint under these layers is an image with adjustments the vector formats must bake.
-fn has_adjusted_image_paints(graph: &Graph, node_ids: &[JsString]) -> bool {
-    let mut pending: Vec<JsString> = node_ids.to_vec();
-    let mut seen: HashSet<JsString> = HashSet::new();
-    while let Some(id) = pending.pop() {
-        if !seen.insert(id.clone()) {
-            continue;
-        }
-        let Some(node) = graph.node(&id) else {
-            continue;
-        };
-        if paints_adjusted_image(node) {
-            return true;
-        }
-        if let Some(children) = node.child_ids.value() {
-            pending.extend(children.iter().cloned());
-        }
-    }
-    false
-}
-
-/// `adjustedPaints(node).length > 0`: an image paint with a hash and non-zero adjustments.
-fn paints_adjusted_image(node: &SceneNode) -> bool {
-    let image = |type_: Option<&FillType>, hash: bool, filters: Option<&ImageFilters>| {
-        type_ == Some(&FillType::Image) && hash && has_adjustments(filters)
-    };
-    node.fills.value().is_some_and(|fills| {
-        fills.iter().any(|fill| {
-            image(
-                Some(&fill.type_),
-                fill.image_hash.value().is_some(),
-                fill.filters.value(),
-            )
-        })
-    }) || node.strokes.value().is_some_and(|strokes| {
-        strokes.iter().any(|stroke| {
-            image(
-                Some(&stroke.type_),
-                stroke.image_hash.value().is_some(),
-                stroke.filters.value(),
-            )
-        })
-    })
-}
-
-/// `hasImageAdjustments`: a filter set with any value set away from zero.
-fn has_adjustments(filters: Option<&ImageFilters>) -> bool {
-    filters.is_some_and(|filters| {
-        [
-            filters.contrast.value(),
-            filters.exposure.value(),
-            filters.highlights.value(),
-            filters.saturation.value(),
-            filters.shadows.value(),
-            filters.temperature.value(),
-            filters.tint.value(),
-        ]
-        .iter()
-        .any(|value| value.is_some_and(|value| *value != 0.0))
     })
 }
 

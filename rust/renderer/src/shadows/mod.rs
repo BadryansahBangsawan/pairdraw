@@ -686,6 +686,7 @@ mod tests {
             spread: 0.0,
             type_: ShadowEffectType::DropShadow,
             visible: true,
+            key_order: scene_graph::types::KeyOrder::default(),
         }
     }
 

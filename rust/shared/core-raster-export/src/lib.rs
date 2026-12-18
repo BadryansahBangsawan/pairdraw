@@ -7,6 +7,7 @@
 
 use std::fmt;
 
+pub mod adjusted_images;
 mod webp160;
 
 use skia_safe::canvas::SrcRectConstraint;

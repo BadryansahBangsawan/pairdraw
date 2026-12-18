@@ -679,6 +679,7 @@ mod tests {
                 a: 0.0,
             },
             position: 0.0,
+            key_order: scene_graph::types::KeyOrder::default(),
         }]);
         assert!(!paint_casts_shadow(&fill));
         fill.gradient_stops = Field::Value(vec![GradientStop {
@@ -689,6 +690,7 @@ mod tests {
                 a: 1.0,
             },
             position: 0.0,
+            key_order: scene_graph::types::KeyOrder::default(),
         }]);
         assert!(paint_casts_shadow(&fill));
         fill.opacity = 0.0;

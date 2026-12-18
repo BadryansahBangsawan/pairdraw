@@ -11,6 +11,7 @@ crate-type = ["rlib"]
 
 [dependencies]
 core-font-host = { path = "../core-font-host" }
+core-raster-export = { path = "../core-raster-export" }
 core-skia-paths = { path = "../core-skia-paths" }
 core-svg-export = { path = "../core-svg-export" }
 pairdraw-renderer = { path = "../../renderer" }

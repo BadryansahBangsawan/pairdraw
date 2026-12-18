@@ -20,6 +20,7 @@ core-skia-paths = { path = "../shared/core-skia-paths" }
 core-vector = { path = "../shared/core-vector" }
 pairdraw-fig-graph = { path = "../shared/fig-graph" }
 ferrigura-jsmath = "0.11"
+indexmap = "2"
 js-value = { path = "../shared/js-value" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }

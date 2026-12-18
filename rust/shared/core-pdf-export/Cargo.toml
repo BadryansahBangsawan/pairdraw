@@ -12,9 +12,11 @@ crate-type = ["rlib"]
 [dependencies]
 base64 = "0.22"
 core-font-host = { path = "../core-font-host" }
+core-raster-export = { path = "../core-raster-export" }
 core-svg-export = { path = "../core-svg-export" }
 core-svg-layout = { path = "../core-svg-layout" }
 js-sandbox = { path = "../js-sandbox" }
+pairdraw-renderer = { path = "../../renderer" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 sg-font-style = { path = "../sg-font-style" }

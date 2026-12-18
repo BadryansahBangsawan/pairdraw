@@ -10,6 +10,8 @@ description = "Raster export finishing steps (packages/core/src/io/formats/raste
 crate-type = ["rlib"]
 
 [dependencies]
+pairdraw-scene-graph = { path = "../scene-graph" }
+sg-images = { path = "../sg-images" }
 # The pin and features of ADR-013, so milestone 3 reuses this Skia build.
 skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
 

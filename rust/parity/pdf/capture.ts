@@ -28,7 +28,7 @@ import {
   renderRegionSVG
 } from '../../../packages/core/dist/io/formats/svg/index.js'
 import { fontManager } from '../../../packages/core/dist/text/index.js'
-import type { SceneGraph as SceneGraphType } from '@pairdraw/scene-graph'
+import type { ImageFilters, SceneGraph as SceneGraphType } from '@pairdraw/scene-graph'
 import { SceneGraph, setIdSession } from '@pairdraw/scene-graph'
 
 // The product CLI's built Core and headless measurer module graph, not a second source copy.
@@ -109,6 +109,8 @@ interface Fixture {
   title?: string
   /** A second layer setup: an image fill on the layer named `Img`. */
   image?: string
+  /** Adjustment filters on that image fill, so the export bakes the adjusted pixels. */
+  filters?: ImageFilters
   embedFonts?: boolean
   /** Explicit font files (repo-relative path, or null for missing) passed to `renderPagesToPDFDetailed`. */
   explicitFonts?: Array<{ family: string; style: string; path: string | null; missing?: string }>
@@ -178,6 +180,23 @@ const FIXTURES: Fixture[] = [
     name: 'images',
     mode: 'single',
     image: 'tests/fixtures/pen-oracles/apjeC.png',
+    jsx: box(`
+      <Frame name="Img" x={20} y={20} w={200} h={150} />
+      <Frame x={240} y={20} w={200} h={150} bg="#f3f4f6" />`)
+  },
+  {
+    name: 'adjusted-images',
+    mode: 'single',
+    image: 'tests/fixtures/pen-oracles/apjeC.png',
+    filters: {
+      exposure: 0.5,
+      contrast: 0.4,
+      saturation: -0.5,
+      temperature: 0.3,
+      tint: 0.2,
+      highlights: -0.3,
+      shadows: 0.4
+    },
     jsx: box(`
       <Frame name="Img" x={20} y={20} w={200} h={150} />
       <Frame x={240} y={20} w={200} h={150} bg="#f3f4f6" />`)
@@ -354,7 +373,8 @@ async function buildGraph(fixture: Fixture): Promise<SceneGraphType> {
           opacity: 1,
           visible: true,
           imageHash: hash,
-          imageScaleMode: 'FILL'
+          imageScaleMode: 'FILL',
+          ...(fixture.filters ? { filters: fixture.filters } : {})
         }
       ]
     })

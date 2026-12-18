@@ -271,11 +271,13 @@
         "file out/mermaid.pen"
       ]
     },
+    "convert-pen-empty-text-font-metrics": {
+      "digest": "1dcbee4a33cbcf8fac9e9022482dbd1f2bab77b98f6fa44b265b697dafb8090f",
+      "wild": []
+    },
     "convert-pen-font-settle": {
-      "digest": "f3e7c07f18e385c683a4d7988477e5a60dd66cd7c93d91653ccbe8283567d0df",
-      "wild": [
-        "file out/conv.fig"
-      ]
+      "digest": "f2b0b949e439d2ff3b234607c44f68629fc8dfbd50b4f52930cf85b2e0804835",
+      "wild": []
     },
     "convert-pen-to-fig": {
       "digest": "acf67340d099ccfcc334d7994d6090fb8754071b4b937d0ad786627e1123460c",
@@ -355,8 +357,16 @@
       "digest": "0a7e5ecd1956462a57da5c7dad9b9d3054fe9ab2d453a41ffbeb32f12442c701",
       "wild": []
     },
+    "diff-files-flow-memory": {
+      "digest": "a7327792554b0ca14a739ce8255a6bf43dadbb192568829a8acdf275a27812d9",
+      "wild": []
+    },
     "diff-files-help": {
       "digest": "8d36ab2c516add145357f0544cc361ee987a448c5636cfe5ec6585024b0939f0",
+      "wild": []
+    },
+    "diff-files-pen-fig": {
+      "digest": "6db9d683a0049c8e6567cf2f7b289503f694307d5706357eca72eeeb0407e200",
       "wild": []
     },
     "diff-files-same": {
@@ -1599,8 +1609,52 @@
       "digest": "a4e7cd8debc0c4d306bfc06c4af7550cbf9304c19b7e51063a5a2ea8f4556d86",
       "wild": []
     },
+    "shell-component-sync": {
+      "digest": "129cf4c2430301e61fb2f389809942c64268268e9be61777109540d5f79846f2",
+      "wild": []
+    },
+    "shell-create-connector-label": {
+      "digest": "5b38bbb4bd52693a1ec1df2e8bb8f0c1ce76e40df043e7f6b19fc91fd1c3e4eb",
+      "wild": [
+        "stdout"
+      ]
+    },
+    "shell-get-node-text-runs": {
+      "digest": "90d6dcd033f0bf3756d1074a75b9b921b3dce49889b87f9cb2333d7104c712b3",
+      "wild": []
+    },
+    "shell-gradient-fill-get-node": {
+      "digest": "9aeead86359782ee9eaf4719a3071968512f5a714c58098a8602789e83d703d8",
+      "wild": []
+    },
+    "shell-gradient-fill-style-run": {
+      "digest": "b08dbbd3adef938c0607ee2384d1d81ae7f4ff29e2dc7a52496be6ea8797d605",
+      "wild": []
+    },
     "shell-help": {
       "digest": "12f9a66177676ceb7994c14520ca94cdc8079012d032f45756f3dee04d21cf14",
+      "wild": []
+    },
+    "shell-html-page-tree": {
+      "digest": "486db42e17383921d7fe0636d0cbb1964822c1ea1fa7af4b85e497df51a29a56",
+      "wild": [
+        "stdout"
+      ]
+    },
+    "shell-html-save": {
+      "digest": "9fe6f0552e85189b39a0d8148cb726348bb024afc90bcefda647c6dabe856a99",
+      "wild": []
+    },
+    "shell-image-fill-get-node": {
+      "digest": "30932984f6860e01ca44591a5e97ca7bb3e429d83f0a552818fc499c1642c2a4",
+      "wild": []
+    },
+    "shell-noise-effect-extra-keys": {
+      "digest": "f9c74f9cb527c232781d5232323857c215b1ec08e6471b381c226497c0ad01ce",
+      "wild": []
+    },
+    "shell-preview-after-set-text": {
+      "digest": "e5a7c25ed34075fc3df571d5be304eefdf9191c4ad4a105a3c33f26d50abd80f",
       "wild": []
     },
     "shell-preview-none": {
@@ -1617,12 +1671,65 @@
       "digest": "1786de62d619ae8d312f83014a4fadb70948d2740a986612a236a12b83d3cfdb",
       "wild": []
     },
+    "shell-render-auto-layout-empty-text": {
+      "digest": "1677f063a14eaeee095bf6524519adb19398faccec51ae28542f5abecdd12ccc",
+      "wild": [
+        "stdout"
+      ]
+    },
+    "shell-render-circle-web-font": {
+      "digest": "9918510366139e4e49934fc49f281a3cdd7418ac50b7cc63f671612c59032f36",
+      "wild": [
+        "stdout"
+      ]
+    },
+    "shell-render-error-message-class-word": {
+      "digest": "68739015973b47c5e0a87d3f180b4ff6c6290781602530f65971ad30843be4dc",
+      "wild": []
+    },
+    "shell-render-web-font": {
+      "digest": "80db47c5f51cba396334c50b94ff68b82b2a7ec47ec7d2a22d957e2f91cd2d94",
+      "wild": [
+        "stdout",
+        "file out/out.fig"
+      ]
+    },
+    "shell-revy4-connector": {
+      "digest": "f346e3a9524b200ec76a73a227e6d1fa66c3ea6170043cf58a584bbfd007973c",
+      "wild": [
+        "stdout"
+      ]
+    },
     "shell-script": {
       "digest": "fbe22406f4765f65375cf2f8cfc29fc5208d35134b23b6cf5d58ec4d1765017b",
       "wild": []
     },
+    "shell-set-effects-get-node": {
+      "digest": "f2ecfcbf1e75c7470fcfc04616543777e933fdb793024acabe54b2ba11a8c6bd",
+      "wild": []
+    },
+    "shell-set-font-range-runs-a": {
+      "digest": "b619f627457d36b8146b717a3448ec0f1efe40372c4fe99bc4da55c4e72c9546",
+      "wild": []
+    },
+    "shell-set-font-range-runs-b": {
+      "digest": "f20d649650eb2b52e00de89f5f609047483a36b1339fa660aea5d58dd2a561c3",
+      "wild": []
+    },
+    "shell-set-font-refused-memory": {
+      "digest": "a8b9c86fdc9432b5b69516a93a2278b4f45a858a9bcf28e1cdbb628561e30751",
+      "wild": []
+    },
+    "shell-set-image-fill-bad-base64": {
+      "digest": "7eb0ea367a0d19b4296dc11d3db9f5d104dab0e3e8efa3981ef54771455ad82c",
+      "wild": []
+    },
     "shell-set-text-pen": {
       "digest": "3eacac6eb5d99686ee710bea6a93e775dbf51296f27b94322f8abf09f233a1ea",
+      "wild": []
+    },
+    "shell-set-text-range-style": {
+      "digest": "8c49b35a4a771f909a303d4f54ffaec57355d1c1bc81d4d924bb906ed5bba788",
       "wild": []
     },
     "tokens-check": {
@@ -1693,6 +1800,16 @@
       "digest": "6405468fb905878869e514aa27bd0b22dfd6e411ff13dadf0ca299e015d2c5dd",
       "wild": []
     },
+    "tool-call-batch-update-auto-resize-text": {
+      "digest": "1524423d9647bc1b42cb74c6ca7ab6c04d3d5350c8f20923fc4b8eec6bb77a5a",
+      "wild": []
+    },
+    "tool-call-create-connector-label": {
+      "digest": "0772d583e2694c826eb0a8af538cadb63937dca5eadd8d51d15091b58b485777",
+      "wild": [
+        "stdout"
+      ]
+    },
     "tool-call-drawio-find": {
       "digest": "354e7660919c87fffa1eb742509f233f8785d077ac7d07a3d747ac670185e1d4",
       "wild": [
@@ -1711,6 +1828,20 @@
       "digest": "a9c18556ace36b92fab122c0232d69cb0471c407300610143f3a1b218a9883e1",
       "wild": []
     },
+    "tool-call-get-node-text-runs": {
+      "digest": "e86937eb9effe1543ade0ebda5834ee17531445a0004686a7f27df97e06cf6c6",
+      "wild": [
+        "stdout"
+      ]
+    },
+    "tool-call-lint": {
+      "digest": "d8f2a615472ba4d11a65481bb400f7bc53f1b2ef62d666f319de8c63a432e13b",
+      "wild": []
+    },
+    "tool-call-list-fonts": {
+      "digest": "3ee46de07fefaa792630a39c5cafd8d66017615fcbd17b64a566fa19c88b21b2",
+      "wild": []
+    },
     "tool-call-mermaid-tree": {
       "digest": "ce61fcc80af998aab52ee5ee631ea87de5e199b0b5593aa64db2025667d1cffe",
       "wild": [
@@ -1721,17 +1852,50 @@
       "digest": "f36d8d57af977c69e956f028ce6b7add5bfabe0fe524bf5b3b624319608cb57d",
       "wild": []
     },
+    "tool-call-node-bounds": {
+      "digest": "058977c06a8a1fb48d02e1613916cb30c44998f3907042bc90cdb96996f7f6b5",
+      "wild": []
+    },
+    "tool-call-node-resize": {
+      "digest": "01a048b072108efc78552e69f645da8fc13c33c2da779e96ad7e6e24b82dc9bc",
+      "wild": []
+    },
     "tool-call-render": {
       "digest": "a5aa9a1bd35aa2de3432ef1c3f0d3531fb28ac887f9ffdf25e1f5758b6978f52",
       "wild": [
         "stdout"
       ]
     },
+    "tool-call-render-circle": {
+      "digest": "58f112d9eb40ebe87c4017236ac155b2b39704507df0b440c1d0b403bb6128b1",
+      "wild": [
+        "stdout"
+      ]
+    },
+    "tool-call-render-component": {
+      "digest": "e46f2974e17ce53def38a19bd265288fc755dc5d12592ba47898a3452eed6570",
+      "wild": [
+        "stdout",
+        "file out/out.pen"
+      ]
+    },
+    "tool-call-render-error-message-class-word": {
+      "digest": "53fa5c0f83009be8667c533d734b0d24ee674a5b770b5103fce00ffde47c04fb",
+      "wild": []
+    },
     "tool-call-render-icon-svg": {
       "digest": "c7072603b362237135de2765288c4f4f4131e04c4f356d4733f119243ba8437a",
       "wild": [
         "stdout"
       ]
+    },
+    "tool-call-set-image-fill-bad-base64": {
+      "digest": "0182b39f026984ca786d0df7c8dead5f16d602e201e52248aef88dda6790de22",
+      "wild": []
+    },
+    "tool-call-set-text-component": {
+      "digest": "daccba181a7728337b6301aadd36e6da5833a9de932e8452f4a8de89831ca03d",
+      "wild": []
     },
     "tool-call-tree": {
       "digest": "0a5033d675fda00ee5ef7007f3bf7a53934d7f6213bf7fc71ee6c2b3f3ba8706",
@@ -3077,6 +3241,50 @@
     },
     "version": {
       "digest": "9d704716c5d12dc33140c3310edaba4982e2e9070a65d19960eb5e969b6b6263",
+      "wild": []
+    },
+    "shell-render-error-custom-class-names": {
+      "digest": "58c1798b98d6463360dde5566277b3450798ffd1f1cadf553507372ee4d9036c",
+      "wild": []
+    },
+    "tool-call-render-error-custom-class-name": {
+      "digest": "d0ed3d411a561824db96b2f8e490a013d1563ba02031802e357d9001f5d38c0c",
+      "wild": []
+    },
+    "tool-call-render-error-dom-exception-class-name": {
+      "digest": "8d0b36b06cdd6d411eec75576c10e0a069294d8a5dff538099576b5784dd1308",
+      "wild": []
+    },
+    "tool-call-render-error-empty-class-name": {
+      "digest": "4df59656c03b4b8f9be192ceeab4349e64e0b23e57cada30a6f7085ce80b428c",
+      "wild": []
+    },
+    "tool-call-render-error-renamed-boom": {
+      "digest": "48fcb3622541082c7369e785d0267afabe69e940e5dbe1165f5a06b7073e7326",
+      "wild": []
+    },
+    "tool-call-get-page-tree-pen-empty-text": {
+      "digest": "022f303b4c9846e7ee06cdb9043418b1b85130717cc0ed2731fee9efb9171f4d",
+      "wild": []
+    },
+    "tool-call-render-error-name-separator": {
+      "digest": "d046d18c638a1fca6741e437830b2ed37a731f245e8272834215ee8d6ebc3e41",
+      "wild": []
+    },
+    "shell-get-page-tree-pen-empty-text": {
+      "digest": "6d8303ee99ee4c628bf2a569f7e7642ed396b8da5c84548a999040ed4e5b2b96",
+      "wild": []
+    },
+    "shell-render-error-name-separator": {
+      "digest": "969dc567e5b6c0544455de70e7b25a3d588e7f56fc0230b48bc1bc946570847d",
+      "wild": []
+    },
+    "export-svg-adjusted-image": {
+      "digest": "002e4efdbbee4360da6f6e6635dae6db8ea1ab52e0d29e70c917bc7e691318ff",
+      "wild": []
+    },
+    "export-pdf-adjusted-image": {
+      "digest": "a5393057d9440c02f8577b8d8457589c8d9332e2ac8e316652dc87404fdf8f95",
       "wild": []
     }
   }

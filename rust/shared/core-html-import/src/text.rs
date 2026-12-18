@@ -3,9 +3,9 @@
 use dom_css_import::{DesignElement, DesignNode, StyleMap};
 use js_value::ops::is_js_space;
 use scene_graph::types::{
-    CharacterStyleOverride, Field, Fill, HyperlinkTarget, HyperlinkTargetType, JsString, NodeField,
-    SceneNode, Slot, StyleRun, TextCase, TextDecoration, TextDecorationStyle, TextLength,
-    TextListType, TextParagraphStyle,
+    CharacterStyleOverride, Field, Fill, HyperlinkTarget, HyperlinkTargetType, JsString, KeyOrder,
+    NodeField, OrderedLength, SceneNode, Slot, StyleRun, TextCase, TextDecoration,
+    TextDecorationStyle, TextLength, TextListType, TextParagraphStyle,
 };
 
 use crate::style::{color_to_fill, merged, parse_color, pick, text_length};
@@ -87,8 +87,16 @@ impl CharacterStyle {
             NodeField::Fontsize(Slot::Value(self.font_size)),
             NodeField::Fontweight(Slot::Value(self.font_weight)),
             NodeField::Italic(Slot::Value(self.italic)),
-            NodeField::Letterspacing(Slot::Value(self.letter_spacing.clone())),
-            NodeField::Lineheight(Slot::Value(self.line_height.clone())),
+            NodeField::Letterspacing(Slot::Value(OrderedLength {
+                length: self.letter_spacing.clone(),
+                key_order: KeyOrder(vec!["value", "unit"]),
+            })),
+            NodeField::Lineheight(Slot::Value(self.line_height.clone().map(|length| {
+                OrderedLength {
+                    length,
+                    key_order: KeyOrder(vec!["value", "unit"]),
+                }
+            }))),
             NodeField::Fills(Slot::Value(self.fills.clone())),
             NodeField::Textdecoration(Slot::Value(self.text_decoration)),
             NodeField::Textdecorationstyle(Slot::Value(self.text_decoration_style)),

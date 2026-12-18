@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["shell", "rust/app-cases/fixtures/pen-empty-text.pen"]
+status.code = 0
+fs.sandbox = true

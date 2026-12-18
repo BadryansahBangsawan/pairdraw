@@ -1,0 +1,89 @@
+{
+  "id": "0:7",
+  "range": {
+    "start": 0,
+    "end": 5
+  }
+}
+{
+  "id": "0:7",
+  "range": {
+    "start": 5,
+    "end": 11
+  }
+}
+{
+  "id": "0:7",
+  "type": "TEXT",
+  "name": "ArnoCoenen.art",
+  "x": -2.850421905517578,
+  "y": 47.65895080566406,
+  "width": 536.4045562744141,
+  "height": 553.1383056640625,
+  "fills": [
+    {
+      "type": "SOLID",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "NORMAL",
+      "color": {
+        "r": 0,
+        "g": 0,
+        "b": 0
+      },
+      "boundVariables": {}
+    }
+  ],
+  "strokes": [
+    {
+      "type": "SOLID",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "NORMAL",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1
+      },
+      "boundVariables": {}
+    }
+  ],
+  "characters": "ArnoCoenen.art",
+  "fontFamily": "Galada",
+  "fontSize": 80,
+  "fontWeight": 400,
+  "italic": false,
+  "textAlignHorizontal": "CENTER",
+  "textAlignVertical": "CENTER",
+  "textAutoResize": "NONE",
+  "textDirection": "AUTO",
+  "styleRuns": [
+    {
+      "start": 0,
+      "length": 5,
+      "style": {
+        "fontSize": 30
+      }
+    },
+    {
+      "start": 5,
+      "length": 6,
+      "style": {
+        "fills": [
+          {
+            "type": "SOLID",
+            "visible": true,
+            "opacity": 1,
+            "color": {
+              "r": 1,
+              "g": 0,
+              "b": 0,
+              "a": 1
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "textParagraphs": []
+}

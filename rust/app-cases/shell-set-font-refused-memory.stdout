@@ -1,0 +1,88 @@
+{
+  "id": "1:7",
+  "fontName": {
+    "family": "Inter",
+    "style": "Bold",
+    "variationSettings": {
+      "opsz": 14,
+      "wght": 700
+    }
+  },
+  "fontSize": 13,
+  "design_memory": {
+    "warnings": "The edit used values the document's design memory warns about; prefer allowed values.\n\"Label\" (1:7) fontSize 13 is not an allowed font size — nearest allowed: 12",
+    "violations": [
+      {
+        "group": "fontSizes",
+        "severity": "warn",
+        "nodeId": "1:7",
+        "nodeName": "Label",
+        "path": "fontSize",
+        "value": 13,
+        "nearest": {
+          "value": 12,
+          "name": null,
+          "variableId": null
+        }
+      }
+    ]
+  }
+}
+{
+  "id": "1:7",
+  "type": "TEXT",
+  "name": "Label",
+  "x": 12,
+  "y": 12,
+  "width": 136,
+  "height": 19,
+  "fills": [
+    {
+      "type": "SOLID",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "NORMAL",
+      "color": {
+        "r": 0.7215686440467834,
+        "g": 0.7254902124404907,
+        "b": 0.7137255072593689
+      },
+      "boundVariables": {
+        "color": {
+          "type": "VARIABLE_ALIAS",
+          "id": "966471309:9"
+        }
+      }
+    }
+  ],
+  "characters": "Status",
+  "fontFamily": "Inter",
+  "fontSize": 13,
+  "fontWeight": 700,
+  "italic": false,
+  "textAlignHorizontal": "LEFT",
+  "textAlignVertical": "TOP",
+  "textAutoResize": "HEIGHT",
+  "textDirection": "AUTO",
+  "lineHeight": {
+    "value": 142.85714626312256,
+    "unit": "PERCENT"
+  },
+  "boundVariables": {
+    "fontFamily": {
+      "variableId": "966471309:10",
+      "variableName": "--font-primary",
+      "resolvedValue": "JetBrains Mono"
+    },
+    "fills/0/color": {
+      "variableId": "966471309:9",
+      "variableName": "--muted-foreground",
+      "resolvedValue": {
+        "r": 0.4000000059604645,
+        "g": 0.4000000059604645,
+        "b": 0.4000000059604645,
+        "a": 1
+      }
+    }
+  }
+}

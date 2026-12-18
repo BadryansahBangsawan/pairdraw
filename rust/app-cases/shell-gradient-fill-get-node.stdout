@@ -1,0 +1,66 @@
+{
+  "id": "0:4",
+  "gradient": "left-right",
+  "start": {
+    "r": 1,
+    "g": 0,
+    "b": 0,
+    "a": 1
+  },
+  "end": {
+    "r": 0,
+    "g": 0,
+    "b": 1,
+    "a": 1
+  }
+}
+{
+  "id": "0:4",
+  "type": "ELLIPSE",
+  "name": "back",
+  "x": 0,
+  "y": 0,
+  "width": 607,
+  "height": 607,
+  "fills": [
+    {
+      "type": "GRADIENT_LINEAR",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "NORMAL",
+      "gradientStops": [
+        {
+          "position": 0,
+          "color": {
+            "r": 1,
+            "g": 0,
+            "b": 0,
+            "a": 1
+          }
+        },
+        {
+          "position": 1,
+          "color": {
+            "r": 0,
+            "g": 0,
+            "b": 1,
+            "a": 1
+          }
+        }
+      ],
+      "gradientTransform": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ]
+    }
+  ],
+  "visible": false
+}

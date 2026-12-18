@@ -1,0 +1,60 @@
+{
+  "id": "vyafU",
+  "type": "TEXT",
+  "name": "Text",
+  "x": 8,
+  "y": 8,
+  "width": 0,
+  "height": 20,
+  "fills": [
+    {
+      "type": "SOLID",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "NORMAL",
+      "color": {
+        "r": 0.7137254901960784,
+        "g": 1,
+        "b": 0.807843137254902
+      },
+      "boundVariables": {
+        "color": {
+          "type": "VARIABLE_ALIAS",
+          "id": "[..]:13"
+        }
+      }
+    }
+  ],
+  "characters": "New",
+  "fontFamily": "JetBrains Mono",
+  "fontSize": 14,
+  "fontWeight": 400,
+  "italic": false,
+  "textAlignHorizontal": "LEFT",
+  "textAlignVertical": "TOP",
+  "textAutoResize": "WIDTH_AND_HEIGHT",
+  "textDirection": "AUTO",
+  "lineHeight": {
+    "value": 114.28571428571428,
+    "unit": "PERCENT"
+  },
+  "boundVariables": {
+    "fills/0/color": {
+      "variableId": "[..]:13",
+      "variableName": "--color-success-foreground",
+      "resolvedValue": {
+        "r": 0,
+        "g": 0.30196078431372547,
+        "b": 0.10196078431372549,
+        "a": 1
+      }
+    },
+    "fontFamily": {
+      "variableId": "[..]:10",
+      "variableName": "--font-primary",
+      "resolvedValue": "JetBrains Mono"
+    }
+  },
+  "styleRuns": [],
+  "textParagraphs": []
+}

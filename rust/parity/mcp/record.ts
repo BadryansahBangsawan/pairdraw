@@ -97,6 +97,8 @@ const FIXTURE_FIG_DS = `${FIXTURE_DIR}/design-system.fig`
 // `pencil_simple.pen` saved as a `.fig` with a design memory on the document node (font sizes
 // 12 and 32 allowed, enforcing): the guard's refused and passed edits need a file that has one.
 const FIXTURE_FIG_MEMORY = `${FIXTURE_DIR}/pencil-memory.fig`
+// A `.fig` whose image paints carry adjustment filters, so the SVG and PDF exports bake them.
+const FIXTURE_ADJUSTED_IMAGE = 'rust/app-cases/fixtures/adjusted-image.fig'
 const FIXTURE_CSS_TOKENS = `${FIXTURE_DIR}/theme-shadcn-globals.css`
 
 const TINY_PNG_BASE64 =
@@ -649,6 +651,178 @@ function buildCases(
   single('render', 'valid_icon_and_svg', figCircle.file, {
     jsx: '<Frame name="Art" width={64} height={40} fill="#ffffff"><Icon name="lucide:star" /><svg viewBox="0 0 10 10"><rect width="5" height="5" fill="#000000" /></svg></Frame>'
   })
+  add('render', {
+    case: 'pen_set_text_then_render',
+    file: pen.file,
+    calls: [
+      { tool: 'set_text', args: { id: 'vyafU', content: 'Hello World' } },
+      { tool: 'render', args: { jsx: '<Frame w={10} h={10} />' } }
+    ]
+  })
+  single('render', 'circle_web_font_frame_stays_unlaid_out', figCircle.file, {
+    jsx: '<Frame layout="HORIZONTAL" padding={8}><Text fontFamily="Geist" fontWeight={400}>345 Slo</Text></Frame>'
+  })
+  add('render', {
+    case: 'render_galada_then_render_wrapping_text',
+    file: figCircle.file,
+    calls: [
+      { tool: 'render', args: { jsx: '<Text fontFamily="Galada" size={16}>Aa</Text>' } },
+      {
+        tool: 'render',
+        args: {
+          jsx: '<Text fontFamily="Galada" size={16} w={100} textAutoResize="height">AaAaAaAaAaAa</Text>'
+        }
+      }
+    ]
+  })
+  add('render', {
+    case: 'render_auto_layout_empty_text_font_metrics',
+    file: figCircle.file,
+    calls: [
+      { tool: 'render', args: { jsx: '<Text fontFamily="Galada" size={16}>Aa</Text>' } },
+      {
+        tool: 'render',
+        args: {
+          jsx: '<Frame flex="row" p={8}><Text fontFamily="Inter" fontWeight={400} size={32}></Text></Frame>'
+        }
+      }
+    ]
+  })
+  add('render', {
+    case: 'render_error_message_class_word',
+    file: figCircle.file,
+    calls: [
+      {
+        tool: 'render',
+        args: {
+          jsx: '<Frame>{(() => { throw new Error("TypeError: bad") })()}</Frame>'
+        }
+      },
+      {
+        tool: 'render',
+        args: {
+          jsx: '<Frame>{(() => { const e = new Error("boom"); e.name = "AggregateError"; throw e })()}</Frame>'
+        }
+      },
+      {
+        tool: 'render',
+        args: {
+          jsx: '<Frame>{(() => { throw new TypeError("TypeError: bad") })()}</Frame>'
+        }
+      },
+      {
+        tool: 'render',
+        args: {
+          jsx: '<Frame>{(() => { throw "TypeError: bad" })()}</Frame>'
+        }
+      }
+    ]
+  })
+  add('render', {
+    case: 'render_error_message_custom_class_names',
+    file: figCircle.file,
+    calls: [
+      {
+        tool: 'render',
+        args: {
+          jsx: '<Frame>{(() => { const e = new Error("TypeError: bad"); e.name = "Custom"; throw e })()}</Frame>'
+        }
+      },
+      {
+        tool: 'render',
+        args: {
+          jsx: '<Frame>{(() => { const e = new Error("TypeError: bad"); e.name = ""; throw e })()}</Frame>'
+        }
+      },
+      {
+        tool: 'render',
+        args: {
+          jsx: '<Frame>{(() => { const e = new Error("TypeError: bad"); e.name = "DOMException"; throw e })()}</Frame>'
+        }
+      },
+      {
+        tool: 'render',
+        args: {
+          jsx: '<Frame>{(() => { const e = new Error("boom"); e.name = "Custom"; throw e })()}</Frame>'
+        }
+      }
+    ]
+  })
+  add('render', {
+    case: 'render_error_message_name_separator',
+    file: figCircle.file,
+    calls: [
+      {
+        tool: 'render',
+        args: {
+          jsx: '<Frame>{(() => { const e = new Error("boom"); e.name = "A\\u001fB"; throw e })()}</Frame>'
+        }
+      },
+      {
+        tool: 'render',
+        args: {
+          jsx: '<Frame>{(() => { const e = new Error("boom\\u001fA"); e.name = "A\\u001fB"; throw e })()}</Frame>'
+        }
+      }
+    ]
+  })
+  add('render', {
+    case: 'render_galada_aa_then_fonts_status',
+    file: pen.file,
+    calls: [
+      { tool: 'render', args: { jsx: '<Text font="Galada" size={16}>Aa</Text>' } },
+      { tool: 'fonts', args: { action: 'status' } }
+    ]
+  })
+  add('render', {
+    case: 'pen_set_text_then_render_missing',
+    file: pen.file,
+    calls: [
+      { tool: 'set_text', args: { id: 'vyafU', content: 'hello\nworld' } },
+      { tool: 'render', args: { replace_id: 'missing', jsx: '<Frame />' } }
+    ]
+  })
+  add('render', {
+    case: 'render_throw_leaves_text_unsized',
+    file: pen.file,
+    calls: [
+      {
+        tool: 'render',
+        args: { jsx: '<Frame><Text fontFamily="Galada">Aa</Text><Icon /></Frame>' }
+      }
+    ]
+  })
+  add('render', {
+    case: 'render_throw_then_render_sizes_text',
+    file: pen.file,
+    calls: [
+      {
+        tool: 'render',
+        args: { jsx: '<Frame><Text fontFamily="Galada">Aa</Text><Icon /></Frame>' }
+      },
+      { tool: 'render', args: { jsx: '<Frame w={10} h={10} />' } }
+    ]
+  })
+  add('render', {
+    case: 'component_render_parent',
+    file: figDs.file,
+    calls: [
+      {
+        tool: 'render',
+        args: { parent_id: '1715122401:24', jsx: '<Frame name="Added" width={10} height={10} />' }
+      }
+    ]
+  })
+  add('render', {
+    case: 'component_render_replace_inside',
+    file: figDs.file,
+    calls: [
+      {
+        tool: 'render',
+        args: { replace_id: '1715122401:25', jsx: '<Text name="Replaced">Replaced</Text>' }
+      }
+    ]
+  })
   single('render', 'err_missing_jsx', figCircle.file, {})
   single('render', 'err_wrong_type', figCircle.file, { jsx: 123 })
   single('render', 'err_extra_key', figCircle.file, { jsx: '<Frame />', bogus: 1 })
@@ -689,12 +863,45 @@ function buildCases(
       operations: rng.bool() ? [op] : JSON.stringify([op])
     })
   }
+  single('batch_update', 'valid_auto_resize_text', pen.file, {
+    operations: [{ id: pen.textIds[0]!, props: { auto_resize: 'HEIGHT' } }]
+  })
 
   // 10. set_image_fill
   single('set_image_fill', 'valid_data_url', figCircle.file, {
     id: figCircle.frameIds[0],
     image_data: TINY_PNG_BASE64,
     scale_mode: 'FILL'
+  })
+  add('set_image_fill', {
+    case: 'pen_set_text_then_set_image_fill_missing',
+    file: pen.file,
+    calls: [
+      { tool: 'set_text', args: { id: 'vyafU', content: 'Hello World' } },
+      { tool: 'set_image_fill', args: { id: 'missing', image_data: 'AAAA' } }
+    ]
+  })
+  add('set_image_fill', {
+    case: 'render_throw_then_set_image_fill_missing',
+    file: pen.file,
+    calls: [
+      {
+        tool: 'render',
+        args: { jsx: '<Frame><Text fontFamily="Galada">Aa</Text><Icon /></Frame>' }
+      },
+      { tool: 'set_image_fill', args: { id: 'missing', image_data: 'AAAA' } }
+    ]
+  })
+  add('set_image_fill', {
+    case: 'render_throw_then_set_image_fill_bad_base64',
+    file: pen.file,
+    calls: [
+      {
+        tool: 'render',
+        args: { jsx: '<Frame><Text fontFamily="Galada">Aa</Text><Icon /></Frame>' }
+      },
+      { tool: 'set_image_fill', args: { id: 'vyafU', image_data: 'A' } }
+    ]
   })
   single('set_image_fill', 'err_missing_id', figCircle.file, { image_data: TINY_PNG_BASE64 })
   single('set_image_fill', 'err_bad_scale_mode', figCircle.file, {
@@ -1002,6 +1209,25 @@ function buildCases(
       }
     ]
   })
+  add('update_node', {
+    case: 'pen_set_text_then_update_node_missing',
+    file: pen.file,
+    calls: [
+      { tool: 'set_text', args: { id: 'vyafU', content: 'Hello World' } },
+      { tool: 'update_node', args: { id: 'missing', name: 'x' } }
+    ]
+  })
+  add('update_node', {
+    case: 'render_throw_then_update_node_missing',
+    file: pen.file,
+    calls: [
+      {
+        tool: 'render',
+        args: { jsx: '<Frame><Text fontFamily="Galada">Aa</Text><Icon /></Frame>' }
+      },
+      { tool: 'update_node', args: { id: 'missing', name: 'x' } }
+    ]
+  })
   single('update_node', 'err_missing_id', pen.file, { name: 'NoId' })
   single('update_node', 'err_bad_radius', pen.file, {
     id: pen.frameIds[0],
@@ -1223,6 +1449,56 @@ function buildCases(
       view
     })
   }
+  add('get_node', {
+    case: 'pen_set_text_then_get_node',
+    file: pen.file,
+    calls: [
+      { tool: 'set_text', args: { id: 'vyafU', content: 'Hello World' } },
+      { tool: 'get_node', args: { id: 'C5Srv' } }
+    ]
+  })
+  add('get_node', {
+    case: 'gradient_fill_style_run',
+    file: 'rust/app-cases/fixtures/gradient-run.fig',
+    calls: [
+      {
+        tool: 'get_node',
+        args: { id: '326645420:1', include_text_runs: true }
+      }
+    ]
+  })
+  single('get_node', 'noise_effect_extra_keys', 'rust/parity/fixtures/svg-grain.fig', {
+    id: '1775920180:4'
+  })
+  add('get_node', {
+    case: 'set_text_then_behaviour_kinds',
+    file: pen.file,
+    calls: [
+      { tool: 'set_text', args: { id: 'vyafU', content: 'hello\nworld' } },
+      { tool: 'get_node', args: { view: 'behaviour' } }
+    ]
+  })
+  add('get_node', {
+    case: 'render_text_length_order',
+    file: figCircle.file,
+    calls: [
+      {
+        tool: 'render',
+        args: {
+          jsx: '<Text lineHeight={30} letterSpacing={4}>Aa<Span lineHeight={32} letterSpacing={5}>Bb</Span></Text>'
+        }
+      },
+      { tool: 'get_node', args: { id: '2:1', include_text_runs: true } }
+    ]
+  })
+  add('get_node', {
+    case: 'design_memory_refused_then_get_node',
+    file: figMemory.file,
+    calls: [
+      { tool: 'update_node', args: { id: '1:7', font_size: 13 } },
+      { tool: 'get_node', args: { id: '1:7' } }
+    ]
+  })
   single('get_node', 'err_bad_view', figDs.file, { id: figDs.frameIds[0], view: 'bindings' })
   single('get_node', 'err_missing_id', figDs.file, { view: 'bounds' })
   single('get_node', 'err_extra_key', figDs.file, { id: figDs.frameIds[0], bogus: 1 })
@@ -1337,6 +1613,148 @@ function buildCases(
     format: 'svg',
     source: '<svg width="40" height="40"><rect width="40" height="40" fill="#ff0000"/></svg>',
     name: 'RedSquare'
+  })
+  add('import', {
+    case: 'pen_set_text_then_import_code',
+    file: pen.file,
+    calls: [
+      { tool: 'set_text', args: { id: 'vyafU', content: 'Hello World' } },
+      {
+        tool: 'import',
+        args: {
+          format: 'code',
+          source: '<div style="width:10px;height:10px">x</div>',
+          language: 'html'
+        }
+      }
+    ]
+  })
+  single('import', 'circle_import_code_web_font', figCircle.file, {
+    format: 'code',
+    language: 'html',
+    source:
+      '<div style="display:flex;flex-direction:row;padding:8px"><span style="font-family: Geist;font-weight: 400;font-size: 16px">345 Slo</span></div>'
+  })
+  add('import', {
+    case: 'render_throw_then_import_code',
+    file: pen.file,
+    calls: [
+      {
+        tool: 'render',
+        args: { jsx: '<Frame><Text fontFamily="Galada">Aa</Text><Icon /></Frame>' }
+      },
+      {
+        tool: 'import',
+        args: {
+          format: 'code',
+          source: '<div style="width:10px;height:10px">x</div>',
+          language: 'html'
+        }
+      }
+    ]
+  })
+  add('import', {
+    case: 'render_throw_then_import_svg',
+    file: pen.file,
+    calls: [
+      {
+        tool: 'render',
+        args: { jsx: '<Frame><Text fontFamily="Galada">Aa</Text><Icon /></Frame>' }
+      },
+      {
+        tool: 'import',
+        args: {
+          format: 'svg',
+          source: '<svg width="40" height="40"><rect width="40" height="40" fill="#ff0000"/></svg>',
+          name: 'RedSquare'
+        }
+      }
+    ]
+  })
+  add('import', {
+    case: 'render_throw_then_import_svg_missing_parent',
+    file: pen.file,
+    calls: [
+      {
+        tool: 'render',
+        args: { jsx: '<Frame><Text fontFamily="Galada">Aa</Text><Icon /></Frame>' }
+      },
+      {
+        tool: 'import',
+        args: {
+          format: 'svg',
+          parent_id: 'missing_node',
+          source: '<svg width="40" height="40"><rect width="40" height="40"/></svg>'
+        }
+      }
+    ]
+  })
+  add('import', {
+    case: 'set_text_then_import_svg_bad_markup_parent',
+    file: pen.file,
+    calls: [
+      { tool: 'set_text', args: { id: 'vyafU', content: 'hello\nworld' } },
+      {
+        tool: 'import',
+        args: { format: 'svg', parent_id: 'vyafU', source: 'not svg' }
+      }
+    ]
+  })
+  add('import', {
+    case: 'render_throw_then_import_svg_empty_source',
+    file: pen.file,
+    calls: [
+      {
+        tool: 'render',
+        args: { jsx: '<Frame><Text fontFamily="Galada">Aa</Text><Icon /></Frame>' }
+      },
+      { tool: 'import', args: { format: 'svg', source: '' } }
+    ]
+  })
+  add('import', {
+    case: 'render_galada_then_import_code_galada_layout',
+    file: figCircle.file,
+    calls: [
+      { tool: 'render', args: { jsx: '<Text font="Galada" size={16}>Aa</Text>' } },
+      {
+        tool: 'import',
+        args: {
+          format: 'code',
+          language: 'html',
+          source:
+            '<div style="display:flex;padding:8px"><span style="font-family:Galada;font-size:16px">Aa</span></div>'
+        }
+      }
+    ]
+  })
+  add('import', {
+    case: 'component_import_svg_parent',
+    file: figDs.file,
+    calls: [
+      {
+        tool: 'import',
+        args: {
+          format: 'svg',
+          source: '<svg width="10" height="10"><rect width="10" height="10" fill="#ff0000"/></svg>',
+          parent_id: '1715122401:24'
+        }
+      }
+    ]
+  })
+  add('import', {
+    case: 'component_import_code_parent',
+    file: figDs.file,
+    calls: [
+      {
+        tool: 'import',
+        args: {
+          format: 'code',
+          source: '<div style="width:10px;height:10px">x</div>',
+          language: 'html',
+          parent_id: '1715122401:24'
+        }
+      }
+    ]
   })
   single('import', 'format_code', figCircle.file, {
     format: 'code',
@@ -1473,6 +1891,12 @@ function buildCases(
     ids: [figCircle.frameIds[0]],
     path: 'out/export.pdf'
   })
+  single('export', 'adjusted_svg_inline', FIXTURE_ADJUSTED_IMAGE, {
+    format: 'svg'
+  })
+  single('export', 'adjusted_pdf_inline', FIXTURE_ADJUSTED_IMAGE, {
+    format: 'pdf'
+  })
   // The `.pen` read's per-node `demandFace` requests settle at the edit's font resolve (REVV 4):
   // the edit's new face replaces the node subset, which stays as a shard beside the union face.
   single('export', 'pen_pdf_inline', pen.file, {
@@ -1489,6 +1913,15 @@ function buildCases(
     calls: [
       { tool: 'set_text', args: { id: 'vyafU', content: 'Hello World' } },
       { tool: 'export', args: { format: 'pdf', ids: ['tMcTy'] } }
+    ]
+  })
+  add('export', {
+    case: 'pen_set_text_then_pdf_fonts_status',
+    file: pen.file,
+    calls: [
+      { tool: 'set_text', args: { id: 'vyafU', content: 'Hello World' } },
+      { tool: 'export', args: { format: 'pdf', ids: ['tMcTy'] } },
+      { tool: 'fonts', args: { action: 'status' } }
     ]
   })
   add('export', {
@@ -1537,6 +1970,25 @@ function buildCases(
     },
     { useMcpRoot: false }
   )
+  add('export', {
+    case: 'render_then_export_pdf',
+    file: pen.file,
+    calls: [
+      {
+        tool: 'render',
+        args: { jsx: '<Frame layout="HORIZONTAL"><Text font="Geist">Hello</Text></Frame>' }
+      },
+      { tool: 'export', args: { format: 'pdf', ids: [pen.frameIds[0]] } }
+    ]
+  })
+  add('export', {
+    case: 'memory_refused_then_export_pdf',
+    file: figMemory.file,
+    calls: [
+      { tool: 'update_node', args: { id: '1:7', font_size: 13 } },
+      { tool: 'export', args: { format: 'pdf' } }
+    ]
+  })
   single('export', 'err_bad_format', figCircle.file, { format: 'html' })
   single('export', 'err_extra_key', figCircle.file, { format: 'svg', extra: 1 })
   for (let i = 0; i < 20; i++) {
@@ -1661,6 +2113,14 @@ function buildCases(
   })
   single('fonts', 'action_list', pen.file, { action: 'list' })
   single('fonts', 'action_available', pen.file, { action: 'available', family: 'Inter' })
+  add('fonts', {
+    case: 'pen_set_text_then_fonts_available',
+    file: pen.file,
+    calls: [
+      { tool: 'set_text', args: { id: 'vyafU', content: 'Hello World' } },
+      { tool: 'fonts', args: { action: 'available' } }
+    ]
+  })
   single('fonts', 'err_bad_action', pen.file, { action: 'install' })
   single('fonts', 'err_extra_key', pen.file, { action: 'status', extra: 1 })
   for (let i = 0; i < 20; i++) {
@@ -1690,6 +2150,19 @@ function buildCases(
   // 33. lint
   single('lint', 'valid_default', pen.file, {})
   single('lint', 'valid_fix_true', pen.file, { fix: true, suggestions: true })
+  add('lint', {
+    case: 'render_then_lint_fix_empty_text_font_metrics',
+    file: figCircle.file,
+    calls: [
+      {
+        tool: 'render',
+        args: {
+          jsx: '<Frame flex="row" p={8}><Text fontFamily="Inter" fontWeight={400} size={32}></Text><Rect width={10.4} height={10} /></Frame>'
+        }
+      },
+      { tool: 'lint', args: { fix: true } }
+    ]
+  })
   single('lint', 'err_bad_preset', pen.file, { preset: 'pedantic' })
   single('lint', 'err_wrong_fix_type', pen.file, { fix: 'yes' })
   single('lint', 'err_extra_key', pen.file, { extra: 1 })
@@ -1720,6 +2193,14 @@ function buildCases(
   single('design_memory', 'action_record', pen.file, {
     action: 'record',
     text: 'Primary brand color is #2563eb.'
+  })
+  add('design_memory', {
+    case: 'pen_set_text_then_design_memory_get',
+    file: pen.file,
+    calls: [
+      { tool: 'set_text', args: { id: 'vyafU', content: 'Hello World' } },
+      { tool: 'design_memory', args: { action: 'get' } }
+    ]
   })
   single('design_memory', 'err_record_missing_text', pen.file, { action: 'record' })
   single('design_memory', 'err_bad_action', pen.file, { action: 'clear' })

@@ -1,0 +1,4 @@
+set_text({"id":"vyafU","text":"Hello World"})
+preview("out/page.png")
+save()
+exit()

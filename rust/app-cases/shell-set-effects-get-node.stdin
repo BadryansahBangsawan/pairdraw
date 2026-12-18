@@ -1,0 +1,3 @@
+set_effects({"id":"0:6","type":"DROP_SHADOW","color":"#000000","offset_x":1,"offset_y":2,"radius":4})
+get_node({"id":"0:6"})
+exit()

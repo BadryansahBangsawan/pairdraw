@@ -1,0 +1,22 @@
+{
+  "page": "Flat",
+  "children": [
+    {
+      "id": "frame1",
+      "type": "FRAME",
+      "name": "Flat",
+      "w": 520,
+      "h": 240,
+      "children": [
+        {
+          "id": "txt1",
+          "type": "TEXT",
+          "name": "Empty Text",
+          "w": 0,
+          "h": 39,
+          "text": ""
+        }
+      ]
+    }
+  ]
+}

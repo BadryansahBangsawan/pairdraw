@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "node_bounds", "rust/parity/fixtures/pencil_simple.pen", "--args", '{"id":"vyafU"}']
+status.code = 0
+fs.sandbox = true

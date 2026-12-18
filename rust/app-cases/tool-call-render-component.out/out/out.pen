@@ -1,0 +1,838 @@
+{
+  "children": [
+    {
+      "children": [
+        {
+          "alignItems": "center",
+          "children": [
+            {
+              "content": "Button",
+              "fill": {
+                "color": "$color/on-primary",
+                "type": "color"
+              },
+              "fontWeight": 500,
+              "height": "fit_content",
+              "id": "1715122401:25",
+              "name": "Label",
+              "type": "text",
+              "width": "fit_content",
+              "x": 16,
+              "y": 10
+            },
+            {
+              "content": "Added",
+              "fill": {
+                "color": "#000000",
+                "type": "color"
+              },
+              "height": "fit_content",
+              "id": "[..]:1",
+              "name": "Added",
+              "type": "text",
+              "width": "fit_content",
+              "x": 60,
+              "y": 10
+            }
+          ],
+          "cornerRadius": [
+            "$radius/control",
+            "$radius/control",
+            "$radius/control",
+            "$radius/control"
+          ],
+          "fill": {
+            "color": "$color/primary",
+            "type": "color"
+          },
+          "height": "fit_content",
+          "id": "1715122401:24",
+          "justifyContent": "center",
+          "layout": "horizontal",
+          "name": "Variant=Primary",
+          "padding": [
+            10,
+            "$space/md",
+            10,
+            "$space/md"
+          ],
+          "reusable": true,
+          "type": "frame",
+          "width": "fit_content",
+          "x": 20,
+          "y": 20
+        },
+        {
+          "alignItems": "center",
+          "children": [
+            {
+              "content": "Button",
+              "fill": {
+                "color": "$color/text",
+                "type": "color"
+              },
+              "fontWeight": 500,
+              "height": "fit_content",
+              "id": "1715122401:27",
+              "name": "Label",
+              "type": "text",
+              "width": "fit_content",
+              "x": 16,
+              "y": 10
+            }
+          ],
+          "cornerRadius": [
+            "$radius/control",
+            "$radius/control",
+            "$radius/control",
+            "$radius/control"
+          ],
+          "fill": {
+            "color": "$color/secondary",
+            "type": "color"
+          },
+          "height": "fit_content",
+          "id": "1715122401:26",
+          "justifyContent": "center",
+          "layout": "horizontal",
+          "name": "Variant=Secondary",
+          "padding": [
+            10,
+            "$space/md",
+            10,
+            "$space/md"
+          ],
+          "reusable": true,
+          "type": "frame",
+          "width": "fit_content",
+          "x": 156,
+          "y": 20
+        }
+      ],
+      "gap": 16,
+      "height": "fit_content",
+      "id": "1715122401:28",
+      "layout": "horizontal",
+      "name": "Button",
+      "padding": [
+        20,
+        20,
+        20,
+        20
+      ],
+      "reusable": true,
+      "type": "frame",
+      "width": "fit_content"
+    },
+    {
+      "children": [
+        {
+          "content": "Card title",
+          "fill": {
+            "color": "$color/text",
+            "type": "color"
+          },
+          "fontSize": 18,
+          "fontWeight": 600,
+          "height": "fit_content",
+          "id": "1715122401:30",
+          "name": "Title",
+          "textGrowth": "fixed-width",
+          "type": "text",
+          "width": "fill_container",
+          "x": 24,
+          "y": 24
+        },
+        {
+          "children": [
+            {
+              "content": "Slots hold content that each card chooses for itself.",
+              "fill": {
+                "color": "$color/text-muted",
+                "type": "color"
+              },
+              "height": "fit_content",
+              "id": "1715122401:32",
+              "name": "Body",
+              "textGrowth": "fixed-width",
+              "type": "text",
+              "width": "fill_container"
+            }
+          ],
+          "clip": true,
+          "gap": "$space/sm",
+          "height": "fit_content",
+          "id": "1715122401:31",
+          "layout": "vertical",
+          "name": "Content",
+          "type": "frame",
+          "width": "fill_container",
+          "x": 24,
+          "y": 62
+        },
+        {
+          "children": [
+            {
+              "alignItems": "center",
+              "cornerRadius": [
+                "$radius/control",
+                "$radius/control",
+                "$radius/control",
+                "$radius/control"
+              ],
+              "fill": {
+                "color": "$color/primary",
+                "type": "color"
+              },
+              "height": "fit_content",
+              "id": "1715122401:34",
+              "justifyContent": "center",
+              "layout": "horizontal",
+              "name": "Variant=Primary",
+              "padding": [
+                10,
+                "$space/md",
+                10,
+                "$space/md"
+              ],
+              "ref": "1715122401:24",
+              "type": "ref",
+              "width": "fit_content"
+            }
+          ],
+          "clip": true,
+          "gap": "$space/sm",
+          "height": "fit_content",
+          "id": "1715122401:33",
+          "layout": "horizontal",
+          "name": "Actions",
+          "type": "frame",
+          "width": "fill_container",
+          "x": 24,
+          "y": 112
+        }
+      ],
+      "cornerRadius": [
+        "$radius/card",
+        "$radius/card",
+        "$radius/card",
+        "$radius/card"
+      ],
+      "fill": {
+        "color": "$color/surface",
+        "type": "color"
+      },
+      "gap": "$space/md",
+      "height": "fit_content",
+      "id": "1715122401:29",
+      "layout": "vertical",
+      "name": "Card",
+      "padding": [
+        "$space/lg",
+        "$space/lg",
+        "$space/lg",
+        "$space/lg"
+      ],
+      "reusable": true,
+      "stroke": {
+        "color": "$color/border",
+        "type": "color"
+      },
+      "strokeAlignment": "inside",
+      "strokeWidth": 1,
+      "type": "frame",
+      "width": 320,
+      "y": 160
+    },
+    {
+      "children": [
+        {
+          "cornerRadius": [
+            "$radius/card",
+            "$radius/card",
+            "$radius/card",
+            "$radius/card"
+          ],
+          "descendants": {
+            "1715122401:30": {
+              "content": "Welcome back"
+            }
+          },
+          "fill": {
+            "color": "$color/surface",
+            "type": "color"
+          },
+          "gap": "$space/md",
+          "height": "fit_content",
+          "id": "1715122401:38",
+          "layout": "vertical",
+          "name": "Card",
+          "padding": [
+            "$space/lg",
+            "$space/lg",
+            "$space/lg",
+            "$space/lg"
+          ],
+          "ref": "1715122401:29",
+          "stroke": {
+            "color": "$color/border",
+            "type": "color"
+          },
+          "strokeAlignment": "inside",
+          "strokeWidth": 1,
+          "type": "ref",
+          "width": 320,
+          "x": 24,
+          "y": 24
+        },
+        {
+          "children": [
+            {
+              "content": "Pro plan",
+              "fill": {
+                "color": "$color/text",
+                "type": "color"
+              },
+              "fontSize": 18,
+              "fontWeight": 600,
+              "height": "fit_content",
+              "id": "0:10",
+              "name": "Title",
+              "textGrowth": "fixed-width",
+              "type": "text",
+              "width": "fill_container",
+              "x": 24,
+              "y": 24
+            },
+            {
+              "children": [
+                {
+                  "content": "Unlimited files, version history, and shared libraries.",
+                  "fill": {
+                    "color": "$color/text-muted",
+                    "type": "color"
+                  },
+                  "height": "fit_content",
+                  "id": "0:12",
+                  "name": "Body",
+                  "textGrowth": "fixed-width",
+                  "type": "text",
+                  "width": "fill_container"
+                }
+              ],
+              "clip": true,
+              "gap": "$space/sm",
+              "height": "fit_content",
+              "id": "0:11",
+              "layout": "vertical",
+              "name": "Content",
+              "type": "frame",
+              "width": "fill_container",
+              "x": 24,
+              "y": 62
+            },
+            {
+              "children": [
+                {
+                  "alignItems": "center",
+                  "cornerRadius": [
+                    "$radius/control",
+                    "$radius/control",
+                    "$radius/control",
+                    "$radius/control"
+                  ],
+                  "descendants": {
+                    "1715122401:27": {
+                      "content": "Not now"
+                    }
+                  },
+                  "fill": {
+                    "color": "$color/secondary",
+                    "type": "color"
+                  },
+                  "height": "fit_content",
+                  "id": "0:14",
+                  "justifyContent": "center",
+                  "layout": "horizontal",
+                  "name": "Variant=Secondary",
+                  "padding": [
+                    10,
+                    "$space/md",
+                    10,
+                    "$space/md"
+                  ],
+                  "ref": "1715122401:26",
+                  "type": "ref",
+                  "width": "fit_content"
+                },
+                {
+                  "alignItems": "center",
+                  "cornerRadius": [
+                    "$radius/control",
+                    "$radius/control",
+                    "$radius/control",
+                    "$radius/control"
+                  ],
+                  "descendants": {
+                    "1715122401:25": {
+                      "content": "Upgrade"
+                    }
+                  },
+                  "fill": {
+                    "color": "$color/primary",
+                    "type": "color"
+                  },
+                  "height": "fit_content",
+                  "id": "0:16",
+                  "justifyContent": "center",
+                  "layout": "horizontal",
+                  "name": "Variant=Primary",
+                  "padding": [
+                    10,
+                    "$space/md",
+                    10,
+                    "$space/md"
+                  ],
+                  "ref": "1715122401:24",
+                  "type": "ref",
+                  "width": "fit_content",
+                  "x": 96
+                }
+              ],
+              "clip": true,
+              "gap": "$space/sm",
+              "height": "fit_content",
+              "id": "0:13",
+              "layout": "horizontal",
+              "name": "Actions",
+              "type": "frame",
+              "width": "fill_container",
+              "x": 24,
+              "y": 112
+            }
+          ],
+          "cornerRadius": [
+            "$radius/card",
+            "$radius/card",
+            "$radius/card",
+            "$radius/card"
+          ],
+          "fill": {
+            "color": "$color/surface",
+            "type": "color"
+          },
+          "gap": "$space/md",
+          "height": "fit_content",
+          "id": "1715122401:45",
+          "layout": "vertical",
+          "name": "Card",
+          "padding": [
+            "$space/lg",
+            "$space/lg",
+            "$space/lg",
+            "$space/lg"
+          ],
+          "stroke": {
+            "color": "$color/border",
+            "type": "color"
+          },
+          "strokeAlignment": "inside",
+          "strokeWidth": 1,
+          "type": "frame",
+          "width": 320,
+          "x": 24,
+          "y": 221
+        }
+      ],
+      "clip": true,
+      "fill": {
+        "color": "$color/background",
+        "type": "color"
+      },
+      "gap": "$space/lg",
+      "height": "fit_content",
+      "id": "1715122401:37",
+      "layout": "vertical",
+      "name": "Light",
+      "padding": [
+        "$space/lg",
+        "$space/lg",
+        "$space/lg",
+        "$space/lg"
+      ],
+      "theme": {
+        "Theme": "Light"
+      },
+      "type": "frame",
+      "width": "fit_content"
+    },
+    {
+      "children": [
+        {
+          "cornerRadius": [
+            "$radius/card",
+            "$radius/card",
+            "$radius/card",
+            "$radius/card"
+          ],
+          "descendants": {
+            "1715122401:30": {
+              "content": "Welcome back"
+            }
+          },
+          "fill": {
+            "color": "$color/surface",
+            "type": "color"
+          },
+          "gap": "$space/md",
+          "height": "fit_content",
+          "id": "1715122401:57",
+          "layout": "vertical",
+          "name": "Card",
+          "padding": [
+            "$space/lg",
+            "$space/lg",
+            "$space/lg",
+            "$space/lg"
+          ],
+          "ref": "1715122401:29",
+          "stroke": {
+            "color": "$color/border",
+            "type": "color"
+          },
+          "strokeAlignment": "inside",
+          "strokeWidth": 1,
+          "type": "ref",
+          "width": 320,
+          "x": 24,
+          "y": 24
+        },
+        {
+          "children": [
+            {
+              "content": "Pro plan",
+              "fill": {
+                "color": "$color/text",
+                "type": "color"
+              },
+              "fontSize": 18,
+              "fontWeight": 600,
+              "height": "fit_content",
+              "id": "0:24",
+              "name": "Title",
+              "textGrowth": "fixed-width",
+              "type": "text",
+              "width": "fill_container",
+              "x": 24,
+              "y": 24
+            },
+            {
+              "children": [
+                {
+                  "content": "Unlimited files, version history, and shared libraries.",
+                  "fill": {
+                    "color": "$color/text-muted",
+                    "type": "color"
+                  },
+                  "height": "fit_content",
+                  "id": "0:26",
+                  "name": "Body",
+                  "textGrowth": "fixed-width",
+                  "type": "text",
+                  "width": "fill_container"
+                }
+              ],
+              "clip": true,
+              "gap": "$space/sm",
+              "height": "fit_content",
+              "id": "0:25",
+              "layout": "vertical",
+              "name": "Content",
+              "type": "frame",
+              "width": "fill_container",
+              "x": 24,
+              "y": 62
+            },
+            {
+              "children": [
+                {
+                  "alignItems": "center",
+                  "cornerRadius": [
+                    "$radius/control",
+                    "$radius/control",
+                    "$radius/control",
+                    "$radius/control"
+                  ],
+                  "descendants": {
+                    "1715122401:27": {
+                      "content": "Not now"
+                    }
+                  },
+                  "fill": {
+                    "color": "$color/secondary",
+                    "type": "color"
+                  },
+                  "height": "fit_content",
+                  "id": "0:28",
+                  "justifyContent": "center",
+                  "layout": "horizontal",
+                  "name": "Variant=Secondary",
+                  "padding": [
+                    10,
+                    "$space/md",
+                    10,
+                    "$space/md"
+                  ],
+                  "ref": "1715122401:26",
+                  "type": "ref",
+                  "width": "fit_content"
+                },
+                {
+                  "alignItems": "center",
+                  "cornerRadius": [
+                    "$radius/control",
+                    "$radius/control",
+                    "$radius/control",
+                    "$radius/control"
+                  ],
+                  "descendants": {
+                    "1715122401:25": {
+                      "content": "Upgrade"
+                    }
+                  },
+                  "fill": {
+                    "color": "$color/primary",
+                    "type": "color"
+                  },
+                  "height": "fit_content",
+                  "id": "0:30",
+                  "justifyContent": "center",
+                  "layout": "horizontal",
+                  "name": "Variant=Primary",
+                  "padding": [
+                    10,
+                    "$space/md",
+                    10,
+                    "$space/md"
+                  ],
+                  "ref": "1715122401:24",
+                  "type": "ref",
+                  "width": "fit_content",
+                  "x": 96
+                }
+              ],
+              "clip": true,
+              "gap": "$space/sm",
+              "height": "fit_content",
+              "id": "0:27",
+              "layout": "horizontal",
+              "name": "Actions",
+              "type": "frame",
+              "width": "fill_container",
+              "x": 24,
+              "y": 112
+            }
+          ],
+          "cornerRadius": [
+            "$radius/card",
+            "$radius/card",
+            "$radius/card",
+            "$radius/card"
+          ],
+          "fill": {
+            "color": "$color/surface",
+            "type": "color"
+          },
+          "gap": "$space/md",
+          "height": "fit_content",
+          "id": "1715122401:64",
+          "layout": "vertical",
+          "name": "Card",
+          "padding": [
+            "$space/lg",
+            "$space/lg",
+            "$space/lg",
+            "$space/lg"
+          ],
+          "stroke": {
+            "color": "$color/border",
+            "type": "color"
+          },
+          "strokeAlignment": "inside",
+          "strokeWidth": 1,
+          "type": "frame",
+          "width": 320,
+          "x": 24,
+          "y": 221
+        }
+      ],
+      "clip": true,
+      "fill": {
+        "color": "$color/background",
+        "type": "color"
+      },
+      "gap": "$space/lg",
+      "height": "fit_content",
+      "id": "1715122401:56",
+      "layout": "vertical",
+      "name": "Dark",
+      "padding": [
+        "$space/lg",
+        "$space/lg",
+        "$space/lg",
+        "$space/lg"
+      ],
+      "theme": {
+        "Theme": "Dark"
+      },
+      "type": "frame",
+      "width": "fit_content",
+      "x": 420
+    }
+  ],
+  "name": "Components",
+  "themes": {
+    "Size": [
+      "Mode 1"
+    ],
+    "Theme": [
+      "Light",
+      "Dark"
+    ]
+  },
+  "variables": {
+    "color/background": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#F4F5F7"
+        },
+        {
+          "theme": {
+            "Theme": "Dark"
+          },
+          "value": "#0F1115"
+        }
+      ]
+    },
+    "color/border": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#E1E4EA"
+        },
+        {
+          "theme": {
+            "Theme": "Dark"
+          },
+          "value": "#2D323B"
+        }
+      ]
+    },
+    "color/on-primary": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFFFF"
+        },
+        {
+          "theme": {
+            "Theme": "Dark"
+          },
+          "value": "#0D1222"
+        }
+      ]
+    },
+    "color/primary": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#3451D1"
+        },
+        {
+          "theme": {
+            "Theme": "Dark"
+          },
+          "value": "#8098F7"
+        }
+      ]
+    },
+    "color/secondary": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#E9ECF2"
+        },
+        {
+          "theme": {
+            "Theme": "Dark"
+          },
+          "value": "#272B33"
+        }
+      ]
+    },
+    "color/surface": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFFFF"
+        },
+        {
+          "theme": {
+            "Theme": "Dark"
+          },
+          "value": "#1A1D23"
+        }
+      ]
+    },
+    "color/text": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#191C21"
+        },
+        {
+          "theme": {
+            "Theme": "Dark"
+          },
+          "value": "#F1F3F6"
+        }
+      ]
+    },
+    "color/text-muted": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#5A616E"
+        },
+        {
+          "theme": {
+            "Theme": "Dark"
+          },
+          "value": "#A2A9B5"
+        }
+      ]
+    },
+    "radius/card": {
+      "type": "number",
+      "value": 12
+    },
+    "radius/control": {
+      "type": "number",
+      "value": 8
+    },
+    "space/lg": {
+      "type": "number",
+      "value": 24
+    },
+    "space/md": {
+      "type": "number",
+      "value": 16
+    },
+    "space/sm": {
+      "type": "number",
+      "value": 8
+    }
+  },
+  "version": "2.21"
+}

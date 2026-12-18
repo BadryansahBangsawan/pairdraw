@@ -1,0 +1,4 @@
+create_connector({"start":{"id":"fill-child"},"end":{"id":"screen"}})
+reparent_node({"id":"fixed-child","parent_id":"screen"})
+save()
+exit()

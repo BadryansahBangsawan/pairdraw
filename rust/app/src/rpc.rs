@@ -1,73 +1,59 @@
 //! The read commands of `packages/core/src/rpc/read-commands.ts` on the Rust graph (`info`,
 //! `pages`, `tree`, `find`), and the CLI's printing of their results.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 
-use std::cell::RefCell;
-
 use crate::Out;
 use crate::doc::{self, Doc, children, kind, name, num};
-use scene_graph::scene::mutation_impact::SceneMutationImpact;
-use scene_graph::scene::{Delivery, Flags, Graph};
+use scene_graph::scene::Graph;
 use scene_graph::types::{JsString, SceneNode};
 
-thread_local! {
-    /// The pending layout edits a CLI tool session has not laid out yet: TS's per-graph
-    /// `pendingByGraph` recorder, kept across `shell` lines.
-    static TOOL_PENDING_LAYOUT: RefCell<SceneMutationImpact> = RefCell::new(SceneMutationImpact::new());
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn begin_cli_tool_ignores_events_from_loading() {
+        core_editor::edit_scope::reset();
+        let mut next = 0u64;
+        let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            next += 1;
+            format!("0:{next}")
+        }));
+        let mut graph = Graph::new(ids).expect("graph");
+        let root = graph.root_id().clone();
+        let page = graph
+            .create_node("CANVAS", &root, &scene_graph::types::NodePatch::default())
+            .expect("page");
+        graph
+            .create_node("TEXT", &page, &scene_graph::types::NodePatch::default())
+            .expect("text");
+        let mut doc = crate::doc::Doc::from_graph(graph);
+        begin_cli_tool(&mut doc);
+        core_editor::edit_scope::pump(doc.graph_mut());
+        assert!(
+            core_editor::edit_scope::text_ids(doc.graph()).is_empty(),
+            "load events must not belong to the call's impact"
+        );
+        core_editor::edit_scope::end_call(doc.graph_mut());
+        core_editor::edit_scope::reset();
+    }
 }
 
 /// `startPendingLayout` for a fresh CLI tool session.
 pub fn reset_tool_pending_layout() {
-    TOOL_PENDING_LAYOUT.with(|pending| *pending.borrow_mut() = SceneMutationImpact::new());
+    core_editor::edit_scope::reset();
 }
 
-/// `flushPendingLayout(graph)`: lays out the edits recorded since the last read, feeding the
-/// archive tracker and returning the journal deliveries the layout pass wrote.
-fn flush_tool_pending_layout_events(doc: &mut Doc) -> Vec<(Delivery, Flags)> {
-    let pending = TOOL_PENDING_LAYOUT.with(|cell| std::mem::take(&mut *cell.borrow_mut()));
-    if !pending.changed_node_ids.is_empty() {
-        let mut changed: Vec<JsString> = Vec::new();
-        for id in pending
-            .changed_node_ids
-            .iter()
-            .chain(&pending.previous_parent_ids)
-            .chain(&pending.current_parent_ids)
-        {
-            if !changed.contains(id) {
-                changed.push(id.clone());
-            }
-        }
-        let created: Vec<JsString> = pending.created_node_ids.iter().cloned().collect();
-        let _ = core_editor::e9::layout_for_impact(doc.graph_mut(), &changed, &created);
-    }
-    doc.drain_graph_events()
-}
-
-/// `flushPendingLayout(graph)` before a CLI save or preview.
+/// `flushPendingLayout(graph)` before a CLI save or preview: lays out the edits recorded since
+/// the last read and feeds the archive tracker.
 pub fn flush_tool_pending_layout(doc: &mut Doc) {
+    let _ = core_editor::edit_scope::fresh_read_graph(doc.graph_mut());
     let _ = doc.drain_graph_events();
-    let _ = flush_tool_pending_layout_events(doc);
-}
-
-fn record_unfiltered(events: &[(Delivery, Flags)], impact: &mut SceneMutationImpact) {
-    for (delivery, _) in events {
-        if let Delivery::Node(event) = delivery {
-            impact.record(event);
-        }
-    }
-}
-
-fn record_pending(events: &[(Delivery, Flags)], impact: &mut SceneMutationImpact) {
-    for (delivery, flags) in events {
-        if flags.layout || flags.derived_layout || flags.imported_state {
-            continue;
-        }
-        if let Delivery::Node(event) = delivery {
-            impact.record(event);
-        }
-    }
 }
 
 /// `walkNodes`: depth first, stopping when `f` returns false.
@@ -716,157 +702,6 @@ fn reorder_paints(value: &mut Value) {
     }
 }
 
-/// `get_page_tree`'s tree entries, in the order `get_page_tree` builds them (`read.ts:326`).
-fn reorder_page_tree(value: &mut Value) {
-    fn entry(value: &mut Value) {
-        if !value.is_object() {
-            return;
-        }
-        reorder(value, &["id", "type", "name", "w", "h", "text", "children"]);
-        if let Some(children) = value.get_mut("children").and_then(Value::as_array_mut) {
-            for child in children {
-                entry(child);
-            }
-        }
-    }
-    if value.get("id").is_some() {
-        entry(value);
-        return;
-    }
-    if value.get("root").is_some() || value.get("tree").is_some() {
-        reorder(value, &["root", "tree"]);
-        if let Some(tree) = value.get_mut("tree") {
-            entry(tree);
-        }
-        return;
-    }
-    reorder(value, &["page", "children"]);
-    if let Some(children) = value.get_mut("children").and_then(Value::as_array_mut) {
-        for child in children {
-            entry(child);
-        }
-    }
-}
-
-/// Restores the tool result's key order where the driver's encoder sorted it: `get_node`'s node
-/// results and `get_page_tree`'s tree, as the TS tools build them.
-pub fn reorder_tool_result(tool: &str, value: &mut Value) {
-    if tool == "get_page_tree" {
-        reorder_page_tree(value);
-        return;
-    }
-    if tool == "get_font_status" {
-        reorder(value, &["faithful", "faces", "issues"]);
-        if let Some(faces) = value.get_mut("faces").and_then(Value::as_array_mut) {
-            for face in faces {
-                reorder(
-                    face,
-                    &[
-                        "family",
-                        "style",
-                        "name",
-                        "status",
-                        "source",
-                        "substituteFamily",
-                        "reason",
-                        "nodeIds",
-                        "nodeNames",
-                    ],
-                );
-            }
-        }
-        if let Some(issues) = value.get_mut("issues").and_then(Value::as_array_mut) {
-            for issue in issues {
-                reorder(
-                    issue,
-                    &[
-                        "family",
-                        "style",
-                        "name",
-                        "status",
-                        "source",
-                        "substituteFamily",
-                        "reason",
-                        "nodeIds",
-                        "nodeNames",
-                    ],
-                );
-            }
-        }
-        return;
-    }
-    if tool != "get_node" {
-        return;
-    }
-    fn node_like(value: &mut Value) {
-        if !value.is_object() {
-            return;
-        }
-        reorder(
-            value,
-            &[
-                "id",
-                "type",
-                "name",
-                "x",
-                "y",
-                "width",
-                "height",
-                "fills",
-                "strokes",
-                "effects",
-                "characters",
-                "fontFamily",
-                "fontSize",
-                "fontWeight",
-                "italic",
-                "textAlignHorizontal",
-                "textAlignVertical",
-                "textAutoResize",
-                "textDirection",
-                "children",
-                "boundVariables",
-            ],
-        );
-        for key in ["fills", "strokes", "effects"] {
-            if let Some(items) = value.get_mut(key).and_then(Value::as_array_mut) {
-                for item in items {
-                    reorder(
-                        item,
-                        &[
-                            "type",
-                            "visible",
-                            "opacity",
-                            "blendMode",
-                            "color",
-                            "boundVariables",
-                        ],
-                    );
-                    if let Some(color) = item.get_mut("color") {
-                        reorder(color, &["r", "g", "b", "a"]);
-                    }
-                }
-            }
-        }
-        if let Some(bound) = value
-            .get_mut("boundVariables")
-            .and_then(Value::as_object_mut)
-        {
-            for entry in bound.values_mut() {
-                reorder(entry, &["variableId", "variableName", "resolvedValue"]);
-            }
-        }
-        if let Some(children) = value.get_mut("children").and_then(Value::as_array_mut) {
-            for child in children {
-                if child.get("id").is_some() {
-                    node_like(child);
-                }
-            }
-        }
-    }
-    node_like(value);
-}
-
 /// `executeRPCCommand('node')` and the CLI's printing (`commands/node.ts`).
 pub fn node(doc: &Doc, id: &str, json_out: bool, out: &mut Out) -> Result<(), String> {
     let mut args = core_editor::e11::rpc::Args::default();
@@ -891,6 +726,21 @@ pub fn node(doc: &Doc, id: &str, json_out: bool, out: &mut Out) -> Result<(), St
 /// Runs tool operations on the document's graph, as `query` runs its `toolRun` script: the graph
 /// moves into an editor for the run, and the `swapDocGraph` operation at both ends moves it back.
 pub fn run_tool_ops(doc: &mut Doc, calls: &[Value]) -> Result<Vec<Value>, String> {
+    // A tool result prints in the property order TS's object holds (MCP's `v_to_json`).
+    let calls: Vec<Value> = calls
+        .iter()
+        .cloned()
+        .map(|mut call| {
+            if call.get("op").and_then(Value::as_str) == Some("toolRun")
+                && let Some(object) = call.as_object_mut()
+            {
+                // The CLI reports `error.message`, not the driver's `Class: message`.
+                object.insert("op".to_owned(), Value::String("toolRunCli".to_owned()));
+                object.insert("ordered".to_owned(), Value::Bool(true));
+            }
+            call
+        })
+        .collect();
     if calls.len() != 1 {
         let mut ops = Vec::with_capacity(calls.len() + 4);
         ops.push(json!({ "op": "swapDocGraph" }));
@@ -902,7 +752,7 @@ pub fn run_tool_ops(doc: &mut Doc, calls: &[Value]) -> Result<Vec<Value>, String
         return run_tool_script(doc, &ops);
     }
     let call = &calls[0];
-    let is_tool = call.get("op").and_then(Value::as_str) == Some("toolRun");
+    let is_tool = call.get("op").and_then(Value::as_str) == Some("toolRunCli");
     if !is_tool {
         let ops = vec![
             json!({ "op": "swapDocGraph" }),
@@ -914,11 +764,11 @@ pub fn run_tool_ops(doc: &mut Doc, calls: &[Value]) -> Result<Vec<Value>, String
         ];
         return run_tool_script(doc, &ops);
     }
-    // `runHeadlessTool`'s `editDocument` around a CLI tool call: flush the edits left pending
-    // by earlier calls (the tool's first read), run the tool, size the text nodes the unfiltered
-    // impact touched, and keep this edit's writes as the pending layout for the next call.
+    // `runHeadlessTool`'s `editDocument` around a CLI core tool call: the shared edit scope runs
+    // the tool's fresh reads and post-steps (font readiness, text sizing, component sync) and
+    // keeps its writes pending for the next call.
     let _ = doc.drain_graph_events();
-    let flushed = flush_tool_pending_layout_events(doc);
+    core_editor::edit_scope::begin_call();
     let ops = vec![
         json!({ "op": "swapDocGraph" }),
         json!({ "op": "editorCreate" }),
@@ -927,35 +777,86 @@ pub fn run_tool_ops(doc: &mut Doc, calls: &[Value]) -> Result<Vec<Value>, String
         call.clone(),
         json!({ "op": "swapDocGraph" }),
     ];
-    let results = run_tool_script(doc, &ops)?;
-    let tool_events = doc.drain_graph_events();
-    let mut impact = SceneMutationImpact::new();
-    record_unfiltered(&flushed, &mut impact);
-    record_unfiltered(&tool_events, &mut impact);
-    let text_ids: Vec<JsString> = impact
-        .changed_node_ids
-        .iter()
-        .filter(|id| {
-            doc.graph()
-                .node(id)
-                .is_some_and(|node| kind(node) == "TEXT")
-        })
-        .cloned()
-        .collect();
-    size_cli_text_nodes(doc.graph_mut(), &text_ids)?;
-    let size_events = doc.drain_graph_events();
-    TOOL_PENDING_LAYOUT.with(|cell| {
-        let mut pending = cell.borrow_mut();
-        *pending = SceneMutationImpact::new();
-        record_pending(&tool_events, &mut pending);
-        record_pending(&size_events, &mut pending);
-    });
+    let results = match run_tool_script(doc, &ops) {
+        Ok(results) => results,
+        Err(error) => {
+            let g = doc.graph_mut();
+            core_editor::edit_scope::end_call(g);
+            let _ = doc.drain_graph_events();
+            return Err(error);
+        }
+    };
+    // A tool that threw reports an op error (`{"error": ...}`); a tool that returned `{ error }`
+    // comes back as `{"ok": {"error": ...}}` and runs the post-steps, as TS's `editDocument` does.
+    if results
+        .get(3)
+        .and_then(|result| result.get("error"))
+        .is_some()
+    {
+        let g = doc.graph_mut();
+        core_editor::edit_scope::end_call(g);
+        let _ = doc.drain_graph_events();
+        return Ok(results);
+    }
+    finish_cli_tool(doc)?;
     Ok(results)
+}
+
+/// Runs `editDocument`'s post-steps on the document's graph after a CLI tool call (also when the
+/// tool returned an `{ error }` result): resolve the touched text's faces, size auto-resizing
+/// text, sync edited components, and leave the post-step writes pending for the next read.
+pub(crate) fn finish_cli_tool(doc: &mut Doc) -> Result<(), String> {
+    {
+        let (g, state) = doc.graph_and_layout();
+        core_editor::edit_scope::pump(g);
+        let text_ids = core_editor::edit_scope::text_ids(g);
+        if !text_ids.is_empty() {
+            if let Ok(host) = core_font_host::process_host() {
+                host.borrow_mut()
+                    .resolve_graph_fonts(g, &text_ids, "", false)?;
+            }
+            core_editor::edit_scope::size_text(g, &text_ids);
+        }
+        core_editor::edit_scope::sync_components(g, state)?;
+        core_editor::edit_scope::end_call(g);
+    }
+    let _ = doc.drain_graph_events();
+    Ok(())
+}
+
+/// Drains the graph journal from loading, then starts a CLI core-tool call's edit scope.
+pub(crate) fn begin_cli_tool(doc: &mut Doc) {
+    // Events still in the journal (the document load and its layout) belong to no call, as
+    // `run_tool_ops` drains them before `editDocument`'s scope opens.
+    let _ = doc.drain_graph_events();
+    core_editor::edit_scope::begin_call();
+}
+
+/// A CLI core tool that did not complete: its writes stay pending for the next read.
+pub(crate) fn fail_cli_tool(doc: &mut Doc) {
+    core_editor::edit_scope::end_call(doc.graph_mut());
+    let _ = doc.drain_graph_events();
+}
+
+/// A CLI fresh read outside a script run (`tool call render`'s body): flushes pending layout.
+pub(crate) fn fresh_read_cli_tool(doc: &mut Doc) -> Result<(), String> {
+    core_editor::edit_scope::fresh_read_graph(doc.graph_mut())
+}
+
+/// An empty stand-in graph while a script holds the document's own; its ids come from a local
+/// counter so building it never consumes the process allocator's ids (TS has no such graph).
+fn placeholder_graph() -> Result<Graph, String> {
+    let mut next = 0u64;
+    let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+        next += 1;
+        format!("0:{next}")
+    }));
+    Graph::new(ids).map_err(|error| error.to_string())
 }
 
 fn run_tool_script(doc: &mut Doc, ops: &[Value]) -> Result<Vec<Value>, String> {
     let script_text = serde_json::to_string(&ops).map_err(|error| error.to_string())?;
-    let placeholder = core_editor::e9::fresh_pen_graph()?;
+    let placeholder = placeholder_graph()?;
     let held = std::mem::replace(doc.graph_mut(), placeholder);
     QUERY_GRAPH.with(|cell| *cell.borrow_mut() = Some(held));
     let run_result = sg_script::run_graph_script_with(&script_text, query_extra_ops);
@@ -984,7 +885,7 @@ pub fn run_lint_fixes(doc: &mut Doc, requests: &Value) -> Result<f64, String> {
         json!({ "op": "swapDocGraph" }),
     ];
     let script_text = serde_json::to_string(&ops).map_err(|error| error.to_string())?;
-    let placeholder = core_editor::e9::fresh_pen_graph()?;
+    let placeholder = placeholder_graph()?;
     let held = std::mem::replace(doc.graph_mut(), placeholder);
     QUERY_GRAPH.with(|cell| *cell.borrow_mut() = Some(held));
     let run_result = sg_script::run_graph_script_with(&script_text, lint_fix_extra_ops);
@@ -998,7 +899,7 @@ pub fn run_lint_fixes(doc: &mut Doc, requests: &Value) -> Result<f64, String> {
     let results = parsed["results"].as_array().cloned().unwrap_or_default();
     let result = results.get(2).cloned().unwrap_or(Value::Null);
     if let Some(error) = result.get("error").and_then(Value::as_str) {
-        return Err(error.strip_prefix("Error: ").unwrap_or(error).to_owned());
+        return Err(core_editor::error::message_text(error).to_owned());
     }
     Ok(result["ok"].as_f64().unwrap_or(0.0))
 }
@@ -1048,22 +949,10 @@ fn query_extra_ops(
     if name == "syncHostFonts" {
         return Some(sync_tool_fonts(script));
     }
+    if name == "toolRunCli" {
+        return core_editor::e10::ops_cli(script, g, name, op);
+    }
     core_editor::driver::editor_ops(script, g, name, op, Some(core_editor::e10::ops))
-}
-
-/// `resolveFontReadiness` + `sizeAutoResizingText` for the text nodes an edit touched.
-fn size_cli_text_nodes(g: &mut Graph, text_ids: &[JsString]) -> Result<(), String> {
-    if text_ids.is_empty() {
-        return Ok(());
-    }
-    if let Ok(host) = core_font_host::process_host() {
-        host.borrow_mut()
-            .resolve_graph_fonts(g, text_ids, "", false)?;
-    }
-    for id in text_ids {
-        let _ = core_editor::e6::size_auto_resizing_text(g, id, false);
-    }
-    Ok(())
 }
 
 /// Gives the E10 font state the session's process font host: its loaded faces and their sources,
@@ -1137,6 +1026,7 @@ pub fn query(
         for p_name in &pages {
             ops.push(json!({
                 "op": "toolRun",
+                "ordered": true,
                 "name": "query_nodes",
                 "args": { "selector": selector, "page": p_name, "limit": limit }
             }));
@@ -1145,7 +1035,7 @@ pub fn query(
         let script_text =
             serde_json::to_string(&ops).map_err(|e| QueryFailure::Decline(e.to_string()))?;
 
-        let placeholder = core_editor::e9::fresh_pen_graph().map_err(QueryFailure::Decline)?;
+        let placeholder = placeholder_graph().map_err(QueryFailure::Decline)?;
         let held = std::mem::replace(doc.graph_mut(), placeholder);
         QUERY_GRAPH.with(|cell| {
             *cell.borrow_mut() = Some(held);

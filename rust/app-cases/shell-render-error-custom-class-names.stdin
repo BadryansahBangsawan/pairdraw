@@ -1,0 +1,5 @@
+render({"jsx":"<Frame>{(() => { const e = new Error(\"TypeError: bad\"); e.name = \"Custom\"; throw e })()}</Frame>"})
+render({"jsx":"<Frame>{(() => { const e = new Error(\"TypeError: bad\"); e.name = \"\"; throw e })()}</Frame>"})
+render({"jsx":"<Frame>{(() => { const e = new Error(\"TypeError: bad\"); e.name = \"DOMException\"; throw e })()}</Frame>"})
+render({"jsx":"<Frame>{(() => { const e = new Error(\"boom\"); e.name = \"Custom\"; throw e })()}</Frame>"})
+exit()

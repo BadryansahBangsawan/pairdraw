@@ -1,0 +1,87 @@
+{
+  "id": "326645420:1",
+  "type": "TEXT",
+  "name": "Hi Grad",
+  "x": 0,
+  "y": 0,
+  "width": 50,
+  "height": 17,
+  "fills": [
+    {
+      "type": "SOLID",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "NORMAL",
+      "color": {
+        "r": 0,
+        "g": 0,
+        "b": 0
+      },
+      "boundVariables": {}
+    }
+  ],
+  "characters": "Hi Grad",
+  "fontFamily": "Inter",
+  "fontSize": 14,
+  "fontWeight": 400,
+  "italic": false,
+  "textAlignHorizontal": "LEFT",
+  "textAlignVertical": "TOP",
+  "textAutoResize": "WIDTH_AND_HEIGHT",
+  "textDirection": "AUTO",
+  "styleRuns": [
+    {
+      "start": 3,
+      "length": 4,
+      "style": {
+        "fontFamily": "Inter",
+        "fontWeight": 400,
+        "italic": false,
+        "fontStyle": "Regular",
+        "fills": [
+          {
+            "type": "GRADIENT_LINEAR",
+            "color": {
+              "r": 1,
+              "g": 0,
+              "b": 0,
+              "a": 1
+            },
+            "opacity": 1,
+            "visible": true,
+            "blendMode": "NORMAL",
+            "gradientStops": [
+              {
+                "color": {
+                  "r": 1,
+                  "g": 0,
+                  "b": 0,
+                  "a": 1
+                },
+                "position": 0
+              },
+              {
+                "color": {
+                  "r": 0,
+                  "g": 0,
+                  "b": 1,
+                  "a": 1
+                },
+                "position": 1
+              }
+            ],
+            "gradientTransform": {
+              "m00": 1,
+              "m01": 0,
+              "m02": 0,
+              "m10": 0,
+              "m11": 1,
+              "m12": 0
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "textParagraphs": []
+}

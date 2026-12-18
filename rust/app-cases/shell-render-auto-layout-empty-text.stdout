@@ -1,0 +1,70 @@
+{
+  "id": "[..]:1",
+  "name": "Frame",
+  "type": "FRAME",
+  "children": [
+    "[..]:2"
+  ]
+}
+{
+  "page": "Page 1",
+  "children": [
+    {
+      "id": "0:3",
+      "type": "FRAME",
+      "name": "DomeSticker",
+      "w": 607,
+      "h": 607,
+      "children": [
+        {
+          "id": "0:4",
+          "type": "ELLIPSE",
+          "name": "back",
+          "w": 607,
+          "h": 607
+        },
+        {
+          "id": "0:5",
+          "type": "GROUP",
+          "name": "Group 2",
+          "w": 581.2128295898438,
+          "h": 589.8736572265625,
+          "children": [
+            {
+              "id": "0:6",
+              "type": "VECTOR",
+              "name": "ArnoIcon",
+              "w": 408.9222106933594,
+              "h": 465.69024658203125
+            },
+            {
+              "id": "0:7",
+              "type": "TEXT",
+              "name": "ArnoCoenen.art",
+              "w": 536.4045562744141,
+              "h": 553.1383056640625,
+              "text": "ArnoCoenen.art"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "[..]:1",
+      "type": "FRAME",
+      "name": "Frame",
+      "w": 16,
+      "h": 55,
+      "children": [
+        {
+          "id": "[..]:2",
+          "type": "TEXT",
+          "name": "Text",
+          "w": 0,
+          "h": 39,
+          "text": ""
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "render", "rust/parity/fixtures/circle-text.fig", "--args", '{"jsx":"<Frame>{(() => { const e = new Error(\"TypeError: bad\"); e.name = \"DOMException\"; throw e })()}</Frame>"}']
+status.code = 1
+fs.sandbox = true

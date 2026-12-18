@@ -1,0 +1,17 @@
+{
+  "count": 2,
+  "fonts": [
+    {
+      "family": "Geist",
+      "style": "Regular",
+      "missing": false,
+      "layerCount": 3
+    },
+    {
+      "family": "JetBrains Mono",
+      "style": "Regular",
+      "missing": false,
+      "layerCount": 17
+    }
+  ]
+}

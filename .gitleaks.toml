@@ -66,3 +66,9 @@ description = "Figma style asset keys in Rust port recordings, taken from the te
 regexTarget = "line"
 paths = ['''^rust/[^/]+-rs/(cases|inputs|test-inputs)\.jsonl$''']
 regexes = ['''"assetRef":\s*\{"key"''']
+
+[[allowlists]]
+description = "Component keys (SHA-1 hex) that the .fig writer derives, in decoded CLI case outputs"
+regexTarget = "line"
+paths = ['''^rust/app-cases/[^/]+\.out/.*\.fig$''']
+regexes = ['''"key":\s*"[0-9a-f]{40}"''']

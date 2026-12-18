@@ -1,0 +1,4 @@
+set_text({"id":"1715122401:25","text":"Much longer text here"})
+get_node({"id":"0:9"})
+save()
+exit()

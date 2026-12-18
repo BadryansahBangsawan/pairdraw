@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "render", "rust/parity/fixtures/design-system.fig", "--args", '{"parent_id":"1715122401:24","jsx":"<Text>Added</Text>"}', "-o", "out/out.pen"]
+status.code = 0
+fs.sandbox = true
+fs.base = "tool-call-render-component.in"

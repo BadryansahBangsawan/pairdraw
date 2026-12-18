@@ -1,0 +1,2 @@
+render({"jsx":"<Frame>{(() => { throw new Error(\"TypeError: bad\") })()}</Frame>"})
+exit()

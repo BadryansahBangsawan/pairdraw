@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "rust/app-cases/fixtures/adjusted-image.fig", "-f", "svg", "-o", "out/adjusted-svg.svg"]
+status.code = 0
+fs.sandbox = true

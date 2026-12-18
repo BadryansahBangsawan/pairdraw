@@ -1,0 +1,3 @@
+set_text_range_style({"id":"1715122401:25","start":0,"end":2,"line_height":30,"letter_spacing":4})
+get_node({"id":"1715122401:25","include_text_runs":true})
+exit()

@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "create_connector", "rust/parity/fixtures/pen-layout-defaults.pen", "--args", '{"start":{"id":"fill-child"},"end":{"id":"screen"},"label":"Hi"}']
+status.code = 0
+fs.sandbox = true

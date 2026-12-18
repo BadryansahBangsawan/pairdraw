@@ -1,0 +1,2 @@
+render({"jsx": "<Frame>{(() => { const e = new Error(\"boom\"); e.name = \"A\\u001fB\"; throw e })()}</Frame>"})
+exit()

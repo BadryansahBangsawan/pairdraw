@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "set_image_fill", "rust/parity/fixtures/design-system.fig", "--args", '{"id":"1715122401:25","image_data":"A"}']
+status.code = 1
+fs.sandbox = true

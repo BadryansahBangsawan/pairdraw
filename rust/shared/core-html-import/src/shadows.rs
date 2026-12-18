@@ -82,6 +82,7 @@ fn shadow_of(layer: &str) -> Result<Vec<Effect>, String> {
             ShadowEffectType::DropShadow
         },
         visible: true,
+        key_order: scene_graph::types::KeyOrder::default(),
     })])
 }
 

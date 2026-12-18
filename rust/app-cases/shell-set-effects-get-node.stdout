@@ -1,0 +1,46 @@
+{
+  "id": "0:6",
+  "effects": 1
+}
+{
+  "id": "0:6",
+  "type": "VECTOR",
+  "name": "ArnoIcon",
+  "x": 83.25767517089844,
+  "y": 82.29707336425781,
+  "width": 408.9222106933594,
+  "height": 465.69024658203125,
+  "fills": [
+    {
+      "type": "SOLID",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "NORMAL",
+      "color": {
+        "r": 0.7019608020782471,
+        "g": 0.6901960968971252,
+        "b": 0.6745098233222961
+      },
+      "boundVariables": {}
+    }
+  ],
+  "effects": [
+    {
+      "type": "DROP_SHADOW",
+      "color": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "offset": {
+        "x": 1,
+        "y": 2
+      },
+      "radius": 4,
+      "spread": 0,
+      "visible": true,
+      "blendMode": "NORMAL"
+    }
+  ]
+}

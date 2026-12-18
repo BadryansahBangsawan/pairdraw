@@ -1,0 +1,27 @@
+{
+  "version": "2.8",
+  "children": [
+    {
+      "type": "frame",
+      "id": "frame1",
+      "name": "Flat",
+      "width": 520,
+      "height": 240,
+      "fill": "#ffffff",
+      "layout": "none",
+      "children": [
+        {
+          "type": "text",
+          "id": "txt1",
+          "name": "Empty Text",
+          "content": "",
+          "x": 10,
+          "y": 10,
+          "fontFamily": "Inter",
+          "fontSize": 32,
+          "fill": "#000000"
+        }
+      ]
+    }
+  ]
+}

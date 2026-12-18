@@ -17,18 +17,37 @@ pub fn document_font_digests(graph: &Graph, faces: &Faces) -> IndexMap<JsString,
             continue;
         }
         let mut add = |style: Option<&CharacterStyleOverride>| {
-            let family = style
-                .and_then(|style| style.font_family.value())
-                .or_else(|| node.font_family.value())
-                .map_or_else(String::new, ToString::to_string);
-            let (_, face_style) = text_font_face(node, style);
+            // `textFontFace`: the family a run resolves to, with `baseFamily`'s default when a
+            // layer sets none (a bound font family or the default Inter).
+            let (family, face_style) = text_font_face(node, style);
+            let weight = style
+                .and_then(|style| style.font_weight.value().copied())
+                .filter(|weight| *weight != 0.0)
+                .or_else(|| node.font_weight.value().copied())
+                .filter(|weight| *weight != 0.0)
+                .unwrap_or(400.0);
+            let italic = style
+                .and_then(|style| style.italic.value().copied())
+                .unwrap_or_else(|| node.italic.value().copied().unwrap_or(false));
             let key = JsString(format!("{family}|{face_style}").encode_utf16().collect());
             if digests.contains_key(&key) {
                 return;
             }
-            if let Some(bytes) = faces.loaded_bytes(&family, &face_style) {
-                let digest = Sha1::digest(bytes);
-                digests.insert(key, digest.to_vec());
+            let loaded_style = faces.drawn_style_key(&family, weight, italic, &face_style);
+            if let Some(bytes) = faces.loaded_bytes(&family, &loaded_style) {
+                let digest = Sha1::digest(bytes).to_vec();
+                // `derived_font_meta` looks a face up by its style spelling (lowercased, spaces
+                // removed) when a node sets `fontStyle`; keep the same digest under that key too.
+                let spelled: String = face_style
+                    .to_lowercase()
+                    .chars()
+                    .filter(|c| !c.is_whitespace())
+                    .collect();
+                let spelled_key = JsString(format!("{family}|{spelled}").encode_utf16().collect());
+                if spelled_key != key {
+                    digests.insert(spelled_key, digest.clone());
+                }
+                digests.insert(key, digest);
             }
         };
         add(None);

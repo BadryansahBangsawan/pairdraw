@@ -1,0 +1,11 @@
+{
+  "id": "[..]:1",
+  "name": "Frame",
+  "type": "FRAME",
+  "children": [
+    "[..]:2"
+  ],
+  "warnings": [
+    "Unsupported prop \"layout\" on <frame> is ignored."
+  ]
+}

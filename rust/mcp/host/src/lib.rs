@@ -36,6 +36,18 @@ fn glyph_outline(
     })
 }
 
+/// Registers the process font host as the estimate fallback's face source, as TS's module
+/// `fontManager` serves every estimate in the process. Idempotent per process.
+pub fn install_process_font_source() {
+    core_editor::e10::set_process_face_source(|family, style| {
+        core_font_host::process_loaded_data(family, style).map(|data| match data {
+            core_font_host::FontData::Static(bytes) => core_editor::e10::FontData::Static(bytes),
+            core_font_host::FontData::Owned(bytes) => core_editor::e10::FontData::Owned(bytes),
+        })
+    });
+    core_font_host::set_process_font_reset_hook(core_editor::e10::reset_parsed_font_cache);
+}
+
 /// Installs the HarfBuzz shaper the Material Symbols icon provider uses.
 pub(crate) fn install_material_symbols_hooks() {
     core_editor::e10::set_material_symbols_hooks(shape_text, glyph_outline);

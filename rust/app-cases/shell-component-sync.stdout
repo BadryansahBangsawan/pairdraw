@@ -1,0 +1,53 @@
+{
+  "id": "1715122401:25",
+  "text": "Much longer text here"
+}
+{
+  "id": "0:9",
+  "type": "TEXT",
+  "name": "Much longer text here",
+  "x": 16,
+  "y": 10,
+  "width": 147,
+  "height": 17,
+  "fills": [
+    {
+      "type": "SOLID",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "NORMAL",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1
+      },
+      "boundVariables": {
+        "color": {
+          "type": "VARIABLE_ALIAS",
+          "id": "1715122401:15"
+        }
+      }
+    }
+  ],
+  "characters": "Much longer text here",
+  "fontFamily": "Inter",
+  "fontSize": 14,
+  "fontWeight": 500,
+  "italic": false,
+  "textAlignHorizontal": "LEFT",
+  "textAlignVertical": "TOP",
+  "textAutoResize": "WIDTH_AND_HEIGHT",
+  "textDirection": "AUTO",
+  "boundVariables": {
+    "fills/0/color": {
+      "variableId": "1715122401:15",
+      "variableName": "color/on-primary",
+      "resolvedValue": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    }
+  }
+}

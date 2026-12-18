@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["shell", "rust/parity/fixtures/plain-changelog.html"]
+status.code = 0
+fs.sandbox = true

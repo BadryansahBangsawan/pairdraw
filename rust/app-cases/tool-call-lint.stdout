@@ -1,0 +1,112 @@
+{
+  "errors": 0,
+  "warnings": 0,
+  "info": 8,
+  "fixable": 0,
+  "issues": [
+    {
+      "rule": "consistent-spacing",
+      "severity": "info",
+      "message": "paddingTop 10px is not in spacing scale",
+      "node_id": "1715122401:24",
+      "node_name": "Variant=Primary",
+      "path": "Components / Button / Variant=Primary",
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "paddingTop": 12
+          }
+        }
+      ]
+    },
+    {
+      "rule": "consistent-spacing",
+      "severity": "info",
+      "message": "paddingBottom 10px is not in spacing scale",
+      "node_id": "1715122401:24",
+      "node_name": "Variant=Primary",
+      "path": "Components / Button / Variant=Primary",
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "paddingBottom": 12
+          }
+        }
+      ]
+    },
+    {
+      "rule": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "node_id": "1715122401:25",
+      "node_name": "Label",
+      "path": "Components / Button / Variant=Primary / Label",
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    },
+    {
+      "rule": "consistent-spacing",
+      "severity": "info",
+      "message": "paddingTop 10px is not in spacing scale",
+      "node_id": "1715122401:26",
+      "node_name": "Variant=Secondary",
+      "path": "Components / Button / Variant=Secondary",
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "paddingTop": 12
+          }
+        }
+      ]
+    },
+    {
+      "rule": "consistent-spacing",
+      "severity": "info",
+      "message": "paddingBottom 10px is not in spacing scale",
+      "node_id": "1715122401:26",
+      "node_name": "Variant=Secondary",
+      "path": "Components / Button / Variant=Secondary",
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "paddingBottom": 12
+          }
+        }
+      ]
+    },
+    {
+      "rule": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "node_id": "1715122401:27",
+      "node_name": "Label",
+      "path": "Components / Button / Variant=Secondary / Label",
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    },
+    {
+      "rule": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "node_id": "1715122401:30",
+      "node_name": "Title",
+      "path": "Components / Card / Title",
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    },
+    {
+      "rule": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "node_id": "1715122401:32",
+      "node_name": "Body",
+      "path": "Components / Card / Content / Body",
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    }
+  ]
+}

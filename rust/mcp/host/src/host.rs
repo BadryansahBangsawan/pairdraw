@@ -11,14 +11,14 @@ use core_editor::e10::RenderArtworkHost;
 use core_editor::e10::table::tools;
 use core_editor::e11::run_op;
 use core_editor::layout::{State as LayoutState, compute_all_layouts};
-use design_jsx::renderer::{RenderOptions, render_roots, tree_from_json};
+use design_jsx::renderer::{RenderOptions, render_roots_fresh, tree_from_json};
 use fig_kiwi::canvas::parse_fig_buffer;
 use fig_session::{Archive, Populate, Session};
 use js_value::{JsObject, JsValue};
 use pairdraw_mcp_server::{ToolCallReply, ToolCallRequest, ToolHost};
 use scene_graph::scene::checkpoint::{GraphCheckpoint, capture_graph_checkpoint};
 use scene_graph::scene::fields::PatchExt;
-use scene_graph::scene::{Delivery, Flags, Graph, NodeEvent};
+use scene_graph::scene::{Delivery, Flags, Graph};
 use scene_graph::types::{JsString, NodeField, Slot};
 use serde_json::{Map, Value};
 use sg_script::{Op, Script, run_graph_script_with};
@@ -84,232 +84,121 @@ struct ActorInit {
     ready_tx: mpsc::Sender<Result<(), String>>,
 }
 
-/// The host graph's node events since the last emulated layout flush, with their scopes.
-type LayoutEvents = Rc<RefCell<Vec<(NodeEvent, Flags)>>>;
-
 thread_local! {
     static PENDING_INIT: RefCell<Option<ActorInit>> = const { RefCell::new(None) };
-    static LAYOUT_EVENTS: RefCell<Option<LayoutEvents>> = const { RefCell::new(None) };
     /// The oracle's seeded `crypto.randomUUID` counter (`record.ts`), one sequence per session.
     static ORACLE_UUIDS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     /// The QuickJS sandbox the design-JSX render step runs in (ADR-019).
     static JSX_SANDBOX: RefCell<Option<js_sandbox::Sandbox>> = const { RefCell::new(None) };
 }
 
-/// A fresh graph whose ids are the production allocator's, delivering node events here.
+/// A fresh graph whose ids are the production allocator's, delivering node events to its journal
+/// (as the CLI's graph does, so the shared edit scope drains both the same way).
 fn host_graph() -> Result<Graph, String> {
-    let events: LayoutEvents = Rc::new(RefCell::new(Vec::new()));
-    let sink_events = Rc::clone(&events);
+    let journal: Rc<RefCell<Vec<(Delivery, Flags)>>> = Rc::new(RefCell::new(Vec::new()));
+    let sink_journal = Rc::clone(&journal);
     let ids: scene_graph::scene::IdGen =
         Rc::new(RefCell::new(|_: &Graph| pen::read::ids::generate_id()));
     let sink: scene_graph::scene::Sink = Box::new(move |delivery: &Delivery, flags: Flags| {
+        sink_journal.borrow_mut().push((delivery.clone(), flags));
         if let Delivery::Node(event) = delivery {
-            sink_events.borrow_mut().push((event.clone(), flags));
             // The script's own sink feeds the open edits' impacts (`recordDocumentChange`); this
             // graph has the host's sink instead, so the guard's recording needs the same feed.
             core_editor::e4::note_event(event)?;
         }
         Ok(())
     });
-    let graph = Graph::with_sink(ids, sink, Rc::new(RefCell::new(Vec::new())))
-        .map_err(|e| format!("{e:?}"))?;
-    LAYOUT_EVENTS.with(|cell| *cell.borrow_mut() = Some(events));
-    Ok(graph)
+    Graph::with_sink(ids, sink, journal).map_err(|e| format!("{e:?}"))
 }
 
-/// `flushPendingLayout` over the events the graph delivered: lays out the auto-layout frames the
-/// edits touched. The E8 pending recorder reads the script graph's sink, which the host graph is
-/// not, so the host feeds the same impact to the public E2 op.
-fn flush_pending_layout_events(script: &mut Script, g: &mut Graph) {
-    let events = LAYOUT_EVENTS.with(|cell| {
-        cell.borrow_mut()
-            .as_ref()
-            .map(|events| std::mem::take(&mut *events.borrow_mut()))
-            .unwrap_or_default()
-    });
-    if events.is_empty() {
-        return;
-    }
-    let mut ids: Vec<scene_graph::types::JsString> = Vec::new();
-    let push = |id: scene_graph::types::JsString, ids: &mut Vec<scene_graph::types::JsString>| {
-        if !ids.contains(&id) {
-            ids.push(id);
-        }
-    };
-    for (event, flags) in events {
-        if flags.layout || flags.derived_layout {
-            continue;
-        }
-        match event {
-            NodeEvent::Updated(id, _)
-            | NodeEvent::PreviewUpdated(id, _)
-            | NodeEvent::Reordered(id, ..) => push(id, &mut ids),
-            NodeEvent::Created(node) => {
-                if let Some(id) = node.id.value().cloned() {
-                    push(id, &mut ids);
-                }
-            }
-            NodeEvent::Deleted(id, parent) => {
-                push(id, &mut ids);
-                if let Some(Some(parent)) = parent.value() {
-                    push(parent.clone(), &mut ids);
-                }
-            }
-            NodeEvent::Reparented(id, old, new) => {
-                push(id, &mut ids);
-                if let Some(Some(parent)) = old.value() {
-                    push(parent.clone(), &mut ids);
-                }
-                push(new, &mut ids);
-            }
-        }
-    }
-    let mut with_parents: Vec<scene_graph::types::JsString> = Vec::new();
-    for id in &ids {
-        if !with_parents.contains(id) {
-            with_parents.push(id.clone());
-        }
-        if let Some(parent) = g
-            .node(id)
-            .and_then(|node| node.parent_id.value().cloned().flatten())
-            && !with_parents.contains(&parent)
-        {
-            with_parents.push(parent);
-        }
-    }
-    let op: Vec<(Vec<u16>, js_json::Json)> = vec![(
-        "ids".encode_utf16().collect(),
-        js_json::Json::Arr(
-            with_parents
-                .iter()
-                .map(|id| js_json::Json::Str(id.0.clone()))
-                .collect(),
-        ),
-    )];
-    let _ = run_op(script, g, "runLayoutForParents", &op);
+/// A fresh read of the host graph: lays out the edits left pending by earlier calls, through the
+/// shared edit scope (the same flush the CLI tool path runs).
+fn fresh_read(script: &mut Script, g: &mut Graph) -> Result<(), String> {
+    core_editor::driver::with_editor(script, |editor| {
+        core_editor::edit_scope::fresh_read(editor, g)
+    })
 }
 
-/// `syncEditedComponents(impact.changedNodeIds + previousParentIds)`: the oracle's post-tool
-/// drain. The host sink schedules no component sync, so find the edited components here, sync
-/// their instances and lay out the pages they sit on (layout's publish marks the fields it writes).
-fn flush_component_sync_from_events(script: &mut Script, g: &mut Graph) {
-    let events = LAYOUT_EVENTS.with(|cell| {
-        cell.borrow_mut()
-            .as_ref()
-            .map(|events| events.borrow().clone())
-            .unwrap_or_default()
+/// `editDocument`'s post-steps: resolve the touched text's faces, size auto-resizing text, then
+/// sync the edited components. Runs also when the tool returned an `{ error }` result.
+fn finish_call(script: &mut Script, g: &mut Graph) -> Result<(), String> {
+    core_editor::edit_scope::pump(g);
+    let text_ids = core_editor::edit_scope::text_ids(g);
+    if !text_ids.is_empty() {
+        let host = core_font_host::process_host()?;
+        host.borrow_mut()
+            .resolve_graph_fonts(g, &text_ids, "", false)?;
+        sync_session_fonts(script)?;
+        core_editor::edit_scope::size_text(g, &text_ids);
+    }
+    let synced = core_editor::driver::with_editor(script, |editor| {
+        core_editor::edit_scope::sync_components(g, &mut editor.layout)
     });
-    if events.is_empty() {
-        return;
-    }
-    let mut ids: Vec<scene_graph::types::JsString> = Vec::new();
-    let push = |id: scene_graph::types::JsString, ids: &mut Vec<scene_graph::types::JsString>| {
-        if !ids.contains(&id) {
-            ids.push(id);
+    core_editor::edit_scope::end_call(g);
+    core_editor::edit_scope::clear_spill();
+    let _ = sync_session_fonts(script);
+    synced
+}
+
+/// A thrown call: its writes stay pending for the next read, and no post-step runs.
+fn fail_call(script: &mut Script, g: &mut Graph) {
+    core_editor::edit_scope::end_call(g);
+    core_editor::edit_scope::clear_spill();
+    let _ = sync_session_fonts(script);
+}
+
+/// Runs one core tool inside the shared edit scope: a returned value (also an `{ error }`) gets
+/// `editDocument`'s post-steps; a thrown error skips them and leaves its writes pending.
+fn run_scoped<F>(script: &mut Script, g: &mut Graph, body: F) -> Result<Value, String>
+where
+    F: FnOnce(&mut Script, &mut Graph) -> Result<Value, String>,
+{
+    core_editor::edit_scope::begin_call();
+    match body(script, g) {
+        Ok(value) => {
+            finish_call(script, g)?;
+            Ok(value)
         }
-    };
-    for (event, flags) in &events {
-        if flags.layout || flags.derived_layout || flags.imported_state {
-            continue;
-        }
-        match event {
-            NodeEvent::Updated(id, _)
-            | NodeEvent::PreviewUpdated(id, _)
-            | NodeEvent::Reordered(id, ..) => push(id.clone(), &mut ids),
-            NodeEvent::Created(node) => {
-                if let Some(id) = node.id.value().cloned() {
-                    push(id, &mut ids);
-                }
-            }
-            NodeEvent::Deleted(id, parent) => {
-                push(id.clone(), &mut ids);
-                if let Some(Some(parent)) = parent.value() {
-                    push(parent.clone(), &mut ids);
-                }
-            }
-            NodeEvent::Reparented(id, old, _) => {
-                push(id.clone(), &mut ids);
-                if let Some(Some(old)) = old.value() {
-                    push(old.clone(), &mut ids);
-                }
-            }
+        Err(error) => {
+            fail_call(script, g);
+            Err(error)
         }
     }
-    let mut components: Vec<scene_graph::types::JsString> = Vec::new();
-    for id in &ids {
-        if let Ok(Some(component)) = g.closest(id, &mut |_, node| {
-            Ok(matches!(
-                node.type_.value(),
-                Some(scene_graph::types::NodeType::Component)
-            ))
-        }) && !components.contains(&component)
-        {
-            components.push(component);
+}
+
+/// A tool whose every failure throws (render): a failed reply runs no post-steps.
+fn scoped_tool_reply_throw<F>(script: &mut Script, g: &mut Graph, body: F) -> ToolCallReply
+where
+    F: FnOnce(&mut Script, &mut Graph) -> ToolCallReply,
+{
+    core_editor::edit_scope::begin_call();
+    let reply = body(script, g);
+    if !reply.ok {
+        fail_call(script, g);
+        return reply;
+    }
+    match finish_call(script, g) {
+        Ok(()) => reply,
+        Err(error) => ToolCallReply::err(strip_error(&error)),
+    }
+}
+
+/// A tool that tells its thrown errors (`Err`) from returned `{ error }` replies (`Ok`).
+fn scoped_tool_reply_result<F>(script: &mut Script, g: &mut Graph, body: F) -> ToolCallReply
+where
+    F: FnOnce(&mut Script, &mut Graph) -> Result<ToolCallReply, String>,
+{
+    core_editor::edit_scope::begin_call();
+    match body(script, g) {
+        Ok(reply) => match finish_call(script, g) {
+            Ok(()) => reply,
+            Err(error) => ToolCallReply::err(strip_error(&error)),
+        },
+        Err(error) => {
+            fail_call(script, g);
+            ToolCallReply::err(strip_error(&error))
         }
     }
-    if components.is_empty() {
-        return;
-    }
-    // Consume the events the sync is responsible for.
-    LAYOUT_EVENTS.with(|cell| {
-        if let Some(events) = cell.borrow().as_ref() {
-            events.borrow_mut().clear();
-        }
-    });
-    components.sort_by_key(|id| {
-        let mut depth = 0;
-        let mut current = g
-            .node(id)
-            .and_then(|n| n.parent_id.value().cloned().flatten());
-        while let Some(parent) = current {
-            depth += 1;
-            current = g
-                .node(&parent)
-                .and_then(|n| n.parent_id.value().cloned().flatten());
-        }
-        depth
-    });
-    if g.sync_instances_together(&components).is_err() {
-        return;
-    }
-    let mut seeds = components.clone();
-    for component in &components {
-        seeds.extend(g.get_instances(component));
-    }
-    let mut pages: Vec<scene_graph::types::JsString> = Vec::new();
-    for seed in seeds {
-        if let Ok(Some(page)) = g.closest(&seed, &mut |_, node| {
-            Ok(matches!(
-                node.type_.value(),
-                Some(scene_graph::types::NodeType::Canvas)
-            ))
-        }) && !pages.contains(&page)
-        {
-            pages.push(page);
-        }
-    }
-    let parents: Vec<scene_graph::types::JsString> = components
-        .iter()
-        .filter_map(|component| {
-            let parent = g
-                .node(component)
-                .and_then(|node| node.parent_id.value().cloned().flatten())?;
-            let auto_layout = g
-                .node(&parent)
-                .map(|node| node.layout_mode.value().map(|mode| mode.as_str()))
-                != Some(Some("NONE"));
-            auto_layout.then_some(parent)
-        })
-        .collect();
-    let _ = core_editor::driver::with_editor(script, |editor| {
-        for page in &pages {
-            core_editor::layout::compute_all_layouts(&mut editor.layout, g, Some(page))?;
-        }
-        for parent in &parents {
-            core_editor::layout::compute_all_layouts(&mut editor.layout, g, Some(parent))?;
-        }
-        Ok(())
-    });
 }
 
 fn host_ops(
@@ -332,6 +221,7 @@ fn host_ops(
         return Some(Err(err));
     }
     crate::install_material_symbols_hooks();
+    crate::install_process_font_source();
     if init.reset_fonts {
         core_font_host::reset_process_fonts();
     }
@@ -409,11 +299,8 @@ fn host_ops(
         let _ = init.ready_tx.send(Err(err.clone()));
         return Some(Err(err));
     }
-    LAYOUT_EVENTS.with(|cell| {
-        if let Some(events) = cell.borrow().as_ref() {
-            events.borrow_mut().clear();
-        }
-    });
+    core_editor::edit_scope::reset();
+    let _ = graph.drain();
     let _ = init.ready_tx.send(Ok(()));
     let mut history = SessionHistory::default();
     while let Ok(msg) = init.rx.recv() {
@@ -460,7 +347,10 @@ fn host_ops(
                 let _ = reply_tx.send(reply);
             }
             HostMsg::Dump(dump_tx) => {
-                let dump = dump_graph_state(script, &mut graph);
+                // TS's `dumpGraphState` reads stored state, not a fresh read: the dump does not
+                // flush pending layout.
+                let dump =
+                    core_editor::edit_scope::suspend(|| dump_graph_state(script, &mut graph));
                 let _ = dump_tx.send(dump);
             }
             HostMsg::Shutdown => break,
@@ -715,6 +605,10 @@ fn init_from_checkpoint(
     cp: &GraphCheckpoint,
 ) -> Result<(), String> {
     cp.restore(g).map_err(|e| format!("{e:?}"))?;
+    // The cached checkpoint's graph is laid out as `loadDocument` lays out a file: this seeds the
+    // session's flow memory from the graph as it was read.
+    let mut layout_state = LayoutState::default();
+    g.apply_derived_layout_during(|graph| compute_all_layouts(&mut layout_state, graph, None))?;
 
     let empty_op: Op<'_> = &[];
     run_op(script, g, "editorCreate", empty_op)
@@ -993,7 +887,24 @@ fn session_target() -> Value {
     Value::Object(target)
 }
 
-fn history_step(g: &mut Graph, history: &mut SessionHistory, direction: &str) -> ToolCallReply {
+/// `restoreDocumentChange`'s relayout of the pages an undo/redo changed
+/// (`document-change.ts:610-616`).
+fn layout_restored_pages(g: &mut Graph, pages: &[JsString]) -> Result<(), String> {
+    let mut state = core_editor::layout::State::default();
+    for page in pages {
+        if g.node(page).is_some() {
+            core_editor::layout::compute_all_layouts(&mut state, g, Some(page))?;
+        }
+    }
+    Ok(())
+}
+
+fn history_step(
+    g: &mut Graph,
+    history: &mut SessionHistory,
+    direction: &str,
+    current_page: Option<JsString>,
+) -> ToolCallReply {
     let target = session_target();
     // The app's history is shared with the person in the editor: automation steps only through
     // its own changes, and only while they are on top (`app-handlers.ts`).
@@ -1036,9 +947,17 @@ fn history_step(g: &mut Graph, history: &mut SessionHistory, direction: &str) ->
             return empty();
         };
         let after = capture_graph_checkpoint(g);
+        let pages = before.changed_pages(g, current_page.as_ref());
         if let Err(error) = before.restore(g) {
             return ToolCallReply::err(format!("{error:?}"));
         }
+        // The restore's announced events are layout and flow edits, not a call's impact.
+        core_editor::edit_scope::after_restore(g);
+        if let Err(error) = layout_restored_pages(g, &pages) {
+            core_editor::edit_scope::after_restore(g);
+            return ToolCallReply::err(strip_error(&error));
+        }
+        core_editor::edit_scope::after_restore(g);
         history.redo.push((label.clone(), after));
         (label, true)
     } else {
@@ -1046,9 +965,16 @@ fn history_step(g: &mut Graph, history: &mut SessionHistory, direction: &str) ->
             return empty();
         };
         let before = capture_graph_checkpoint(g);
+        let pages = after.changed_pages(g, current_page.as_ref());
         if let Err(error) = after.restore(g) {
             return ToolCallReply::err(format!("{error:?}"));
         }
+        core_editor::edit_scope::after_restore(g);
+        if let Err(error) = layout_restored_pages(g, &pages) {
+            core_editor::edit_scope::after_restore(g);
+            return ToolCallReply::err(strip_error(&error));
+        }
+        core_editor::edit_scope::after_restore(g);
         history.undo.push((label.clone(), before));
         (label, true)
     };
@@ -1066,7 +992,8 @@ fn handle_request(
     req: &ToolCallRequest,
 ) -> ToolCallReply {
     if req.command == "undo" || req.command == "redo" {
-        return history_step(g, history, &req.command);
+        let current = current_page(script, g);
+        return history_step(g, history, &req.command, current);
     }
     if req.command == "list_documents" {
         return list_documents(script, g);
@@ -1097,7 +1024,7 @@ fn handle_request(
     }
 
     if tool_name == "design_memory" {
-        return run_design_memory(g, &raw_args_map);
+        return run_design_memory(script, g, &raw_args_map);
     }
     if tool_name == "fonts" {
         return run_fonts(script, g, &raw_args_map);
@@ -1145,7 +1072,7 @@ fn handle_request(
             return ToolCallReply::err(msg);
         }
         args.insert("action".to_owned(), Value::String(action.to_owned()));
-        return run_design_memory(g, &args);
+        return run_design_memory(script, g, &args);
     }
 
     let tools_list = tools();
@@ -1185,7 +1112,14 @@ fn handle_request(
                 "ancestors" => "node_ancestors",
                 "children" => "node_children",
                 "reactions" => "get_reactions",
-                "behaviour" => return run_get_behaviour(g, &rest),
+                "behaviour" => {
+                    return scoped_tool_reply_result(script, g, |script, g| {
+                        if get_str(&rest, "id").is_some_and(|id| !id.is_empty()) {
+                            fresh_read(script, g)?;
+                        }
+                        Ok(run_get_behaviour(g, &rest))
+                    });
+                }
                 other => return ToolCallReply::err(format!("Unknown get_node view: {other}")),
             };
             let payload = omit_keys_and_undefined(&rest, &["view"]);
@@ -1352,40 +1286,13 @@ fn action_core_dispatch(
     execute_core_step(script, g, old_tool_name, &validated)
 }
 
-/// A tool result through the post-steps every `editDocument` call gets: drain the pending layout,
-/// then the component sync. `error` results become tool errors as `execute_core_step` does.
-fn tool_reply(
-    script: &mut Script,
-    g: &mut Graph,
-    result: core_editor::R<core_editor::e8::value::V>,
-) -> ToolCallReply {
-    match result {
-        Ok(v) => {
-            let _ = run_op(script, g, "flushComponentSync", &[]);
-            flush_component_sync_from_events(script, g);
-            match v_to_json(&v) {
-                Ok(json_val) => {
-                    if let Some(err_str) = json_val.get("error").and_then(Value::as_str) {
-                        return ToolCallReply::err(err_str.to_owned());
-                    }
-                    ToolCallReply::ok(json_val)
-                }
-                Err(message) => ToolCallReply::err(message),
-            }
-        }
-        Err(err) => {
-            if err.starts_with("Unported") {
-                return ToolCallReply::err(err);
-            }
-            let cleaned = err.strip_prefix("Error: ").unwrap_or(&err);
-            ToolCallReply::err(cleaned.to_owned())
-        }
-    }
-}
-
 /// `design_memory` (`tools/design-memory`): get, check or record, as the TS tools do
 /// (`describeDesignMemory`, `checkDesignValues`, `recordDesignDecision`).
-fn run_design_memory(g: &mut Graph, args: &serde_json::Map<String, Value>) -> ToolCallReply {
+fn run_design_memory(
+    script: &mut Script,
+    g: &mut Graph,
+    args: &serde_json::Map<String, Value>,
+) -> ToolCallReply {
     let action = args
         .get("action")
         .and_then(Value::as_str)
@@ -1395,56 +1302,62 @@ fn run_design_memory(g: &mut Graph, args: &serde_json::Map<String, Value>) -> To
             "Invalid arguments for design_memory:\n× Missing required argument \"text\"\n  → at text",
         );
     }
-    match action {
-        "get" => match core_editor::e7::describe_design_memory(g, 64) {
-            Ok(value) => {
-                let mut out = Map::new();
-                out.insert("design_memory".to_owned(), js_value_to_json(&value));
-                ToolCallReply::ok(Value::Object(out))
-            }
-            Err(error) => ToolCallReply::err(error),
-        },
-        "check" if g.read_design_memory().is_none() => ToolCallReply::err(
-            "This document has no design memory; the person creates one in the Design panel with nothing selected.",
-        ),
-        "check" => {
-            let mut proposal = Map::new();
-            for (from, to) in [
-                ("colors", "colors"),
-                ("fonts", "fonts"),
-                ("font_sizes", "fontSizes"),
-                ("spacing", "spacing"),
-                ("radius", "radius"),
-            ] {
-                if let Some(value @ Value::Array(_)) = args.get(from) {
-                    proposal.insert(to.to_owned(), value.clone());
-                }
-            }
-            let proposal = json_value_to_js(&Value::Object(proposal));
-            match core_editor::e7::design_memory_check(g, &proposal) {
+    if !matches!(action, "get" | "check" | "record") {
+        return ToolCallReply::err(format!("Unported: design_memory {action} (slice E7)"));
+    }
+    scoped_tool_reply_result(script, g, |script, g| {
+        fresh_read(script, g)?;
+        Ok(match action {
+            "get" => match core_editor::e7::describe_design_memory(g, 64) {
                 Ok(value) => {
                     let mut out = Map::new();
-                    out.insert("verdicts".to_owned(), js_value_to_json(&value));
+                    out.insert("design_memory".to_owned(), js_value_to_json(&value));
                     ToolCallReply::ok(Value::Object(out))
                 }
-                Err(error) => ToolCallReply::err(error),
-            }
-        }
-        "record" => {
-            let text = args.get("text").and_then(Value::as_str).unwrap_or_default();
-            let example = args.get("example_node_id").and_then(Value::as_str);
-            match record_design_decision(g, text, example) {
-                Ok((decisions, examples)) => {
-                    let mut out = Map::new();
-                    out.insert("decisions".to_owned(), Value::from(decisions));
-                    out.insert("examples".to_owned(), Value::from(examples));
-                    ToolCallReply::ok(Value::Object(out))
+                Err(error) => return Err(error),
+            },
+            "check" if g.read_design_memory().is_none() => ToolCallReply::err(
+                "This document has no design memory; the person creates one in the Design panel with nothing selected.",
+            ),
+            "check" => {
+                let mut proposal = Map::new();
+                for (from, to) in [
+                    ("colors", "colors"),
+                    ("fonts", "fonts"),
+                    ("font_sizes", "fontSizes"),
+                    ("spacing", "spacing"),
+                    ("radius", "radius"),
+                ] {
+                    if let Some(value @ Value::Array(_)) = args.get(from) {
+                        proposal.insert(to.to_owned(), value.clone());
+                    }
                 }
-                Err(error) => ToolCallReply::err(error),
+                let proposal = json_value_to_js(&Value::Object(proposal));
+                match core_editor::e7::design_memory_check(g, &proposal) {
+                    Ok(value) => {
+                        let mut out = Map::new();
+                        out.insert("verdicts".to_owned(), js_value_to_json(&value));
+                        ToolCallReply::ok(Value::Object(out))
+                    }
+                    Err(error) => ToolCallReply::err(strip_error(&error)),
+                }
             }
-        }
-        other => ToolCallReply::err(format!("Unported: design_memory {other} (slice E7)")),
-    }
+            "record" => {
+                let text = args.get("text").and_then(Value::as_str).unwrap_or_default();
+                let example = args.get("example_node_id").and_then(Value::as_str);
+                match record_design_decision(g, text, example) {
+                    Ok((decisions, examples)) => {
+                        let mut out = Map::new();
+                        out.insert("decisions".to_owned(), Value::from(decisions));
+                        out.insert("examples".to_owned(), Value::from(examples));
+                        ToolCallReply::ok(Value::Object(out))
+                    }
+                    Err(error) => ToolCallReply::err(strip_error(&error)),
+                }
+            }
+            _ => ToolCallReply::err(format!("Unported: design_memory {action} (slice E7)")),
+        })
+    })
 }
 
 /// `recordDesignDecision` (`pairdraw-api/design-memory.ts`): a decision, and an optional layer
@@ -1632,12 +1545,17 @@ fn behaviour_to_spec(owner: &scene_graph::types::SceneNode, behaviour: &JsValue)
 /// `getBehaviour(graph, ref)` (`pairdraw-api/behaviours.ts:150`): the owner's behaviour as
 /// `{id, ...spec, missing}`.
 fn run_get_behaviour(g: &Graph, rest: &JsValue) -> ToolCallReply {
-    let Some(id) = get_str(rest, "id") else {
-        return ToolCallReply::err("Missing id");
+    let Some(id) = get_str(rest, "id").filter(|id| !id.is_empty()) else {
+        let mut out = Map::new();
+        out.insert(
+            "kinds".to_owned(),
+            js_value_to_json(&scene_graph::scene::behaviours::behaviour_kinds()),
+        );
+        return ToolCallReply::ok(Value::Object(out));
     };
     let key = scene_graph::types::JsString(id.encode_utf16().collect());
     let Some(node) = g.node(&key) else {
-        return ToolCallReply::err(format!("Node \"{id}\" not found"));
+        return ToolCallReply::err(format!("No node {id}"));
     };
     let node_type = node.type_.value().cloned();
     let owner = match node_type {
@@ -1673,7 +1591,9 @@ fn run_get_behaviour(g: &Graph, rest: &JsValue) -> ToolCallReply {
     };
     let owner_id = owner.id.value().cloned().unwrap_or_default();
     let Some(behaviour) = scene_graph::scene::behaviours::read_behaviour(&owner) else {
-        return ToolCallReply::ok(Value::Null);
+        let mut out = Map::new();
+        out.insert("behaviour".to_owned(), Value::Null);
+        return ToolCallReply::ok(Value::Object(out));
     };
     let Value::Object(spec) = behaviour_to_spec(&owner, &behaviour) else {
         return ToolCallReply::err("InvalidOp: unreadable behaviour");
@@ -1768,8 +1688,15 @@ fn figma_node_get(script: &mut Script, g: &mut Graph, node: &str, prop: &str) ->
 /// `render`: `resolveRenderPlacement` -> `prepareSlotInsertion` -> the QuickJS design-JSX tree ->
 /// `render_roots` with layout deferred -> `finishRenderPlacement` (order, replacement, layout).
 fn run_render(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> ToolCallReply {
-    flush_pending_layout_events(script, g);
+    scoped_tool_reply_throw(script, g, |script, g| run_render_body(script, g, args))
+}
+
+fn run_render_body(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> ToolCallReply {
     let jsx = args.get("jsx").and_then(Value::as_str).unwrap_or_default();
+    // `resolveRenderPlacement` reads the replacement and parent through the fresh-read proxy.
+    if let Err(error) = fresh_read(script, g) {
+        return ToolCallReply::err(strip_error(&error));
+    }
     let replace_id = args
         .get("replace_id")
         .and_then(Value::as_str)
@@ -1839,7 +1766,7 @@ fn run_render(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> 
     if let Err(error) = g.assert_child_placement(&parent, "render") {
         return ToolCallReply::err(strip_error(&error));
     }
-    let reply: Result<String, String> = JSX_SANDBOX.with(|cell| {
+    let reply = JSX_SANDBOX.with(|cell| {
         let mut slot = cell.borrow_mut();
         if slot.is_none() {
             match js_sandbox::Sandbox::new(js_sandbox::Limits::default()) {
@@ -1848,31 +1775,37 @@ fn run_render(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> 
             }
         }
         match slot.as_ref() {
-            Some(sandbox) => sandbox
-                .render_design_jsx(jsx, None, Some(std::time::Duration::from_secs(60)))
-                .map_err(|error| error.to_string()),
-            None => Err("sandbox did not start".to_owned()),
+            Some(sandbox) => core_editor::e10::render_design_jsx_reply(
+                sandbox,
+                jsx,
+                std::time::Duration::from_secs(60),
+            ),
+            None => Err("Error: sandbox did not start".to_owned()),
         }
     });
     let reply = match reply {
         Ok(reply) => reply,
-        Err(error) => return ToolCallReply::err(error),
+        Err(error) => return ToolCallReply::err(strip_error(&error)),
     };
     let Some(parsed) = js_json::parse(&reply.encode_utf16().collect::<Vec<_>>()) else {
         return ToolCallReply::err("invalid engine reply");
     };
-    if let Some(error) = parsed.get("error").and_then(|value| match value {
-        js_json::Json::Str(units) => Some(String::from_utf16_lossy(units)),
-        _ => None,
-    }) {
-        return ToolCallReply::err(error);
-    }
     let Some(tree) = parsed
         .get("ok")
         .and_then(|ok| ok.get("tree"))
         .and_then(tree_from_json)
     else {
         return ToolCallReply::err("invalid engine reply");
+    };
+    let helper_warnings: Vec<String> = match parsed.get("ok").and_then(|ok| ok.get("warnings")) {
+        Some(js_json::Json::Arr(items)) => items
+            .iter()
+            .filter_map(|item| match item {
+                js_json::Json::Str(units) => Some(String::from_utf16_lossy(units)),
+                _ => None,
+            })
+            .collect(),
+        _ => Vec::new(),
     };
     let options = RenderOptions {
         parent_id: Some(parent.clone()),
@@ -1883,10 +1816,26 @@ fn run_render(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> 
         property_seed: None,
         property_counter: None,
     };
-    let results = match render_roots(&RenderArtworkHost, g, &tree, &options) {
+    let results = match render_roots_fresh(&RenderArtworkHost, g, &tree, &options, &mut |graph| {
+        fresh_read(script, graph)
+    }) {
         Ok(results) => results,
         Err(error) => return ToolCallReply::err(strip_error(&error)),
     };
+    if let Err(error) = fresh_read(script, g) {
+        return ToolCallReply::err(strip_error(&error));
+    }
+    // `renderJSX` collects prop warnings on the graph as it renders, before `finishRenderPlacement`
+    // inserts the roots and deletes the replaced layer.
+    let mut warnings = match design_jsx::warnings::unsupported_prop_warnings(g, &tree) {
+        Ok(warnings) => warnings,
+        Err(error) => return ToolCallReply::err(strip_error(&error)),
+    };
+    for warning in helper_warnings {
+        if !warnings.contains(&warning) {
+            warnings.push(warning);
+        }
+    }
     if let Some(index) = insert_index {
         for (offset, result) in results.iter().enumerate() {
             let id = JsString(result.id.encode_utf16().collect());
@@ -1898,57 +1847,17 @@ fn run_render(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> 
     if let Some(replace) = &replace_id {
         let _ = g.delete_node(replace);
     }
+    if let Err(error) = fresh_read(script, g) {
+        return ToolCallReply::err(strip_error(&error));
+    }
     let ids: Vec<JsString> = results
         .iter()
         .map(|result| JsString(result.id.encode_utf16().collect()))
         .collect();
-    let created_ids: Vec<JsString> = {
-        let mut found = ids.clone();
-        for root in &ids {
-            for (id, _) in g.flatten_tree(Some(root), 0.0) {
-                if !found.contains(&id) {
-                    found.push(id);
-                }
-            }
-        }
-        found
-    };
-    // `editDocument`: load the fonts the rendered text needs (web faces and icons included)
-    // before layout, as TS resolves the faces before the pending layout flush.
-    let text_ids = text_ids_under(g, &ids);
-    if !text_ids.is_empty() {
-        let font_host = match core_font_host::process_host() {
-            Ok(host) => host,
-            Err(error) => return ToolCallReply::err(error),
-        };
-        if let Err(error) = font_host
-            .borrow_mut()
-            .resolve_graph_fonts(g, &text_ids, "", false)
-        {
-            return ToolCallReply::err(error);
-        }
-        if let Err(error) = sync_session_fonts(script) {
-            return ToolCallReply::err(error);
-        }
-    }
+    // `finishRenderPlacement` runs `layoutAuthoredNodes` on the rendered roots with the fonts
+    // loaded so far; the post-step sizes the text afterwards, as TS's `editDocument` does.
     if let Err(error) = core_editor::e9::layout_authored_nodes(g, &ids) {
         return ToolCallReply::err(strip_error(&error));
-    }
-    // `editDocument`'s post-step sizes auto-resizing text in the resolved faces; its writes record
-    // pending layout, so lay out the ancestors and connectors the resized text moved.
-    if !text_ids.is_empty() {
-        for id in &text_ids {
-            let _ = core_editor::e6::size_auto_resizing_text(g, id, false);
-        }
-        let mut changed = created_ids.clone();
-        for id in &text_ids {
-            if !changed.contains(id) {
-                changed.push(id.clone());
-            }
-        }
-        if let Err(error) = core_editor::e9::layout_for_impact(g, &changed, &created_ids) {
-            return ToolCallReply::err(strip_error(&error));
-        }
     }
     let Some(first) = results.first() else {
         return ToolCallReply::err("JSX must return a Figma element (Frame, Text, etc)");
@@ -1967,16 +1876,15 @@ fn run_render(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> 
                 .collect(),
         ),
     );
-    if !first.warnings.is_empty() {
+    for warning in &first.warnings {
+        if !warnings.contains(warning) {
+            warnings.push(warning.clone());
+        }
+    }
+    if !warnings.is_empty() {
         out.insert(
             "warnings".to_owned(),
-            Value::Array(
-                first
-                    .warnings
-                    .iter()
-                    .map(|warning| Value::String(warning.clone()))
-                    .collect(),
-            ),
+            Value::Array(warnings.into_iter().map(Value::String).collect()),
         );
     }
     if results.len() > 1 {
@@ -2034,16 +1942,17 @@ fn run_export_svg(script: &mut Script, g: &mut Graph, args: &Map<String, Value>)
     if format != "svg" {
         return run_export_pdf(script, g, args);
     }
-    run_edit_scope(script, g, |script, g| {
+    scoped_tool_reply_result(script, g, |script, g| {
+        fresh_read(script, g)?;
         let Some(page) = export_page(script, g) else {
-            return ToolCallReply::err("No visible nodes to export");
+            return Ok(ToolCallReply::err("No visible nodes to export"));
         };
         let mut ids = export_ids(args, "ids");
         if ids.is_empty() {
             ids = page_child_ids(g, &page);
         }
         if ids.is_empty() {
-            return ToolCallReply::err("No visible nodes to export");
+            return Ok(ToolCallReply::err("No visible nodes to export"));
         }
         let color_space = if String::from_utf16_lossy(&g.document_color_space.0) == "display-p3" {
             core_svg_export::RenderColorSpace::DisplayP3
@@ -2056,25 +1965,23 @@ fn run_export_svg(script: &mut Script, g: &mut Graph, args: &Map<String, Value>)
         };
         let host = match core_font_host::process_host() {
             Ok(host) => host,
-            Err(error) => return ToolCallReply::err(error),
+            Err(error) => return Err(error),
         };
-        if let Err(error) = core_export::resolve_svg_fonts(&mut host.borrow_mut(), g, &page, &ids) {
-            return ToolCallReply::err(error);
-        }
+        core_export::resolve_svg_fonts(&mut host.borrow_mut(), g, &page, &ids)?;
         let _ = sync_session_fonts(script);
         let snapshot = match host.borrow_mut().snapshot_faces() {
             Ok(faces) => faces,
-            Err(error) => return ToolCallReply::err(error),
+            Err(error) => return Err(error),
         };
         let host = core_font_host::FontHost::from_faces(snapshot);
         match core_svg_layout::render_nodes_to_laid_out_svg(g, &page, &ids, &options, &host) {
             Ok(Some(svg)) => {
                 let mut out = Map::new();
                 out.insert("svg".to_owned(), Value::String(svg));
-                ToolCallReply::ok(Value::Object(out))
+                Ok(ToolCallReply::ok(Value::Object(out)))
             }
-            Ok(None) => ToolCallReply::err("No visible nodes to export"),
-            Err(error) => ToolCallReply::err(error),
+            Ok(None) => Ok(ToolCallReply::err("No visible nodes to export")),
+            Err(error) => Err(error),
         }
     })
 }
@@ -2088,9 +1995,10 @@ fn run_export_pdf(script: &mut Script, g: &mut Graph, args: &Map<String, Value>)
         .get("embed_fonts")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    run_edit_scope(script, g, |script, g| {
+    scoped_tool_reply_result(script, g, |script, g| {
+        fresh_read(script, g)?;
         let Some(page) = export_page(script, g) else {
-            return ToolCallReply::err("No visible nodes to export");
+            return Ok(ToolCallReply::err("No visible nodes to export"));
         };
         let mode = match args.get("mode").and_then(Value::as_str).unwrap_or("single") {
             "frames" => core_pdf_export::PdfMode::Frames,
@@ -2107,11 +2015,11 @@ fn run_export_pdf(script: &mut Script, g: &mut Graph, args: &Map<String, Value>)
         };
         let specs = match core_pdf_export::plan_pdf_pages(g, &input) {
             Ok(specs) => specs,
-            Err(error) => return ToolCallReply::err(error.0),
+            Err(error) => return Ok(ToolCallReply::err(error.0)),
         };
         let shared_host = match core_font_host::process_host() {
             Ok(host) => host,
-            Err(error) => return ToolCallReply::err(error),
+            Err(error) => return Err(error),
         };
         let mut host_guard = shared_host.borrow_mut();
         let host = &mut *host_guard;
@@ -2136,11 +2044,11 @@ fn run_export_pdf(script: &mut Script, g: &mut Graph, args: &Map<String, Value>)
             &options,
         ) {
             Ok(Some(result)) => result,
-            Ok(None) => return ToolCallReply::err("No visible nodes to export"),
-            Err(error) => return ToolCallReply::err(error),
+            Ok(None) => return Ok(ToolCallReply::err("No visible nodes to export")),
+            Err(error) => return Err(error),
         };
         if result.data.is_empty() {
-            return ToolCallReply::err("No visible nodes to export");
+            return Ok(ToolCallReply::err("No visible nodes to export"));
         }
         let mut out = Map::new();
         out.insert(
@@ -2213,8 +2121,20 @@ fn run_export_pdf(script: &mut Script, g: &mut Graph, args: &Map<String, Value>)
             );
             out.insert("fonts".to_owned(), Value::Object(fonts_obj));
         }
-        ToolCallReply::ok(Value::Object(out))
+        Ok(ToolCallReply::ok(Value::Object(out)))
     })
+}
+
+/// Whether a failed export/diff result is one the TS tool returns as `{ error }` (not a throw).
+fn returned_tool_error(message: &str) -> bool {
+    message == "No visible nodes to export"
+        || message == "The renderer returned no image for these nodes"
+        || message == "Both nodes need visible content to compare"
+        || message == "Visual diff image could not be encoded"
+        || (message.starts_with("Node \"")
+            && (message.ends_with("\" not found")
+                || message.ends_with("\" could not be rendered")
+                || message.ends_with("\" has no visible content")))
 }
 
 /// `export_image` (`tools/vector/export.ts` `exportImage`): a raster of the layers at a bounded
@@ -2225,9 +2145,10 @@ fn run_export_image(
     args: &Map<String, Value>,
 ) -> ToolCallReply {
     let _ = sync_session_fonts(script);
-    run_edit_scope(script, g, |script, g| {
+    scoped_tool_reply_result(script, g, |script, g| {
+        fresh_read(script, g)?;
         let Some(page) = export_page(script, g) else {
-            return ToolCallReply::err("No visible nodes to export");
+            return Ok(ToolCallReply::err("No visible nodes to export"));
         };
         let mut ids = export_ids(args, "ids");
         if ids.is_empty() {
@@ -2245,7 +2166,9 @@ fn run_export_image(
             .unwrap_or("PNG")
             .to_uppercase();
         let Some(format) = core_export::raster_format(&format_name) else {
-            return ToolCallReply::err(format!("Unsupported image format: {format_name}"));
+            return Ok(ToolCallReply::err(format!(
+                "Unsupported image format: {format_name}"
+            )));
         };
         let scale = args.get("scale").and_then(args_number).unwrap_or(1.0);
         let max_edge = args.get("maxEdge").and_then(args_number).unwrap_or(1280.0);
@@ -2275,9 +2198,10 @@ fn run_export_image(
                 {
                     out.insert("quality".to_owned(), Value::from(u64::from(quality)));
                 }
-                ToolCallReply::ok(Value::Object(out))
+                Ok(ToolCallReply::ok(Value::Object(out)))
             }
-            Err(error) => ToolCallReply::err(error),
+            Err(error) if returned_tool_error(&error) => Ok(ToolCallReply::err(error)),
+            Err(error) => Err(error),
         }
     })
 }
@@ -2285,17 +2209,18 @@ fn run_export_image(
 /// `diff` (`shim.ts` `diff` family) with `mode: "visual"`: `diff_visual`'s body.
 fn run_diff_visual(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> ToolCallReply {
     let _ = sync_session_fonts(script);
-    run_edit_scope(script, g, |_script, g| {
+    scoped_tool_reply_result(script, g, |script, g| {
         let Some(from) = args.get("from").and_then(Value::as_str) else {
-            return ToolCallReply::err(
+            return Ok(ToolCallReply::err(
                 "Invalid arguments for diff:\n× Missing required argument \"from\"\n  → at from",
-            );
+            ));
         };
         let Some(to) = args.get("to").and_then(Value::as_str) else {
-            return ToolCallReply::err(
+            return Ok(ToolCallReply::err(
                 "Invalid arguments for diff:\n× Missing required argument \"to\"\n  → at to",
-            );
+            ));
         };
+        fresh_read(script, g)?;
         let from = JsString(from.encode_utf16().collect());
         let to = JsString(to.encode_utf16().collect());
         let scale = args.get("scale").and_then(args_number).unwrap_or(1.0);
@@ -2338,9 +2263,10 @@ fn run_diff_visual(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
                     },
                 );
                 out.insert("sizeChanged".to_owned(), Value::Bool(diff.size_changed));
-                ToolCallReply::ok(Value::Object(out))
+                Ok(ToolCallReply::ok(Value::Object(out)))
             }
-            Err(error) => ToolCallReply::err(error),
+            Err(error) if returned_tool_error(&error) => Ok(ToolCallReply::err(error)),
+            Err(error) => Err(error),
         }
     })
 }
@@ -2360,11 +2286,21 @@ fn run_import(
     if format != "svg" {
         return ToolCallReply::err(format!("Unported: import {format}"));
     }
-    let source = args
+    scoped_tool_reply_result(script, g, |script, g| run_import_svg_body(script, g, args))
+}
+
+fn run_import_svg_body(
+    script: &mut Script,
+    g: &mut Graph,
+    args: &serde_json::Map<String, Value>,
+) -> Result<ToolCallReply, String> {
+    let Some(source) = args
         .get("source")
         .and_then(Value::as_str)
-        .unwrap_or_default();
-    flush_pending_layout_events(script, g);
+        .filter(|source| !source.is_empty())
+    else {
+        return Ok(ToolCallReply::err("svg parameter is required"));
+    };
     let mut op: Vec<(Vec<u16>, js_json::Json)> = vec![(
         "source".encode_utf16().collect(),
         js_json::Json::Str(source.encode_utf16().collect()),
@@ -2386,11 +2322,10 @@ fn run_import(
             op.push((key.encode_utf16().collect(), js_json::Json::Num(number)));
         }
     }
-    let fonts = svg_import_fonts(script, source, args.get("color").and_then(Value::as_str));
-    let font_host = match core_font_host::process_host() {
-        Ok(host) => host,
-        Err(error) => return ToolCallReply::err(error),
-    };
+    let default_color = args.get("color").and_then(Value::as_str);
+    let has_data = core_editor::e9::svg_import_has_data(source, default_color)?;
+    let fonts = svg_import_fonts(script, source, default_color);
+    let font_host = core_font_host::process_host()?;
     for font in &fonts {
         match font_host
             .borrow_mut()
@@ -2398,29 +2333,31 @@ fn run_import(
         {
             Ok(true) => {}
             Ok(false) => {
-                return ToolCallReply::err(format!(
+                return Err(format!(
                     "The font \"{} {}\" could not be loaded",
                     font.family, font.style
                 ));
             }
-            Err(error) => return ToolCallReply::err(error),
+            Err(error) => return Err(error),
         }
     }
-    // `flush_pending_layout_events` emptied the earlier events before laying them out; the
-    // layout writes it emitted are part of this edit's unfiltered impact.
-    let events_start = 0;
+    // TS reads the current page (freshRead) when no parent is given, and `prepareSlotInsertion`
+    // (a graph read) only when `prepareSVGImport` returned data; invalid markup with a parent
+    // returns its error without flushing pending layout.
+    if has_data || args.get("parent_id").and_then(Value::as_str).is_none() {
+        fresh_read(script, g)?;
+    }
     let result = run_op(script, g, "svgImport", &op);
     let Some(result) = result else {
-        return ToolCallReply::err("Unported: svgImport");
+        return Err("Unported: svgImport".to_owned());
     };
     match result {
         Ok(raw) => {
-            if let Err(error) = finish_edit_document(script, g, events_start) {
-                return ToolCallReply::err(error);
-            }
             let created = serde_json::from_str::<Value>(&raw).unwrap_or(Value::Null);
             let Value::String(id) = created else {
-                return ToolCallReply::err("No supported SVG elements found in the markup");
+                return Ok(ToolCallReply::err(
+                    "No supported SVG elements found in the markup",
+                ));
             };
             let name = figma_node_get(script, g, &id, "name").unwrap_or(Value::Null);
             let type_ = figma_node_get(script, g, &id, "type").unwrap_or(Value::Null);
@@ -2428,12 +2365,9 @@ fn run_import(
             out.insert("id".to_owned(), Value::String(id));
             out.insert("name".to_owned(), name);
             out.insert("type".to_owned(), type_);
-            ToolCallReply::ok(Value::Object(out))
+            Ok(ToolCallReply::ok(Value::Object(out)))
         }
-        Err(err) => {
-            let cleaned = err.strip_prefix("Error: ").unwrap_or(&err);
-            ToolCallReply::err(cleaned.to_owned())
-        }
+        Err(err) => Err(err),
     }
 }
 
@@ -2452,10 +2386,10 @@ fn text_of(text: &JsString) -> String {
     String::from_utf16_lossy(&text.0)
 }
 
-/// The reply's message for an engine error: the TS tool reports `error.message` without its
-/// `Error: ` prefix.
+/// The reply's message for an engine error: the TS tool reports `error.message`, with the JS
+/// error class carried apart from a message that may itself begin with a class word.
 fn strip_error(error: &str) -> String {
-    error.strip_prefix("Error: ").unwrap_or(error).to_owned()
+    core_editor::error::message_text(error).to_owned()
 }
 
 /// An `x`/`y` argument: a number, or a numeric string as the tool's number input accepts one.
@@ -2581,7 +2515,8 @@ fn svg_import_fonts(
             js_json::Json::Str(color.encode_utf16().collect()),
         ));
     }
-    let Some(Ok(raw)) = core_editor::e9::ops(script, &mut temp, "svgImport", &scan_op) else {
+    let scanned = core_editor::e9::ops(script, &mut temp, "svgImport", &scan_op);
+    let Some(Ok(raw)) = scanned else {
         return Vec::new();
     };
     let Some(root) = serde_json::from_str::<Value>(&raw)
@@ -2660,7 +2595,14 @@ fn patch_number(patch: &scene_graph::types::NodePatch, name: &str) -> Option<f64
 /// (`insertionParent` -> `prepareSlotInsertion` -> transfer -> layout), with the oracle's transfer
 /// namespace. Token binding reports zero: the recorded documents hold no variables.
 fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> ToolCallReply {
-    flush_pending_layout_events(script, g);
+    scoped_tool_reply_result(script, g, |script, g| run_import_code_body(script, g, args))
+}
+
+fn run_import_code_body(
+    script: &mut Script,
+    g: &mut Graph,
+    args: &Map<String, Value>,
+) -> Result<ToolCallReply, String> {
     let source = args
         .get("source")
         .and_then(Value::as_str)
@@ -2678,18 +2620,23 @@ fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
         Some(id) => JsString(id.encode_utf16().collect()),
         None => match current_page(script, g) {
             Some(page) => page,
-            None => return ToolCallReply::err("No page"),
+            None => return Ok(ToolCallReply::err("No page")),
         },
     };
-    if let Err(error) = g.assert_child_placement(&parent, "import_code") {
-        return ToolCallReply::err(strip_error(&error));
-    }
+    fresh_read(script, g)?;
+    g.assert_child_placement(&parent, "import_code")?;
     let Some(parent_node) = g.node(&parent) else {
-        return ToolCallReply::err(format!("Parent \"{}\" not found", text_of(&parent)));
+        return Ok(ToolCallReply::err(format!(
+            "Parent \"{}\" not found",
+            text_of(&parent)
+        )));
     };
     let is_canvas = parent_node.type_.value().map(|t| t.as_str()) == Some("CANVAS");
     if !is_canvas && find_page_id(g, &parent).is_none() {
-        return ToolCallReply::err(format!("Parent \"{}\" not found", text_of(&parent)));
+        return Ok(ToolCallReply::err(format!(
+            "Parent \"{}\" not found",
+            text_of(&parent)
+        )));
     }
     let tokens = tailwind
         .then(|| core_token_stylesheet::token_stylesheet_for(g, "tailwind", &[]).ok())
@@ -2708,13 +2655,13 @@ fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
         ids,
     ) {
         Ok(read) => read,
-        Err(error) => return ToolCallReply::err(strip_error(&error)),
+        Err(error) => return Ok(ToolCallReply::err(strip_error(&error))),
     };
     let mut report = read.report;
     let source_graph = read.graph;
     report.layers = dom_css_code_import::tokens::code_layer_count(&source_graph) as usize;
     let Some(page) = source_graph.get_pages(false).first().cloned() else {
-        return ToolCallReply::err("The code draws no layers");
+        return Ok(ToolCallReply::err("The code draws no layers"));
     };
     let roots: Vec<JsString> = source_graph
         .node(&page)
@@ -2724,7 +2671,7 @@ fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
         .filter(|id| source_graph.node(id).is_some())
         .collect();
     if roots.is_empty() {
-        return ToolCallReply::err("The code draws no layers");
+        return Ok(ToolCallReply::err("The code draws no layers"));
     }
     let nodes: Vec<&scene_graph::types::SceneNode> = roots
         .iter()
@@ -2741,7 +2688,7 @@ fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
         }
     };
     let namespace = next_oracle_uuid();
-    let mut plan = match scene_graph::scene::transfer::prepare_graph_transfer(
+    let mut plan = scene_graph::scene::transfer::prepare_graph_transfer(
         &scene_graph::scene::transfer::GraphTransferInput {
             source: &source_graph,
             root_ids: &roots,
@@ -2750,10 +2697,7 @@ fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
             parent_id: &parent,
             namespace: &namespace,
         },
-    ) {
-        Ok(plan) => plan,
-        Err(error) => return ToolCallReply::err(strip_error(&error)),
-    };
+    )?;
     let root_ids: HashSet<JsString> = plan.root_ids.iter().cloned().collect();
     for node in &mut plan.nodes {
         if !root_ids.contains(&node.id) {
@@ -2766,12 +2710,9 @@ fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
         node.props
             .put(NodeField::Y(Slot::Value(old_y - bounds.y + y)));
     }
-    if let Err(error) = scene_graph::scene::transfer::apply_graph_transfer(g, &plan) {
-        return ToolCallReply::err(strip_error(&error));
-    }
-    // The tool runs with the session's CanvasKit-equivalent measurer installed (openHeadlessFigma
-    // installed it); `editDocument` then resolves the created text's faces and sizes it with it.
-    flush_pending_layout_events(script, g);
+    scene_graph::scene::transfer::apply_graph_transfer(g, &plan)?;
+    // The transfer's writes are pending layout; the tool's next read lays them out.
+    fresh_read(script, g)?;
     // `bindCodeTokens(codeLayerNodes(graph, ids), graph, report)`: the layers now hold the
     // document's own variable IDs.
     let layer_ids = dom_css_code_import::tokens::code_layer_nodes(g, &plan.root_ids);
@@ -2779,34 +2720,7 @@ fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
     dom_css_code_import::tokens::bind_code_tokens(g, &layer_ids, &mut tokens_report);
     report.tokens_bound = tokens_report.tokens_bound;
     report.tokens_ambiguous = tokens_report.tokens_ambiguous;
-    if let Err(error) = core_editor::e9::layout_authored_nodes(g, &plan.root_ids) {
-        return ToolCallReply::err(strip_error(&error));
-    }
-    let text_ids: Vec<JsString> = layer_ids
-        .into_iter()
-        .filter(|id| {
-            g.node(id).and_then(|node| node.type_.value().copied())
-                == Some(scene_graph::types::NodeType::Text)
-        })
-        .collect();
-    if !text_ids.is_empty() {
-        let font_host = match core_font_host::process_host() {
-            Ok(host) => host,
-            Err(error) => return ToolCallReply::err(error),
-        };
-        if let Err(error) = font_host
-            .borrow_mut()
-            .resolve_graph_fonts(g, &text_ids, "", false)
-        {
-            return ToolCallReply::err(error);
-        }
-        if let Err(error) = sync_session_fonts(script) {
-            return ToolCallReply::err(error);
-        }
-        for id in &text_ids {
-            let _ = core_editor::e6::size_auto_resizing_text(g, id, false);
-        }
-    }
+    core_editor::e9::layout_authored_nodes(g, &plan.root_ids)?;
     let mut ids_json = Vec::new();
     let mut layers = Vec::new();
     for id in &plan.root_ids {
@@ -2840,7 +2754,7 @@ fn run_import_code(script: &mut Script, g: &mut Graph, args: &Map<String, Value>
     out.insert("width".to_owned(), Value::from(bounds.width));
     out.insert("height".to_owned(), Value::from(bounds.height));
     out.insert("report".to_owned(), report.to_json());
-    ToolCallReply::ok(Value::Object(out))
+    Ok(ToolCallReply::ok(Value::Object(out)))
 }
 
 /// `set_image_fill`: implemented in E10 (`fill.rs`) but not in the registry, so the host calls it
@@ -2850,74 +2764,31 @@ fn run_set_image_fill(
     g: &mut Graph,
     args: &serde_json::Map<String, Value>,
 ) -> ToolCallReply {
-    flush_pending_layout_events(script, g);
-    let value = JsValue::Object({
-        let mut obj = JsObject::new();
-        for (key, value) in args {
-            obj.insert(key, json_value_to_js(value));
-        }
-        obj
-    });
-    let result =
-        core_editor::e10::set_image_fill(&mut core_editor::e10::Host { script, g }, &value);
-    tool_reply(script, g, result)
-}
-
-/// `editDocument`'s post-step (`shim.ts:392-410`): resolve the faces of the text nodes the edit
-/// changed, size them with the installed measurer, then sync components.
-fn finish_edit_document(
-    script: &mut Script,
-    g: &mut Graph,
-    events_start: usize,
-) -> Result<(), String> {
-    let mut impact = scene_graph::scene::mutation_impact::SceneMutationImpact::new();
-    LAYOUT_EVENTS.with(|cell| {
-        if let Some(events) = cell.borrow().as_ref() {
-            for (event, _flags) in events.borrow().iter().skip(events_start) {
-                impact.record(event);
+    scoped_tool_reply_result(script, g, |script, g| {
+        fresh_read(script, g)?;
+        let value = JsValue::Object({
+            let mut obj = JsObject::new();
+            for (key, value) in args {
+                obj.insert(key, json_value_to_js(value));
             }
+            obj
+        });
+        let result =
+            core_editor::e10::set_image_fill(&mut core_editor::e10::Host { script, g }, &value);
+        match result {
+            Ok(v) => match v_to_json(&v) {
+                Ok(json_val) => {
+                    if let Some(err_str) = json_val.get("error").and_then(Value::as_str) {
+                        Ok(ToolCallReply::err(err_str.to_owned()))
+                    } else {
+                        Ok(ToolCallReply::ok(json_val))
+                    }
+                }
+                Err(message) => Err(message),
+            },
+            Err(err) => Err(err),
         }
-    });
-    let text_ids: Vec<JsString> = impact
-        .changed_node_ids
-        .iter()
-        .filter(|id| {
-            g.node(id).and_then(|node| node.type_.value().copied())
-                == Some(scene_graph::types::NodeType::Text)
-        })
-        .cloned()
-        .collect();
-    if text_ids.is_empty() {
-        return Ok(());
-    }
-    let host = core_font_host::process_host()?;
-    host.borrow_mut()
-        .resolve_graph_fonts(g, &text_ids, "", false)?;
-    sync_session_fonts(script)?;
-    for id in &text_ids {
-        let _ = core_editor::e6::size_auto_resizing_text(g, id, false);
-    }
-    Ok(())
-}
-
-/// Runs a tool the way `editDocument` wraps every core tool: flush the edits left pending by
-/// earlier steps (the tool's first geometry read), run the tool, then `finish_edit_document`
-/// and the component sync.
-fn run_edit_scope<F>(script: &mut Script, g: &mut Graph, body: F) -> ToolCallReply
-where
-    F: FnOnce(&mut Script, &mut Graph) -> ToolCallReply,
-{
-    flush_pending_layout_events(script, g);
-    // The pre-call flush emptied the earlier events and appended the layout writes it produced;
-    // those writes are part of this edit's unfiltered impact.
-    let events_start = 0;
-    let reply = body(script, g);
-    if let Err(error) = finish_edit_document(script, g, events_start) {
-        return ToolCallReply::err(error);
-    }
-    let _ = run_op(script, g, "flushComponentSync", &[]);
-    flush_component_sync_from_events(script, g);
-    reply
+    })
 }
 
 fn execute_core_step(
@@ -2926,47 +2797,28 @@ fn execute_core_step(
     old_tool_name: &str,
     args: &JsValue,
 ) -> ToolCallReply {
-    // Every TS tool starts with a geometry read (`figma.getNodeById`), which flushes the edits
-    // the previous step left pending; do the same before this step.
-    flush_pending_layout_events(script, g);
-    // The pre-call flush emptied the earlier events and appended the layout writes it produced;
-    // those writes are part of this edit's unfiltered impact.
-    let events_start = 0;
-    match core_editor::e10::execute_tool_guarded(
-        script,
-        g,
-        old_tool_name,
-        args,
-        core_editor::e10::guard::Mode::Refuse,
-    ) {
-        Ok(v) => {
-            let json_val = match v_to_json(&v) {
-                Ok(json_val) => json_val,
-                Err(message) => return ToolCallReply::err(message),
-            };
-            // A refused or failed call already rolled its edit back (`guard::run`); nothing it
-            // touched is sized or synced again, as `runSingleCoreTool` returns the refusal before
-            // `editDocument`'s drain.
+    let outcome = run_scoped(script, g, |script, g| {
+        let v = core_editor::e10::execute_tool_guarded(
+            script,
+            g,
+            old_tool_name,
+            args,
+            core_editor::e10::guard::Mode::Refuse,
+        )?;
+        v_to_json(&v)
+    });
+    match outcome {
+        Ok(json_val) => {
             if let Some(err_str) = json_val.get("error").and_then(Value::as_str) {
-                let _ = sync_session_fonts(script);
                 return ToolCallReply::err(err_str.to_owned());
             }
-            if let Err(error) = finish_edit_document(script, g, events_start) {
-                return ToolCallReply::err(error);
-            }
-            // The oracle wraps every core tool in `editDocument` (shim.ts:392-410); its async
-            // drain runs the component sync the edit queued, which `flushComponentSync` is.
-            let _ = run_op(script, g, "flushComponentSync", &[]);
-            flush_component_sync_from_events(script, g);
             ToolCallReply::ok(json_val)
         }
         Err(err) => {
-            let _ = sync_session_fonts(script);
             if err.starts_with("Unported") {
                 return ToolCallReply::err(err);
             }
-            let cleaned = err.strip_prefix("Error: ").unwrap_or(&err);
-            ToolCallReply::err(cleaned.to_owned())
+            ToolCallReply::err(strip_error(&err))
         }
     }
 }
@@ -2979,11 +2831,7 @@ fn roll_back_composition(
     checkpoint: &scene_graph::scene::checkpoint::GraphCheckpoint,
 ) {
     let _ = checkpoint.restore(g);
-    LAYOUT_EVENTS.with(|cell| {
-        if let Some(events) = cell.borrow().as_ref() {
-            events.borrow_mut().clear();
-        }
-    });
+    core_editor::edit_scope::after_rollback(g);
     let _ = sync_session_fonts(script);
 }
 
@@ -3080,7 +2928,7 @@ fn run_set_text(
     };
     let font_host = match core_font_host::process_host() {
         Ok(host) => host,
-        Err(err) => return ToolCallReply::err(err),
+        Err(err) => return ToolCallReply::err(strip_error(&err)),
     };
     if let Some(node) = g.node(&node_id) {
         for face in core_editor::e10::fonts::collect_named_node_font_faces(node) {
@@ -3091,28 +2939,6 @@ fn run_set_text(
     }
     let _ = sync_session_fonts(script);
     run_composition(script, g, &steps)
-}
-
-/// The TEXT ids in the subtrees rooted at `roots` (the layers `render` created).
-fn text_ids_under(g: &Graph, roots: &[JsString]) -> Vec<JsString> {
-    let mut ids = Vec::new();
-    for root in roots {
-        let Some(node) = g.node(root) else {
-            continue;
-        };
-        if node.type_.value().copied() == Some(scene_graph::types::NodeType::Text) {
-            ids.push(root.clone());
-        }
-        for (id, _) in g.flatten_tree(Some(root), 0.0) {
-            if g.node(&id).and_then(|node| node.type_.value().copied())
-                == Some(scene_graph::types::NodeType::Text)
-                && !ids.contains(&id)
-            {
-                ids.push(id);
-            }
-        }
-    }
-    ids
 }
 
 fn run_update_node(
@@ -3270,11 +3096,194 @@ mod tests {
         history
             .undo
             .push((String::new(), capture_graph_checkpoint(&g)));
-        let reply = history_step(&mut g, &mut history, "undo");
+        let reply = history_step(&mut g, &mut history, "undo", None);
         assert!(!reply.ok);
         assert_eq!(
             reply.error.as_deref(),
             Some("The last change was made in the editor, not through automation; undo it there")
+        );
+    }
+
+    #[test]
+    fn undo_and_redo_lay_out_changed_pages_immediately() {
+        use scene_graph::types::{LayoutMode, NodeField, NodePatch, Slot};
+        let mut next = 0u64;
+        let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            next += 1;
+            format!("0:{next}")
+        }));
+        let mut g = Graph::new(ids).expect("graph");
+        let page = g.get_pages(false).into_iter().next().expect("page");
+        let frame = g
+            .create_node(
+                "FRAME",
+                &page,
+                &NodePatch(vec![
+                    NodeField::Width(Slot::Value(100.0)),
+                    NodeField::Height(Slot::Value(20.0)),
+                    NodeField::Layoutmode(Slot::Value(LayoutMode::Horizontal)),
+                ]),
+            )
+            .expect("frame");
+        let first = g
+            .create_node(
+                "RECTANGLE",
+                &frame,
+                &NodePatch(vec![
+                    NodeField::Width(Slot::Value(30.0)),
+                    NodeField::Height(Slot::Value(10.0)),
+                ]),
+            )
+            .expect("first");
+        let second = g
+            .create_node(
+                "RECTANGLE",
+                &frame,
+                &NodePatch(vec![
+                    NodeField::Width(Slot::Value(10.0)),
+                    NodeField::Height(Slot::Value(10.0)),
+                ]),
+            )
+            .expect("second");
+        let mut state = core_editor::layout::State::default();
+        core_editor::layout::compute_all_layouts(&mut state, &mut g, Some(&page))
+            .expect("initial layout");
+        // The saved geometry is stale for the second child (as in a checkpoint taken before
+        // layout): restoring this page must lay it out at once.
+        g.update_node(&second, NodePatch(vec![NodeField::X(Slot::Value(10.0))]))
+            .expect("stale");
+        let saved = capture_graph_checkpoint(&g);
+        g.update_node(&first, NodePatch(vec![NodeField::Width(Slot::Value(40.0))]))
+            .expect("edit");
+        let _ = g.drain();
+        let mut history = SessionHistory::default();
+        history.undo.push(("Agent: Edit".to_owned(), saved));
+        let reply = history_step(&mut g, &mut history, "undo", None);
+        assert!(reply.ok, "undo failed: {:?}", reply.error);
+        assert_eq!(
+            g.node(&second).and_then(|node| node.x.value().copied()),
+            Some(30.0),
+            "undo lays out the restored page immediately"
+        );
+        assert!(g.drain().is_empty(), "the layout events are drained");
+        let reply = history_step(&mut g, &mut history, "redo", None);
+        assert!(reply.ok, "redo failed: {:?}", reply.error);
+        assert_eq!(
+            g.node(&second).and_then(|node| node.x.value().copied()),
+            Some(40.0),
+            "redo lays out the restored page immediately"
+        );
+        assert!(g.drain().is_empty(), "the layout events are drained");
+    }
+
+    #[test]
+    fn changed_pages_include_the_current_page_when_variables_change() {
+        use scene_graph::scene::variables::{VarType, VarValue};
+        use scene_graph::types::JsString;
+        let mut next = 0u64;
+        let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            next += 1;
+            format!("0:{next}")
+        }));
+        let mut g = Graph::new(ids).expect("graph");
+        let page = g.get_pages(false).into_iter().next().expect("page");
+        let collection = g
+            .create_collection(JsString::from("Tokens"))
+            .expect("collection");
+        let variable = g
+            .create_variable(
+                JsString::from("size"),
+                VarType::Float,
+                collection,
+                Some(VarValue::Num(1.0)),
+            )
+            .expect("variable");
+        let saved = capture_graph_checkpoint(&g);
+        if let Some(variable) = g.variable_mut(&variable)
+            && let Some((_, value)) = variable.values_by_mode.0.first_mut()
+        {
+            *value = VarValue::Num(2.0);
+        }
+        let pages = saved.changed_pages(&g, Some(&page));
+        assert!(
+            pages.contains(&page),
+            "a variable change relayouts the current page"
+        );
+    }
+
+    #[test]
+    fn visual_diff_encode_failure_is_a_returned_tool_error() {
+        assert!(returned_tool_error(
+            "Visual diff image could not be encoded"
+        ));
+    }
+
+    #[test]
+    fn undo_drains_the_restore_events_from_the_journal() {
+        let mut g = core_editor::e9::fresh_pen_graph().expect("graph");
+        let _ = g.drain();
+        let mut history = SessionHistory::default();
+        let before = capture_graph_checkpoint(&g);
+        let page = g.get_pages(false).into_iter().next().expect("page");
+        use scene_graph::types::{JsString, NodeField, NodePatch, Slot};
+        g.update_node(
+            &page,
+            NodePatch(vec![NodeField::Name(Slot::Value(JsString::from("Edited")))]),
+        )
+        .expect("edit");
+        history.undo.push(("Agent: Edit".to_owned(), before));
+        let _ = g.drain();
+        let reply = history_step(&mut g, &mut history, "undo", None);
+        assert!(reply.ok, "undo failed: {:?}", reply.error);
+        assert!(
+            g.drain().is_empty(),
+            "the restore's events must not remain in the journal"
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn undo_after_a_thrown_call_restores_and_reads_the_restored_document() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        let runner = CachedEditorRunner::new();
+        let host = runner.start_session(None).expect("session");
+        let reply = dispatch_tool(
+            &host,
+            "render",
+            serde_json::json!({ "jsx": "<Frame name=\"UndoMe\" width={10} height={10} />" }),
+        )
+        .await;
+        assert!(reply.ok, "render failed: {:?}", reply.error);
+        let reply = dispatch_tool(
+            &host,
+            "render",
+            serde_json::json!({ "jsx": "<Frame><Icon /></Frame>" }),
+        )
+        .await;
+        assert!(!reply.ok, "the throwing render must fail");
+        let (tx, rx) = oneshot::channel();
+        host.dispatch(
+            ToolCallRequest {
+                command: "undo".to_owned(),
+                args: serde_json::json!({}),
+                cancelled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            },
+            tx,
+        );
+        let reply = rx.await.expect("reply");
+        assert!(reply.ok, "undo failed: {:?}", reply.error);
+        let read = dispatch_tool(&host, "get_page_tree", serde_json::json!({})).await;
+        assert!(read.ok, "read after undo failed: {:?}", read.error);
+        let dump = host.dump_state().await.expect("dump");
+        let names: Vec<&str> = dump
+            .get("nodes")
+            .and_then(Value::as_array)
+            .expect("nodes")
+            .iter()
+            .filter_map(|node| node.get("name").and_then(Value::as_str))
+            .collect();
+        assert!(
+            !names.contains(&"UndoMe"),
+            "undo restored the document before the render"
         );
     }
 
@@ -3538,7 +3547,7 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn render_resolves_web_fonts_before_layout_and_lays_out_ancestors() {
+    async fn render_lays_out_before_the_post_step_loads_the_web_font() {
         let _guard = FONT_TEST_LOCK.lock().await;
         core_font_host::reset_process_fonts();
         crate::configure_recorded_web_fonts(recorded_fonts_root())
@@ -3564,8 +3573,10 @@ mod tests {
             .iter()
             .find(|n| n.get("type").and_then(Value::as_str) == Some("TEXT"))
             .expect("rendered Text");
-        assert_eq!(frame.get("width").and_then(Value::as_f64), Some(67.0));
-        assert_eq!(frame.get("height").and_then(Value::as_f64), Some(34.0));
+        // TS's `finishRenderPlacement` lays out before the post-step resolves Geist: the Frame
+        // keeps the unloaded-font layout (116×116) and only the Text is sized by the post-step.
+        assert_eq!(frame.get("width").and_then(Value::as_f64), Some(116.0));
+        assert_eq!(frame.get("height").and_then(Value::as_f64), Some(116.0));
         assert_eq!(text.get("width").and_then(Value::as_f64), Some(51.0));
         assert_eq!(text.get("height").and_then(Value::as_f64), Some(18.0));
         assert_eq!(text.get("x").and_then(Value::as_f64), Some(8.0));
@@ -3706,8 +3717,10 @@ mod tests {
         )
         .await;
         let after = serde_json::to_string(&after.result).unwrap_or_default();
+        // With the recorded Google response for `text=Aa`, Google serves Galada: TS at
+        // 003ed1ce49 reports source `google` for this render and session 1 sees it.
         assert!(
-            after.contains("\"status\":\"available\"") && after.contains("fontsource"),
+            after.contains("\"status\":\"available\"") && after.contains("\"source\":\"google\""),
             "session 1 sees the process state before its request: {after}"
         );
         core_font_host::reset_process_fonts();
@@ -3851,8 +3864,391 @@ mod tests {
             .iter()
             .map(|data| data.bytes().len())
             .collect();
-        assert_eq!(loaded.as_ref().map(Vec::len), Some(65800));
+        // TS at 003ed1ce49 with the recorded responses loads Google's new subset face (19688
+        // sfnt bytes) over the two settled shards.
+        assert_eq!(loaded.as_ref().map(Vec::len), Some(19688));
         assert_eq!(shards, vec![19132, 5696]);
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn estimate_fonts_follow_the_process_font_lifetime() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        crate::install_process_font_source();
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+
+        let mut next = 0u64;
+        let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            next += 1;
+            format!("0:{next}")
+        }));
+        let mut g = Graph::new(ids).expect("graph");
+        let page = g.get_pages(false).into_iter().next().expect("page");
+        let frame = g
+            .create_node(
+                "FRAME",
+                &page,
+                &scene_graph::types::decode_node_patch(
+                    r#"{"name":"Row","width":200,"height":100,"layoutMode":"HORIZONTAL"}"#,
+                )
+                .expect("frame props"),
+            )
+            .expect("frame");
+        let text = g
+            .create_node(
+                "TEXT",
+                &frame,
+                &scene_graph::types::decode_node_patch(
+                    r#"{"text":"Hello","fontFamily":"Inter","fontWeight":400,"fontSize":16,"textAutoResize":"WIDTH_AND_HEIGHT","width":0,"height":0}"#,
+                )
+                .expect("text props"),
+            )
+            .expect("text");
+        let measure = |g: &mut Graph| {
+            g.update_node(
+                &text,
+                scene_graph::types::decode_node_patch(r#"{"width":0,"height":0}"#)
+                    .expect("reset props"),
+            )
+            .expect("reset size");
+            core_editor::e9::layout_for_impact(g, std::slice::from_ref(&frame), &[])
+                .expect("layout");
+            let node = g.node(&text).expect("text node");
+            (
+                node.width.value().copied().expect("width"),
+                node.height.value().copied().expect("height"),
+            )
+        };
+
+        // Laying authored layers out reads the process faces for the estimate fallback of later
+        // impact layouts on every thread, as TS's process-wide module `fontManager` does.
+        core_editor::e9::layout_authored_nodes(&mut g, std::slice::from_ref(&frame))
+            .expect("authored layout");
+
+        let fallback = measure(&mut g);
+        assert_eq!(
+            fallback,
+            (48.0, 23.0),
+            "without faces the estimate uses the glyph-width fallback"
+        );
+
+        // A face another call or session loads into the process host is seen by the next
+        // estimate, without reinstalling the estimate fonts.
+        let host = core_font_host::process_host().expect("process host");
+        assert!(
+            host.borrow_mut()
+                .load_bundled("Inter", "Regular")
+                .expect("bundled Inter")
+        );
+        let expected = host
+            .borrow()
+            .measure_text_with_font(g.node(&text).expect("text"), None)
+            .expect("Inter measures the text");
+        let loaded = measure(&mut g);
+        assert_ne!(loaded, fallback);
+        assert_eq!(loaded.0, expected.width);
+        assert_eq!(loaded.1, expected.height);
+
+        // Sizing text reads the same process faces for later impact layouts.
+        core_editor::e6::size_auto_resizing_text(&mut g, &text, false).expect("size text");
+
+        // A fresh process (the recorder's reset) has none of the earlier process's faces.
+        core_font_host::reset_process_fonts();
+        let reset = measure(&mut g);
+        assert_eq!(reset, fallback, "no stale estimate faces after reset");
+
+        let host = core_font_host::process_host().expect("process host");
+        assert!(
+            host.borrow_mut()
+                .load_bundled("Inter", "Regular")
+                .expect("bundled Inter")
+        );
+        let reloaded = measure(&mut g);
+        assert_eq!(
+            reloaded, loaded,
+            "a later face is seen without reinstalling"
+        );
+
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn editor_loaded_face_is_seen_by_the_estimate() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        crate::install_process_font_source();
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+
+        // The process source is the estimate's only face source: a face loaded through the
+        // editor's own FontManager (its host loader writes the process font host) must be seen.
+        let runner = CachedEditorRunner::new();
+        let session = runner.start_session(None).expect("session");
+        let reply = dispatch_tool(
+            &session,
+            "render",
+            serde_json::json!({ "jsx": "<Text>Old</Text>" }),
+        )
+        .await;
+        assert!(reply.ok, "render failed: {:?}", reply.error);
+        let dump = session.dump_state().await.expect("dump");
+        let text_id = dump
+            .get("nodes")
+            .and_then(Value::as_array)
+            .and_then(|nodes| {
+                nodes
+                    .iter()
+                    .find(|n| n.get("type").and_then(Value::as_str) == Some("TEXT"))
+            })
+            .and_then(|node| node.get("id").and_then(Value::as_str))
+            .expect("rendered text id")
+            .to_owned();
+        assert!(
+            core_font_host::process_loaded_data("Inter", "Black").is_none(),
+            "the session start did not load Inter Black"
+        );
+
+        let mut next = 0u64;
+        let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            next += 1;
+            format!("0:{next}")
+        }));
+        let mut g = Graph::new(ids).expect("graph");
+        let page = g.get_pages(false).into_iter().next().expect("page");
+        let frame = g
+            .create_node(
+                "FRAME",
+                &page,
+                &scene_graph::types::decode_node_patch(
+                    r#"{"name":"Row","width":200,"height":100,"layoutMode":"HORIZONTAL"}"#,
+                )
+                .expect("frame props"),
+            )
+            .expect("frame");
+        let text = g
+            .create_node(
+                "TEXT",
+                &frame,
+                &scene_graph::types::decode_node_patch(
+                    r#"{"text":"Hello","fontFamily":"Inter","fontWeight":900,"fontSize":16,"textAutoResize":"WIDTH_AND_HEIGHT","width":0,"height":0}"#,
+                )
+                .expect("text props"),
+            )
+            .expect("text");
+        let measure = |g: &mut Graph| {
+            g.update_node(
+                &text,
+                scene_graph::types::decode_node_patch(r#"{"width":0,"height":0}"#)
+                    .expect("reset props"),
+            )
+            .expect("reset size");
+            core_editor::e9::layout_for_impact(g, std::slice::from_ref(&frame), &[])
+                .expect("layout");
+            let node = g.node(&text).expect("text node");
+            (
+                node.width.value().copied().expect("width"),
+                node.height.value().copied().expect("height"),
+            )
+        };
+        let fallback = measure(&mut g);
+        assert_eq!(
+            fallback,
+            (48.0, 23.0),
+            "without faces the estimate uses the glyph-width fallback"
+        );
+
+        let reply = dispatch_tool(
+            &session,
+            "set_font",
+            serde_json::json!({ "id": text_id, "family": "Inter", "style": "Black" }),
+        )
+        .await;
+        assert!(reply.ok, "set_font failed: {:?}", reply.error);
+        assert!(
+            core_font_host::process_loaded_data("Inter", "Black").is_some(),
+            "the editor's face load reached the process font source"
+        );
+
+        let host = core_font_host::process_host().expect("process host");
+        let expected = host
+            .borrow()
+            .measure_text_with_font(g.node(&text).expect("text"), None)
+            .expect("Inter Black measures the text");
+        let loaded = measure(&mut g);
+        assert_ne!(loaded, fallback);
+        assert_eq!(loaded.0, expected.width);
+        assert_eq!(loaded.1, expected.height);
+
+        drop(session);
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn estimate_fonts_are_shared_across_mcp_sessions_until_reset() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        core_font_host::reset_process_fonts();
+        crate::configure_recorded_web_fonts(recorded_fonts_root())
+            .expect("recorded fonts configure");
+        let galada_loaded = || {
+            core_font_host::process_host()
+                .expect("process host")
+                .borrow()
+                .loaded_data("Galada", "Regular")
+                .is_some()
+        };
+        assert!(!galada_loaded(), "a fresh process has no Galada");
+
+        // A session loads Galada into the process-wide font state.
+        let loader = EditorToolHost::new(DocumentSource::Empty).expect("loader session");
+        let reply = dispatch_tool(
+            &loader,
+            "render",
+            serde_json::json!({ "jsx": "<Text fontFamily=\"Galada\" size={16}>Aa</Text>" }),
+        )
+        .await;
+        assert!(reply.ok, "render failed: {:?}", reply.error);
+        assert!(
+            galada_loaded(),
+            "the session loaded Galada into the process"
+        );
+        drop(loader);
+
+        // A later MCP session in the same process starts with those faces, as TS's module
+        // fontManager keeps them for the process's life.
+        let later = EditorToolHost::new(DocumentSource::Empty).expect("later session");
+        assert!(galada_loaded(), "a later session sees the process's faces");
+        drop(later);
+
+        // A fresh process (the recorder's per-session reset) has none of those faces.
+        core_font_host::reset_process_fonts();
+        assert!(!galada_loaded(), "a reset process has no Galada");
+        let fresh = EditorToolHost::new(DocumentSource::Empty).expect("fresh session");
+        assert!(
+            !galada_loaded(),
+            "a session after the reset sees no stale faces"
+        );
+        drop(fresh);
+
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn pen_session_measures_empty_text_with_the_process_faces() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        crate::install_process_font_source();
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+        let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../app-cases/fixtures/pen-empty-text.pen");
+        let runner = CachedEditorRunner::new();
+        let host = runner.start_session(Some(fixture)).expect("session");
+        let dump = host.dump_state().await.expect("dump");
+        let node = dump
+            .get("nodes")
+            .and_then(Value::as_array)
+            .expect("nodes")
+            .iter()
+            .find(|node| node.get("name").and_then(Value::as_str) == Some("Empty Text"))
+            .expect("empty text node");
+        assert_eq!(node.get("height").and_then(Value::as_f64), Some(39.0));
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn route_unrouted_connector_measures_its_label_with_the_process_faces() {
+        let _guard = FONT_TEST_LOCK.lock().await;
+        crate::install_process_font_source();
+        core_font_host::reset_process_fonts();
+        core_font_host::configure_process_fetch_offline();
+        let host = core_font_host::process_host().expect("process host");
+        assert!(
+            host.borrow_mut()
+                .load_bundled("Inter", "Medium")
+                .expect("bundled Inter Medium")
+        );
+        let mut next = 0u64;
+        let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            next += 1;
+            format!("0:{next}")
+        }));
+        let mut g = Graph::new(ids).expect("graph");
+        let page = g.get_pages(false).into_iter().next().expect("page");
+        let endpoint = |x: f64| scene_graph::types::ConnectorEndpoint {
+            magnet: scene_graph::types::ConnectorMagnet::None,
+            node_id: None,
+            position: scene_graph::types::Vector { x, y: 0.0 },
+        };
+        let text = JsString::from("Hi");
+        let connector = g
+            .create_connector(
+                &page,
+                endpoint(0.0),
+                endpoint(100.0),
+                None,
+                None,
+                None,
+                Some(&text),
+                scene_graph::types::NodePatch::default(),
+            )
+            .expect("connector");
+        let parts = g
+            .connector_sublayers(g.node(&connector).expect("connector node"))
+            .expect("sublayers");
+        // An unrouted connector: its line has no vertices, and the label carries a stale box.
+        g.update_node(
+            &parts.line,
+            scene_graph::types::decode_node_patch(
+                r#"{"vectorNetwork":{"vertices":[],"segments":[],"regions":[]}}"#,
+            )
+            .expect("empty route"),
+        )
+        .expect("clear route");
+        g.update_node(
+            &parts.label,
+            scene_graph::types::decode_node_patch(r#"{"width":100,"height":10}"#).expect("box"),
+        )
+        .expect("stale box");
+        let label = g.node(&parts.label).cloned().expect("label");
+        let expected = host
+            .borrow()
+            .measure_text_with_font(&label, None)
+            .expect("Inter Medium measures the label");
+        assert!(expected.width < 20.0, "glyph advance width: {expected:?}");
+        let mut state = LayoutState::default();
+        compute_all_layouts(&mut state, &mut g, None).expect("layout");
+        let width = g
+            .node(&parts.label)
+            .and_then(|node| node.width.value().copied())
+            .expect("label width");
+        assert_eq!(width, expected.width);
+
+        // A fresh process (the recorder's reset) falls back to the glyph-width estimate.
+        core_font_host::reset_process_fonts();
+        g.update_node(
+            &parts.label,
+            scene_graph::types::decode_node_patch(r#"{"width":100,"height":10}"#).expect("box"),
+        )
+        .expect("stale box");
+        g.update_node(
+            &parts.line,
+            scene_graph::types::decode_node_patch(
+                r#"{"vectorNetwork":{"vertices":[],"segments":[],"regions":[]}}"#,
+            )
+            .expect("empty route"),
+        )
+        .expect("clear route");
+        let mut state = LayoutState::default();
+        compute_all_layouts(&mut state, &mut g, None).expect("layout");
+        let fallback = g
+            .node(&parts.label)
+            .and_then(|node| node.width.value().copied())
+            .expect("label width");
+        assert_eq!(fallback, 20.0);
         core_font_host::reset_process_fonts();
         core_font_host::configure_process_fetch_offline();
     }

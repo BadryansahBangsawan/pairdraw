@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["export", "rust/app-cases/fixtures/adjusted-image.fig", "-f", "pdf", "-o", "out/adjusted.pdf"]
+status.code = 0
+fs.sandbox = true
+fs.base = "export-pdf-adjusted-image.in"

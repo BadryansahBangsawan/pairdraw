@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["convert", "rust/app-cases/fixtures/pen-empty-text.pen", "-f", "fig", "-o", "out/conv.fig"]
+status.code = 0
+fs.sandbox = true
+fs.base = "convert-pen-empty-text-font-metrics.in"

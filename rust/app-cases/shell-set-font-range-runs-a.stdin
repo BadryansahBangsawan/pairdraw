@@ -1,0 +1,3 @@
+set_font_range({"id":"1715122401:25","start":0,"end":6,"variations":{"wght":700},"font_features":{"liga":true},"hyperlink":"https://example.com","color":"#ff0000"})
+get_node({"id":"1715122401:25","include_text_runs":true})
+exit()

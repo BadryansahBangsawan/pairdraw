@@ -233,6 +233,7 @@ fn open_document(file: &str) -> Result<Doc, Error> {
         }
         Some("html" | "htm") => {
             let text = String::from_utf8_lossy(&bytes);
+            doc::seed_pen_session();
             let (graph, _) = core_editor::e9::read_html_document(&text, None, None)
                 .map_err(|e| Error::Decline(format!("html read: {e}")))?;
             Ok(Doc::from_graph(graph))
@@ -923,16 +924,14 @@ fn tool_call(ctx: &Ctx, out: &mut Out) -> R {
             "op": "toolRun",
             "name": name,
             "args": serde_json::Value::Object(args),
+            "designMemory": if ctx.flag("enforce-design-memory") { "refuse" } else { "warn" },
         });
         let results = rpc::run_tool_ops(&mut doc, &[call]).map_err(Error::Decline)?;
         let result = results.get(3).cloned().unwrap_or(Value::Null);
         if let Some(error) = result.get("error").and_then(Value::as_str) {
-            let message = error.strip_prefix("Error: ").unwrap_or(error);
-            return Err(plain(message));
+            return Err(plain(error));
         }
-        let mut value = result.get("ok").cloned().unwrap_or(Value::Null);
-        rpc::reorder_tool_result(&name, &mut value);
-        value
+        result.get("ok").cloned().unwrap_or(Value::Null)
     };
     if let Some(error) = value.get("error").and_then(Value::as_str) {
         // `toolErrorMessage`: the result is printed, then the call fails.
@@ -965,7 +964,9 @@ fn tool_call(ctx: &Ctx, out: &mut Out) -> R {
                 crate::rpc::flush_tool_pending_layout(&mut doc);
                 write_document_file(&mut doc, &resolved, format, None, out)?;
                 if !ctx.flag("json") {
-                    out.err_line(&format!("Written to {}", resolved.display()));
+                    // `commands/tool.ts`: the notice names the path the caller gave, not the
+                    // resolved one the write used.
+                    out.err_line(&format!("Written to {path}"));
                 }
             }
             None if !ctx.flag("json") => {
@@ -1704,252 +1705,232 @@ fn run_render_tool(doc: &mut Doc, args: &serde_json::Map<String, Value>) -> Resu
     let x_arg = opt_num("x")?;
     let y_arg = opt_num("y")?;
 
-    let graph = doc.graph();
-    let default_page = graph
-        .get_pages(false)
-        .into_iter()
-        .next()
-        .ok_or_else(|| plain("Render parent does not belong to a page"))?;
+    rpc::begin_cli_tool(doc);
+    if let Err(error) = rpc::fresh_read_cli_tool(doc) {
+        rpc::fail_cli_tool(doc);
+        return Err(Error::Decline(error));
+    }
+    let result: Result<Value, Error> = (|| -> Result<Value, Error> {
+        let graph = doc.graph();
+        let default_page = graph
+            .get_pages(false)
+            .into_iter()
+            .next()
+            .ok_or_else(|| plain("Render parent does not belong to a page"))?;
 
-    let replacement = replace_id_arg
-        .as_deref()
-        .and_then(|id| graph.node(&JsString::from(id)));
-    if replace_id_arg.is_some()
-        && replacement
-            .and_then(|n| n.parent_id.value().and_then(|p| p.as_ref()))
-            .is_none()
-    {
-        return Err(plain("Render replacement target does not exist"));
-    }
-    let replace_id = replacement.and_then(|n| n.id.value().cloned());
-    let parent_id = replacement
-        .and_then(|n| n.parent_id.value().and_then(|p| p.clone()))
-        .or_else(|| parent_id_arg.as_deref().map(JsString::from))
-        .unwrap_or(default_page);
-    let Some(parent) = graph.node(&parent_id) else {
-        return Err(plain("Render parent does not belong to a page"));
-    };
-    let page_id = if doc::kind(parent) == "CANVAS" {
-        Some(parent_id.clone())
-    } else {
-        let mut cursor = parent.parent_id.value().and_then(|p| p.clone());
-        let mut found = None;
-        while let Some(id) = cursor {
-            let Some(node) = graph.node(&id) else {
-                break;
-            };
-            if doc::kind(node) == "CANVAS" {
-                found = Some(id);
-                break;
-            }
-            cursor = node.parent_id.value().and_then(|p| p.clone());
+        let replacement = replace_id_arg
+            .as_deref()
+            .and_then(|id| graph.node(&JsString::from(id)));
+        if replace_id_arg.is_some()
+            && replacement
+                .and_then(|n| n.parent_id.value().and_then(|p| p.as_ref()))
+                .is_none()
+        {
+            return Err(plain("Render replacement target does not exist"));
         }
-        found
-    };
-    if page_id.is_none() {
-        return Err(plain("Render parent does not belong to a page"));
-    }
-    let insert_index: Option<usize> = if let Some(ref rep_id) = replace_id {
-        let pos = parent
-            .child_ids
-            .value()
-            .and_then(|ids| ids.iter().position(|id| id == rep_id));
-        match pos {
-            Some(idx) => Some(idx),
-            None => {
+        let replace_id = replacement.and_then(|n| n.id.value().cloned());
+        let parent_id = replacement
+            .and_then(|n| n.parent_id.value().and_then(|p| p.clone()))
+            .or_else(|| parent_id_arg.as_deref().map(JsString::from))
+            .unwrap_or(default_page);
+        let Some(parent) = graph.node(&parent_id) else {
+            return Err(plain("Render parent does not belong to a page"));
+        };
+        let page_id = if doc::kind(parent) == "CANVAS" {
+            Some(parent_id.clone())
+        } else {
+            let mut cursor = parent.parent_id.value().and_then(|p| p.clone());
+            let mut found = None;
+            while let Some(id) = cursor {
+                let Some(node) = graph.node(&id) else {
+                    break;
+                };
+                if doc::kind(node) == "CANVAS" {
+                    found = Some(id);
+                    break;
+                }
+                cursor = node.parent_id.value().and_then(|p| p.clone());
+            }
+            found
+        };
+        if page_id.is_none() {
+            return Err(plain("Render parent does not belong to a page"));
+        }
+        let insert_index: Option<usize> = if let Some(ref rep_id) = replace_id {
+            let pos = parent
+                .child_ids
+                .value()
+                .and_then(|ids| ids.iter().position(|id| id == rep_id));
+            match pos {
+                Some(idx) => Some(idx),
+                None => {
+                    return Err(plain(
+                        "Render insertion index must be a non-negative integer",
+                    ));
+                }
+            }
+        } else if let Some(idx) = insert_index_arg {
+            if !idx.is_finite() || idx.fract() != 0.0 || idx < 0.0 {
                 return Err(plain(
                     "Render insertion index must be a non-negative integer",
                 ));
             }
-        }
-    } else if let Some(idx) = insert_index_arg {
-        if !idx.is_finite() || idx.fract() != 0.0 || idx < 0.0 {
-            return Err(plain(
-                "Render insertion index must be a non-negative integer",
-            ));
-        }
-        Some(idx as usize)
-    } else {
-        None
-    };
-    let x = x_arg.or_else(|| replacement.and_then(|n| n.x.value().copied()));
-    let y = y_arg.or_else(|| replacement.and_then(|n| n.y.value().copied()));
+            Some(idx as usize)
+        } else {
+            None
+        };
+        let x = x_arg.or_else(|| replacement.and_then(|n| n.x.value().copied()));
+        let y = y_arg.or_else(|| replacement.and_then(|n| n.y.value().copied()));
 
-    doc.graph_mut()
-        .assert_child_placement(&parent_id, "render")
-        .map_err(|e| plain(e.strip_prefix("Error: ").unwrap_or(&e)))?;
-
-    let sandbox = js_sandbox::Sandbox::new(js_sandbox::Limits::default())
-        .map_err(|e| Error::Decline(format!("render sandbox: {e}")))?;
-    let reply_text = sandbox
-        .render_design_jsx(jsx, None, Some(std::time::Duration::from_secs(30)))
-        .map_err(|e| Error::Decline(format!("render sandbox: {e}")))?;
-    let reply_units: Vec<u16> = reply_text.encode_utf16().collect();
-    let reply =
-        js_json::parse(&reply_units).ok_or_else(|| Error::Decline("render reply parse".into()))?;
-    let js_json::Json::Obj(entries) = &reply else {
-        return Err(Error::Decline("render reply was not an object".into()));
-    };
-    fn find_key<'a>(
-        entries: &'a [(Vec<u16>, js_json::Json)],
-        key: &str,
-    ) -> Option<&'a js_json::Json> {
-        entries
-            .iter()
-            .find(|(k, _)| String::from_utf16(k).is_ok_and(|s| s == key))
-            .map(|(_, v)| v)
-    }
-    if let Some(js_json::Json::Str(units)) = find_key(entries, "error") {
-        let msg = String::from_utf16_lossy(units);
-        return Err(plain(msg.strip_prefix("Error: ").unwrap_or(&msg)));
-    }
-    let Some(js_json::Json::Obj(ok_entries)) = find_key(entries, "ok") else {
-        return Err(Error::Decline("render reply missing ok payload".into()));
-    };
-    let Some(tree_json) = find_key(ok_entries, "tree") else {
-        return Err(plain("JSX must return a Figma element (Frame, Text, etc)"));
-    };
-    let Some(tree) = design_jsx::renderer::tree_from_json(tree_json) else {
-        return Err(plain("JSX must return a Figma element (Frame, Text, etc)"));
-    };
-    let mut helper_warnings = Vec::new();
-    if let Some(js_json::Json::Arr(items)) = find_key(ok_entries, "warnings") {
-        for item in items {
-            if let js_json::Json::Str(units) = item {
-                helper_warnings.push(String::from_utf16_lossy(units));
-            }
-        }
-    }
-
-    let results = design_jsx::renderer::render_roots(
-        &core_editor::e10::RenderArtworkHost,
-        doc.graph_mut(),
-        &tree,
-        &design_jsx::renderer::RenderOptions {
-            parent_id: Some(parent_id.clone()),
-            x,
-            y,
-            defer_layout: true,
-            ..Default::default()
-        },
-    )
-    .map_err(|e| plain(e.strip_prefix("Error: ").unwrap_or(&e)))?;
-    if results.is_empty() {
-        return Err(plain("JSX must return a Figma element (Frame, Text, etc)"));
-    }
-
-    if let Some(idx) = insert_index {
-        for (offset, res) in results.iter().enumerate() {
-            doc.graph_mut()
-                .insert_child_at(
-                    &JsString::from(res.id.as_str()),
-                    &parent_id,
-                    (idx + offset) as f64,
-                )
-                .map_err(|e| plain(e.strip_prefix("Error: ").unwrap_or(&e)))?;
-        }
-    }
-    if let Some(ref rep_id) = replace_id {
         doc.graph_mut()
-            .delete_node(rep_id)
-            .map_err(|e| plain(e.strip_prefix("Error: ").unwrap_or(&e)))?;
-    }
-    let root_ids: Vec<JsString> = results
-        .iter()
-        .map(|r| JsString::from(r.id.as_str()))
-        .collect();
-    let created_ids: Vec<JsString> = {
-        let graph = doc.graph();
-        let mut ids = root_ids.clone();
-        for root in &root_ids {
-            for (id, _) in graph.flatten_tree(Some(root), 0.0) {
-                if !ids.contains(&id) {
-                    ids.push(id);
+            .assert_child_placement(&parent_id, "render")
+            .map_err(|e| plain(core_editor::error::message_text(&e).to_owned()))?;
+
+        let sandbox = js_sandbox::Sandbox::new(js_sandbox::Limits::default())
+            .map_err(|e| Error::Decline(format!("render sandbox: {e}")))?;
+        let reply_text = core_editor::e10::render_design_jsx_reply(
+            &sandbox,
+            jsx,
+            std::time::Duration::from_secs(30),
+        )
+        .map_err(|e| plain(core_editor::error::message_text(&e).to_owned()))?;
+        let reply_units: Vec<u16> = reply_text.encode_utf16().collect();
+        let reply = js_json::parse(&reply_units)
+            .ok_or_else(|| Error::Decline("render reply parse".into()))?;
+        let js_json::Json::Obj(entries) = &reply else {
+            return Err(Error::Decline("render reply was not an object".into()));
+        };
+        fn find_key<'a>(
+            entries: &'a [(Vec<u16>, js_json::Json)],
+            key: &str,
+        ) -> Option<&'a js_json::Json> {
+            entries
+                .iter()
+                .find(|(k, _)| String::from_utf16(k).is_ok_and(|s| s == key))
+                .map(|(_, v)| v)
+        }
+        let Some(js_json::Json::Obj(ok_entries)) = find_key(entries, "ok") else {
+            return Err(Error::Decline("render reply missing ok payload".into()));
+        };
+        let Some(tree_json) = find_key(ok_entries, "tree") else {
+            return Err(plain("JSX must return a Figma element (Frame, Text, etc)"));
+        };
+        let Some(tree) = design_jsx::renderer::tree_from_json(tree_json) else {
+            return Err(plain("JSX must return a Figma element (Frame, Text, etc)"));
+        };
+        let mut helper_warnings = Vec::new();
+        if let Some(js_json::Json::Arr(items)) = find_key(ok_entries, "warnings") {
+            for item in items {
+                if let js_json::Json::Str(units) = item {
+                    helper_warnings.push(String::from_utf16_lossy(units));
                 }
             }
         }
-        ids
-    };
-    let text_ids: Vec<JsString> = {
-        let graph = doc.graph();
-        let mut ids = Vec::new();
-        for id in &created_ids {
-            if graph.node(id).and_then(|node| node.type_.value().copied())
-                == Some(scene_graph::types::NodeType::Text)
-            {
-                ids.push(id.clone());
-            }
-        }
-        ids
-    };
-    // `editDocument`: load the fonts the rendered text needs (web faces included) before layout,
-    // as `resolveFontReadiness` runs before the pending layout flush in TS.
-    if !text_ids.is_empty() {
-        let host = core_font_host::process_host().map_err(Error::Decline)?;
-        host.borrow_mut()
-            .resolve_graph_fonts(doc.graph(), &text_ids, "", false)
-            .map_err(Error::Decline)?;
-    }
-    core_editor::e9::layout_authored_nodes(doc.graph_mut(), &root_ids)
-        .map_err(|e| Error::Decline(format!("render layout: {e}")))?;
-    // `editDocument`'s post-step sizes auto-resizing text in the resolved faces; its writes record
-    // pending layout, so lay out the ancestors and connectors the resized text moved.
-    if !text_ids.is_empty() {
-        for id in &text_ids {
-            let _ = core_editor::e6::size_auto_resizing_text(doc.graph_mut(), id, false);
-        }
-        let mut changed = created_ids.clone();
-        for id in &text_ids {
-            if !changed.contains(id) {
-                changed.push(id.clone());
-            }
-        }
-        core_editor::e9::layout_for_impact(doc.graph_mut(), &changed, &created_ids)
-            .map_err(|e| Error::Decline(format!("render layout: {e}")))?;
-    }
 
-    let first = &results[0];
-    let mut warnings = Vec::new();
-    for w in helper_warnings
-        .into_iter()
-        .chain(first.warnings.iter().cloned())
-    {
-        if !warnings.contains(&w) {
-            warnings.push(w);
+        let results = design_jsx::renderer::render_roots_fresh(
+            &core_editor::e10::RenderArtworkHost,
+            doc.graph_mut(),
+            &tree,
+            &design_jsx::renderer::RenderOptions {
+                parent_id: Some(parent_id.clone()),
+                x,
+                y,
+                defer_layout: true,
+                ..Default::default()
+            },
+            &mut |graph| core_editor::edit_scope::fresh_read_graph(graph),
+        )
+        .map_err(|e| plain(core_editor::error::message_text(&e).to_owned()))?;
+        if results.is_empty() {
+            return Err(plain("JSX must return a Figma element (Frame, Text, etc)"));
+        }
+        rpc::fresh_read_cli_tool(doc).map_err(Error::Decline)?;
+        // `renderJSX` collects prop warnings on the graph as it renders, before
+        // `finishRenderPlacement` inserts the roots and deletes the replaced layer.
+        let prop_warnings = design_jsx::warnings::unsupported_prop_warnings(doc.graph(), &tree)
+            .map_err(|e| plain(core_editor::error::message_text(&e).to_owned()))?;
+
+        if let Some(idx) = insert_index {
+            for (offset, res) in results.iter().enumerate() {
+                doc.graph_mut()
+                    .insert_child_at(
+                        &JsString::from(res.id.as_str()),
+                        &parent_id,
+                        (idx + offset) as f64,
+                    )
+                    .map_err(|e| plain(core_editor::error::message_text(&e).to_owned()))?;
+            }
+        }
+        if let Some(ref rep_id) = replace_id {
+            doc.graph_mut()
+                .delete_node(rep_id)
+                .map_err(|e| plain(core_editor::error::message_text(&e).to_owned()))?;
+        }
+        rpc::fresh_read_cli_tool(doc).map_err(Error::Decline)?;
+        let root_ids: Vec<JsString> = results
+            .iter()
+            .map(|r| JsString::from(r.id.as_str()))
+            .collect();
+        // `finishRenderPlacement` lays the roots out; `editDocument`'s post-step sizes the text
+        // afterwards and the next fresh read lays out what that moved. Its estimate fallback
+        // measures with the session's loaded faces, as TS's process font manager does.
+        core_editor::e9::layout_authored_nodes(doc.graph_mut(), &root_ids)
+            .map_err(|e| Error::Decline(format!("render layout: {e}")))?;
+
+        let first = &results[0];
+        let mut warnings = Vec::new();
+        for w in prop_warnings
+            .into_iter()
+            .chain(helper_warnings)
+            .chain(first.warnings.iter().cloned())
+        {
+            if !warnings.contains(&w) {
+                warnings.push(w);
+            }
+        }
+        let mut response = serde_json::Map::new();
+        response.insert("id".into(), Value::String(first.id.clone()));
+        response.insert("name".into(), Value::String(first.name.clone()));
+        response.insert("type".into(), Value::String(first.node_type.clone()));
+        response.insert(
+            "children".into(),
+            Value::Array(first.child_ids.iter().cloned().map(Value::String).collect()),
+        );
+        if !warnings.is_empty() {
+            response.insert(
+                "warnings".into(),
+                Value::Array(warnings.into_iter().map(Value::String).collect()),
+            );
+        }
+        if results.len() > 1 {
+            response.insert(
+                "siblings".into(),
+                Value::Array(
+                    results[1..]
+                        .iter()
+                        .map(|r| {
+                            serde_json::json!({
+                                "id": r.id,
+                                "name": r.name,
+                                "type": r.node_type,
+                            })
+                        })
+                        .collect(),
+                ),
+            );
+        }
+        Ok(Value::Object(response))
+    })();
+    match result {
+        Ok(value) => {
+            rpc::finish_cli_tool(doc).map_err(Error::Decline)?;
+            Ok(value)
+        }
+        Err(error) => {
+            rpc::fail_cli_tool(doc);
+            Err(error)
         }
     }
-    let mut response = serde_json::Map::new();
-    response.insert("id".into(), Value::String(first.id.clone()));
-    response.insert("name".into(), Value::String(first.name.clone()));
-    response.insert("type".into(), Value::String(first.node_type.clone()));
-    response.insert(
-        "children".into(),
-        Value::Array(first.child_ids.iter().cloned().map(Value::String).collect()),
-    );
-    if !warnings.is_empty() {
-        response.insert(
-            "warnings".into(),
-            Value::Array(warnings.into_iter().map(Value::String).collect()),
-        );
-    }
-    if results.len() > 1 {
-        response.insert(
-            "siblings".into(),
-            Value::Array(
-                results[1..]
-                    .iter()
-                    .map(|r| {
-                        serde_json::json!({
-                            "id": r.id,
-                            "name": r.name,
-                            "type": r.node_type,
-                        })
-                    })
-                    .collect(),
-            ),
-        );
-    }
-    Ok(Value::Object(response))
 }
 
 fn diff_files(ctx: &Ctx, out: &mut Out) -> R {
@@ -2699,40 +2680,55 @@ fn shell_leave(unsaved: bool, interactive: bool, leave_requested: &Cell<bool>, h
 /// line clearing it and on an empty line leaving, and Ctrl+D ending the input.
 /// Renders the page preview `export_image` gives for `{format: "PNG", scale}`.
 fn preview_render(doc: &mut Doc, scale: f64) -> Result<Vec<u8>, String> {
+    // `headlessPreview`: `freshRead` flushes pending layout, then `export_image` runs in
+    // `editDocument` (font readiness, text sizing and component sync on its impact).
     crate::rpc::flush_tool_pending_layout(doc);
-    let page = doc
-        .pages()
-        .first()
-        .and_then(|page| page.id.value().cloned())
-        .ok_or_else(|| "No visible nodes to export".to_owned())?;
-    let node_ids: Vec<JsString> = doc
-        .graph()
-        .node(&page)
-        .map(|node| {
-            doc::children(node)
-                .iter()
-                .filter(|id| {
-                    doc.graph()
-                        .node(id)
-                        .and_then(|node| node.type_.value().copied())
-                        != Some(NodeType::Slice)
-                })
-                .cloned()
-                .collect()
-        })
-        .unwrap_or_default();
-    let format = core_export::raster_format("PNG")
-        .ok_or_else(|| "Unsupported image format: PNG".to_owned())?;
-    let image = core_export::export_image(
-        doc.graph_mut(),
-        &page,
-        &node_ids,
-        format,
-        scale,
-        1280.0,
-        None,
-    )?;
-    Ok(image.bytes)
+    rpc::begin_cli_tool(doc);
+    let rendered = (|| -> Result<Vec<u8>, String> {
+        let page = doc
+            .pages()
+            .first()
+            .and_then(|page| page.id.value().cloned())
+            .ok_or_else(|| "No visible nodes to export".to_owned())?;
+        let node_ids: Vec<JsString> = doc
+            .graph()
+            .node(&page)
+            .map(|node| {
+                doc::children(node)
+                    .iter()
+                    .filter(|id| {
+                        doc.graph()
+                            .node(id)
+                            .and_then(|node| node.type_.value().copied())
+                            != Some(NodeType::Slice)
+                    })
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default();
+        let format = core_export::raster_format("PNG")
+            .ok_or_else(|| "Unsupported image format: PNG".to_owned())?;
+        let image = core_export::export_image(
+            doc.graph_mut(),
+            &page,
+            &node_ids,
+            format,
+            scale,
+            1280.0,
+            None,
+        )?;
+        Ok(image.bytes)
+    })();
+    match rendered {
+        Ok(bytes) => {
+            rpc::finish_cli_tool(doc)?;
+            Ok(bytes)
+        }
+        Err(error) => {
+            rpc::fail_cli_tool(doc);
+            Err(error)
+        }
+    }
 }
 
 /// `writePreview`: writes the PNG at the resolved path and returns it.
@@ -2980,31 +2976,40 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
                     ));
                     continue;
                 }
-                let call = serde_json::json!({
-                    "op": "toolRun",
-                    "name": name,
-                    "args": serde_json::Value::Object(args),
-                    "designMemory": "warn",
-                });
-                let results = match rpc::run_tool_ops(&mut doc, &[call]) {
-                    Ok(results) => results,
-                    Err(error) => {
+                let value = if name == "render" {
+                    // The shell's `render` runs the headless render tool, whose web fonts resolve
+                    // before layout (not E10's no-host render).
+                    match run_render_tool(&mut doc, &args) {
+                        Ok(value) => value,
+                        Err(error) => {
+                            failures += 1;
+                            out.err_line(&format!("✗ {}", error.message()));
+                            continue;
+                        }
+                    }
+                } else {
+                    let call = serde_json::json!({
+                        "op": "toolRun",
+                        "name": name,
+                        "args": serde_json::Value::Object(args),
+                        "designMemory": "warn",
+                    });
+                    let results = match rpc::run_tool_ops(&mut doc, &[call]) {
+                        Ok(results) => results,
+                        Err(error) => {
+                            failures += 1;
+                            out.err_line(&format!("✗ {error}"));
+                            continue;
+                        }
+                    };
+                    let result = results.get(3).cloned().unwrap_or(Value::Null);
+                    if let Some(error) = result.get("error").and_then(Value::as_str) {
                         failures += 1;
                         out.err_line(&format!("✗ {error}"));
                         continue;
                     }
+                    result.get("ok").cloned().unwrap_or(Value::Null)
                 };
-                let result = results.get(3).cloned().unwrap_or(Value::Null);
-                if let Some(error) = result.get("error").and_then(Value::as_str) {
-                    failures += 1;
-                    out.err_line(&format!(
-                        "✗ {}",
-                        error.strip_prefix("Error: ").unwrap_or(error)
-                    ));
-                    continue;
-                }
-                let mut value = result.get("ok").cloned().unwrap_or(Value::Null);
-                rpc::reorder_tool_result(&name, &mut value);
                 out.line(&format_tool_result(&value));
                 if let Some(error) = value.get("error").and_then(Value::as_str) {
                     failures += 1;

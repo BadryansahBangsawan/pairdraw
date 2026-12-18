@@ -1,0 +1,3 @@
+set_fill({"id":"0:4","gradient":"left-right","color":"#ff0000","color_end":"#0000ff"})
+get_node({"id":"0:4"})
+exit()

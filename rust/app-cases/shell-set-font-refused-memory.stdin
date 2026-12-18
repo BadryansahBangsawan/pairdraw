@@ -1,0 +1,4 @@
+set_font({"id":"1:7","family":"Inter","style":"Bold","size":13})
+get_node({"id":"1:7"})
+save()
+exit()

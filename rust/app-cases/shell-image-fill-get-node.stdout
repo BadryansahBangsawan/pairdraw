@@ -1,0 +1,48 @@
+{
+  "id": "0:4",
+  "imageHash": "c1986af3c26609b8b7d8933f99c51c1a89e9ea6b",
+  "scaleMode": "FILL"
+}
+{
+  "id": "0:4",
+  "type": "ELLIPSE",
+  "name": "back",
+  "x": 0,
+  "y": 0,
+  "width": 607,
+  "height": 607,
+  "fills": [
+    {
+      "type": "IMAGE",
+      "visible": true,
+      "opacity": 1,
+      "blendMode": "NORMAL",
+      "scaleMode": "FILL",
+      "scalingFactor": 1,
+      "rotation": 0,
+      "filters": {
+        "exposure": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "temperature": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0
+      },
+      "imageTransform": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      "imageHash": "c1986af3c26609b8b7d8933f99c51c1a89e9ea6b"
+    }
+  ],
+  "visible": false
+}

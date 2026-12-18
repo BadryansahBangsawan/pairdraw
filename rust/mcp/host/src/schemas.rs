@@ -74,7 +74,7 @@ pub fn automation_target_entries() -> Vec<(&'static str, S)> {
 
 pub fn validate_args(name: &str, shape: &S, args: JsValue) -> Result<JsValue, String> {
     parse_tool_args(name, shape, args)
-        .map_err(|err| err.strip_prefix("Error: ").unwrap_or(&err).to_owned())
+        .map_err(|err| core_editor::error::message_text(&err).to_owned())
 }
 
 /// `get_design_memory` and `record_design_decision` (`tools/design-memory.ts`), which the E10

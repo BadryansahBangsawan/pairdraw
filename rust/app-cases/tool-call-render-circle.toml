@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "render", "rust/parity/fixtures/circle-text.fig", "--args", '{"jsx":"<Frame layout=\"HORIZONTAL\" padding={8}><Text fontFamily=\"Geist\" fontWeight={400}>345 Slo</Text></Frame>"}', "-o", "out/out.fig"]
+status.code = 0
+fs.sandbox = true
+fs.base = "tool-call-render-circle.in"

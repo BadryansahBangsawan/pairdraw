@@ -1,0 +1,605 @@
+{
+ "figKiwiVersion": S20S2,
+ "kind": "design",
+ "meta": {
+  "client_meta": {
+   "background_color": {
+    "r": 0.9599999785423279,
+    "g": 0.9599999785423279,
+    "b": 0.9599999785423279,
+    "a": S2
+   },
+   "thumbnail_size": {
+    "width": 5S22,
+    "height": 350
+   },
+   "render_coordinates": {
+    "x": 0,
+    "y": 0,
+    "width": S2440,
+    "height": 984
+   }
+  },
+  "file_name": "Untitled",
+  "developer_related_links": []
+ },
+ "nodeChanges": [
+  {
+   "guid": {
+    "sessionID": 0,
+    "localID": 0
+   },
+   "phase": "CREATED",
+   "type": "DOCUMENT",
+   "name": "Document",
+   "visible": true,
+   "opacity": S2,
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 0,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 0
+   },
+   "strokeWeight": S2,
+   "strokeAlign": "CENTER",
+   "strokeJoin": "MITER",
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "\"SS2:S2\"",
+     "key": "documentId"
+    }
+   ],
+   "documentColorProfile": "SRGB"
+  },
+  {
+   "guid": {
+    "sessionID": SS2,
+    "localID": 3
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": 0,
+     "localID": 0
+    },
+    "position": "!"
+   },
+   "type": "CANVAS",
+   "name": "Screen",
+   "visible": true,
+   "opacity": S2,
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 0,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 0
+   },
+   "backgroundOpacity": S2,
+   "strokeWeight": S2,
+   "strokeAlign": "CENTER",
+   "strokeJoin": "MITER",
+   "backgroundColor": {
+    "r": 0.9599999785423279,
+    "g": 0.9599999785423279,
+    "b": 0.9599999785423279,
+    "a": S2
+   },
+   "backgroundEnabled": true,
+   "pageType": "DESIGN"
+  },
+  {
+   "guid": {
+    "sessionID": S2,
+    "localID": 2
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": SS2,
+     "localID": 3
+    },
+    "position": "!"
+   },
+   "type": "FRAME",
+   "name": "Screen",
+   "visible": true,
+   "opacity": S2,
+   "size": {
+    "x": S2440,
+    "y": 984
+   },
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 0,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 0
+   },
+   "strokeAlign": "INSIDE",
+   "bordersTakeSpace": false,
+   "stackMode": "VERTICAL",
+   "stackSpacing": 0,
+   "stackHorizontalPadding": 0,
+   "stackVerticalPadding": 0,
+   "stackPrimarySizing": "RESIZE_TO_FIT_WITH_IMPLICIT_SIZE",
+   "stackPrimaryAlignItems": "MIN",
+   "stackCounterAlignItems": "MIN",
+   "stackPaddingRight": 0,
+   "stackPaddingBottom": 0,
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "frameMaskDisabled": true,
+   "stackCounterSizing": "FIXED"
+  },
+  {
+   "guid": {
+    "sessionID": S2,
+    "localID": 3
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S2,
+     "localID": 2
+    },
+    "position": "!"
+   },
+   "type": "FRAME",
+   "name": "Omitted horizontal layout",
+   "visible": true,
+   "opacity": S2,
+   "size": {
+    "x": S2440,
+    "y": 564
+   },
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 0,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 0
+   },
+   "strokeAlign": "INSIDE",
+   "bordersTakeSpace": false,
+   "stackMode": "HORIZONTAL",
+   "stackSpacing": 56,
+   "stackHorizontalPadding": 80,
+   "stackVerticalPadding": 72,
+   "stackPrimarySizing": "FIXED",
+   "stackPrimaryAlignItems": "MIN",
+   "stackCounterAlignItems": "CENTER",
+   "stackPaddingRight": 80,
+   "stackPaddingBottom": 72,
+   "stackChildAlignSelf": "STRETCH",
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "frameMaskDisabled": true,
+   "stackCounterSizing": "RESIZE_TO_FIT_WITH_IMPLICIT_SIZE"
+  },
+  {
+   "guid": {
+    "sessionID": S2,
+    "localID": 4
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S2,
+     "localID": 3
+    },
+    "position": "!"
+   },
+   "type": "FRAME",
+   "name": "Fill child",
+   "visible": true,
+   "opacity": S2,
+   "size": {
+    "x": S2280,
+    "y": 420
+   },
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 80,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 72
+   },
+   "strokeAlign": "INSIDE",
+   "fillPaints": [
+    {
+     "type": "SOLID",
+     "color": {
+      "r": 0.66666668653488S26,
+      "g": 0.20000000298023224,
+      "b": 0.3333333432674408,
+      "a": S2
+     },
+     "opacity": S2,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "bordersTakeSpace": false,
+   "stackMode": "HORIZONTAL",
+   "stackSpacing": 0,
+   "stackHorizontalPadding": 0,
+   "stackVerticalPadding": 0,
+   "stackPrimarySizing": "FIXED",
+   "stackPrimaryAlignItems": "MIN",
+   "stackCounterAlignItems": "MIN",
+   "stackChildPrimaryGrow": S2,
+   "stackPaddingRight": 0,
+   "stackPaddingBottom": 0,
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "frameMaskDisabled": true,
+   "stackCounterSizing": "FIXED"
+  },
+  {
+   "guid": {
+    "sessionID": S2,
+    "localID": 5
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S2,
+     "localID": 2
+    },
+    "position": "\""
+   },
+   "type": "FRAME",
+   "name": "Fixed child",
+   "visible": true,
+   "opacity": S2,
+   "size": {
+    "x": 620,
+    "y": 420
+   },
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 0,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 564
+   },
+   "strokeAlign": "INSIDE",
+   "fillPaints": [
+    {
+     "type": "SOLID",
+     "color": {
+      "r": 0.20000000298023224,
+      "g": 0.3333333432674408,
+      "b": 0.66666668653488S26,
+      "a": S2
+     },
+     "opacity": S2,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "bordersTakeSpace": false,
+   "stackMode": "HORIZONTAL",
+   "stackSpacing": 0,
+   "stackHorizontalPadding": 0,
+   "stackVerticalPadding": 0,
+   "stackPrimarySizing": "FIXED",
+   "stackPrimaryAlignItems": "MIN",
+   "stackCounterAlignItems": "MIN",
+   "stackPaddingRight": 0,
+   "stackPaddingBottom": 0,
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "frameMaskDisabled": true,
+   "stackCounterSizing": "FIXED"
+  },
+  {
+   "guid": {
+    "sessionID": SS2,
+    "localID": 8
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": SS2,
+     "localID": 3
+    },
+    "position": "\""
+   },
+   "type": "CONNECTOR",
+   "name": "Connector line",
+   "visible": true,
+   "opacity": S2,
+   "size": {
+    "x": 0,
+    "y": 0
+   },
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": S2360,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 282
+   },
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "connectorStart": {
+    "endpointNodeID": {
+     "sessionID": S2,
+     "localID": 4
+    },
+    "position": {
+     "x": 0,
+     "y": 0
+    },
+    "magnet": "AUTO"
+   },
+   "connectorEnd": {
+    "endpointNodeID": {
+     "sessionID": S2,
+     "localID": 2
+    },
+    "position": {
+     "x": 0,
+     "y": 0
+    },
+    "magnet": "AUTO"
+   },
+   "connectorLineStyle": "ELBOWED",
+   "connectorStartCap": "NONE",
+   "connectorEndCap": "ARROW_LINES",
+   "connectorType": "MANUAL",
+   "connectorVersion": S2,
+   "derivedImmutableFrameData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S3,
+         "localID": 0
+        }
+       ]
+      },
+      "size": {
+       "x": 0,
+       "y": 0
+      },
+      "transform": {
+       "m00": S2,
+       "m0S2": 0,
+       "m02": 0,
+       "mS20": 0,
+       "mS2S2": S2,
+       "mS22": 0
+      },
+      "vectorData": {
+       "vectorNetworkBlob": 0,
+       "normalizedSize": {
+        "x": 0,
+        "y": 0
+       }
+      }
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S3,
+         "localID": S2
+        }
+       ]
+      },
+      "size": {
+       "x": S200,
+       "y": 24
+      },
+      "transform": {
+       "m00": S2,
+       "m0S2": 0,
+       "m02": 8.5,
+       "mS20": 0,
+       "mS2S2": S2,
+       "mS22": 8.5
+      }
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S3,
+         "localID": 2
+        }
+       ]
+      },
+      "size": {
+       "x": S2S27,
+       "y": 4S2
+      },
+      "transform": {
+       "m00": S2,
+       "m0S2": 0,
+       "m02": -58.5,
+       "mS20": 0,
+       "mS2S2": S2,
+       "mS22": -20.5
+      }
+     }
+    ],
+    "version": S2
+   },
+   "nodeGenerationData": {
+    "overrides": [
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S3,
+         "localID": 0
+        }
+       ]
+      },
+      "dashPattern": [],
+      "cornerRadius": 24,
+      "strokeWeight": 4,
+      "strokeCap": "ROUND",
+      "strokePaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0.45882353S28660736,
+         "g": 0.45882353S28660736,
+         "b": 0.45882353S28660736,
+         "a": S2
+        },
+        "opacity": S2,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S3,
+         "localID": S2
+        }
+       ]
+      },
+      "fontSize": S26,
+      "textAlignHorizontal": "CENTER",
+      "textAlignVertical": "TOP",
+      "lineHeight": {
+       "value": 24,
+       "units": "PIXELS"
+      },
+      "fontName": {
+       "family": "Inter",
+       "style": "Medium",
+       "postscript": ""
+      },
+      "textData": {
+       "characters": "",
+       "lines": [
+        {
+         "lineType": "PLAIN",
+         "styleId": 0,
+         "indentationLevel": 0,
+         "sourceDirectionality": "AUTO",
+         "listStartOffset": 0,
+         "isFirstLineOfList": false
+        }
+       ]
+      },
+      "fontVariantCommonLigatures": true,
+      "fontVariantContextualLigatures": true,
+      "letterSpacing": {
+       "value": 0,
+       "units": "PERCENT"
+      },
+      "fontVersion": "",
+      "textUserLayoutVersion": 4,
+      "textExplicitLayoutVersion": S2,
+      "textBidiVersion": S2,
+      "emojiImageSet": "APPLE",
+      "visible": true,
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": 0,
+         "g": 0,
+         "b": 0,
+         "a": S2
+        },
+        "opacity": S2,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ],
+      "textDecorationSkipInk": true,
+      "textAutoResize": "WIDTH_AND_HEIGHT"
+     },
+     {
+      "guidPath": {
+       "guids": [
+        {
+         "sessionID": S3,
+         "localID": 2
+        }
+       ]
+      },
+      "visible": false,
+      "cornerRadius": 3,
+      "fillPaints": [
+       {
+        "type": "SOLID",
+        "color": {
+         "r": S2,
+         "g": S2,
+         "b": S2,
+         "a": S2
+        },
+        "opacity": S2,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     }
+    ],
+    "useFineGrainedSyncing": false,
+    "diffOnlyRemovals": []
+   },
+   "frameMaskDisabled": true
+  }
+ ],
+ "blobs": [
+  {
+   "bytes": 24,
+   "sha256": "32edb6022c092S2d99aa347e9cda5dc2db4S23f5574eebaaa8592234308ffebd2b"
+  }
+ ],
+ "images": [],
+ "fonts": [],
+ "fontsJSON": "[]",
+ "thumbnail": {
+  "width": 5S22,
+  "height": 350
+ }
+}

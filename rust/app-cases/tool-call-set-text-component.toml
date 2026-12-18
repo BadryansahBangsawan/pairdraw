@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "set_text", "rust/parity/fixtures/design-system.fig", "--args", '{"id":"1715122401:25","text":"Changed again"}', "-o", "out/out.fig"]
+status.code = 0
+fs.sandbox = true
+fs.base = "tool-call-set-text-component.in"

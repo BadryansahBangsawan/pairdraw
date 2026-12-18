@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["shell", "rust/app-cases/fixtures/gradient-run.fig"]
+status.code = 0
+fs.sandbox = true

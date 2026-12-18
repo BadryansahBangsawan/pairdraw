@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["shell", "rust/parity/fixtures/pen-layout-defaults.pen", "-o", "out/out.fig"]
+status.code = 0
+fs.sandbox = true
+fs.base = "shell-revy4-connector.in"

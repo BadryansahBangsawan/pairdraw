@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["diff", "files", "rust/parity/fixtures/pencil_simple.pen", "rust/parity/fixtures/circle-text.fig"]
+status.code = 1
+fs.sandbox = true

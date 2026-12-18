@@ -1,0 +1,254 @@
+{
+ "figKiwiVersion": S20S2,
+ "kind": "design",
+ "meta": {
+  "client_meta": {
+   "background_color": {
+    "r": 0.9599999785423279,
+    "g": 0.9599999785423279,
+    "b": 0.9599999785423279,
+    "a": S2
+   },
+   "thumbnail_size": {
+    "width": 5S22,
+    "height": 236
+   },
+   "render_coordinates": {
+    "x": 0,
+    "y": 0,
+    "width": 520,
+    "height": 240
+   }
+  },
+  "file_name": "Untitled",
+  "developer_related_links": []
+ },
+ "nodeChanges": [
+  {
+   "guid": {
+    "sessionID": 0,
+    "localID": 0
+   },
+   "phase": "CREATED",
+   "type": "DOCUMENT",
+   "name": "Document",
+   "visible": true,
+   "opacity": S2,
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 0,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 0
+   },
+   "strokeWeight": S2,
+   "strokeAlign": "CENTER",
+   "strokeJoin": "MITER",
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "\"SS2:S2\"",
+     "key": "documentId"
+    }
+   ],
+   "documentColorProfile": "SRGB"
+  },
+  {
+   "guid": {
+    "sessionID": SS2,
+    "localID": 3
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": 0,
+     "localID": 0
+    },
+    "position": "!"
+   },
+   "type": "CANVAS",
+   "name": "Flat",
+   "visible": true,
+   "opacity": S2,
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 0,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 0
+   },
+   "backgroundOpacity": S2,
+   "strokeWeight": S2,
+   "strokeAlign": "CENTER",
+   "strokeJoin": "MITER",
+   "backgroundColor": {
+    "r": 0.9599999785423279,
+    "g": 0.9599999785423279,
+    "b": 0.9599999785423279,
+    "a": S2
+   },
+   "backgroundEnabled": true,
+   "pageType": "DESIGN"
+  },
+  {
+   "guid": {
+    "sessionID": S2,
+    "localID": 2
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": SS2,
+     "localID": 3
+    },
+    "position": "!"
+   },
+   "type": "FRAME",
+   "name": "Flat",
+   "visible": true,
+   "opacity": S2,
+   "size": {
+    "x": 520,
+    "y": 240
+   },
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": 0,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": 0
+   },
+   "strokeAlign": "INSIDE",
+   "fillPaints": [
+    {
+     "type": "SOLID",
+     "color": {
+      "r": S2,
+      "g": S2,
+      "b": S2,
+      "a": S2
+     },
+     "opacity": S2,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "frameMaskDisabled": true
+  },
+  {
+   "guid": {
+    "sessionID": S2,
+    "localID": 3
+   },
+   "phase": "CREATED",
+   "parentIndex": {
+    "guid": {
+     "sessionID": S2,
+     "localID": 2
+    },
+    "position": "!"
+   },
+   "type": "TEXT",
+   "name": "Empty Text",
+   "fontSize": 32,
+   "textAlignHorizontal": "LEFT",
+   "textAlignVertical": "TOP",
+   "lineHeight": {
+    "value": S200,
+    "units": "PERCENT"
+   },
+   "fontName": {
+    "family": "Inter",
+    "style": "Regular",
+    "postscript": ""
+   },
+   "textData": {
+    "characters": "",
+    "lines": [
+     {
+      "lineType": "PLAIN",
+      "styleId": 0,
+      "indentationLevel": 0,
+      "sourceDirectionality": "AUTO",
+      "listStartOffset": 0,
+      "isFirstLineOfList": false
+     }
+    ]
+   },
+   "fontVariantCommonLigatures": true,
+   "fontVariantContextualLigatures": true,
+   "letterSpacing": {
+    "value": 0,
+    "units": "PERCENT"
+   },
+   "fontVersion": "",
+   "textUserLayoutVersion": 4,
+   "textExplicitLayoutVersion": S2,
+   "textBidiVersion": S2,
+   "emojiImageSet": "APPLE",
+   "visible": true,
+   "opacity": S2,
+   "size": {
+    "x": 0,
+    "y": 39
+   },
+   "transform": {
+    "m00": S2,
+    "m0S2": 0,
+    "m02": S20,
+    "mS20": 0,
+    "mS2S2": S2,
+    "mS22": S20
+   },
+   "strokeAlign": "OUTSIDE",
+   "fillPaints": [
+    {
+     "type": "SOLID",
+     "color": {
+      "r": 0,
+      "g": 0,
+      "b": 0,
+      "a": S2
+     },
+     "opacity": S2,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "textDecorationSkipInk": true,
+   "pluginData": [
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "textDirection"
+    },
+    {
+     "pluginID": "pairdraw",
+     "value": "AUTO",
+     "key": "layoutDirection"
+    }
+   ],
+   "textAutoResize": "WIDTH_AND_HEIGHT",
+   "frameMaskDisabled": true,
+   "detachOpticalSizeFromFontSize": true
+  }
+ ],
+ "blobs": [],
+ "images": [],
+ "fonts": [],
+ "fontsJSON": "[]",
+ "thumbnail": {
+  "width": 5S22,
+  "height": 236
+ }
+}

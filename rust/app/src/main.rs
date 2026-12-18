@@ -156,12 +156,23 @@ fn glyph_outline(
     })
 }
 
+/// The process font host's loaded face as the E10 estimate's shared handle.
+fn process_face(family: &str, style: &str) -> Option<core_editor::e10::FontData> {
+    core_font_host::process_loaded_data(family, style).map(|data| match data {
+        core_font_host::FontData::Static(bytes) => core_editor::e10::FontData::Static(bytes),
+        core_font_host::FontData::Owned(bytes) => core_editor::e10::FontData::Owned(bytes),
+    })
+}
+
 fn main() -> ExitCode {
     if let Err(error) = core_font_host::FontHost::configure_web_fonts_from_env() {
         eprintln!("{error}");
         return ExitCode::from(1);
     }
     core_editor::e10::set_material_symbols_hooks(shape_text, glyph_outline);
+    core_editor::e10::set_process_face_source(process_face);
+    core_font_host::set_process_font_reset_hook(core_editor::e10::reset_parsed_font_cache);
+    core_editor::e10::set_js_runtime(core_editor::e10::JsRuntime::Bun);
     original::report_fallbacks();
     let argv: Vec<OsString> = std::env::args_os().skip(1).collect();
     if std::env::var_os("RUST_ANYTHING_MODE").is_some_and(|mode| mode == "old") {

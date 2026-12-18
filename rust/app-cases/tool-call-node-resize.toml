@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "node_resize", "rust/parity/fixtures/pencil_simple.pen", "--args", '{"id":"vyafU","width":150,"height":40}']
+status.code = 0
+fs.sandbox = true

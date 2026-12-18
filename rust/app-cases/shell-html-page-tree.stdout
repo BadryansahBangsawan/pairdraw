@@ -1,0 +1,122 @@
+{
+  "page": "DesignDOM",
+  "children": [
+    {
+      "id": "[..]:3",
+      "type": "FRAME",
+      "name": "wrap",
+      "w": 800,
+      "h": 472,
+      "children": [
+        {
+          "id": "[..]:4",
+          "type": "TEXT",
+          "name": "Changelog",
+          "w": 720,
+          "h": 17,
+          "text": "Changelog"
+        },
+        {
+          "id": "[..]:5",
+          "type": "TEXT",
+          "name": "Paste code, get layers",
+          "w": 720,
+          "h": 48,
+          "text": "Paste code, get layers"
+        },
+        {
+          "id": "[..]:6",
+          "type": "TEXT",
+          "name": "Drop React, Tailwind, or plain HTML on the canvas. Every box stays editable, and text stays text.",
+          "w": 720,
+          "h": 52,
+          "text": "\n    Drop React, Tailwind, or plain HTML on the canvas. Every box stays editable, and text stays\n    text.\n  "
+        },
+        {
+          "id": "[..]:7",
+          "type": "FRAME",
+          "name": "row",
+          "w": 720,
+          "h": 40,
+          "children": [
+            {
+              "id": "[..]:8",
+              "type": "FRAME",
+              "name": "avatar",
+              "w": 40,
+              "h": 40
+            },
+            {
+              "id": "[..]:9",
+              "type": "TEXT",
+              "name": "By the Pairdraw team · 3 min read",
+              "w": 317,
+              "h": 26,
+              "text": "By the Pairdraw team · 3 min read"
+            }
+          ]
+        },
+        {
+          "id": "[..]:10",
+          "type": "FRAME",
+          "name": "features",
+          "w": 748,
+          "h": 54,
+          "children": [
+            {
+              "id": "[..]:11",
+              "type": "FRAME",
+              "name": "feature",
+              "w": 370,
+              "h": 54,
+              "children": [
+                {
+                  "id": "[..]:12",
+                  "type": "TEXT",
+                  "name": "Tailwind classes compile to real styles.",
+                  "w": 336,
+                  "h": 20,
+                  "text": "Tailwind classes compile to real styles."
+                }
+              ]
+            },
+            {
+              "id": "[..]:13",
+              "type": "FRAME",
+              "name": "feature",
+              "w": 362,
+              "h": 54,
+              "children": [
+                {
+                  "id": "[..]:14",
+                  "type": "TEXT",
+                  "name": "Unknown components become named frames.",
+                  "w": 328,
+                  "h": 20,
+                  "text": "Unknown components become named frames."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "[..]:15",
+          "type": "FRAME",
+          "name": "cta",
+          "w": 157,
+          "h": 45,
+          "children": [
+            {
+              "id": "[..]:16",
+              "type": "TEXT",
+              "name": "Read the docs",
+              "w": 117,
+              "h": 21,
+              "text": "Read the docs"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

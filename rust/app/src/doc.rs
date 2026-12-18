@@ -4,9 +4,12 @@
 //! (`core_editor::e9::read_pen_document`) on a graph whose ids come from the reader's own
 //! counter, as the TS read draws them. The other readers are not wired yet.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use crate::fsx;
 use fig_session::{Populate, Session};
-use scene_graph::scene::Graph;
+use scene_graph::scene::{Delivery, Flags, Graph};
 use scene_graph::types::{JsString, NodeField, NodePatch, SceneNode, Slot};
 
 pub fn text(s: &JsString) -> String {
@@ -35,8 +38,47 @@ fn within(folder: &str, path: &str) -> bool {
 impl Doc {
     /// The fig reader of `readDocument`: the first page loaded.
     pub fn open_fig(bytes: &[u8]) -> Result<Doc, String> {
+        // `ids.ts`: each process starts in a random session; the reader's own graph uses the
+        // parity hook's fixed session instead, so new layers move to the process allocator.
+        seed_pen_session();
         let (mut session, info) =
             core_editor::e9::open_session_with_info(bytes, Populate::FirstPage)?;
+        // `createImportedGraph` mints later layers from the process's `generateId` and the
+        // headless graph feeds `e4::note_event` for the design-memory guard, as the MCP host's
+        // graph does; the reader's graph has a journal-only sink and the fixed session.
+        {
+            let checkpoint =
+                scene_graph::scene::checkpoint::capture_graph_checkpoint(&session.graph);
+            let journal: Rc<RefCell<Vec<(Delivery, Flags)>>> = Rc::new(RefCell::new(Vec::new()));
+            let sink_journal = Rc::clone(&journal);
+            // The placeholder root and page `with_sink` creates must not consume the process's
+            // id counter (TS's `.fig` open mints none), while every later layer takes the
+            // process allocator as `generateId()` does.
+            let minted = std::cell::Cell::new(0u32);
+            let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+                let count = minted.get();
+                minted.set(count + 1);
+                if count < 2 {
+                    format!("fig-placeholder:{count}")
+                } else {
+                    pen::read::ids::generate_id()
+                }
+            }));
+            let sink: scene_graph::scene::Sink =
+                Box::new(move |delivery: &Delivery, flags: Flags| {
+                    sink_journal.borrow_mut().push((delivery.clone(), flags));
+                    if let Delivery::Node(event) = delivery {
+                        core_editor::e4::note_event(event)?;
+                    }
+                    Ok(())
+                });
+            let mut rebuilt = Graph::with_sink(ids, sink, journal)?;
+            checkpoint.restore(&mut rebuilt)?;
+            // The restore announces every layer into the fresh journal; those are setup, not
+            // edits, so the archive tracker must not see them.
+            let _ = rebuilt.drain();
+            session.graph = rebuilt;
+        }
         // `parseFigFileMainThread` registers the archive; `populate: 'first-page'` leaves the
         // records unreleased, so the tracker is not complete.
         let tracker = core_editor::e9::ArchiveTracker::attach(
@@ -123,15 +165,30 @@ impl Doc {
         }
     }
 
+    /// The document's graph and its layout state, which lives as long as the document.
+    pub fn graph_and_layout(&mut self) -> (&mut Graph, &mut core_editor::layout::State) {
+        let layout = &mut self.layout;
+        let graph = match (&mut self.session, &mut self.read) {
+            (Some(session), _) => &mut session.graph,
+            (None, Some(graph)) => graph,
+            // INFALLIBLE: every constructor sets one of the two.
+            (None, None) => unreachable!("a document without a graph"),
+        };
+        (graph, layout)
+    }
+
     /// Drains the graph's journal events and feeds the archive tracker, returning the events.
+    /// Events the shared edit scope drained mid-call are included in order.
     pub fn drain_graph_events(
         &mut self,
     ) -> Vec<(scene_graph::scene::Delivery, scene_graph::scene::Flags)> {
-        let events = match (&mut self.session, &mut self.read) {
+        let mut events = core_editor::edit_scope::take_spill();
+        let rest = match (&mut self.session, &mut self.read) {
             (Some(session), _) => session.graph.drain(),
             (None, Some(graph)) => graph.drain(),
             (None, None) => Vec::new(),
         };
+        events.extend(rest);
         if let Some(tracker) = &mut self.tracker {
             tracker.record_events(&events);
         }

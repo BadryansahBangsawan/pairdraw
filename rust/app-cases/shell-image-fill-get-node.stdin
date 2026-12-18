@@ -1,0 +1,3 @@
+set_image_fill({"id":"0:4","image_data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="})
+get_node({"id":"0:4"})
+exit()

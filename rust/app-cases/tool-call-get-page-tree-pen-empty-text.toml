@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "get_page_tree", "rust/app-cases/fixtures/pen-empty-text.pen", "--args", '{"depth":3}']
+status.code = 0
+fs.sandbox = true

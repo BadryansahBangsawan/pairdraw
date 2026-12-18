@@ -1,0 +1,4 @@
+set_font_range({"id":"0:7","start":0,"end":5,"size":30})
+set_font_range({"id":"0:7","start":5,"end":11,"color":"#ff0000"})
+get_node({"id":"0:7","include_text_runs":true})
+exit()

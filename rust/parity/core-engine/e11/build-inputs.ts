@@ -625,7 +625,8 @@ for (const options of [
   { maxEntries: { $num: 'Infinity' } },
   { maxEntries: { $num: 'Infinity' }, maxWeight: 5 },
   { maxEntries: 3, maxWeight: { $num: 'Infinity' } },
-  { maxWeight: 9007199254740993 },
+  // Above 2^53: the literal rounds to 2^53 as a JS number; parse the text so the intent is clear.
+  { maxWeight: Number('9007199254740993') },
   { maxEntries: 'x' }
 ])
   cache([
@@ -928,9 +929,85 @@ hand.push([
   { op: 'rpc', command: 'info' }
 ])
 
+// `rpc info` with a malformed property diagnostic (the WEB25 held-out input): TS
+// `readerDiagnostics` reads `diagnostic.reason` unguarded and throws for a missing or `null`
+// `diagnostic`, tolerates a non-object one, and reads `path.length` after `missing-target`.
+// `readerDiagnosticComponents` reads `.reason` on every entry, non-property ones included.
+const malformedDiagnostic = (diagnostic: unknown): Op[] => [
+  { op: 'héllo wörld' },
+  {
+    op: 'createNode',
+    type: 'COMPONENT',
+    parent: '0:1',
+    overrides: { name: 'Button', x: 0, y: 0, width: 40, height: 20 }
+  },
+  {
+    op: 'readerSession',
+    diagnostics: [
+      { kind: 'image', diagnostic: {} },
+      {
+        kind: 'property',
+        diagnostic: {
+          mainComponentId: '0:2',
+          reason: 'missing-target',
+          path: [{ sessionID: 9, localID: 9 }]
+        }
+      },
+      diagnostic,
+      {
+        kind: 'property',
+        diagnostic: { mainComponentId: '7:7', reason: 'missing-target', path: [] }
+      },
+      {
+        kind: 'property',
+        diagnostic: {
+          mainComponentId: '0:2',
+          reason: 'missing-target',
+          path: [{ sessionID: 0, localID: 2 }]
+        }
+      }
+    ]
+  },
+  { op: 'rpc', command: 'info' }
+]
+const malformed: Op[][] = [
+  // The held-out perturbation itself: the `diagnostic` key renamed.
+  malformedDiagnostic({
+    kind: 'property',
+    d0agnostic: { componentId: '0:2', reason: 'ambiguous-target', targetAbsent: true }
+  }),
+  malformedDiagnostic({ kind: 'property' }),
+  malformedDiagnostic({ kind: 'property', diagnostic: null }),
+  malformedDiagnostic({ kind: 'property', diagnostic: 'not-an-object' }),
+  malformedDiagnostic({ kind: 'image' }),
+  malformedDiagnostic({
+    kind: 'property',
+    diagnostic: { mainComponentId: '0:2', reason: 'missing-target' }
+  }),
+  // A non-array `path` on a non-property entry: `diagnostic.path?.some` is not a function.
+  malformedDiagnostic({ kind: 'image', diagnostic: { path: 'x' } }),
+  malformedDiagnostic({ kind: 'image', diagnostic: { path: 5 } }),
+  malformedDiagnostic({ kind: 'image', diagnostic: { path: { length: 0 } } }),
+  // `targetAbsent: true` short-circuits before reading the path.
+  malformedDiagnostic({ kind: 'image', diagnostic: { targetAbsent: true, path: 'x' } }),
+  // A property entry whose object path has `length: 0` passes `readerDiagnostics` and then
+  // throws in `readerDiagnosticComponents`; a nonzero length reaches `.every`.
+  malformedDiagnostic({
+    kind: 'property',
+    diagnostic: { mainComponentId: '0:2', reason: 'missing-target', path: { length: 0 } }
+  }),
+  malformedDiagnostic({
+    kind: 'property',
+    diagnostic: { mainComponentId: '0:2', reason: 'missing-target', path: { length: 2 } }
+  }),
+  // Diagnostic counts sort kinds with `localeCompare`: a non-ASCII kind orders by ICU.
+  malformedDiagnostic({ kind: '😀日本語のテキスト', diagnostic: {} })
+]
+
 const lines: string[] = []
 const push = (script: Op[]) => lines.push(JSON.stringify({ fn: FN, args: [JSON.stringify(script)] }))
 for (const script of hand) push(script)
 for (let i = 0; i < count; i++) push(mixed(i))
+for (const script of malformed) push(script)
 writeFileSync(join(here, 'inputs.jsonl'), `${lines.join('\n')}\n`)
 console.log(`wrote ${lines.length} scripts`)

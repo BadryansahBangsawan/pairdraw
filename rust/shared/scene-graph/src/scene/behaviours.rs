@@ -26,6 +26,152 @@ const BEHAVIOUR_KINDS: &[&str] = &[
     "accordion",
 ];
 
+/// `pairdraw.behaviourKinds` (`pairdraw-api/index.ts:129`): every behaviour kind with its
+/// contract's values and parts, in the TS object-key order.
+pub fn behaviour_kinds() -> JsValue {
+    let value = |id: &str, type_: &str, required: bool| -> JsValue {
+        let mut entry = JsObject::new();
+        entry.insert("id", JsValue::string(id));
+        entry.insert("type", JsValue::string(type_));
+        entry.insert("required", JsValue::Bool(required));
+        JsValue::Object(entry)
+    };
+    let part = |id: &str, required: bool, items: Option<bool>, children: Option<&str>| -> JsValue {
+        let mut entry = JsObject::new();
+        entry.insert("id", JsValue::string(id));
+        entry.insert("required", JsValue::Bool(required));
+        if let Some(items) = items {
+            entry.insert("items", JsValue::Bool(items));
+        }
+        if let Some(children) = children {
+            entry.insert("children", JsValue::string(children));
+        }
+        JsValue::Object(entry)
+    };
+    let contract = |kind: &str, values: Vec<JsValue>, parts: Vec<JsValue>| -> JsValue {
+        let mut entry = JsObject::new();
+        entry.insert("kind", JsValue::string(kind));
+        entry.insert("values", JsValue::Array(values));
+        entry.insert("parts", JsValue::Array(parts));
+        JsValue::Object(entry)
+    };
+    let text_input = || {
+        vec![
+            value("value", "text", true),
+            value("filled", "boolean", false),
+            value("disabled", "boolean", false),
+        ]
+    };
+    let kinds = vec![
+        contract(
+            "button",
+            vec![value("disabled", "boolean", false)],
+            Vec::new(),
+        ),
+        contract("textField", text_input(), Vec::new()),
+        contract("textarea", text_input(), Vec::new()),
+        contract(
+            "numberField",
+            vec![
+                value("value", "number", false),
+                value("text", "text", true),
+                value("disabled", "boolean", false),
+            ],
+            vec![
+                part("increment", false, None, None),
+                part("decrement", false, None, None),
+            ],
+        ),
+        contract(
+            "toggle",
+            vec![
+                value("value", "boolean", true),
+                value("disabled", "boolean", false),
+            ],
+            Vec::new(),
+        ),
+        contract(
+            "switch",
+            vec![
+                value("value", "boolean", true),
+                value("disabled", "boolean", false),
+            ],
+            vec![part("thumb", false, None, None)],
+        ),
+        contract(
+            "checkbox",
+            vec![
+                value("value", "boolean", true),
+                value("disabled", "boolean", false),
+            ],
+            vec![part("indicator", false, None, None)],
+        ),
+        contract(
+            "radio",
+            vec![
+                value("value", "boolean", true),
+                value("disabled", "boolean", false),
+            ],
+            vec![part("indicator", false, None, None)],
+        ),
+        contract(
+            "radioGroup",
+            vec![value("disabled", "boolean", false)],
+            vec![part("items", true, Some(true), Some("item"))],
+        ),
+        contract(
+            "toggleGroup",
+            vec![value("disabled", "boolean", false)],
+            vec![part("items", true, Some(true), Some("item"))],
+        ),
+        contract(
+            "slider",
+            vec![
+                value("value", "number", false),
+                value("disabled", "boolean", false),
+            ],
+            vec![
+                part("track", true, None, None),
+                part("range", false, None, None),
+                part("thumb", true, None, None),
+            ],
+        ),
+        contract(
+            "progress",
+            vec![value("value", "number", false)],
+            vec![
+                part("track", true, None, None),
+                part("indicator", true, None, None),
+            ],
+        ),
+        contract(
+            "tabs",
+            vec![value("value", "choice", false)],
+            vec![
+                part("list", true, None, Some("trigger")),
+                part("panels", false, None, Some("content")),
+            ],
+        ),
+        contract(
+            "collapsible",
+            vec![
+                value("open", "boolean", false),
+                value("disabled", "boolean", false),
+            ],
+            vec![
+                part("trigger", true, None, None),
+                part("content", true, None, None),
+            ],
+        ),
+        contract(
+            "accordion",
+            vec![value("disabled", "boolean", false)],
+            vec![part("items", true, Some(true), Some("item"))],
+        ),
+    ];
+    JsValue::Array(kinds)
+}
+
 fn boolean_binding(value: &JsValue) -> Option<JsValue> {
     Obj::new(value)?
         .req("propertyId", schema::any_string)?

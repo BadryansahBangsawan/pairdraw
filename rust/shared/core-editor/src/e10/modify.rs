@@ -597,7 +597,7 @@ fn summarize(issues: &[valibot::Issue]) -> Vec<u16> {
 }
 
 /// `parseOperations`: the operations as `(id, props)`, or the `{error}` every problem makes.
-fn parse_operations(operations: &JsValue) -> Result<Vec<(JsString, JsValue)>, V> {
+pub(super) fn parse_operations(operations: &JsValue) -> Result<Vec<(JsString, JsValue)>, V> {
     let schema = batch_ops().schema();
     // Valibot's `Invalid JSON: Received "<message>"`, with V8's message as it is (a lone
     // surrogate in it cannot pass through a Rust `String`).

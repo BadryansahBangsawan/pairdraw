@@ -313,6 +313,8 @@ fn resolved_run_bindings(g: &Graph, node: &SceneNode, fallback: Fallback) -> Nod
                     };
                     if style.letter_spacing.value() != Some(&next) {
                         style.letter_spacing = Field::Value(next);
+                        style.text_length_orders.letter_spacing =
+                            scene_graph::types::KeyOrder(vec!["value", "unit"]);
                         run_changed = true;
                     }
                 }
@@ -323,6 +325,8 @@ fn resolved_run_bindings(g: &Graph, node: &SceneNode, fallback: Fallback) -> Nod
                     });
                     if style.line_height.value() != Some(&next) {
                         style.line_height = Field::Value(next);
+                        style.text_length_orders.line_height =
+                            scene_graph::types::KeyOrder(vec!["value", "unit"]);
                         run_changed = true;
                     }
                 }

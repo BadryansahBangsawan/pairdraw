@@ -21,6 +21,9 @@ thread_local! {
 
 /// `errorText(error)` (`e10-body.ts:271`): a JS error keeps the name it has.
 fn js_error_text(error: &str) -> String {
+    if crate::error::is_structured(error) {
+        return crate::error::driver_text(error);
+    }
     for prefix in [
         "Error: ",
         "TypeError: ",
@@ -30,7 +33,18 @@ fn js_error_text(error: &str) -> String {
         "URIError: ",
         "EvalError: ",
     ] {
-        if error.starts_with(prefix) {
+        if let Some(message) = error.strip_prefix(prefix) {
+            let lower = message.to_ascii_lowercase();
+            if prefix == "TypeError: "
+                && (lower.starts_with("cannot read propert")
+                    || lower.starts_with("cannot set propert"))
+            {
+                let mut chars = message.chars();
+                let capitalized = chars.next().map_or_else(String::new, |first| {
+                    first.to_uppercase().collect::<String>() + chars.as_str()
+                });
+                return format!("TypeError: {capitalized}");
+            }
             return error.to_owned();
         }
     }
@@ -41,15 +55,97 @@ fn js_error_text(error: &str) -> String {
         return format!("ReferenceError: {error}");
     }
     let lower = error.to_ascii_lowercase();
-    if lower.starts_with("cannot read propert")
-        || lower.starts_with("cannot set propert")
-        || error.starts_with("Cannot convert")
+    if lower.starts_with("cannot read propert") || lower.starts_with("cannot set propert") {
+        let mut chars = error.chars();
+        let capitalized = chars.next().map_or_else(String::new, |first| {
+            first.to_uppercase().collect::<String>() + chars.as_str()
+        });
+        return format!("TypeError: {capitalized}");
+    }
+    if error.starts_with("Cannot convert")
         || error.ends_with(" is not a function")
         || error.ends_with(" is not iterable")
     {
         return format!("TypeError: {error}");
     }
     format!("Error: {error}")
+}
+
+/// The thrown-value marker the render wrapper's message carries (`0xFDD4`).
+const THROWN_MARK: char = '\u{FDD4}';
+
+/// Decodes the `name`/`message` a wrapped render rethrew, keeping the class separate from the
+/// message.
+fn decode_wrapped_error(error: &str) -> Option<String> {
+    let rest = error.strip_prefix(THROWN_MARK)?;
+    let mut parts = rest.splitn(3, '|');
+    let is_error = parts.next()?;
+    let name = String::from_utf16_lossy(&decode_hex_utf16(parts.next()?)?);
+    let message = String::from_utf16_lossy(&decode_hex_utf16(parts.next()?)?);
+    Some(if is_error == "1" {
+        crate::error::classed(&name, &message)
+    } else {
+        crate::error::unclassed(&message)
+    })
+}
+
+fn decode_hex_utf16(hex: &str) -> Option<Vec<u16>> {
+    if !hex.is_ascii() || !hex.len().is_multiple_of(4) {
+        return None;
+    }
+    (0..hex.len())
+        .step_by(4)
+        .map(|at| u16::from_str_radix(&hex[at..at + 4], 16).ok())
+        .collect()
+}
+
+fn json_text(value: &js_json::Json, key: &str) -> Option<String> {
+    value.get(key).and_then(|item| match item {
+        js_json::Json::Str(units) => Some(String::from_utf16_lossy(units)),
+        _ => None,
+    })
+}
+
+/// Renders Design JSX in `sandbox`, keeping a thrown JS error's class beside its message. A
+/// transform error returns its message as [`js_error_text`] reads it; an error thrown while the
+/// component runs is caught in JS and rethrown with its `name` and `message` encoded, because
+/// the sandbox's own error text drops the name and strips class-looking prefixes from the
+/// message. Returns the sandbox's `{"ok": ...}` reply.
+pub fn render_design_jsx_reply(
+    sandbox: &js_sandbox::Sandbox,
+    jsx: &str,
+    timeout: std::time::Duration,
+) -> Result<String, String> {
+    let probe = sandbox
+        .transform_design_jsx_expression(jsx, Some(timeout))
+        .map_err(|error| js_error_text(&error.to_string()))?;
+    let probe_units: Vec<u16> = probe.encode_utf16().collect();
+    let Some(parsed) = js_json::parse(&probe_units) else {
+        return Err("Error: invalid engine reply".to_owned());
+    };
+    if let Some(error) = json_text(&parsed, "error") {
+        return Err(js_error_text(&error));
+    }
+    let Some(code) = json_text(&parsed, "ok") else {
+        return Err("Error: invalid engine reply".to_owned());
+    };
+    let wrapped = format!(
+        "(() => {{ const __pdHex = (s) => {{ let h = \"\"; for (let i = 0; i < s.length; i++) {{ const v = s.charCodeAt(i).toString(16); h += \"0000\".slice(v.length) + v; }} return h; }}; try {{ {code} }} catch (e) {{ let isErr = 0; let name = \"\"; let message = \"\"; if (e instanceof Error) {{ isErr = 1; name = String(e.name == null ? \"\" : e.name); message = String(e.message == null ? \"\" : e.message); if (typeof __jsx_v8_message === \"function\") {{ try {{ message = __jsx_v8_message(e, message); }} catch (_) {{}} }} }} else {{ message = String(e); }} throw new Error(String.fromCharCode(0xFDD4) + isErr + \"|\" + __pdHex(name) + \"|\" + __pdHex(message)); }} }})()"
+    );
+    let reply = sandbox
+        .render_design_jsx(&wrapped, None, Some(timeout))
+        .map_err(|error| js_error_text(&error.to_string()))?;
+    let reply_units: Vec<u16> = reply.encode_utf16().collect();
+    let Some(parsed) = js_json::parse(&reply_units) else {
+        return Err("Error: invalid engine reply".to_owned());
+    };
+    if let Some(error) = json_text(&parsed, "error") {
+        if let Some(decoded) = decode_wrapped_error(&error) {
+            return Err(decoded);
+        }
+        return Err(js_error_text(&error));
+    }
+    Ok(reply)
 }
 
 /// `findPageId(graph, nodeId)` (host.rs) over the Rust graph.
@@ -149,34 +245,25 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     if let Err(error) = host.g.assert_child_placement(&parent, "render") {
         return Err(js_error_text(&error));
     }
-    let reply: Result<String, String> = JSX_SANDBOX.with(|cell| {
+    let reply = JSX_SANDBOX.with(|cell| {
         let mut slot = cell.borrow_mut();
         if slot.is_none() {
             match js_sandbox::Sandbox::new(js_sandbox::Limits::default()) {
                 Ok(sandbox) => *slot = Some(sandbox),
-                Err(error) => return Err(error.to_string()),
+                Err(error) => return Err(js_error_text(&error.to_string())),
             }
         }
         match slot.as_ref() {
-            Some(sandbox) => sandbox
-                .render_design_jsx(&jsx, None, Some(std::time::Duration::from_secs(60)))
-                .map_err(|error| error.to_string()),
-            None => Err("sandbox did not start".to_owned()),
+            Some(sandbox) => {
+                render_design_jsx_reply(sandbox, &jsx, std::time::Duration::from_secs(60))
+            }
+            None => Err("Error: sandbox did not start".to_owned()),
         }
-    });
-    let reply = match reply {
-        Ok(reply) => reply,
-        Err(error) => return Err(js_error_text(&error.to_string())),
-    };
-    let Some(parsed) = js_json::parse(&reply.encode_utf16().collect::<Vec<_>>()) else {
+    })?;
+    let reply_units: Vec<u16> = reply.encode_utf16().collect();
+    let Some(parsed) = js_json::parse(&reply_units) else {
         return Err("Error: invalid engine reply".to_owned());
     };
-    if let Some(error) = parsed.get("error").and_then(|value| match value {
-        js_json::Json::Str(units) => Some(String::from_utf16_lossy(units)),
-        _ => None,
-    }) {
-        return Err(js_error_text(&error));
-    }
     let Some(tree) = parsed
         .get("ok")
         .and_then(|ok| ok.get("tree"))
@@ -234,6 +321,7 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         Ok(results) => results,
         Err(error) => return Err(js_error_text(&error)),
     };
+    host.fresh()?;
     // `renderJSX` collects prop warnings on the graph as it renders, before `finishRenderPlacement`
     // inserts the roots and deletes the replaced layer.
     let mut warnings: Vec<String> = design_jsx::warnings::unsupported_prop_warnings(host.g, &tree)?;
@@ -255,8 +343,7 @@ pub fn render(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         .map(|result| JsString::from(result.id.as_str()))
         .collect();
     host.fresh()?;
-    let fonts = crate::driver::with_editor(host.script, |e| Ok(e.e10.font_manager.clone()))?;
-    if let Err(error) = crate::e9::layout_authored_nodes_with(host.g, &ids, Some(&fonts)) {
+    if let Err(error) = crate::e9::layout_authored_nodes(host.g, &ids) {
         return Err(js_error_text(&error));
     }
     let Some(first) = results.first() else {

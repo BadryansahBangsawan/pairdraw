@@ -481,4 +481,77 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn a_component_sync_relayout_measures_empty_text_with_the_process_faces() {
+        use super::super::font_state::test_source;
+        test_source::load_bundled("Inter", "Regular");
+        let next_id = Rc::new(RefCell::new(0u32));
+        let id_gen: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            let mut next = next_id.borrow_mut();
+            let id = format!("0:{}", *next);
+            *next += 1;
+            id
+        }));
+        let mut g = Graph::new(id_gen).expect("graph");
+        let page = g.get_pages(false)[0].clone();
+        let component = g
+            .create_node(
+                "COMPONENT",
+                &page,
+                &scene_graph::types::decode_node_patch(
+                    r#"{"name":"Comp","width":100,"height":100,"layoutMode":"HORIZONTAL","paddingLeft":8,"paddingRight":8,"paddingTop":8,"paddingBottom":8,"primaryAxisSizing":"HUG","counterAxisSizing":"HUG"}"#,
+                )
+                .expect("component props"),
+            )
+            .expect("component");
+        let text = g
+            .create_node(
+                "TEXT",
+                &component,
+                &scene_graph::types::decode_node_patch(
+                    r#"{"name":"Label","text":"","fontFamily":"Inter","fontSize":32,"width":0,"height":0,"textAutoResize":"WIDTH_AND_HEIGHT"}"#,
+                )
+                .expect("text props"),
+            )
+            .expect("text");
+        let child = g
+            .create_node(
+                "RECTANGLE",
+                &component,
+                &scene_graph::types::decode_node_patch(
+                    r#"{"name":"Part","width":10,"height":10,"cornerRadius":8}"#,
+                )
+                .expect("child props"),
+            )
+            .expect("child");
+        let collection = g
+            .create_collection(JsString::from("C"))
+            .expect("collection");
+        let variable = g
+            .create_variable(
+                JsString::from("radius"),
+                VarType::Float,
+                collection,
+                Some(VarValue::Num(8.0)),
+            )
+            .expect("variable");
+        g.create_instance(&component, &page, &NodePatch(Vec::new()))
+            .expect("instance creates")
+            .expect("instance");
+        let variable_name = String::from_utf16_lossy(&variable.0);
+        let request = format!(
+            r#"{{"kind":"bind-variable","path":"cornerRadius","variableId":"{variable_name}","variableName":"radius"}}"#
+        );
+        let units: Vec<u16> = request.encode_utf16().collect();
+        let json = js_json::parse(&units).expect("request json");
+        let (applied, _) = apply_fixes(&mut g, &[(child, json)]).expect("fix applies");
+        assert_eq!(applied, 1.0);
+        let height = g.node(&text).and_then(|node| node.height.value().copied());
+        assert_eq!(height, Some(39.0), "Inter Regular measures empty 32px text");
+        let component_height = g
+            .node(&component)
+            .and_then(|node| node.height.value().copied());
+        assert_eq!(component_height, Some(55.0), "8 + 39 + 8");
+    }
 }

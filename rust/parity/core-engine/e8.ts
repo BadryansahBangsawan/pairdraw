@@ -17,14 +17,21 @@
  *   It needs the script's editor (`editorCreate` first), as the API runs beside it.
  * - `figmaGet` (optional `node`: an id, `prop`): reads `figma[prop]`, or the proxy's property.
  * - `figmaSet` (optional `node`, `prop`, `value`): assigns it.
- * - `figmaCall` (optional `node`, `method`, optional `args`: a list): calls it.
+ * - `figmaCall` (optional `node`, `method`, optional `args`: a list): calls it. Methods that
+ *   return a promise (`loadFontAsync`, `setRangeTextStyleIdAsync`, `setRangeFillStyleIdAsync`)
+ *   are awaited, as a script awaits them.
  * - `figmaEvents`: the host callbacks' log since the last call, as `[kind, ...args]` lists.
  *
  * Each operation reads the API (`InvalidOp: no figma api`) before its arguments, as the TS
- * evaluates them. A proxy is `figma`'s own `wrapNode(id)`, so its cache is the API's.
+ * evaluates them. A proxy is `figma`'s own `wrapNode(id)`, so its cache is the API's. Font state
+ * is reset per script so each case starts with no loaded face, as a fresh Rust editor does; the
+ * font manager stays offline, reading only the bundled faces.
  */
+import * as v from 'valibot'
+
 import { FigmaAPI, FigmaNodeProxy } from '../../../packages/core/src/figma-api/index.ts'
 import { MIXED } from '../../../packages/core/src/figma-api/proxy.ts'
+import { fontManager } from '../../../packages/core/src/text/font/manager.ts'
 import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
 import { decode, encode } from '../scene-graph/core/codec.ts'
 import { checkNodeFields } from '../scene-graph/types/check.ts'
@@ -66,7 +73,8 @@ const API_METHODS = new Set([
   'showUI',
   'closePlugin',
   'commitUndo',
-  'triggerUndo'
+  'triggerUndo',
+  'loadFontAsync'
 ])
 
 /** A layer proxy's properties a script may read or assign. */
@@ -178,6 +186,7 @@ const NODE_PROPS = new Set([
   'hangingList',
   'textTruncation',
   'autoRename',
+  'hasMissingFont',
   'isMask',
   'maskType',
   'booleanOperation',
@@ -208,6 +217,54 @@ const NODE_METHODS = new Set([
   'resetOverrides',
   'insertCharacters',
   'deleteCharacters',
+  'getStyledTextSegments',
+  'getRangeAllFontNames',
+  'getRangeFontSize',
+  'setRangeFontSize',
+  'getRangeFontName',
+  'setRangeFontName',
+  'getRangeFontWeight',
+  'getRangeFills',
+  'setRangeFills',
+  'getRangeLetterSpacing',
+  'setRangeLetterSpacing',
+  'getRangeLineHeight',
+  'setRangeLineHeight',
+  'getRangeTextDecoration',
+  'setRangeTextDecoration',
+  'getRangeTextDecorationStyle',
+  'setRangeTextDecorationStyle',
+  'getRangeTextDecorationOffset',
+  'setRangeTextDecorationOffset',
+  'getRangeTextDecorationThickness',
+  'setRangeTextDecorationThickness',
+  'getRangeTextDecorationColor',
+  'setRangeTextDecorationColor',
+  'getRangeTextDecorationSkipInk',
+  'setRangeTextDecorationSkipInk',
+  'getRangeOpenTypeFeatures',
+  'getRangeTextCase',
+  'setRangeTextCase',
+  'getRangeHyperlink',
+  'setRangeHyperlink',
+  'getRangeTextStyleId',
+  'setRangeTextStyleId',
+  'setRangeTextStyleIdAsync',
+  'getRangeFillStyleId',
+  'setRangeFillStyleId',
+  'setRangeFillStyleIdAsync',
+  'getRangeBoundVariable',
+  'setRangeBoundVariable',
+  'getRangeListOptions',
+  'setRangeListOptions',
+  'getRangeIndentation',
+  'setRangeIndentation',
+  'getRangeListSpacing',
+  'setRangeListSpacing',
+  'getRangeParagraphSpacing',
+  'setRangeParagraphSpacing',
+  'getRangeParagraphIndent',
+  'setRangeParagraphIndent',
   'createInstance',
   'detachInstance',
   'swapComponent',
@@ -285,6 +342,8 @@ function storedFields(prop: string, value: unknown): Record<string, unknown> | n
         })
       case 'layoutAlign':
         return defined({ layoutAlignSelf: value === 'INHERIT' ? 'AUTO' : value })
+      case 'fontWeight':
+        return defined({ fontWeight: value })
       case 'annotations':
         if (!Array.isArray(value)) return null
         return {
@@ -366,18 +425,18 @@ function compareUnits(a: string, b: string): number {
 }
 
 /** A result as data: proxies as `{"$node": id}`, object keys sorted. */
-function encodeResult(api: FigmaAPI, value: unknown): string {
+function encodeResult(value: unknown): string {
   if (value instanceof FigmaNodeProxy) return `{"$node":${JSON.stringify(value.id)}}`
   if (value === MIXED) return '{"$mixed":true}'
   if (typeof value === 'symbol') return '{"$symbol":true}'
   if (typeof value === 'function') return '{"$function":true}'
-  if (Array.isArray(value)) return `[${value.map((item) => encodeResult(api, item)).join(',')}]`
+  if (Array.isArray(value)) return `[${value.map((item) => encodeResult(item)).join(',')}]`
   if (value instanceof Uint8Array || value instanceof Map || value instanceof Set)
     return encode(value)
   if (typeof value === 'object' && value !== null) {
     const keys = Object.keys(value).sort(compareUnits)
     const fields = keys.map(
-      (key) => `${JSON.stringify(key)}:${encodeResult(api, Reflect.get(value, key))}`
+      (key) => `${JSON.stringify(key)}:${encodeResult(Reflect.get(value, key))}`
     )
     return `{${fields.join(',')}}`
   }
@@ -430,7 +489,7 @@ const e8Ops: SliceOps = (name, op, run) => {
       const { target, props } = targetOf(api, op)
       const prop = text(op, 'prop')
       if (!props.has(prop)) throw new InvalidOpError(`unknown property "${prop}"`)
-      return encodeResult(api, Reflect.get(target, prop))
+      return encodeResult(Reflect.get(target, prop))
     }
     case 'figmaSet': {
       const { api } = figmaOf(run.graph)
@@ -465,12 +524,12 @@ const e8Ops: SliceOps = (name, op, run) => {
       }
       const fn: unknown = Reflect.get(target, method)
       if (typeof fn !== 'function') throw new InvalidOpError(`"${method}" is not a function`)
-      return encodeResult(api, Reflect.apply(fn, target, args))
+      return encodeResult(Reflect.apply(fn, target, args))
     }
     case 'figmaEvents': {
       const run8 = figmaOf(run.graph)
       const events = run8.log.splice(0)
-      return encodeResult(run8.api, events)
+      return encodeResult(events)
     }
     default:
       return undefined
@@ -488,7 +547,7 @@ function isViewport(value: unknown): value is { center: { x: number; y: number }
  * with n, big endian, so the component property ids `combineAsVariants` mints
  * (`createComponentPropertyId`) are `prop:0000000000000001`, ... on both sides.
  */
-function withCountedRandomValues<T>(run: () => T): T {
+async function withCountedRandomValues<T>(run: () => Promise<T>): Promise<T> {
   const original = Object.getOwnPropertyDescriptor(globalThis.crypto, 'getRandomValues')
   let count = 0
   const counted = <A extends ArrayBufferView>(array: A): A => {
@@ -505,14 +564,113 @@ function withCountedRandomValues<T>(run: () => T): T {
     writable: true
   })
   try {
-    return run()
+    return await run()
   } finally {
     if (original) Object.defineProperty(globalThis.crypto, 'getRandomValues', original)
     else Reflect.deleteProperty(globalThis.crypto, 'getRandomValues')
   }
 }
 
+/** The TS proxy methods that return a promise, awaited by the driver's script runner. */
+const ASYNC_METHODS = new Set([
+  'loadFontAsync',
+  'setRangeTextStyleIdAsync',
+  'setRangeFillStyleIdAsync'
+])
+
+interface GrabbedRun {
+  graph: SceneGraph
+  results: string[]
+  runOne(op: unknown, rethrow: boolean): void
+  output(): string
+}
+
+const scriptSchema = v.pipe(v.string(), v.parseJson(), v.array(v.unknown()))
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+}
+
+/**
+ * The font manager's loaded state is module-wide in TS; each E8 script starts with no face
+ * loaded so it matches a fresh Rust editor, and the providers stay off (bundled faces only).
+ */
+function resetFonts(): void {
+  fontManager.setOnlineFontProviders({})
+  fontManager.setWebFontFetch(null)
+  const manager = fontManager as unknown as Record<string, unknown>
+  for (const name of [
+    'loadedFamilies',
+    'loadedFamilyNames',
+    'loadedFamilySources',
+    'unavailableFaces',
+    'supplementalFamilyData',
+    'fileFamilies',
+    'replacedFamilies',
+    'replacedFileData',
+    'remoteCoverage',
+    'blockedNodeIds'
+  ]) {
+    const value = manager[name]
+    if (value instanceof Map || value instanceof Set) value.clear()
+  }
+}
+
+/** An awaited `figmaCall` for a promise-returning method, checked as `figmaCall` checks it. */
+async function asyncCall(run: GrabbedRun, op: Op): Promise<string> {
+  const { api } = figmaOf(run.graph)
+  const { target, methods } = targetOf(api, op)
+  const method = text(op, 'method')
+  if (!methods.has(method)) throw new InvalidOpError(`unknown method "${method}"`)
+  const args = argList(api, op)
+  for (const [index, kind] of (Object.hasOwn(CALL_KINDS, method) ? CALL_KINDS[method] : []).entries()) {
+    if (!isKind(args[index], kind))
+      throw new InvalidOpError(`argument ${index} of ${method} must be a ${kind}`)
+  }
+  const fn: unknown = Reflect.get(target, method)
+  if (typeof fn !== 'function') throw new InvalidOpError(`"${method}" is not a function`)
+  return encodeResult(await Reflect.apply(fn, target, args))
+}
+
+async function runScript(script: string): Promise<string> {
+  resetFonts()
+  const parsed = v.safeParse(scriptSchema, script)
+  if (!parsed.success) return '{"error":"script is not a JSON list"}'
+  let grabbed: GrabbedRun | null = null
+  runEditorScriptWith('[{"op":"__grab"}]', (name, op, run) => {
+    if (name === '__grab') {
+      grabbed = run as unknown as GrabbedRun
+      return 'null'
+    }
+    return e8Ops(name, op, run)
+  })
+  if (!grabbed) return '{"error":"failed to initialize script run"}'
+  const run: GrabbedRun = grabbed
+  // The grab op's own result is not the script's.
+  run.results.splice(0)
+  try {
+    for (const item of parsed.output) {
+      if (
+        isRecord(item) &&
+        item.op === 'figmaCall' &&
+        typeof item.method === 'string' &&
+        ASYNC_METHODS.has(item.method)
+      ) {
+        try {
+          run.results.push(`{"ok":${await asyncCall(run, item as unknown as Op)}}`)
+        } catch (error) {
+          run.results.push(`{"error":${JSON.stringify(errorText(error))}}`)
+        }
+      } else run.runOne(item, false)
+    }
+    return run.output()
+  } finally {
+    // Disposes the editors the script made.
+    runEditorScriptWith('[]')
+  }
+}
+
 /** Runs `script` with the E1 editor operations and Figma's plugin API on a fresh graph. */
-export function runEditorE8Script(script: string): string {
-  return withCountedRandomValues(() => runEditorScriptWith(script, e8Ops))
+export function runEditorE8Script(script: string): Promise<string> {
+  return withCountedRandomValues(() => runScript(script))
 }

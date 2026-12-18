@@ -150,6 +150,70 @@ impl PartialEq for KeyOrder {
     }
 }
 
+/// The key orders of a node's or style override's nested `lineHeight` and `letterSpacing` objects.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TextLengthOrders {
+    pub line_height: KeyOrder,
+    pub letter_spacing: KeyOrder,
+}
+
+/// A `TextLength` with the key order it was written in. Equality ignores the key order, as
+/// JavaScript `isEqual` does (and as [`KeyOrder`] and [`TextLengthOrders`] do).
+#[derive(Clone, Debug)]
+pub struct OrderedLength {
+    pub length: super::generated::TextLength,
+    pub key_order: KeyOrder,
+}
+
+impl PartialEq for OrderedLength {
+    fn eq(&self, other: &Self) -> bool {
+        self.length == other.length
+    }
+}
+
+/// The key order of the plain object `value` as a `TextLength`, when it is one.
+pub fn text_length_order(value: &Val) -> Option<KeyOrder> {
+    let Val::Obj(entries) = value else {
+        return None;
+    };
+    let mut order = KeyOrder::default();
+    for (key, _) in entries {
+        match key_text(key).as_deref() {
+            Some("unit") => order.saw("unit"),
+            Some("value") => order.saw("value"),
+            _ => {}
+        }
+    }
+    Some(order)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{KeyOrder, OrderedLength};
+    use crate::types::{NodeField, NodePatch, Slot, TextLength, TextLengthUnit};
+
+    fn length(unit: TextLengthUnit) -> TextLength {
+        TextLength { unit, value: 4.0 }
+    }
+
+    #[test]
+    fn ordered_length_equality_ignores_key_order() {
+        let one = OrderedLength {
+            length: length(TextLengthUnit::Pixels),
+            key_order: KeyOrder(vec!["unit", "value"]),
+        };
+        let two = OrderedLength {
+            length: length(TextLengthUnit::Pixels),
+            key_order: KeyOrder(vec!["value", "unit"]),
+        };
+        assert_eq!(one, two);
+        assert_eq!(
+            NodePatch(vec![NodeField::Letterspacing(Slot::Value(one))]),
+            NodePatch(vec![NodeField::Letterspacing(Slot::Value(two))])
+        );
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Record<T>(pub Vec<(JsString, T)>);
 

@@ -39,12 +39,11 @@ pub(super) fn pairdraw_edit(host: &mut Host<'_>, node_id: &JsString, patch: Node
 
 /// `edit_text_patch`: a typed patch through `edit_text_node`.
 pub(super) fn edit_text_patch(host: &mut Host<'_>, id: &JsString, patch: NodePatch) -> R<()> {
-    let fonts = super::text::host_fonts(host)?;
     let fields = value::from_patch(&patch);
     let V::Obj(entries) = fields else {
         return Ok(());
     };
-    edit_text_node(host.g, id, entries, Some(&fonts))
+    edit_text_node(host.g, id, entries)
 }
 
 /// `textNodeFor(figma, id)` (`tools/modify/text.ts:306`).
@@ -140,7 +139,7 @@ fn get_style_at(runs: &[StyleRun], index: f64) -> CharacterStyleOverride {
 }
 
 /// `styleRunsForCharacters(node, characters)` (`figma-api/text/index.ts:110`).
-pub(super) fn style_runs_for_characters(node: &SceneNode, characters_len: f64) -> Vec<StyleRun> {
+pub(crate) fn style_runs_for_characters(node: &SceneNode, characters_len: f64) -> Vec<StyleRun> {
     let own_length = node.text.value().map_or(0.0, |t| t.0.len() as f64);
     let runs = node.style_runs.value().map_or(&[][..], Vec::as_slice);
     let first = if own_length > 0.0 {
@@ -159,7 +158,7 @@ pub(super) fn style_runs_for_characters(node: &SceneNode, characters_len: f64) -
 }
 
 /// `paragraphStylesForCharacters(node, text)` (`figma-api/text/index.ts:334`).
-pub(super) fn paragraph_styles_for_characters(
+pub(crate) fn paragraph_styles_for_characters(
     node: &SceneNode,
     text: &[u16],
 ) -> Vec<TextParagraphStyle> {
@@ -209,7 +208,7 @@ fn named_by_text(frame: &SceneNode) -> bool {
 }
 
 /// `renameTextLayer(graph, nodeId, text)` (`editor/text/name.ts:63`).
-pub(super) fn rename_text_layer(g: &mut Graph, id: &JsString, text: &str) {
+pub(crate) fn rename_text_layer(g: &mut Graph, id: &JsString, text: &str) {
     let Some(node) = g.node(id).cloned() else {
         return;
     };
@@ -324,12 +323,10 @@ pub fn set_text_resize(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     super::font_tools::assert_node_text_fonts(host.script, "set_textAutoResize", &node)
         .map_err(|message| format!("Error: {message}"))?;
     let mode = args::text(input, "mode").unwrap_or_default();
-    let fonts = super::text::host_fonts(host)?;
     edit_text_node(
         host.g,
         &node_id,
         vec![(units("textAutoResize"), V::Str(mode.clone()))],
-        Some(&fonts),
     )?;
     Ok(obj(vec![
         ("id", V::Str(id.0)),

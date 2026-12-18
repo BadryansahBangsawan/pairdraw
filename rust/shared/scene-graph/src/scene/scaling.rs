@@ -5,9 +5,9 @@
 use super::{Graph, GraphResult, kind_of};
 use crate::types::{
     CharacterStyleOverrideVariableBindingScalesEntry as RunScale, DerivedTextGlyph, Effect, Field,
-    GeometryPath, GridTrack, GridTrackSizing, JsString, LayoutGrid, NodeField, NodePatch, Record,
-    Rect, SceneNode, Slot, StyleRun, TextBoundVariablesEntry as RunBound, TextLength,
-    TextLengthUnit, TextParagraphStyle, Vector, VectorNetwork,
+    GeometryPath, GridTrack, GridTrackSizing, JsString, KeyOrder, LayoutGrid, NodeField, NodePatch,
+    OrderedLength, Record, Rect, SceneNode, Slot, StyleRun, TextBoundVariablesEntry as RunBound,
+    TextLength, TextLengthUnit, TextParagraphStyle, Vector, VectorNetwork,
 };
 
 /// `MIN_RESCALE` (tree.ts:8).
@@ -147,10 +147,19 @@ fn scaled_style_runs(runs: &[StyleRun], scale: f64) -> Vec<StyleRun> {
         .map(|run| {
             let mut style = run.style.clone();
             style.font_size = or_undefined(&run.style.font_size, scale);
-            style.letter_spacing = match &run.style.letter_spacing {
-                Field::Value(length) => Field::Value(text_length(length, scale)),
-                _ => Field::Undefined,
-            };
+            if let Field::Value(length) = &run.style.letter_spacing {
+                if length.unit == TextLengthUnit::Pixels {
+                    style.text_length_orders.letter_spacing = KeyOrder(vec!["value", "unit"]);
+                }
+                style.letter_spacing = Field::Value(text_length(length, scale));
+            } else {
+                style.letter_spacing = Field::Undefined;
+            }
+            if let Field::Value(Some(length)) = &run.style.line_height
+                && length.unit == TextLengthUnit::Pixels
+            {
+                style.text_length_orders.line_height = KeyOrder(vec!["value", "unit"]);
+            }
             style.line_height = nullable_length(&run.style.line_height, scale);
             style.text_decoration_thickness =
                 Field::Value(optional(&run.style.text_decoration_thickness, scale));
@@ -421,9 +430,23 @@ pub fn scale_node_changes(
         F::Bottomrightradius(s(&node.bottom_right_radius)),
         F::Bottomleftradius(s(&node.bottom_left_radius)),
         F::Fontsize(s(&node.font_size)),
-        F::Letterspacing(V(text_length(letter_spacing, scale))),
+        F::Letterspacing(V(OrderedLength {
+            key_order: if letter_spacing.unit == TextLengthUnit::Pixels {
+                KeyOrder(vec!["value", "unit"])
+            } else {
+                node.text_length_orders.letter_spacing.clone()
+            },
+            length: text_length(letter_spacing, scale),
+        })),
         F::Lineheight(match nullable_length(&node.line_height, scale) {
-            Field::Value(v) => V(v),
+            Field::Value(v) => V(v.map(|length| OrderedLength {
+                key_order: if length.unit == TextLengthUnit::Pixels {
+                    KeyOrder(vec!["value", "unit"])
+                } else {
+                    node.text_length_orders.line_height.clone()
+                },
+                length,
+            })),
             _ => Slot::Undefined,
         }),
         F::Textdecorationthickness(V(optional(&node.text_decoration_thickness, scale))),

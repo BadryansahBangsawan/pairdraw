@@ -3,14 +3,13 @@
 //! The TS keeps three per-graph `WeakMap`s: the flow each frame had when layout first saw it
 //! (`savedFlows`), the frames whose flow changed since (`restructured`, fed by the editor's graph
 //! events through `markFlowChanged`) and the frames that last laid out without their saved
-//! geometry (`reflowed`). Here they are [`Flows`], kept in the layout [`State`] and lent to the
-//! layout pass that runs ([`scoped`]), since the tree builders read them without the state.
+//! geometry (`reflowed`). Here they are [`Flows`], kept in the graph's extension slot so they
+//! live as long as the graph does, as the `WeakMap` entries do.
 
-use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use scene_graph::scene::{Graph, NodeEvent, ParentArg};
+use scene_graph::scene::{Flags, Graph, NodeEvent, ParentArg};
 use scene_graph::types::{JsString, SceneNode};
 use sg_script::RecorderLog;
 
@@ -76,31 +75,37 @@ pub(crate) struct Flows {
 }
 
 impl Flows {
+    /// `markFlowChanged(graph, parentId)` (`graph-events.ts`): loading a page and laying out are
+    /// not edits, so their events leave the frame keeping its saved geometry.
+    fn mark_event(&mut self, event: &NodeEvent, flags: Flags) {
+        if flags.imported_state || flags.layout {
+            return;
+        }
+        let parent = |p: &ParentArg| p.value().cloned().flatten();
+        let parents = match event {
+            NodeEvent::Created(node) => vec![parent(&node.parent_id)],
+            NodeEvent::Deleted(_, p) => vec![parent(p)],
+            NodeEvent::Reparented(_, old, new) => vec![parent(old), Some(new.clone())],
+            NodeEvent::Reordered(_, current, _, previous) => {
+                vec![Some(current.clone()), parent(previous)]
+            }
+            _ => Vec::new(),
+        };
+        for id in parents.into_iter().flatten() {
+            if !id.0.is_empty() {
+                self.restructured.insert(id);
+            }
+        }
+    }
+
     /// `flowChanged(parentId)` of `graph-events.ts` for every event delivered since the last
     /// read: loading and laying out are not edits.
     fn read_events(&mut self) {
         let Some(log) = &self.events else {
             return;
         };
-        let parent = |p: &ParentArg| p.value().cloned().flatten();
         for recorded in log.take() {
-            if recorded.flags.imported_state || recorded.flags.layout {
-                continue;
-            }
-            let parents = match &recorded.event {
-                NodeEvent::Created(node) => vec![parent(&node.parent_id)],
-                NodeEvent::Deleted(_, p) => vec![parent(p)],
-                NodeEvent::Reparented(_, old, new) => vec![parent(old), Some(new.clone())],
-                NodeEvent::Reordered(_, current, _, previous) => {
-                    vec![Some(current.clone()), parent(previous)]
-                }
-                _ => Vec::new(),
-            };
-            for id in parents.into_iter().flatten() {
-                if !id.0.is_empty() {
-                    self.restructured.insert(id);
-                }
-            }
+            self.mark_event(&recorded.event, recorded.flags);
         }
     }
 }
@@ -118,30 +123,35 @@ pub fn keep_flow_event(_: &NodeEvent) -> R<()> {
     Ok(())
 }
 
-thread_local! {
-    /// The flow memory of the layout pass running now, lent by [`scoped`].
-    static ACTIVE: RefCell<Option<Flows>> = const { RefCell::new(None) };
+/// Ends a dropped graph's flow memory? The memory lives in the graph's extension table and is
+/// dropped with it; no call-site cleanup is needed.
+/// `markFlowChanged(graph, parentId)` as the graph delivers a node event: the graph's flow
+/// memory marks the parents a layer joined, left or moved in.
+pub fn note_flow_event(g: &Graph, event: &NodeEvent, flags: Flags) {
+    if flags.imported_state || flags.layout {
+        return;
+    }
+    g.extension::<Flows, _>(|flows| flows.mark_event(event, flags));
 }
 
-/// Runs a layout pass with `st`'s flow memory lent to the code below it; a nested pass shares it.
-pub(super) fn scoped<T>(st: &mut State, f: impl FnOnce(&mut State) -> R<T>) -> R<T> {
-    if ACTIVE.with(|a| a.borrow().is_some()) {
-        return f(st);
+/// Runs a layout pass with the graph's flow memory.
+pub(super) fn scoped<T>(
+    st: &mut State,
+    g: &mut Graph,
+    f: impl FnOnce(&mut State, &mut Graph) -> R<T>,
+) -> R<T> {
+    if let Some(events) = st.flows.events.take() {
+        g.extension::<Flows, _>(|flows| {
+            if flows.events.is_none() {
+                flows.events = Some(events);
+            }
+        });
     }
-    let flows = std::mem::take(&mut st.flows);
-    ACTIVE.with(|a| *a.borrow_mut() = Some(flows));
-    let result = f(st);
-    if let Some(flows) = ACTIVE.with(|a| a.borrow_mut().take()) {
-        st.flows = flows;
-    }
-    result
+    f(st, g)
 }
 
-fn with_flows<T>(f: impl FnOnce(&mut Flows) -> T) -> T {
-    ACTIVE.with(|a| match a.borrow_mut().as_mut() {
-        Some(flows) => f(flows),
-        None => f(&mut Flows::default()),
-    })
+fn with_flows<T>(g: &Graph, f: impl FnOnce(&mut Flows) -> T) -> T {
+    g.extension::<Flows, _>(f)
 }
 
 pub(super) fn from_fig(node: &SceneNode) -> bool {
@@ -203,7 +213,7 @@ pub(super) fn keeps_saved_layout(g: &Graph, frame: &SceneNode) -> R<bool> {
         return Ok(true);
     }
     let id = crate::node_id(frame);
-    Ok(with_flows(|flows| {
+    Ok(with_flows(g, |flows| {
         flows.read_events();
         if flows.restructured.contains(&id) {
             return false;
@@ -254,4 +264,158 @@ pub(super) fn keeps_saved_frame_size(g: &Graph, frame: &SceneNode) -> R<bool> {
     }
     let read_from_file = from_fig(frame) || has_derived(frame);
     Ok(read_from_file && keeps_saved_layout(g, frame)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use scene_graph::scene::Graph;
+    use scene_graph::types::{
+        NodeField, NodePatch, SceneNodeDerivedLayout, SceneNodeDerivedLayoutEntry, Slot,
+    };
+    use std::cell::RefCell;
+
+    fn graph() -> Graph {
+        let mut next = 0u64;
+        let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            next += 1;
+            format!("0:{next}")
+        }));
+        Graph::new(ids).unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    fn derived_frame(g: &mut Graph) -> JsString {
+        let page = g.get_pages(false).into_iter().next().expect("a page");
+        let derived = SceneNodeDerivedLayout(vec![
+            SceneNodeDerivedLayoutEntry::Width(Slot::Value(100.0)),
+            SceneNodeDerivedLayoutEntry::Height(Slot::Value(50.0)),
+        ]);
+        g.create_node(
+            "FRAME",
+            &page,
+            &NodePatch(vec![
+                NodeField::Width(Slot::Value(100.0)),
+                NodeField::Height(Slot::Value(50.0)),
+                NodeField::Derivedlayout(Slot::Value(Some(derived))),
+            ]),
+        )
+        .expect("a frame")
+    }
+
+    fn kept(g: &mut Graph, id: &JsString) -> bool {
+        let frame = g.node(id).cloned().expect("a frame");
+        let mut state = State::default();
+        scoped(&mut state, g, |_, g| keeps_saved_layout(g, &frame)).expect("kept")
+    }
+
+    #[test]
+    fn flow_memory_is_per_graph() {
+        let mut g = graph();
+        let frame = derived_frame(&mut g);
+        assert!(
+            kept(&mut g, &frame),
+            "the first layout keeps saved geometry"
+        );
+        g.create_node(
+            "RECTANGLE",
+            &frame,
+            &NodePatch(vec![
+                NodeField::Width(Slot::Value(10.0)),
+                NodeField::Height(Slot::Value(10.0)),
+            ]),
+        )
+        .expect("a child");
+        assert!(
+            !kept(&mut g, &frame),
+            "a later layout in a fresh state still sees the changed flow"
+        );
+        let mut other = graph();
+        let other_frame = derived_frame(&mut other);
+        assert!(
+            kept(&mut other, &other_frame),
+            "a second graph has its own fresh flow memory"
+        );
+        let mut third = graph();
+        let third_frame = derived_frame(&mut third);
+        assert!(
+            kept(&mut third, &third_frame),
+            "a third graph starts with its own fresh flow memory"
+        );
+    }
+
+    #[test]
+    fn restore_events_mark_the_parent_flow_changed() {
+        let mut g = graph();
+        let frame = derived_frame(&mut g);
+        assert!(
+            kept(&mut g, &frame),
+            "the first layout keeps saved geometry"
+        );
+        let checkpoint = scene_graph::scene::checkpoint::capture_graph_checkpoint(&g);
+        g.create_node(
+            "RECTANGLE",
+            &frame,
+            &NodePatch(vec![
+                NodeField::Width(Slot::Value(10.0)),
+                NodeField::Height(Slot::Value(10.0)),
+            ]),
+        )
+        .expect("a child");
+        checkpoint.restore(&mut g).expect("restore");
+        crate::edit_scope::after_restore(&mut g);
+        assert!(
+            !kept(&mut g, &frame),
+            "undone layers announce their parent as a changed flow, as TS's graph events do"
+        );
+    }
+
+    #[test]
+    fn flow_events_mark_the_parent_and_skip_layout_and_imported_state() {
+        let flags = |layout: bool, imported_state: bool| Flags {
+            layout,
+            derived_layout: false,
+            imported_state,
+            component_derived: false,
+            source_metadata: false,
+        };
+        let add_then_remove = |g: &mut Graph, frame: &JsString| {
+            let child = g
+                .create_node(
+                    "RECTANGLE",
+                    frame,
+                    &NodePatch(vec![
+                        NodeField::Width(Slot::Value(10.0)),
+                        NodeField::Height(Slot::Value(10.0)),
+                    ]),
+                )
+                .expect("a child");
+            let node = g.node(&child).cloned().expect("a child");
+            g.delete_node(&child).expect("delete");
+            node
+        };
+        let mut g = graph();
+        let frame = derived_frame(&mut g);
+        assert!(kept(&mut g, &frame));
+        let node = add_then_remove(&mut g, &frame);
+        note_flow_event(&g, &NodeEvent::Created(Box::new(node)), flags(false, false));
+        assert!(
+            !kept(&mut g, &frame),
+            "a created layer marks its parent even when the flow returns to its saved layers"
+        );
+
+        let mut g = graph();
+        let frame = derived_frame(&mut g);
+        assert!(kept(&mut g, &frame));
+        let node = add_then_remove(&mut g, &frame);
+        note_flow_event(
+            &g,
+            &NodeEvent::Created(Box::new(node.clone())),
+            flags(true, false),
+        );
+        note_flow_event(&g, &NodeEvent::Created(Box::new(node)), flags(false, true));
+        assert!(
+            kept(&mut g, &frame),
+            "layout and imported-state events are not edits"
+        );
+    }
 }

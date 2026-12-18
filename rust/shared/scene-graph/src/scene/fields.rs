@@ -2,7 +2,10 @@
 //! `Reflect.deleteProperty(node, key)` do in `graph.ts`. One list maps each `NodeField` variant to
 //! its `SceneNode` member and its JavaScript name.
 
-use crate::types::{Field, NodeField, NodePatch, SceneNode, Slot};
+use crate::types::{
+    Field, KeyOrder, NodeField, NodePatch, OrderedLength, SceneNode, Slot, TextLength,
+    TextLengthOrders,
+};
 
 fn slot_of<T: Clone>(field: &Field<T>) -> Option<Slot<T>> {
     match field {
@@ -19,6 +22,109 @@ fn field_of<T>(slot: Slot<T>) -> Field<T> {
     }
 }
 
+trait NodeFieldGet<T> {
+    fn node_field_slot(
+        field: &Field<T>,
+        orders: &TextLengthOrders,
+        name: &str,
+    ) -> Option<Slot<Self>>
+    where
+        Self: Sized;
+}
+
+impl<T: Clone> NodeFieldGet<T> for T {
+    fn node_field_slot(
+        field: &Field<T>,
+        _orders: &TextLengthOrders,
+        _name: &str,
+    ) -> Option<Slot<Self>> {
+        slot_of(field)
+    }
+}
+
+impl NodeFieldGet<TextLength> for OrderedLength {
+    fn node_field_slot(
+        field: &Field<TextLength>,
+        orders: &TextLengthOrders,
+        name: &str,
+    ) -> Option<Slot<Self>> {
+        let key_order = if name == "letterSpacing" {
+            orders.letter_spacing.clone()
+        } else {
+            orders.line_height.clone()
+        };
+        Some(match field {
+            Field::Absent => return None,
+            Field::Undefined => Slot::Undefined,
+            Field::Value(length) => Slot::Value(OrderedLength {
+                length: length.clone(),
+                key_order,
+            }),
+        })
+    }
+}
+
+impl NodeFieldGet<Option<TextLength>> for Option<OrderedLength> {
+    fn node_field_slot(
+        field: &Field<Option<TextLength>>,
+        orders: &TextLengthOrders,
+        name: &str,
+    ) -> Option<Slot<Self>> {
+        let key_order = if name == "letterSpacing" {
+            orders.letter_spacing.clone()
+        } else {
+            orders.line_height.clone()
+        };
+        Some(match field {
+            Field::Absent => return None,
+            Field::Undefined => Slot::Undefined,
+            Field::Value(value) => Slot::Value(
+                value
+                    .clone()
+                    .map(|length| OrderedLength { length, key_order }),
+            ),
+        })
+    }
+}
+
+trait NodeFieldSlot<T> {
+    fn into_node_field(self, orders: &mut TextLengthOrders, name: &str) -> Field<T>;
+}
+
+impl<T> NodeFieldSlot<T> for Slot<T> {
+    fn into_node_field(self, _orders: &mut TextLengthOrders, _name: &str) -> Field<T> {
+        field_of(self)
+    }
+}
+
+impl NodeFieldSlot<TextLength> for Slot<OrderedLength> {
+    fn into_node_field(self, orders: &mut TextLengthOrders, _name: &str) -> Field<TextLength> {
+        match self {
+            Slot::Undefined => Field::Undefined,
+            Slot::Value(value) => {
+                orders.letter_spacing = value.key_order;
+                Field::Value(value.length)
+            }
+        }
+    }
+}
+
+impl NodeFieldSlot<Option<TextLength>> for Slot<Option<OrderedLength>> {
+    fn into_node_field(
+        self,
+        orders: &mut TextLengthOrders,
+        _name: &str,
+    ) -> Field<Option<TextLength>> {
+        match self {
+            Slot::Undefined => Field::Undefined,
+            Slot::Value(value) => Field::Value(value.map(|value| {
+                orders.line_height = value.key_order;
+                value.length
+            })),
+        }
+    }
+}
+
 macro_rules! node_fields {
     ($($variant:ident $member:ident $name:literal,)*) => {
         /// Every `SceneNode` field name, in member order.
@@ -27,7 +133,7 @@ macro_rules! node_fields {
         /// `node[name]` as a patch field; `None` when the key is absent or unknown.
         pub fn get(node: &SceneNode, name: &str) -> Option<NodeField> {
             match name {
-                $($name => slot_of(&node.$member).map(NodeField::$variant),)*
+                $($name => NodeFieldGet::node_field_slot(&node.$member, &node.text_length_orders, $name).map(NodeField::$variant),)*
                 _ => None,
             }
         }
@@ -35,12 +141,17 @@ macro_rules! node_fields {
         /// `node[field.name] = value`.
         pub fn set(node: &mut SceneNode, field: NodeField) {
             match field {
-                $(NodeField::$variant(slot) => node.$member = field_of(slot),)*
+                $(NodeField::$variant(slot) => node.$member = NodeFieldSlot::into_node_field(slot, &mut node.text_length_orders, $name),)*
             }
         }
 
         /// `delete node[name]`.
         pub fn remove(node: &mut SceneNode, name: &str) {
+            if name == "lineHeight" {
+                node.text_length_orders.line_height = KeyOrder::default();
+            } else if name == "letterSpacing" {
+                node.text_length_orders.letter_spacing = KeyOrder::default();
+            }
             match name {
                 $($name => node.$member = Field::Absent,)*
                 _ => {}
@@ -49,6 +160,11 @@ macro_rules! node_fields {
 
         /// `Reflect.set(node, name, undefined)` for a known field name.
         pub fn set_undefined(node: &mut SceneNode, name: &str) {
+            if name == "lineHeight" {
+                node.text_length_orders.line_height = KeyOrder::default();
+            } else if name == "letterSpacing" {
+                node.text_length_orders.letter_spacing = KeyOrder::default();
+            }
             match name {
                 $($name => node.$member = Field::Undefined,)*
                 _ => {}
@@ -73,7 +189,10 @@ macro_rules! node_fields {
 
         /// An empty node: every key absent.
         pub fn empty_node() -> SceneNode {
-            SceneNode { $($member: Field::Absent,)* }
+            SceneNode {
+                $($member: Field::Absent,)*
+                text_length_orders: TextLengthOrders::default(),
+            }
         }
     };
 }

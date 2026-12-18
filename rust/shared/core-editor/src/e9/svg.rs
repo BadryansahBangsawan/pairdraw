@@ -1214,7 +1214,7 @@ fn create_text_piece(
     let Some(mut node) = g.node(&id).cloned() else {
         return Ok(());
     };
-    let (width, height) = crate::e6::measure_text_for_layout(&node, None, None);
+    let (width, height) = crate::e6::measure_text_for_layout(&node, None);
     let own_width = width / scale;
     let left = own_width * anchor_offset(&piece.anchor);
     let world = matrix::multiply(
@@ -1436,6 +1436,11 @@ fn create_from_import(
         g.delete_node(&root)?;
     }
     Ok(None)
+}
+
+/// Whether `prepareSVGImport` (`svg.ts`) returns import data for `source`'s markup.
+pub fn has_import_data(source: &str, options: &Options) -> R<bool> {
+    Ok(prepare(source, options)?.is_some())
 }
 
 /// `createSVGNodes(graph, parentId, source, options)`: the new layer's id, or `None`.

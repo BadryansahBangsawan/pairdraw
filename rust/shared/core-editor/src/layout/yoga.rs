@@ -81,17 +81,12 @@ pub const LEFT: usize = 3;
 #[derive(Clone, Debug)]
 pub enum YMeasure {
     /// `textAutoResize: WIDTH_AND_HEIGHT`: measured at the constraint width when it wraps.
-    AutoWidth {
-        node: SceneNode,
-        wraps: bool,
-        fonts: Option<crate::e10::Fonts>,
-    },
+    AutoWidth { node: SceneNode, wraps: bool },
     /// `textAutoResize: HEIGHT`: its height measured at the constraint width.
     Height {
         node: SceneNode,
         fixed_width: f64,
         fills_width: bool,
-        fonts: Option<crate::e10::Fonts>,
     },
 }
 
@@ -102,12 +97,11 @@ impl YMeasure {
         let available = f64::from(available_width);
         let constrained = width_mode != MeasureMode::Undefined;
         match self {
-            YMeasure::AutoWidth { node, wraps, fonts } => {
+            YMeasure::AutoWidth { node, wraps } => {
                 let max_width = (*wraps && constrained).then_some(available);
                 let measured = crate::e6::measure_auto_width_text(
                     node,
                     max_width.or_else(|| crate::e6::auto_width_wrap_width(node)),
-                    fonts.as_ref(),
                 );
                 Size {
                     width: measured.0 as f32,
@@ -118,7 +112,6 @@ impl YMeasure {
                 node,
                 fixed_width,
                 fills_width,
-                fonts,
             } => {
                 let constraint = if *fills_width {
                     available
@@ -144,8 +137,7 @@ impl YMeasure {
                         height: node.height.value().copied().unwrap_or(0.0) as f32,
                     };
                 }
-                let measured =
-                    crate::e6::measure_text_for_layout(node, Some(constraint), fonts.as_ref());
+                let measured = crate::e6::measure_text_for_layout(node, Some(constraint));
                 Size {
                     width: constraint as f32,
                     height: measured.1 as f32,

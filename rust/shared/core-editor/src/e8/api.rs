@@ -190,6 +190,31 @@ impl Editor {
 
     pub(super) fn api_call(&mut self, g: &mut Graph, method: &str, args: &[V]) -> R<V> {
         match method {
+            "loadFontAsync" => {
+                // `loadFigmaFont({ family, style })` (`figma-api/fonts/load.ts`): loads the
+                // bundled or host faces into this editor's font manager.
+                let input = args.first().cloned().unwrap_or(V::Undef);
+                let family = input.get("family").js_string();
+                let style = match input.get("style") {
+                    V::Undef => None,
+                    V::Str(units) => Some(String::from_utf16_lossy(&units)),
+                    other => {
+                        return Err(super::error(format!(
+                            "The font \"{family} {}\" could not be loaded",
+                            other.js_string()
+                        )));
+                    }
+                };
+                let loaded = self
+                    .e10
+                    .font_manager
+                    .borrow_mut()
+                    .load_figma_font(&family, style.as_deref());
+                loaded.map_err(super::error)?;
+                let snapshot = self.e10.font_manager.borrow().clone();
+                super::sync_e8_font_state(&snapshot);
+                Ok(V::Undef)
+            }
             "getNodeById" => {
                 let Some(id) = args.first().and_then(V::as_str) else {
                     return Ok(V::Null);
@@ -283,11 +308,7 @@ impl Editor {
                     ("textAutoResize", s("WIDTH_AND_HEIGHT")),
                     ("width", V::Num(0.0)),
                 ]))?;
-                let sized = crate::e6::text_auto_resize_changes(
-                    &node,
-                    &defaults,
-                    Some(&self.e10.font_manager),
-                );
+                let sized = crate::e6::text_auto_resize_changes(&node, &defaults);
                 let mut changes = Vec::new();
                 value::assign(&mut changes, &value::from_patch(&defaults));
                 value::assign(&mut changes, &value::from_patch(&sized));

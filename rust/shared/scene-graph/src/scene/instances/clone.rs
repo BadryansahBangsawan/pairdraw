@@ -8,7 +8,8 @@ use super::super::rules::normalize_effects;
 use super::super::values::num;
 use super::super::{Graph, GraphResult, child_ids, kind_of};
 use crate::types::{
-    ComponentPropertyDefinition, Field, JsString, NodeField, NodePatch, Record, SceneNode, Slot,
+    ComponentPropertyDefinition, Field, JsString, NodeField, NodePatch, OrderedLength, Record,
+    SceneNode, Slot,
 };
 
 /// `NodeCloneMode` (copy.ts).
@@ -204,11 +205,17 @@ pub(crate) fn clone_node_props(
     p.put(F::Dashpattern(optional(&src.dash_pattern)));
     p.put(F::Fontvariations(optional(&src.font_variations)));
     p.put(F::Lineheight(match &src.line_height {
-        Field::Value(v) => V(v.clone()),
+        Field::Value(v) => V(v.clone().map(|length| OrderedLength {
+            length,
+            key_order: src.text_length_orders.line_height.clone(),
+        })),
         _ => Slot::Undefined,
     }));
     p.put(F::Letterspacing(match &src.letter_spacing {
-        Field::Value(v) => V(v.clone()),
+        Field::Value(v) => V(OrderedLength {
+            length: v.clone(),
+            key_order: src.text_length_orders.letter_spacing.clone(),
+        }),
         _ => Slot::Undefined,
     }));
     p.put(F::Fontfeatures(optional(&src.font_features)));

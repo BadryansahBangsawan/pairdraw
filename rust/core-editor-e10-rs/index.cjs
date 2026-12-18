@@ -1,4 +1,9 @@
 // Loads the native module built by `rust-anything build`.
+// The TS driver serves recorded web responses through `e10/record-preload.mjs`; the Rust port's
+// process fetch (ADR-051) reads the same directory from this variable.
+if (!process.env.PAIRDRAW_RUST_FONT_RESPONSES) {
+  process.env.PAIRDRAW_RUST_FONT_RESPONSES = require('node:path').resolve(__dirname, '../parity/fonts/responses')
+}
 const native = require('./core_editor_e10_rs.node')
 module.exports = native
 const guards = {

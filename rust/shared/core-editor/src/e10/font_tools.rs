@@ -35,7 +35,7 @@ fn text_str(units: &[u16]) -> String {
 }
 
 fn strip_error(error: &str) -> String {
-    error.strip_prefix("Error: ").unwrap_or(error).to_owned()
+    crate::error::message_text(error).to_owned()
 }
 
 fn font_manager(script: &mut sg_script::Script) -> R<Rc<RefCell<FontManager>>> {
@@ -125,7 +125,7 @@ fn face_key(family: &str, style: &str) -> String {
 }
 
 #[derive(Clone)]
-struct CurrentFont {
+pub(crate) struct CurrentFont {
     family: String,
     style: String,
     variations: Vec<FontVariation>,
@@ -133,13 +133,13 @@ struct CurrentFont {
 }
 
 #[derive(Clone, Default)]
-struct FontNameInput {
-    family: String,
-    style: Option<String>,
-    variations: Option<Vec<(String, f64)>>,
+pub(crate) struct FontNameInput {
+    pub(crate) family: String,
+    pub(crate) style: Option<String>,
+    pub(crate) variations: Option<Vec<(String, f64)>>,
 }
 
-fn current_font(fonts: &FontManager, node: &SceneNode, index: f64) -> CurrentFont {
+pub(crate) fn current_font(fonts: &FontManager, node: &SceneNode, index: f64) -> CurrentFont {
     let length = node.text.value().map_or(0, |t| t.0.len()) as f64;
     let at = index.min(length - 1.0);
     let style = if at < 0.0 {
@@ -281,7 +281,7 @@ fn checked_variation(
     Ok(None)
 }
 
-fn font_name_input_style(
+pub(crate) fn font_name_input_style(
     fonts: &FontManager,
     method: &str,
     input: &FontNameInput,
@@ -341,18 +341,27 @@ fn font_name_input_style(
     } else {
         Field::Value(None)
     };
-    Ok(CharacterStyleOverride {
-        font_family: Field::Value(JsString(units(&input.family))),
-        font_weight: Field::Value(face.weight),
-        italic: Field::Value(if input.style.is_some() {
-            face.italic
-        } else {
-            slanted
-        }),
-        font_style,
-        font_variations: Field::Value(variations),
-        ..Default::default()
-    })
+    Ok(crate::e6::with_order(
+        CharacterStyleOverride {
+            font_family: Field::Value(JsString(units(&input.family))),
+            font_weight: Field::Value(face.weight),
+            italic: Field::Value(if input.style.is_some() {
+                face.italic
+            } else {
+                slanted
+            }),
+            font_style,
+            font_variations: Field::Value(variations),
+            ..Default::default()
+        },
+        &[
+            "fontFamily",
+            "fontWeight",
+            "italic",
+            "fontStyle",
+            "fontVariations",
+        ],
+    ))
 }
 
 fn bad_variation_tag(variations: Option<&[(String, f64)]>) -> Option<String> {
@@ -450,7 +459,7 @@ fn range_font(
     }
 }
 
-fn assert_font_loaded(
+pub(crate) fn assert_font_loaded(
     fonts: &FontManager,
     method: &str,
     node: &SceneNode,
@@ -466,7 +475,7 @@ fn assert_font_loaded(
     ))
 }
 
-fn assert_text_fonts_loaded(
+pub(crate) fn assert_text_fonts_loaded(
     fonts: &FontManager,
     method: &str,
     node: &SceneNode,
@@ -580,10 +589,13 @@ pub fn set_font(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 .node(&node_id)
                 .cloned()
                 .ok_or_else(|| "Node removed".to_owned())?;
-            let patch = CharacterStyleOverride {
-                font_size: Field::Value(size),
-                ..Default::default()
-            };
+            let patch = crate::e6::with_order(
+                CharacterStyleOverride {
+                    font_size: Field::Value(size),
+                    ..Default::default()
+                },
+                &["fontSize"],
+            );
             assert_text_fonts_loaded(&fonts_rc.borrow(), "set_fontSize", &node)?;
             apply_style_change(host, &node_id, &node, &patch)
                 .map_err(|error| strip_error(&error))?;
@@ -696,7 +708,10 @@ pub fn set_font_range(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             if matches!(&resolved, JsValue::Object(o) if o.contains_key("error")) {
                 return Ok(value::decode(&js_value::to_json(&resolved), false));
             }
-            Some(value::decode(&js_value::to_json(&resolved), false))
+            Some(value::order_color_object(value::decode(
+                &js_value::to_json(&resolved),
+                false,
+            )))
         }
         None => None,
     };
@@ -717,10 +732,13 @@ pub fn set_font_range(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 .ok_or_else(|| "Node removed".to_owned())?;
             assert_text_range("setRangeFontSize", &node, start, end)?;
             assert_node_text_fonts(host.script, "setRangeFontSize", &node)?;
-            let patch = CharacterStyleOverride {
-                font_size: Field::Value(size),
-                ..Default::default()
-            };
+            let patch = crate::e6::with_order(
+                CharacterStyleOverride {
+                    font_size: Field::Value(size),
+                    ..Default::default()
+                },
+                &["fontSize"],
+            );
             apply_range_style(host, &node_id, start, end, &patch)
                 .map_err(|error| strip_error(&error))?;
         }
@@ -792,6 +810,7 @@ pub fn set_font_range(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                     style.fills = Field::Value(fills);
                 }
             }
+            let style = crate::e6::with_order(style, &["fills"]);
             apply_range_style(host, &node_id, start, end, &style)
                 .map_err(|error| strip_error(&error))?;
         }
@@ -802,10 +821,13 @@ pub fn set_font_range(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 .cloned()
                 .ok_or_else(|| "Node removed".to_owned())?;
             assert_text_range("setRangeHyperlink", &node, start, end)?;
-            let style = CharacterStyleOverride {
-                hyperlink: Field::Value(link.clone()),
-                ..Default::default()
-            };
+            let style = crate::e6::with_order(
+                CharacterStyleOverride {
+                    hyperlink: Field::Value(link.clone()),
+                    ..Default::default()
+                },
+                &["hyperlink"],
+            );
             apply_range_style(host, &node_id, start, end, &style)
                 .map_err(|error| strip_error(&error))?;
         }
@@ -838,12 +860,16 @@ pub fn set_font_range(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 .map(|(tag, enabled)| FontFeature {
                     tag: JsString(units(&tag)),
                     enabled,
+                    key_order: scene_graph::types::KeyOrder(vec!["tag", "enabled"]),
                 })
                 .collect();
-            let style_patch = CharacterStyleOverride {
-                font_features: Field::Value(next),
-                ..Default::default()
-            };
+            let style_patch = crate::e6::with_order(
+                CharacterStyleOverride {
+                    font_features: Field::Value(next),
+                    ..Default::default()
+                },
+                &["fontFeatures"],
+            );
             let runs = crate::e6::style_runs_with_patch(&node, start, end, &style_patch);
             let patch = NodePatch(vec![NodeField::Styleruns(Slot::Value(runs))]);
             pairdraw_edit(host, &node_id, patch).map_err(|error| strip_error(&error))?;
@@ -921,13 +947,20 @@ pub fn set_text_range_style(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 .ok_or_else(|| "Node removed".to_owned())?;
             assert_text_range("setRangeLineHeight", &node, start, end)?;
             assert_node_text_fonts(host.script, "setRangeLineHeight", &node)?;
-            let patch = CharacterStyleOverride {
-                line_height: Field::Value(Some(TextLength {
-                    unit: TextLengthUnit::Pixels,
-                    value,
-                })),
-                ..Default::default()
-            };
+            let patch = crate::e6::with_order(
+                CharacterStyleOverride {
+                    line_height: Field::Value(Some(TextLength {
+                        unit: TextLengthUnit::Pixels,
+                        value,
+                    })),
+                    text_length_orders: scene_graph::types::TextLengthOrders {
+                        line_height: scene_graph::types::KeyOrder(vec!["unit", "value"]),
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                },
+                &["lineHeight"],
+            );
             apply_range_style(host, &node_id, start, end, &patch)
                 .map_err(|error| strip_error(&error))?;
         }
@@ -939,13 +972,20 @@ pub fn set_text_range_style(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 .ok_or_else(|| "Node removed".to_owned())?;
             assert_text_range("setRangeLetterSpacing", &node, start, end)?;
             assert_node_text_fonts(host.script, "setRangeLetterSpacing", &node)?;
-            let patch = CharacterStyleOverride {
-                letter_spacing: Field::Value(TextLength {
-                    unit: TextLengthUnit::Pixels,
-                    value,
-                }),
-                ..Default::default()
-            };
+            let patch = crate::e6::with_order(
+                CharacterStyleOverride {
+                    letter_spacing: Field::Value(TextLength {
+                        unit: TextLengthUnit::Pixels,
+                        value,
+                    }),
+                    text_length_orders: scene_graph::types::TextLengthOrders {
+                        letter_spacing: scene_graph::types::KeyOrder(vec!["unit", "value"]),
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                },
+                &["letterSpacing"],
+            );
             apply_range_style(host, &node_id, start, end, &patch)
                 .map_err(|error| strip_error(&error))?;
         }
@@ -962,10 +1002,13 @@ pub fn set_text_range_style(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 )
             })?;
             assert_node_text_fonts(host.script, "setRangeTextCase", &node)?;
-            let patch = CharacterStyleOverride {
-                text_case: Field::Value(parsed),
-                ..Default::default()
-            };
+            let patch = crate::e6::with_order(
+                CharacterStyleOverride {
+                    text_case: Field::Value(parsed),
+                    ..Default::default()
+                },
+                &["textCase"],
+            );
             apply_range_style(host, &node_id, start, end, &patch)
                 .map_err(|error| strip_error(&error))?;
         }
@@ -982,10 +1025,13 @@ pub fn set_text_range_style(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 )
             })?;
             assert_node_text_fonts(host.script, "setRangeTextDecoration", &node)?;
-            let patch = CharacterStyleOverride {
-                text_decoration: Field::Value(parsed),
-                ..Default::default()
-            };
+            let patch = crate::e6::with_order(
+                CharacterStyleOverride {
+                    text_decoration: Field::Value(parsed),
+                    ..Default::default()
+                },
+                &["textDecoration"],
+            );
             apply_range_style(host, &node_id, start, end, &patch)
                 .map_err(|error| strip_error(&error))?;
         }
@@ -1278,6 +1324,20 @@ pub fn load_tool_fonts(
                 .collect();
             load_faces(script, &fonts, &faces)
         }
+        "create_connector" => {
+            // TS `createConnectorTool.fonts`: a label loads the connector label face.
+            if args::text(input, "label").is_some_and(|label| !label.is_empty()) {
+                let family = scene_graph::scene::extra::CONNECTOR_LABEL_FONT_FAMILY.to_owned();
+                let style = super::font_state::face_style_key(
+                    scene_graph::scene::extra::CONNECTOR_LABEL_FONT_WEIGHT,
+                    false,
+                    None,
+                );
+                load_faces(script, &fonts, &[(family, Some(style))])
+            } else {
+                Ok(())
+            }
+        }
         "set_font" => {
             let Some(node) = node else { return Ok(()) };
             let family = string_arg(input, "family");
@@ -1329,6 +1389,35 @@ pub fn load_tool_fonts(
                         .into_iter()
                         .map(|(family, style)| (family, Some(style))),
                 );
+            }
+            load_faces(script, &fonts, &faces)
+        }
+        "batch_update" => {
+            // TS `batchUpdate.fonts`: every operation whose props sets `auto_resize` loads the
+            // fonts of the text it resizes. Wrong operations answer in `execute`, so no load.
+            let operations = args::raw(input, "operations")
+                .cloned()
+                .unwrap_or(JsValue::Undefined);
+            let Ok(ops) = super::modify::parse_operations(&operations) else {
+                return Ok(());
+            };
+            let mut faces: Vec<(String, Option<String>)> = Vec::new();
+            for (id, props) in ops {
+                let resizes = matches!(
+                    &props,
+                    JsValue::Object(map)
+                        if !matches!(map.get("auto_resize"), None | Some(JsValue::Undefined))
+                );
+                if !resizes {
+                    continue;
+                }
+                if let Some(node) = g.node(&id) {
+                    faces.extend(
+                        collect_node_font_faces(node)
+                            .into_iter()
+                            .map(|(family, style)| (family, Some(style))),
+                    );
+                }
             }
             load_faces(script, &fonts, &faces)
         }

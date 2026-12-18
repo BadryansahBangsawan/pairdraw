@@ -9,20 +9,124 @@
 use scene_graph::scene::fields::{self, PatchExt};
 use scene_graph::scene::shared_styles::{range_font_style, style_detachment_changes};
 use scene_graph::types::{
-    CharacterStyleOverride, Field, HyperlinkTarget, JsString, NodeField, NodePatch, SceneNode,
-    Slot, StyleRun, TextBoundVariables, TextBoundVariablesEntry, TextDecoration, encode_node_patch,
+    CharacterStyleOverride, Field, HyperlinkTarget, JsString, KeyOrder, NodeField, NodePatch,
+    OrderedLength, SceneNode, Slot, StyleRun, TextBoundVariables, TextBoundVariablesEntry,
+    TextDecoration, TextLength, encode_node_patch,
 };
 
 use crate::kind;
 
 /// A key of a character style: its name, whether it names a node field too, and whether `null`
 /// is one of its values (`??` passes over it).
+trait StyleNodeField<T: Clone> {
+    fn style_node_field(
+        field: &Field<T>,
+        style: &CharacterStyleOverride,
+        key: &str,
+    ) -> Option<Slot<Self>>
+    where
+        Self: Sized;
+}
+
+impl<T: Clone> StyleNodeField<T> for T {
+    fn style_node_field(
+        field: &Field<T>,
+        _style: &CharacterStyleOverride,
+        _key: &str,
+    ) -> Option<Slot<Self>> {
+        slot(field)
+    }
+}
+
+impl StyleNodeField<TextLength> for OrderedLength {
+    fn style_node_field(
+        field: &Field<TextLength>,
+        style: &CharacterStyleOverride,
+        key: &str,
+    ) -> Option<Slot<Self>> {
+        let key_order = if key == "letterSpacing" {
+            style.text_length_orders.letter_spacing.clone()
+        } else {
+            style.text_length_orders.line_height.clone()
+        };
+        Some(match field {
+            Field::Absent => return None,
+            Field::Undefined => Slot::Undefined,
+            Field::Value(length) => Slot::Value(OrderedLength {
+                length: length.clone(),
+                key_order,
+            }),
+        })
+    }
+}
+
+impl StyleNodeField<Option<TextLength>> for Option<OrderedLength> {
+    fn style_node_field(
+        field: &Field<Option<TextLength>>,
+        style: &CharacterStyleOverride,
+        key: &str,
+    ) -> Option<Slot<Self>> {
+        let key_order = if key == "letterSpacing" {
+            style.text_length_orders.letter_spacing.clone()
+        } else {
+            style.text_length_orders.line_height.clone()
+        };
+        Some(match field {
+            Field::Absent => return None,
+            Field::Undefined => Slot::Undefined,
+            Field::Value(value) => Slot::Value(
+                value
+                    .clone()
+                    .map(|length| OrderedLength { length, key_order }),
+            ),
+        })
+    }
+}
+
+trait StyleFieldSlot<T> {
+    fn into_style_field(self, style: &mut CharacterStyleOverride, key: &str) -> Field<T>;
+}
+
+impl<T> StyleFieldSlot<T> for Slot<T> {
+    fn into_style_field(self, _style: &mut CharacterStyleOverride, _key: &str) -> Field<T> {
+        from_slot(self)
+    }
+}
+
+impl StyleFieldSlot<TextLength> for Slot<OrderedLength> {
+    fn into_style_field(self, style: &mut CharacterStyleOverride, _key: &str) -> Field<TextLength> {
+        match self {
+            Slot::Undefined => Field::Undefined,
+            Slot::Value(value) => {
+                style.text_length_orders.letter_spacing = value.key_order;
+                Field::Value(value.length)
+            }
+        }
+    }
+}
+
+impl StyleFieldSlot<Option<TextLength>> for Slot<Option<OrderedLength>> {
+    fn into_style_field(
+        self,
+        style: &mut CharacterStyleOverride,
+        _key: &str,
+    ) -> Field<Option<TextLength>> {
+        match self {
+            Slot::Undefined => Field::Undefined,
+            Slot::Value(value) => Field::Value(value.map(|value| {
+                style.text_length_orders.line_height = value.key_order;
+                value.length
+            })),
+        }
+    }
+}
+
 macro_rules! style_keys {
     ($($field:ident $key:literal $variant:ident $nullable:literal),* $(,)?) => {
         /// The field `key` of `style` as a node field, for the keys a node has too.
         fn to_node_field(style: &CharacterStyleOverride, key: &str) -> Option<NodeField> {
             match key {
-                $($key => slot(&style.$field).map(NodeField::$variant),)*
+                $($key => StyleNodeField::style_node_field(&style.$field, style, $key).map(NodeField::$variant),)*
                 _ => None,
             }
         }
@@ -30,7 +134,14 @@ macro_rules! style_keys {
         /// Sets `key` of `style` from a node field of the same name.
         fn set_from_node_field(style: &mut CharacterStyleOverride, field: NodeField) {
             match field {
-                $(NodeField::$variant(value) => style.$field = from_slot(value),)*
+                $(NodeField::$variant(value) => {
+                    style.$field = StyleFieldSlot::into_style_field(value, style, $key);
+                    if own(style, $key) {
+                        note_key(style, $key);
+                    } else {
+                        drop_key_name(style, $key);
+                    }
+                })*
                 _ => {}
             }
         }
@@ -208,6 +319,77 @@ fn defined(style: &CharacterStyleOverride, key: &str) -> bool {
     each_key!(key, value(s))
 }
 
+/// The static name of a `CharacterStyleOverride` key, for the stored key order.
+fn static_key(key: &str) -> Option<&'static str> {
+    ALL_KEYS.iter().copied().find(|name| *name == key)
+}
+
+/// Records `key` as an own key in the style's insertion order when it is not there yet.
+fn note_key(style: &mut CharacterStyleOverride, key: &str) {
+    if let Some(name) = static_key(key)
+        && own(style, key)
+        && !style.key_order.0.contains(&name)
+    {
+        style.key_order.0.push(name);
+    }
+}
+
+/// Removes `key` from the style's insertion order.
+fn drop_key_name(style: &mut CharacterStyleOverride, key: &str) {
+    style.key_order.0.retain(|name| !(*name == key));
+}
+
+/// Adds any own key the insertion order does not name yet, in the type's field order.
+pub(crate) fn sync_order(style: &mut CharacterStyleOverride) {
+    let present = style.key_order.0.clone();
+    let kept: Vec<&'static str> = present.into_iter().filter(|key| own(style, key)).collect();
+    style.key_order.0 = kept;
+    for key in ALL_KEYS {
+        if own(style, key) && !style.key_order.0.contains(&key) {
+            style.key_order.0.push(key);
+        }
+    }
+}
+
+/// Gives `style` the insertion order of the TS object literal it stands for.
+pub(crate) fn with_order(
+    mut style: CharacterStyleOverride,
+    keys: &[&'static str],
+) -> CharacterStyleOverride {
+    style.key_order = KeyOrder(
+        keys.iter()
+            .copied()
+            .filter(|key| own(&style, key))
+            .collect(),
+    );
+    style
+}
+
+/// `rangeSharedStylePatch(graph, kind, styleId)` for a style the document holds
+/// (`text/bindings.ts:28`): the style's reference and the fields it gives characters.
+pub(crate) fn shared_style_patch(
+    style_node: &SceneNode,
+    kind: &str,
+    style_id: &JsString,
+) -> CharacterStyleOverride {
+    let mut style = CharacterStyleOverride::default();
+    if kind == "fill" {
+        style.fill_style_id = Field::Value(Some(style_id.clone()));
+        style.fills = style_node.fills.clone();
+        return with_order(style, &["fillStyleId", "fills"]);
+    }
+    style.text_style_id = Field::Value(Some(style_id.clone()));
+    let base = node_style(style_node);
+    let mut keys: Vec<&'static str> = vec!["textStyleId"];
+    for key in SHARED_TEXT_STYLE_FIELDS {
+        if own(&base, key) {
+            copy_key(&mut style, &base, key);
+            keys.push(key);
+        }
+    }
+    with_order(style, &keys)
+}
+
 /// `to[key] = from[key]` (an absent key stays absent).
 fn copy_key(to: &mut CharacterStyleOverride, from: &CharacterStyleOverride, key: &str) {
     fn copy<T: Clone>(to: &mut Field<T>, from: &mut Field<T>) {
@@ -215,6 +397,16 @@ fn copy_key(to: &mut CharacterStyleOverride, from: &CharacterStyleOverride, key:
     }
     let mut from = from.clone();
     each_key!(key, copy(to, from));
+    if key == "letterSpacing" {
+        to.text_length_orders.letter_spacing = from.text_length_orders.letter_spacing.clone();
+    } else if key == "lineHeight" {
+        to.text_length_orders.line_height = from.text_length_orders.line_height.clone();
+    }
+    if own(to, key) {
+        note_key(to, key);
+    } else {
+        drop_key_name(to, key);
+    }
 }
 
 /// `delete style[key]`.
@@ -223,6 +415,12 @@ fn remove_key(style: &mut CharacterStyleOverride, key: &str) {
         *f = Field::Absent;
     }
     each_key!(key, clear(style));
+    if key == "letterSpacing" {
+        style.text_length_orders.letter_spacing = KeyOrder::default();
+    } else if key == "lineHeight" {
+        style.text_length_orders.line_height = KeyOrder::default();
+    }
+    drop_key_name(style, key);
 }
 
 /// Only `key` of `style`.
@@ -232,9 +430,17 @@ fn only(style: &CharacterStyleOverride, key: &str) -> CharacterStyleOverride {
     out
 }
 
-/// `{...a, ...b}`.
+/// `{...a, ...b}`: `a`'s keys keep their place, `b`'s new keys follow in `b`'s order.
 pub(crate) fn overlay(a: &mut CharacterStyleOverride, b: &CharacterStyleOverride) {
+    sync_order(a);
+    let mut order = b.key_order.0.clone();
+    order.retain(|key| own(b, key));
     for key in ALL_KEYS {
+        if own(b, key) && !order.contains(&key) {
+            order.push(key);
+        }
+    }
+    for key in order {
         if own(b, key) {
             copy_key(a, b, key);
         }
@@ -350,6 +556,13 @@ pub(crate) fn node_style(node: &SceneNode) -> CharacterStyleOverride {
     }
     style.hyperlink = Field::Value(None);
     style.bound_variables = Field::Value(text_bindings(node));
+    style.key_order = KeyOrder(
+        ALL_KEYS
+            .iter()
+            .copied()
+            .filter(|key| own(&style, key))
+            .collect(),
+    );
     style
 }
 
@@ -361,30 +574,42 @@ fn runs(node: &SceneNode) -> &[StyleRun] {
     node.style_runs.value().map_or(&[][..], Vec::as_slice)
 }
 
-/// `characterStyles(node, start, end)` (character-style.ts:113) for whole numbers
-/// `start <= end`.
+/// `characterStyles(node, start, end)` (character-style.ts:113): `Array.from({ length: end -
+/// start })` truncates fractions and a run assignment past the length extends the array, with
+/// the element at such an index starting from the run's overrides alone (spread of `undefined`).
 pub(crate) fn character_styles(
     node: &SceneNode,
     start: f64,
     end: f64,
 ) -> Vec<CharacterStyleOverride> {
-    let count = (end - start).max(0.0) as usize;
-    let mut styles = vec![node_style(node); count];
+    let length = end - start;
+    let count = if length.is_finite() && length > 0.0 {
+        length.trunc() as usize
+    } else {
+        0
+    };
+    let mut styles: Vec<Option<CharacterStyleOverride>> = vec![Some(node_style(node)); count];
     for run in runs(node) {
         let from = js_max(start, run.start);
         let to = js_min(end, run.start + run.length);
-        for at in element_indexes(from - start, to - start, count) {
-            let mut defined_style = CharacterStyleOverride::default();
-            for key in TEXT_STYLE_KEYS.iter().chain(&RANGE_STYLE_KEYS) {
-                if defined(&run.style, key) {
-                    copy_key(&mut defined_style, &run.style, key);
-                }
+        let mut defined_style = CharacterStyleOverride::default();
+        for key in TEXT_STYLE_KEYS.iter().chain(&RANGE_STYLE_KEYS) {
+            if defined(&run.style, key) {
+                copy_key(&mut defined_style, &run.style, key);
             }
-            overlay(&mut styles[at], &defined_style);
-            styles[at].font_style = range_font_style(node, &run.style);
+        }
+        for at in element_indexes(from - start, to - start, usize::MAX) {
+            if at >= styles.len() {
+                styles.resize(at + 1, None);
+            }
+            let mut next = styles[at].take().unwrap_or_default();
+            overlay(&mut next, &defined_style);
+            next.font_style = range_font_style(node, &run.style);
+            note_key(&mut next, "fontStyle");
+            styles[at] = Some(next);
         }
     }
-    styles
+    styles.into_iter().map(Option::unwrap_or_default).collect()
 }
 
 /// `pick(style, TEXT_STYLE_KEYS)` as node fields.
@@ -446,6 +671,7 @@ fn with_bound_binding_scales(style: &mut CharacterStyleOverride) {
         .collect();
     if kept.is_empty() {
         style.variable_binding_scales = Field::Absent;
+        drop_key_name(style, "variableBindingScales");
     } else {
         let mut next = scales.clone();
         next.0 = kept;
@@ -567,6 +793,16 @@ pub(crate) fn style_runs_with_patch(
     end: f64,
     patch: &CharacterStyleOverride,
 ) -> Vec<StyleRun> {
+    style_runs_with_sized_patch(node, start, end, |_| patch.clone())
+}
+
+/// `styleRunsWithPatch` with a patch per font size, for a length given in percent.
+pub(crate) fn style_runs_with_sized_patch(
+    node: &SceneNode,
+    start: f64,
+    end: f64,
+    mut patch_for: impl FnMut(f64) -> CharacterStyleOverride,
+) -> Vec<StyleRun> {
     let text = text_units(node);
     let length = text.len();
     let mut chars = vec![CharacterStyleOverride::default(); length];
@@ -577,8 +813,15 @@ pub(crate) fn style_runs_with_patch(
         }
     }
     for index in element_indexes(start, end, length) {
-        let detached = detached_styles(node, &chars[index], patch);
-        overlay(&mut chars[index], patch);
+        let font_size = chars[index]
+            .font_size
+            .value()
+            .or_else(|| node.font_size.value())
+            .copied()
+            .unwrap_or(f64::NAN);
+        let patch = patch_for(font_size);
+        let detached = detached_styles(node, &chars[index], &patch);
+        overlay(&mut chars[index], &patch);
         overlay(&mut chars[index], &detached);
     }
     for index in 1..length {
@@ -802,18 +1045,24 @@ pub(crate) fn style_runs_with_hyperlink(
     let length = text_units(node).len() as f64;
     let from = js_max(0.0, js_min(start, length));
     let to = js_max(from, js_min(end, length));
-    let patch = CharacterStyleOverride {
-        hyperlink: Field::Value(link.clone()),
-        ..Default::default()
-    };
+    let patch = with_order(
+        CharacterStyleOverride {
+            hyperlink: Field::Value(link.clone()),
+            ..Default::default()
+        },
+        &["hyperlink"],
+    );
     let mut list = style_runs_with_patch(node, from, to, &patch);
     if link.is_none() || !underline {
         return list;
     }
-    let underline = CharacterStyleOverride {
-        text_decoration: Field::Value(TextDecoration::Underline),
-        ..Default::default()
-    };
+    let underline = with_order(
+        CharacterStyleOverride {
+            text_decoration: Field::Value(TextDecoration::Underline),
+            ..Default::default()
+        },
+        &["textDecoration"],
+    );
     for (left, right) in unlinked_stretches(node, from, to) {
         let mut with_runs = node.clone();
         with_runs.style_runs = Field::Value(list);
@@ -839,6 +1088,34 @@ mod tests {
         assert_eq!(element_indexes(-1.0, 3.0, 2), vec![0, 1]);
         assert!(element_indexes(1.5, 3.5, 9).is_empty());
         assert!(element_indexes(f64::NAN, 3.0, 9).is_empty());
+    }
+
+    #[test]
+    fn style_equality_ignores_text_length_key_order() {
+        use scene_graph::types::{KeyOrder, TextLength, TextLengthOrders, TextLengthUnit};
+        let a = CharacterStyleOverride {
+            letter_spacing: Field::Value(TextLength {
+                unit: TextLengthUnit::Pixels,
+                value: 4.0,
+            }),
+            text_length_orders: TextLengthOrders {
+                letter_spacing: KeyOrder(vec!["unit", "value"]),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let b = CharacterStyleOverride {
+            letter_spacing: Field::Value(TextLength {
+                unit: TextLengthUnit::Pixels,
+                value: 4.0,
+            }),
+            text_length_orders: TextLengthOrders {
+                letter_spacing: KeyOrder(vec!["value", "unit"]),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        assert!(style_eq(&a, &b));
     }
 
     #[test]

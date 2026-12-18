@@ -43,7 +43,7 @@ impl Args {
 /// `executeRPCCommand(graph, name, args)`.
 pub fn execute(g: &Graph, name: &str, args: &Args) -> R<V> {
     match name {
-        "info" => Ok(info(g)),
+        "info" => info(g),
         "font-status" => font_status(g),
         "pages" => Ok(pages(g)),
         "tree" => Ok(tree(g, args)),
@@ -235,8 +235,8 @@ fn put(map: &mut Vec<(Vec<u16>, V)>, key: Vec<u16>, value: V) {
     }
 }
 
-fn info(g: &Graph) -> V {
-    let diagnostics = normalized_diagnostics(g);
+fn info(g: &Graph) -> R<V> {
+    let diagnostics = normalized_diagnostics(g)?;
     let pages = pages_of(g);
     let mut total = 0usize;
     let mut types: Vec<(Vec<u16>, V)> = Vec::new();
@@ -262,7 +262,7 @@ fn info(g: &Graph) -> V {
         put(&mut page_counts, page_name(page).0, count(total - before));
     }
     fonts.sort();
-    object(vec![
+    Ok(object(vec![
         ("pages", count(pages.len())),
         ("totalNodes", count(total)),
         ("types", V::Obj(types)),
@@ -271,61 +271,123 @@ fn info(g: &Graph) -> V {
         ("diagnostics", reader_diagnostic_counts(&diagnostics)),
         (
             "diagnosticComponents",
-            reader_diagnostic_components(g, &diagnostics),
+            reader_diagnostic_components(g, &diagnostics)?,
         ),
-    ])
+    ]))
 }
 
 // --- reader diagnostics (`kiwi/fig/session/document-state.ts`) -----------------------------------
 
+/// A `TypeError` JS throws reading a property of `undefined` or `null` (`value` is one of them).
+fn read_type_error(value: &str, field: &str) -> String {
+    format!("TypeError: Cannot read properties of {value} (reading '{field}')")
+}
+
+/// `entry.diagnostic` as `readerDiagnostics`/`readerDiagnosticComponents` read it: TS first reads
+/// `.reason`, so a missing or `null` `diagnostic` throws before anything else.
+fn diagnostic_of(entry: &Json) -> R<&Json> {
+    match entry.get("diagnostic") {
+        None => Err(read_type_error("undefined", "reason")),
+        Some(Json::Null) => Err(read_type_error("null", "reason")),
+        Some(value) => Ok(value),
+    }
+}
+
 /// `readerDiagnostics(graph)`: a missing-target property report whose path names layers the file
-/// holds is stale saved state, not a part the reader lost.
-fn normalized_diagnostics(g: &Graph) -> Vec<Json> {
+/// holds is stale saved state, not a part the reader lost. A property entry without a usable
+/// `diagnostic` throws the same `TypeError` TS reads from it.
+fn normalized_diagnostics(g: &Graph) -> R<Vec<Json>> {
     super::registered_reader_diagnostics()
         .iter()
-        .map(|entry| {
-            if json_text(entry.get("kind")).as_deref() != Some("property") {
-                return entry.clone();
-            }
-            let Some(diagnostic) = entry.get("diagnostic") else {
-                return entry.clone();
-            };
-            if json_text(diagnostic.get("reason")).as_deref() != Some("missing-target") {
-                return entry.clone();
-            }
-            let Some(Json::Arr(path)) = diagnostic.get("path") else {
-                return entry.clone();
-            };
-            if path.is_empty() || !path.iter().all(|guid| guid_node(g, guid).is_some()) {
-                return entry.clone();
-            }
-            let mut copy = entry.clone();
-            let Json::Obj(entries) = &mut copy else {
-                return copy;
-            };
-            let Some((_, Json::Obj(fields))) = entries
-                .iter_mut()
-                .find(|(key, _)| is_key(key, "diagnostic"))
-            else {
-                return copy;
-            };
-            let Some((_, reason)) = fields.iter_mut().find(|(key, _)| is_key(key, "reason")) else {
-                return copy;
-            };
-            *reason = Json::Str("stale-target".encode_utf16().collect());
-            copy
-        })
+        .map(|entry| normalized_diagnostic(g, entry))
         .collect()
+}
+
+fn normalized_diagnostic(g: &Graph, entry: &Json) -> R<Json> {
+    if json_text(entry.get("kind")).as_deref() != Some("property") {
+        return Ok(entry.clone());
+    }
+    let diagnostic = diagnostic_of(entry)?;
+    if json_text(diagnostic.get("reason")).as_deref() != Some("missing-target") {
+        return Ok(entry.clone());
+    }
+    let path = match diagnostic.get("path") {
+        None => return Err(read_type_error("undefined", "length")),
+        Some(Json::Null) => return Err(read_type_error("null", "length")),
+        Some(Json::Arr(path)) => path,
+        Some(Json::Str(units)) => {
+            if units.is_empty() {
+                return Ok(entry.clone());
+            }
+            return Err("TypeError: diagnostic.path.every is not a function".to_owned());
+        }
+        // `diagnostic.path.length === 0` short-circuits before `.every`; a plain object can
+        // carry a numeric `length: 0`.
+        Some(Json::Obj(fields))
+            if fields.iter().any(|(key, value)| {
+                is_key(key, "length") && matches!(value, Json::Num(n) if *n == 0.0)
+            }) =>
+        {
+            return Ok(entry.clone());
+        }
+        Some(_) => return Err("TypeError: diagnostic.path.every is not a function".to_owned()),
+    };
+    if path.is_empty() || !path.iter().all(|guid| guid_node(g, guid).is_some()) {
+        return Ok(entry.clone());
+    }
+    let mut copy = entry.clone();
+    let Json::Obj(entries) = &mut copy else {
+        return Ok(copy);
+    };
+    let Some((_, Json::Obj(fields))) = entries
+        .iter_mut()
+        .find(|(key, _)| is_key(key, "diagnostic"))
+    else {
+        return Ok(copy);
+    };
+    let Some((_, reason)) = fields.iter_mut().find(|(key, _)| is_key(key, "reason")) else {
+        return Ok(copy);
+    };
+    *reason = Json::Str("stale-target".encode_utf16().collect());
+    Ok(copy)
+}
+
+/// `diagnosticReason`'s `absent` (`document-state.ts:197-202`): `targetAbsent === true`, or a
+/// path with a layer the graph lacks. A present non-array path has no `.some`, which TS throws.
+fn diagnostic_absent(g: &Graph, diagnostic: &Json) -> R<bool> {
+    if matches!(diagnostic.get("targetAbsent"), Some(Json::Bool(true))) {
+        return Ok(true);
+    }
+    match diagnostic.get("path") {
+        None | Some(Json::Null) => Ok(false),
+        Some(Json::Arr(path)) => Ok(path.iter().any(|guid| guid_node(g, guid).is_none())),
+        Some(_) => Err("TypeError: diagnostic.path?.some is not a function".to_owned()),
+    }
+}
+
+/// `a.localeCompare(b)` on two strings, as ICU's default collator orders them.
+fn locale_order(left: &str, right: &str) -> std::cmp::Ordering {
+    let left: Vec<u16> = left.encode_utf16().collect();
+    let right: Vec<u16> = right.encode_utf16().collect();
+    match scene_graph::scene::components::locale_compare(&left, &right) {
+        order if order < 0.0 => std::cmp::Ordering::Less,
+        order if order > 0.0 => std::cmp::Ordering::Greater,
+        _ => std::cmp::Ordering::Equal,
+    }
 }
 
 /// `readerDiagnosticCounts(graph)`: the diagnostics counted by kind, sorted by kind.
 fn reader_diagnostic_counts(diagnostics: &[Json]) -> V {
-    let mut counts: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+    let mut counts: Vec<(String, usize)> = Vec::new();
     for entry in diagnostics {
         if let Some(kind) = json_text(entry.get("kind")) {
-            *counts.entry(kind).or_default() += 1;
+            match counts.iter_mut().find(|(name, _)| *name == kind) {
+                Some((_, n)) => *n += 1,
+                None => counts.push((kind, 1)),
+            }
         }
     }
+    counts.sort_by(|a, b| locale_order(&a.0, &b.0));
     V::Arr(
         counts
             .into_iter()
@@ -343,18 +405,18 @@ struct DiagnosticGroup {
 }
 
 /// `readerDiagnosticComponents(graph)`: the diagnostics grouped under the component whose records
-/// were skipped, stale-target ones left out, largest first.
-fn reader_diagnostic_components(g: &Graph, diagnostics: &[Json]) -> V {
+/// were skipped, stale-target ones left out, largest first. Every entry's `.reason` is read, so a
+/// non-property entry without a `diagnostic` throws as in TS.
+fn reader_diagnostic_components(g: &Graph, diagnostics: &[Json]) -> R<V> {
     let mut groups: Vec<(String, DiagnosticGroup)> = Vec::new();
     for entry in diagnostics {
-        let diagnostic = entry.get("diagnostic");
-        let reason_field = diagnostic.and_then(|d| json_text(d.get("reason")));
+        let diagnostic = diagnostic_of(entry)?;
+        let reason_field = json_text(diagnostic.get("reason"));
         if reason_field.as_deref() == Some("stale-target") {
             continue;
         }
-        let component_id = diagnostic.and_then(|d| {
-            json_text(d.get("mainComponentId")).or_else(|| json_text(d.get("componentId")))
-        });
+        let component_id = json_text(diagnostic.get("mainComponentId"))
+            .or_else(|| json_text(diagnostic.get("componentId")));
         let component = component_id
             .as_deref()
             .and_then(|id| g.node(&JsString::from(id)));
@@ -379,13 +441,7 @@ fn reader_diagnostic_components(g: &Graph, diagnostics: &[Json]) -> V {
             .or_else(|| component_id.clone())
             .unwrap_or_else(|| "Unknown component".to_owned());
         let key = id.clone().unwrap_or_else(|| name.clone());
-        let absent = matches!(
-            diagnostic.and_then(|d| d.get("targetAbsent")),
-            Some(Json::Bool(true))
-        ) || diagnostic.and_then(|d| match d.get("path") {
-            Some(Json::Arr(path)) => Some(path.iter().any(|guid| guid_node(g, guid).is_none())),
-            _ => None,
-        }) == Some(true);
+        let absent = diagnostic_absent(g, diagnostic)?;
         let library_key = |node: Option<&SceneNode>| {
             node.and_then(|node| node.source_library_key.value().and_then(|k| k.clone()))
                 .is_some_and(|key| !key.0.is_empty())
@@ -420,9 +476,9 @@ fn reader_diagnostic_components(g: &Graph, diagnostics: &[Json]) -> V {
         right
             .count
             .cmp(&left.count)
-            .then_with(|| left.name.cmp(&right.name))
+            .then_with(|| locale_order(&left.name, &right.name))
     });
-    V::Arr(
+    Ok(V::Arr(
         groups
             .into_iter()
             .map(|group| {
@@ -436,7 +492,7 @@ fn reader_diagnostic_components(g: &Graph, diagnostics: &[Json]) -> V {
                 ])
             })
             .collect(),
-    )
+    ))
 }
 
 fn is_key(key: &[u16], name: &str) -> bool {

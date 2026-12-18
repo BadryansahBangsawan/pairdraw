@@ -108,40 +108,8 @@ const put = (o, k, v) => {
   else o[k] = v
 }
 
-// `runEditorE8Script`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.runEditorE8Script
-const call = native.runEditorE8ScriptWire
-const encode = (a0) => {
-at = 0
-if (typeof a0 !== 'string') return false
-wStr(a0)
-return true
-}
-const decode = () => {
-let t
-t = rStr()
-return t
-}
-module.exports.runEditorE8Script = function runEditorE8Script (a0) {
-  if (illFormed(a0)) throw new TypeError('argument 1 of runEditorE8Script has a lone surrogate, which a Rust String cannot hold')
-  try {
-    if (arguments.length <= 1 && !busy) {
-      busy = true
-      try {
-        if (encode(a0) && wireCall(call)) return decode()
-      } finally {
-        busy = false
-      }
-    }
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
 const guards = {
-
+runEditorE8Script: [true, [0]],
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
 const jsError = e => {

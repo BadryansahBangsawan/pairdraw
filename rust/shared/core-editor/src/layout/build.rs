@@ -669,12 +669,7 @@ fn set_flow_edges(y: &mut YNode, has_box: bool, frame: &SceneNode, flow: &[usize
 // --- layout.ts ----------------------------------------------------------------------------
 
 /// `buildYogaTree(graph, frame, inheritedDirection)`.
-pub(super) fn build_yoga_tree(
-    g: &Graph,
-    frame: &SceneNode,
-    inherited_rtl: bool,
-    fonts: Option<&crate::e10::Fonts>,
-) -> R<YNode> {
+pub(super) fn build_yoga_tree(g: &Graph, frame: &SceneNode, inherited_rtl: bool) -> R<YNode> {
     let mut root = YNode::default();
     let rtl = resolve_direction(frame, inherited_rtl);
     let insets = if keeps_saved_frame_size(g, frame)? {
@@ -710,7 +705,7 @@ pub(super) fn build_yoga_tree(
         None => {}
     }
     configure_flex_container(&mut root, frame, rtl);
-    insert_flex_children(&mut root, frame, g, rtl, 1, fonts)?;
+    insert_flex_children(&mut root, frame, g, rtl, 1)?;
     Ok(root)
 }
 
@@ -940,7 +935,6 @@ fn configure_child_as_auto_layout(
     parent: &SceneNode,
     inherited_rtl: bool,
     depth: usize,
-    fonts: Option<&crate::e10::Fonts>,
 ) -> R<()> {
     if depth > MAX_LAYOUT_DEPTH {
         return Err(depth_error());
@@ -972,7 +966,7 @@ fn configure_child_as_auto_layout(
         Some(Axis::Height) if h_sizing == "HUG" => y.height = Dim::Points(f(height(child))),
         _ => {}
     }
-    insert_flex_children(y, child, g, rtl, depth + 1, fonts)
+    insert_flex_children(y, child, g, rtl, depth + 1)
 }
 
 /// `insertFlexChildren(yogaParent, parent, graph, direction, depth)`.
@@ -982,7 +976,6 @@ fn insert_flex_children(
     g: &Graph,
     rtl: bool,
     depth: usize,
-    fonts: Option<&crate::e10::Fonts>,
 ) -> R<()> {
     let has_box = lays_out_in_flow_box(parent);
     if has_box {
@@ -1012,8 +1005,8 @@ fn insert_flex_children(
         } else {
             match mode(&child) {
                 "GRID" => configure_child_as_grid(g, &mut yc, &child, parent, rtl),
-                "NONE" => configure_child_as_leaf(g, &mut yc, &child, parent, fonts)?,
-                _ => configure_child_as_auto_layout(g, &mut yc, &child, parent, rtl, depth, fonts)?,
+                "NONE" => configure_child_as_leaf(g, &mut yc, &child, parent)?,
+                _ => configure_child_as_auto_layout(g, &mut yc, &child, parent, rtl, depth)?,
             }
             let target = if has_box { &y.children[0] } else { &*y };
             flow.push(target.children.len());
@@ -1077,13 +1070,7 @@ fn grows_text(node: &SceneNode) -> bool {
 
 /// `configureTextLeaf` (`layout.ts:708`) with a text measurer installed: the measure callback
 /// sizes the text, and a fill-width text lets Yoga stretch or grow it.
-fn configure_text_leaf(
-    y: &mut YNode,
-    child: &SceneNode,
-    parent: &SceneNode,
-    fixed: bool,
-    fonts: Option<&crate::e10::Fonts>,
-) {
+fn configure_text_leaf(y: &mut YNode, child: &SceneNode, parent: &SceneNode, fixed: bool) {
     let auto_resize = e(&child.text_auto_resize, |t| t.as_str());
     let is_row = mode(parent) == "HORIZONTAL";
     let grows_width = configure_growing_text(y, child, parent, fixed);
@@ -1104,7 +1091,6 @@ fn configure_text_leaf(
         y.measure = Some(YMeasure::AutoWidth {
             node: child.clone(),
             wraps,
-            fonts: fonts.cloned(),
         });
     } else if auto_resize == "HEIGHT" {
         let fixed_width = if fixed {
@@ -1120,7 +1106,6 @@ fn configure_text_leaf(
             node: child.clone(),
             fixed_width,
             fills_width,
-            fonts: fonts.cloned(),
         });
     }
 }
@@ -1130,7 +1115,6 @@ fn configure_text_leaf_without_measurer(
     child: &SceneNode,
     parent: &SceneNode,
     fixed: bool,
-    fonts: Option<&crate::e10::Fonts>,
 ) {
     let (w, h) = (width(child), height(child));
     let has_stored = w > 0.0 && h > 0.0 && !(w == 100.0 && h == 100.0);
@@ -1139,7 +1123,7 @@ fn configure_text_leaf_without_measurer(
         let (ew, eh) = if has_stored {
             (w, h)
         } else {
-            crate::e6::text_size_with(child, None, fonts)
+            crate::e6::text_size(child, None)
         };
         y.width = Dim::Points(f(ew));
         y.height = Dim::Points(f(eh));
@@ -1167,12 +1151,7 @@ fn configure_text_leaf_without_measurer(
     if has_stored {
         y.height = Dim::Points(f(h));
     } else {
-        y.height = Dim::Points(f(crate::e6::text_size_with(
-            child,
-            Some(measurement_width),
-            fonts,
-        )
-        .1));
+        y.height = Dim::Points(f(crate::e6::text_size(child, Some(measurement_width)).1));
     }
 }
 
@@ -1181,7 +1160,6 @@ fn configure_child_as_leaf(
     y: &mut YNode,
     node: &SceneNode,
     parent: &SceneNode,
-    fonts: Option<&crate::e10::Fonts>,
 ) -> R<()> {
     let child = as_flat_leaf(node, parent);
     let is_row = mode(parent) == "HORIZONTAL";
@@ -1204,11 +1182,11 @@ fn configure_child_as_leaf(
     let text_measurer = core_text::measure::current().is_some();
     // A truncating or fixed text keeps its box, so Yoga measures only text that grows.
     if is_text && text_measurer && grows_text(&child) {
-        configure_text_leaf(y, &child, parent, fixed, fonts);
+        configure_text_leaf(y, &child, parent, fixed);
     } else if is_text && !text_measurer && e(&child.text_auto_resize, |t| t.as_str()) != "NONE" {
         // No text measurer is installed: growing text is sized from its stored box or the
         // estimate, as a headless TS editor sizes it.
-        configure_text_leaf_without_measurer(y, &child, parent, fixed, fonts);
+        configure_text_leaf_without_measurer(y, &child, parent, fixed);
     } else {
         configure_non_text_leaf(y, &child, is_row, stretch_cross);
         if is_text && stretch_cross && counter_sizing(parent) == "HUG" {

@@ -99,28 +99,6 @@ fn bindings(g: &Graph, n: &V) -> Option<V> {
     Some(V::Obj(result))
 }
 
-/// A `{ value, unit }` measure (`LineHeight`, `LetterSpacing`) in its TS literal order; the
-/// value object encoder writes `unit` first.
-fn value_unit(value: V) -> V {
-    let V::Obj(fields) = value else {
-        return value;
-    };
-    let mut out: Vec<(Vec<u16>, V)> = Vec::with_capacity(fields.len());
-    for key in ["value", "unit"] {
-        if let Some(at) = fields
-            .iter()
-            .position(|(k, _)| String::from_utf16_lossy(k) == key)
-        {
-            out.push(fields[at].clone());
-        }
-    }
-    if out.len() == fields.len() {
-        V::Obj(out)
-    } else {
-        V::Obj(fields)
-    }
-}
-
 /// `nodeProxyToJSON(graph, api, nodeId, maxDepth, currentDepth)`.
 pub fn node_to_json(
     host: &mut Host<'_>,
@@ -184,11 +162,11 @@ pub fn node_to_json(
         }
         let line_height = field(&n, "lineHeight");
         if !matches!(line_height, V::Null | V::Undef) {
-            push(&mut out, "lineHeight", value_unit(line_height));
+            push(&mut out, "lineHeight", line_height);
         }
         let spacing = field(&n, "letterSpacing");
         if !is_num(&spacing.get("value"), 0.0) {
-            push(&mut out, "letterSpacing", value_unit(spacing));
+            push(&mut out, "letterSpacing", spacing);
         }
         let case = field(&n, "textCase");
         if !matches!(&case, V::Str(t) if *t == units("ORIGINAL")) {

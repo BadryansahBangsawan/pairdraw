@@ -245,7 +245,9 @@ impl Editor {
                 let node = self.raw(g, id)?;
                 // Text reads `getTextStyle(node, 'fillStyleId')`: every character's, or `mixed`.
                 if kind(&node) == "TEXT" {
-                    return super::text::get_text_style(&node, "fillStyleId");
+                    let fonts_rc = self.e10.font_manager.clone();
+                    let fonts = fonts_rc.borrow();
+                    return super::text::get_text_style(&fonts, &node, "fillStyleId");
                 }
                 Ok(match value::node_field(&node, "fillStyleId") {
                     V::Null | V::Undef => s(""),
@@ -1105,9 +1107,18 @@ pub(crate) fn to_figma_paint(paint: &V, variable: Option<V>) -> R<V> {
                 V::Arr(stops) => stops
                     .iter()
                     .map(|stop| {
+                        let color = stop.get("color");
                         obj(vec![
                             ("position", stop.get("position")),
-                            ("color", stop.get("color")),
+                            (
+                                "color",
+                                obj(vec![
+                                    ("r", color.get("r")),
+                                    ("g", color.get("g")),
+                                    ("b", color.get("b")),
+                                    ("a", color.get("a")),
+                                ]),
+                            ),
                         ])
                     })
                     .collect(),

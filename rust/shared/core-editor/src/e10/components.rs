@@ -21,11 +21,7 @@ fn text_error(parts: &[&[u16]]) -> V {
 /// `error instanceof Error ? error.message : String(error)` for an error the Figma API threw: the
 /// driver spells it `Name: message`, and the tool answers with the message.
 pub(super) fn failure(error: &str) -> V {
-    let message = match error.split_once(": ") {
-        Some((name, rest)) if !name.is_empty() && name.chars().all(char::is_alphanumeric) => rest,
-        _ => error,
-    };
-    error_object(units(message))
+    error_object(units(crate::error::message_text(error)))
 }
 
 pub fn create_component(host: &mut Host<'_>, input: &JsValue) -> R<V> {

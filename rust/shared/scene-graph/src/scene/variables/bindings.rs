@@ -12,8 +12,8 @@ use crate::scene::rules::normalize_effects;
 use crate::scene::values::deep_eq;
 use crate::scene::{Graph, kind_of};
 use crate::types::{
-    Color, Effect, Field, JsString, LayoutGrid, NodeField, NodePatch, SceneNode, Slot, TextLength,
-    TextLengthUnit, Vector,
+    Color, Effect, Field, JsString, KeyOrder, LayoutGrid, NodeField, NodePatch, OrderedLength,
+    SceneNode, Slot, TextLength, TextLengthUnit, Vector,
 };
 
 /// A numeric binding field holding `value`, as `boundNumberValue` gives it (bindings.ts:74): a
@@ -48,8 +48,14 @@ fn numeric_field(name: &str, value: f64) -> Option<NodeField> {
         "borderRightWeight" => NodeField::Borderrightweight(v),
         "fontSize" => NodeField::Fontsize(v),
         "fontWeight" => NodeField::Fontweight(v),
-        "letterSpacing" => NodeField::Letterspacing(Slot::Value(px())),
-        "lineHeight" => NodeField::Lineheight(Slot::Value(Some(px()))),
+        "letterSpacing" => NodeField::Letterspacing(Slot::Value(OrderedLength {
+            length: px(),
+            key_order: KeyOrder(vec!["value", "unit"]),
+        })),
+        "lineHeight" => NodeField::Lineheight(Slot::Value(Some(OrderedLength {
+            length: px(),
+            key_order: KeyOrder(vec!["value", "unit"]),
+        }))),
         "paddingLeft" => NodeField::Paddingleft(v),
         "paddingRight" => NodeField::Paddingright(v),
         "paddingTop" => NodeField::Paddingtop(v),

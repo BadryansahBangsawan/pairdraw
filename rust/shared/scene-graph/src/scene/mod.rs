@@ -54,6 +54,7 @@ pub mod values;
 pub mod variables;
 pub mod variations;
 
+use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -276,6 +277,8 @@ pub struct Graph {
     /// `willChangeNode`, or restored from a deep copy, holds new ones (`checkpoint.ts` compares
     /// field values by reference).
     value_identities: HashMap<JsString, u64>,
+    /// Per-graph scratch memory owned by another crate, dropped with the graph.
+    extensions: RefCell<HashMap<TypeId, Box<dyn Any>>>,
 }
 
 fn kind_of(node: &SceneNode) -> &'static str {
@@ -411,6 +414,7 @@ impl Graph {
             image_identities: HashMap::new(),
             before_hooks: HashMap::new(),
             value_identities: HashMap::new(),
+            extensions: RefCell::new(HashMap::new()),
         }
     }
 
@@ -420,6 +424,22 @@ impl Graph {
     }
 
     // --- Readers -------------------------------------------------------------------------------
+
+    /// Per-graph memory owned by another crate, dropped with the graph (as TS's `WeakMap`s keyed
+    /// by the graph release their entries when it is collected).
+    pub fn extension<T: Default + 'static, R>(&self, f: impl FnOnce(&mut T) -> R) -> R {
+        let mut map = self.extensions.borrow_mut();
+        let entry = map
+            .entry(TypeId::of::<T>())
+            .or_insert_with(|| Box::new(T::default()));
+        match entry.downcast_mut::<T>() {
+            Some(value) => f(value),
+            None => {
+                let mut value = T::default();
+                f(&mut value)
+            }
+        }
+    }
 
     pub fn root_id(&self) -> &JsString {
         &self.root_id

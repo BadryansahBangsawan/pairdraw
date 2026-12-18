@@ -7,8 +7,9 @@
 use std::collections::HashMap;
 use std::fmt;
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock, Mutex};
 
+use bundled_fonts::{EMOJI_METRICS, INTER_VARIABLE, INTER_VARIABLE_ITALIC, NOTO_NASKH_ARABIC};
 use scene_graph::scene::shared_styles::range_font_style;
 use scene_graph::types::{CharacterStyleOverride, Field, FontVariation, SceneNode};
 use sg_font_style::{
@@ -18,15 +19,6 @@ use sg_font_style::{
 use crate::e8::value::{V, obj, s, units};
 
 const DEFAULT_FONT_FAMILY: &str = "Inter";
-
-const INTER_VARIABLE: &[u8] =
-    include_bytes!("../../../../../packages/core/assets/InterVariable.ttf");
-const INTER_VARIABLE_ITALIC: &[u8] =
-    include_bytes!("../../../../../packages/core/assets/InterVariable-Italic.ttf");
-const NOTO_NASKH_ARABIC: &[u8] =
-    include_bytes!("../../../../../packages/core/assets/NotoNaskhArabic-Regular.ttf");
-const EMOJI_METRICS: &[u8] =
-    include_bytes!("../../../../../packages/core/assets/PairdrawEmojiMetrics-Regular.ttf");
 
 /// `BUNDLED_FONTS` (`packages/core/src/text/font/bundled.ts`).
 static BUNDLED: &[(&str, &str, &[u8])] = &[
@@ -83,11 +75,40 @@ impl FontData {
             FontData::Owned(data) => data,
         }
     }
+
+    /// Whether both are the same file handle, as `parsedFontCache` compares `bytes === bytes`.
+    fn same_identity(&self, other: &FontData) -> bool {
+        match (self, other) {
+            (FontData::Static(left), FontData::Static(right)) => std::ptr::eq(*left, *right),
+            (FontData::Owned(left), FontData::Owned(right)) => Arc::ptr_eq(left, right),
+            _ => false,
+        }
+    }
 }
 
 /// A face loaded through a session's font host: the file's bytes and its source
 /// (`bundled`, `google`, `fontsource`, `registered`, ...).
 pub type HostFontLoader = Rc<dyn Fn(&str, &str) -> Option<(Vec<u8>, Option<String>)>>;
+
+/// Reads one face the process font host has loaded now, as TS's module `fontManager`
+/// (`manager.ts:1125`) serves `loadedData` to every estimate in the process.
+pub type ProcessFaceSource = dyn Fn(&str, &str) -> Option<FontData> + Send + Sync;
+
+static PROCESS_FACE_SOURCE: std::sync::OnceLock<Box<ProcessFaceSource>> =
+    std::sync::OnceLock::new();
+
+/// Registers the process's one face source (each binary registers it at start): the faces
+/// the process font host has loaded when an estimate reads them. A later call is ignored.
+pub fn set_process_face_source(
+    source: impl Fn(&str, &str) -> Option<FontData> + Send + Sync + 'static,
+) {
+    let _ = PROCESS_FACE_SOURCE.set(Box::new(source));
+}
+
+/// The registered process face source, when the binary registered one.
+pub(crate) fn process_face_source() -> Option<&'static ProcessFaceSource> {
+    PROCESS_FACE_SOURCE.get().map(|source| source.as_ref())
+}
 
 fn loaded_key(family: &str, style: &str) -> String {
     format!("{family}|{style}")
@@ -172,6 +193,17 @@ pub struct SharedFontData {
     loaded: Vec<(String, String, FontData)>,
     sources: HashMap<String, String>,
     host_families: Option<Vec<String>>,
+}
+
+impl SharedFontData {
+    /// The shared handle of a loaded face, as `fontManager.loadedData` gives it.
+    pub(crate) fn loaded_data(&self, family: &str, style: &str) -> Option<FontData> {
+        let wanted = loaded_key(family, style);
+        self.loaded
+            .iter()
+            .find(|(f, st, _)| loaded_key(f, st) == wanted)
+            .map(|(_, _, data)| data.clone())
+    }
 }
 
 #[derive(Clone, Default)]
@@ -647,57 +679,6 @@ impl FontManager {
         }
     }
 
-    /// `measureTextWithFont` as `estimateTextSize` calls it (`text-measurement.ts:15`).
-    pub fn estimate_text_size(
-        &self,
-        node: &SceneNode,
-        max_width: Option<f64>,
-    ) -> Option<(f64, f64)> {
-        if crate::kind(node) != "TEXT" {
-            return None;
-        }
-        let raw_size = node.font_size.value().copied().unwrap_or(f64::NAN);
-        let font_size = if raw_size == 0.0 || raw_size.is_nan() {
-            14.0
-        } else {
-            raw_size
-        };
-        let family = match &node.font_family {
-            Field::Value(family) if !family.0.is_empty() => String::from_utf16_lossy(&family.0),
-            _ => DEFAULT_FONT_FAMILY.to_owned(),
-        };
-        let weight = match node.font_weight {
-            Field::Value(weight) if weight != 0.0 && !weight.is_nan() => weight,
-            _ => 400.0,
-        };
-        let italic = node.italic.value().copied().unwrap_or(false);
-        let named = range_font_style(node, &CharacterStyleOverride::default());
-        let named_text = named
-            .value()
-            .and_then(Option::as_ref)
-            .map(|name| String::from_utf16_lossy(&name.0));
-        let style = face_style_key(weight, italic, named_text.as_deref());
-        let text = node
-            .text
-            .value()
-            .map_or_else(String::new, |text| String::from_utf16_lossy(&text.0));
-        let own = match node.line_height.value() {
-            Some(Some(length)) if length.unit.as_str() == "PIXELS" => length.value,
-            Some(Some(length)) => {
-                let value = length.value / 100.0 * font_size;
-                let floor = value.floor();
-                if value - floor >= 0.5 {
-                    floor + 1.0
-                } else {
-                    floor
-                }
-            }
-            _ => 0.0,
-        };
-        let explicit = (own > 0.0).then_some(own);
-        self.measure_text_with_font(&text, font_size, &family, &style, max_width, explicit)
-    }
-
     /// `fontManager.familyFacesSync(family)`: the faces the family is known to have.
     pub fn family_faces(&self, family: &str) -> Option<Vec<FontFace>> {
         let bundled = bundled_styles(family);
@@ -987,7 +968,7 @@ impl FontManager {
         italic: bool,
         font_style: Option<&str>,
     ) -> String {
-        if let Some(style) = font_style.filter(|style| !style.is_empty()) {
+        if let Some(style) = font_style {
             return style.to_owned();
         }
         if let Some(faces) = self.family_faces(family)
@@ -999,18 +980,109 @@ impl FontManager {
         }
         standard_name(weight, italic)
     }
+}
 
-    /// `measureTextWithFont` (`text/font/glyphs.ts:128`) over a loaded face's glyph advances.
-    pub fn measure_text_with_font(
-        &self,
-        text: &str,
-        font_size: f64,
-        family: &str,
-        style: &str,
-        max_width: Option<f64>,
-        line_height: Option<f64>,
-    ) -> Option<(f64, f64)> {
-        let data = self.loaded_data(family, style)?.bytes();
+/// `estimateTextSize` reading `source`'s faces (TS's one module `fontManager`).
+pub(crate) fn estimate_text_size_with(
+    node: &SceneNode,
+    max_width: Option<f64>,
+    source: &ProcessFaceSource,
+) -> Option<(f64, f64)> {
+    if crate::kind(node) != "TEXT" {
+        return None;
+    }
+    let raw_size = node.font_size.value().copied().unwrap_or(f64::NAN);
+    let font_size = if raw_size == 0.0 || raw_size.is_nan() {
+        14.0
+    } else {
+        raw_size
+    };
+    let family = match &node.font_family {
+        Field::Value(family) if !family.0.is_empty() => String::from_utf16_lossy(&family.0),
+        _ => DEFAULT_FONT_FAMILY.to_owned(),
+    };
+    let weight = match node.font_weight {
+        Field::Value(weight) if weight != 0.0 && !weight.is_nan() => weight,
+        _ => 400.0,
+    };
+    let italic = node.italic.value().copied().unwrap_or(false);
+    let named = range_font_style(node, &CharacterStyleOverride::default());
+    let named_text = named
+        .value()
+        .and_then(Option::as_ref)
+        .map(|name| String::from_utf16_lossy(&name.0));
+    let style = face_style_key(weight, italic, named_text.as_deref());
+    let text = node
+        .text
+        .value()
+        .map_or_else(String::new, |text| String::from_utf16_lossy(&text.0));
+    let own = match node.line_height.value() {
+        Some(Some(length)) if length.unit.as_str() == "PIXELS" => length.value,
+        Some(Some(length)) => {
+            let value = length.value / 100.0 * font_size;
+            let floor = value.floor();
+            if value - floor >= 0.5 {
+                floor + 1.0
+            } else {
+                floor
+            }
+        }
+        _ => 0.0,
+    };
+    let explicit = (own > 0.0).then_some(own);
+    measure_text_with_font(
+        &text, font_size, &family, &style, max_width, explicit, source,
+    )
+}
+
+/// `measureTextWithFont` (`text/font/glyphs.ts:128`) over the process face's glyph advances.
+fn measure_text_with_font(
+    text: &str,
+    font_size: f64,
+    family: &str,
+    style: &str,
+    max_width: Option<f64>,
+    line_height: Option<f64>,
+    source: &ProcessFaceSource,
+) -> Option<(f64, f64)> {
+    let face = parsed_font(family, style, source)?;
+    let scale = font_size / f64::from(face.upem);
+    let line_h = line_height.unwrap_or_else(|| {
+        (f64::from(i32::from(face.ascender) - i32::from(face.descender) + i32::from(face.line_gap))
+            * scale)
+            .ceil()
+    });
+    let mut units = 0.0_f64;
+    for ch in text.chars() {
+        let gid = face.cmap.glyph(ch);
+        let advance = face.advance(gid)?;
+        units += f64::from(advance);
+    }
+    let single_line_width = units * scale;
+    if let Some(max) = max_width
+        && max > 0.0
+        && single_line_width > max
+    {
+        let lines = (single_line_width / max).ceil();
+        return Some((max, (lines * line_h).ceil()));
+    }
+    Some((single_line_width.ceil(), line_h))
+}
+
+/// The parsed sfnt tables `measureTextWithFont` reads, cached per family and style as TS's
+/// `parsedFontCache` (`text/font/glyphs.ts:33`) caches the parsed HarfBuzz font.
+struct ParsedFace {
+    upem: u16,
+    ascender: i16,
+    descender: i16,
+    line_gap: i16,
+    num_h_metrics: usize,
+    hmtx: Vec<u8>,
+    cmap: ParsedCmap,
+}
+
+impl ParsedFace {
+    fn parse(data: &[u8]) -> Option<Self> {
         let head = table_bytes(data, "head")?;
         let upem = u16_at(head, 18)?;
         if upem == 0 {
@@ -1030,45 +1102,84 @@ impl FontManager {
             .filter(|table| table.len() >= 74)
             .and_then(|table| i16_at(table, 72))
             .unwrap_or(0);
-        let hmtx = table_bytes(data, "hmtx")?;
-        let cmap = Cmap::parse(data)?;
-        let scale = font_size / f64::from(upem);
-        let line_h = line_height.unwrap_or_else(|| {
-            (f64::from(i32::from(ascender) - i32::from(descender) + i32::from(line_gap)) * scale)
-                .ceil()
-        });
-        let mut units = 0.0_f64;
-        for ch in text.chars() {
-            let gid = cmap.glyph(ch);
-            let idx = if gid < num_h_metrics {
-                gid
-            } else {
-                num_h_metrics - 1
-            };
-            let advance = u16_at(hmtx, idx.checked_mul(4)?)?;
-            units += f64::from(advance);
-        }
-        let single_line_width = units * scale;
-        if let Some(max) = max_width
-            && max > 0.0
-            && single_line_width > max
-        {
-            let lines = (single_line_width / max).ceil();
-            return Some((max, (lines * line_h).ceil()));
-        }
-        Some((single_line_width.ceil(), line_h))
+        let hmtx = table_bytes(data, "hmtx")?.to_vec();
+        let cmap = ParsedCmap::parse(data)?;
+        Some(ParsedFace {
+            upem,
+            ascender,
+            descender,
+            line_gap,
+            num_h_metrics,
+            hmtx,
+            cmap,
+        })
+    }
+
+    fn advance(&self, glyph: usize) -> Option<u16> {
+        let index = if glyph < self.num_h_metrics {
+            glyph
+        } else {
+            self.num_h_metrics - 1
+        };
+        u16_at(&self.hmtx, index.checked_mul(4)?)
     }
 }
 
+struct ParsedFontEntry {
+    bytes: FontData,
+    font: Option<Arc<ParsedFace>>,
+}
+
+static PARSED_FONT_CACHE: LazyLock<Mutex<HashMap<String, ParsedFontEntry>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// Clears the parsed faces; `reset_process_fonts` calls it, so a fresh process starts empty as
+/// TS's module `parsedFontCache` does.
+pub(crate) fn reset_parsed_font_cache() {
+    PARSED_FONT_CACHE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clear();
+}
+
+/// `getParsedFont` (`text/font/glyphs.ts:52`): the parsed face for `${family}|${style}`, reparsed
+/// when the loaded face is a different file handle.
+fn parsed_font(family: &str, style: &str, source: &ProcessFaceSource) -> Option<Arc<ParsedFace>> {
+    let bytes = source(family, style)?;
+    let key = loaded_key(family, style);
+    {
+        let cache = PARSED_FONT_CACHE
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(entry) = cache.get(&key)
+            && entry.bytes.same_identity(&bytes)
+        {
+            return entry.font.clone();
+        }
+    }
+    let font = ParsedFace::parse(bytes.bytes()).map(Arc::new);
+    let mut cache = PARSED_FONT_CACHE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    cache.insert(
+        key,
+        ParsedFontEntry {
+            bytes,
+            font: font.clone(),
+        },
+    );
+    font
+}
+
 /// A `cmap` subtable: Unicode code point to glyph id.
-struct Cmap<'a> {
-    data: &'a [u8],
+struct ParsedCmap {
+    data: Vec<u8>,
     offset: usize,
     format: u16,
 }
 
-impl<'a> Cmap<'a> {
-    fn parse(data: &'a [u8]) -> Option<Self> {
+impl ParsedCmap {
+    fn parse(data: &[u8]) -> Option<Self> {
         let cmap = table_bytes(data, "cmap")?;
         let count = usize::from(u16_at(cmap, 2)?);
         let mut best: Option<(usize, usize, u16)> = None;
@@ -1096,15 +1207,15 @@ impl<'a> Cmap<'a> {
             }
         }
         let (_, offset, format) = best?;
-        Some(Cmap {
-            data: cmap,
+        Some(ParsedCmap {
+            data: cmap.to_vec(),
             offset,
             format,
         })
     }
 
     fn glyph(&self, ch: char) -> usize {
-        let data = self.data;
+        let data: &[u8] = &self.data;
         let at = self.offset;
         let code = u32::from(ch);
         match self.format {
@@ -1321,6 +1432,38 @@ pub fn node_text_style_name(
 }
 
 #[cfg(test)]
+pub(crate) mod test_source {
+    use super::{FontData, bundled_data};
+
+    thread_local! {
+        static FACES: std::cell::RefCell<Vec<(String, String, FontData)>> =
+            const { std::cell::RefCell::new(Vec::new()) };
+    }
+
+    /// Installs the test process face source once and adds a bundled face on this test thread.
+    pub(crate) fn load_bundled(family: &str, style: &str) {
+        super::set_process_face_source(|family, style| {
+            FACES.with(|faces| {
+                faces
+                    .borrow()
+                    .iter()
+                    .find(|(f, st, _)| f == family && st == style)
+                    .map(|(_, _, data)| data.clone())
+            })
+        });
+        let Some(data) = bundled_data(family, style) else {
+            return;
+        };
+        FACES.with(|faces| {
+            let mut faces = faces.borrow_mut();
+            if !faces.iter().any(|(f, st, _)| f == family && st == style) {
+                faces.push((family.to_owned(), style.to_owned(), FontData::Static(data)));
+            }
+        });
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -1404,8 +1547,8 @@ mod tests {
         data[16..20].copy_from_slice(&0u32.to_be_bytes());
         data[20..24].copy_from_slice(&u32::MAX.to_be_bytes());
         data[24..28].copy_from_slice(&u32::MAX.to_be_bytes());
-        let cmap = Cmap {
-            data: &data,
+        let cmap = ParsedCmap {
+            data,
             offset: 0,
             format: 12,
         };

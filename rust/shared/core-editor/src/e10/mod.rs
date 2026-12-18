@@ -16,7 +16,7 @@ mod css;
 mod describe;
 mod fill;
 pub(crate) mod font_state;
-mod font_tools;
+pub(crate) mod font_tools;
 pub mod fonts;
 pub mod guard;
 mod host;
@@ -36,7 +36,7 @@ mod style;
 pub mod table;
 mod table_c;
 mod text;
-mod text_edit;
+pub(crate) mod text_edit;
 mod token_sync;
 mod update;
 mod variables;
@@ -46,10 +46,12 @@ mod viewport;
 mod xpath;
 
 pub use fill::set_image_fill;
+pub use font_state::FontData;
 pub use icons::{
     GlyphCommand, GlyphOutline, RenderArtworkHost, create_artwork, icon,
     set_material_symbols_hooks, svg,
 };
+pub use render::render_design_jsx_reply;
 pub(crate) use xpath::query_ids;
 
 use indexmap::IndexMap;
@@ -64,6 +66,7 @@ use sg_script::{Op, Script};
 use crate::R;
 use crate::driver::with_editor;
 use crate::e8::value::{V, encode};
+pub use crate::error::JsRuntime;
 pub use host::Host;
 use table::{Tool, tools};
 pub use token_sync::set_random_seed;
@@ -96,10 +99,29 @@ static SHARED_FONTS: std::sync::LazyLock<std::sync::Mutex<SharedFonts>> =
     std::sync::LazyLock::new(|| std::sync::Mutex::new(SharedFonts::default()));
 static SHARE_FONTS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// Registers the process's one estimate-face source, each binary at start: the faces the
+/// process font host has loaded when an estimate reads them, as TS's module `fontManager` does.
+pub fn set_process_face_source(
+    source: impl Fn(&str, &str) -> Option<FontData> + Send + Sync + 'static,
+) {
+    font_state::set_process_face_source(source);
+}
+
+/// Clears the estimate's parsed face cache, for `reset_process_fonts` (a fresh process).
+pub fn reset_parsed_font_cache() {
+    font_state::reset_parsed_font_cache();
+}
+
 /// Whether the parity driver's scripts share one font manager, as the TS module's `fontManager`
 /// is shared across `runEditorE10Script` calls in one process.
 pub fn share_font_state() {
     SHARE_FONTS.store(true, std::sync::atomic::Ordering::SeqCst);
+    set_process_face_source(|family, style| {
+        let state = SHARED_FONTS
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.manager.loaded_data(family, style)
+    });
 }
 
 /// Writes the editor's loaded faces back into the shared font manager, merging them so one
@@ -128,13 +150,14 @@ fn sync_shared_fonts(script: &mut Script) {
     }
 }
 
-/// `measureTextWithFont` as `estimateTextSize` calls it, over the editor's loaded faces.
+/// `measureTextWithFont` as `estimateTextSize` calls it: the faces the process face source has
+/// loaded now (TS's one module `fontManager`), the only source an estimate consults.
 pub(crate) fn estimate_measured(
     node: &scene_graph::types::SceneNode,
     max_width: Option<f64>,
-    fonts: Option<&Fonts>,
 ) -> Option<(f64, f64)> {
-    fonts?.borrow().estimate_text_size(node, max_width)
+    let source = font_state::process_face_source()?;
+    font_state::estimate_text_size_with(node, max_width, source)
 }
 
 impl Default for State {
@@ -241,6 +264,22 @@ fn parse_fetch(value: Option<&Json>) -> R<IndexMap<JsString, FetchReply>> {
     Ok(table)
 }
 
+thread_local! {
+    /// The JS runtime whose built-in message the surface reports: the CLI runs on Bun, the MCP
+    /// recorder and parity drivers on Node.
+    static JS_RUNTIME: std::cell::Cell<JsRuntime> = const { std::cell::Cell::new(JsRuntime::Node) };
+}
+
+/// Sets the JS runtime the current surface reports built-in messages for.
+pub fn set_js_runtime(runtime: JsRuntime) {
+    JS_RUNTIME.with(|slot| slot.set(runtime));
+}
+
+/// The JS runtime the current surface reports built-in messages for.
+pub fn js_runtime() -> JsRuntime {
+    JS_RUNTIME.with(std::cell::Cell::get)
+}
+
 /// The instant `new Date()` reads for the next scripts, so a parity run with the driver's fixed
 /// clock records the same sync times.
 pub fn set_now(millis: Option<i64>) {
@@ -256,6 +295,13 @@ pub fn start_trace() {
 /// The `fn:trace` output the script printed, when it was collecting.
 pub fn take_trace() -> Option<String> {
     xpath::take_trace()
+}
+
+/// The CLI's `toolRun`: the tool runs as the driver runs it, but a thrown error is reported as
+/// TS's `error.message`, as the CLI and MCP see it.
+pub fn ops_cli(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
+    (name == "toolRunCli")
+        .then(|| run(script, g, op).map_err(|error| crate::error::message_text(&error).to_owned()))
 }
 
 /// The E10 driver operations (`rust/parity/core-engine/e10.ts`).
@@ -387,6 +433,10 @@ fn run(script: &mut Script, g: &mut Graph, op: Op<'_>) -> R<String> {
     // driver reports as the call's error; `figma.viewport` carries `scrollAndZoomIntoView`.
     if contains_func(&result) {
         return Err("TypeError: Cannot encode a function".to_owned());
+    }
+    let ordered = matches!(field(op, "ordered"), Some(Json::Bool(true)));
+    if ordered {
+        return crate::e8::value::encode_ordered(&result);
     }
     Ok(match result {
         V::Undef => UNDEFINED.to_owned(),
@@ -558,9 +608,10 @@ mod tests {
     }
 
     #[test]
-    fn estimate_fonts_belong_to_each_editor() {
+    fn estimate_fonts_come_from_the_process_face_source() {
         use std::rc::Rc;
         super::SHARE_FONTS.store(false, std::sync::atomic::Ordering::SeqCst);
+        font_state::test_source::load_bundled("Inter", "Regular");
         let counter = Rc::new(std::cell::RefCell::new(0_u64));
         let ids: scene_graph::scene::IdGen = Rc::new(std::cell::RefCell::new(move |_: &Graph| {
             let mut next = counter.borrow_mut();
@@ -579,16 +630,8 @@ mod tests {
             .and_then(|node| node.child_ids.value().map(|ids| ids.len() as f64))
             .unwrap_or(0.0);
         g.insert_child_at(&id, &page, next).expect("insert");
-        let mut editor1 = crate::Editor::new(&g).expect("editor1");
-        assert!(
-            editor1
-                .e10
-                .font_manager
-                .borrow_mut()
-                .load_bundled("Inter", "Regular")
-        );
-        let _editor2 = crate::Editor::new(&g).expect("editor2");
-        editor1
+        let mut editor = crate::Editor::new(&g).expect("editor");
+        editor
             .update_node(
                 &mut g,
                 &id,

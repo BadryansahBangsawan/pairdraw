@@ -32,7 +32,9 @@ fn boolean_of(host: &mut Host<'_>, input: &JsValue, operation: &str) -> R<V> {
     let list = V::Arr(nodes.into_iter().map(V::Node).collect());
     match host.api_call(operation, &[list, V::Node(parent)]) {
         Ok(V::Node(result)) => node_summary(host, &result),
-        Ok(_) => Err(format!("TypeError: {operation} did not make a layer")),
+        Ok(_) => Ok(failure(&format!(
+            "TypeError: {operation} did not make a layer"
+        ))),
         Err(error) => Ok(failure(&error)),
     }
 }

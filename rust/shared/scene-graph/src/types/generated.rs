@@ -313,6 +313,10 @@ pub struct CharacterStyleOverride {
     pub text_style_id: Field<Option<JsString>>,
     pub text_underline_offset: Field<Option<f64>>,
     pub variable_binding_scales: Field<CharacterStyleOverrideVariableBindingScales>,
+    /// The order its keys were stored in.
+    pub key_order: KeyOrder,
+    /// The key orders of the nested lineHeight and letterSpacing lengths.
+    pub text_length_orders: TextLengthOrders,
 }
 
 fn decode_character_style_override(
@@ -324,10 +328,12 @@ fn decode_character_style_override(
         return Err(expected(p, desc));
     };
     let mut x = CharacterStyleOverride::default();
+    let mut key_order = KeyOrder::default();
     for (key, value) in entries {
         let at = Path::Member(p, &key);
         match key_text(&key).as_deref() {
             Some("boundVariables") => {
+                key_order.saw("boundVariables");
                 x.bound_variables = dec_field(
                     value,
                     &at,
@@ -336,47 +342,83 @@ fn decode_character_style_override(
                 )?
             }
             Some("fillStyleId") => {
+                key_order.saw("fillStyleId");
                 x.fill_style_id = dec_field(value, &at, "string | null", d_opt_str)?
             }
-            Some("fills") => x.fills = dec_field(value, &at, "Fill[]", d_vec_fill)?,
-            Some("fontFamily") => x.font_family = dec_field(value, &at, "string", dec_str)?,
+            Some("fills") => {
+                key_order.saw("fills");
+                x.fills = dec_field(value, &at, "Fill[]", d_vec_fill)?
+            }
+            Some("fontFamily") => {
+                key_order.saw("fontFamily");
+                x.font_family = dec_field(value, &at, "string", dec_str)?
+            }
             Some("fontFeatures") => {
+                key_order.saw("fontFeatures");
                 x.font_features = dec_field(value, &at, "FontFeature[]", d_vec_font_feature)?
             }
-            Some("fontSize") => x.font_size = dec_field(value, &at, "number", dec_num)?,
-            Some("fontStyle") => x.font_style = dec_field(value, &at, "string | null", d_opt_str)?,
+            Some("fontSize") => {
+                key_order.saw("fontSize");
+                x.font_size = dec_field(value, &at, "number", dec_num)?
+            }
+            Some("fontStyle") => {
+                key_order.saw("fontStyle");
+                x.font_style = dec_field(value, &at, "string | null", d_opt_str)?
+            }
             Some("fontVariations") => {
+                key_order.saw("fontVariations");
                 x.font_variations = dec_field(value, &at, "FontVariation[]", d_vec_font_variation)?
             }
-            Some("fontWeight") => x.font_weight = dec_field(value, &at, "number", dec_num)?,
+            Some("fontWeight") => {
+                key_order.saw("fontWeight");
+                x.font_weight = dec_field(value, &at, "number", dec_num)?
+            }
             Some("hyperlink") => {
+                key_order.saw("hyperlink");
                 x.hyperlink =
                     dec_field(value, &at, "HyperlinkTarget | null", d_opt_hyperlink_target)?
             }
-            Some("italic") => x.italic = dec_field(value, &at, "boolean", dec_bool)?,
+            Some("italic") => {
+                key_order.saw("italic");
+                x.italic = dec_field(value, &at, "boolean", dec_bool)?
+            }
             Some("letterSpacing") => {
+                if let Some(order) = text_length_order(&value) {
+                    x.text_length_orders.letter_spacing = order;
+                }
+                key_order.saw("letterSpacing");
                 x.letter_spacing = dec_field(value, &at, "TextLength", decode_text_length)?
             }
             Some("lineHeight") => {
+                if let Some(order) = text_length_order(&value) {
+                    x.text_length_orders.line_height = order;
+                }
+                key_order.saw("lineHeight");
                 x.line_height = dec_field(value, &at, "TextLength | null", d_opt_text_length)?
             }
             Some("opticalSizeFromFontSize") => {
+                key_order.saw("opticalSizeFromFontSize");
                 x.optical_size_from_font_size = dec_field(value, &at, "boolean", dec_bool)?
             }
             Some("textCase") => {
+                key_order.saw("textCase");
                 x.text_case = dec_field(value, &at, "TextCase", dec_enum::<TextCase>)?
             }
             Some("textDecoration") => {
+                key_order.saw("textDecoration");
                 x.text_decoration =
                     dec_field(value, &at, "TextDecoration", dec_enum::<TextDecoration>)?
             }
             Some("textDecorationFills") => {
+                key_order.saw("textDecorationFills");
                 x.text_decoration_fills = dec_field(value, &at, "Fill[]", d_vec_fill)?
             }
             Some("textDecorationSkipInk") => {
+                key_order.saw("textDecorationSkipInk");
                 x.text_decoration_skip_ink = dec_field(value, &at, "boolean", dec_bool)?
             }
             Some("textDecorationStyle") => {
+                key_order.saw("textDecorationStyle");
                 x.text_decoration_style = dec_field(
                     value,
                     &at,
@@ -385,18 +427,23 @@ fn decode_character_style_override(
                 )?
             }
             Some("textDecorationThickness") => {
+                key_order.saw("textDecorationThickness");
                 x.text_decoration_thickness = dec_field(value, &at, "number | null", d_opt_num)?
             }
             Some("textLanguage") => {
+                key_order.saw("textLanguage");
                 x.text_language = dec_field(value, &at, "string | null", d_opt_str)?
             }
             Some("textStyleId") => {
+                key_order.saw("textStyleId");
                 x.text_style_id = dec_field(value, &at, "string | null", d_opt_str)?
             }
             Some("textUnderlineOffset") => {
+                key_order.saw("textUnderlineOffset");
                 x.text_underline_offset = dec_field(value, &at, "number | null", d_opt_num)?
             }
             Some("variableBindingScales") => {
+                key_order.saw("variableBindingScales");
                 x.variable_binding_scales = dec_field(
                     value,
                     &at,
@@ -408,6 +455,7 @@ fn decode_character_style_override(
         }
     }
 
+    x.key_order = key_order;
     Ok(x)
 }
 
@@ -1758,6 +1806,8 @@ FillType {
 pub struct FontFeature {
     pub enabled: bool,
     pub tag: JsString,
+    /// The order its keys were stored in.
+    pub key_order: KeyOrder,
 }
 
 fn decode_font_feature(v: Val, p: &Path<'_>, desc: &str) -> Result<FontFeature, String> {
@@ -1766,11 +1816,18 @@ fn decode_font_feature(v: Val, p: &Path<'_>, desc: &str) -> Result<FontFeature, 
     };
     let mut f_enabled = None;
     let mut f_tag = None;
+    let mut key_order = KeyOrder::default();
     for (key, value) in entries {
         let at = Path::Member(p, &key);
         match key_text(&key).as_deref() {
-            Some("enabled") => f_enabled = Some(dec_bool(value, &at, "boolean")?),
-            Some("tag") => f_tag = Some(dec_str(value, &at, "string")?),
+            Some("enabled") => {
+                key_order.saw("enabled");
+                f_enabled = Some(dec_bool(value, &at, "boolean")?)
+            }
+            Some("tag") => {
+                key_order.saw("tag");
+                f_tag = Some(dec_str(value, &at, "string")?)
+            }
             _ => return Err(unknown_field(&at)),
         }
     }
@@ -1779,6 +1836,7 @@ fn decode_font_feature(v: Val, p: &Path<'_>, desc: &str) -> Result<FontFeature, 
     Ok(FontFeature {
         enabled: f_enabled,
         tag: f_tag,
+        key_order,
     })
 }
 
@@ -1910,6 +1968,8 @@ fn encode_geometry_path(x: &GeometryPath, out: &mut Vec<u16>) {
 pub struct GradientStop {
     pub color: Color,
     pub position: f64,
+    /// The order its keys were stored in.
+    pub key_order: KeyOrder,
 }
 
 fn decode_gradient_stop(v: Val, p: &Path<'_>, desc: &str) -> Result<GradientStop, String> {
@@ -1918,11 +1978,18 @@ fn decode_gradient_stop(v: Val, p: &Path<'_>, desc: &str) -> Result<GradientStop
     };
     let mut f_color = None;
     let mut f_position = None;
+    let mut key_order = KeyOrder::default();
     for (key, value) in entries {
         let at = Path::Member(p, &key);
         match key_text(&key).as_deref() {
-            Some("color") => f_color = Some(decode_color(value, &at, "Color")?),
-            Some("position") => f_position = Some(dec_num(value, &at, "number")?),
+            Some("color") => {
+                key_order.saw("color");
+                f_color = Some(decode_color(value, &at, "Color")?)
+            }
+            Some("position") => {
+                key_order.saw("position");
+                f_position = Some(dec_num(value, &at, "number")?)
+            }
             _ => return Err(unknown_field(&at)),
         }
     }
@@ -1931,6 +1998,7 @@ fn decode_gradient_stop(v: Val, p: &Path<'_>, desc: &str) -> Result<GradientStop
     Ok(GradientStop {
         color: f_color,
         position: f_position,
+        key_order,
     })
 }
 
@@ -2593,6 +2661,8 @@ pub struct NoiseEffect {
     pub noise: NoiseEffectParams,
     pub type_: NoiseEffectType,
     pub visible: bool,
+    /// The order its keys were stored in.
+    pub key_order: KeyOrder,
 }
 
 fn decode_noise_effect(v: Val, p: &Path<'_>, desc: &str) -> Result<NoiseEffect, String> {
@@ -2604,20 +2674,30 @@ fn decode_noise_effect(v: Val, p: &Path<'_>, desc: &str) -> Result<NoiseEffect, 
     let mut f_noise = None;
     let mut f_type_ = None;
     let mut f_visible = None;
+    let mut key_order = KeyOrder::default();
     for (key, value) in entries {
         let at = Path::Member(p, &key);
         match key_text(&key).as_deref() {
             Some("blendMode") => {
+                key_order.saw("blendMode");
                 f_blend_mode = dec_field(value, &at, "BlendMode", dec_enum::<BlendMode>)?
             }
-            Some("color") => f_color = Some(decode_color(value, &at, "Color")?),
+            Some("color") => {
+                key_order.saw("color");
+                f_color = Some(decode_color(value, &at, "Color")?)
+            }
             Some("noise") => {
+                key_order.saw("noise");
                 f_noise = Some(decode_noise_effect_params(value, &at, "NoiseEffectParams")?)
             }
             Some("type") => {
+                key_order.saw("type");
                 f_type_ = Some(dec_enum::<NoiseEffectType>(value, &at, "NoiseEffectType")?)
             }
-            Some("visible") => f_visible = Some(dec_bool(value, &at, "boolean")?),
+            Some("visible") => {
+                key_order.saw("visible");
+                f_visible = Some(dec_bool(value, &at, "boolean")?)
+            }
             _ => return Err(unknown_field(&at)),
         }
     }
@@ -2631,6 +2711,7 @@ fn decode_noise_effect(v: Val, p: &Path<'_>, desc: &str) -> Result<NoiseEffect, 
         noise: f_noise,
         type_: f_type_,
         visible: f_visible,
+        key_order,
     })
 }
 
@@ -2652,6 +2733,8 @@ pub struct NoiseEffectParams {
     pub opacity: Field<f64>,
     pub secondary_color: Field<Color>,
     pub seed: Field<f64>,
+    /// The order its keys were stored in.
+    pub key_order: KeyOrder,
 }
 
 fn decode_noise_effect_params(
@@ -2668,19 +2751,34 @@ fn decode_noise_effect_params(
     let mut f_opacity = Field::Absent;
     let mut f_secondary_color = Field::Absent;
     let mut f_seed = Field::Absent;
+    let mut key_order = KeyOrder::default();
     for (key, value) in entries {
         let at = Path::Member(p, &key);
         match key_text(&key).as_deref() {
-            Some("density") => f_density = Some(dec_num(value, &at, "number")?),
-            Some("noiseSize") => f_noise_size = Some(decode_vector(value, &at, "Vector")?),
+            Some("density") => {
+                key_order.saw("density");
+                f_density = Some(dec_num(value, &at, "number")?)
+            }
+            Some("noiseSize") => {
+                key_order.saw("noiseSize");
+                f_noise_size = Some(decode_vector(value, &at, "Vector")?)
+            }
             Some("noiseType") => {
+                key_order.saw("noiseType");
                 f_noise_type = Some(dec_enum::<NoiseType>(value, &at, "NoiseType")?)
             }
-            Some("opacity") => f_opacity = dec_field(value, &at, "number", dec_num)?,
+            Some("opacity") => {
+                key_order.saw("opacity");
+                f_opacity = dec_field(value, &at, "number", dec_num)?
+            }
             Some("secondaryColor") => {
+                key_order.saw("secondaryColor");
                 f_secondary_color = dec_field(value, &at, "Color", decode_color)?
             }
-            Some("seed") => f_seed = dec_field(value, &at, "number", dec_num)?,
+            Some("seed") => {
+                key_order.saw("seed");
+                f_seed = dec_field(value, &at, "number", dec_num)?
+            }
             _ => return Err(unknown_field(&at)),
         }
     }
@@ -2694,6 +2792,7 @@ fn decode_noise_effect_params(
         opacity: f_opacity,
         secondary_color: f_secondary_color,
         seed: f_seed,
+        key_order,
     })
 }
 
@@ -4226,6 +4325,8 @@ pub struct SceneNode {
     pub width: Field<f64>,
     pub x: Field<f64>,
     pub y: Field<f64>,
+    /// The key orders of the nested lineHeight and letterSpacing lengths.
+    pub text_length_orders: TextLengthOrders,
 }
 
 fn decode_scene_node(v: Val, p: &Path<'_>, desc: &str) -> Result<SceneNode, String> {
@@ -4530,6 +4631,9 @@ fn decode_scene_node(v: Val, p: &Path<'_>, desc: &str) -> Result<SceneNode, Stri
                 x.leading_trim = dec_field(value, &at, "LeadingTrim", dec_enum::<LeadingTrim>)?
             }
             Some("letterSpacing") => {
+                if let Some(order) = text_length_order(&value) {
+                    x.text_length_orders.letter_spacing = order;
+                }
                 x.letter_spacing = dec_field(value, &at, "TextLength", decode_text_length)?
             }
             Some("librarySource") => {
@@ -4541,6 +4645,9 @@ fn decode_scene_node(v: Val, p: &Path<'_>, desc: &str) -> Result<SceneNode, Stri
                 )?
             }
             Some("lineHeight") => {
+                if let Some(order) = text_length_order(&value) {
+                    x.text_length_orders.line_height = order;
+                }
                 x.line_height = dec_field(value, &at, "TextLength | null", d_opt_text_length)?
             }
             Some("listSpacing") => x.list_spacing = dec_field(value, &at, "number", dec_num)?,
@@ -5425,6 +5532,8 @@ pub struct ShaderEffect {
     pub uniform_bindings: Field<Record<JsString>>,
     pub uniforms: Field<Record<ShaderEffectUniformsValue>>,
     pub visible: bool,
+    /// The order its keys were stored in.
+    pub key_order: KeyOrder,
 }
 
 fn decode_shader_effect(v: Val, p: &Path<'_>, desc: &str) -> Result<ShaderEffect, String> {
@@ -5437,14 +5546,20 @@ fn decode_shader_effect(v: Val, p: &Path<'_>, desc: &str) -> Result<ShaderEffect
     let mut f_uniform_bindings = Field::Absent;
     let mut f_uniforms = Field::Absent;
     let mut f_visible = None;
+    let mut key_order = KeyOrder::default();
     for (key, value) in entries {
         let at = Path::Member(p, &key);
         match key_text(&key).as_deref() {
             Some("blendMode") => {
+                key_order.saw("blendMode");
                 f_blend_mode = dec_field(value, &at, "BlendMode", dec_enum::<BlendMode>)?
             }
-            Some("source") => f_source = Some(dec_str(value, &at, "string")?),
+            Some("source") => {
+                key_order.saw("source");
+                f_source = Some(dec_str(value, &at, "string")?)
+            }
             Some("type") => {
+                key_order.saw("type");
                 f_type_ = Some(dec_enum::<ShaderEffectType>(
                     value,
                     &at,
@@ -5452,9 +5567,11 @@ fn decode_shader_effect(v: Val, p: &Path<'_>, desc: &str) -> Result<ShaderEffect
                 )?)
             }
             Some("uniformBindings") => {
+                key_order.saw("uniformBindings");
                 f_uniform_bindings = dec_field(value, &at, "Record<string, string>", d_rec_str)?
             }
             Some("uniforms") => {
+                key_order.saw("uniforms");
                 f_uniforms = dec_field(
                     value,
                     &at,
@@ -5462,7 +5579,10 @@ fn decode_shader_effect(v: Val, p: &Path<'_>, desc: &str) -> Result<ShaderEffect
                     d_rec_shader_effect_uniforms_value,
                 )?
             }
-            Some("visible") => f_visible = Some(dec_bool(value, &at, "boolean")?),
+            Some("visible") => {
+                key_order.saw("visible");
+                f_visible = Some(dec_bool(value, &at, "boolean")?)
+            }
             _ => return Err(unknown_field(&at)),
         }
     }
@@ -5476,6 +5596,7 @@ fn decode_shader_effect(v: Val, p: &Path<'_>, desc: &str) -> Result<ShaderEffect
         uniform_bindings: f_uniform_bindings,
         uniforms: f_uniforms,
         visible: f_visible,
+        key_order,
     })
 }
 
@@ -5537,6 +5658,8 @@ pub struct ShadowEffect {
     pub spread: f64,
     pub type_: ShadowEffectType,
     pub visible: bool,
+    /// The order its keys were stored in.
+    pub key_order: KeyOrder,
 }
 
 fn decode_shadow_effect(v: Val, p: &Path<'_>, desc: &str) -> Result<ShadowEffect, String> {
@@ -5551,27 +5674,46 @@ fn decode_shadow_effect(v: Val, p: &Path<'_>, desc: &str) -> Result<ShadowEffect
     let mut f_spread = None;
     let mut f_type_ = None;
     let mut f_visible = None;
+    let mut key_order = KeyOrder::default();
     for (key, value) in entries {
         let at = Path::Member(p, &key);
         match key_text(&key).as_deref() {
             Some("blendMode") => {
+                key_order.saw("blendMode");
                 f_blend_mode = dec_field(value, &at, "BlendMode", dec_enum::<BlendMode>)?
             }
-            Some("color") => f_color = Some(decode_color(value, &at, "Color")?),
-            Some("offset") => f_offset = Some(decode_vector(value, &at, "Vector")?),
-            Some("radius") => f_radius = Some(dec_num(value, &at, "number")?),
+            Some("color") => {
+                key_order.saw("color");
+                f_color = Some(decode_color(value, &at, "Color")?)
+            }
+            Some("offset") => {
+                key_order.saw("offset");
+                f_offset = Some(decode_vector(value, &at, "Vector")?)
+            }
+            Some("radius") => {
+                key_order.saw("radius");
+                f_radius = Some(dec_num(value, &at, "number")?)
+            }
             Some("showShadowBehindNode") => {
+                key_order.saw("showShadowBehindNode");
                 f_show_shadow_behind_node = dec_field(value, &at, "boolean", dec_bool)?
             }
-            Some("spread") => f_spread = Some(dec_num(value, &at, "number")?),
+            Some("spread") => {
+                key_order.saw("spread");
+                f_spread = Some(dec_num(value, &at, "number")?)
+            }
             Some("type") => {
+                key_order.saw("type");
                 f_type_ = Some(dec_enum::<ShadowEffectType>(
                     value,
                     &at,
                     "ShadowEffectType",
                 )?)
             }
-            Some("visible") => f_visible = Some(dec_bool(value, &at, "boolean")?),
+            Some("visible") => {
+                key_order.saw("visible");
+                f_visible = Some(dec_bool(value, &at, "boolean")?)
+            }
             _ => return Err(unknown_field(&at)),
         }
     }
@@ -5590,6 +5732,7 @@ fn decode_shadow_effect(v: Val, p: &Path<'_>, desc: &str) -> Result<ShadowEffect
         spread: f_spread,
         type_: f_type_,
         visible: f_visible,
+        key_order,
     })
 }
 
@@ -6404,6 +6547,8 @@ pub struct TextureEffect {
     pub texture: TextureEffectParams,
     pub type_: TextureEffectType,
     pub visible: bool,
+    /// The order its keys were stored in.
+    pub key_order: KeyOrder,
 }
 
 fn decode_texture_effect(v: Val, p: &Path<'_>, desc: &str) -> Result<TextureEffect, String> {
@@ -6416,15 +6561,24 @@ fn decode_texture_effect(v: Val, p: &Path<'_>, desc: &str) -> Result<TextureEffe
     let mut f_texture = None;
     let mut f_type_ = None;
     let mut f_visible = None;
+    let mut key_order = KeyOrder::default();
     for (key, value) in entries {
         let at = Path::Member(p, &key);
         match key_text(&key).as_deref() {
             Some("blendMode") => {
+                key_order.saw("blendMode");
                 f_blend_mode = dec_field(value, &at, "BlendMode", dec_enum::<BlendMode>)?
             }
-            Some("color") => f_color = Some(decode_color(value, &at, "Color")?),
-            Some("radius") => f_radius = Some(dec_num(value, &at, "number")?),
+            Some("color") => {
+                key_order.saw("color");
+                f_color = Some(decode_color(value, &at, "Color")?)
+            }
+            Some("radius") => {
+                key_order.saw("radius");
+                f_radius = Some(dec_num(value, &at, "number")?)
+            }
             Some("texture") => {
+                key_order.saw("texture");
                 f_texture = Some(decode_texture_effect_params(
                     value,
                     &at,
@@ -6432,13 +6586,17 @@ fn decode_texture_effect(v: Val, p: &Path<'_>, desc: &str) -> Result<TextureEffe
                 )?)
             }
             Some("type") => {
+                key_order.saw("type");
                 f_type_ = Some(dec_enum::<TextureEffectType>(
                     value,
                     &at,
                     "TextureEffectType",
                 )?)
             }
-            Some("visible") => f_visible = Some(dec_bool(value, &at, "boolean")?),
+            Some("visible") => {
+                key_order.saw("visible");
+                f_visible = Some(dec_bool(value, &at, "boolean")?)
+            }
             _ => return Err(unknown_field(&at)),
         }
     }
@@ -6454,6 +6612,7 @@ fn decode_texture_effect(v: Val, p: &Path<'_>, desc: &str) -> Result<TextureEffe
         texture: f_texture,
         type_: f_type_,
         visible: f_visible,
+        key_order,
     })
 }
 
@@ -6473,6 +6632,8 @@ pub struct TextureEffectParams {
     pub clip_to_shape: bool,
     pub noise_size: Vector,
     pub seed: Field<f64>,
+    /// The order its keys were stored in.
+    pub key_order: KeyOrder,
 }
 
 fn decode_texture_effect_params(
@@ -6486,12 +6647,22 @@ fn decode_texture_effect_params(
     let mut f_clip_to_shape = None;
     let mut f_noise_size = None;
     let mut f_seed = Field::Absent;
+    let mut key_order = KeyOrder::default();
     for (key, value) in entries {
         let at = Path::Member(p, &key);
         match key_text(&key).as_deref() {
-            Some("clipToShape") => f_clip_to_shape = Some(dec_bool(value, &at, "boolean")?),
-            Some("noiseSize") => f_noise_size = Some(decode_vector(value, &at, "Vector")?),
-            Some("seed") => f_seed = dec_field(value, &at, "number", dec_num)?,
+            Some("clipToShape") => {
+                key_order.saw("clipToShape");
+                f_clip_to_shape = Some(dec_bool(value, &at, "boolean")?)
+            }
+            Some("noiseSize") => {
+                key_order.saw("noiseSize");
+                f_noise_size = Some(decode_vector(value, &at, "Vector")?)
+            }
+            Some("seed") => {
+                key_order.saw("seed");
+                f_seed = dec_field(value, &at, "number", dec_num)?
+            }
             _ => return Err(unknown_field(&at)),
         }
     }
@@ -6501,6 +6672,7 @@ fn decode_texture_effect_params(
         clip_to_shape: f_clip_to_shape,
         noise_size: f_noise_size,
         seed: f_seed,
+        key_order,
     })
 }
 
@@ -6876,9 +7048,9 @@ pub enum NodeField {
     Layoutpositioning(Slot<SceneNodeLayoutPositioning>),
     Layoutwrap(Slot<LayoutWrap>),
     Leadingtrim(Slot<LeadingTrim>),
-    Letterspacing(Slot<TextLength>),
+    Letterspacing(Slot<OrderedLength>),
     Librarysource(Slot<Option<LibraryAssetSource>>),
-    Lineheight(Slot<Option<TextLength>>),
+    Lineheight(Slot<Option<OrderedLength>>),
     Listspacing(Slot<f64>),
     Locked(Slot<bool>),
     Maskisoutline(Slot<bool>),
@@ -7492,7 +7664,7 @@ pub(crate) fn decode_node_patch(v: Val) -> Result<NodePatch, String> {
                 dec_enum::<LeadingTrim>,
             )?),
             Some("letterSpacing") => {
-                NodeField::Letterspacing(dec_slot(value, &at, "TextLength", decode_text_length)?)
+                NodeField::Letterspacing(dec_ordered_length_slot(value, &at, "TextLength")?)
             }
             Some("librarySource") => NodeField::Librarysource(dec_slot(
                 value,
@@ -7500,11 +7672,10 @@ pub(crate) fn decode_node_patch(v: Val) -> Result<NodePatch, String> {
                 "LibraryAssetSource | null",
                 d_opt_library_asset_source,
             )?),
-            Some("lineHeight") => NodeField::Lineheight(dec_slot(
+            Some("lineHeight") => NodeField::Lineheight(dec_ordered_opt_length_slot(
                 value,
                 &at,
                 "TextLength | null",
-                d_opt_text_length,
             )?),
             Some("listSpacing") => NodeField::Listspacing(dec_slot(value, &at, "number", dec_num)?),
             Some("locked") => NodeField::Locked(dec_slot(value, &at, "boolean", dec_bool)?),
@@ -7925,9 +8096,9 @@ pub(crate) fn encode_node_patch(x: &NodePatch, out: &mut Vec<u16>) {
             NodeField::Layoutpositioning(x) => enc_slot(x, out, enc_enum),
             NodeField::Layoutwrap(x) => enc_slot(x, out, enc_enum),
             NodeField::Leadingtrim(x) => enc_slot(x, out, enc_enum),
-            NodeField::Letterspacing(x) => enc_slot(x, out, encode_text_length),
+            NodeField::Letterspacing(x) => enc_ordered_length_slot(x, out),
             NodeField::Librarysource(x) => enc_slot(x, out, e_opt_library_asset_source),
-            NodeField::Lineheight(x) => enc_slot(x, out, e_opt_text_length),
+            NodeField::Lineheight(x) => enc_ordered_opt_length_slot(x, out),
             NodeField::Listspacing(x) => enc_slot(x, out, e_num),
             NodeField::Locked(x) => enc_slot(x, out, e_bool),
             NodeField::Maskisoutline(x) => enc_slot(x, out, e_bool),
@@ -8017,6 +8188,48 @@ pub(crate) fn encode_node_patch(x: &NodePatch, out: &mut Vec<u16>) {
         }
     }
     enc_raw("}", out);
+}
+
+fn dec_ordered_length_slot(
+    v: Val,
+    p: &Path<'_>,
+    desc: &str,
+) -> Result<Slot<OrderedLength>, String> {
+    let key_order = text_length_order(&v).unwrap_or_default();
+    dec_slot(v, p, desc, |v, p, desc| {
+        Ok(OrderedLength {
+            length: decode_text_length(v, p, desc)?,
+            key_order: key_order.clone(),
+        })
+    })
+}
+
+fn dec_ordered_opt_length_slot(
+    v: Val,
+    p: &Path<'_>,
+    desc: &str,
+) -> Result<Slot<Option<OrderedLength>>, String> {
+    let key_order = text_length_order(&v).unwrap_or_default();
+    dec_slot(v, p, desc, |v, p, desc| {
+        Ok(d_opt_text_length(v, p, desc)?.map(|length| OrderedLength {
+            length,
+            key_order: key_order.clone(),
+        }))
+    })
+}
+
+fn enc_ordered_length_slot(x: &Slot<OrderedLength>, out: &mut Vec<u16>) {
+    enc_slot(x, out, |x: &OrderedLength, out| {
+        encode_text_length(&x.length, out)
+    });
+}
+
+fn enc_ordered_opt_length_slot(x: &Slot<Option<OrderedLength>>, out: &mut Vec<u16>) {
+    enc_slot(x, out, |x: &Option<OrderedLength>, out| {
+        enc_opt(x, out, |x: &OrderedLength, out| {
+            encode_text_length(&x.length, out);
+        });
+    });
 }
 
 pub(crate) fn decode_node(v: Val) -> Result<SceneNode, String> {

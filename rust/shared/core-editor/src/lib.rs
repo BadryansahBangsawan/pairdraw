@@ -35,6 +35,8 @@ pub mod e6;
 pub mod e7;
 pub mod e8;
 pub mod e9;
+pub mod edit_scope;
+pub mod error;
 mod layers;
 pub mod layout;
 pub mod paths;
@@ -245,7 +247,7 @@ impl Editor {
             .into_iter()
             .next()
             .ok_or_else(|| undefined_read("id"))?;
-        let mut editor = Editor {
+        let editor = Editor {
             state: EditorState {
                 current_page_id: page,
                 ..EditorState::default()
@@ -263,8 +265,6 @@ impl Editor {
             e10: Default::default(),
             live_wraps: Vec::new(),
         };
-        let fonts = editor.e10.font_manager.clone();
-        editor.layout.estimate_fonts = Some(fonts);
         Ok(editor)
     }
 

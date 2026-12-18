@@ -56,13 +56,9 @@ fn glyph_outline(
 }
 
 fn configure_icons() -> Result<(), String> {
-    let root = std::env::var_os("PAIRDRAW_RUST_FONT_RESPONSES")
-        .filter(|value| !value.is_empty())
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| {
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../parity/fonts/responses")
-        });
-    core_font_host::FontHost::configure_recorded_web_fonts(root)?;
+    if let Some(root) = std::env::var_os("PAIRDRAW_RUST_FONT_RESPONSES").filter(|v| !v.is_empty()) {
+        core_font_host::FontHost::configure_recorded_web_fonts(root)?;
+    }
     core_editor::e10::set_material_symbols_hooks(shape_text, glyph_outline);
     Ok(())
 }
@@ -103,6 +99,19 @@ fn json_quote(text: &str) -> String {
     out
 }
 
+/// Appends the script's `fn:trace` output as `"trace"`, as the TS driver does.
+fn with_trace(output: String, trace: &str) -> String {
+    match output.rfind('}') {
+        Some(at) => format!(
+            "{},\"trace\":{}{}",
+            &output[..at],
+            json_quote(trace),
+            &output[at..]
+        ),
+        None => output,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::run_editor_e10_script;
@@ -133,18 +142,5 @@ mod tests {
             reader.contains(r#""status":"available""#),
             "the loaded Inter face did not survive the thread: {reader}"
         );
-    }
-}
-
-/// Appends the script's `fn:trace` output as `"trace"`, as the TS driver does.
-fn with_trace(output: String, trace: &str) -> String {
-    match output.rfind('}') {
-        Some(at) => format!(
-            "{},\"trace\":{}{}",
-            &output[..at],
-            json_quote(trace),
-            &output[at..]
-        ),
-        None => output,
     }
 }

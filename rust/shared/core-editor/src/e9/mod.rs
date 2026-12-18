@@ -27,8 +27,7 @@ pub use fig_patch::{
 };
 pub use fig_write::{Options as FigWriteOptions, export_fig_file};
 pub use layout::{
-    layout_authored_nodes, layout_authored_nodes_with, layout_for_impact, size_auto_resizing_text,
-    size_auto_resizing_text_with,
+    layout_authored_nodes, layout_for_impact, layout_for_impact_parts, size_auto_resizing_text,
 };
 pub use pen_io::{
     OpenImport, fresh_pen_graph, read_pen_document, write_document as write_pen_document,
@@ -813,6 +812,20 @@ fn io_read_pen_fresh(script: &mut Script, op: Op<'_>) -> R<String> {
         enc(&JsValue::Array(warnings)),
         dump
     ))
+}
+
+/// Whether `prepareSVGImport` (`tools/create/svg.ts`) returns data for this markup: the TS tool
+/// calls `prepareSlotInsertion` (a fresh graph read) and creates layers only then.
+pub fn svg_import_has_data(source: &str, default_color: Option<&str>) -> R<bool> {
+    let options = svg::Options {
+        name: None,
+        default_color: default_color.map(str::to_owned),
+        profile: None,
+        x: None,
+        y: None,
+        keep_empty: false,
+    };
+    svg::has_import_data(source, &options)
 }
 
 /// `svgImport`: `createSVGNodes(graph, parentId, source, options)` on the script's graph.

@@ -230,12 +230,7 @@ pub(super) fn parse_font_features(
 }
 
 /// `editNode(graph, id, changes, fitOptions)` (`figma-api/accessor-utils.ts`).
-pub(super) fn edit_text_node(
-    g: &mut Graph,
-    id: &JsString,
-    changes: Vec<(Vec<u16>, V)>,
-    fonts: Option<&crate::e10::Fonts>,
-) -> R<()> {
+pub(super) fn edit_text_node(g: &mut Graph, id: &JsString, changes: Vec<(Vec<u16>, V)>) -> R<()> {
     assert_node_editable(g, id)?;
     let applied: Vec<(Vec<u16>, V)> = changes
         .into_iter()
@@ -251,7 +246,6 @@ pub(super) fn edit_text_node(
             let sized = crate::e6::text_auto_resize_changes(
                 before,
                 &value::to_patch(&V::Obj(applied.clone()))?,
-                fonts,
             );
             value::assign(&mut applied, &value::from_patch(&sized));
             let patch = value::to_patch(&V::Obj(applied))?;
@@ -290,11 +284,6 @@ pub(super) fn edit_text_node(
     Ok(())
 }
 
-/// The editor's loaded faces for text edits run on `host.script`.
-pub(super) fn host_fonts(host: &mut Host<'_>) -> R<crate::e10::Fonts> {
-    crate::driver::with_editor(host.script, |e| Ok(e.e10.font_manager.clone()))
-}
-
 fn assert_property_fonts(host: &mut Host<'_>, node_id: &JsString, method: &str) -> R<()> {
     let Some(node) = host.g.node(node_id).cloned() else {
         return Ok(());
@@ -319,7 +308,6 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             s(&format!("Node \"{}\" is not a TEXT node", text_str(&id.0))),
         )]));
     }
-    let fonts = host_fonts(host)?;
     let hyperlink = match requested_hyperlink(args::raw(input, "hyperlink")) {
         RequestedLink::None => None,
         RequestedLink::Link(link) => Some(link),
@@ -337,7 +325,6 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             host.g,
             &node_id,
             vec![(units("textAlignHorizontal"), V::Str(align_h))],
-            Some(&fonts),
         )?;
         updated.push(s("textAlignHorizontal"));
     }
@@ -347,7 +334,6 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             host.g,
             &node_id,
             vec![(units("textAlignVertical"), V::Str(align_v))],
-            Some(&fonts),
         )?;
         updated.push(s("textAlignVertical"));
     }
@@ -357,7 +343,6 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             host.g,
             &node_id,
             vec![(units("textAutoResize"), V::Str(auto_resize))],
-            Some(&fonts),
         )?;
         updated.push(s("textAutoResize"));
     }
@@ -379,7 +364,7 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 ("updated", V::Arr(updated)),
             ]));
         };
-        edit_text_node(host.g, &node_id, fields, Some(&fonts))?;
+        edit_text_node(host.g, &node_id, fields)?;
         updated.push(s("textDecoration"));
     }
     if let Some(features) = font_features {
@@ -400,6 +385,7 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             .map(|(tag, enabled)| FontFeature {
                 tag: JsString(units(&tag)),
                 enabled,
+                key_order: scene_graph::types::KeyOrder(vec!["tag", "enabled"]),
             })
             .collect();
         let patch = NodePatch(vec![NodeField::Fontfeatures(Slot::Value(next))]);
@@ -411,10 +397,13 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             return Ok(not_found(&id));
         };
         let end = node.text.value().map_or(0.0, |text| text.0.len() as f64);
-        let patch = CharacterStyleOverride {
-            hyperlink: Field::Value(link),
-            ..Default::default()
-        };
+        let patch = crate::e6::with_order(
+            CharacterStyleOverride {
+                hyperlink: Field::Value(link),
+                ..Default::default()
+            },
+            &["hyperlink"],
+        );
         let runs = crate::e6::style_runs_with_patch(&node, 0.0, end, &patch);
         let V::Obj(fields) =
             value::from_patch(&NodePatch(vec![NodeField::Styleruns(Slot::Value(runs))]))
@@ -424,7 +413,9 @@ pub fn set_text_properties(host: &mut Host<'_>, input: &JsValue) -> R<V> {
                 ("updated", V::Arr(updated)),
             ]));
         };
-        edit_text_node(host.g, &node_id, fields, Some(&fonts))?;
+        if let Err(error) = edit_text_node(host.g, &node_id, fields) {
+            return Ok(obj(vec![("error", s(crate::error::message_text(&error)))]));
+        }
         updated.push(s("hyperlink"));
     }
     Ok(obj(vec![

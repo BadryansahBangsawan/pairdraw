@@ -16,6 +16,7 @@ core-design-tokens-css = { path = "../core-design-tokens-css" }
 dom-css-tokens = { path = "../dom-css-tokens" }
 core-text = { path = "../core-text" }
 core-web-font = { path = "../core-web-font" }
+bundled-fonts = { path = "../bundled-fonts" }
 core-vector = { path = "../core-vector" }
 pairdraw-fig-graph = { path = "../fig-graph" }
 indexmap = "2"

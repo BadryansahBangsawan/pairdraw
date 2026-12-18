@@ -91,7 +91,7 @@ impl Editor {
         let merged = spread(
             &spread(
                 &spread(changes, &stroke_line_changes(node, changes)),
-                &text_auto_resize_changes(node, changes, Some(&self.e10.font_manager)),
+                &text_auto_resize_changes(node, changes),
             ),
             &path_text_edit_changes(node, changes)?,
         );
@@ -333,10 +333,7 @@ impl Editor {
             return Ok(());
         };
         let patch = spread(
-            &spread(
-                &text_auto_resize_changes(&node, changes, Some(&self.e10.font_manager)),
-                changes,
-            ),
+            &spread(&text_auto_resize_changes(&node, changes), changes),
             &path_text_edit_changes(&node, changes)?,
         );
         g.update_node(id, patch)?;

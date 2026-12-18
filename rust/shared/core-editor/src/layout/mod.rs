@@ -22,7 +22,8 @@ mod update;
 mod wrap;
 mod yoga;
 
-pub use derived::keep_flow_event;
+pub use derived::{keep_flow_event, note_flow_event};
+
 pub use modes::{PlacementPatch, TrackProp};
 pub use preview::PreviewStep;
 pub use wrap::AutoWrap;
@@ -53,8 +54,6 @@ pub struct State {
     driver_preview_closed: Option<bool>,
     /// The flow memory of `derived.ts`.
     flows: derived::Flows,
-    /// The editor's loaded faces, which text estimates measure with.
-    pub(crate) estimate_fonts: Option<crate::e10::Fonts>,
 }
 
 /// `restoredHuggedSize(frame)` (apply.ts): a frame whose hugged size is held keeps its current
@@ -111,7 +110,7 @@ fn computed_direction(g: &Graph, node: &SceneNode) -> bool {
 
 /// `computeLayout(graph, frameId)`.
 pub fn compute_layout(st: &mut State, g: &mut Graph, frame_id: &JsString) -> R<()> {
-    derived::scoped(st, |st| {
+    derived::scoped(st, g, |st, g| {
         g.with_layout_mutations(|g| compute_layout_internal(st, g, frame_id))
     })
 }
@@ -123,10 +122,9 @@ fn compute_layout_internal(st: &mut State, g: &mut Graph, frame_id: &JsString) -
     if mode(&frame) == "NONE" {
         return Ok(());
     }
-    let fonts = st.estimate_fonts.clone();
     // A shape with text takes its size from its label before laying the label out in it.
     let frame = if kind(&frame) == "SHAPE_WITH_TEXT" {
-        crate::e5::shape_text::fit_frame_with(g, frame_id, fonts.as_ref())?;
+        crate::e5::shape_text::fit_frame(g, frame_id)?;
         let Some(fitted) = g.node(frame_id).cloned() else {
             return Ok(());
         };
@@ -138,7 +136,7 @@ fn compute_layout_internal(st: &mut State, g: &mut Graph, frame_id: &JsString) -
     let mut root = if mode(&frame) == "GRID" {
         build::build_grid_tree(g, &frame, rtl)?
     } else {
-        build::build_yoga_tree(g, &frame, rtl, fonts.as_ref())?
+        build::build_yoga_tree(g, &frame, rtl)?
     };
     yoga::calculate(&mut root, rtl)?;
     apply::apply_yoga_layout(st, g, frame_id, &root)
@@ -146,7 +144,7 @@ fn compute_layout_internal(st: &mut State, g: &mut Graph, frame_id: &JsString) -
 
 /// `computeAllLayouts(graph, scopeId)`.
 pub fn compute_all_layouts(st: &mut State, g: &mut Graph, scope: Option<&JsString>) -> R<()> {
-    derived::scoped(st, |st| {
+    derived::scoped(st, g, |st, g| {
         g.with_layout_mutations(|g| {
             let root = scope.cloned().unwrap_or_else(|| g.root_id().clone());
             let mut visited = Vec::new();

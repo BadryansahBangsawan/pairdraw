@@ -3,7 +3,10 @@
 //! `encodeResult` writes them (proxies as `{"$node": id}`, object keys sorted by UTF-16 units).
 
 use js_json::Json;
-use scene_graph::types::{JsString, NodePatch, SceneNode, decode_node_patch, encode_node};
+use scene_graph::types::{
+    CharacterStyleOverride, Effect, Fill, FontFeature, GradientStop, JsString, NodePatch,
+    SceneNode, Slot, StyleRun, TextBoundVariablesEntry, decode_node_patch, encode_node,
+};
 use sg_script::encode::{UNDEFINED, enc_num, enc_units};
 
 use crate::R;
@@ -292,6 +295,65 @@ pub fn decode(value: &Json, revive: bool) -> V {
     }
 }
 
+/// `JSON.stringify` of a tool result's value, with each object's keys in the order the value holds
+/// them (TS's insertion order): undefined object properties are omitted, `-0` is `0` and NaN or
+/// an infinity is `null`.
+pub fn encode_ordered(value: &V) -> Result<String, String> {
+    Ok(match value {
+        V::Undef | V::Null => "null".to_owned(),
+        V::Bool(b) => b.to_string(),
+        V::Num(n) => {
+            let clean = if *n == 0.0 { 0.0 } else { *n };
+            if clean.is_nan() || clean.is_infinite() {
+                "null".to_owned()
+            } else {
+                enc_num(clean)
+            }
+        }
+        V::Str(u) => enc_units(u),
+        V::Arr(items) => format!(
+            "[{}]",
+            items
+                .iter()
+                .map(encode_ordered)
+                .collect::<Result<Vec<_>, _>>()?
+                .join(",")
+        ),
+        V::Obj(fields) => {
+            let mut parts: Vec<String> = Vec::new();
+            for (k, v) in fields {
+                if matches!(v, V::Undef) {
+                    continue;
+                }
+                parts.push(format!("{}:{}", enc_units(k), encode_ordered(v)?));
+            }
+            format!("{{{}}}", parts.join(","))
+        }
+        V::Node(id) => format!("{{\"$node\":{}}}", enc_units(&id.0)),
+        V::Mixed => r#"{"$mixed":true}"#.to_owned(),
+        V::Func => r#"{"$function":true}"#.to_owned(),
+        V::Bytes(b) => format!(
+            "[{}]",
+            b.iter().map(u8::to_string).collect::<Vec<_>>().join(",")
+        ),
+        V::Other(OtherKind::Date(text)) => {
+            if text == "Invalid" {
+                "null".to_owned()
+            } else {
+                match serde_json::to_string(text) {
+                    Ok(quoted) => quoted,
+                    Err(_) => "null".to_owned(),
+                }
+            }
+        }
+        V::Other(OtherKind::Set(_) | OtherKind::Map(_)) => "{}".to_owned(),
+        V::Other(OtherKind::BigInt(_)) => {
+            return Err("TypeError: Do not know how to serialize a BigInt".to_owned());
+        }
+        V::Other(OtherKind::Other) => "null".to_owned(),
+    })
+}
+
 /// `encodeResult(api, value)` of `e8.ts`.
 pub fn encode(value: &V) -> String {
     match value {
@@ -350,10 +412,459 @@ pub fn marker_json(value: &V) -> String {
     }
 }
 
+/// The order TS's `CharacterStyleOverride` interface declares its fields in.
+const STYLE_ORDER: [&str; 24] = [
+    "fontWeight",
+    "italic",
+    "fontStyle",
+    "textDecoration",
+    "textDecorationStyle",
+    "textDecorationThickness",
+    "textDecorationFills",
+    "textDecorationSkipInk",
+    "textUnderlineOffset",
+    "fontSize",
+    "fontFamily",
+    "letterSpacing",
+    "lineHeight",
+    "fills",
+    "fontVariations",
+    "opticalSizeFromFontSize",
+    "fontFeatures",
+    "textLanguage",
+    "textCase",
+    "hyperlink",
+    "textStyleId",
+    "fillStyleId",
+    "boundVariables",
+    "variableBindingScales",
+];
+
+/// The order TS's `Fill` interface declares its fields in.
+const FILL_ORDER: [&str; 26] = [
+    "type",
+    "color",
+    "opacity",
+    "visible",
+    "blendMode",
+    "gradientStops",
+    "gradientTransform",
+    "meshColumns",
+    "meshRows",
+    "meshPoints",
+    "imageHash",
+    "imageScaleMode",
+    "imageTransform",
+    "imageRotation",
+    "filters",
+    "sourceNodeId",
+    "scale",
+    "spacing",
+    "patternSpacing",
+    "patternTileType",
+    "verticalAlignment",
+    "horizontalAlignment",
+    "noiseType",
+    "density",
+    "noiseSize",
+    "customEffectId",
+];
+
+const SHADOW_ORDER: [&str; 8] = [
+    "type",
+    "color",
+    "offset",
+    "radius",
+    "spread",
+    "visible",
+    "blendMode",
+    "showShadowBehindNode",
+];
+const NOISE_ORDER: [&str; 5] = ["type", "color", "visible", "blendMode", "noise"];
+const TEXTURE_ORDER: [&str; 6] = ["type", "color", "radius", "visible", "blendMode", "texture"];
+const SHADER_ORDER: [&str; 6] = [
+    "type",
+    "source",
+    "uniforms",
+    "uniformBindings",
+    "visible",
+    "blendMode",
+];
+const NOISE_PARAMS_ORDER: [&str; 6] = [
+    "noiseType",
+    "noiseSize",
+    "density",
+    "secondaryColor",
+    "opacity",
+    "seed",
+];
+const TEXTURE_PARAMS_ORDER: [&str; 3] = ["noiseSize", "clipToShape", "seed"];
+const PARAGRAPH_ORDER: [&str; 5] = [
+    "listType",
+    "indentation",
+    "listSpacing",
+    "paragraphSpacing",
+    "paragraphIndent",
+];
+
+fn static_order(stored: &[&'static str], fallback: &[&'static str]) -> Vec<&'static str> {
+    let mut out: Vec<&'static str> = Vec::new();
+    for key in stored.iter().chain(fallback) {
+        if !out.contains(key) {
+            out.push(*key);
+        }
+    }
+    out
+}
+
+/// Reorders an object's own keys to `order`, then the rest in their existing order.
+fn reorder(value: V, order: &[&str]) -> V {
+    let V::Obj(fields) = value else {
+        return value;
+    };
+    let mut old: Vec<(Vec<u16>, Option<V>)> = fields
+        .into_iter()
+        .map(|(key, value)| (key, Some(value)))
+        .collect();
+    let mut out: Vec<(Vec<u16>, V)> = Vec::with_capacity(old.len());
+    for key in order {
+        let name = units(key);
+        if let Some(entry) = old
+            .iter_mut()
+            .find(|(name2, v)| *name2 == name && v.is_some())
+            && let Some(value) = entry.1.take()
+        {
+            out.push((entry.0.clone(), value));
+        }
+    }
+    for (key, value) in old {
+        if let Some(value) = value {
+            out.push((key, value));
+        }
+    }
+    V::Obj(out)
+}
+
+fn map_field(value: V, field: &str, f: impl FnOnce(V) -> V) -> V {
+    let V::Obj(mut fields) = value else {
+        return value;
+    };
+    let name = units(field);
+    if let Some(slot) = fields.iter_mut().find(|(key, _)| *key == name) {
+        let inner = std::mem::replace(&mut slot.1, V::Undef);
+        slot.1 = f(inner);
+    }
+    V::Obj(fields)
+}
+
+pub(crate) fn order_color_object(value: V) -> V {
+    reorder(value, &["r", "g", "b", "a"])
+}
+
+fn order_vector(value: V) -> V {
+    reorder(value, &["x", "y"])
+}
+
+fn order_text_length_value(value: V, order: &scene_graph::types::KeyOrder) -> V {
+    if matches!(value, V::Obj(_)) {
+        reorder(value, &static_order(&order.0, &["value", "unit"]))
+    } else {
+        value
+    }
+}
+
+fn order_gradient_stop(value: V, stop: &GradientStop) -> V {
+    let value = reorder(
+        value,
+        &static_order(&stop.key_order.0, &["color", "position"]),
+    );
+    map_field(value, "color", order_color_object)
+}
+
+fn order_fill(value: V, fill: &Fill) -> V {
+    let value = reorder(value, &static_order(&fill.key_order.0, &FILL_ORDER));
+    let V::Obj(mut fields) = value else {
+        return value;
+    };
+    for (key, slot) in &mut fields {
+        let name = String::from_utf16_lossy(key);
+        match name.as_str() {
+            "color" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                *slot = order_color_object(inner);
+            }
+            "gradientStops" => {
+                if let (V::Arr(items), Some(stops)) = (&mut *slot, fill.gradient_stops.value()) {
+                    for (item, stop) in items.iter_mut().zip(stops.iter()) {
+                        let inner = std::mem::replace(item, V::Undef);
+                        *item = order_gradient_stop(inner, stop);
+                    }
+                }
+            }
+            "patternSpacing" | "noiseSize" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                *slot = order_vector(inner);
+            }
+            _ => {}
+        }
+    }
+    V::Obj(fields)
+}
+
+fn order_fill_list(value: V, fills: Option<&[Fill]>) -> V {
+    let V::Arr(mut items) = value else {
+        return value;
+    };
+    if let Some(fills) = fills {
+        for (item, fill) in items.iter_mut().zip(fills.iter()) {
+            let inner = std::mem::replace(item, V::Undef);
+            *item = order_fill(inner, fill);
+        }
+    }
+    V::Arr(items)
+}
+
+fn order_font_feature(value: V, feature: Option<&FontFeature>) -> V {
+    let order = match feature {
+        Some(feature) => static_order(&feature.key_order.0, &["tag", "enabled"]),
+        None => vec!["tag", "enabled"],
+    };
+    reorder(value, &order)
+}
+
+fn order_font_features(value: V, features: Option<&[FontFeature]>) -> V {
+    let V::Arr(mut items) = value else {
+        return value;
+    };
+    for (index, item) in items.iter_mut().enumerate() {
+        let inner = std::mem::replace(item, V::Undef);
+        *item = order_font_feature(inner, features.and_then(|list| list.get(index)));
+    }
+    V::Arr(items)
+}
+
+fn bound_key(entry: &TextBoundVariablesEntry) -> &'static str {
+    match entry {
+        TextBoundVariablesEntry::Fontfamily(_) => "fontFamily",
+        TextBoundVariablesEntry::Fontsize(_) => "fontSize",
+        TextBoundVariablesEntry::Fontstyle(_) => "fontStyle",
+        TextBoundVariablesEntry::Fontweight(_) => "fontWeight",
+        TextBoundVariablesEntry::Letterspacing(_) => "letterSpacing",
+        TextBoundVariablesEntry::Lineheight(_) => "lineHeight",
+        TextBoundVariablesEntry::Paragraphindent(_) => "paragraphIndent",
+        TextBoundVariablesEntry::Paragraphspacing(_) => "paragraphSpacing",
+    }
+}
+
+fn order_style_value(value: V, style: &CharacterStyleOverride) -> V {
+    let mut keys = style.key_order.0.clone();
+    for key in STYLE_ORDER {
+        if !keys.contains(&key) {
+            keys.push(key);
+        }
+    }
+    let value = reorder(value, &keys);
+    let V::Obj(mut fields) = value else {
+        return value;
+    };
+    for (key, slot) in &mut fields {
+        let name = String::from_utf16_lossy(key);
+        match name.as_str() {
+            "letterSpacing" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                *slot = order_text_length_value(inner, &style.text_length_orders.letter_spacing);
+            }
+            "lineHeight" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                *slot = order_text_length_value(inner, &style.text_length_orders.line_height);
+            }
+            "fills" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                *slot = order_fill_list(inner, style.fills.value().map(Vec::as_slice));
+            }
+            "textDecorationFills" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                *slot = order_fill_list(
+                    inner,
+                    style.text_decoration_fills.value().map(Vec::as_slice),
+                );
+            }
+            "fontFeatures" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                *slot = order_font_features(inner, style.font_features.value().map(Vec::as_slice));
+            }
+            "fontVariations" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                if let V::Arr(mut items) = inner {
+                    for item in &mut items {
+                        let value = std::mem::replace(item, V::Undef);
+                        *item = reorder(value, &["axis", "value"]);
+                    }
+                    *slot = V::Arr(items);
+                }
+            }
+            "hyperlink" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                if matches!(inner, V::Obj(_)) {
+                    *slot = reorder(inner, &["type", "value"]);
+                }
+            }
+            "boundVariables" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                if let (V::Obj(_), Some(bound)) = (&inner, style.bound_variables.value()) {
+                    let order: Vec<&str> = bound.0.iter().map(|entry| bound_key(entry)).collect();
+                    *slot = reorder(inner, &order);
+                }
+            }
+            "variableBindingScales" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                if let (V::Obj(_), Some(scales)) = (&inner, style.variable_binding_scales.value()) {
+                    let order: Vec<&str> = scales.0.iter().map(|entry| entry.key()).collect();
+                    *slot = reorder(inner, &order);
+                }
+            }
+            _ => {}
+        }
+    }
+    V::Obj(fields)
+}
+
+fn order_style_run(value: V, run: &StyleRun) -> V {
+    let value = reorder(value, &["start", "length", "style"]);
+    map_field(value, "style", |style| order_style_value(style, &run.style))
+}
+
+fn order_style_runs(value: V, runs: Option<&[StyleRun]>) -> V {
+    let V::Arr(mut items) = value else {
+        return value;
+    };
+    for (index, item) in items.iter_mut().enumerate() {
+        if let Some(run) = runs.and_then(|list| list.get(index)) {
+            let inner = std::mem::replace(item, V::Undef);
+            *item = order_style_run(inner, run);
+        } else {
+            let inner = std::mem::replace(item, V::Undef);
+            *item = reorder(inner, &["start", "length", "style"]);
+        }
+    }
+    V::Arr(items)
+}
+
+fn order_paragraph(value: V) -> V {
+    reorder(value, &PARAGRAPH_ORDER)
+}
+
+fn order_noise_params(value: V, params: &scene_graph::types::NoiseEffectParams) -> V {
+    let value = reorder(
+        value,
+        &static_order(&params.key_order.0, &NOISE_PARAMS_ORDER),
+    );
+    let value = map_field(value, "noiseSize", order_vector);
+    map_field(value, "secondaryColor", order_color_object)
+}
+
+fn order_texture_params(value: V, params: &scene_graph::types::TextureEffectParams) -> V {
+    let value = reorder(
+        value,
+        &static_order(&params.key_order.0, &TEXTURE_PARAMS_ORDER),
+    );
+    map_field(value, "noiseSize", order_vector)
+}
+
+fn order_effect(value: V, effect: &Effect) -> V {
+    match effect {
+        Effect::ShadowEffect(effect) => {
+            let value = reorder(value, &static_order(&effect.key_order.0, &SHADOW_ORDER));
+            let value = map_field(value, "color", order_color_object);
+            map_field(value, "offset", order_vector)
+        }
+        Effect::NoiseEffect(effect) => {
+            let value = reorder(value, &static_order(&effect.key_order.0, &NOISE_ORDER));
+            let value = map_field(value, "color", order_color_object);
+            map_field(value, "noise", |noise| {
+                order_noise_params(noise, &effect.noise)
+            })
+        }
+        Effect::TextureEffect(effect) => {
+            let value = reorder(value, &static_order(&effect.key_order.0, &TEXTURE_ORDER));
+            let value = map_field(value, "color", order_color_object);
+            map_field(value, "texture", |texture| {
+                order_texture_params(texture, &effect.texture)
+            })
+        }
+        Effect::ShaderEffect(effect) => {
+            reorder(value, &static_order(&effect.key_order.0, &SHADER_ORDER))
+        }
+    }
+}
+
+fn order_effects(value: V, effects: Option<&[Effect]>) -> V {
+    let V::Arr(mut items) = value else {
+        return value;
+    };
+    for (index, item) in items.iter_mut().enumerate() {
+        if let Some(effect) = effects.and_then(|list| list.get(index)) {
+            let inner = std::mem::replace(item, V::Undef);
+            *item = order_effect(inner, effect);
+        }
+    }
+    V::Arr(items)
+}
+
+/// Puts the node's plain-object fields in TS's insertion order.
+fn order_node_value(value: &mut V, node: &SceneNode) {
+    let V::Obj(fields) = value else {
+        return;
+    };
+    for (key, slot) in fields {
+        let name = String::from_utf16_lossy(key);
+        match name.as_str() {
+            "effects" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                *slot = order_effects(inner, node.effects.value().map(Vec::as_slice));
+            }
+            "fills" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                *slot = order_fill_list(inner, node.fills.value().map(Vec::as_slice));
+            }
+            "textDecorationFills" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                *slot =
+                    order_fill_list(inner, node.text_decoration_fills.value().map(Vec::as_slice));
+            }
+            "fontFeatures" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                *slot = order_font_features(inner, node.font_features.value().map(Vec::as_slice));
+            }
+            "styleRuns" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                *slot = order_style_runs(inner, node.style_runs.value().map(Vec::as_slice));
+            }
+            "textParagraphs" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                if let V::Arr(items) = inner {
+                    *slot = V::Arr(items.into_iter().map(order_paragraph).collect());
+                }
+            }
+            "lineHeight" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                *slot = order_text_length_value(inner, &node.text_length_orders.line_height);
+            }
+            "letterSpacing" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                *slot = order_text_length_value(inner, &node.text_length_orders.letter_spacing);
+            }
+            _ => {}
+        }
+    }
+}
+
 /// Every field of `node` as a plain object, as the TS node object holds them.
 pub fn node_object(node: &SceneNode) -> V {
     let text: Vec<u16> = encode_node(node).encode_utf16().collect();
-    js_json::parse(&text).map_or(V::Undef, |json| decode(&json, false))
+    let mut value = js_json::parse(&text).map_or(V::Undef, |json| decode(&json, false));
+    order_node_value(&mut value, node);
+    value
 }
 
 /// The field `name` of `node` (`node[name]`).
@@ -371,7 +882,61 @@ pub fn from_patch(patch: &NodePatch) -> V {
     let text: Vec<u16> = scene_graph::types::encode_node_patch(patch)
         .encode_utf16()
         .collect();
-    js_json::parse(&text).map_or(V::Obj(Vec::new()), |json| decode(&json, false))
+    let mut value = js_json::parse(&text).map_or(V::Obj(Vec::new()), |json| decode(&json, false));
+    for field in &patch.0 {
+        match field {
+            scene_graph::types::NodeField::Styleruns(Slot::Value(runs)) => {
+                transform_field(&mut value, "styleRuns", |v| {
+                    order_style_runs(v, Some(runs.as_slice()))
+                });
+            }
+            scene_graph::types::NodeField::Fills(Slot::Value(fills)) => {
+                transform_field(&mut value, "fills", |v| {
+                    order_fill_list(v, Some(fills.as_slice()))
+                });
+            }
+            scene_graph::types::NodeField::Textdecorationfills(Slot::Value(fills)) => {
+                transform_field(&mut value, "textDecorationFills", |v| {
+                    order_fill_list(v, Some(fills.as_slice()))
+                });
+            }
+            scene_graph::types::NodeField::Effects(Slot::Value(effects)) => {
+                transform_field(&mut value, "effects", |v| {
+                    order_effects(v, Some(effects.as_slice()))
+                });
+            }
+            scene_graph::types::NodeField::Fontfeatures(Slot::Value(features)) => {
+                transform_field(&mut value, "fontFeatures", |v| {
+                    order_font_features(v, Some(features.as_slice()))
+                });
+            }
+            scene_graph::types::NodeField::Lineheight(Slot::Value(Some(ordered))) => {
+                let order = ordered.key_order.clone();
+                transform_field(&mut value, "lineHeight", |inner| {
+                    order_text_length_value(inner, &order)
+                });
+            }
+            scene_graph::types::NodeField::Letterspacing(Slot::Value(ordered)) => {
+                let order = ordered.key_order.clone();
+                transform_field(&mut value, "letterSpacing", |inner| {
+                    order_text_length_value(inner, &order)
+                });
+            }
+            _ => {}
+        }
+    }
+    value
+}
+
+fn transform_field(value: &mut V, key: &str, f: impl FnOnce(V) -> V) {
+    let V::Obj(fields) = value else {
+        return;
+    };
+    let name = units(key);
+    if let Some(slot) = fields.iter_mut().find(|(k, _)| *k == name) {
+        let inner = std::mem::replace(&mut slot.1, V::Undef);
+        slot.1 = f(inner);
+    }
 }
 
 /// `Object.assign(into, from)`: existing keys keep their place, new ones go last.

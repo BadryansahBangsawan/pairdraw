@@ -297,12 +297,27 @@ function sortedMembers(fields: Member[]): Member[] {
  * code that serialises them as stored: `iconGlyph` hashes `JSON.stringify` of vector regions
  * (ADR-029, update 2026-12-10). Their canonical encoding is unchanged.
  */
-const STORED_ORDER = new Set(['VectorRegion', 'Fill'])
+const LENGTH_ORDER_TYPES = new Set([ROOT, 'CharacterStyleOverride'])
+
+const STORED_ORDER = new Set([
+  'VectorRegion',
+  'Fill',
+  'GradientStop',
+  'FontFeature',
+  'CharacterStyleOverride',
+  'ShadowEffect',
+  'NoiseEffect',
+  'TextureEffect',
+  'ShaderEffect',
+  'NoiseEffectParams',
+  'TextureEffectParams'
+])
 
 function emitObject(type: NamedType & { kind: 'object' }): void {
   const name = rustName(type.name)
   const ordered = STORED_ORDER.has(type.name)
   const root = type.name === ROOT
+  const lengthOrder = LENGTH_ORDER_TYPES.has(type.name)
   // A layout grid the TS type forbids (a script's `layoutGrids` setter value) is kept as given in
   // a raw slot, as the TS graph keeps it; every typed field stays at its default.
   const rawSlot = type.name === 'LayoutGrid'
@@ -313,6 +328,7 @@ function emitObject(type: NamedType & { kind: 'object' }): void {
   const decls =
     members.map((s) => `    pub ${s.ident}: ${memberType(s)},`).join('\n') +
     (ordered ? '\n    /// The order its keys were stored in.\n    pub key_order: KeyOrder,' : '') +
+    (lengthOrder ? '\n    /// The key orders of the nested lineHeight and letterSpacing lengths.\n    pub text_length_orders: TextLengthOrders,' : '') +
     (rawSlot
       ? '\n    /// A value a script stored in this grid slot as given, where the TS type forbids it:\n    /// every typed field stays at its default and the encoder writes the value back as it is.\n    pub raw: Option<js_value::JsValue>,'
       : '')
@@ -324,13 +340,26 @@ function emitObject(type: NamedType & { kind: 'object' }): void {
     (allFields
       ? `    let mut x = ${name}::default();`
       : members.map((s) => `    let mut f_${s.ident} = ${s.field ? 'Field::Absent' : 'None'};`).join('\n')) +
-    (ordered ? '\n    let mut key_order = KeyOrder::default();' : '')
+    (ordered ? '\n    let mut key_order = KeyOrder::default();' : '') +
+    (lengthOrder && !allFields ? '\n    let mut text_length_orders = TextLengthOrders::default();' : '')
+  const lengthField = (name: string): string | null =>
+    name === 'lineHeight' ? 'line_height' : name === 'letterSpacing' ? 'letter_spacing' : null
+  const capture = (s: Slotted): string => {
+    if (!lengthOrder) return ''
+    const field = lengthField(s.member.name)
+    if (!field) return ''
+    const target = allFields ? `x.text_length_orders.${field}` : `text_length_orders.${field}`
+    return `                if let Some(order) = text_length_order(&value) {\n                    ${target} = order;\n                }\n`
+  }
   const arms = members
-    .map((s) =>
-      ordered
-        ? `            Some(${lit(s.member.name)}) => {\n                key_order.saw(${lit(s.member.name)});\n                ${slot(s)} = ${memberDecode(s)}\n            }`
-        : `            Some(${lit(s.member.name)}) => ${slot(s)} = ${memberDecode(s)},`
-    )
+    .map((s) => {
+      const cap = capture(s)
+      return ordered
+        ? `            Some(${lit(s.member.name)}) => {\n${cap}                key_order.saw(${lit(s.member.name)});\n                ${slot(s)} = ${memberDecode(s)}\n            }`
+        : cap
+          ? `            Some(${lit(s.member.name)}) => {\n${cap}                ${slot(s)} = ${memberDecode(s)}\n            }`
+          : `            Some(${lit(s.member.name)}) => ${slot(s)} = ${memberDecode(s)},`
+    })
     .join('\n')
   const checks = members
     .filter((s) => !s.member.optional)
@@ -341,8 +370,10 @@ function emitObject(type: NamedType & { kind: 'object' }): void {
     )
     .join('\n')
   const result = allFields
-    ? '    Ok(x)'
-    : `    Ok(${name} {\n${members.map((s) => `        ${s.ident}: f_${s.ident},`).join('\n')}${ordered ? '\n        key_order,' : ''}\n    })`
+    ? ordered
+      ? '    x.key_order = key_order;\n    Ok(x)'
+      : '    Ok(x)'
+    : `    Ok(${name} {\n${members.map((s) => `        ${s.ident}: f_${s.ident},`).join('\n')}${ordered ? '\n        key_order,' : ''}${lengthOrder ? '\n        text_length_orders,' : ''}\n    })`
   const writes = members
     .map((s) => `    o.${s.field ? 'field' : 'member'}(${lit(s.member.name)}, &x.${s.ident}, ${encFn(s.inner)});`)
     .join('\n')
@@ -571,10 +602,18 @@ function emitPatch(): void {
   const members = sortedMembers(rootType.fields).map((m) => slotted(m, true))
   const taken = new Set<string>()
   const variants = members.map((s) => ({ s, variant: variantName(s.member.name, taken) }))
+  const lengthStyle = (v: { s: Slotted }): 'none' | 'opt' | 'one' =>
+    v.s.member.name === 'lineHeight' ? 'opt' : v.s.member.name === 'letterSpacing' ? 'one' : 'none'
+  const payload = (v: { s: Slotted }): string => {
+    const style = lengthStyle(v)
+    if (style === 'opt') return 'Slot<Option<OrderedLength>>'
+    if (style === 'one') return 'Slot<OrderedLength>'
+    return `Slot<${rustType(v.s.inner)}>`
+  }
   out.push(`/// One field a partial node sets, holding \`undefined\` or a value.
 #[derive(Clone, Debug, PartialEq)]
 pub enum NodeField {
-${variants.map((v) => `    ${v.variant}(Slot<${rustType(v.s.inner)}>),`).join('\n')}
+${variants.map((v) => `    ${v.variant}(${payload(v)}),`).join('\n')}
 }
 
 impl NodeField {
@@ -600,10 +639,13 @@ pub(crate) fn decode_node_patch(v: Val) -> Result<NodePatch, String> {
         let at = Path::Member(p, &key);
         list.push(match key_text(&key).as_deref() {
 ${variants
-  .map(
-    (v) =>
-      `            Some(${lit(v.s.member.name)}) => NodeField::${v.variant}(dec_slot(value, &at, ${lit(describe(v.s.member.type))}, ${decFn(v.s.inner)})?),`
-  )
+  .map((v) => {
+    const style = lengthStyle(v)
+    const desc = lit(describe(v.s.member.type))
+    if (style === 'opt') return `            Some(${lit(v.s.member.name)}) => NodeField::${v.variant}(dec_ordered_opt_length_slot(value, &at, ${desc})?),`
+    if (style === 'one') return `            Some(${lit(v.s.member.name)}) => NodeField::${v.variant}(dec_ordered_length_slot(value, &at, ${desc})?),`
+    return `            Some(${lit(v.s.member.name)}) => NodeField::${v.variant}(dec_slot(value, &at, ${desc}, ${decFn(v.s.inner)})?),`
+  })
   .join('\n')}
             _ => return Err(unknown_field(&at)),
         });
@@ -619,10 +661,53 @@ pub(crate) fn encode_node_patch(x: &NodePatch, out: &mut Vec<u16>) {
         }
         enc_raw(&format!("\\"{}\\":", f.name()), out);
         match f {
-${variants.map((v) => `            NodeField::${v.variant}(x) => enc_slot(x, out, ${encFn(v.s.inner)}),`).join('\n')}
+${variants
+  .map((v) => {
+    const style = lengthStyle(v)
+    if (style === 'opt') return `            NodeField::${v.variant}(x) => enc_ordered_opt_length_slot(x, out),`
+    if (style === 'one') return `            NodeField::${v.variant}(x) => enc_ordered_length_slot(x, out),`
+    return `            NodeField::${v.variant}(x) => enc_slot(x, out, ${encFn(v.s.inner)}),`
+  })
+  .join('\n')}
         }
     }
     enc_raw("}", out);
+}
+
+fn dec_ordered_length_slot(v: Val, p: &Path<'_>, desc: &str) -> Result<Slot<OrderedLength>, String> {
+    let key_order = text_length_order(&v).unwrap_or_default();
+    dec_slot(v, p, desc, |v, p, desc| {
+        Ok(OrderedLength {
+            length: decode_text_length(v, p, desc)?,
+            key_order: key_order.clone(),
+        })
+    })
+}
+
+fn dec_ordered_opt_length_slot(
+    v: Val,
+    p: &Path<'_>,
+    desc: &str,
+) -> Result<Slot<Option<OrderedLength>>, String> {
+    let key_order = text_length_order(&v).unwrap_or_default();
+    dec_slot(v, p, desc, |v, p, desc| {
+        Ok(d_opt_text_length(v, p, desc)?.map(|length| OrderedLength {
+            length,
+            key_order: key_order.clone(),
+        }))
+    })
+}
+
+fn enc_ordered_length_slot(x: &Slot<OrderedLength>, out: &mut Vec<u16>) {
+    enc_slot(x, out, |x: &OrderedLength, out| encode_text_length(&x.length, out));
+}
+
+fn enc_ordered_opt_length_slot(x: &Slot<Option<OrderedLength>>, out: &mut Vec<u16>) {
+    enc_slot(x, out, |x: &Option<OrderedLength>, out| {
+        enc_opt(x, out, |x: &OrderedLength, out| {
+            encode_text_length(&x.length, out);
+        });
+    });
 }
 
 pub(crate) fn decode_node(v: Val) -> Result<${rustName(ROOT)}, String> {

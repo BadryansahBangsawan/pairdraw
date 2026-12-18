@@ -707,6 +707,17 @@ pub fn editor_ops(
     op: Op<'_>,
     slice: Option<SliceOps>,
 ) -> Option<R<String>> {
+    editor_ops_inner(script, g, name, op, slice)
+        .map(|result| result.map_err(|error| crate::error::driver_text(&error)))
+}
+
+fn editor_ops_inner(
+    script: &mut Script,
+    g: &mut Graph,
+    name: &str,
+    op: Op<'_>,
+    slice: Option<SliceOps>,
+) -> Option<R<String>> {
     settle(script, g);
     if name == "editorCreate" {
         let exists = script.with_slice_state(|_, s: &mut Slot| s.editor.is_some());

@@ -109,21 +109,13 @@ fn guid_of_record(rec: &JsObject) -> Option<Guid> {
     }
 }
 
+/// `isGeneratedFrame` (`scene-graph/src/generated/index.ts`): a connector, sticky note or
+/// shape-with-text writes its sublayers on its own record.
 fn is_generated_frame(node: &SceneNode) -> bool {
-    node.type_.value().copied() == Some(NodeType::Frame)
-        && node
-            .source
-            .value()
-            .is_some_and(|s| !s.fig.raw_node_fields.0.is_empty())
-        && node
-            .plugin_data
-            .value()
-            .map_or(&[][..], Vec::as_slice)
-            .iter()
-            .any(|p| {
-                (p.plugin_id.to_string() == "pairdraw" || p.plugin_id.to_string() == "open-pencil")
-                    && p.key.to_string() == "generated"
-            })
+    matches!(
+        node.type_.value().copied(),
+        Some(NodeType::Connector | NodeType::Sticky | NodeType::ShapeWithText)
+    )
 }
 
 /// `figCheckpointRecords(checkpoint)` (`packages/fig/src/document/materialize.ts:145`).

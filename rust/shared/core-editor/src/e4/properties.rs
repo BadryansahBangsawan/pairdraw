@@ -46,7 +46,7 @@ impl Editor {
         value: &JsString,
     ) -> R<bool> {
         let result = g.apply_component_property_value(instance, definition, value)?;
-        measure_property_text(g, instance, definition, Some(&self.e10.font_manager))?;
+        measure_property_text(g, instance, definition)?;
         Ok(definition.type_ != ComponentPropertyType::InstanceSwap || result.is_some())
     }
 
@@ -245,12 +245,7 @@ impl Editor {
                     )?;
                 }
             }
-            measure_property_text(
-                g,
-                &assign.instance,
-                &assign.definition,
-                Some(&self.e10.font_manager),
-            )?;
+            measure_property_text(g, &assign.instance, &assign.definition)?;
             self.run_layout_for_node(g, &assign.instance)?;
         }
         self.request_render();

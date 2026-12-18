@@ -17,7 +17,7 @@ mod record;
 mod slots;
 mod statuses;
 mod swap;
-mod sync;
+pub(crate) mod sync;
 mod variants;
 pub(crate) mod variations;
 

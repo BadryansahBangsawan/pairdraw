@@ -17,9 +17,20 @@ fn ops(
     editor_ops(script, g, name, op, Some(core_editor::e8::ops))
 }
 
-/// Port of `runEditorE8Script` (`e8.ts:404`).
-pub fn run_editor_e8_script(script: String) -> Result<String, String> {
+fn run(script: String) -> Result<String, String> {
+    core_editor::e8::share_e8_font_state();
+    core_editor::e8::reset_e8_font_state();
     sg_script::run_graph_script_with(&script, ops)
+}
+
+/// Port of `runEditorE8Script` (`e8.ts`).
+pub async fn run_editor_e8_script(script: String) -> Result<String, String> {
+    run(script)
+}
+
+/// The synchronous entry the binary wire and the unit tests call.
+pub fn run_editor_e8_script_sync(script: String) -> Result<String, String> {
+    run(script)
 }
 
 #[cfg(test)]
@@ -29,7 +40,7 @@ mod tests {
     #[test]
     fn creates_a_rectangle_through_the_api() {
         let script = r#"[{"op":"editorCreate"},{"op":"figmaCreate"},{"op":"figmaCall","method":"createRectangle"},{"op":"figmaGet","node":"0:3","prop":"width"}]"#;
-        let out = run_editor_e8_script(script.into()).unwrap_or_default();
+        let out = run_editor_e8_script_sync(script.into()).unwrap_or_default();
         assert!(
             out.contains(r#"{"ok":{"$node":"0:3"}},{"ok":100}"#),
             "{out}"
@@ -39,7 +50,7 @@ mod tests {
     #[test]
     fn needs_the_api_first() {
         let script = r#"[{"op":"editorCreate"},{"op":"figmaGet","prop":"root"}]"#;
-        let out = run_editor_e8_script(script.into()).unwrap_or_default();
+        let out = run_editor_e8_script_sync(script.into()).unwrap_or_default();
         assert!(out.contains("no figma api"), "{out}");
     }
 }

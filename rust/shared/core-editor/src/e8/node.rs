@@ -339,7 +339,6 @@ impl Editor {
                 let sized = crate::e6::text_auto_resize_changes(
                     before,
                     &value::to_patch(&V::Obj(applied.clone()))?,
-                    Some(&self.e10.font_manager),
                 );
                 value::assign(&mut applied, &value::from_patch(&sized));
                 let patch = value::to_patch(&V::Obj(applied))?;
@@ -746,20 +745,9 @@ mod tests {
             .unwrap_or(0.0);
         g.insert_child_at(&id, &page, next).expect("insert");
         let editor = Editor::new(&g).expect("editor");
-        assert!(
-            editor
-                .e10
-                .font_manager
-                .borrow_mut()
-                .load_bundled("Inter", "Regular")
-        );
+        crate::e10::font_state::test_source::load_bundled("Inter", "Regular");
         let before = g.node(&id).cloned().expect("text");
-        let loaded = editor
-            .e10
-            .font_manager
-            .borrow()
-            .estimate_text_size(&before, Some(80.0))
-            .expect("measured");
+        let loaded = crate::e6::text_size(&before, Some(80.0));
         editor
             .edit_node(
                 &mut g,

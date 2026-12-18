@@ -177,6 +177,38 @@ fn announce_restore(
     Ok(())
 }
 
+fn is_canvas(node: &SceneNode) -> bool {
+    node.type_
+        .value()
+        .is_some_and(|kind| kind.as_str() == "CANVAS")
+}
+
+fn page_in_nodes(nodes: &IndexMap<JsString, SceneNode>, id: &JsString) -> Option<JsString> {
+    let mut current = nodes.get(id)?;
+    let mut id = id.clone();
+    loop {
+        if is_canvas(current) {
+            return Some(id);
+        }
+        let parent = current.parent_id.value()?.clone()?;
+        id = parent.clone();
+        current = nodes.get(&parent)?;
+    }
+}
+
+fn page_in_graph(graph: &Graph, id: &JsString) -> Option<JsString> {
+    let mut current = graph.node(id)?;
+    let mut id = id.clone();
+    loop {
+        if is_canvas(current) {
+            return Some(id);
+        }
+        let parent = current.parent_id.value()?.clone()?;
+        id = parent.clone();
+        current = graph.node(&parent)?;
+    }
+}
+
 /// Whether `current` differs from `saved` (`differs`, checkpoint.ts:221).
 /// Uses canonical node encoding so `NaN` vs `NaN` and `-0` vs `0` and all nested maps/fields
 /// compare consistently.
@@ -208,6 +240,42 @@ impl GraphCheckpoint {
         }
         self.tables.assert_variables_kept(graph)?;
         self.tables.assert_document_unchanged(graph)
+    }
+
+    /// Pages whose layers or variables differ between this checkpoint and `graph`: the pages
+    /// `restoreDocumentChange` lays out again after an undo or redo (`document-change.ts:610`).
+    /// A variable change also relayouts `current_page`, whose bound values follow their variables.
+    pub fn changed_pages(&self, graph: &Graph, current_page: Option<&JsString>) -> Vec<JsString> {
+        let mut pages: Vec<JsString> = Vec::new();
+        let add = |page: Option<JsString>, pages: &mut Vec<JsString>| {
+            if let Some(page) = page
+                && !pages.contains(&page)
+            {
+                pages.push(page);
+            }
+        };
+        for (id, saved) in &self.nodes {
+            let current = graph.node(id);
+            if current.is_some_and(|current| !node_differs(current, saved)) {
+                continue;
+            }
+            if current.is_some() {
+                add(page_in_graph(graph, id), &mut pages);
+            }
+            add(page_in_nodes(&self.nodes, id), &mut pages);
+        }
+        for node in graph.nodes() {
+            let id = node.id.value().cloned().unwrap_or_default();
+            if !self.nodes.contains_key(&id) {
+                add(page_in_graph(graph, &id), &mut pages);
+            }
+        }
+        if self.tables.variables != *graph.vars().variables()
+            && let Some(page) = current_page
+        {
+            add(Some(page.clone()), &mut pages);
+        }
+        pages
     }
 
     /// `checkpoint.restore()` (checkpoint.ts:146).
@@ -352,4 +420,42 @@ fn in_key_order(node: &SceneNode) -> crate::types::NodePatch {
             .filter_map(|name| get(node, name))
             .collect(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{capture_graph_checkpoint, node_differs};
+    use crate::scene::Graph;
+    use crate::types::{JsString, decode_node_patch};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    fn graph_with_text(letter_spacing: &str) -> (Graph, JsString, JsString) {
+        let mut next = 0u64;
+        let ids: crate::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            next += 1;
+            format!("0:{next}")
+        }));
+        let mut graph = Graph::new(ids).expect("graph");
+        let page = graph.get_pages(false).into_iter().next().expect("page");
+        let props =
+            decode_node_patch(&format!(r#"{{"letterSpacing":{letter_spacing}}}"#)).expect("patch");
+        let id = graph.create_node("TEXT", &page, &props).expect("text");
+        (graph, page, id)
+    }
+
+    #[test]
+    fn checkpoint_diff_ignores_text_length_key_order() {
+        let (mut graph, page, id) = graph_with_text(r#"{"unit":"PIXELS","value":4}"#);
+        let saved = capture_graph_checkpoint(&graph);
+        graph
+            .node_mut(&id)
+            .expect("node")
+            .text_length_orders
+            .letter_spacing = crate::types::KeyOrder(vec!["value", "unit"]);
+        let before = saved.nodes.get(&id).expect("saved node");
+        let after = graph.node(&id).expect("current node");
+        assert!(!node_differs(after, before));
+        assert!(saved.changed_pages(&graph, Some(&page)).is_empty());
+    }
 }

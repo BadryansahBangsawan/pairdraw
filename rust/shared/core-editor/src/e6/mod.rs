@@ -31,21 +31,12 @@ pub(crate) use fonts::load_bound_fonts;
 
 /// The headless estimate of a text node's size (`measureTextForLayout` on the estimate path).
 pub fn text_size(node: &SceneNode, max_width: Option<f64>) -> (f64, f64) {
-    measure::estimate(node, max_width, None)
+    measure::estimate(node, max_width)
 }
 
 /// `measureTextForLayout` with the installed measurer, for callers outside the editor.
 pub fn measured_text_size(node: &SceneNode, max_width: Option<f64>) -> (f64, f64) {
-    measure_text_for_layout(node, max_width, None)
-}
-
-/// `text_size` with the loaded faces of the editor measuring it.
-pub(crate) fn text_size_with(
-    node: &SceneNode,
-    max_width: Option<f64>,
-    fonts: Option<&crate::e10::Fonts>,
-) -> (f64, f64) {
-    measure::estimate(node, max_width, fonts)
+    measure_text_for_layout(node, max_width)
 }
 pub use measure::size_auto_resizing_text;
 pub(crate) use measure::{
@@ -53,7 +44,8 @@ pub(crate) use measure::{
     path_text_edit_changes, text_auto_resize_changes,
 };
 pub(crate) use style::{
-    character_styles, node_style, picked as style_fields, style_runs_with_patch, text_style_changes,
+    character_styles, node_style, picked as style_fields, shared_style_patch, style_eq,
+    style_runs_with_patch, style_runs_with_sized_patch, text_style_changes, with_order,
 };
 
 /// The text editing state of a headless editor (`createTextActions`, text.ts:104).

@@ -16,7 +16,8 @@ pub mod value;
 
 pub use generated::*;
 pub use value::{
-    Field, JsMap, JsString, KeyOrder, Record, Slot, Unknown, Val, read_spelled, spell_units,
+    Field, JsMap, JsString, KeyOrder, OrderedLength, Record, Slot, TextLengthOrders, Unknown, Val,
+    read_spelled, spell_units,
 };
 
 /// A value a `string | null` field cannot hold (a plugin may store a number, as TS keeps it)

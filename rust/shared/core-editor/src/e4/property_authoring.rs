@@ -304,11 +304,7 @@ impl Editor {
                 // `componentPropertyTextChanges(node, value)` (values.ts:31).
                 let text = NodePatch(vec![NodeField::Text(Slot::Value(value.clone()))]);
                 let changes = text
-                    .spread(&crate::e6::text_auto_resize_changes(
-                        node,
-                        &text,
-                        Some(&self.e10.font_manager),
-                    ))
+                    .spread(&crate::e6::text_auto_resize_changes(node, &text))
                     .spread(&crate::e6::path_text_edit_changes(node, &text)?);
                 let Some(current) = g.node(&id) else {
                     return Ok(());

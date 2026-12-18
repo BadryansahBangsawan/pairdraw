@@ -28,13 +28,26 @@ fn run<T>(f: impl FnOnce() -> Result<T, String>) -> napi::Result<T> {
     }
 }
 
+#[allow(dead_code)]
+async fn run_async<T>(f: impl Future<Output = Result<T, String>>) -> napi::Result<T> {
+    use futures::FutureExt as _;
+    match std::panic::AssertUnwindSafe(f).catch_unwind().await {
+        Ok(result) => result.map_err(napi::Error::from_reason),
+        Err(payload) => Err(napi::Error::from_reason(format!(
+            "Rust panic: {}",
+            panic_message(&*payload)
+        ))),
+    }
+}
+
 /// `runEditorE8Script`.
 #[napi(js_name = "runEditorE8Script")]
-pub fn run_editor_e8_script(script: String) -> napi::Result<String> {
-    run(move || {
-        let out = port::run_editor_e8_script(script)?;
+pub async fn run_editor_e8_script(script: String) -> napi::Result<String> {
+    run_async(async move {
+        let out = port::run_editor_e8_script(script).await?;
         Ok(out)
     })
+    .await
 }
 
 // ---- the binary wire ------------------------------------------------------------------------
@@ -147,7 +160,7 @@ fn wire_io(
 pub fn run_editor_e8_script_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
         let script: String = r.string16()?;
-        let out = &port::run_editor_e8_script(script)?;
+        let out = &port::run_editor_e8_script_sync(script)?;
         w.string16(out);
         Ok(())
     })

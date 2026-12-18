@@ -16,7 +16,6 @@ mod node;
 mod overrides;
 mod paints;
 mod range;
-mod sync;
 mod text;
 thread_local! {
     /// Whether the graph is the MCP host's own graph, which has no script sink to deliver the
@@ -41,6 +40,7 @@ mod variants;
 pub(crate) mod visual;
 
 use std::collections::HashSet;
+use std::sync::Mutex;
 
 use indexmap::IndexMap;
 use scene_graph::scene::Graph;
@@ -94,6 +94,7 @@ const API_METHODS: &[&str] = &[
     "closePlugin",
     "commitUndo",
     "triggerUndo",
+    "loadFontAsync",
 ];
 
 /// Layer proxy members the driver lists (`NODE_PROPS`, `NODE_METHODS` in `e8.ts`).
@@ -205,6 +206,7 @@ const NODE_PROPS: &[&str] = &[
     "hangingList",
     "textTruncation",
     "autoRename",
+    "hasMissingFont",
     "isMask",
     "maskType",
     "booleanOperation",
@@ -233,6 +235,54 @@ const NODE_METHODS: &[&str] = &[
     "resetOverrides",
     "insertCharacters",
     "deleteCharacters",
+    "getStyledTextSegments",
+    "getRangeAllFontNames",
+    "getRangeFontSize",
+    "setRangeFontSize",
+    "getRangeFontName",
+    "setRangeFontName",
+    "getRangeFontWeight",
+    "getRangeFills",
+    "setRangeFills",
+    "getRangeLetterSpacing",
+    "setRangeLetterSpacing",
+    "getRangeLineHeight",
+    "setRangeLineHeight",
+    "getRangeTextDecoration",
+    "setRangeTextDecoration",
+    "getRangeTextDecorationStyle",
+    "setRangeTextDecorationStyle",
+    "getRangeTextDecorationOffset",
+    "setRangeTextDecorationOffset",
+    "getRangeTextDecorationThickness",
+    "setRangeTextDecorationThickness",
+    "getRangeTextDecorationColor",
+    "setRangeTextDecorationColor",
+    "getRangeTextDecorationSkipInk",
+    "setRangeTextDecorationSkipInk",
+    "getRangeOpenTypeFeatures",
+    "getRangeTextCase",
+    "setRangeTextCase",
+    "getRangeHyperlink",
+    "setRangeHyperlink",
+    "getRangeTextStyleId",
+    "setRangeTextStyleId",
+    "setRangeTextStyleIdAsync",
+    "getRangeFillStyleId",
+    "setRangeFillStyleId",
+    "setRangeFillStyleIdAsync",
+    "getRangeBoundVariable",
+    "setRangeBoundVariable",
+    "getRangeListOptions",
+    "setRangeListOptions",
+    "getRangeIndentation",
+    "setRangeIndentation",
+    "getRangeListSpacing",
+    "setRangeListSpacing",
+    "getRangeParagraphSpacing",
+    "setRangeParagraphSpacing",
+    "getRangeParagraphIndent",
+    "setRangeParagraphIndent",
     "createInstance",
     "detachInstance",
     "swapComponent",
@@ -373,16 +423,7 @@ pub(crate) enum Phase {
 
 /// `syncComponentsHolding(graph, ids)` (component-sync.ts).
 fn sync_components_holding(g: &mut Graph, ids: &[JsString]) -> R<()> {
-    let mut components: Vec<JsString> = Vec::new();
-    for id in ids {
-        if let Some(component) = g.closest(id, &mut |_, n| Ok(crate::kind(n) == "COMPONENT"))?
-            && !components.contains(&component)
-        {
-            components.push(component);
-        }
-    }
-    let order = sync::component_sync_order(g, &components)?;
-    g.sync_instances_together(&order)
+    crate::e4::sync::sync_components_holding(g, ids)
 }
 
 /// A value only a host object can hold (a JS function, a proxy, a bigint, a map, a set), which
@@ -403,6 +444,38 @@ pub(crate) fn type_error(message: impl std::fmt::Display) -> String {
 
 fn no_check(_: &scene_graph::scene::NodeEvent) -> R<()> {
     Ok(())
+}
+
+/// The faces the script's `loadFontAsync` has loaded, for the process face source the text
+/// estimate reads as TS's module `fontManager` does (`e10::estimate_measured`).
+static E8_FONTS: Mutex<Option<crate::e10::font_state::SharedFontData>> = Mutex::new(None);
+
+/// Registers the E8 driver's process face source once: the faces its `loadFontAsync` loaded.
+pub fn share_e8_font_state() {
+    crate::e10::set_process_face_source(|family, style| {
+        let guard = E8_FONTS
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        guard
+            .as_ref()
+            .and_then(|snapshot| snapshot.loaded_data(family, style))
+    });
+}
+
+/// Clears the process face source's loaded faces, so each script starts with none loaded.
+pub fn reset_e8_font_state() {
+    let mut guard = E8_FONTS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    *guard = None;
+}
+
+/// Publishes the editor font manager's loaded faces to the process face source.
+pub(crate) fn sync_e8_font_state(fonts: &crate::e10::font_state::FontManager) {
+    let mut guard = E8_FONTS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    *guard = Some(fonts.shared_snapshot());
 }
 
 /// The E8 driver operations (`rust/parity/core-engine/e8.ts`).
@@ -814,6 +887,8 @@ impl Editor {
     pub(crate) fn flush_pending_layout(&mut self, g: &mut Graph) -> R<()> {
         self.flush_pending_sync(g, None)?;
         self.drain_figma_edits(Phase::Edit)?;
+        // The host and CLI tool paths record the same pending layout in the shared edit scope.
+        crate::edit_scope::fresh_read(self, g)?;
         let api = self.api()?;
         if api.layout.changed_node_ids.is_empty() {
             return Ok(());
@@ -832,11 +907,16 @@ impl Editor {
             pending.created_node_ids.extend(impact.created_node_ids);
             pending.deleted_node_ids.extend(impact.deleted_node_ids);
         }
-        laid
+        laid?;
+        Ok(())
     }
 
     /// `runLayoutForImpact(impact)` (layout/mutations.ts).
-    fn run_layout_for_impact(&mut self, g: &mut Graph, impact: &SceneMutationImpact) -> R<()> {
+    pub(crate) fn run_layout_for_impact(
+        &mut self,
+        g: &mut Graph,
+        impact: &SceneMutationImpact,
+    ) -> R<()> {
         let mut candidates: indexmap::IndexSet<JsString> = indexmap::IndexSet::new();
         let layout_mode = |g: &Graph, id: &JsString| -> Option<String> {
             g.node(id)

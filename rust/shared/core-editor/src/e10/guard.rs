@@ -224,6 +224,8 @@ pub fn run(script: &mut Script, g: &mut Graph, tool: &Tool, parsed: &JsValue, mo
     let rollback = |script: &mut Script, g: &mut Graph| -> R<()> {
         crate::driver::with_editor(script, |editor| editor.revert_document_change(g, &change))?;
         g.restore_variables(tables.clone());
+        // A rolled-back call leaves nothing pending, sized or synced for the next call.
+        crate::edit_scope::after_rollback(g);
         Ok(())
     };
     match outcome {

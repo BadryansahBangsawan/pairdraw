@@ -109,7 +109,12 @@ pub fn set_reactions(host: &mut Host<'_>, input: &JsValue) -> R<V> {
         &inherited,
     ) {
         Ok(parsed) => parsed,
-        Err(message) => return Ok(obj(vec![("error", s(&message))])),
+        Err(message) => {
+            return Ok(obj(vec![(
+                "error",
+                s(crate::error::message_text(&message)),
+            )]));
+        }
     };
     let patch = match crate::e8::value::to_patch(&obj(vec![("prototypeReactions", V::Arr(parsed))]))
     {
@@ -118,14 +123,20 @@ pub fn set_reactions(host: &mut Host<'_>, input: &JsValue) -> R<V> {
             if is_driver_error(&message) {
                 return Err(message);
             }
-            return Ok(obj(vec![("error", s(&message))]));
+            return Ok(obj(vec![(
+                "error",
+                s(crate::error::message_text(&message)),
+            )]));
         }
     };
     if let Err(message) = host.g.update_node(&node_id, patch) {
         if is_driver_error(&message) {
             return Err(message);
         }
-        return Ok(obj(vec![("error", s(&message))]));
+        return Ok(obj(vec![(
+            "error",
+            s(crate::error::message_text(&message)),
+        )]));
     }
     let reactions = reactions_of(host.g, &node_id);
     Ok(obj(vec![

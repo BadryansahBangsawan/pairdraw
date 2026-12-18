@@ -517,10 +517,13 @@ fn base64_bytes(text: &[u16]) -> Result<Vec<u8>, String> {
         sextets.push(value);
     }
     if sextets.len() % 4 == 1 {
-        return Err(
-            "SyntaxError: The base64 input terminates with a single character, excluding padding (=)."
-                .to_owned(),
-        );
+        let message = match super::js_runtime() {
+            super::JsRuntime::Node => {
+                "The base64 input terminates with a single character, excluding padding (=)."
+            }
+            super::JsRuntime::Bun => "Uint8Array.fromBase64 requires a valid base64 string",
+        };
+        return Err(format!("SyntaxError: {message}"));
     }
     let mut out = Vec::new();
     for chunk in sextets.chunks(4) {

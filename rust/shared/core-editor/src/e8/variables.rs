@@ -329,35 +329,29 @@ impl Editor {
                         }
                         // A text binds every character, as setting the field on the whole text
                         // does (`setRangeBoundVariable(0, text.length, ...)`).
-                        let (runs, paragraph) = super::range::bind_text_range(
+                        let (runs, paragraph) = {
+                            let fonts_rc = e.e10.font_manager.clone();
+                            let fonts = fonts_rc.borrow();
+                            super::range::bind_text_range(
+                                &fonts,
+                                g,
+                                &node,
+                                0.0,
+                                length as f64,
+                                &field,
+                                bound.as_ref(),
+                            )?
+                        };
+                        super::range::apply_text_binding(
+                            e,
                             g,
-                            &node,
+                            id,
+                            runs,
+                            paragraph,
+                            &field,
                             0.0,
                             length as f64,
-                            &field,
-                            bound.as_ref(),
                         )?;
-                        g.update_node(
-                            id,
-                            crate::patch(vec![scene_graph::types::NodeField::Styleruns(
-                                scene_graph::types::Slot::Value(runs),
-                            )]),
-                        )?;
-                        e.request_render();
-                        if paragraph.is_some()
-                            && ["paragraphSpacing", "paragraphIndent"].contains(&field.as_str())
-                        {
-                            // `setRangeParagraphSpacing` checks the font after writing the runs.
-                            let method = if field == "paragraphSpacing" {
-                                "setRangeParagraphSpacing"
-                            } else {
-                                "setRangeParagraphIndent"
-                            };
-                            return Err(super::error(super::text::unloaded_text_font(
-                                method,
-                                &value::node_object(&node),
-                            )));
-                        }
                         return Ok(V::Undef);
                     }
                     e.set_layer_binding(g, id, &field, bound.as_ref())?;

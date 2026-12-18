@@ -85,6 +85,63 @@ fn component_sync_order(g: &Graph, seeds: &[JsString]) -> R<Vec<JsString>> {
     Ok(result)
 }
 
+/// `syncComponentsHolding(graph, ids)` (`component-sync.ts:53`): brings the instances of every
+/// component holding one of `ids` in line with it, without laying out, and returns those
+/// components in discovery order.
+fn sync_components_holding_ids(g: &mut Graph, ids: &[JsString]) -> R<Vec<JsString>> {
+    let mut components: Vec<JsString> = Vec::new();
+    for id in ids {
+        if let Some(component) = closest_component(g, id)? {
+            push_unique(&mut components, &component);
+        }
+    }
+    let order = component_sync_order(g, &components)?;
+    g.sync_instances_together(&order)?;
+    Ok(components)
+}
+
+/// `syncComponentsHolding(graph, ids)` (`component-sync.ts:53`).
+pub(crate) fn sync_components_holding(g: &mut Graph, ids: &[JsString]) -> R<()> {
+    sync_components_holding_ids(g, ids).map(|_| ())
+}
+
+/// `syncEditedComponents(graph, ids, computeAllLayouts)` (`component-sync.ts:82`): syncs the
+/// instances of the components holding `ids`, then lays out the pages that changed. Shared with
+/// the tool edit scope, which runs it after each tool call.
+pub(crate) fn sync_edited_components(
+    g: &mut Graph,
+    state: &mut crate::layout::State,
+    ids: &[JsString],
+) -> R<bool> {
+    let components = sync_components_holding_ids(g, ids)?;
+    if components.is_empty() {
+        return Ok(false);
+    }
+    let mut pages: Vec<JsString> = Vec::new();
+    let mut add_page_of = |g: &Graph, id: &JsString| {
+        if let Some(page) = g.page_of(id) {
+            push_unique(&mut pages, &page);
+        }
+    };
+    for id in ids {
+        add_page_of(g, id);
+    }
+    for component in &components {
+        add_page_of(g, component);
+        for instance in g.get_instances(component) {
+            add_page_of(g, &instance);
+        }
+    }
+    if pages.is_empty() {
+        crate::layout::compute_all_layouts(state, g, None)?;
+    } else {
+        for page in &pages {
+            crate::layout::compute_all_layouts(state, g, Some(page))?;
+        }
+    }
+    Ok(true)
+}
+
 impl Editor {
     /// `scheduleComponentSync` for the events of the last operation, as the graph-event
     /// subscription calls it. Layout's writes and imported state are results, not edits.
@@ -134,40 +191,7 @@ impl Editor {
 
     /// `syncEditedComponents(graph, editedIds)`: whether any component was synced.
     fn sync_edited_components(&mut self, g: &mut Graph, ids: &[JsString]) -> R<bool> {
-        let mut components: Vec<JsString> = Vec::new();
-        for id in ids {
-            if let Some(component) = closest_component(g, id)? {
-                push_unique(&mut components, &component);
-            }
-        }
-        let order = component_sync_order(g, &components)?;
-        g.sync_instances_together(&order)?;
-        if components.is_empty() {
-            return Ok(false);
-        }
-        let mut pages: Vec<JsString> = Vec::new();
-        let mut add_page_of = |g: &Graph, id: &JsString| {
-            if let Some(page) = g.page_of(id) {
-                push_unique(&mut pages, &page);
-            }
-        };
-        for id in ids {
-            add_page_of(g, id);
-        }
-        for component in &components {
-            add_page_of(g, component);
-            for instance in g.get_instances(component) {
-                add_page_of(g, &instance);
-            }
-        }
-        if pages.is_empty() {
-            crate::layout::compute_all_layouts(&mut self.layout, g, None)?;
-        } else {
-            for page in &pages {
-                crate::layout::compute_all_layouts(&mut self.layout, g, Some(page))?;
-            }
-        }
-        Ok(true)
+        sync_edited_components(g, &mut self.layout, ids)
     }
 
     /// `flushComponentSync()`: brings the instances in line with the component edits scheduled so

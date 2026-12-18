@@ -55,6 +55,13 @@ scope against a proof decides when rows 3.2 and 3.3 close (`rust/research/render
 its 25 unported functions are closed by the `gap1` (color emoji) and `gap2` (statuses, flashes,
 path-text caret, region hatch, placeholders) sets.
 
+Status 2026-12-19: milestone 3 closed on the headless path. R9 PDF done (`pdf-parity` 24/24,
+adjusted image paints baked as TS does, ADR-058); the CLI and MCP product paths load web fonts as
+headless TS does (ADR-051, `web_font_replay` 20/20); CLI 809/809, MCP 942 match / 2 lossy / 85
+unported (milestone 4). Two crates joined: `shared/bundled-fonts` (the embedded fonts, ADR-057)
+and `shared/font-host-sys` (the HarfBuzz shims and their build script, ADR-059). Left for
+milestone 4: the platform-emoji raster (ADR-049) and the Windows and Linux calibration runs.
+
 ## Engine pieces (parallel to the slices)
 
 | Piece                        | Done when                                                                                                                                                                               | State |

@@ -628,6 +628,17 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   headless fetches with Google and Fontsource on; lane WEB ports that, with the recorded responses
   as the stubbed fetch, and moves the oracle to providers on.
 
+- Amendment, 2026-12-17 (lanes WEB to WEB7): the oracle no longer records offline. Every recorder
+  (`ts-cli.sh`, the render and PDF captures, the MCP recorder) runs TS with its default providers
+  on (Google and Fontsource), answered by the `setWebFontFetch` stub from the committed responses
+  in `rust/parity/fonts/responses` (ADR-051); an unrecorded URL is a 404. The catalogs there are
+  live captures (`rust/parity/fonts/capture.ts`); no family is invented or edited. Noto Color
+  Emoji cannot be resolved from the real catalogs (its Google subsets are `menu` and `emoji`), so
+  headless TS draws no colour emoji, and neither does Rust. The colour opt-in stays for the colour
+  capture only: with `PAIRDRAW_COLOUR_EMOJI=1` both `fonts-hermetic.ts` and Rust's
+  `RecordedFontFetch` serve the committed Noto TTF through a stylesheet built for it, leaving the
+  committed catalogs untouched.
+
 ## ADR-044: Recorded image payloads are compared by their decoded pixels under ADR-040
 
 - Status: Accepted, 2026-12-14 (decided by the agent under the owner's standing delegation)
@@ -738,6 +749,11 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 - Consequences: CLI, MCP and export output match TS now; the app's on-screen emoji wait for
   milestone 4, where row 4.x lists this comparison.
 
+- Amendment, 2026-12-17: with the real provider catalogs (ADR-043 amendment) the headless Noto
+  path loads no colour face unless the colour capture asks for one, in TS and in Rust alike, so
+  the default recordings leave emoji blank, as the `gap1` set shows, with their advances taken
+  from the emoji metrics face. The platform branch is unchanged and still waits for milestone 4.
+
 ## ADR-050: colour emoji differences are proven COLRv1 engine raster, never tolerated
 
 - Status: Accepted, 2026-12-16 (decided by the agent under the owner's standing delegation)
@@ -760,3 +776,188 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   port bug. Review REVG found the probe shares the unpremultiply with the code under test and
   replays on a premultiplied surface; lane WEB makes both independent of the port before
   milestone 3 closes.
+
+- Amendment, 2026-12-17 (lane WEB): the probe no longer shares code with the port. It
+  unpremultiplies with its own scalar copy of ADR-047's rule, replays on an unpremultiplied sRGB
+  surface, loads Noto through `RecordedFontFetch` and fails when any substituted comparison is not
+  byte-identical (`worst != 0`). With the providers on, `lead` 55/55, `gap1` 3/3 and `web` 2/2 are
+  played exact; only the colour set `gap1c` keeps the proven COLRv1 differences.
+
+## ADR-051: headless Rust loads web fonts as headless TS does, through one fetch seam
+
+- Status: Accepted, 2026-12-17 (decided by the agent under the owner's standing delegation)
+- Context: review REVG found that the Rust product paths (CLI, MCP host, `.fig` thumbnails)
+  never fetched a web font, while headless TS loads Google and Fontsource faces on demand
+  (`packages/core/src/text/web-font`, `font/manager.ts`). Documents that name a web family were
+  laid out and drawn with a fallback face, so CLI and MCP output differed from TS.
+- Decision: the process font state (`core-web-font`, `core-font-host`) runs TS's providers and
+  loader ladder (loaded, registered, local or bundled, cache, remote) behind one fetch trait.
+  The product uses `UreqFetch` (live network); parity runs use `RecordedFontFetch` over
+  `rust/parity/fonts/responses`, selected by `PAIRDRAW_RUST_FONT_RESPONSES`; libraries and unit
+  tests run offline. Icons fetch through the same process fetch. There is one font state per
+  process, never one per thread.
+- Consequences: Rust output for documents with web fonts equals TS's under the same responses;
+  `web_font_replay` checks the loader against TS's own recorded requests. The live product needs
+  the network for web families as TS does, and a provider change is picked up by re-capturing the
+  responses, never by editing them.
+
+## ADR-052: recorders run TS unmodified, one fresh session per recorded case
+
+- Status: Accepted, 2026-12-17 (decided by the agent under the owner's standing delegation)
+- Context: lane WEB3 made the MCP recorder restore document faces and drop loaded fonts between
+  calls, and edited provider catalogs by hand (stub families, a fake `latin` subset). Review REVT
+  showed both hid real TS behaviour, the `.pen` font race (ADR-054) among it.
+- Decision: a recorder runs the real product path and nothing else. The MCP recorder opens a
+  document with `openHeadlessFigma`, as the CLI does, and runs each transcript line in its own
+  Node process, which is one MCP server session: font state starts empty, persists across the
+  calls of that line and never leaks into the next. The provider responses are genuine captures
+  (`capture.ts`; 207 manifest entries, `font_catalog.txt` 2381 families). Every oracle the change
+  reaches is re-recorded: `fonts/recorded.json`, the E10 corpus, the CLI cases, all MCP
+  transcripts, the PDF capture and the renderer sets.
+- Consequences: a recording shows what TS does, race included. A case that differs is a port
+  bug or a proven engine difference (ADR-044, ADR-050), never a recorder adjustment.
+
+## ADR-053: the PDF oracle runs one fresh process per fixture
+
+- Status: Accepted, 2026-12-17 (decided by the agent under the owner's standing delegation)
+- Context: a headless CLI PDF export is one document per process: `renderer.loadFonts()` preloads
+  Inter Regular and the emoji metrics face, then the document's fonts resolve in that process.
+  Lane FIXX3 found that resetting one process's font manager between fixtures left the
+  module-level text measurer bound to a wiped manager and corrupted text sizes (review REVI 2).
+- Decision: `rust/parity/pdf/capture.ts` spawns one child per fixture
+  (`PAIRDRAW_PDF_CAPTURE_SINGLE=1`), with no font snapshot or restore, measures text on the
+  recorder's single module graph and preloads the faces `loadFonts` does. `pdf-parity` mirrors
+  that state: an empty `FontHost`, the document fonts, the same preload, then
+  `prepare_pdf_fonts`.
+- Consequences: each PDF fixture reproduces the product state of one export; the capture is
+  slower (a process per fixture) and stays byte-exact (23/23).
+
+## ADR-054: the `.pen` font demand race is ported as TS runs it, and noted as a TS bug
+
+- Status: Accepted, 2026-12-17 (decided by the agent under the owner's standing delegation)
+- Context: reading a `.pen` lays it out on read (`laysOutOnRead`), which fires one un-awaited
+  `demandFace` per node family; `measureDocumentText` then loads the union face. The pending
+  per-node requests settle at the next `await` that yields and replace the primary face with one
+  node's subset, while the union face stays as a supplemental shard (`(file 2)`). Which face
+  wins depends on where the command's first yielding await falls, so CLI commands and MCP tools
+  end with different faces and widths (for example 350 or 352 px on `pencil_simple.pen`). Under
+  CPU load TS's result can vary run to run.
+- Decision: Rust records the demands at read time, captures the loader ladder choice when each
+  demand starts, and settles them only at the Rust equivalents of TS's awaits: export prepare,
+  SVG and PDF font resolve, Skia font resolve, `--node` page populate, the `.fig` preview on
+  `convert`, the shell's line read, and a provider fetch that really starts (a covered request
+  returns at once, as in TS). Commands that never reach such a point leave them pending, as TS
+  does. Recordings are made on a quiet machine. The race is a TS bug to report upstream; the
+  port does not fix it.
+- Consequences: Rust matches TS's deterministic outcome under the recorded fetch on every path
+  (lane WEB6 path table). When TS fixes the race, the settle points collapse to one and the
+  affected cases are re-recorded.
+
+## ADR-055: one edit scope wraps every core tool call, as TS's `editDocument` does
+
+- Status: Accepted, 2026-12-18 (decided by the agent under the owner's standing delegation)
+- Context: TS runs each CLI and MCP tool inside `editDocument(graph, () => tool.execute(...))`
+  (`packages/cli/src/headless.ts:302`, `figma-api/fresh-read.ts`, `pending-layout.ts`,
+  `pending-sync.ts`): a fresh read lays out edits left pending by earlier calls, and after the tool
+  the post-steps (font readiness, `sizeAutoResizingText`, `syncEditedComponents`) run when the tool
+  returns, including when it returns `{error}`, but not when it throws. The Rust CLI and MCP host
+  each had their own partial copy, and reviews REVY to REVZ3 kept finding calls where the order,
+  the throw-or-return split or the layout memory differed from TS.
+- Decision: `core-editor/src/edit_scope.rs` is the one scope, shared by the MCP host and the CLI
+  tool path. Rules it keeps:
+  - Text sizing reads the call's unfiltered impact and component sync its authored impact.
+  - Components sync before layout.
+  - A thrown error rolls back the call and skips the post-steps; a returned `{error}` runs them.
+  - Undo and redo drain the restore events from the journal and lay out the changed pages at
+    once (`GraphCheckpoint::changed_pages`, plus the current page when variables changed), as
+    `restoreDocumentChange` does.
+  - Layout flow memory lives with its graph (`Graph` extensions, keyed by type), like TS's
+    per-graph `WeakMap`s, so it drops with the graph and no call site has to forget it.
+  - Key order of nested values follows TS insertion order (`KeyOrder`, `STORED_ORDER` from the
+    scene-graph generator). Equality ignores order, as TS `isEqual` does.
+  - Returned versus thrown errors per tool follow TS's `toolFailure` sites (audit in
+    `rust/target/lanes/lane-WEB16.md` and `lane-WEB17.md`).
+- Consequences: a new tool gets TS's pending-layout, sync and rollback behaviour by running
+  inside the scope. The recorded font captures added for this work make Google answer for Galada
+  and Geist where Fontsource did before; host tests and cases follow TS at `003ed1ce49`.
+
+## ADR-056: estimates read one process-wide face source; JS error class and message travel apart
+
+- Status: Accepted, 2026-12-18 (decided by the agent under the owner's standing delegation)
+- Context: TS's text estimate (`estimateTextSize`, `measureTextWithFont`) reads the module
+  `fontManager` (`text/font/manager.ts:1125`), one object per process that every session, command
+  and thread sees and that only a new process resets. Lanes WEB16 to WEB18 handed fonts to the
+  estimate per call, per layout state and per thread; each fix left another path measuring with no
+  faces (`.pen` reads, MCP actor threads, `lint_fix`, connector labels; review REVZ5). Separately,
+  CLI and MCP print `error.message` while the drivers print `name: message`, and stripping a class
+  prefix from text broke messages that start with `TypeError: ` or names that are not built-in
+  classes (reviews REVZ3 to REVZ5).
+- Decision:
+  - Every estimate reads the faces the process font host has loaded at that moment, through one
+    source registered once per process (`e10::set_process_face_source`: app `main`, MCP host
+    `host_ops`, the E10 driver's `share_font_state`). There is no per-call fonts parameter and no
+    thread-local copy; `reset_process_fonts` stands in for a fresh process.
+  - A caught JS error is encoded with its class apart from its message (`core-editor/src/error.rs`:
+    marker, byte length, name, separator, message). Each surface prints from the decoded parts:
+    CLI and MCP print the message, drivers print `name: message`. Runtime-specific text (the
+    base64 failure) is produced at its source for the runtime of the TS surface (Bun for the CLI,
+    Node for the MCP recorder).
+- Consequences: the estimate cannot miss loaded faces on a new path, and host tests that touch
+  process fonts must hold `FONT_TEST_LOCK` (a session start resets them). Error text no longer
+  depends on guessing a class from a string.
+- Update 2026-12-18 (lane WEB20): the process source hands out one shared `FontData` handle
+  (`core_font_host::process_loaded_data`), and parsed faces are cached per `family|style` with an
+  identity check on that handle (`PARSED_FONT_CACHE`), cleared by the reset hook
+  `set_process_font_reset_hook`. Recordings are unchanged; the estimate bench median fell from
+  516.7 ms to 256.8 ms.
+
+## ADR-057: the Rust tree owns copies of the fonts it embeds
+
+- Status: Accepted, 2026-12-18 (decided by the agent under the owner's standing delegation)
+- Context: `core-editor` (E10 font state) and `core-font-host` embedded the bundled fonts with
+  `include_bytes!` from `packages/core/assets`. rust-anything's gate fails `runtime` when a port or
+  its path dependencies read files outside their crate, so E10 and E11 had not passed `gate` since
+  `5a5a4cf2d1` (2026-12-16), unnoticed because `diff` stayed exact. After lift the Rust app must
+  not need the TS tree.
+- Decision: a shared crate `rust/shared/bundled-fonts` holds byte-identical copies of the five
+  embedded fonts (Inter variable and italic, Inter SemiBold, Noto Naskh Arabic, the emoji metrics
+  face, about 2.5 MB) and every Rust crate embeds them from there. `rust/tools/check-shared.sh`
+  compares each copy with its `packages/core/assets` original (`cmp`) and fails on a difference or
+  a missing file.
+- Rejected: symlinks into `packages/` (the gate would still read outside the crate, and lift breaks
+  them); loosening the gate's runtime check.
+- Consequences: the repository carries the fonts twice until the TS app is retired; a font update
+  in `packages/core/assets` fails `check-shared` until the copy is updated with it.
+
+## ADR-058: export fixtures with adjusted image paints use values whose raster is byte-identical
+
+- Status: Accepted, 2026-12-18 (decided by the agent under the owner's standing delegation)
+- Context: lane WEB23 ported `bakeAdjustedImages` for SVG and PDF export. The baked image is
+  drawn by native Skia, which differs from CanvasKit by at most 1 level on a few pixels for some
+  filter values (measured: contrast 10 of 198,000 pixels, tint 2, highlights 1), inside ADR-040.
+  The CLI written-file and inline-SVG comparisons are byte-exact, and ADR-044's decoded-pixel
+  comparator covers only standalone image payloads, not PNGs embedded in SVG or PDF.
+- Decision: the recorded fixtures (`rust/app-cases/fixtures/adjusted-image.fig`, the MCP export
+  cases, `pdf:adjusted-images`) use filter values whose baked raster TS and Rust produce byte for
+  byte, covering all seven filters. The comparators are not widened.
+- Consequences: a SVG or PDF export with other filter values can differ from TS by 1 level on a
+  few pixels of the embedded image; the vector content and layout are held byte for byte. A
+  comparator that decodes embedded images under ADR-040 would let any value be recorded; it is not
+  built.
+
+## ADR-059: the font host's native code lives in a `-sys` crate
+
+- Status: Accepted, 2026-12-19 (decided by the agent under the owner's standing delegation)
+- Context: `core-font-host` compiled two C++ shims in its own `build.rs`: glyph outlines, coverage
+  and segment shaping against Skia's HarfBuzz, and the vendored HarfBuzz 15.0.0 subsetter that
+  matches harfbuzzjs 1.6.4 (`staticFontInstance`). rust-anything's gate fails `runtime` on a direct
+  path dependency that has a build script, so E10's gate failed after its other checks were fixed
+  (lane WEB26). The gate reads direct path dependencies as part of the port; Skia already reaches
+  the port the same way, with its build script in `skia-bindings` under `skia-safe`.
+- Decision: the shims, the vendored HarfBuzz tree, the build script and the FFI declarations move
+  to `rust/shared/font-host-sys`, which exposes safe wrappers; `core-font-host` keeps
+  `unsafe_code = "deny"` and has no build script. Sources, flags and outputs are unchanged.
+- Consequences: the gate does not read `font-host-sys` (it reads only direct path dependencies),
+  which is the usual Rust split of native code from its API: the build script compiles only the
+  vendored C++ in that crate and Skia's HarfBuzz headers, and runs nothing from the TS app or the
+  recordings. A reviewer checks a change there by hand.

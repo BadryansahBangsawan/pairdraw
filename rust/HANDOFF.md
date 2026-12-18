@@ -3,6 +3,53 @@
 Read `MAP.md` first. This file says where the last session stopped; the next session starts at
 "Next steps" (RESUME HERE).
 
+## State on 2026-12-19 (milestone 3 closed on the headless path)
+
+- **Counts** (joint verify 11 on the committed tree): CLI Rust-only replay 809/809 (119 out of
+  scope); MCP transcripts 942 match / 2 differ / 85 unported of 1029 (the 2 are the lossy
+  `export_image/rand_5`, `rand_10`; the 85 are milestone 4); renderer tests 112; renderer parity
+  lead 55, m3-ov 35, cov 2, gap1 3, gap2 8, fixr 3, web 2, `gap1c` probe exit 0; `pdf-parity` 24/24;
+  `web_font_replay` 20/20; host lib tests 24; 246 drivers diff exact (E8 897, E10 1883, E11 1654,
+  fig-graph 7519, sg-behaviour-spec 817, dom-css-project 801).
+- **What closed it** (lanes WEB8 to WEB29, reviews REVZ3 to REVZ8): web fonts on the CLI and MCP
+  product paths (ADR-051); one edit scope around every core tool call (ADR-055); one process-wide
+  estimate face source and JS error class kept apart from its message (ADR-056); E8 text and range
+  setters recorded on loaded fonts, `fontStyle` binding; `bakeAdjustedImages` for SVG and PDF
+  export (ADR-058); malformed reader diagnostics in E11; stale gates repaired (below).
+- **New crates.** `shared/bundled-fonts` (the five embedded fonts, copies checked against
+  `packages/core/assets` by `check-shared.sh`, ADR-057); `shared/font-host-sys` (the HarfBuzz
+  shims, `vendor/harfbuzz-15.0.0`, `build.rs`, `tools/gen-symbol-prefix.sh`, safe FFI wrappers;
+  `core-font-host` has no build script and denies `unsafe`, ADR-059).
+- **Gates.** Since 2026-12-13 nobody re-ran `gate`, and 8 crates had stopped passing it while `diff`
+  stayed exact. Run `rust-anything gate` on every crate whose port or path dependencies changed
+  before closing a milestone. Open held-out findings, out of scope by decision: E3 (a corrupted
+  clipboard `blendMode`, ADR-029), `core-font-readiness-rs` (TS's process-global `fontManager`
+  makes a script's result depend on earlier scripts in the same process: three TS runs in
+  `rust/target/lanes/web27-scratch`), E10 (the 47 unported tools and open XPath messages, drawn
+  only by some seeds).
+- **Recipes learned.**
+  - Host lib tests run in every regression with `env -u PAIRDRAW_RUST_FONT_RESPONSES`; a host
+    test that touches process fonts holds `FONT_TEST_LOCK` (a session start resets them).
+  - Re-recording never adds wildcards; compare existing CLI cases and `rust-anything.cases.json`
+    entries by value against a copy taken before, and every old driver case byte for byte. A
+    changed old case is allowed only when the driver now reaches a TS method it could not before
+    (E8: 3 cases, listed in `rust/target/lanes/LEDGER-M3.md`).
+  - Joint verify: `rust/target/lanes/run/run-verify.sh N` snapshots the tree into
+    `rust/target/pdf-wt` and runs every suite (log `verify-jointN.log`); do not re-record while it
+    runs, the drivers step reads the live recordings. Build slots: `rust/tools/build-slot.sh`,
+    locks in `rust/target/slots`.
+  - The omp model proxy rejects any text holding an image data URI: lane briefs say to filter
+    base64 out of every read. Lanes run visibly in Herdr panes (`omp-spawn`); a read-only review
+    can run on omp POWER-2 or a Sonnet subagent when agy has no quota.
+  - The SSD dropped twice during the milestone; keep `git diff --binary HEAD` plus a tar of the
+    untracked files in the scratchpad while a large tree is uncommitted.
+- **Parked.** `export html --fonts assets --assets external` (dom-css row 1.7); MCP
+  `set_text_range_style` is not in the 38-tool manifest (CLI cases only); the connector label
+  estimate is covered by a host unit test only; `check_responsive` and
+  `replace_matching_properties` do not load tool fonts yet; adjusted-image filter values whose
+  embedded raster drifts by 1 level are not recorded (ADR-058); Windows and Linux render
+  calibration (MAP 3.1).
+
 ## State on 2026-12-15 (milestone 3 in progress)
 
 - **Counts.** MCP transcripts 890 match / 2 differ / 85 unported of 977 (the 2: lossy
@@ -736,9 +783,7 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-RESUME HERE (2026-12-15, C.7 in progress: see "State on 2026-12-15"). Milestones 1 and 2 are closed on the
-headless path: 231 crates diff exact (344,524 cases); since milestone 3 the MCP replay is 890 match /
-2 differ / 85 unported of 977 and the CLI Rust-only replay 708/708. Work the items in order; an item is done only when its
+RESUME HERE (2026-12-19, milestone 3 closed on the headless path: see "State on 2026-12-19"). Milestones 1 to 3 are closed on the headless path: 246 drivers diff exact, MCP replay 942 match / 2 differ / 85 unported of 1029, CLI Rust-only replay 809/809. Next is milestone 4 (D.8). Work the items in order; an item is done only when its
 check passes. Lanes never write git, docs or memory; the lead commits, pushes to `mine` only,
 and updates this file and MAP.
 
@@ -784,7 +829,7 @@ and updates this file and MAP.
 
 ### C. Milestone 3 (renderer, fonts, text)
 
-7. Rows 3.2 and 3.3 in MAP (in progress 2026-12-15: done are the E6 text heights, the CLI cases,
+7. Done 2026-12-19 on the headless path (see "State on 2026-12-19"). Rows 3.2 and 3.3 in MAP (history: in progress 2026-12-15: done are the E6 text heights, the CLI cases,
    the MCP export/raster/font/`set_text`/`diff_visual` tools, `.fig` text shaping, E5 TEXT booleans
    and E6 path text; colour emoji are recorded behind an opt-in with the
    raster difference proven (ADR-050, 2026-12-16); open is lane WEB: the product paths never fetch

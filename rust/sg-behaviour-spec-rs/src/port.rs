@@ -409,27 +409,53 @@ fn create_owner(graph: &mut Graph, owner: &Owner) -> Result<JsString, String> {
     Ok(node)
 }
 
-/// JSON with object keys sorted by UTF-16 code units, as the TS driver's `canonicalJSON`.
-fn canonical(value: &Json) -> Json {
+/// JSON with object keys sorted by UTF-16 code units, as the TS driver's `canonicalJSON`:
+/// `JSON.stringify` leaves out object entries whose value is `undefined` and writes an
+/// `undefined` array element as `null`. The output is built from the JavaScript value itself, so
+/// a real object that looks like a wire marker (such as `{"$undefined":true}`) stays a plain
+/// object.
+fn canonical(value: &JsValue) -> Json {
     match value {
-        Json::Obj(entries) => {
-            let mut sorted: Vec<(Vec<u16>, Json)> = entries
+        JsValue::Undefined | JsValue::Null => Json::Null,
+        JsValue::Bool(flag) => Json::Bool(*flag),
+        JsValue::Number(n) if n.is_finite() => Json::Num(if *n == 0.0 { 0.0 } else { *n }),
+        JsValue::Number(_) => Json::Null,
+        JsValue::String(units) => Json::Str(units.clone()),
+        JsValue::Array(items) => Json::Arr(
+            items
                 .iter()
-                .map(|(key, item)| (key.clone(), canonical(item)))
+                .map(|item| match item {
+                    JsValue::Undefined => Json::Null,
+                    other => canonical(other),
+                })
+                .collect(),
+        ),
+        JsValue::Object(object) => {
+            let mut sorted: Vec<(Vec<u16>, Json)> = object
+                .iter()
+                .filter(|(_, item)| !matches!(item, JsValue::Undefined))
+                .map(|(key, item)| (key.to_vec(), canonical(item)))
                 .collect();
             sorted.sort_by(|a, b| a.0.cmp(&b.0));
             Json::Obj(sorted)
         }
-        Json::Arr(items) => Json::Arr(items.iter().map(canonical).collect()),
-        other => other.clone(),
+        // `JSON.stringify` writes a Map or Set as `{}`; the wire-only values (bytes, dates,
+        // bigint) cannot arise from a script's plain JSON or from a behaviour value.
+        JsValue::Map(_) | JsValue::Set(_) => Json::Obj(Vec::new()),
+        JsValue::Bytes(_) | JsValue::Buffer(_) | JsValue::BigInt(_) | JsValue::Date(_) => {
+            Json::Null
+        }
     }
 }
 
 fn canonical_text(value: &JsValue) -> String {
-    String::from_utf16_lossy(&js_json::stringify(&canonical(&js_value::to_json(value))))
+    String::from_utf16_lossy(&js_json::stringify(&canonical(value)))
 }
 
 fn ok_text(value: &JsValue) -> Json {
+    if matches!(value, JsValue::Undefined) {
+        return Json::Obj(Vec::new());
+    }
     Json::Obj(vec![(
         "ok".encode_utf16().collect(),
         Json::Str(canonical_text(value).encode_utf16().collect()),
@@ -486,9 +512,26 @@ fn contract_value(kind: &str) -> JsValue {
 }
 
 fn from_json(value: &Option<Json>) -> Option<JsValue> {
-    value
-        .as_ref()
-        .and_then(|value| js_value::from_json(value).ok())
+    value.as_ref().map(plain_json)
+}
+
+/// A script value as the driver's `JSON.parse` reads it: every JSON object is a plain object,
+/// never a wire marker (`{"$undefined":true}` is a real object in a script).
+fn plain_json(json: &Json) -> JsValue {
+    match json {
+        Json::Null => JsValue::Null,
+        Json::Bool(flag) => JsValue::Bool(*flag),
+        Json::Num(n) => JsValue::Number(*n),
+        Json::Str(units) => JsValue::String(units.clone()),
+        Json::Arr(items) => JsValue::Array(items.iter().map(plain_json).collect()),
+        Json::Obj(entries) => {
+            let mut object = js_value::JsObject::new();
+            for (key, item) in entries {
+                object.insert(key.as_slice(), plain_json(item));
+            }
+            JsValue::Object(object)
+        }
+    }
 }
 
 /// Port of `runBehaviourScript` (`behaviours-spec.ts`).

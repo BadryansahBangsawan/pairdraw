@@ -31,7 +31,7 @@ fn color_space(op: Op<'_>, key: &str) -> Result<Option<RenderColorSpace>, String
     }
 }
 
-fn svg_options(op: Op<'_>) -> Result<SvgExportOptions, String> {
+fn svg_options(op: Op<'_>) -> Result<SvgExportOptions<'_>, String> {
     let mut options = SvgExportOptions::default();
     if let Some(xml_declaration) = optional_bool(op, "xmlDeclaration")? {
         options.xml_declaration = xml_declaration;

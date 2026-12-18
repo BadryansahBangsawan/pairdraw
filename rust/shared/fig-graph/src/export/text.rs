@@ -1573,7 +1573,7 @@ pub fn serialize_text(
     let lh = node.line_height.value().and_then(|v| v.as_ref());
     nc.insert("lineHeight", JsValue::Object(figma_line_height(lh)));
     let ls = node.letter_spacing.value().cloned().unwrap_or(TextLength {
-        unit: TextLengthUnit::Pixels,
+        unit: TextLengthUnit::Percent,
         value: 0.0,
     });
     nc.insert("letterSpacing", JsValue::Object(figma_letter_spacing(&ls)));

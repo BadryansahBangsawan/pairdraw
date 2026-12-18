@@ -49,20 +49,62 @@ pub fn as_num(v: Option<&Value>) -> Option<f64> {
     v.and_then(rec::num)
 }
 
+/// ECMAScript `StringToNumber`: JS whitespace, `Infinity`, `0x`/`0o`/`0b`, no `inf`/`nan`.
+fn text_to_number(text: &str) -> f64 {
+    let units: Vec<u16> = text.encode_utf16().collect();
+    js_value::ops::string_to_number(&units)
+}
+
+/// JS `a + b` where `b` is a number: a string, or an array or object whose primitive is a
+/// string, concatenates; every other value adds numerically.
+pub fn add_number(value: Option<&Value>, b: f64) -> Value {
+    match value {
+        Some(Value::String(s)) => Value::String(format!("{s}{}", js::number_to_string(b))),
+        Some(Value::Array(items)) => {
+            Value::String(format!("{}{}", join_array(items), js::number_to_string(b)))
+        }
+        Some(v) if is_undef(v) => num(f64::NAN),
+        Some(v) if v.is_object() => match js::as_number(v) {
+            Some(n) => num(n + b),
+            None => Value::String(format!("[object Object]{}", js::number_to_string(b))),
+        },
+        _ => num(to_number(value) + b),
+    }
+}
+
+/// `Array.prototype.join(',')`, as `Number(array)` reads it through `ToPrimitive`.
+fn join_array(items: &[Value]) -> String {
+    let mut joined = String::new();
+    for (i, item) in items.iter().enumerate() {
+        if i > 0 {
+            joined.push(',');
+        }
+        match item {
+            Value::Null => {}
+            Value::Bool(b) => joined.push_str(if *b { "true" } else { "false" }),
+            Value::Number(n) => {
+                joined.push_str(&js::number_to_string(n.as_f64().unwrap_or(f64::NAN)));
+            }
+            Value::String(s) => joined.push_str(s),
+            Value::Array(inner) => joined.push_str(&join_array(inner)),
+            x if is_undef(x) => {}
+            Value::Object(_) => match js::as_number(item) {
+                Some(n) => joined.push_str(&js::number_to_string(n)),
+                None => joined.push_str("[object Object]"),
+            },
+        }
+    }
+    joined
+}
+
 /// JavaScript's `Number(v)` for the values a record holds.
 pub fn to_number(v: Option<&Value>) -> f64 {
     match v {
         None => f64::NAN,
         Some(Value::Null) => 0.0,
         Some(Value::Bool(b)) => f64::from(u8::from(*b)),
-        Some(Value::String(s)) => {
-            let t = s.trim();
-            if t.is_empty() {
-                0.0
-            } else {
-                t.parse().unwrap_or(f64::NAN)
-            }
-        }
+        Some(Value::String(s)) => text_to_number(s),
+        Some(Value::Array(items)) => text_to_number(&join_array(items)),
         Some(x) => rec::num(x).unwrap_or(f64::NAN),
     }
 }

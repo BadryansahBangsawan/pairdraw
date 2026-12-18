@@ -98,13 +98,16 @@ pub fn image_source(node: &SceneNode, graph: &Graph) -> Option<String> {
 }
 
 fn scaled(x: f64, y: f64) -> Matrix {
+    // `Matrix.scaled(sx, sy)` with px = py = 0 computes `0 - sx * 0`, which is NaN for an
+    // infinite or NaN scale, as JavaScript computes it.
+    let translate = |scale: f64| if scale.is_finite() { 0.0 } else { f64::NAN };
     Matrix {
         m00: x,
         m01: 0.0,
-        m02: 0.0,
+        m02: translate(x),
         m10: 0.0,
         m11: y,
-        m12: 0.0,
+        m12: translate(y),
     }
 }
 
@@ -121,13 +124,16 @@ fn translated(x: f64, y: f64) -> Matrix {
 
 fn rotated(radians: f64) -> Matrix {
     let (sin, cos) = radians.sin_cos();
+    // `Matrix.rotated(radians)` with px = py = 0 computes `sin * 0 + (1 - cos) * 0`, which is
+    // NaN for an infinite or NaN angle (its sine and cosine are NaN).
+    let translate = if radians.is_finite() { 0.0 } else { f64::NAN };
     Matrix {
         m00: cos,
         m01: -sin,
-        m02: 0.0,
+        m02: translate,
         m10: sin,
         m11: cos,
-        m12: 0.0,
+        m12: translate,
     }
 }
 
@@ -144,7 +150,8 @@ fn multiply(a: &Matrix, b: &Matrix) -> Matrix {
 
 fn invert(m: &Matrix) -> Option<Matrix> {
     let det = m.m00 * m.m11 - m.m01 * m.m10;
-    if det == 0.0 || !det.is_finite() {
+    // `Matrix.invert`: falsy determinant (`0` or `NaN`), not an infinite one.
+    if det == 0.0 || det.is_nan() {
         return None;
     }
     Some(Matrix {
@@ -184,6 +191,15 @@ fn local_matrix(fill: &Fill, node: &SceneNode, img_w: f64, img_h: f64) -> Matrix
     let sin = radians.sin().abs();
     let turned_w = img_w * cos + img_h * sin;
     let turned_h = img_w * sin + img_h * cos;
+    // `size.width / imgW` with `size` the image's own size: 1, or NaN for a zero or non-finite
+    // image dimension.
+    let self_ratio = |span: f64| {
+        if span.is_finite() && span != 0.0 {
+            1.0
+        } else {
+            f64::NAN
+        }
+    };
     let turned = multiply(
         &multiply(
             &multiply(
@@ -192,7 +208,7 @@ fn local_matrix(fill: &Fill, node: &SceneNode, img_w: f64, img_h: f64) -> Matrix
             ),
             &translated(-img_w / 2.0, -img_h / 2.0),
         ),
-        &scaled(1.0, 1.0),
+        &scaled(self_ratio(img_w), self_ratio(img_h)),
     );
     if mode == "TILE" {
         let scale = fill

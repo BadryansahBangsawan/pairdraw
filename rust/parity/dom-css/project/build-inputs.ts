@@ -101,6 +101,41 @@ script([{ op: 'setImage', hash: 'img1', bytes: png() }, imageFrame({ imageScaleM
 script([{ op: 'setImage', hash: 'img1', bytes: png() }, imageFrame({ imageScaleMode: 'FILL' }), project(['0:3'])])
 script([{ op: 'setImage', hash: 'img1', bytes: png() }, imageFrame({ imageScaleMode: 'CROP' }), project(['0:3'])])
 script([{ op: 'setImage', hash: 'img1', bytes: png() }, imageFrame({ imageScaleMode: 'TILE' }), project(['0:3'])])
+// A PNG header whose width or height reads as zero (the held-out draw writes the width byte as
+// `null`, and another byte as `100.0`): the crop scale is infinite, and `Matrix.scaled`'s
+// `0 - sx * 0` translation is NaN, which reaches background-position.
+const zeroWidthPng = png().map((byte, index) =>
+  index === 19 ? null : index === 57 ? 100.0 : byte
+)
+const zeroHeightPng = png().map((byte, index) => (index === 23 ? null : byte))
+script([
+  { op: 'setImage', hash: 'img1', bytes: zeroWidthPng },
+  imageFrame({ imageScaleMode: 'CROP' }),
+  project(['0:3'])
+])
+script([
+  { op: 'setImage', hash: 'img1', bytes: zeroHeightPng },
+  imageFrame({ imageScaleMode: 'CROP' }),
+  project(['0:3'])
+])
+script([
+  { op: 'setImage', hash: 'img1', bytes: zeroWidthPng },
+  imageFrame({ imageScaleMode: 'TILE' }),
+  project(['0:3'])
+])
+script([
+  { op: 'setImage', hash: 'img1', bytes: zeroWidthPng },
+  imageFrame({
+    imageScaleMode: 'CROP',
+    imageTransform: { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0, m20: 0, m21: 0, m22: 1 }
+  }),
+  project(['0:3'])
+])
+script([
+  { op: 'setImage', hash: 'img1', bytes: [0, 1, 2, 3] },
+  imageFrame({ imageScaleMode: 'CROP' }),
+  project(['0:3'])
+])
 script([
   { op: 'setImage', hash: 'img1', bytes: png() },
   imageFrame({ imageScaleMode: 'CROP', imageTransform: { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0, m20: 0, m21: 0, m22: 1 } }),

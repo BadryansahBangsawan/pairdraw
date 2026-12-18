@@ -23,8 +23,8 @@ fn to_formula_literal(val: &VarValue) -> Option<FormulaLiteral> {
 }
 use scene_graph::types::{
     CharacterStyleOverrideVariableBindingScales, CharacterStyleOverrideVariableBindingScalesEntry,
-    Field, JsString, NodeField, NodePatch, NodeType, Record, SceneNode, Slot, TextBoundVariables,
-    TextBoundVariablesEntry, TextLength, TextLengthUnit,
+    Field, JsString, KeyOrder, NodeField, NodePatch, NodeType, OrderedLength, Record, SceneNode,
+    Slot, TextBoundVariables, TextBoundVariablesEntry, TextLength, TextLengthUnit,
 };
 
 use crate::variable_bindings::{OPACITY_UNIT_PER_PERCENT, numeric_binding_unit};
@@ -224,6 +224,7 @@ fn resolved_run_bindings(graph: &Graph, node: &SceneNode, fallback: Fallback) ->
                     };
                     if style.letter_spacing.value() != Some(&next) {
                         style.letter_spacing = Field::Value(next);
+                        style.text_length_orders.letter_spacing = KeyOrder(vec!["value", "unit"]);
                         run_changed = true;
                     }
                 }
@@ -234,6 +235,7 @@ fn resolved_run_bindings(graph: &Graph, node: &SceneNode, fallback: Fallback) ->
                     });
                     if style.line_height.value() != Some(&next) {
                         style.line_height = Field::Value(next);
+                        style.text_length_orders.line_height = KeyOrder(vec!["value", "unit"]);
                         run_changed = true;
                     }
                 }
@@ -365,8 +367,14 @@ fn resolved_numeric_update_field(field: &str, value: f64) -> Option<NodeField> {
         "borderRightWeight" => NodeField::Borderrightweight(v),
         "fontSize" => NodeField::Fontsize(v),
         "fontWeight" => NodeField::Fontweight(v),
-        "letterSpacing" => NodeField::Letterspacing(Slot::Value(px())),
-        "lineHeight" => NodeField::Lineheight(Slot::Value(Some(px()))),
+        "letterSpacing" => NodeField::Letterspacing(Slot::Value(OrderedLength {
+            length: px(),
+            key_order: KeyOrder(vec!["value", "unit"]),
+        })),
+        "lineHeight" => NodeField::Lineheight(Slot::Value(Some(OrderedLength {
+            length: px(),
+            key_order: KeyOrder(vec!["value", "unit"]),
+        }))),
         "paddingLeft" => NodeField::Paddingleft(v),
         "paddingRight" => NodeField::Paddingright(v),
         "paddingTop" => NodeField::Paddingtop(v),

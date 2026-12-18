@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use super::occ::{Arena, Late, vec2};
 use super::val::{
-    Obj, as_num, get, is_undef, num, opt, set, spread, str_of, to_number, truthy, undef,
+    Obj, add_number, as_num, get, is_undef, num, opt, set, spread, str_of, to_number, truthy, undef,
 };
 
 const LAYOUT_DISTANCES: [&str; 7] = [
@@ -277,15 +277,27 @@ impl Arena {
         };
         let scale = uniform_scale_of(source);
         let before = (
-            to_number(get(base_size, "x")) * scale,
-            to_number(get(base_size, "y")) * scale,
+            num(to_number(get(base_size, "x")) * scale),
+            num(to_number(get(base_size, "y")) * scale),
         );
-        let after = (to_number(get(after, "x")), to_number(get(after, "y")));
-        self.resize_freeform(root, before, after);
+        let after = (
+            get(after, "x").cloned().unwrap_or_else(undef),
+            get(after, "y").cloned().unwrap_or_else(undef),
+        );
+        self.resize_freeform(root, before, after, (false, false));
     }
 
-    fn resize_freeform(&mut self, root: usize, before: (f64, f64), after: (f64, f64)) {
-        if before.0 == after.0 && before.1 == after.1 {
+    fn resize_freeform(
+        &mut self,
+        root: usize,
+        before: (Value, Value),
+        after: (Value, Value),
+        kept: (bool, bool),
+    ) {
+        // JS `before.x === after.x`: a MAX, CENTER or default branch returns the size object
+        // itself, which is identical to `before.x`; the other branches compare numbers.
+        if (kept.0 || strict_eq(&before.0, &after.0)) && (kept.1 || strict_eq(&before.1, &after.1))
+        {
             return;
         }
         let stack_mode = self.nodes[root]
@@ -308,7 +320,7 @@ impl Arena {
             };
             let transform = props
                 .get("transform")
-                .filter(|v| !is_undef(v) && truthy(Some(v)))
+                .filter(|v| !is_undef(v) && !v.is_null())
                 .cloned()
                 .unwrap_or_else(|| {
                     let mut o = Obj::new();
@@ -327,15 +339,42 @@ impl Arena {
             let h = str_of(props.get("horizontalConstraint")).map(str::to_owned);
             let v = str_of(props.get("verticalConstraint")).map(str::to_owned);
             let is_vector = str_of(props.get("type")) == Some("VECTOR");
-            let (sx, sy) = (to_number(get(&size, "x")), to_number(get(&size, "y")));
-            let x = constrained_axis(get(&transform, "m02"), sx, before.0, after.0, h.as_deref());
-            let y = constrained_axis(get(&transform, "m12"), sy, before.1, after.1, v.as_deref());
-            self.resize_freeform(child, (sx, sy), (x.1, y.1));
-            if is_vector && sx > 0.0 && sy > 0.0 {
-                self.grow_outline(child, x.1 / sx, y.1 / sy);
+            let sx = get(&size, "x").cloned().unwrap_or_else(undef);
+            let sy = get(&size, "y").cloned().unwrap_or_else(undef);
+            let x = constrained_axis(
+                get(&transform, "m02"),
+                get(&size, "x"),
+                &before.0,
+                &after.0,
+                h.as_deref(),
+            );
+            let y = constrained_axis(
+                get(&transform, "m12"),
+                get(&size, "y"),
+                &before.1,
+                &after.1,
+                v.as_deref(),
+            );
+            self.resize_freeform(
+                child,
+                (sx.clone(), sy.clone()),
+                (x.1.clone(), y.1.clone()),
+                (x.2, y.2),
+            );
+            let sx_number = to_number(Some(&sx));
+            let sy_number = to_number(Some(&sy));
+            if is_vector && sx_number > 0.0 && sy_number > 0.0 {
+                self.grow_outline(
+                    child,
+                    to_number(Some(&x.1)) / sx_number,
+                    to_number(Some(&y.1)) / sy_number,
+                );
             }
             let props = &mut self.nodes[child].properties;
-            set(props, "size", vec2(x.1, y.1));
+            let mut next_size = Obj::new();
+            next_size.insert("x".into(), x.1);
+            next_size.insert("y".into(), y.1);
+            set(props, "size", Value::Object(next_size));
             let mut next = spread(Some(&transform));
             set(&mut next, "m02", x.0);
             set(&mut next, "m12", y.0);
@@ -384,26 +423,57 @@ impl Arena {
     }
 }
 
-/// `constrainedAxis`: the new position and size on one axis. A position the branch leaves alone
-/// stays what it was, so a missing `m12` stays `undefined` as it does in JavaScript.
+/// JS `a === b` for the primitive axis values records hold.
+fn strict_eq(a: &Value, b: &Value) -> bool {
+    if is_undef(a) || is_undef(b) {
+        return is_undef(a) && is_undef(b);
+    }
+    match (a, b) {
+        (Value::Null, Value::Null) => true,
+        (Value::Bool(x), Value::Bool(y)) => x == y,
+        (Value::String(x), Value::String(y)) => x == y,
+        _ => match (fig_import::rec::num(a), fig_import::rec::num(b)) {
+            (Some(x), Some(y)) => x == y,
+            _ => false,
+        },
+    }
+}
+
+/// `constrainedAxis`: the new position and size on one axis. The size a branch leaves alone
+/// keeps its raw value (`null` stays `null`, a missing axis stays `undefined`), as it does in
+/// JavaScript; only the branches that do arithmetic convert it.
+/// The third value is true when the size is the raw input object again (JS `===` identity).
 fn constrained_axis(
     position: Option<&Value>,
-    size: f64,
-    before: f64,
-    after: f64,
+    size: Option<&Value>,
+    before: &Value,
+    after: &Value,
     constraint: Option<&str>,
-) -> (Value, f64) {
-    let delta = after - before;
+) -> (Value, Value, bool) {
+    let before_number = to_number(Some(before));
+    let after_number = to_number(Some(after));
+    let delta = after_number - before_number;
     let unchanged = || position.cloned().unwrap_or_else(undef);
-    let number = || to_number(position);
+    let raw_size = || size.cloned().unwrap_or_else(undef);
     match constraint {
-        Some("SCALE") if before > 0.0 => {
-            let factor = after / before;
-            (num(number() * factor), size * factor)
+        Some("SCALE") if before_number > 0.0 => {
+            let factor = after_number / before_number;
+            (
+                num(to_number(position) * factor),
+                num(to_number(size) * factor),
+                false,
+            )
         }
-        Some("MAX") => (num(number() + delta), size),
-        Some("CENTER") => (num(number() + delta / 2.0), size),
-        Some("STRETCH") => (unchanged(), fig_import::rec::js_max(0.0, size + delta)),
-        _ => (unchanged(), size),
+        Some("MAX") => (add_number(position, delta), raw_size(), true),
+        Some("CENTER") => (add_number(position, delta / 2.0), raw_size(), true),
+        Some("STRETCH") => {
+            let sum = add_number(size, delta);
+            (
+                unchanged(),
+                num(fig_import::rec::js_max(0.0, to_number(Some(&sum)))),
+                false,
+            )
+        }
+        _ => (unchanged(), raw_size(), true),
     }
 }

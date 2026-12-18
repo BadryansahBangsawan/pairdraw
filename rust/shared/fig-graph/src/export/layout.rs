@@ -231,17 +231,15 @@ fn fix_filled_own_sizing(node: &SceneNode, nc: &mut JsObject, graph: &Graph) {
 }
 
 fn write_layout_direction(node: &mut SceneNode) -> Result<(), String> {
-    let dir = node
+    // `withPluginData(node.pluginData, layoutDirection, node.layoutDirection)`: an undefined
+    // direction (a design-JSX layer with no `flow`/`dir`) removes the entry instead of writing AUTO.
+    let current = node.plugin_data.value().map(Vec::as_slice);
+    let value = node
         .layout_direction
         .value()
         .copied()
-        .map_or("AUTO", |d| d.as_str());
-    let current = node.plugin_data.value().map(Vec::as_slice);
-    let updated = with_plugin_data(
-        current,
-        &pd_fields::LAYOUT_DIRECTION,
-        Some(&JsValue::string(dir)),
-    );
+        .map(|d| JsValue::string(d.as_str()));
+    let updated = with_plugin_data(current, &pd_fields::LAYOUT_DIRECTION, value.as_ref());
     node.plugin_data = Field::Value(updated?);
     Ok(())
 }
@@ -1384,4 +1382,30 @@ pub fn serialize_variable_bindings(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use scene_graph::scene::defaults::create_default_node;
+    use scene_graph::types::{Field, LayoutDirection, NodePatch};
+
+    #[test]
+    fn undefined_layout_direction_writes_no_plugin_data() {
+        let mut node = create_default_node(
+            scene_graph::types::JsString::from("1:1"),
+            "FRAME",
+            &NodePatch::default(),
+        )
+        .expect("node");
+        node.layout_direction = Field::Undefined;
+        node.plugin_data = Field::Value(Vec::new());
+        write_layout_direction(&mut node).expect("write");
+        let entries = node.plugin_data.value().map(Vec::as_slice);
+        assert!(!has_plugin_data(entries, pd_fields::LAYOUT_DIRECTION.key));
+        node.layout_direction = Field::Value(LayoutDirection::Auto);
+        write_layout_direction(&mut node).expect("write");
+        let entries = node.plugin_data.value().map(Vec::as_slice);
+        assert!(has_plugin_data(entries, pd_fields::LAYOUT_DIRECTION.key));
+    }
 }

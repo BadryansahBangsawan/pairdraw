@@ -26,4 +26,21 @@ for crate in "$@"; do
     status=1
   fi
 done
+# The bundled fonts are Rust-owned copies of packages/core/assets: byte-identical, so the Rust
+# tree stands alone after lift and the copies cannot drift from the TS assets.
+fonts_status=0
+for font in InterVariable.ttf InterVariable-Italic.ttf Inter-SemiBold.ttf \
+  NotoNaskhArabic-Regular.ttf PairdrawEmojiMetrics-Regular.ttf; do
+  copy="$ROOT/rust/shared/bundled-fonts/assets/$font"
+  original="$ROOT/packages/core/assets/$font"
+  if [ ! -f "$copy" ] || ! cmp -s "$copy" "$original"; then
+    echo "FAIL  bundled-fonts/$font differs from packages/core/assets/$font"
+    fonts_status=1
+  fi
+done
+if [ "$fonts_status" -eq 0 ]; then
+  echo "pass  bundled-fonts copies"
+else
+  status=1
+fi
 exit $status

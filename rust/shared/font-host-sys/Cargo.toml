@@ -1,0 +1,26 @@
+[package]
+name = "font-host-sys"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Native shims for core-font-host: src/shim.cpp against the HarfBuzz bundled with Skia (ADR-013) and src/hb1500_shim.cc against the vendored HarfBuzz 15.0.0 subsetter (ADR-048), compiled by build.rs, with safe wrappers over their extern C entry points"
+
+[lib]
+crate-type = ["rlib"]
+
+[build-dependencies]
+cc = "1"
+
+[dev-dependencies]
+# Only so the test binary links the HarfBuzz symbols `src/shim.cpp` calls; the ADR-013 pin and
+# feature list are the shared Skia build in rust/target/ra.
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "deny"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

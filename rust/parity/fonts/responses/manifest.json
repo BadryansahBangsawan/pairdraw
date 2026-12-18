@@ -225,6 +225,21 @@
       "contentType": "text/css; charset=utf-8",
       "file": "web/128036806ea3f2b5.css"
     },
+    "https://fonts.googleapis.com/css2?family=Galada:ital,wght@0,400&text=%20.345ACSaelnort": {
+      "status": 200,
+      "contentType": "text/css; charset=utf-8",
+      "file": "web/9e11db7d0c2b774d.css"
+    },
+    "https://fonts.googleapis.com/css2?family=Galada:ital,wght@0,400&text=Aa": {
+      "status": 200,
+      "contentType": "text/css; charset=utf-8",
+      "file": "web/c5ccb7bb993b3d37.css"
+    },
+    "https://fonts.googleapis.com/css2?family=Galada:ital,wght@0,400&text=AEINORTUVa": {
+      "status": 200,
+      "contentType": "text/css; charset=utf-8",
+      "file": "web/520fa99cb9c5507e.css"
+    },
     "https://fonts.googleapis.com/css2?family=Geist:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900": {
       "status": 200,
       "contentType": "text/css; charset=utf-8",
@@ -234,6 +249,11 @@
       "status": 200,
       "contentType": "text/css; charset=utf-8",
       "file": "web/48f6c75b261ef356.css"
+    },
+    "https://fonts.googleapis.com/css2?family=Geist:ital,wght@0,100..900&text=%20-.1234579ACDHLMNPRSWXabcdefghilmnoprstuvwxy%E2%80%94": {
+      "status": 200,
+      "contentType": "text/css; charset=utf-8",
+      "file": "web/045ed184797f233a.css"
     },
     "https://fonts.googleapis.com/css2?family=Geist:ital,wght@0,100..900&text=%20-.1234579ACDLMNPRSXabcdefghilmnoprstuvwxy%E2%80%94": {
       "status": 200,
@@ -249,6 +269,11 @@
       "status": 200,
       "contentType": "text/css; charset=utf-8",
       "file": "web/2181e0ebabb71fe2.css"
+    },
+    "https://fonts.googleapis.com/css2?family=Geist:ital,wght@0,100..900&text=%20.345ACSaelnort": {
+      "status": 200,
+      "contentType": "text/css; charset=utf-8",
+      "file": "web/ddc7cb0f58b489bc.css"
     },
     "https://fonts.googleapis.com/css2?family=Geist:ital,wght@0,100..900&text=%201%E2%80%8D%E2%83%A3%F0%9F%87%AF%F0%9F%87%B5%F0%9F%8F%BD%F0%9F%91%8D%F0%9F%91%A6%F0%9F%91%A7%F0%9F%91%A8%F0%9F%91%A9%F0%9F%AB%A8%EF%B8%8F": {
       "status": 200,
@@ -299,6 +324,11 @@
       "status": 200,
       "contentType": "text/css; charset=utf-8",
       "file": "web/d5686751b6ca8bbc.css"
+    },
+    "https://fonts.googleapis.com/css2?family=JetBrains Mono:ital,wght@0,100..800&text=%20-.1234579ACDHLMNPRSWXabcdefghilmnoprstuvwxy%E2%80%94": {
+      "status": 200,
+      "contentType": "text/css; charset=utf-8",
+      "file": "web/ab0ca291855c8816.css"
     },
     "https://fonts.googleapis.com/css2?family=JetBrains Mono:ital,wght@0,100..800&text=%20-.1234579ACDLMNPRSXabcdefghilmnoprstuvwxy%E2%80%94": {
       "status": 200,
@@ -500,6 +530,11 @@
       "contentType": "font/woff2",
       "file": "web/134a1e94fda72de1.woff2"
     },
+    "https://fonts.gstatic.com/l/font?kit=gyByhwUxId8gMHweElKvOr7SbaHiYJVZ3uq-pjl72sr-&skey=70a816dcd17c8a3c&v=v5": {
+      "status": 200,
+      "contentType": "font/woff2",
+      "file": "web/945224e87a4e40ed.woff2"
+    },
     "https://fonts.gstatic.com/l/font?kit=gyByhwUxId8gMHweElKvOr7Ubc6CNcN3782q&skey=70a816dcd17c8a3c&v=v5": {
       "status": 200,
       "contentType": "font/woff2",
@@ -509,6 +544,11 @@
       "status": 200,
       "contentType": "font/woff2",
       "file": "web/c47acd4c3b34a3e9.woff2"
+    },
+    "https://fonts.gstatic.com/l/font?kit=gyByhwUxId8gMHweElKvOr7ybaL_ZZIrqYzo-hRW8fDG38-ddkzPk9ittMEMrygy-PA1UlvPrnZyvS5OX0yUzB0&skey=70a816dcd17c8a3c&v=v5": {
+      "status": 200,
+      "contentType": "font/woff2",
+      "file": "web/fdb40520a9bf84b6.woff2"
     },
     "https://fonts.gstatic.com/l/font?kit=gyByhwUxId8gMHweElKvOr7ybb4z1C36Hhowe9rlKj8lYh5Kke8HRAQ_SDTkOdDLN2zHrZNPQ5SuOMeojsXp5yE&skey=70a816dcd17c8a3c&v=v5": {
       "status": 200,
@@ -525,10 +565,25 @@
       "contentType": "font/woff2",
       "file": "web/3571baad1773e584.woff2"
     },
+    "https://fonts.gstatic.com/l/font?kit=H4cmBXyGmcjXlUX-9yw44LuKgOfX&skey=de71fa94111f3d7d&v=v21": {
+      "status": 200,
+      "contentType": "font/woff2",
+      "file": "web/e4844b41aef58363.woff2"
+    },
     "https://fonts.gstatic.com/l/font?kit=H4cmBXyGmcjXlUX-9yw44LuKi4j3KFEOeLZiFw&skey=de71fa94111f3d7d&v=v21": {
       "status": 200,
       "contentType": "font/woff2",
       "file": "web/1459cc118dbbf1f7.woff2"
+    },
+    "https://fonts.gstatic.com/l/font?kit=H4cmBXyGmcjXlUX-9yw44LuKiOfzIn4kRI1FNdU&skey=de71fa94111f3d7d&v=v21": {
+      "status": 200,
+      "contentType": "font/woff2",
+      "file": "web/afd3a49771225b2b.woff2"
+    },
+    "https://fonts.gstatic.com/l/font?kit=H4cmBXyGmcjXlUX-9yw44LuKjYaYWAReV5pDAtEmhmrdrQ&skey=de71fa94111f3d7d&v=v21": {
+      "status": 200,
+      "contentType": "font/woff2",
+      "file": "web/b5667939b7d32a1a.woff2"
     },
     "https://fonts.gstatic.com/l/font?kit=kJEhBvYX7BgnkSrUwT8OhrdQw4oELdPIeeII9v6oFsLjBuVYLA7hpcEoWsgTge43VQ&skey=b8dc2088854b122f&v=v391": {
       "status": 200,
@@ -584,6 +639,11 @@
       "status": 200,
       "contentType": "font/woff2",
       "file": "web/4e44d0d8d6cf85eb.woff2"
+    },
+    "https://fonts.gstatic.com/l/font?kit=tDbV2o-flEEny0FZhsfKu5WU4yD5MQaPTXD7xD3SMd1wCUangObYwkONLBDefUSrn0JH-Ir6ca7MBAmyLXVOjP3UOX1pQI5zknE&skey=48ad01c60053c2ae&v=v24": {
+      "status": 200,
+      "contentType": "font/woff2",
+      "file": "web/f37dd016ca1c2e0b.woff2"
     },
     "https://fonts.gstatic.com/l/font?kit=tDbV2o-flEEny0FZhsfKu5WU4yD5MQaPTXDAxD3SQ44gWRb23s_y6mavDi78XGM&skey=48ad01c60053c2ae&v=v24": {
       "status": 200,

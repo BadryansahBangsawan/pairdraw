@@ -109,6 +109,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "bundled-fonts"
+version = "0.1.0"
+
+[[package]]
 name = "bytes"
 version = "1.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -227,6 +231,7 @@ dependencies = [
 name = "core-editor"
 version = "0.1.0"
 dependencies = [
+ "bundled-fonts",
  "core-arrange",
  "core-design-tokens-css",
  "core-drawio-style",
@@ -296,6 +301,7 @@ dependencies = [
 name = "core-font-host"
 version = "0.1.0"
 dependencies = [
+ "bundled-fonts",
  "cc",
  "core-text",
  "core-web-font",

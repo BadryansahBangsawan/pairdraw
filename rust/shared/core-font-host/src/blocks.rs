@@ -293,6 +293,7 @@ fn marker_features(
     features.push(FontFeature {
         enabled: true,
         tag: JsString("TNUM".encode_utf16().collect()),
+        key_order: scene_graph::types::KeyOrder(vec!["tag", "enabled"]),
     });
     features
 }

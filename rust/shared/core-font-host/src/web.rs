@@ -62,12 +62,12 @@ impl WebFontFetch for RecordedFontFetch {
     }
 }
 
-#[cfg(test)]
-pub(crate) static TEST_CONFIG_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+#[doc(hidden)]
+pub static TEST_CONFIG_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// Restores the process's startup web-font configuration for tests that change it.
-#[cfg(test)]
-pub(crate) fn reset_web_font_config_for_tests() {
+#[doc(hidden)]
+pub fn reset_web_font_config_for_tests() {
     core_web_font::configure_process_fetch_offline();
     provider_config()
         .write()
@@ -346,6 +346,16 @@ pub(crate) struct ManagerState {
 }
 
 impl ManagerState {
+    /// The shared handle of a loaded face, as `fontManager.loadedData` gives it: cloning the
+    /// shared file handle keeps the bytes without copying them.
+    pub(crate) fn loaded_data(&self, family: &str, style: &str) -> Option<FontData> {
+        let wanted = key(family, style);
+        self.loaded
+            .iter()
+            .find(|(f, st, _, _)| key(f, st) == wanted)
+            .map(|(_, _, _, data)| data.clone())
+    }
+
     /// Unions another snapshot into this one; the later writer wins for one face's bytes.
     pub(crate) fn merge(&mut self, other: &ManagerState) {
         for (family, style, source, data) in &other.loaded {
@@ -1046,7 +1056,8 @@ impl WebFontManager {
     /// `measureTextNode` -> `isNodeFontLoaded` -> `requiredFacesReadiness` -> `demandFace` runs
     /// before `if (!node.text)`, deduplicates by the resolver's face key, and skips a face
     /// already loaded (`isStyleLoaded`).
-    pub(crate) fn record_pen_read_demands(&mut self, node: &SceneNode) {
+    #[doc(hidden)]
+    pub fn record_pen_read_demands(&mut self, node: &SceneNode) {
         if node.type_.value() != Some(&NodeType::Text) {
             return;
         }
@@ -1108,7 +1119,8 @@ impl WebFontManager {
     /// the candidate order is registered (false when the demand started), local (installed or
     /// bundled), cache, then remote with the node's own text, which replaces the union face and
     /// keeps it as a supplemental shard.
-    pub(crate) fn settle_pen_demands(&mut self) {
+    #[doc(hidden)]
+    pub fn settle_pen_demands(&mut self) {
         self.pen_demands_armed = false;
         let demands = std::mem::take(&mut self.pen_demands);
         if demands.is_empty() {

@@ -19,8 +19,6 @@ mod prepare;
 mod traditional_han;
 mod variation;
 mod web;
-#[cfg(test)]
-mod web_tests;
 
 use std::rc::Rc;
 
@@ -61,6 +59,8 @@ pub use web::{
     DownloadedFontCache, FamilySource, FontFamilyOption, LoadedSource, LocalFontSource,
     NOTO_COLOR_EMOJI_FAMILY, RecordedFontFetch, WebFontManager,
 };
+#[doc(hidden)]
+pub use web::{TEST_CONFIG_LOCK, reset_web_font_config_for_tests};
 
 /// The running font host: one manager (`FontManager` in TS) owning the faces, their paragraph
 /// collections, the provider resolver and its caches.
@@ -595,6 +595,16 @@ pub fn process_host() -> Result<Rc<std::cell::RefCell<FontHost>>, String> {
     sync_thread_host()
 }
 
+static PROCESS_RESET_HOOK: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> =
+    std::sync::OnceLock::new();
+
+/// Registers the callback that runs when [`reset_process_fonts`] clears the process state, so a
+/// fresh-process reset also clears the observers' caches (the estimate's parsed faces). First call
+/// wins.
+pub fn set_process_font_reset_hook(hook: impl Fn() + Send + Sync + 'static) {
+    let _ = PROCESS_RESET_HOOK.set(Box::new(hook));
+}
+
 /// Discards the process host, its loaded faces and its installed measurer (the MCP recorder's
 /// per-session reset). Other threads rebuild their handle on their next `process_host`.
 pub fn reset_process_fonts() {
@@ -606,6 +616,9 @@ pub fn reset_process_fonts() {
     }
     PROCESS_HOST.with(|cell| *cell.borrow_mut() = None);
     SHARED.with(|shared| shared.borrow_mut().clear());
+    if let Some(hook) = PROCESS_RESET_HOOK.get() {
+        hook();
+    }
 }
 
 /// Re-applies a process-wide font configuration to the live host, if there is one.
@@ -672,6 +685,16 @@ pub fn settle_pen_demands_if_armed() {
     if let Ok(host) = process_host() {
         host.borrow_mut().settle_pen_font_demands_if_armed();
     }
+}
+
+/// The shared file handle of a face the process font host has loaded now, as TS's module
+/// `fontManager` (`text/font/manager.ts:1125`) serves `loadedData` across calls, sessions and
+/// threads for the process's life; after `reset_process_fonts` (a fresh process) it has none.
+/// Reading the process-wide store directly keeps it correct on every thread without a per-thread
+/// host; the lock covers only the lookup and the handle clone shares the bytes.
+pub fn process_loaded_data(family: &str, style: &str) -> Option<FontData> {
+    let state = lock_process_state();
+    state.data.loaded_data(family, style)
 }
 
 /// The host [`install_shared`] installed, if it did.

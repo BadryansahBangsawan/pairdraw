@@ -11,16 +11,15 @@ crate-type = ["rlib"]
 
 [dependencies]
 core-text = { path = "../core-text" }
+font-host-sys = { path = "../font-host-sys" }
 core-web-font = { path = "../core-web-font" }
+bundled-fonts = { path = "../bundled-fonts" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 sg-font-style = { path = "../sg-font-style" }
 # The recorded provider bodies (`rust/parity/fonts/responses/manifest.json`).
 serde_json = "1"
 # The ADR-013 pin and feature list (shared with every Skia crate; built in rust/target/ra).
 skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
-
-[build-dependencies]
-cc = "1"
 
 [dev-dependencies]
 sha2 = "0.10"

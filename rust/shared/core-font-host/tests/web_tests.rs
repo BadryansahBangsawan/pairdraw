@@ -1,5 +1,3 @@
-#![cfg(test)]
-
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -14,9 +12,11 @@ use scene_graph::types::{
     Field, JsString, NodeField, NodePatch, NodeType, SceneNode, Slot, TextAutoResize,
 };
 
-use crate::fonts::FontData;
-use crate::prepare::{FaceUse, ReadinessStatus, read_font_readiness, resolve_font_readiness};
-use crate::web::{DownloadedFontCache, NOTO_COLOR_EMOJI_FAMILY, RecordedFontFetch, WebFontManager};
+use core_font_host::{
+    DownloadedFontCache, FaceUse, FontData, FontHost, LoadedSource, NOTO_COLOR_EMOJI_FAMILY,
+    ReadinessStatus, RecordedFontFetch, TEST_CONFIG_LOCK, WebFontManager, read_font_readiness,
+    reset_web_font_config_for_tests, resolve_font_readiness,
+};
 
 fn responses_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../parity/fonts/responses")
@@ -97,13 +97,13 @@ fn recorded_font_fetch_load_remote_font_loads_google_and_noto_bodies() {
 
 #[test]
 fn font_host_load_font_uses_the_configured_recorded_fetch() {
-    let _config = crate::web::TEST_CONFIG_LOCK
+    let _config = TEST_CONFIG_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    crate::web::reset_web_font_config_for_tests();
-    crate::FontHost::configure_recorded_web_fonts(responses_dir())
+    reset_web_font_config_for_tests();
+    FontHost::configure_recorded_web_fonts(responses_dir())
         .expect("the recorded font config installs");
-    let mut host = crate::FontHost::new_empty().expect("an empty host");
+    let mut host = FontHost::new_empty().expect("an empty host");
     assert!(
         host.load_font("Geist", "Regular", "Hello")
             .expect("the web family loads")
@@ -288,7 +288,7 @@ fn pen_read_demand_skips_bundled_faces_without_a_remote_fetch() {
     );
     assert_eq!(
         manager.loaded_font_source("Inter", "Bold"),
-        Some(crate::LoadedSource::Bundled)
+        Some(LoadedSource::Bundled)
     );
     assert!(
         manager.shard_data("Inter", "Bold").is_empty(),
@@ -374,7 +374,7 @@ fn pen_read_demand_evaluates_the_cache_candidate_when_the_demand_starts() {
     );
     assert_eq!(
         manager.loaded_font_source("Geist", "Regular"),
-        Some(crate::LoadedSource::Web(ProviderId::Google)),
+        Some(LoadedSource::Web(ProviderId::Google)),
         "the demand fetched its subset instead of taking the union face the union wrote"
     );
     let loaded = manager
@@ -447,7 +447,7 @@ fn pen_read_demand_skips_a_registered_face_at_start() {
         "Geist",
         "Regular",
         FontData::Owned(std::sync::Arc::from(bytes)),
-        crate::LoadedSource::Registered,
+        LoadedSource::Registered,
     );
     let count = urls.borrow().len();
     let shards_before = manager.shard_data("Geist", "Regular").len();
@@ -462,7 +462,7 @@ fn pen_read_demand_skips_a_registered_face_at_start() {
     );
     assert_eq!(
         manager.loaded_font_source("Geist", "Regular"),
-        Some(crate::LoadedSource::Registered),
+        Some(LoadedSource::Registered),
         "settling does not replace a registered face with a node subset"
     );
     assert_eq!(
@@ -513,11 +513,10 @@ fn pen_read_demands_settle_on_the_last_nodes_subset_and_keep_the_union_shard() {
 
 #[test]
 fn web_font_measure_for_jetbrains_mono_matches_ts() {
-    let _config = crate::web::TEST_CONFIG_LOCK
+    let _config = TEST_CONFIG_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    crate::web::reset_web_font_config_for_tests();
-    use crate::FontHost;
+    reset_web_font_config_for_tests();
     let mut host = FontHost::new_empty().expect("an empty host");
     host.set_online_font_providers(&[
         (ProviderId::Google, true),
@@ -560,7 +559,7 @@ fn a_named_style_loads_only_when_the_variable_file_names_it() {
     assert!(manager.load_font("Geist", "Thin", "").is_some());
     assert_eq!(
         manager.loaded_font_source("Geist", "Thin"),
-        Some(crate::LoadedSource::Web(ProviderId::Google))
+        Some(LoadedSource::Web(ProviderId::Google))
     );
     assert!(
         manager.load_font("Geist", "NonexistentStyle", "").is_none(),
@@ -636,7 +635,7 @@ fn ts_pen_demand_fetches_union_then_the_last_nodes_subset_and_ends_on_it() {
     );
     assert_eq!(
         manager.loaded_font_source("Geist", "Regular"),
-        Some(crate::LoadedSource::Web(ProviderId::Google))
+        Some(LoadedSource::Web(ProviderId::Google))
     );
     let urls = urls.borrow();
     let position = |url: &str| {
@@ -668,7 +667,7 @@ fn a_web_face_measures_the_recorded_size() {
 
 struct StubLocalFonts(Vec<String>);
 
-impl crate::LocalFontSource for StubLocalFonts {
+impl core_font_host::LocalFontSource for StubLocalFonts {
     fn list_families(&mut self) -> Vec<String> {
         self.0.clone()
     }
@@ -677,8 +676,6 @@ impl crate::LocalFontSource for StubLocalFonts {
 #[test]
 fn font_host_load_font_uses_its_own_providers_fetch_and_later_registrations() {
     use core_web_font::ProviderId;
-
-    use crate::{FontHost, LoadedSource};
 
     let urls: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
     let mut host = FontHost::new_empty().expect("an empty host");
@@ -778,8 +775,6 @@ impl WebFontFetch for MultiShardFetch {
 fn font_host_keeps_every_shard_of_a_multi_file_download() {
     use core_web_font::ProviderId;
 
-    use crate::{FontHost, LoadedSource};
-
     let root = responses_dir().join("fonts");
     let first = std::fs::read(root.join("InterVariable-Named.ttf")).expect("first body");
     let second = std::fs::read(root.join("InterRegular-Faces.ttf")).expect("second body");
@@ -825,8 +820,6 @@ fn font_host_keeps_every_shard_of_a_multi_file_download() {
 
 #[test]
 fn font_host_keeps_bytes_when_registration_rejects_a_face() {
-    use crate::{FontHost, LoadedSource};
-
     let mut host = FontHost::new_empty().expect("an empty host");
     host.register_font_file("Broken Font", "Regular", b"not a font file")
         .expect("TS markLoaded keeps the bytes and does not throw");
@@ -844,11 +837,11 @@ fn font_host_keeps_bytes_when_registration_rejects_a_face() {
 
 #[test]
 fn font_host_list_families_uses_providers_local_seam_and_registered_document() {
-    let _config = crate::web::TEST_CONFIG_LOCK
+    let _config = TEST_CONFIG_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    crate::web::reset_web_font_config_for_tests();
-    use crate::{FamilySource, FontHost, TextMeasurer};
+    reset_web_font_config_for_tests();
+    use core_font_host::{FamilySource, TextMeasurer};
 
     let mut host = FontHost::new().expect("bundled faces read");
     assert_eq!(host.list_families(), vec!["Inter".to_owned()]);
@@ -908,12 +901,10 @@ fn font_host_list_families_uses_providers_local_seam_and_registered_document() {
 
 #[test]
 fn configure_calls_reset_provider_defaults_to_ts() {
-    use crate::FontHost;
-
-    let _config = crate::web::TEST_CONFIG_LOCK
+    let _config = TEST_CONFIG_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    crate::web::reset_web_font_config_for_tests();
+    reset_web_font_config_for_tests();
     let root = responses_dir();
     FontHost::configure_recorded_web_fonts_without_providers(&root).expect("recorded config");
     let host = FontHost::new_empty().expect("an empty host");
@@ -941,11 +932,11 @@ fn configure_calls_reset_provider_defaults_to_ts() {
 
 #[test]
 fn process_font_state_is_one_per_process_and_resets() {
-    use crate::{FontHost, LoadedSource, process_host, reset_process_fonts};
-    let _config = crate::web::TEST_CONFIG_LOCK
+    use core_font_host::{process_host, reset_process_fonts};
+    let _config = TEST_CONFIG_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    crate::web::reset_web_font_config_for_tests();
+    reset_web_font_config_for_tests();
 
     reset_process_fonts();
     let main_host = process_host().expect("the process host");

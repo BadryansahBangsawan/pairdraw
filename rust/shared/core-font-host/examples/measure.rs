@@ -126,6 +126,7 @@ fn main() {
     features.font_features = Field::Value(vec![scene_graph::types::FontFeature {
         tag: JsString::from("tnum"),
         enabled: true,
+        key_order: scene_graph::types::KeyOrder::default(),
     }]);
     cases.push(("features", features, None));
     let mut variation = node("Hello");

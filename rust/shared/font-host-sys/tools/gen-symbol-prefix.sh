@@ -6,7 +6,7 @@
 # symbol. `extern "C"` internals are not mangled, so a namespace cannot rename them; this header
 # renames the few that remain (`HB_EXTERN static` already keeps the C API internal).
 #
-# Run after changing the vendored sources: sh rust/shared/core-font-host/tools/gen-symbol-prefix.sh
+# Run after changing the vendored sources: sh rust/shared/font-host-sys/tools/gen-symbol-prefix.sh
 set -eu
 
 cd -- "$(dirname -- "$0")/.."

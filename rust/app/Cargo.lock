@@ -115,6 +115,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "bundled-fonts"
+version = "0.1.0"
+
+[[package]]
 name = "bytes"
 version = "1.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -264,6 +268,7 @@ dependencies = [
 name = "core-editor"
 version = "0.1.0"
 dependencies = [
+ "bundled-fonts",
  "core-arrange",
  "core-design-tokens-css",
  "core-drawio-style",
@@ -347,9 +352,10 @@ dependencies = [
 name = "core-font-host"
 version = "0.1.0"
 dependencies = [
- "cc",
+ "bundled-fonts",
  "core-text",
  "core-web-font",
+ "font-host-sys",
  "pairdraw-scene-graph",
  "serde_json",
  "sg-font-style",
@@ -431,9 +437,11 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "core-font-host",
+ "core-raster-export",
  "core-svg-export",
  "core-svg-layout",
  "js-sandbox",
+ "pairdraw-renderer",
  "pairdraw-scene-graph",
  "serde_json",
  "sg-font-style",
@@ -445,6 +453,8 @@ name = "core-raster-export"
 version = "0.1.0"
 dependencies = [
  "cc",
+ "pairdraw-scene-graph",
+ "sg-images",
  "skia-safe",
 ]
 
@@ -495,6 +505,7 @@ name = "core-svg-layout"
 version = "0.1.0"
 dependencies = [
  "core-font-host",
+ "core-raster-export",
  "core-skia-paths",
  "core-svg-export",
  "pairdraw-renderer",
@@ -1034,6 +1045,13 @@ name = "foldhash"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+
+[[package]]
+name = "font-host-sys"
+version = "0.1.0"
+dependencies = [
+ "cc",
+]
 
 [[package]]
 name = "form_urlencoded"
@@ -1620,6 +1638,7 @@ dependencies = [
  "core-text",
  "core-vector",
  "ferrigura-jsmath",
+ "indexmap",
  "js-value",
  "pairdraw-fig-graph",
  "pairdraw-scene-graph",

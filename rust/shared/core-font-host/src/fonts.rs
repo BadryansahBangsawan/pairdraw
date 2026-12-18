@@ -12,6 +12,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use bundled_fonts::{
+    EMOJI_METRICS, INTER_SEMIBOLD, INTER_VARIABLE, INTER_VARIABLE_ITALIC, NOTO_NASKH_ARABIC,
+};
 use skia_safe::textlayout::{FontCollection, TypefaceFontProvider};
 use skia_safe::{Data, FontMgr, Typeface};
 
@@ -36,15 +39,6 @@ pub struct BundledFace {
     pub file: &'static str,
     pub data: &'static [u8],
 }
-
-const INTER_VARIABLE: &[u8] = include_bytes!("../../../../packages/core/assets/InterVariable.ttf");
-const INTER_VARIABLE_ITALIC: &[u8] =
-    include_bytes!("../../../../packages/core/assets/InterVariable-Italic.ttf");
-const INTER_SEMIBOLD: &[u8] = include_bytes!("../../../../packages/core/assets/Inter-SemiBold.ttf");
-const NOTO_NASKH_ARABIC: &[u8] =
-    include_bytes!("../../../../packages/core/assets/NotoNaskhArabic-Regular.ttf");
-const EMOJI_METRICS: &[u8] =
-    include_bytes!("../../../../packages/core/assets/PairdrawEmojiMetrics-Regular.ttf");
 
 macro_rules! face {
     ($family:expr, $style:expr, $file:expr, $data:expr) => {

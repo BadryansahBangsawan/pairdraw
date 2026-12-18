@@ -2,7 +2,8 @@
 //! `getTextOutlineSupport`/`textNodeToOutlineLayout`: a glyph's outline in font units, whether a
 //! face covers a character, whether the loaded faces can outline a text layer at all, and the
 //! HarfBuzz-shaped outline layout fallback for path text and text a shaped paragraph cannot
-//! outline. Everything reads the HarfBuzz bundled with the Skia build through `src/shim.cpp`, one
+//! outline. Everything reads the HarfBuzz bundled with the Skia build through `font-host-sys`
+//! (`src/shim.cpp`), one
 //! implementation for the font host, the renderer and the engine's path operations.
 
 use scene_graph::scene::geometry::text_overflow::text_vertical_offset;
@@ -42,53 +43,6 @@ pub struct TextOutlineLayout {
     pub glyphs: Vec<TextOutlineGlyph>,
     pub width: f64,
     pub height: f64,
-}
-
-#[expect(
-    unsafe_code,
-    reason = "HarfBuzz's outlines are what the TS reads, and the C shim is the only way to them"
-)]
-unsafe extern "C" {
-    /// Draws `glyph` of the font at `font_data` into `out` as `[kind, count, coords...]`
-    /// doubles; returns the doubles written, or -1 when `capacity` cannot hold them.
-    fn pd_hb_outline(
-        font_data: *const u8,
-        font_size: usize,
-        axis_tags: *const u32,
-        axis_values: *const f32,
-        axis_count: usize,
-        glyph: u32,
-        out: *mut f64,
-        capacity: usize,
-    ) -> i64;
-
-    /// The nominal glyph of `codepoint`, or 0 when the font has none.
-    fn pd_hb_glyph_index(font_data: *const u8, font_size: usize, codepoint: u32) -> u32;
-
-    /// The units per em of the font at `font_data`.
-    fn pd_hb_upem(font_data: *const u8, font_size: usize) -> u32;
-
-    /// Shapes UTF-16 `text` into `[glyph, cluster, advance, x_offset, y_offset]` tuples in font
-    /// units; returns the glyph count, or -1 when `capacity` cannot hold them.
-    fn pd_hb_shape(
-        font_data: *const u8,
-        font_size: usize,
-        axis_tags: *const u32,
-        axis_values: *const f32,
-        axis_count: usize,
-        has_direction: i32,
-        rtl: i32,
-        language: *const u8,
-        feature_tags: *const u32,
-        feature_values: *const u32,
-        feature_starts: *const u32,
-        feature_ends: *const u32,
-        feature_count: usize,
-        text: *const u16,
-        text_length: usize,
-        out: *mut f64,
-        capacity: usize,
-    ) -> i64;
 }
 
 /// One OpenType feature set for shaping: its four-character tag, value, and the UTF-16 run-text
@@ -146,7 +100,7 @@ fn axes(variations: &[(String, f64)]) -> (Vec<u32>, Vec<f32>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{pd_hb_outline, pd_hb_shape, tag_of};
+    use super::tag_of;
 
     #[test]
     fn a_tag_follows_harfbuzzjs_utf16_units_and_zero_padding() {
@@ -156,58 +110,6 @@ mod tests {
         // Non-ASCII is read as UTF-16 code units, not UTF-8 bytes.
         assert_eq!(tag_of("é"), 0xe900_0000);
         assert_eq!(tag_of("😀"), 0x3d00_0000);
-    }
-
-    #[test]
-    #[expect(
-        unsafe_code,
-        reason = "calls the C shim directly with counts that force hb_malloc to fail"
-    )]
-    fn an_allocation_failure_returns_without_indexing_null() {
-        let data: [u8; 0] = [];
-        let tags = [0u32; 1];
-        let values = [0.0f32; 1];
-        let features = [0u32; 1];
-        let mut out = [0.0f64; 8];
-        // SAFETY: pointers are valid for their declared lengths; the huge counts are chosen so
-        // the shim's hb_malloc fails before it reads past them.
-        unsafe {
-            assert_eq!(
-                pd_hb_outline(
-                    data.as_ptr(),
-                    0,
-                    tags.as_ptr(),
-                    values.as_ptr(),
-                    1usize << 50,
-                    0,
-                    out.as_mut_ptr(),
-                    out.len(),
-                ),
-                -2
-            );
-            assert_eq!(
-                pd_hb_shape(
-                    data.as_ptr(),
-                    0,
-                    tags.as_ptr(),
-                    values.as_ptr(),
-                    0,
-                    0,
-                    0,
-                    std::ptr::null(),
-                    features.as_ptr(),
-                    features.as_ptr(),
-                    features.as_ptr(),
-                    features.as_ptr(),
-                    1usize << 50,
-                    std::ptr::null(),
-                    0,
-                    out.as_mut_ptr(),
-                    out.len(),
-                ),
-                -2
-            );
-        }
     }
 }
 
@@ -225,10 +127,6 @@ pub fn glyph_outline(
 }
 
 /// `glyphCommands`' outline from a font file's bytes, at `variations`, in font units.
-#[expect(
-    unsafe_code,
-    reason = "the C shim draws the outline; every pointer passed lives for the call"
-)]
 pub fn glyph_outline_data(
     data: &[u8],
     variations: &[(String, f64)],
@@ -238,20 +136,7 @@ pub fn glyph_outline_data(
     let mut capacity = 2048usize;
     loop {
         let mut out = vec![0.0_f64; capacity];
-        // SAFETY: `data` outlives the call, `tags` and `values` hold `tags.len()` entries, and
-        // `out` holds `capacity` doubles the shim may write.
-        let written = unsafe {
-            pd_hb_outline(
-                data.as_ptr(),
-                data.len(),
-                tags.as_ptr(),
-                values.as_ptr(),
-                tags.len(),
-                u32::from(glyph_id),
-                out.as_mut_ptr(),
-                capacity,
-            )
-        };
+        let written = font_host_sys::outline(data, &tags, &values, u32::from(glyph_id), &mut out);
         if written < 0 {
             if written == -2 || capacity >= 1 << 20 {
                 return None;
@@ -306,10 +191,6 @@ pub fn shape_segment(
 }
 
 /// `shapeText`'s glyphs of `text` from a font file's bytes, at `variations`, with `shaping`.
-#[expect(
-    unsafe_code,
-    reason = "the C shim shapes the segment; every pointer passed lives for the call"
-)]
 pub fn shape_segment_data(
     data: &[u8],
     variations: &[(String, f64)],
@@ -337,47 +218,26 @@ pub fn shape_segment_data(
         .iter()
         .map(|feature| feature.end.map_or(u32::MAX, |end| end as u32))
         .collect();
-    let language = shaping
-        .language
-        .as_deref()
-        .filter(|language| !language.is_empty())
-        .map(|language| {
-            let mut bytes = language.as_bytes().to_vec();
-            bytes.push(0);
-            bytes
-        });
-    let language_ptr = language
-        .as_ref()
-        .map_or(std::ptr::null(), |bytes| bytes.as_ptr());
-    let has_direction = i32::from(shaping.rtl.is_some());
-    let rtl = i32::from(shaping.rtl == Some(true));
+    let has_direction = shaping.rtl.is_some();
+    let rtl = shaping.rtl == Some(true);
+    let language = shaping.language.as_deref();
     let mut capacity = text.len() + 16;
     loop {
         let mut out = vec![0.0_f64; capacity * 5];
-        // SAFETY: `data`, `text`, `tags`, `values`, the feature arrays and `language` outlive the
-        // call, they hold the lengths passed, and `out` holds `capacity * 5` doubles the shim may
-        // write.
-        let written = unsafe {
-            pd_hb_shape(
-                data.as_ptr(),
-                data.len(),
-                tags.as_ptr(),
-                values.as_ptr(),
-                tags.len(),
-                has_direction,
-                rtl,
-                language_ptr,
-                feature_tags.as_ptr(),
-                feature_values.as_ptr(),
-                feature_starts.as_ptr(),
-                feature_ends.as_ptr(),
-                feature_tags.len(),
-                text.as_ptr(),
-                text.len(),
-                out.as_mut_ptr(),
-                capacity * 5,
-            )
-        };
+        let written = font_host_sys::shape(
+            data,
+            &tags,
+            &values,
+            has_direction,
+            rtl,
+            language,
+            &feature_tags,
+            &feature_values,
+            &feature_starts,
+            &feature_ends,
+            text,
+            &mut out,
+        );
         if written < 0 {
             if written == -2 || capacity >= 1 << 20 {
                 return None;
@@ -408,23 +268,13 @@ pub fn font_has_glyph(faces: &Faces, family: &str, style: &str, character: char)
 }
 
 /// `glyphIndex(parsed, character)`: the glyph a font file maps `character` to, 0 when it has none.
-#[expect(
-    unsafe_code,
-    reason = "the C shim reads the cmap; `data` outlives the call"
-)]
 pub fn glyph_index_data(data: &[u8], character: char) -> u16 {
-    // SAFETY: `data` outlives the call and the shim only reads it.
-    unsafe { pd_hb_glyph_index(data.as_ptr(), data.len(), u32::from(character)) as u16 }
+    font_host_sys::glyph_index(data, u32::from(character)) as u16
 }
 
 /// The units per em of a font file's bytes (`parsed.face.upem`).
-#[expect(
-    unsafe_code,
-    reason = "the C shim reads the font header; `data` outlives the call"
-)]
 pub fn font_units_per_em_data(data: &[u8]) -> f64 {
-    // SAFETY: `data` outlives the call and the shim only reads it.
-    f64::from(unsafe { pd_hb_upem(data.as_ptr(), data.len()) })
+    f64::from(font_host_sys::upem(data))
 }
 
 /// `faceStyleKey({ fontWeight, italic, fontStyle })` (`scene-graph/font-style.ts:149`): the

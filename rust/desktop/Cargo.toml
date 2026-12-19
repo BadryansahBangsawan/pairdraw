@@ -1,0 +1,34 @@
+[package]
+name = "pairdraw-desktop"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "The Pairdraw native app: Slint 1.19.1 window with the Skia canvas in a wgpu texture over the Rust editor (ADR-017, ADR-041, ADR-060)"
+
+[lib]
+name = "pairdraw_desktop"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pairdraw-desktop"
+path = "src/main.rs"
+
+[dependencies]
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility", "backend-winit", "renderer-femtovg-wgpu", "unstable-wgpu-30"] }
+i-slint-backend-testing = { version = "=1.19.1", features = ["renderer-software"] }
+wgpu = "30"
+skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+core-editor = { path = "../shared/core-editor" }
+core-font-host = { path = "../shared/core-font-host" }
+core-export = { path = "../shared/core-export" }
+fig-session = { path = "../shared/fig-session" }
+pairdraw-pen = { path = "../shared/pen" }
+pairdraw-renderer = { path = "../renderer" }
+pairdraw-scene-graph = { path = "../shared/scene-graph" }
+
+[dev-dependencies]
+i-slint-core = { version = "=1.19.1", default-features = false }
+
+[patch.crates-io]
+i-slint-renderer-skia = { path = "no-slint-skia" }

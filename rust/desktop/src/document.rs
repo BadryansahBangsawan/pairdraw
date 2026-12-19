@@ -1,0 +1,209 @@
+//! Opening a `.fig` or `.pen` document through `shared/core-editor`, the same load path the Rust
+//! CLI uses (`rust/app/src/doc.rs`): `open_session_with_info` for `.fig`, `fresh_pen_graph` +
+//! `read_pen_document` + `compute_all_layouts` for `.pen`.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use fig_session::{Populate, Session};
+use scene_graph::scene::{Delivery, Flags, Graph};
+use scene_graph::types::JsString;
+
+/// An opened document: a `.fig` session, or the graph another reader made, plus its layout state.
+pub struct Document {
+    session: Option<Session>,
+    read: Option<Graph>,
+    layout: core_editor::layout::State,
+}
+
+/// Whether `path` is `folder` or below it.
+fn within(folder: &str, path: &str) -> bool {
+    path == folder || path.starts_with(&format!("{folder}/"))
+}
+
+/// `std::fs::canonicalize` with the path as a UTF-8 string.
+fn realpath(path: &str) -> Option<String> {
+    std::fs::canonicalize(path)
+        .ok()
+        .map(|resolved| resolved.to_string_lossy().into_owned())
+}
+
+impl Document {
+    /// Opens `path`: `.fig` archives and `.pen` text, as the CLI's `open_document` does.
+    pub fn open(path: &str) -> Result<Document, String> {
+        let bytes =
+            std::fs::read(path).map_err(|error| format!("failed to read {path}: {error}"))?;
+        let name = realpath(path).unwrap_or_else(|| path.to_owned());
+        let lower = name.to_lowercase();
+        if lower.ends_with(".fig") || lower.ends_with(".jam") {
+            Document::open_fig(&bytes).map_err(|error| format!("fig read: {error}"))
+        } else if lower.ends_with(".pen") {
+            let text = String::from_utf8_lossy(&bytes);
+            Document::open_pen(&name, &text).map_err(|error| format!("pen read: {error}"))
+        } else {
+            Err(format!("Unsupported document format: {name}"))
+        }
+    }
+
+    /// The `.fig` reader of `readDocument`: the first page loaded and laid out.
+    pub fn open_fig(bytes: &[u8]) -> Result<Document, String> {
+        seed_pen_session();
+        let (mut session, _info) =
+            core_editor::e9::open_session_with_info(bytes, Populate::FirstPage)?;
+        // `createImportedGraph` mints later layers from the process's `generateId` and the
+        // headless graph feeds `e4::note_event` for the design-memory guard, as the CLI opens it.
+        {
+            let checkpoint =
+                scene_graph::scene::checkpoint::capture_graph_checkpoint(&session.graph);
+            let journal: Rc<RefCell<Vec<(Delivery, Flags)>>> = Rc::new(RefCell::new(Vec::new()));
+            let sink_journal = Rc::clone(&journal);
+            // The placeholder root and page `with_sink` creates must not consume the process's
+            // id counter (TS's `.fig` open mints none), while every later layer takes the
+            // process allocator as `generateId()` does.
+            let minted = std::cell::Cell::new(0u32);
+            let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+                let count = minted.get();
+                minted.set(count + 1);
+                if count < 2 {
+                    format!("fig-placeholder:{count}")
+                } else {
+                    pen::read::ids::generate_id()
+                }
+            }));
+            let sink: scene_graph::scene::Sink =
+                Box::new(move |delivery: &Delivery, flags: Flags| {
+                    sink_journal.borrow_mut().push((delivery.clone(), flags));
+                    if let Delivery::Node(event) = delivery {
+                        core_editor::e4::note_event(event)?;
+                    }
+                    Ok(())
+                });
+            let mut rebuilt = Graph::with_sink(ids, sink, journal)?;
+            checkpoint.restore(&mut rebuilt)?;
+            // The restore announces every layer into the fresh journal; those are setup, not
+            // edits, so the journal starts empty.
+            let _ = rebuilt.drain();
+            session.graph = rebuilt;
+        }
+        let mut doc = Document {
+            session: Some(session),
+            read: None,
+            layout: core_editor::layout::State::default(),
+        };
+        doc.layout(None)?;
+        Ok(doc)
+    }
+
+    /// The `.pen` reader of `readDocument`, then `computeAllLayouts`. The read's host reads
+    /// images and libraries beside the document and nowhere else, as the CLI's does.
+    pub fn open_pen(name: &str, text: &str) -> Result<Document, String> {
+        // `loadDocument` measures a format that lays out as it is read (`measureTextHeadlessly`).
+        core_font_host::install_shared()?;
+        seed_pen_session();
+        let _pen_read = core_font_host::begin_pen_read_demands();
+        let mut graph = core_editor::e9::fresh_pen_graph()?;
+        let folder = realpath(
+            &std::path::Path::new(name)
+                .parent()
+                .map(|parent| parent.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+        )
+        .unwrap_or_default();
+        let cwd = realpath(".").unwrap_or_default();
+        let root = if within(&cwd, &folder) {
+            cwd
+        } else {
+            folder.clone()
+        };
+        let resolve = |path: &str| -> Option<String> {
+            let joined = if std::path::Path::new(path).is_absolute() {
+                path.to_owned()
+            } else {
+                format!("{folder}/{path}")
+            };
+            realpath(&joined)
+        };
+        let mut read_asset = |path: &str| -> Option<Vec<u8>> {
+            let target = resolve(path)?;
+            if !within(&folder, &target) {
+                return None;
+            }
+            std::fs::read(&target).ok()
+        };
+        let mut open_import = |path: &str| -> Option<(String, Vec<u8>)> {
+            let target = resolve(path)?;
+            if !within(&root, &target) || !target.to_lowercase().ends_with(".pen") {
+                return None;
+            }
+            let bytes = std::fs::read(&target).ok()?;
+            Some((target, bytes))
+        };
+        core_editor::e9::read_pen_document(
+            &mut graph,
+            Some(name.to_owned()),
+            text,
+            &mut read_asset,
+            &mut open_import,
+        )?;
+        let mut doc = Document {
+            session: None,
+            read: Some(graph),
+            layout: core_editor::layout::State::default(),
+        };
+        doc.layout(None)?;
+        Ok(doc)
+    }
+
+    /// `graph.applyDerivedLayoutDuring(() => computeAllLayouts(graph, scope))`.
+    pub fn layout(&mut self, scope: Option<&JsString>) -> Result<(), String> {
+        let state = &mut self.layout;
+        let graph = match (&mut self.session, &mut self.read) {
+            (Some(session), _) => &mut session.graph,
+            (None, Some(graph)) => graph,
+            (None, None) => return Ok(()),
+        };
+        let result = graph.apply_derived_layout_during(|g| {
+            core_editor::layout::compute_all_layouts(state, g, scope)
+        });
+        match result {
+            Err(error) if error.starts_with("Unported") => Ok(()),
+            other => other,
+        }
+    }
+
+    pub fn graph(&self) -> &Graph {
+        match (&self.session, &self.read) {
+            (Some(session), _) => &session.graph,
+            (None, Some(graph)) => graph,
+            // INFALLIBLE: every constructor sets one of the two.
+            (None, None) => unreachable!("a document without a graph"),
+        }
+    }
+
+    pub fn graph_mut(&mut self) -> &mut Graph {
+        match (&mut self.session, &mut self.read) {
+            (Some(session), _) => &mut session.graph,
+            (None, Some(graph)) => graph,
+            // INFALLIBLE: every constructor sets one of the two.
+            (None, None) => unreachable!("a document without a graph"),
+        }
+    }
+
+    /// The first page of the document, as the app's `currentPageId` starts.
+    pub fn first_page(&self) -> Option<JsString> {
+        self.graph().get_pages(false).into_iter().next()
+    }
+}
+
+/// `ids.ts` seeds each process with a random session from 2 up, so the layers a process adds
+/// never share an ID with a copy another process wrote; the parity hooks pin it.
+pub fn seed_pen_session() {
+    if pen::read::ids::session() != 0 {
+        return;
+    }
+    use std::hash::BuildHasher as _;
+    let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+    std::hash::Hasher::write_u64(&mut hasher, 0);
+    let session = 2 + std::hash::Hasher::finish(&hasher) % 0x7fff_fffe;
+    pen::read::ids::reset(session);
+}

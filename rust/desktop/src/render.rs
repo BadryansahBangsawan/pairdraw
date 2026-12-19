@@ -1,0 +1,425 @@
+//! Drawing the open page with `rust/renderer` onto the app's canvas: the Skia GPU surface in
+//! Slint's wgpu texture (Metal, ADR-017/ADR-041), or the CPU raster surface of the headless test
+//! mode. Both clear the page colour and apply the viewport matrix the TS canvas uses
+//! (`translate(pan) * scale(zoom)`, with the display scale `dpr` beneath it).
+
+use core_export::RasterFormat;
+use pairdraw_renderer::SkiaState;
+use pairdraw_renderer::export::{page_color, render_to_surface};
+use pairdraw_renderer::scene::render_scene_to_canvas;
+use scene_graph::scene::Graph;
+use scene_graph::types::JsString;
+use skia_safe::{AlphaType, Canvas, Color4f, ColorType, EncodedImageFormat, ImageInfo, surfaces};
+
+use crate::viewport::Viewport;
+
+/// The Skia state one document's canvas draws with.
+pub struct CanvasRender {
+    state: SkiaState,
+}
+
+impl CanvasRender {
+    pub fn new() -> Self {
+        CanvasRender {
+            state: SkiaState::new(),
+        }
+    }
+
+    /// The resolved font host the canvas draws and measures with.
+    pub fn font_host(&self) -> Option<std::rc::Rc<core_font_host::FontHost>> {
+        self.state.font_host.clone()
+    }
+
+    /// Resolves the fonts the page's children draw in, as an export does before its first draw.
+    pub fn prepare(&mut self, graph: &Graph, page_id: &JsString) -> Result<(), String> {
+        self.state
+            .use_document_color_space(Some(&graph.document_color_space));
+        let roots = graph
+            .node(page_id)
+            .and_then(|page| page.child_ids.value().cloned())
+            .unwrap_or_default();
+        self.state.resolve_fonts(graph, &roots)
+    }
+
+    /// `renderFromEditorState`'s canvas half: clear the page colour, apply the viewport matrix
+    /// times `dpr`, and draw the page with `renderSceneToCanvas`.
+    pub fn draw(
+        &mut self,
+        canvas: &Canvas,
+        graph: &Graph,
+        page_id: &JsString,
+        viewport: &Viewport,
+        dpr: f64,
+    ) {
+        clear_page(canvas, graph, page_id);
+        canvas.save();
+        if dpr != 1.0 {
+            canvas.scale((dpr as f32, dpr as f32));
+        }
+        apply_viewport(canvas, viewport);
+        render_scene_to_canvas(&mut self.state, canvas, graph, page_id);
+        canvas.restore();
+    }
+
+    /// The CPU raster path of the headless mode: draws the viewport at `pixel_scale` (1 for the
+    /// tests) into a raster surface and returns its pixels (RGBA8888 premultiplied, opaque where
+    /// the page background is) and its size.
+    pub fn raster_rgba(
+        &mut self,
+        graph: &Graph,
+        page_id: &JsString,
+        viewport: &Viewport,
+        pixel_scale: f64,
+    ) -> Result<(Vec<u8>, u32, u32), String> {
+        let width = (viewport.width * pixel_scale).round().max(1.0);
+        let height = (viewport.height * pixel_scale).round().max(1.0);
+        let width =
+            u32::try_from(width as u64).map_err(|_| "canvas width out of range".to_owned())?;
+        let height =
+            u32::try_from(height as u64).map_err(|_| "canvas height out of range".to_owned())?;
+        let columns = i32::try_from(width).map_err(|_| "canvas width out of range".to_owned())?;
+        let rows = i32::try_from(height).map_err(|_| "canvas height out of range".to_owned())?;
+        let info = ImageInfo::new(
+            (columns, rows),
+            ColorType::RGBA8888,
+            AlphaType::Premul,
+            None,
+        );
+        let mut surface = surfaces::raster(&info, None, None)
+            .ok_or_else(|| format!("could not allocate a {width}×{height} raster surface"))?;
+        {
+            let canvas = surface.canvas();
+            self.draw(canvas, graph, page_id, viewport, pixel_scale);
+        }
+        let pixmap = surface
+            .canvas()
+            .peek_pixels()
+            .ok_or_else(|| "the raster surface has no readable pixels".to_owned())?;
+        let row_bytes = pixmap.row_bytes();
+        let bytes = pixmap
+            .bytes()
+            .ok_or_else(|| "the raster surface has no readable pixels".to_owned())?;
+        let row_len = usize::try_from(width).unwrap_or(0) * 4;
+        let mut out = Vec::with_capacity(row_len * usize::try_from(height).unwrap_or(0));
+        for row in 0..usize::try_from(height).unwrap_or(0) {
+            out.extend_from_slice(&bytes[row * row_bytes..row * row_bytes + row_len]);
+        }
+        Ok((out, width, height))
+    }
+
+    /// The renderer's raster path for the viewport: `render_to_surface`'s 2× supersampled
+    /// surface and downsample (`render.ts:139`), as `export -f png` draws the same page region.
+    /// The setup is the canvas's own: the page colour clear and the viewport matrix
+    /// (`clear_page` + `apply_viewport`), so the only difference from the on-screen canvas is
+    /// the supersampled surface the renderer's raster path draws on and downsamples.
+    pub fn raster_viewport_png(
+        &mut self,
+        graph: &mut Graph,
+        page_id: &JsString,
+        viewport: &Viewport,
+    ) -> Result<Vec<u8>, String> {
+        let width = viewport.width.round().max(1.0);
+        let height = viewport.height.round().max(1.0);
+        let width =
+            u32::try_from(width as u64).map_err(|_| "canvas width out of range".to_owned())?;
+        let height =
+            u32::try_from(height as u64).map_err(|_| "canvas height out of range".to_owned())?;
+        let bg = page_color(graph, page_id);
+        let clear = Color4f::new(bg.r as f32, bg.g as f32, bg.b as f32, 1.0);
+        let pan_x = viewport.pan_x as f32;
+        let pan_y = viewport.pan_y as f32;
+        let zoom = viewport.zoom as f32;
+        // `render_to_surface` scales by the supersample factor; its setup applies the same
+        // clear and viewport matrix `CanvasRender::draw` applies to the canvas.
+        render_to_surface(
+            &mut self.state,
+            graph,
+            page_id,
+            width,
+            height,
+            RasterFormat::Png,
+            100,
+            |canvas| {
+                canvas.clear(clear);
+                canvas.translate((pan_x, pan_y));
+                canvas.scale((zoom, zoom));
+            },
+            false,
+        )
+    }
+}
+
+/// The page background the canvas clears to (`state.pageColor` in `renderFromEditorState`).
+fn clear_page(canvas: &Canvas, graph: &Graph, page_id: &JsString) {
+    let bg = page_color(graph, page_id);
+    canvas.clear(Color4f::new(bg.r as f32, bg.g as f32, bg.b as f32, 1.0));
+}
+
+/// The scene-to-screen viewport matrix: `translate(panX, panY) * scale(zoom)` (`viewportMatrix`,
+/// `geometry/scene.ts:23`).
+fn apply_viewport(canvas: &Canvas, viewport: &Viewport) {
+    canvas.translate((viewport.pan_x as f32, viewport.pan_y as f32));
+    canvas.scale((viewport.zoom as f32, viewport.zoom as f32));
+}
+
+impl Default for CanvasRender {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Encodes RGBA8888 premultiplied pixels as a PNG through Skia.
+pub fn encode_rgba_png(rgba: &[u8], width: u32, height: u32) -> Result<Vec<u8>, String> {
+    let columns = i32::try_from(width).map_err(|_| "image width out of range".to_owned())?;
+    let rows = i32::try_from(height).map_err(|_| "image height out of range".to_owned())?;
+    let info = ImageInfo::new(
+        (columns, rows),
+        ColorType::RGBA8888,
+        AlphaType::Premul,
+        None,
+    );
+    let row_bytes = usize::try_from(width).unwrap_or(0) * 4;
+    let data = skia_safe::Data::new_copy(rgba);
+    let image = skia_safe::images::raster_from_data(&info, data, row_bytes)
+        .ok_or_else(|| "could not make a Skia image from the pixels".to_owned())?;
+    let png = image
+        .encode(None, EncodedImageFormat::PNG, None)
+        .ok_or_else(|| "PNG encoding failed".to_owned())?;
+    Ok(png.as_bytes().to_vec())
+}
+
+/// The Skia canvas drawn into Slint's wgpu texture on Metal. Skia and Slint submit on the same
+/// wgpu queue, so their work is ordered without fences and no pixel leaves the GPU.
+///
+/// Fields drop in order: Skia's surface and context before the wgpu objects they draw into.
+pub struct GpuCanvas {
+    surface: skia_safe::Surface,
+    skia: skia_safe::gpu::DirectContext,
+    texture: slint::wgpu_30::wgpu::Texture,
+    queue: slint::wgpu_30::wgpu::Queue,
+    device: slint::wgpu_30::wgpu::Device,
+    width: u32,
+    height: u32,
+}
+
+impl GpuCanvas {
+    pub fn new(
+        device: slint::wgpu_30::wgpu::Device,
+        queue: slint::wgpu_30::wgpu::Queue,
+        width: u32,
+        height: u32,
+    ) -> Result<Self, String> {
+        #[cfg(target_os = "macos")]
+        {
+            use skia_safe::gpu::{self, mtl};
+            use slint::wgpu_30::wgpu;
+
+            let texture = device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("pairdraw canvas"),
+                size: wgpu::Extent3d {
+                    width,
+                    height,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                    | wgpu::TextureUsages::TEXTURE_BINDING
+                    | wgpu::TextureUsages::COPY_SRC,
+                view_formats: &[],
+            });
+            // SAFETY: wgpu keeps owning the device, queue and texture; `GpuCanvas` holds them
+            // for as long as Skia's context and surface use them, and Ganesh takes its own
+            // references.
+            let (device_ptr, queue_ptr, texture_ptr) = unsafe {
+                let hal_device = device
+                    .as_hal::<wgpu::hal::api::Metal>()
+                    .ok_or("wgpu is not running on Metal")?;
+                let hal_queue = queue
+                    .as_hal::<wgpu::hal::api::Metal>()
+                    .ok_or("no Metal queue")?;
+                let hal_texture = texture
+                    .as_hal::<wgpu::hal::api::Metal>()
+                    .ok_or("no Metal texture")?;
+                (
+                    std::ptr::from_ref(&**hal_device.raw_device())
+                        .cast_mut()
+                        .cast(),
+                    std::ptr::from_ref(hal_queue.as_raw()).cast_mut().cast(),
+                    std::ptr::from_ref(hal_texture.raw_handle())
+                        .cast_mut()
+                        .cast(),
+                )
+            };
+            // Ganesh takes its own references on the device and queue.
+            let backend = unsafe { mtl::BackendContext::new(device_ptr, queue_ptr) };
+            let mut skia = gpu::direct_contexts::make_metal(&backend, None)
+                .ok_or("Skia could not make a Metal context")?;
+            let info = unsafe { mtl::TextureInfo::new(texture_ptr) };
+            let backend_texture = unsafe {
+                gpu::backend_textures::make_mtl(
+                    (width as i32, height as i32),
+                    gpu::Mipmapped::No,
+                    &info,
+                    "canvas",
+                )
+            };
+            let surface = gpu::surfaces::wrap_backend_texture(
+                &mut skia,
+                &backend_texture,
+                gpu::SurfaceOrigin::TopLeft,
+                None,
+                skia_safe::ColorType::RGBA8888,
+                None,
+                None,
+            )
+            .ok_or("Skia could not wrap the wgpu texture")?;
+            Ok(Self {
+                surface,
+                skia,
+                texture,
+                queue,
+                device,
+                width,
+                height,
+            })
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = (device, queue, width, height);
+            Err(
+                "the GPU canvas is implemented for Metal only (D3D12 and Vulkan are parked)"
+                    .to_owned(),
+            )
+        }
+    }
+
+    pub fn size(&self) -> (u32, u32) {
+        (self.width, self.height)
+    }
+
+    pub fn device(&self) -> slint::wgpu_30::wgpu::Device {
+        self.device.clone()
+    }
+
+    pub fn queue(&self) -> slint::wgpu_30::wgpu::Queue {
+        self.queue.clone()
+    }
+
+    /// Draws the viewport into the texture and submits Skia's work on the wgpu queue.
+    pub fn render(
+        &mut self,
+        render: &mut CanvasRender,
+        graph: &Graph,
+        page_id: &JsString,
+        viewport: &Viewport,
+        dpr: f64,
+    ) -> Result<(), String> {
+        {
+            let canvas = self.surface.canvas();
+            render.draw(canvas, graph, page_id, viewport, dpr);
+        }
+        self.skia
+            .flush_and_submit()
+            .map(|_| ())
+            .map_err(|error| format!("Skia flush failed: {error:?}"))
+    }
+
+    /// Slint's image for the texture, so the `Image` element shows the canvas.
+    pub fn image(&self) -> Result<slint::Image, String> {
+        slint::Image::try_from(self.texture.clone())
+            .map_err(|error| format!("texture import: {error}"))
+    }
+
+    /// Copies the whole texture back to the CPU as RGBA rows (the window check's evidence).
+    pub fn read_pixels(&self) -> Result<Vec<u8>, String> {
+        use slint::wgpu_30::wgpu;
+        let row_bytes = (self.width * 4).div_ceil(256) * 256;
+        let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: None,
+            size: u64::from(row_bytes) * u64::from(self.height),
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        encoder.copy_texture_to_buffer(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::TexelCopyBufferInfo {
+                buffer: &buffer,
+                layout: wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(row_bytes),
+                    rows_per_image: Some(self.height),
+                },
+            },
+            wgpu::Extent3d {
+                width: self.width,
+                height: self.height,
+                depth_or_array_layers: 1,
+            },
+        );
+        self.queue.submit([encoder.finish()]);
+        let slice = buffer.slice(..);
+        slice.map_async(wgpu::MapMode::Read, |_| {});
+        let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
+        let data = slice
+            .get_mapped_range()
+            .map_err(|_| "mapped readback buffer unavailable".to_owned())?;
+        let row_len = usize::try_from(self.width).unwrap_or(0) * 4;
+        let mut out = Vec::with_capacity(row_len * usize::try_from(self.height).unwrap_or(0));
+        for row in 0..usize::try_from(self.height).unwrap_or(0) {
+            let start = row * usize::try_from(row_bytes).unwrap_or(0);
+            out.extend_from_slice(&data[start..start + row_len]);
+        }
+        Ok(out)
+    }
+
+    /// Copies one pixel of the texture back to the CPU (the window check only).
+    pub fn read_pixel(&self, x: u32, y: u32) -> Result<[u8; 4], String> {
+        use slint::wgpu_30::wgpu;
+        let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: None,
+            size: 256,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        encoder.copy_texture_to_buffer(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d { x, y, z: 0 },
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::TexelCopyBufferInfo {
+                buffer: &buffer,
+                layout: wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(256),
+                    rows_per_image: None,
+                },
+            },
+            wgpu::Extent3d {
+                width: 1,
+                height: 1,
+                depth_or_array_layers: 1,
+            },
+        );
+        self.queue.submit([encoder.finish()]);
+        let slice = buffer.slice(..);
+        slice.map_async(wgpu::MapMode::Read, |_| {});
+        let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
+        let data = slice.get_mapped_range().ok();
+        match data {
+            Some(data) => Ok([data[0], data[1], data[2], data[3]]),
+            None => Err("mapped readback buffer unavailable".to_owned()),
+        }
+    }
+}

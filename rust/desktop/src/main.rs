@@ -1,0 +1,650 @@
+//! `pairdraw-desktop`: the native app's Slint window over `rust/renderer` (slice U0).
+//!
+//! `PAIRDRAW_DESKTOP_CHECK=<dir>` runs the window check: it draws a number of frames into the
+//! wgpu texture, reads texels back, compares them with the CPU raster, saves Slint's window
+//! snapshot, prints the frame times and quits. `--headless-raster <out.png>` runs the same app
+//! on Slint's testing backend and writes the canvas's CPU raster.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Instant;
+
+use pairdraw_desktop::render::GpuCanvas;
+use pairdraw_desktop::{App, MainWindow};
+use slint::ComponentHandle as _;
+use slint::wgpu_30::wgpu;
+
+struct Shared {
+    app: Rc<RefCell<App>>,
+    gpu: Option<GpuCanvas>,
+    device: Option<wgpu::Device>,
+    queue: Option<wgpu::Queue>,
+    dpr: f64,
+    frames: usize,
+    times: Vec<f64>,
+    passed: bool,
+    failed: Option<String>,
+    check_dir: Option<std::path::PathBuf>,
+    resize_from: Option<(u32, u32)>,
+    idle_ticks: u8,
+    idle_draws: Option<usize>,
+}
+
+impl Shared {
+    /// Draws the canvas into the texture if the app changed since the last draw; no per-frame
+    /// redraw when idle.
+    fn redraw(&mut self, ui: &MainWindow) {
+        let dpr = self.dpr;
+        let Some(gpu) = self.gpu.as_mut() else { return };
+        let mut app = self.app.borrow_mut();
+        if !app.dirty {
+            return;
+        }
+        let start = Instant::now();
+        let result = {
+            let App {
+                document,
+                render,
+                page_id,
+                viewport,
+                ..
+            } = &mut *app;
+            gpu.render(render, document.graph(), page_id, viewport, dpr)
+        };
+        match result {
+            Ok(()) => {
+                let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+                app.dirty = false;
+                drop(app);
+                if self.check_dir.is_some() {
+                    self.times.push(elapsed);
+                }
+                ui.window().request_redraw();
+            }
+            Err(error) => {
+                drop(app);
+                self.failed = Some(error);
+            }
+        }
+    }
+
+    fn resize_gpu(&mut self, ui: &MainWindow) {
+        if let (Some(device), Some(queue)) = (self.device.as_ref(), self.queue.as_ref()) {
+            let size = ui.window().size();
+            let width = size.width.max(1);
+            let height = size.height.max(1);
+            let needs = self
+                .gpu
+                .as_ref()
+                .is_none_or(|gpu| gpu.size() != (width, height));
+            if !needs {
+                return;
+            }
+            match GpuCanvas::new(device.clone(), queue.clone(), width, height) {
+                Ok(gpu) => match gpu.image() {
+                    Ok(image) => {
+                        self.gpu = Some(gpu);
+                        self.app.borrow_mut().dirty = true;
+                        ui.set_canvas(image);
+                    }
+                    Err(error) => self.failed = Some(error),
+                },
+                Err(error) => self.failed = Some(error),
+            }
+        }
+    }
+}
+
+fn percentile(sorted: &[f64], p: f64) -> f64 {
+    sorted[((sorted.len() - 1) as f64 * p).round() as usize]
+}
+
+fn save_window_snapshot(ui: &MainWindow, dir: &std::path::Path) -> Result<String, String> {
+    let shot = ui
+        .window()
+        .take_snapshot()
+        .map_err(|error| format!("snapshot unavailable: {error}"))?;
+    let info = skia_safe::ImageInfo::new(
+        (shot.width() as i32, shot.height() as i32),
+        skia_safe::ColorType::RGBA8888,
+        skia_safe::AlphaType::Unpremul,
+        None,
+    );
+    let data = skia_safe::Data::new_copy(shot.as_bytes());
+    let row_bytes = shot.width() as usize * 4;
+    let image = skia_safe::images::raster_from_data(&info, data, row_bytes)
+        .ok_or_else(|| "snapshot: Skia image creation failed".to_owned())?;
+    let png = image
+        .encode(None, skia_safe::EncodedImageFormat::PNG, None)
+        .ok_or_else(|| "snapshot: PNG encoding failed".to_owned())?;
+    let path = dir.join("window.png");
+    std::fs::write(&path, png.as_bytes()).map_err(|error| format!("write window.png: {error}"))?;
+    Ok(format!(
+        "snapshot {}x{} -> {}",
+        shot.width(),
+        shot.height(),
+        path.display()
+    ))
+}
+
+fn canvas_pixel(rgba: &[u8], width: u32, x: u32, y: u32) -> [u8; 4] {
+    let index = ((y * width + x) * 4) as usize;
+    [
+        rgba[index],
+        rgba[index + 1],
+        rgba[index + 2],
+        rgba[index + 3],
+    ]
+}
+
+struct Options {
+    file: Option<String>,
+    headless_raster: Option<String>,
+    size: (f64, f64),
+    export_region: bool,
+    zoom_to_100: bool,
+    compare: Option<(String, String)>,
+}
+
+fn parse_args() -> Result<Options, String> {
+    let mut options = Options {
+        file: None,
+        headless_raster: None,
+        size: (1100.0, 700.0),
+        export_region: false,
+        zoom_to_100: false,
+        compare: None,
+    };
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--compare" => {
+                let a = args
+                    .next()
+                    .ok_or_else(|| "--compare needs two PNG paths".to_owned())?;
+                let b = args
+                    .next()
+                    .ok_or_else(|| "--compare needs two PNG paths".to_owned())?;
+                options.compare = Some((a, b));
+            }
+            "--headless-raster" => {
+                let out = args
+                    .next()
+                    .ok_or_else(|| "--headless-raster needs an output path".to_owned())?;
+                options.headless_raster = Some(out);
+            }
+            "--size" => {
+                let value = args.next().ok_or_else(|| "--size needs WxH".to_owned())?;
+                let (w, h) = value
+                    .split_once('x')
+                    .ok_or_else(|| format!("--size expects WxH, got {value:?}"))?;
+                let width: f64 = w
+                    .parse()
+                    .map_err(|_| format!("invalid width in --size {value:?}"))?;
+                let height: f64 = h
+                    .parse()
+                    .map_err(|_| format!("invalid height in --size {value:?}"))?;
+                options.size = (width, height);
+            }
+            "--export-region" => options.export_region = true,
+            "--zoom-to-100" => options.zoom_to_100 = true,
+            other if other.starts_with('-') => {
+                return Err(format!("Unknown option {other}"));
+            }
+            other => {
+                if options.file.is_some() {
+                    return Err(format!("Unexpected argument: {other}"));
+                }
+                options.file = Some(other.to_owned());
+            }
+        }
+    }
+    if options.file.is_none() && options.compare.is_none() {
+        return Err(
+            "No document given. Use: pairdraw-desktop [options] <file.pen|file.fig>".to_owned(),
+        );
+    }
+    Ok(options)
+}
+
+/// `--compare a.png b.png`: the ADR-040 raster comparison (every channel within 2 on every
+/// pixel), using `core_export::compare_raster_bytes`.
+fn run_compare(a: &str, b: &str) -> Result<(), String> {
+    let left = std::fs::read(a).map_err(|error| format!("read {a}: {error}"))?;
+    let right = std::fs::read(b).map_err(|error| format!("read {b}: {error}"))?;
+    match core_export::compare_raster_bytes(&left, &right, 2) {
+        Ok(()) => {
+            println!("raster parity ok (ADR-040, max channel diff <= 2): {a} == {b}");
+            Ok(())
+        }
+        Err(error) => Err(format!(
+            "raster parity FAILED (ADR-040): {a} vs {b}: {error}"
+        )),
+    }
+}
+
+fn run_headless(options: &Options) -> Result<(), String> {
+    let (width, height) = options.size;
+    let file = options
+        .file
+        .as_deref()
+        .ok_or_else(|| "no document given".to_owned())?;
+    pairdraw_desktop::open_headless(file, width, height)?;
+    if let Some(app) = pairdraw_desktop::headless_app() {
+        let mut app = app.borrow_mut();
+        if options.export_region {
+            app.show_export_region()?;
+        } else if options.zoom_to_100 {
+            app.zoom_to_100();
+        }
+    }
+    let png = pairdraw_desktop::render_viewport_png()?;
+    let out = options
+        .headless_raster
+        .as_deref()
+        .ok_or_else(|| "no --headless-raster output".to_owned())?;
+    std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+    let dimensions = if let Some(app) = pairdraw_desktop::headless_app() {
+        let app = app.borrow();
+        format!("{}x{}", app.viewport.width, app.viewport.height)
+    } else {
+        String::new()
+    };
+    println!(
+        "headless canvas {dimensions} -> {out} ({} bytes)",
+        png.len()
+    );
+    Ok(())
+}
+
+fn run_gui(options: &Options) -> Result<(), String> {
+    let check_dir = std::env::var_os("PAIRDRAW_DESKTOP_CHECK").map(std::path::PathBuf::from);
+    let check_frames: usize = std::env::var("PAIRDRAW_DESKTOP_FRAMES")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(120);
+    let file = options
+        .file
+        .as_deref()
+        .ok_or_else(|| "no document given".to_owned())?;
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("femtovg-wgpu".into())
+        .require_wgpu_30(slint::wgpu_30::WGPUConfiguration::default())
+        .select()
+        .map_err(|error| format!("winit backend: {error}"))?;
+    let ui = MainWindow::new().map_err(|error| format!("window: {error}"))?;
+    ui.window().set_size(slint::LogicalSize::new(
+        options.size.0 as f32,
+        options.size.1 as f32,
+    ));
+    let app = Rc::new(RefCell::new(App::open(
+        file,
+        options.size.0,
+        options.size.1,
+    )?));
+    let shared = Rc::new(RefCell::new(Shared {
+        app: Rc::clone(&app),
+        gpu: None,
+        device: None,
+        queue: None,
+        dpr: 1.0,
+        frames: 0,
+        times: Vec::new(),
+        passed: false,
+        failed: None,
+        check_dir: check_dir.clone(),
+        resize_from: None,
+        idle_ticks: 0,
+        idle_draws: None,
+    }));
+
+    {
+        let shared = Rc::clone(&shared);
+        let ui_weak = ui.as_weak();
+        ui.on_scroll(move |x, y, dx, dy, control, meta, shift| {
+            shared.borrow().app.borrow_mut().scroll_event(
+                x as f64, y as f64, dx as f64, dy as f64, control, meta, shift,
+            );
+            if let Some(ui) = ui_weak.upgrade() {
+                shared.borrow_mut().redraw(&ui);
+            }
+        });
+    }
+    {
+        let shared = Rc::clone(&shared);
+        ui.on_gesture_started(move || {
+            shared.borrow().app.borrow_mut().gesture_started();
+        });
+    }
+    {
+        let shared = Rc::clone(&shared);
+        let ui_weak = ui.as_weak();
+        ui.on_gesture_updated(move |scale, x, y| {
+            shared
+                .borrow()
+                .app
+                .borrow_mut()
+                .gesture_updated(scale as f64, x as f64, y as f64);
+            if let Some(ui) = ui_weak.upgrade() {
+                shared.borrow_mut().redraw(&ui);
+            }
+        });
+    }
+    {
+        let shared = Rc::clone(&shared);
+        ui.on_gesture_ended(move || {
+            shared.borrow().app.borrow_mut().gesture_ended();
+        });
+    }
+    {
+        let shared = Rc::clone(&shared);
+        let ui_weak = ui.as_weak();
+        ui.on_resized(move |width, height| {
+            shared
+                .borrow()
+                .app
+                .borrow_mut()
+                .set_size(width as f64, height as f64);
+            if let Some(ui) = ui_weak.upgrade() {
+                let mut state = shared.borrow_mut();
+                state.resize_gpu(&ui);
+                state.redraw(&ui);
+            }
+        });
+    }
+
+    {
+        let shared = Rc::clone(&shared);
+        let ui_weak = ui.as_weak();
+        ui.window()
+            .set_rendering_notifier(move |rendering, api| {
+                let (
+                    slint::RenderingState::RenderingSetup,
+                    slint::GraphicsAPI::WGPU30 { device, queue, .. },
+                ) = (rendering, api)
+                else {
+                    return;
+                };
+                let Some(ui) = ui_weak.upgrade() else { return };
+                let mut state = shared.borrow_mut();
+                state.device = Some(device.clone());
+                state.queue = Some(queue.clone());
+                state.dpr = f64::from(ui.window().scale_factor());
+                let physical = ui.window().size();
+                let logical_width = f64::from(physical.width) / state.dpr.max(1.0);
+                let logical_height = f64::from(physical.height) / state.dpr.max(1.0);
+                if logical_width > 0.0 && logical_height > 0.0 {
+                    state
+                        .app
+                        .borrow_mut()
+                        .set_size(logical_width, logical_height);
+                }
+                match GpuCanvas::new(
+                    device.clone(),
+                    queue.clone(),
+                    physical.width.max(1),
+                    physical.height.max(1),
+                ) {
+                    Ok(gpu) => match gpu.image() {
+                        Ok(image) => {
+                            state.gpu = Some(gpu);
+                            state.app.borrow_mut().dirty = true;
+                            ui.set_canvas(image);
+                            state.redraw(&ui);
+                        }
+                        Err(error) => state.failed = Some(error),
+                    },
+                    Err(error) => state.failed = Some(error),
+                }
+            })
+            .map_err(|error| format!("rendering notifier: {error}"))?;
+    }
+
+    let timer = slint::Timer::default();
+    if let Some(dir) = check_dir.as_ref() {
+        let shared = Rc::clone(&shared);
+        let ui_weak = ui.as_weak();
+        let dir = dir.clone();
+        timer.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_millis(16),
+            move || {
+                let Some(ui) = ui_weak.upgrade() else { return };
+                let mut state = shared.borrow_mut();
+                if let Some(error) = state.failed.take() {
+                    println!("CHECK FAILED: {error}");
+                    let _ = slint::quit_event_loop();
+                    return;
+                }
+                if state.gpu.is_none() {
+                    return;
+                }
+                if state.frames == check_frames / 3 && state.resize_from.is_none() {
+                    // Resize the window: the texture must be reallocated and redrawn, not
+                    // stretched or left blank.
+                    state.resize_from = state.gpu.as_ref().map(GpuCanvas::size);
+                    ui.window()
+                        .set_size(slint::LogicalSize::new(900.0, 600.0));
+                }
+                if state.frames >= check_frames && state.idle_draws.is_none() {
+                    state.idle_draws = Some(state.times.len());
+                }
+                if state.frames >= check_frames && state.idle_ticks < 5 {
+                    // Idle ticks: nothing changed, so no frame may be drawn.
+                    state.idle_ticks += 1;
+                    let draws = state.times.len();
+                    if state.idle_draws != Some(draws) {
+                        println!("CHECK FAILED: an idle tick redrew the canvas");
+                        let _ = slint::quit_event_loop();
+                    }
+                    return;
+                }
+                if state.frames >= check_frames {
+                    // Read texels back and compare with the CPU raster of the same viewport.
+                    let (logical_rgba, width, _height, dpr) = {
+                        let mut app = state.app.borrow_mut();
+                        let (rgba, width, height) = match app.render_canvas_rgba() {
+                            Ok(value) => value,
+                            Err(error) => {
+                                println!("CHECK FAILED: {error}");
+                                let _ = slint::quit_event_loop();
+                                return;
+                            }
+                        };
+                        (rgba, width, height, state.dpr)
+                    };
+                    let gpu = match state.gpu.as_ref() {
+                        Some(gpu) => gpu,
+                        None => return,
+                    };
+                    let logical_x = width / 2;
+                    let logical_y = _height / 2;
+                    let texel_x = ((f64::from(logical_x) * dpr) as u32).min(gpu.size().0 - 1);
+                    let texel_y = ((f64::from(logical_y) * dpr) as u32).min(gpu.size().1 - 1);
+                    let gpu_size = gpu.size();
+                    let window_size = ui.window().size();
+                    let resized = state
+                        .resize_from
+                        .is_some_and(|from| from != gpu_size)
+                        && gpu_size == (window_size.width.max(1), window_size.height.max(1));
+                    let readback = match gpu.read_pixel(texel_x, texel_y) {
+                        Ok(pixel) => pixel,
+                        Err(error) => {
+                            println!("CHECK FAILED: {error}");
+                            let _ = slint::quit_event_loop();
+                            return;
+                        }
+                    };
+                    let cpu = canvas_pixel(&logical_rgba, width, logical_x, logical_y);
+                    let mut sorted = state.times.clone();
+                    sorted.sort_by(f64::total_cmp);
+                    println!(
+                        "texture ({}x{}) pixel ({texel_x},{texel_y}) = {readback:?}, cpu raster = {cpu:?}",
+                        gpu_size.0, gpu_size.1
+                    );
+                    println!(
+                        "resize: texture {:?} -> {:?} (window physical {:?})",
+                        state.resize_from, gpu_size, window_size
+                    );
+                    println!(
+                        "skia frames {}: p50 {:.3} ms, p95 {:.3} ms, max {:.3} ms; idle ticks 5 with 0 redraws",
+                        state.times.len(),
+                        percentile(&sorted, 0.5),
+                        percentile(&sorted, 0.95),
+                        sorted.last().copied().unwrap_or_default()
+                    );
+                    match save_window_snapshot(&ui, &dir) {
+                        Ok(line) => println!("{line}"),
+                        Err(error) => println!("{error}"),
+                    }
+                    let close = readback
+                        .iter()
+                        .zip(cpu.iter())
+                        .all(|(a, b)| a.abs_diff(*b) <= 2);
+                    // Flat points (corners of the page colour) must match the direct CPU raster.
+                    let corners = [(4u32, 4u32), (width - 4, 4), (4, _height - 4)];
+                    let corners_close = corners.iter().all(|&(x, y)| {
+                        let tx = ((f64::from(x) * dpr) as u32).min(gpu_size.0 - 1);
+                        let ty = ((f64::from(y) * dpr) as u32).min(gpu_size.1 - 1);
+                        let texel = gpu.read_pixel(tx, ty).ok();
+                        let cpu_px = canvas_pixel(&logical_rgba, width, x, y);
+                        texel.is_some_and(|pixel| {
+                            pixel
+                                .iter()
+                                .zip(cpu_px.iter())
+                                .all(|(a, b)| a.abs_diff(*b) <= 2)
+                        })
+                    });
+                    // Evidence, not a gate: GPU (Ganesh) and CPU Skia anti-alias edges
+                    // differently; every flat point matches within 2. ADR-042 excludes GPU
+                    // screen pixels from pixel parity.
+                    match (
+                        state.app.borrow_mut().render_canvas_rgba_at(dpr),
+                        gpu.read_pixels(),
+                    ) {
+                        (Ok((cpu_rgba, cpu_width, cpu_height)), Ok(texture_rgba)) => {
+                            if let Ok(png) = pairdraw_desktop::render::encode_rgba_png(
+                                &cpu_rgba,
+                                cpu_width,
+                                cpu_height,
+                            ) {
+                                let _ = std::fs::write(dir.join("cpu.png"), png);
+                            }
+                            if let Ok(png) = pairdraw_desktop::render::encode_rgba_png(
+                                &texture_rgba,
+                                gpu_size.0,
+                                gpu_size.1,
+                            ) {
+                                let _ = std::fs::write(dir.join("texture.png"), png);
+                            }
+                            let mut max_diff = 0u8;
+                            let mut over_two = 0usize;
+                            for (a, b) in cpu_rgba.iter().zip(texture_rgba.iter()) {
+                                let d = a.abs_diff(*b);
+                                max_diff = max_diff.max(d);
+                                if d > 2 {
+                                    over_two += 1;
+                                }
+                            }
+                            println!(
+                                "canvas readback vs direct CPU raster ({cpu_width}x{cpu_height}): flat points within 2; full-frame {over_two} channels >2, max channel diff {max_diff} (GPU vs CPU Skia AA at edges)"
+                            );
+                        }
+                        (Err(error), _) | (_, Err(error)) => {
+                            println!("canvas readback comparison failed: {error}");
+                        }
+                    }
+                    state.passed = close && corners_close && resized;
+                    println!("CHECK {}", if state.passed { "ok" } else { "FAILED" });
+                    let _ = slint::quit_event_loop();
+                    return;
+                }
+                // Move the viewport a little every frame so each frame draws the page again.
+                state.app.borrow_mut().pan(1.0, 0.5);
+                state.redraw(&ui);
+                state.frames += 1;
+            },
+        );
+    }
+
+    if check_dir.is_some() {
+        let watchdog = slint::Timer::default();
+        watchdog.start(
+            slint::TimerMode::SingleShot,
+            std::time::Duration::from_secs(60),
+            || {
+                println!("CHECK FAILED: no frame within 60 s");
+                let _ = slint::quit_event_loop();
+            },
+        );
+    }
+
+    // A display's backing scale can change without a logical resize (moving between monitors);
+    // poll the physical size cheaply and reallocate the texture when it moved. Idle ticks never
+    // draw.
+    let scale_timer = slint::Timer::default();
+    {
+        let shared = Rc::clone(&shared);
+        let ui_weak = ui.as_weak();
+        scale_timer.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_millis(200),
+            move || {
+                let Some(ui) = ui_weak.upgrade() else { return };
+                let mut state = shared.borrow_mut();
+                let scale = f64::from(ui.window().scale_factor());
+                let physical = ui.window().size();
+                let wanted = (physical.width.max(1), physical.height.max(1));
+                let stale =
+                    state.dpr != scale || state.gpu.as_ref().is_none_or(|gpu| gpu.size() != wanted);
+                if !stale {
+                    return;
+                }
+                state.dpr = scale;
+                if scale > 0.0 {
+                    state.app.borrow_mut().set_size(
+                        f64::from(physical.width) / scale,
+                        f64::from(physical.height) / scale,
+                    );
+                }
+                state.resize_gpu(&ui);
+                state.redraw(&ui);
+            },
+        );
+    }
+
+    ui.run().map_err(|error| format!("event loop: {error}"))?;
+    drop(scale_timer);
+    let passed = shared.borrow().passed;
+    if check_dir.is_some() && !passed {
+        return Err("the desktop check failed".to_owned());
+    }
+    if check_dir.is_none()
+        && let Some(error) = shared.borrow_mut().failed.take()
+    {
+        return Err(error);
+    }
+    Ok(())
+}
+
+fn main() {
+    let options = match parse_args() {
+        Ok(options) => options,
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::exit(2);
+        }
+    };
+    let result = if let Some((a, b)) = options.compare.as_ref() {
+        run_compare(a, b)
+    } else if options.headless_raster.is_some() {
+        run_headless(&options)
+    } else {
+        run_gui(&options)
+    };
+    if let Err(error) = result {
+        eprintln!("{error}");
+        std::process::exit(1);
+    }
+}

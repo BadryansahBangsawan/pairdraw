@@ -1,0 +1,666 @@
+{"fn":"menuSchema","args":[]}
+{"fn":"appMenuShortcuts","args":["{}"]}
+{"fn":"appMenuShortcuts","args":["{\"groups\":[{\"label\":\"G\",\"items\":[{\"id\":\"a\",\"label\":\"A\",\"shortcut\":\"MOD+A\"},{\"id\":\"edit.undo\",\"label\":\"Undo\",\"shortcut\":\"MOD+Z\"},{\"type\":\"separator\"},{\"id\":\"sub\",\"label\":\"Sub\",\"sub\":[{\"id\":\"b\",\"label\":\"B\",\"shortcut\":\"SHIFT+B\"},{\"id\":\"copy\",\"label\":\"Copy\",\"shortcut\":\"MOD+C\"}]},{\"id\":\"cmd\",\"label\":\"Cmd\",\"command\":\"selection.group\"},{\"id\":\"cmd2\",\"label\":\"Cmd2\",\"command\":\"selection.createComponentSet\"},{\"id\":\"cmd3\",\"label\":\"Cut\",\"command\":\"cut\"}]},{\"label\":\"Empty\",\"items\":[]}]}"]}
+{"fn":"appMenuShortcut","args":["{\"id\":\"save\"}"]}
+{"fn":"appMenuShortcut","args":["{\"id\":\"new\"}"]}
+{"fn":"appMenuShortcut","args":["{\"id\":\"export-png\"}"]}
+{"fn":"appMenuShortcut","args":["{\"id\":\"paste-to-replace\"}"]}
+{"fn":"appMenuShortcut","args":["{\"id\":\"replace-in-instance\"}"]}
+{"fn":"appMenuShortcut","args":["{\"id\":\"remove-auto-layout\"}"]}
+{"fn":"appMenuShortcut","args":["{\"id\":\"view-layout-grids\"}"]}
+{"fn":"appMenuShortcut","args":["{\"id\":\"edit.undo\"}"]}
+{"fn":"appMenuShortcut","args":["{\"id\":\"selection.duplicate\"}"]}
+{"fn":"appMenuShortcut","args":["{\"id\":\"present\"}"]}
+{"fn":"appMenuShortcut","args":["{\"id\":\"nope\"}"]}
+{"fn":"platformShortcut","args":["{\"id\":\"save\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"platformShortcut","args":["{\"id\":\"view-layout-grids\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"platformShortcut","args":["{\"id\":\"present\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"platformShortcut","args":["{\"id\":\"missing\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"platformShortcut","args":["{\"entry\":{\"shortcut\":\"MOD+K\"},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"platformShortcut","args":["{\"entry\":{\"shortcut\":\"MOD+K\",\"shortcutMac\":\"ALT+K\"},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"platformShortcut","args":["{\"entry\":{\"shortcutMac\":\"ALT+K\"},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"platformShortcut","args":["{\"id\":\"save\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"platformShortcut","args":["{\"id\":\"view-layout-grids\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"platformShortcut","args":["{\"id\":\"present\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"platformShortcut","args":["{\"id\":\"missing\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"platformShortcut","args":["{\"entry\":{\"shortcut\":\"MOD+K\"},\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"platformShortcut","args":["{\"entry\":{\"shortcut\":\"MOD+K\",\"shortcutMac\":\"ALT+K\"},\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"platformShortcut","args":["{\"entry\":{\"shortcutMac\":\"ALT+K\"},\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"platformShortcut","args":["{\"id\":\"save\",\"userAgent\":\"Mozilla/5.0 (X11; Linux x86_64)\"}"]}
+{"fn":"platformShortcut","args":["{\"id\":\"view-layout-grids\",\"userAgent\":\"Mozilla/5.0 (X11; Linux x86_64)\"}"]}
+{"fn":"platformShortcut","args":["{\"id\":\"present\",\"userAgent\":\"Mozilla/5.0 (X11; Linux x86_64)\"}"]}
+{"fn":"platformShortcut","args":["{\"id\":\"missing\",\"userAgent\":\"Mozilla/5.0 (X11; Linux x86_64)\"}"]}
+{"fn":"platformShortcut","args":["{\"entry\":{\"shortcut\":\"MOD+K\"},\"userAgent\":\"Mozilla/5.0 (X11; Linux x86_64)\"}"]}
+{"fn":"platformShortcut","args":["{\"entry\":{\"shortcut\":\"MOD+K\",\"shortcutMac\":\"ALT+K\"},\"userAgent\":\"Mozilla/5.0 (X11; Linux x86_64)\"}"]}
+{"fn":"platformShortcut","args":["{\"entry\":{\"shortcutMac\":\"ALT+K\"},\"userAgent\":\"Mozilla/5.0 (X11; Linux x86_64)\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"MOD+S\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"MOD+S\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"MOD+SHIFT+K\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"MOD+SHIFT+K\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"ALT+MOD+↩\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"ALT+MOD+↩\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"MOD+ALT+↩\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"MOD+ALT+↩\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"SHIFT+ALT+A\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"SHIFT+ALT+A\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"CTRL+SHIFT+4\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"CTRL+SHIFT+4\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"CTRL+G\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"CTRL+G\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"SHIFT+'\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"SHIFT+'\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"MOD+\\\\\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"MOD+\\\\\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"MOD+,\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"MOD+,\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"SHIFT+?\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"SHIFT+?\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"MOD+ALT+Backslash\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"MOD+ALT+Backslash\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"MOD+SHIFT+R\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"MOD+SHIFT+R\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"ALT+SHIFT+R\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"ALT+SHIFT+R\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"MOD+SHIFT+E\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"MOD+SHIFT+E\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"MOD+Q\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"MOD+Q\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"⌫\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"⌫\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"⇞\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"⇞\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"⇟\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"⇟\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"SHIFT+↵\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"SHIFT+↵\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"MOD+B\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"MOD+B\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"OFF+MOD+K\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"OFF+MOD+K\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"MOD+\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"MOD+\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":\"MOD+SHIFT+a\"}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":\"MOD+SHIFT+a\"}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":null}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":null}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+SHIFT+K\",\"platform\":\"mac\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"ALT+MOD+S\",\"platform\":\"mac\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"CTRL+ALT+H\",\"platform\":\"mac\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+↩\",\"platform\":\"mac\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"SHIFT+'\",\"platform\":\"mac\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"CTRL+SHIFT+4\",\"platform\":\"mac\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"1-9, 0\",\"platform\":\"mac\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+,\",\"platform\":\"mac\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"⌫\",\"platform\":\"mac\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"⇞\",\"platform\":\"mac\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"SHIFT+ALT+A\",\"platform\":\"mac\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+SHIFT+Z MOD+KeyY\",\"platform\":\"mac\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"CTRL+SHIFT+ALT+MOD+X\",\"platform\":\"mac\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":null,\"platform\":\"mac\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+SHIFT+K\",\"platform\":\"windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"ALT+MOD+S\",\"platform\":\"windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"CTRL+ALT+H\",\"platform\":\"windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+↩\",\"platform\":\"windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"SHIFT+'\",\"platform\":\"windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"CTRL+SHIFT+4\",\"platform\":\"windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"1-9, 0\",\"platform\":\"windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+,\",\"platform\":\"windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"⌫\",\"platform\":\"windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"⇞\",\"platform\":\"windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"SHIFT+ALT+A\",\"platform\":\"windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+SHIFT+Z MOD+KeyY\",\"platform\":\"windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"CTRL+SHIFT+ALT+MOD+X\",\"platform\":\"windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":null,\"platform\":\"windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+SHIFT+K\",\"platform\":\"linux\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"ALT+MOD+S\",\"platform\":\"linux\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"CTRL+ALT+H\",\"platform\":\"linux\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+↩\",\"platform\":\"linux\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"SHIFT+'\",\"platform\":\"linux\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"CTRL+SHIFT+4\",\"platform\":\"linux\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"1-9, 0\",\"platform\":\"linux\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+,\",\"platform\":\"linux\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"⌫\",\"platform\":\"linux\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"⇞\",\"platform\":\"linux\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"SHIFT+ALT+A\",\"platform\":\"linux\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+SHIFT+Z MOD+KeyY\",\"platform\":\"linux\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"CTRL+SHIFT+ALT+MOD+X\",\"platform\":\"linux\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":null,\"platform\":\"linux\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+SHIFT+K\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"CTRL+↓\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"1-9, 0\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":null,\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+SHIFT+K\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"CTRL+↓\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"1-9, 0\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":null,\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+SHIFT+K\",\"userAgent\":\"Mozilla/5.0 (X11; Linux x86_64)\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"CTRL+↓\",\"userAgent\":\"Mozilla/5.0 (X11; Linux x86_64)\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"1-9, 0\",\"userAgent\":\"Mozilla/5.0 (X11; Linux x86_64)\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":null,\"userAgent\":\"Mozilla/5.0 (X11; Linux x86_64)\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+SHIFT+K\",\"userAgent\":\"iPhone\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"CTRL+↓\",\"userAgent\":\"iPhone\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"1-9, 0\",\"userAgent\":\"iPhone\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":null,\"userAgent\":\"iPhone\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+SHIFT+K\",\"userAgent\":\"Windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"CTRL+↓\",\"userAgent\":\"Windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"1-9, 0\",\"userAgent\":\"Windows\"}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":null,\"userAgent\":\"Windows\"}"]}
+{"fn":"shortcutPlatform","args":["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"]}
+{"fn":"shortcutPlatform","args":["Mozilla/5.0 (Windows NT 10.0; Win64; x64)"]}
+{"fn":"shortcutPlatform","args":["Mozilla/5.0 (X11; Linux x86_64)"]}
+{"fn":"shortcutPlatform","args":["Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)"]}
+{"fn":"shortcutPlatform","args":["Mozilla/5.0 (iPad; CPU OS 17_0)"]}
+{"fn":"shortcutPlatform","args":["Mozilla/5.0 (iPod touch)"]}
+{"fn":"shortcutPlatform","args":["Macintosh"]}
+{"fn":"shortcutPlatform","args":["Windows"]}
+{"fn":"shortcutPlatform","args":["X11; Linux"]}
+{"fn":"shortcutPlatform","args":["Android"]}
+{"fn":"shortcutPlatform","args":[""]}
+{"fn":"appMenuShortcutLabel","args":["{\"id\":\"save\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuShortcutLabel","args":["{\"id\":\"view-layout-grids\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuShortcutLabel","args":["{\"id\":\"edit.undo\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuShortcutLabel","args":["{\"id\":\"selection.duplicate\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuShortcutLabel","args":["{\"id\":\"present\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuShortcutLabel","args":["{\"id\":\"view-rulers\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuShortcutLabel","args":["{\"id\":\"save\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuShortcutLabel","args":["{\"id\":\"view-layout-grids\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuShortcutLabel","args":["{\"id\":\"edit.undo\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuShortcutLabel","args":["{\"id\":\"selection.duplicate\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuShortcutLabel","args":["{\"id\":\"present\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuShortcutLabel","args":["{\"id\":\"view-rulers\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuTinykeysShortcut","args":["{\"id\":\"save\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"save\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"save\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuTinykeysShortcut","args":["{\"id\":\"present\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"present\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"present\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuTinykeysShortcut","args":["{\"id\":\"view-layout-grids\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"view-layout-grids\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"view-layout-grids\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuTinykeysShortcut","args":["{\"id\":\"paste-to-replace\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"paste-to-replace\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"paste-to-replace\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuTinykeysShortcut","args":["{\"id\":\"replace-in-instance\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"replace-in-instance\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"replace-in-instance\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuTinykeysShortcut","args":["{\"id\":\"remove-auto-layout\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"remove-auto-layout\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"remove-auto-layout\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuTinykeysShortcut","args":["{\"id\":\"view-rulers\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"view-rulers\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"view-rulers\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuTinykeysShortcut","args":["{\"id\":\"view-pixel-grid\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"view-pixel-grid\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"view-pixel-grid\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuTinykeysShortcut","args":["{\"id\":\"selection.duplicate\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"selection.duplicate\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"selection.duplicate\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuTinykeysShortcut","args":["{\"id\":\"edit.redo\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"edit.redo\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"edit.redo\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"appMenuTinykeysShortcut","args":["{\"id\":\"unknown\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"unknown\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":\"unknown\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"edit.undo\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"edit.redo\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.selectAll\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.selectInverse\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.selectChildren\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.selectParent\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.selectNextSibling\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.selectPreviousSibling\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.duplicate\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.duplicateAsVariation\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.delete\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.group\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.frameSelection\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.ungroup\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.createComponent\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.convertToFrame\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.createComponentSet\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.detachInstance\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.detachIcon\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.goToMainComponent\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.resetInstanceOverrides\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.resetLayerOverrides\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.pushInstanceOverrides\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.createInstance\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.createSlot\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.wrapInAutoLayout\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.toggleMask\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.bringForward\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.bringToFront\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.sendBackward\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.sendToBack\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.toggleVisibility\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.toggleLock\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.flipHorizontal\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.flipVertical\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.distributeHorizontal\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.distributeVertical\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.tidyUp\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.packHorizontal\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.packVertical\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.arrangeSpread\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.arrangeCompact\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.arrangePack\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.arrangeFlowDown\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.arrangeFlowRight\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.arrangeTreeDown\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.arrangeTreeRight\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.arrangeRadial\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.arrangeNetwork\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.booleanUnion\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.booleanSubtract\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.booleanIntersect\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.booleanExclude\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.flatten\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.outlineText\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.outlineStroke\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.cropImage\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.moveToPage\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"selection.setOpacity\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"view.zoom100\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"view.zoomFit\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"view.zoomSelection\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"view.zoomNextFrame\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"view.zoomPreviousFrame\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"view.nextPage\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"view.previousPage\"}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":\"unknown\"}"]}
+{"fn":"editorCommandMetadataAll","args":[]}
+{"fn":"menuItemsNeedingSelection","args":[]}
+{"fn":"shortcutConstants","args":[]}
+{"fn":"shortcutCode","args":["z","KeyY"]}
+{"fn":"shortcutCode","args":["Z","KeyY"]}
+{"fn":"shortcutCode","args":["a","KeyQ"]}
+{"fn":"shortcutCode","args":["я","KeyZ"]}
+{"fn":"shortcutCode","args":["1","Digit1"]}
+{"fn":"shortcutCode","args":["","KeyS"]}
+{"fn":"shortcutCode","args":["é","KeyE"]}
+{"fn":"shortcutCode","args":["S","KeyS"]}
+{"fn":"shortcutCode","args":[" ","Space"]}
+{"fn":"shortcutCode","args":["Enter","NumpadEnter"]}
+{"fn":"shortcutCode","args":["ß","KeyS"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"s\",\"code\":\"KeyS\",\"metaKey\":true}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"s\",\"code\":\"KeyS\",\"ctrlKey\":true}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"s\",\"code\":\"KeyS\"}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"b\",\"code\":\"KeyB\",\"metaKey\":true,\"altKey\":true}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"k\",\"code\":\"KeyK\",\"ctrlKey\":true,\"altKey\":true}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"c\",\"code\":\"KeyC\",\"metaKey\":true,\"altKey\":true}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"z\",\"code\":\"KeyZ\",\"metaKey\":true,\"shiftKey\":true}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"z\",\"code\":\"KeyZ\",\"altKey\":true}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"я\",\"code\":\"KeyZ\",\"metaKey\":true}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"a\",\"code\":\"KeyA\",\"metaKey\":true,\"altKey\":true}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"0\",\"code\":\"Digit0\",\"ctrlKey\":true}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"1\",\"code\":\"Digit1\",\"metaKey\":true}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"4\",\"code\":\"Digit4\",\"metaKey\":true}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"\\\\\",\"code\":\"Backslash\",\"metaKey\":true}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"[\",\"code\":\"BracketLeft\",\"ctrlKey\":true}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":\"]\",\"code\":\"BracketRight\",\"ctrlKey\":true}"]}
+{"fn":"nudgeDistance","args":["{\"large\":true,\"nudge\":{\"small\":1,\"large\":10}}"]}
+{"fn":"nudgeDistance","args":["{\"large\":false,\"nudge\":{\"small\":1,\"large\":10}}"]}
+{"fn":"nudgeDistance","args":["{\"large\":true,\"nudge\":{\"small\":2,\"large\":20}}"]}
+{"fn":"nudgeDistance","args":["{\"large\":false,\"nudge\":{\"small\":2,\"large\":20}}"]}
+{"fn":"nudgeDistance","args":["{\"large\":true}"]}
+{"fn":"nudgeDistance","args":["{\"large\":false}"]}
+{"fn":"nudgeForKey","args":["{\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"selectedIds\":[\"0:3\"],\"editingTextId\":null},\"event\":{\"code\":\"ArrowUp\"}}"]}
+{"fn":"nudgeForKey","args":["{\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"selectedIds\":[\"0:3\"],\"editingTextId\":null},\"event\":{\"code\":\"ArrowRight\",\"shiftKey\":true}}"]}
+{"fn":"nudgeForKey","args":["{\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"selectedIds\":[],\"editingTextId\":null},\"event\":{\"code\":\"ArrowUp\"}}"]}
+{"fn":"nudgeForKey","args":["{\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"selectedIds\":[\"0:3\"],\"editingTextId\":\"4:2\"},\"event\":{\"code\":\"ArrowUp\"}}"]}
+{"fn":"nudgeForKey","args":["{\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"selectedIds\":[\"0:3\"],\"editingTextId\":null},\"event\":{\"code\":\"ArrowUp\",\"metaKey\":true}}"]}
+{"fn":"nudgeForKey","args":["{\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"selectedIds\":[\"0:3\"],\"editingTextId\":null},\"event\":{\"code\":\"ArrowUp\",\"altKey\":true}}"]}
+{"fn":"nudgeForKey","args":["{\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"selectedIds\":[\"0:3\"],\"editingTextId\":null},\"event\":{\"code\":\"ArrowUp\",\"ctrlKey\":true}}"]}
+{"fn":"nudgeForKey","args":["{\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"selectedIds\":[\"0:3\"],\"editingTextId\":null},\"event\":{\"code\":\"KeyA\"}}"]}
+{"fn":"nudgeForKey","args":["{\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"play\",\"revision\":2},\"hostRestrictions\":{},\"selectedIds\":[\"0:3\"],\"editingTextId\":null},\"event\":{\"code\":\"ArrowLeft\"}}"]}
+{"fn":"nudgeForKey","args":["{\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"shader\"},\"hostRestrictions\":{},\"selectedIds\":[\"0:3\"],\"editingTextId\":null},\"event\":{\"code\":\"ArrowLeft\"}}"]}
+{"fn":"nudgeForKey","args":["{\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"selectedIds\":[\"0:3\"],\"editingTextId\":null},\"event\":{\"code\":\"ArrowDown\",\"shiftKey\":true},\"nudge\":{\"small\":3,\"large\":33}}"]}
+{"fn":"nudgeForKey","args":["{\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"selectedIds\":[\"0:3\",\"0:4\"],\"editingTextId\":null},\"event\":{\"code\":\"ArrowDown\"},\"nudge\":{\"small\":0.5,\"large\":5}}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"ZOOM\",\"heldMs\":0,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"ZOOM\",\"heldMs\":0,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"ZOOM\",\"heldMs\":249,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"ZOOM\",\"heldMs\":249,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"ZOOM\",\"heldMs\":250,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"ZOOM\",\"heldMs\":250,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"ZOOM\",\"heldMs\":1000,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"ZOOM\",\"heldMs\":1000,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"SELECT\",\"heldMs\":0,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"SELECT\",\"heldMs\":0,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"SELECT\",\"heldMs\":249,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"SELECT\",\"heldMs\":249,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"SELECT\",\"heldMs\":250,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"SELECT\",\"heldMs\":250,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"SELECT\",\"heldMs\":1000,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":null,\"activeTool\":\"SELECT\",\"heldMs\":1000,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"ZOOM\",\"heldMs\":0,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"ZOOM\",\"heldMs\":0,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"ZOOM\",\"heldMs\":249,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"ZOOM\",\"heldMs\":249,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"ZOOM\",\"heldMs\":250,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"ZOOM\",\"heldMs\":250,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"ZOOM\",\"heldMs\":1000,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"ZOOM\",\"heldMs\":1000,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"SELECT\",\"heldMs\":0,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"SELECT\",\"heldMs\":0,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"SELECT\",\"heldMs\":249,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"SELECT\",\"heldMs\":249,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"SELECT\",\"heldMs\":250,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"SELECT\",\"heldMs\":250,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"SELECT\",\"heldMs\":1000,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"SELECT\",\"activeTool\":\"SELECT\",\"heldMs\":1000,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"ZOOM\",\"heldMs\":0,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"ZOOM\",\"heldMs\":0,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"ZOOM\",\"heldMs\":249,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"ZOOM\",\"heldMs\":249,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"ZOOM\",\"heldMs\":250,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"ZOOM\",\"heldMs\":250,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"ZOOM\",\"heldMs\":1000,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"ZOOM\",\"heldMs\":1000,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"SELECT\",\"heldMs\":0,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"SELECT\",\"heldMs\":0,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"SELECT\",\"heldMs\":249,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"SELECT\",\"heldMs\":249,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"SELECT\",\"heldMs\":250,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"SELECT\",\"heldMs\":250,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"SELECT\",\"heldMs\":1000,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"RECTANGLE\",\"activeTool\":\"SELECT\",\"heldMs\":1000,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"ZOOM\",\"heldMs\":0,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"ZOOM\",\"heldMs\":0,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"ZOOM\",\"heldMs\":249,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"ZOOM\",\"heldMs\":249,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"ZOOM\",\"heldMs\":250,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"ZOOM\",\"heldMs\":250,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"ZOOM\",\"heldMs\":1000,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"ZOOM\",\"heldMs\":1000,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"SELECT\",\"heldMs\":0,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"SELECT\",\"heldMs\":0,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"SELECT\",\"heldMs\":249,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"SELECT\",\"heldMs\":249,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"SELECT\",\"heldMs\":250,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"SELECT\",\"heldMs\":250,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"SELECT\",\"heldMs\":1000,\"zoomed\":false}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"ZOOM\",\"activeTool\":\"SELECT\",\"heldMs\":1000,\"zoomed\":true}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":\"HAND\",\"activeTool\":\"ZOOM\",\"heldMs\":249.9,\"zoomed\":false}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"j\",\"code\":\"KeyJ\",\"metaKey\":true},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"j\",\"code\":\"KeyJ\",\"ctrlKey\":true},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"j\",\"code\":\"KeyJ\",\"metaKey\":true,\"altKey\":true},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"j\",\"code\":\"KeyJ\",\"metaKey\":true,\"shiftKey\":true},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"j\",\"code\":\"KeyJ\",\"metaKey\":true},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":\"1:2\",\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"j\",\"code\":\"KeyJ\",\"metaKey\":true},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":true,\"cutTool\":false,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"j\",\"code\":\"KeyJ\",\"metaKey\":true},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":false}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"ArrowUp\",\"code\":\"ArrowUp\"},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"ArrowDown\",\"code\":\"ArrowDown\",\"shiftKey\":true},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"ArrowLeft\",\"code\":\"ArrowLeft\",\"repeat\":true},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"ArrowRight\",\"code\":\"ArrowRight\"},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true},\"onCanvas\":false}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"ArrowRight\",\"code\":\"ArrowRight\",\"altKey\":true},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"x\",\"code\":\"KeyX\"},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"x\",\"code\":\"KeyX\",\"shiftKey\":true},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"Escape\",\"code\":\"Escape\"},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":true,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"Escape\",\"code\":\"Escape\"},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"r\",\"code\":\"KeyR\"},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":true,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"r\",\"code\":\"KeyR\"},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"x\",\"code\":\"KeyX\"},\"state\":{\"documentKind\":\"board\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"x\",\"code\":\"KeyX\"},\"state\":{\"documentKind\":\"board\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":true,\"nodeEdit\":true}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"ArrowUp\",\"code\":\"ArrowUp\"},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true},\"nudge\":{\"small\":2,\"large\":20}}"]}
+{"fn":"runNodeEditKey","args":["{\"event\":{\"key\":\"ArrowUp\",\"code\":\"ArrowUp\",\"shiftKey\":true},\"state\":{\"documentKind\":\"design\",\"canvasView\":{\"id\":\"edit\"},\"hostRestrictions\":{},\"editingTextId\":null,\"numberFieldFocused\":false,\"cutTool\":false,\"nodeEdit\":true},\"nudge\":{\"small\":2,\"large\":20}}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"constants\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"menuEntries\",\"entries\":[{\"separator\":true},{\"label\":\"No id\",\"shortcut\":\"MOD+A\"},{\"menuId\":\"one\",\"label\":\"One\",\"shortcut\":\"MOD+B\"},{\"menuId\":\"parent\",\"label\":\"Parent\",\"shortcut\":\"MOD+P\",\"sub\":[{\"menuId\":\"child\",\"label\":\"Child\",\"shortcut\":\"MOD+C\"},{\"label\":\"Page\",\"sub\":[{\"menuId\":\"deep\",\"label\":\"Deep\",\"shortcut\":\"MOD+D\"}]}]},{\"menuId\":\"nos\",\"label\":\"No shortcut\"}]}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"sections\",\"sections\":[{\"id\":\"s1\",\"label\":\"Tools\",\"entries\":[{\"id\":\"a\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"b\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"c\",\"label\":\"Select\",\"shortcut\":\"V\"}]},{\"id\":\"s2\",\"label\":\"Empty\",\"entries\":[]},{\"id\":\"s3\",\"label\":\"Edit\",\"entries\":[{\"id\":\"d\",\"label\":\"Undo\",\"shortcut\":\"⌘Z\"},{\"id\":\"e\",\"label\":\"Zoom in\",\"shortcut\":\"⌘+\"},{\"id\":\"f\",\"label\":\"İstanbul Test\",\"shortcut\":\"⌘I\",\"gesture\":\"click\"}]}]}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"keyGroups\",\"shortcut\":\"1-9, 0\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"keyGroups\",\"shortcut\":\"G G\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"keyGroups\",\"shortcut\":\"⌘,\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"keyGroups\",\"shortcut\":\"⇧⌘E\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"keyGroups\",\"shortcut\":\"\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"keyGroups\",\"shortcut\":\"A, B C\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"keyGroups\",\"shortcut\":\"  \"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"keyGroups\",\"shortcut\":\"⌘A, ⌘B\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"keyGroups\",\"shortcut\":\", \"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"keyGroups\",\"shortcut\":\"A  B\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"filter\",\"sections\":[{\"id\":\"s1\",\"label\":\"Tools\",\"entries\":[{\"id\":\"a\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"b\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"c\",\"label\":\"Select\",\"shortcut\":\"V\"}]},{\"id\":\"s2\",\"label\":\"Empty\",\"entries\":[]},{\"id\":\"s3\",\"label\":\"Edit\",\"entries\":[{\"id\":\"d\",\"label\":\"Undo\",\"shortcut\":\"⌘Z\"},{\"id\":\"e\",\"label\":\"Zoom in\",\"shortcut\":\"⌘+\"},{\"id\":\"f\",\"label\":\"İstanbul Test\",\"shortcut\":\"⌘I\",\"gesture\":\"click\"}]}],\"query\":\"\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"filter\",\"sections\":[{\"id\":\"s1\",\"label\":\"Tools\",\"entries\":[{\"id\":\"a\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"b\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"c\",\"label\":\"Select\",\"shortcut\":\"V\"}]},{\"id\":\"s2\",\"label\":\"Empty\",\"entries\":[]},{\"id\":\"s3\",\"label\":\"Edit\",\"entries\":[{\"id\":\"d\",\"label\":\"Undo\",\"shortcut\":\"⌘Z\"},{\"id\":\"e\",\"label\":\"Zoom in\",\"shortcut\":\"⌘+\"},{\"id\":\"f\",\"label\":\"İstanbul Test\",\"shortcut\":\"⌘I\",\"gesture\":\"click\"}]}],\"query\":\"  \"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"filter\",\"sections\":[{\"id\":\"s1\",\"label\":\"Tools\",\"entries\":[{\"id\":\"a\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"b\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"c\",\"label\":\"Select\",\"shortcut\":\"V\"}]},{\"id\":\"s2\",\"label\":\"Empty\",\"entries\":[]},{\"id\":\"s3\",\"label\":\"Edit\",\"entries\":[{\"id\":\"d\",\"label\":\"Undo\",\"shortcut\":\"⌘Z\"},{\"id\":\"e\",\"label\":\"Zoom in\",\"shortcut\":\"⌘+\"},{\"id\":\"f\",\"label\":\"İstanbul Test\",\"shortcut\":\"⌘I\",\"gesture\":\"click\"}]}],\"query\":\"select\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"filter\",\"sections\":[{\"id\":\"s1\",\"label\":\"Tools\",\"entries\":[{\"id\":\"a\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"b\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"c\",\"label\":\"Select\",\"shortcut\":\"V\"}]},{\"id\":\"s2\",\"label\":\"Empty\",\"entries\":[]},{\"id\":\"s3\",\"label\":\"Edit\",\"entries\":[{\"id\":\"d\",\"label\":\"Undo\",\"shortcut\":\"⌘Z\"},{\"id\":\"e\",\"label\":\"Zoom in\",\"shortcut\":\"⌘+\"},{\"id\":\"f\",\"label\":\"İstanbul Test\",\"shortcut\":\"⌘I\",\"gesture\":\"click\"}]}],\"query\":\"TOOLS\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"filter\",\"sections\":[{\"id\":\"s1\",\"label\":\"Tools\",\"entries\":[{\"id\":\"a\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"b\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"c\",\"label\":\"Select\",\"shortcut\":\"V\"}]},{\"id\":\"s2\",\"label\":\"Empty\",\"entries\":[]},{\"id\":\"s3\",\"label\":\"Edit\",\"entries\":[{\"id\":\"d\",\"label\":\"Undo\",\"shortcut\":\"⌘Z\"},{\"id\":\"e\",\"label\":\"Zoom in\",\"shortcut\":\"⌘+\"},{\"id\":\"f\",\"label\":\"İstanbul Test\",\"shortcut\":\"⌘I\",\"gesture\":\"click\"}]}],\"query\":\"⌘z\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"filter\",\"sections\":[{\"id\":\"s1\",\"label\":\"Tools\",\"entries\":[{\"id\":\"a\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"b\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"c\",\"label\":\"Select\",\"shortcut\":\"V\"}]},{\"id\":\"s2\",\"label\":\"Empty\",\"entries\":[]},{\"id\":\"s3\",\"label\":\"Edit\",\"entries\":[{\"id\":\"d\",\"label\":\"Undo\",\"shortcut\":\"⌘Z\"},{\"id\":\"e\",\"label\":\"Zoom in\",\"shortcut\":\"⌘+\"},{\"id\":\"f\",\"label\":\"İstanbul Test\",\"shortcut\":\"⌘I\",\"gesture\":\"click\"}]}],\"query\":\"Undo\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"filter\",\"sections\":[{\"id\":\"s1\",\"label\":\"Tools\",\"entries\":[{\"id\":\"a\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"b\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"c\",\"label\":\"Select\",\"shortcut\":\"V\"}]},{\"id\":\"s2\",\"label\":\"Empty\",\"entries\":[]},{\"id\":\"s3\",\"label\":\"Edit\",\"entries\":[{\"id\":\"d\",\"label\":\"Undo\",\"shortcut\":\"⌘Z\"},{\"id\":\"e\",\"label\":\"Zoom in\",\"shortcut\":\"⌘+\"},{\"id\":\"f\",\"label\":\"İstanbul Test\",\"shortcut\":\"⌘I\",\"gesture\":\"click\"}]}],\"query\":\"drag\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"filter\",\"sections\":[{\"id\":\"s1\",\"label\":\"Tools\",\"entries\":[{\"id\":\"a\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"b\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"c\",\"label\":\"Select\",\"shortcut\":\"V\"}]},{\"id\":\"s2\",\"label\":\"Empty\",\"entries\":[]},{\"id\":\"s3\",\"label\":\"Edit\",\"entries\":[{\"id\":\"d\",\"label\":\"Undo\",\"shortcut\":\"⌘Z\"},{\"id\":\"e\",\"label\":\"Zoom in\",\"shortcut\":\"⌘+\"},{\"id\":\"f\",\"label\":\"İstanbul Test\",\"shortcut\":\"⌘I\",\"gesture\":\"click\"}]}],\"query\":\"istanbul\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"filter\",\"sections\":[{\"id\":\"s1\",\"label\":\"Tools\",\"entries\":[{\"id\":\"a\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"b\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"c\",\"label\":\"Select\",\"shortcut\":\"V\"}]},{\"id\":\"s2\",\"label\":\"Empty\",\"entries\":[]},{\"id\":\"s3\",\"label\":\"Edit\",\"entries\":[{\"id\":\"d\",\"label\":\"Undo\",\"shortcut\":\"⌘Z\"},{\"id\":\"e\",\"label\":\"Zoom in\",\"shortcut\":\"⌘+\"},{\"id\":\"f\",\"label\":\"İstanbul Test\",\"shortcut\":\"⌘I\",\"gesture\":\"click\"}]}],\"query\":\"İSTANBUL\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"filter\",\"sections\":[{\"id\":\"s1\",\"label\":\"Tools\",\"entries\":[{\"id\":\"a\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"b\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"c\",\"label\":\"Select\",\"shortcut\":\"V\"}]},{\"id\":\"s2\",\"label\":\"Empty\",\"entries\":[]},{\"id\":\"s3\",\"label\":\"Edit\",\"entries\":[{\"id\":\"d\",\"label\":\"Undo\",\"shortcut\":\"⌘Z\"},{\"id\":\"e\",\"label\":\"Zoom in\",\"shortcut\":\"⌘+\"},{\"id\":\"f\",\"label\":\"İstanbul Test\",\"shortcut\":\"⌘I\",\"gesture\":\"click\"}]}],\"query\":\"empty\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"filter\",\"sections\":[{\"id\":\"s1\",\"label\":\"Tools\",\"entries\":[{\"id\":\"a\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"b\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"c\",\"label\":\"Select\",\"shortcut\":\"V\"}]},{\"id\":\"s2\",\"label\":\"Empty\",\"entries\":[]},{\"id\":\"s3\",\"label\":\"Edit\",\"entries\":[{\"id\":\"d\",\"label\":\"Undo\",\"shortcut\":\"⌘Z\"},{\"id\":\"e\",\"label\":\"Zoom in\",\"shortcut\":\"⌘+\"},{\"id\":\"f\",\"label\":\"İstanbul Test\",\"shortcut\":\"⌘I\",\"gesture\":\"click\"}]}],\"query\":\"zoom  in\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"filter\",\"sections\":[{\"id\":\"s1\",\"label\":\"Tools\",\"entries\":[{\"id\":\"a\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"b\",\"label\":\"Select\",\"shortcut\":\"V\",\"gesture\":\"drag\"},{\"id\":\"c\",\"label\":\"Select\",\"shortcut\":\"V\"}]},{\"id\":\"s2\",\"label\":\"Empty\",\"entries\":[]},{\"id\":\"s3\",\"label\":\"Edit\",\"entries\":[{\"id\":\"d\",\"label\":\"Undo\",\"shortcut\":\"⌘Z\"},{\"id\":\"e\",\"label\":\"Zoom in\",\"shortcut\":\"⌘+\"},{\"id\":\"f\",\"label\":\"İstanbul Test\",\"shortcut\":\"⌘I\",\"gesture\":\"click\"}]}],\"query\":\"x\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[],\"otherPages\":[{\"id\":\"p2\",\"name\":\"Page Two\"}],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":false,\"cloudBinding\":false,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{},\"commandEnabled\":{}},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[\"0:3\",\"0:4\"],\"otherPages\":[],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":true,\"theme\":\"dark\",\"hasWritableSource\":true,\"cloudBinding\":true,\"visiblePaneCount\":2,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":false,\"objects\":false,\"pixelGrid\":false},\"selectedNodes\":[{\"type\":\"TEXT\"}],\"nodes\":{\"0:3\":{\"layoutMode\":\"VERTICAL\"}},\"commandEnabled\":{\"edit.undo\":false,\"selection.duplicate\":false},\"canStartShaderMode\":true,\"textLinkTargets\":3,\"replaceableInstanceLayers\":2,\"canAutoArrangeNodes\":true,\"profilerHudVisible\":true,\"commentsShowOnCanvas\":true,\"layersPanelOpen\":true,\"designPanelOpen\":true,\"showAnnotations\":true,\"showPixelGrid\":false,\"showLayoutGrids\":false,\"showRemoteCursors\":true,\"autosaveEnabled\":true},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[\"0:3\",\"0:4\"],\"otherPages\":[],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":true,\"theme\":\"dark\",\"hasWritableSource\":true,\"cloudBinding\":true,\"visiblePaneCount\":2,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":false,\"objects\":false,\"pixelGrid\":false},\"selectedNodes\":[{\"type\":\"TEXT\"}],\"nodes\":{\"0:3\":{\"layoutMode\":\"VERTICAL\"}},\"commandEnabled\":{\"edit.undo\":false,\"selection.duplicate\":false},\"canStartShaderMode\":true,\"textLinkTargets\":3,\"replaceableInstanceLayers\":2,\"canAutoArrangeNodes\":true,\"profilerHudVisible\":true,\"commentsShowOnCanvas\":true,\"layersPanelOpen\":true,\"designPanelOpen\":true,\"showAnnotations\":true,\"showPixelGrid\":false,\"showLayoutGrids\":false,\"showRemoteCursors\":true,\"autosaveEnabled\":true},\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[\"0:3\",\"0:4\"],\"otherPages\":[],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":true,\"theme\":\"dark\",\"hasWritableSource\":true,\"cloudBinding\":true,\"visiblePaneCount\":2,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":false,\"objects\":false,\"pixelGrid\":false},\"selectedNodes\":[{\"type\":\"TEXT\"}],\"nodes\":{\"0:3\":{\"layoutMode\":\"VERTICAL\"}},\"commandEnabled\":{\"edit.undo\":false,\"selection.duplicate\":false},\"canStartShaderMode\":true,\"textLinkTargets\":3,\"replaceableInstanceLayers\":2,\"canAutoArrangeNodes\":true,\"profilerHudVisible\":true,\"commentsShowOnCanvas\":true,\"layersPanelOpen\":true,\"designPanelOpen\":true,\"showAnnotations\":true,\"showPixelGrid\":false,\"showLayoutGrids\":false,\"showRemoteCursors\":true,\"autosaveEnabled\":true},\"userAgent\":\"Mozilla/5.0 (X11; Linux x86_64)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[],\"otherPages\":[{\"id\":\"p2\",\"name\":\"Page Two\"}],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"auto\",\"hasWritableSource\":false,\"cloudBinding\":false,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{},\"commandEnabled\":{}},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[],\"otherPages\":[{\"id\":\"p2\",\"name\":\"Page Two\"}],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":false,\"cloudBinding\":false,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{},\"commandEnabled\":{},\"showAnnotations\":null,\"showPixelGrid\":null,\"showLayoutGrids\":null},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[],\"otherPages\":[{\"id\":\"p2\",\"name\":\"Page Two\"}],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":false,\"cloudBinding\":false,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{},\"commandEnabled\":{},\"showAnnotations\":false,\"showPixelGrid\":true,\"showLayoutGrids\":true},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[\"0:3\"],\"otherPages\":[{\"id\":\"p2\",\"name\":\"Page Two\"}],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":false,\"cloudBinding\":false,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{},\"commandEnabled\":{}},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[],\"otherPages\":[{\"id\":\"p2\",\"name\":\"Page Two\"}],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":false,\"cloudBinding\":false,\"visiblePaneCount\":2,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{},\"commandEnabled\":{}},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[],\"otherPages\":[{\"id\":\"p2\",\"name\":\"Page Two\"}],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":false,\"cloudBinding\":false,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{},\"commandEnabled\":{},\"canStartShaderMode\":true,\"textLinkTargets\":1},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[],\"otherPages\":[{\"id\":\"p2\",\"name\":\"Page Two\"}],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":false,\"cloudBinding\":false,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{},\"commandEnabled\":{},\"replaceableInstanceLayers\":1,\"canAutoArrangeNodes\":true},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[\"0:3\"],\"otherPages\":[{\"id\":\"p2\",\"name\":\"Page Two\"}],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":false,\"cloudBinding\":false,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[{\"type\":\"TEXT\"}],\"nodes\":{\"0:3\":{\"layoutMode\":\"HORIZONTAL\"}},\"commandEnabled\":{}},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[\"0:3\"],\"otherPages\":[{\"id\":\"p2\",\"name\":\"Page Two\"}],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":false,\"cloudBinding\":false,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{\"0:3\":{\"layoutMode\":\"NONE\"}},\"commandEnabled\":{}},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[],\"otherPages\":[{\"id\":\"p2\",\"name\":\"Page Two\"}],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":true,\"cloudBinding\":false,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{},\"commandEnabled\":{}},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[],\"otherPages\":[{\"id\":\"p2\",\"name\":\"Page Two\"}],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":false,\"cloudBinding\":true,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{},\"commandEnabled\":{}},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[],\"otherPages\":[],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":true,\"cloudBinding\":true,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{},\"commandEnabled\":{}},\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[],\"otherPages\":[{\"id\":\"a\",\"name\":\"A\"},{\"id\":\"b\",\"name\":\"B\"}],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":false,\"cloudBinding\":false,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{},\"commandEnabled\":{}},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[],\"otherPages\":[{\"id\":\"p2\",\"name\":\"Page Two\"}],\"availableLocales\":[\"id\"],\"localeLabels\":{\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":false,\"cloudBinding\":false,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{},\"commandEnabled\":{},\"locale\":\"id\"},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[],\"otherPages\":[{\"id\":\"p2\",\"name\":\"Page Two\"}],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":false,\"cloudBinding\":false,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{},\"commandEnabled\":{\"edit.undo\":false,\"selection.duplicate\":false,\"view.zoomFit\":false}},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":[],\"otherPages\":[{\"id\":\"p2\",\"name\":\"Page Two\"}],\"availableLocales\":[\"en\",\"id\"],\"localeLabels\":{\"en\":\"English\",\"id\":\"Bahasa\"},\"showRulers\":false,\"theme\":\"light\",\"hasWritableSource\":false,\"cloudBinding\":false,\"visiblePaneCount\":1,\"maxVisiblePanes\":2,\"snappingPreferences\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true},\"selectedNodes\":[],\"nodes\":{},\"commandEnabled\":{},\"documentKind\":\"board\",\"canvasView\":{\"id\":\"shader\"},\"hostRestrictions\":{\"readOnly\":true}},\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"}"]}
+{"fn":"menuState","args":["{\"op\":\"featureAvailable\",\"state\":{\"hasWritableSource\":false,\"cloudBinding\":false}}"]}
+{"fn":"menuState","args":["{\"op\":\"featureAvailable\",\"state\":{\"hasWritableSource\":true,\"cloudBinding\":false}}"]}
+{"fn":"menuState","args":["{\"op\":\"featureAvailable\",\"state\":{\"hasWritableSource\":false,\"cloudBinding\":true}}"]}
+{"fn":"menuState","args":["{\"op\":\"featureAvailable\",\"state\":{\"hasWritableSource\":true,\"cloudBinding\":true}}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"s\",\"code\":\"KeyS\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"s\",\"code\":\"KeyS\",\"ctrl\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"v\",\"code\":\"KeyV\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"r\",\"code\":\"KeyR\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"a\",\"code\":\"KeyA\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"S\",\"code\":\"KeyS\",\"shift\":true,\"setup\":{\"documentKind\":\"board\"}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"S\",\"code\":\"KeyS\",\"shift\":true,\"setup\":{\"documentKind\":\"design\"}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"x\",\"code\":\"KeyX\",\"setup\":{\"documentKind\":\"board\"}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"x\",\"code\":\"KeyX\",\"setup\":{\"documentKind\":\"design\"}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"5\",\"code\":\"Digit5\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"%\",\"code\":\"Digit5\",\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"0\",\"code\":\"Digit0\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"1\",\"code\":\"Digit1\",\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"2\",\"code\":\"Digit2\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Enter\",\"code\":\"Enter\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Enter\",\"code\":\"Enter\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Enter\",\"code\":\"Enter\",\"meta\":true,\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Backspace\",\"code\":\"Backspace\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Delete\",\"code\":\"Delete\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Delete\",\"code\":\"Delete\",\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"y\",\"code\":\"KeyY\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"a\",\"code\":\"KeyA\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"A\",\"code\":\"KeyA\",\"meta\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"d\",\"code\":\"KeyD\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"g\",\"code\":\"KeyG\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"G\",\"code\":\"KeyG\",\"meta\":true,\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"G\",\"code\":\"KeyG\",\"meta\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"k\",\"code\":\"KeyK\",\"meta\":true,\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"b\",\"code\":\"KeyB\",\"meta\":true,\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"m\",\"code\":\"KeyM\",\"meta\":true,\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"m\",\"code\":\"KeyM\",\"meta\":true,\"ctrl\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"]\",\"code\":\"BracketRight\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"]\",\"code\":\"BracketRight\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"[\",\"code\":\"BracketLeft\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"[\",\"code\":\"BracketLeft\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"h\",\"code\":\"KeyH\",\"meta\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"l\",\"code\":\"KeyL\",\"meta\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"H\",\"code\":\"KeyH\",\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"V\",\"code\":\"KeyV\",\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"h\",\"code\":\"KeyH\",\"ctrl\":true,\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"v\",\"code\":\"KeyV\",\"ctrl\":true,\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"t\",\"code\":\"KeyT\",\"ctrl\":true,\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"u\",\"code\":\"KeyU\",\"alt\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"S\",\"code\":\"KeyS\",\"alt\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"i\",\"code\":\"KeyI\",\"alt\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"e\",\"code\":\"KeyE\",\"alt\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"f\",\"code\":\"KeyF\",\"alt\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"n\",\"code\":\"KeyN\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"N\",\"code\":\"KeyN\",\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"PageDown\",\"code\":\"PageDown\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"PageUp\",\"code\":\"PageUp\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"0\",\"code\":\"Digit0\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"=\",\"code\":\"Equal\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"=\",\"code\":\"Equal\",\"meta\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"-\",\"code\":\"Minus\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"-\",\"code\":\"Minus\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"=\",\"code\":\"Equal\",\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"w\",\"code\":\"KeyW\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"n\",\"code\":\"KeyN\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"t\",\"code\":\"KeyT\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"o\",\"code\":\"KeyO\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"f\",\"code\":\"KeyF\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"r\",\"code\":\"KeyR\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"k\",\"code\":\"KeyK\",\"meta\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"E\",\"code\":\"KeyE\",\"meta\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"S\",\"code\":\"KeyS\",\"meta\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"S\",\"code\":\"KeyS\",\"meta\":true,\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"R\",\"code\":\"KeyR\",\"meta\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"R\",\"code\":\"KeyR\",\"alt\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"c\",\"code\":\"KeyC\",\"meta\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"A\",\"code\":\"KeyA\",\"alt\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"c\",\"code\":\"KeyC\",\"meta\":true,\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"v\",\"code\":\"KeyV\",\"meta\":true,\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"c\",\"code\":\"KeyC\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\",\",\"code\":\"Comma\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"g\",\"code\":\"KeyG\",\"ctrl\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"4\",\"code\":\"Digit4\",\"ctrl\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"'\",\"code\":\"Quote\",\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"'\",\"code\":\"Quote\",\"meta\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"\\\\\",\"code\":\"Backslash\",\"meta\":true,\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"\\\\\",\"code\":\"Backslash\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"j\",\"code\":\"KeyJ\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"C\",\"code\":\"KeyC\",\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"R\",\"code\":\"KeyR\",\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"R\",\"code\":\"KeyR\",\"shift\":true,\"setup\":{\"showRulers\":false}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Tab\",\"code\":\"Tab\",\"ctrl\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Tab\",\"code\":\"Tab\",\"ctrl\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Tab\",\"code\":\"Tab\",\"setup\":{\"focus\":\"canvas\"}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Tab\",\"code\":\"Tab\",\"shift\":true,\"setup\":{\"focus\":\"canvas\"}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Tab\",\"code\":\"Tab\",\"setup\":{\"focus\":\"body\"}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Tab\",\"code\":\"Tab\",\"setup\":{\"focus\":\"input\"}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"?\",\"code\":\"Slash\",\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"w\",\"code\":\"KeyW\",\"meta\":true,\"setup\":{\"focus\":\"canvas-text-input\"}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"x\",\"code\":\"KeyX\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\";\",\"code\":\"Semicolon\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"a\",\"code\":\"KeyA\",\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"h\",\"code\":\"KeyH\",\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"d\",\"code\":\"KeyD\",\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"w\",\"code\":\"KeyW\",\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"v\",\"code\":\"KeyV\",\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"s\",\"code\":\"KeyS\",\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"å\",\"code\":\"KeyA\",\"alt\":true,\"setup\":{\"selectedIds\":[\"0:3\",\"0:4\"]}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"ß\",\"code\":\"KeyW\",\"alt\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"focus\":\"input\"},\"name\":\"esc input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"focus\":\"textarea\"},\"name\":\"esc textarea\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"focus\":\"canvas-text-input\"},\"name\":\"esc canvas text input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"focus\":\"canvas\"},\"name\":\"esc canvas\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"focus\":\"button\"},\"name\":\"esc button\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"setup\":{\"focus\":\"input\"},\"name\":\"undo input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"setup\":{\"focus\":\"textarea\"},\"name\":\"undo textarea\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"setup\":{\"focus\":\"canvas-text-input\"},\"name\":\"undo canvas text input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"y\",\"code\":\"KeyY\",\"meta\":true,\"setup\":{\"focus\":\"canvas-text-input\"},\"name\":\"redo y canvas text input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"shift\":true,\"setup\":{\"focus\":\"input\"},\"name\":\"redo input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"s\",\"code\":\"KeyS\",\"meta\":true,\"setup\":{\"focus\":\"input\"},\"name\":\"save input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"S\",\"code\":\"KeyS\",\"meta\":true,\"shift\":true,\"setup\":{\"focus\":\"input\"},\"name\":\"save as input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"o\",\"code\":\"KeyO\",\"meta\":true,\"setup\":{\"focus\":\"input\"},\"name\":\"open input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"n\",\"code\":\"KeyN\",\"meta\":true,\"setup\":{\"focus\":\"input\"},\"name\":\"new design input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"t\",\"code\":\"KeyT\",\"meta\":true,\"setup\":{\"focus\":\"input\"},\"name\":\"new tab input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"w\",\"code\":\"KeyW\",\"meta\":true,\"setup\":{\"focus\":\"input\"},\"name\":\"close tab input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\",\",\"code\":\"Comma\",\"meta\":true,\"setup\":{\"focus\":\"input\"},\"name\":\"settings input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"j\",\"code\":\"KeyJ\",\"meta\":true,\"setup\":{\"focus\":\"input\"},\"name\":\"toggle ai input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"\\\\\",\"code\":\"Backslash\",\"meta\":true,\"setup\":{\"focus\":\"input\"},\"name\":\"toggle ui input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"c\",\"code\":\"KeyC\",\"meta\":true,\"setup\":{\"focus\":\"input\"},\"name\":\"copy input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"a\",\"code\":\"KeyA\",\"setup\":{\"focus\":\"input\"},\"name\":\"tool key input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"5\",\"code\":\"Digit5\",\"setup\":{\"focus\":\"input\"},\"name\":\"opacity input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"overlay\":\"dialog\"},\"name\":\"obsc dialog\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"overlay\":\"menu\"},\"name\":\"esc menu\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"overlay\":\"listbox\"},\"name\":\"esc listbox\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"overlay\":\"picker\"},\"name\":\"esc picker\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"overlay\":\"dismissable\"},\"name\":\"esc dismissable\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"overlay\":\"closed-dialog\"},\"name\":\"esc closed dialog\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"overlay\":\"hidden-dialog\"},\"name\":\"esc hidden dialog\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"overlay\":\"picker-dismissable\"},\"name\":\"esc picker dismissable\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"overlay\":\"picker-inside-dismissable\"},\"name\":\"esc picker inside dismissable\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"overlay\":\"dialog\",\"origin\":\"overlay\"},\"name\":\"esc origin overlay\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"overlay\":\"menu\",\"origin\":\"overlay\"},\"name\":\"esc origin menu\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"setup\":{\"overlay\":\"picker\"},\"name\":\"undo picker\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"setup\":{\"overlay\":\"picker-dismissable\"},\"name\":\"undo picker dismissable\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"setup\":{\"overlay\":\"dialog\"},\"name\":\"undo dialog\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"setup\":{\"overlay\":\"menu\",\"origin\":\"overlay\"},\"name\":\"undo origin menu\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"numberFieldFocused\":true},\"name\":\"esc number field\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"editingTextId\":\"4:2\"},\"name\":\"esc editing text\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"setup\":{\"editingTextId\":\"4:2\"},\"name\":\"undo editing text\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"setup\":{\"editingTextId\":\"4:2\",\"focus\":\"canvas-text-input\"},\"name\":\"undo editing text canvas input\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"s\",\"code\":\"KeyS\",\"meta\":true,\"setup\":{\"editingTextId\":\"4:2\"},\"name\":\"save editing text\"}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"canvasView\":{\"id\":\"play\",\"revision\":1}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"setup\":{\"canvasView\":{\"id\":\"play\",\"revision\":1}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"s\",\"code\":\"KeyS\",\"meta\":true,\"setup\":{\"canvasView\":{\"id\":\"play\",\"revision\":1}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"v\",\"code\":\"KeyV\",\"setup\":{\"canvasView\":{\"id\":\"play\",\"revision\":1}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Enter\",\"code\":\"Enter\",\"meta\":true,\"setup\":{\"canvasView\":{\"id\":\"play\",\"revision\":1}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"?\",\"code\":\"Slash\",\"shift\":true,\"setup\":{\"canvasView\":{\"id\":\"play\",\"revision\":1}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"canvasView\":{\"id\":\"shader\"}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"setup\":{\"canvasView\":{\"id\":\"shader\"}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"s\",\"code\":\"KeyS\",\"meta\":true,\"setup\":{\"canvasView\":{\"id\":\"shader\"}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"v\",\"code\":\"KeyV\",\"setup\":{\"canvasView\":{\"id\":\"shader\"}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Enter\",\"code\":\"Enter\",\"meta\":true,\"setup\":{\"canvasView\":{\"id\":\"shader\"}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"?\",\"code\":\"Slash\",\"shift\":true,\"setup\":{\"canvasView\":{\"id\":\"shader\"}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Escape\",\"code\":\"Escape\",\"setup\":{\"canvasView\":{\"id\":\"present\",\"revision\":2}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"setup\":{\"canvasView\":{\"id\":\"present\",\"revision\":2}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"s\",\"code\":\"KeyS\",\"meta\":true,\"setup\":{\"canvasView\":{\"id\":\"present\",\"revision\":2}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"v\",\"code\":\"KeyV\",\"setup\":{\"canvasView\":{\"id\":\"present\",\"revision\":2}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"Enter\",\"code\":\"Enter\",\"meta\":true,\"setup\":{\"canvasView\":{\"id\":\"present\",\"revision\":2}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"?\",\"code\":\"Slash\",\"shift\":true,\"setup\":{\"canvasView\":{\"id\":\"present\",\"revision\":2}}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"type\":\"pointerdown\",\"setup\":{\"focus\":\"button\"}},{\"key\":\" \",\"code\":\"Space\",\"setup\":{\"focus\":\"button\"}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\" \",\"code\":\"Space\",\"setup\":{\"activeTool\":\"SELECT\"}},{\"type\":\"keyup\",\"key\":\" \",\"code\":\"Space\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\" \",\"code\":\"Space\",\"setup\":{\"activeTool\":\"SELECT\"}},{\"key\":\" \",\"code\":\"Space\",\"setup\":{}},{\"type\":\"keyup\",\"key\":\" \",\"code\":\"Space\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\" \",\"code\":\"Space\",\"setup\":{\"activeTool\":\"HAND\"}},{\"type\":\"keyup\",\"key\":\" \",\"code\":\"Space\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"setup\":{\"activeTool\":\"SELECT\",\"zoom\":1}},{\"type\":\"keyup\",\"key\":\"z\",\"code\":\"KeyZ\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"setup\":{\"activeTool\":\"RECTANGLE\",\"zoom\":1}},{\"type\":\"keyup\",\"key\":\"z\",\"code\":\"KeyZ\",\"setup\":{\"zoom\":2}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"setup\":{\"activeTool\":\"RECTANGLE\",\"zoom\":1}},{\"type\":\"keyup\",\"key\":\"z\",\"code\":\"KeyZ\",\"setup\":{\"panX\":5}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"setup\":{\"activeTool\":\"ZOOM\"}},{\"type\":\"keyup\",\"key\":\"z\",\"code\":\"KeyZ\",\"setup\":{\"zoom\":2}}]}"]}
+{"fn":"resolveKey","args":["{\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"setup\":{\"activeTool\":\"SELECT\",\"focus\":\"input\"}},{\"type\":\"keyup\",\"key\":\"z\",\"code\":\"KeyZ\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"platform\":\"other\",\"events\":[{\"key\":\"s\",\"code\":\"KeyS\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"platform\":\"other\",\"events\":[{\"key\":\"s\",\"code\":\"KeyS\",\"ctrl\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"platform\":\"other\",\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"meta\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"platform\":\"other\",\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"ctrl\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"platform\":\"other\",\"events\":[{\"key\":\"z\",\"code\":\"KeyZ\",\"ctrl\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"platform\":\"other\",\"events\":[{\"key\":\"y\",\"code\":\"KeyY\",\"ctrl\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"platform\":\"other\",\"events\":[{\"key\":\"g\",\"code\":\"KeyG\",\"ctrl\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"platform\":\"other\",\"events\":[{\"key\":\"4\",\"code\":\"Digit4\",\"ctrl\":true,\"shift\":true,\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"platform\":\"other\",\"events\":[{\"key\":\"v\",\"code\":\"KeyV\",\"setup\":{}}]}"]}
+{"fn":"resolveKey","args":["{\"platform\":\"other\",\"events\":[{\"key\":\"5\",\"code\":\"Digit5\",\"setup\":{}}]}"]}
+{"fn":"appMenuShortcuts","args":["{\"groups\":\"x\"}"]}
+{"fn":"appMenuShortcuts","args":["{"]}
+{"fn":"appMenuShortcut","args":["{\"id\":5}"]}
+{"fn":"platformShortcut","args":["{\"id\":\"save\",\"userAgent\":5}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{\"shortcut\":5}"]}
+{"fn":"shortcutTokenToTinykeys","args":["{}"]}
+{"fn":"shortcutTokenToAccelerator","args":["{\"shortcut\":5}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":5}"]}
+{"fn":"formatShortcut","args":["{\"shortcut\":\"MOD+S\",\"platform\":\"bogus\"}"]}
+{"fn":"appMenuShortcutLabel","args":["{\"id\":5}"]}
+{"fn":"appMenuTinykeysShortcut","args":["{\"id\":5}"]}
+{"fn":"appMenuAccelerator","args":["{\"id\":5}"]}
+{"fn":"editorCommandMetadata","args":["{\"id\":5}"]}
+{"fn":"isReservedModShortcut","args":["{\"key\":5,\"code\":\"KeyS\",\"metaKey\":true}"]}
+{"fn":"nudgeDistance","args":["{\"large\":\"yes\"}"]}
+{"fn":"nudgeForKey","args":["{\"state\":{},\"event\":{}}"]}
+{"fn":"toolAfterZoomKey","args":["{\"toolBefore\":5,\"activeTool\":\"ZOOM\",\"heldMs\":1,\"zoomed\":false}"]}
+{"fn":"runNodeEditKey","args":["{\"state\":{},\"event\":{}}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"bogus\"}"]}
+{"fn":"shortcutSheet","args":["{\"op\":\"keyGroups\"}"]}
+{"fn":"menuState","args":["{\"op\":\"bogus\"}"]}
+{"fn":"menuState","args":["{\"op\":\"topMenus\",\"state\":{\"selectedIds\":5}}"]}
+{"fn":"resolveKey","args":["[]"]}
+{"fn":"resolveKey","args":["{\"events\":\"x\"}"]}

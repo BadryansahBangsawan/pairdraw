@@ -1,0 +1,23 @@
+id: core/F03
+description: Select by click, shift-click and marquee, select all, deselect (Esc).
+fixture: empty
+id_session: 7
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [200, 180]] }
+  - key: r
+  - pointer: { drag: [[300, 100], [400, 180]] }
+  - key: v
+  - pointer: { click: [150, 140] }
+  - expect: doc
+  - pointer: { click: [350, 140], mods: [shift] }
+  - expect: doc
+  - key: escape
+  - pointer: { drag: [[60, 60], [450, 220]] }
+  - expect: doc
+  - key: escape
+  - key: secondary-a
+  - expect: doc
+  - key: escape
+  - expect: doc

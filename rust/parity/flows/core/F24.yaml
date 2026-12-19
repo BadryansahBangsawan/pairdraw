@@ -1,0 +1,25 @@
+id: core/F24
+description: Zoom in and out, zoom to fit, zoom to selection, space-drag pan and pinch zoom.
+fixture: empty
+id_session: 7
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[120, 120], [280, 240]] }
+  - key: r
+  - pointer: { drag: [[400, 200], [520, 300]] }
+  - key: v
+  - expect: canvas
+  - key: secondary-equal
+  - expect: canvas
+  - key: secondary-minus
+  - expect: canvas
+  - key: shift-1
+  - expect: canvas
+  - pointer: { click: [200, 180] }
+  - key: shift-2
+  - expect: canvas
+  - pointer: { drag: [[640, 400], [760, 460]], mods: [space] }
+  - expect: canvas
+  - pointer: { wheel: { at: [640, 400], dy: -120, mods: [ctrl] } }
+  - expect: canvas

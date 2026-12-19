@@ -1,0 +1,9 @@
+id: core/F01
+description: New document, create a frame with the Frame tool (F) and drag 200x120.
+fixture: empty
+id_session: 7
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: f
+  - pointer: { drag: [[100, 100], [300, 220]] }
+  - expect: doc

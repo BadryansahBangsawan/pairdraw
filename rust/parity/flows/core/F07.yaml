@@ -1,0 +1,61 @@
+id: core/F07
+description: Undo and redo across the F01-F06 operations (frame, shapes, select, move/nudge, resize/rotate, text).
+fixture: empty
+id_session: 7
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: f
+  - pointer: { drag: [[100, 100], [300, 220]] }
+  - key: r
+  - pointer: { drag: [[350, 100], [430, 160]] }
+  - key: o
+  - pointer: { drag: [[350, 300], [430, 380]] }
+  - key: v
+  - pointer: { click: [390, 130] }
+  - pointer: { drag: [[390, 130], [440, 230]] }
+  - key: right
+  - key: shift-down
+  - pointer: { drag: [[481, 270], [521, 300]] }
+  - pointer: { drag: [[461, 186], [521, 246]] }
+  - key: t
+  - pointer: { click: [600, 200] }
+  - wait: 200
+  - type: "Hello"
+  - key: escape
+  - expect: doc
+  - key: secondary-z
+  - expect: doc
+  - key: secondary-z
+  - expect: doc
+  - key: secondary-z
+  - expect: doc
+  - key: secondary-z
+  - expect: doc
+  - key: secondary-z
+  - expect: doc
+  - key: secondary-z
+  - expect: doc
+  - key: secondary-z
+  - expect: doc
+  - key: secondary-z
+  - expect: doc
+  - key: secondary-z
+  - expect: doc
+  - key: secondary-shift-z
+  - expect: doc
+  - key: secondary-shift-z
+  - expect: doc
+  - key: secondary-shift-z
+  - expect: doc
+  - key: secondary-shift-z
+  - expect: doc
+  - key: secondary-shift-z
+  - expect: doc
+  - key: secondary-shift-z
+  - expect: doc
+  - key: secondary-shift-z
+  - expect: doc
+  - key: secondary-shift-z
+  - expect: doc
+  - key: secondary-shift-z
+  - expect: doc

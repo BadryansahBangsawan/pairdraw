@@ -1,0 +1,31 @@
+[package]
+name = "desktop-services"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Desktop document services of the native app: atomic saves, autosave, recovery and drafts as files, outside-change detection, quit decisions and credentials behind a trait"
+
+[lib]
+crate-type = ["rlib"]
+
+[features]
+# The OS keychain backend over keyring 4.1.6 (the version the TS app's desktop shell uses).
+# Off by default so check-shared builds without platform store crates; `rust/desktop` enables it.
+keyring = ["dep:keyring"]
+
+[dependencies]
+keyring = { version = "=4.1.6", optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+file-id = "=0.2.3"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

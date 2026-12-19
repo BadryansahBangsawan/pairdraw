@@ -27,6 +27,7 @@ product.
 | `tools/` | `check-shared.sh`, `recordings.sh` (gzipped recordings), `build-slot.sh` (three builds at once), `wire-patch.py` |
 | `../docs/specs/rust-scene-graph.md` | The SceneGraph port spec (approved 2026-12-10) |
 | `../docs/specs/rust-rewrite.md` | The short spec the owner approved |
+| `../docs/specs/rust-native-ui.md` | Milestone 4 slices U0-U9 and their proofs |
 
 ## Decisions (index)
 
@@ -82,6 +83,8 @@ product.
 | 048 | Variable font instances cut by a vendored HarfBuzz 15.0.0 subsetter (harfbuzzjs 1.6.4's bytes) |
 | 049 | Platform emoji drawn by the native app's OS emoji font, proven in milestone 4; headless uses Noto |
 | 050 | Colour emoji differences are proven COLRv1 engine raster (probe), never tolerated |
+| 060 | The native app is one Slint crate (`rust/desktop`) over the Rust editor; menus, shortcuts, tokens in plain crates |
+| 061 | UI parity by flows on both apps, the Vue UI's accessible names, side-by-side screens |
 
 ## Work, by milestone
 
@@ -160,10 +163,10 @@ is `shared/core-editor`. Slices chain E1's ops (recipe in HANDOFF). TS lines are
 | Row | Source | State |
 |---|---|---|
 | 4.1 Slint canvas spike | Skia canvas in a wgpu texture on Metal, D3D12, Vulkan (ADR-017) | Metal done 2026-12-14 (`spikes/slint-canvas`, `research/ui-framework.md` "Spike result"; ADR-041); D3D12 and Vulkan open, they need Windows and Linux machines |
-| 4.2 App shell | windows, tabs, home, menus from `src/app/shell/menu/schema.ts`, shortcuts, themes, i18n | open |
-| 4.3 Editor UI | canvas interaction, toolbar, layers, properties, components, variables, prototype, comments | open |
-| 4.4 Desktop services | files and atomic save, autosave, recovery as files, fonts, keychain, MCP installer, browser (wry) | open |
-| 4.5 Image AI, stock, vectorize | HTTP clients and UI | open |
+| 4.2 App shell | windows, tabs, home, menus from `src/app/shell/menu/schema.ts`, shortcuts, themes, i18n | in progress 2026-12-19 (`docs/specs/rust-native-ui.md`) |
+| 4.3 Editor UI | canvas interaction, toolbar, layers, properties, components, variables, prototype, comments | in progress 2026-12-19 (`docs/specs/rust-native-ui.md`) |
+| 4.4 Desktop services | files and atomic save, autosave, recovery as files, fonts, keychain, MCP installer, browser (wry) | in progress 2026-12-19 (`docs/specs/rust-native-ui.md`) |
+| 4.5 Image AI, stock, vectorize | HTTP clients and UI | in progress 2026-12-19 (`docs/specs/rust-native-ui.md`) |
 
 The UI is rewritten, not ported unit by unit (`src/`, `packages/vue`: 602 units, mostly `keep` in
 `plan.md`). It is proven by `parity/flows.md` and render parity, not by `diff`.

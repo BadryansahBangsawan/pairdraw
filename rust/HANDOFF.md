@@ -845,7 +845,7 @@ and updates this file and MAP.
 
 ### D. Milestone 4 (native UI)
 
-8. Rows 4.2 to 4.5. They also close: the MCP host's app-only commands, the `document` and
+8. In progress since 2026-12-19: slices U0-U9 in `docs/specs/rust-native-ui.md` (ADR-060, ADR-061); lead ledger `rust/target/lanes/LEDGER-M4.md`. Rows 4.2 to 4.5. They also close: the MCP host's app-only commands, the `document` and
    `browser` MCP re-recordings (tab registry and webview), libraries (`src/app/libraries`), and the
    DOM/CSS browser runtime. Then "After the milestones" in MAP.
 

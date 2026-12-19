@@ -961,3 +961,36 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   which is the usual Rust split of native code from its API: the build script compiles only the
   vendored C++ in that crate and Skia's HarfBuzz headers, and runs nothing from the TS app or the
   recordings. A reviewer checks a change there by hand.
+
+## ADR-060: the native app is one Slint crate over the Rust editor
+
+- Status: Accepted, 2026-12-19 (decided by the agent under the owner's standing delegation)
+- Context: milestone 4 starts the native UI (`docs/specs/rust-native-ui.md`). The spike
+  (`rust/spikes/slint-canvas`, ADR-017, ADR-041) proved the canvas path on Metal. The TS UI keeps
+  menus, shortcuts, tokens and strings as data in `src/app/shell` and `src/theme`, and computes
+  interaction math (snapping, handles, tool geometry) in TS functions.
+- Decision: the app is `rust/desktop` (Slint 1.19.1, FemtoVG-wgpu chrome, the Skia canvas texture
+  from the spike, the same Skia dependency line as `rust/renderer`). Document state lives only in
+  `shared/core-editor` (ADR-028); the UI sends commands and redraws from events. Menu schema,
+  shortcut registry and enablement go to `rust/shared/ui-commands`, tokens and UI strings to
+  `rust/shared/ui-theme`, both plain crates proven by `diff`. Pure interaction logic is ported from
+  TS and proven by `diff`, never rewritten from scratch.
+- Consequences: the only code without a `diff` proof is Slint markup and event wiring, which the
+  flows prove (ADR-061). All Skia users share one build in `rust/target/ra`.
+
+## ADR-061: UI parity is proven by flows, accessible names and side-by-side screens
+
+- Status: Accepted, 2026-12-19 (decided by the agent under the owner's standing delegation)
+- Context: `research/ui-parity.md` left three questions: whether the Rust UI must expose the Vue
+  UI's roles and labels, how chrome visuals are judged, and which reference OS counts. The owner's
+  rule is that design fidelity takes the exact-match option.
+- Decision: one YAML flow file drives both apps (`rust/parity/flows/`): TS through a Playwright
+  interpreter at `003ed1ce49`, Rust in process on `i-slint-backend-testing =1.19.1`. Checkpoints
+  are the canonical document dump, the renderer's CPU raster of the viewport (ADR-040), and written
+  files. Every control a flow touches has the Vue control's role and accessible label (a hard
+  rule). Chrome is not pixel-compared across toolkits; it uses the exact token values from
+  `ui-theme`, and each screen is compared side by side with the TS screenshot at the same size in
+  light and dark, by the lead, before its slice closes. macOS is the reference OS until Windows and
+  Linux runners exist (row 4.1).
+- Consequences: a missing or different accessible label fails the flow on the Rust side. Visual
+  review findings are fixed, not accepted.

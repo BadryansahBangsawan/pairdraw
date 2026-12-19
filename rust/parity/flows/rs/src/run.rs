@@ -1,0 +1,655 @@
+//! The Rust flow interpreter (`rust/parity/flows/SCHEMA.md`): runs one YAML flow in process
+//! against `rust/desktop`'s headless Slint testing-backend window, dispatching keys and pointer
+//! steps through Slint and the app's own viewport, and writing the same checkpoints the TS
+//! Playwright interpreter writes (`doc-N.json`, `canvas-N.png`, `files/`).
+
+use std::fs;
+use std::path::Path;
+use std::rc::Rc;
+use std::time::Duration;
+
+use core_editor::e11::rpc::{self, Args};
+use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
+use pairdraw_desktop::viewport::Viewport;
+use pairdraw_desktop::{App, headless_app, headless_window, open_headless, scroll_headless};
+use scene_graph::types::JsString;
+use slint::platform::{PointerEventButton, WindowEvent};
+use slint::{ComponentHandle as _, LogicalPosition};
+
+use crate::dump::{Json, RawDocument, canonical_dump, json_from_v};
+use crate::flow::{Button, Checkpoint, FieldValue, Flow, PointerAction, Step, Wait, WaitName};
+use crate::keys::{KeyChord, Modifier, modifier_code, wheel_flags};
+
+/// A step that could not run, with the 1-based step index and the reason.
+#[derive(Debug, Clone)]
+pub struct RunError {
+    pub step_index: usize,
+    pub message: String,
+}
+
+impl RunError {
+    fn at(step_index: usize, message: impl Into<String>) -> RunError {
+        RunError {
+            step_index,
+            message: message.into(),
+        }
+    }
+
+    fn setup(message: impl Into<String>) -> RunError {
+        RunError {
+            step_index: 0,
+            message: message.into(),
+        }
+    }
+}
+
+/// What one flow wrote.
+#[derive(Debug, Clone)]
+pub struct RunSummary {
+    pub docs: usize,
+    pub canvases: usize,
+    pub files: Vec<String>,
+}
+
+/// The empty document a flow with `fixture: empty` starts from: a minimal `.pen` page, opened
+/// through the same reader as any fixture.
+const EMPTY_PEN: &str = r#"{"version":"2.8","children":[]}"#;
+
+/// Runs `flow`, writing its checkpoints under `out_dir`.
+pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSummary, RunError> {
+    if out_dir.exists() {
+        fs::remove_dir_all(out_dir)
+            .map_err(|error| RunError::setup(format!("clean {}: {error}", out_dir.display())))?;
+    }
+    fs::create_dir_all(out_dir)
+        .map_err(|error| RunError::setup(format!("create {}: {error}", out_dir.display())))?;
+
+    let (fixture_path, cleanup_fixture) = if flow.fixture == "empty" {
+        let path = out_dir.join(".empty.pen");
+        fs::write(&path, EMPTY_PEN)
+            .map_err(|error| RunError::setup(format!("write {}: {error}", path.display())))?;
+        (path, true)
+    } else {
+        let fixtures = flows_root.join("..").join("fixtures");
+        (fixtures.join(&flow.fixture), false)
+    };
+    let open_result = open_headless(
+        &fixture_path.to_string_lossy(),
+        flow.viewport.width,
+        flow.viewport.height,
+    );
+    if cleanup_fixture {
+        let _ = fs::remove_file(&fixture_path);
+    }
+    open_result.map_err(|error| RunError::setup(format!("open headless: {error}")))?;
+    set_initial_view(flow);
+
+    let mut counts = Counts::default();
+    let mut written: Vec<String> = Vec::new();
+    for (index, step) in flow.steps.iter().enumerate() {
+        let step_index = index + 1;
+        execute_step(flow, out_dir, step, &mut counts, &mut written)
+            .map_err(|message| RunError::at(step_index, message))?;
+    }
+    Ok(RunSummary {
+        docs: counts.doc,
+        canvases: counts.canvas,
+        files: written,
+    })
+}
+
+fn set_initial_view(flow: &Flow) {
+    let Some(app) = headless_app() else {
+        return;
+    };
+    let mut app = app.borrow_mut();
+    app.viewport.pan_x = flow.viewport.pan[0];
+    app.viewport.pan_y = flow.viewport.pan[1];
+    app.viewport.zoom = flow.viewport.zoom;
+    app.viewport.width = flow.viewport.width;
+    app.viewport.height = flow.viewport.height;
+    let place = &mut app.editor.view.place;
+    place.pan_x = flow.viewport.pan[0];
+    place.pan_y = flow.viewport.pan[1];
+    place.zoom = flow.viewport.zoom;
+}
+
+#[derive(Default)]
+struct Counts {
+    doc: usize,
+    canvas: usize,
+}
+
+fn execute_step(
+    flow: &Flow,
+    out_dir: &Path,
+    step: &Step,
+    counts: &mut Counts,
+    written: &mut Vec<String>,
+) -> Result<(), String> {
+    match step {
+        Step::Key(spelling) => run_key(spelling),
+        Step::Pointer(action) => run_pointer(action),
+        Step::Command(command) => Err(format!(
+            "command step \"{command}\" needs the command registry in rust/desktop (slice U1a/U2); no command runner exists yet"
+        )),
+        Step::Menu(path) => Err(format!(
+            "menu step [{}] needs the app menu in rust/desktop (slice U1); the skeleton has no menu",
+            path.join(", ")
+        )),
+        Step::Field {
+            region,
+            label,
+            value,
+        } => run_field(
+            region,
+            label,
+            match value {
+                FieldValue::Text(text) => text.clone(),
+                FieldValue::Number(number) => js_json::number_to_string(*number),
+            },
+        ),
+        Step::Click { role, label, nth } => run_click(role, label, *nth),
+        Step::Type(text) => run_type(text),
+        Step::Save { as_name } => run_save(out_dir, as_name, written),
+        Step::Reopen(name) => run_reopen(flow, out_dir, name),
+        Step::Export { format, .. } => Err(format!(
+            "export step (format {}) needs the desktop export service (slice U6); no export runner exists yet",
+            format.extension()
+        )),
+        Step::Wait(wait) => {
+            match wait {
+                Wait::Named(WaitName::Render) | Wait::Named(WaitName::Settle) => {
+                    mock_elapsed_time(Duration::from_millis(16));
+                }
+                Wait::Named(WaitName::Autosave) => {
+                    mock_elapsed_time(Duration::from_millis(3500));
+                }
+                Wait::Millis(millis) => {
+                    #[expect(
+                        clippy::cast_possible_truncation,
+                        clippy::cast_sign_loss,
+                        reason = "validated non-negative finite milliseconds"
+                    )]
+                    mock_elapsed_time(Duration::from_millis(millis.round() as u64));
+                }
+            }
+            Ok(())
+        }
+        Step::Expect(expectation) => {
+            for checkpoint in expectation.checkpoints() {
+                match checkpoint {
+                    Checkpoint::Doc => {
+                        counts.doc += 1;
+                        let app = headless_app()
+                            .ok_or_else(|| "no headless document is open".to_owned())?;
+                        let raw = document_snapshot(&app.borrow())?;
+                        let text = canonical_dump(&raw)?;
+                        let path = out_dir.join(format!("doc-{}.json", counts.doc));
+                        fs::write(&path, text)
+                            .map_err(|error| format!("write {}: {error}", path.display()))?;
+                    }
+                    Checkpoint::Canvas => {
+                        counts.canvas += 1;
+                        let png = render_canvas_png(flow.viewport.scale)?;
+                        let path = out_dir.join(format!("canvas-{}.png", counts.canvas));
+                        fs::write(&path, png)
+                            .map_err(|error| format!("write {}: {error}", path.display()))?;
+                    }
+                    Checkpoint::File => {
+                        if written.is_empty() {
+                            return Err(
+                                "expect: file before any save or export wrote a file".to_owned()
+                            );
+                        }
+                    }
+                }
+            }
+            Ok(())
+        }
+    }
+}
+
+fn window() -> Result<Rc<pairdraw_desktop::MainWindow>, String> {
+    headless_window().ok_or_else(|| "no headless window is open".to_owned())
+}
+
+fn dispatch(event: WindowEvent) -> Result<(), String> {
+    let window = window()?;
+    window.window().dispatch_event(event);
+    Ok(())
+}
+
+fn press_char(ch: char) -> Result<(), String> {
+    let text: slint::SharedString = ch.to_string().into();
+    dispatch(WindowEvent::KeyPressed { text: text.clone() })?;
+    dispatch(WindowEvent::KeyReleased { text })
+}
+
+fn hold_modifiers(mods: &[Modifier]) -> Result<Vec<char>, String> {
+    let mut held = Vec::new();
+    for modifier in mods {
+        if let Some(code) = modifier_code(*modifier) {
+            dispatch(WindowEvent::KeyPressed {
+                text: code.to_string().into(),
+            })?;
+            held.push(code);
+        }
+    }
+    Ok(held)
+}
+
+fn release_modifiers(held: &[char]) -> Result<(), String> {
+    for code in held.iter().rev() {
+        dispatch(WindowEvent::KeyReleased {
+            text: (*code).to_string().into(),
+        })?;
+    }
+    Ok(())
+}
+
+fn run_key(spelling: &str) -> Result<(), String> {
+    let chord = KeyChord::parse(spelling)?;
+    let held = hold_modifiers(chord.modifiers())?;
+    press_char(chord.key())?;
+    release_modifiers(&held)
+}
+
+/// Maps a scene point through the app's own viewport to the window's logical pixels, rounded
+/// to whole pixels as the TS interpreter's `sceneToScreen` does.
+fn scene_to_screen(point: [f64; 2]) -> Result<LogicalPosition, String> {
+    let app = headless_app().ok_or_else(|| "no headless document is open".to_owned())?;
+    let (x, y) = app.borrow().viewport.canvas_to_screen(point[0], point[1]);
+    Ok(LogicalPosition::new(x.round() as f32, y.round() as f32))
+}
+
+fn pointer_button(button: Button) -> PointerEventButton {
+    match button {
+        Button::Left => PointerEventButton::Left,
+        Button::Middle => PointerEventButton::Middle,
+        Button::Right => PointerEventButton::Right,
+    }
+}
+
+fn run_pointer(action: &PointerAction) -> Result<(), String> {
+    match action {
+        PointerAction::Click(click) => {
+            let position = scene_to_screen(click.click)?;
+            let button = pointer_button(click.button.unwrap_or(Button::Left));
+            let held = hold_modifiers(&click.mods)?;
+            let result = (|| {
+                dispatch(WindowEvent::PointerMoved { position })?;
+                dispatch(WindowEvent::PointerPressed { position, button })?;
+                dispatch(WindowEvent::PointerReleased { position, button })
+            })();
+            release_modifiers(&held)?;
+            result
+        }
+        PointerAction::DoubleClick(double) => {
+            let position = scene_to_screen(double.point)?;
+            let held = hold_modifiers(&double.mods)?;
+            let result = (|| {
+                dispatch(WindowEvent::PointerMoved { position })?;
+                for _ in 0..2 {
+                    dispatch(WindowEvent::PointerPressed {
+                        position,
+                        button: PointerEventButton::Left,
+                    })?;
+                    mock_elapsed_time(Duration::from_millis(16));
+                    dispatch(WindowEvent::PointerReleased {
+                        position,
+                        button: PointerEventButton::Left,
+                    })?;
+                }
+                Ok(())
+            })();
+            release_modifiers(&held)?;
+            result
+        }
+        PointerAction::Drag(drag) => {
+            let start = scene_to_screen(drag.from_point())?;
+            let end = scene_to_screen(drag.to_point())?;
+            let held = hold_modifiers(&drag.mods)?;
+            let result = (|| {
+                dispatch(WindowEvent::PointerMoved { position: start })?;
+                dispatch(WindowEvent::PointerPressed {
+                    position: start,
+                    button: PointerEventButton::Left,
+                })?;
+                let count = drag.steps_or_default().max(1);
+                for index in 1..=count {
+                    let t = f64::from(index) / f64::from(count);
+                    let x = f64::from(start.x) + (f64::from(end.x) - f64::from(start.x)) * t;
+                    let y = f64::from(start.y) + (f64::from(end.y) - f64::from(start.y)) * t;
+                    #[expect(
+                        clippy::cast_possible_truncation,
+                        reason = "window logical pixels are f32"
+                    )]
+                    dispatch(WindowEvent::PointerMoved {
+                        position: LogicalPosition::new(x as f32, y as f32),
+                    })?;
+                }
+                dispatch(WindowEvent::PointerReleased {
+                    position: end,
+                    button: PointerEventButton::Left,
+                })
+            })();
+            release_modifiers(&held)?;
+            result
+        }
+        PointerAction::Move(move_action) => {
+            let position = scene_to_screen(move_action.point)?;
+            dispatch(WindowEvent::PointerMoved { position })
+        }
+        PointerAction::Wheel(wheel) => {
+            let position = scene_to_screen(wheel.wheel.at)?;
+            let (control, meta, shift) = wheel_flags(&wheel.wheel.mods);
+            // `scroll_headless` takes Slint's delta sign convention; the flow and the DOM use the
+            // opposite sign (`App::scroll_event` negates them back).
+            scroll_headless(
+                f64::from(position.x),
+                f64::from(position.y),
+                -wheel.wheel.dx,
+                -wheel.wheel.dy,
+                control,
+                meta,
+                shift,
+            )
+        }
+    }
+}
+
+fn run_type(text: &str) -> Result<(), String> {
+    for ch in text.chars() {
+        press_char(ch)?;
+    }
+    Ok(())
+}
+
+fn accessible_role(name: &str) -> Result<AccessibleRole, String> {
+    let role = match name {
+        "button" => AccessibleRole::Button,
+        "checkbox" => AccessibleRole::Checkbox,
+        "combobox" => AccessibleRole::Combobox,
+        "group" => AccessibleRole::Groupbox,
+        "image" => AccessibleRole::Image,
+        "list" => AccessibleRole::List,
+        "option" | "menuitem" => AccessibleRole::ListItem,
+        "radio" => AccessibleRole::RadioButton,
+        "slider" => AccessibleRole::Slider,
+        "spinbutton" => AccessibleRole::Spinbox,
+        "switch" => AccessibleRole::Switch,
+        "tab" => AccessibleRole::Tab,
+        "tablist" => AccessibleRole::TabList,
+        "tabpanel" => AccessibleRole::TabPanel,
+        "table" => AccessibleRole::Table,
+        "text" => AccessibleRole::Text,
+        "textbox" | "textinput" => AccessibleRole::TextInput,
+        "tree" => AccessibleRole::Tree,
+        "progressbar" => AccessibleRole::ProgressIndicator,
+        other => return Err(format!("unknown accessible role \"{other}\"")),
+    };
+    Ok(role)
+}
+
+fn run_click(role: &str, label: &str, nth: Option<u32>) -> Result<(), String> {
+    let window = window()?;
+    let wanted_role = accessible_role(role)?;
+    let matches: Vec<ElementHandle> = ElementHandle::find_by_accessible_label(&*window, label)
+        .filter(|element| element.accessible_role() == Some(wanted_role))
+        .collect();
+    let index = nth.unwrap_or(0) as usize;
+    let element = matches.get(index).ok_or_else(|| {
+        format!(
+            "click: no element with role \"{role}\" and accessible label \"{label}\" at index {index} (found {})",
+            matches.len()
+        )
+    })?;
+    element.mock_single_click(PointerEventButton::Left);
+    Ok(())
+}
+
+fn run_field(region: &str, label: &str, value: String) -> Result<(), String> {
+    let window = window()?;
+    let region_element = ElementHandle::find_by_accessible_label(&*window, region)
+        .next()
+        .ok_or_else(|| format!("field: no element with accessible label \"{region}\" (region)"))?;
+    let control = region_element
+        .query_descendants()
+        .match_accessible_label(label)
+        .find_first()
+        .ok_or_else(|| {
+            format!("field: no element labeled \"{label}\" inside region \"{region}\"")
+        })?;
+    control.set_accessible_value(value);
+    press_char('\n')
+}
+
+fn run_save(out_dir: &Path, as_name: &str, written: &mut Vec<String>) -> Result<(), String> {
+    let extension = Path::new(as_name)
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let format = match extension.as_str() {
+        "fig" => "fig",
+        "pen" => "pen",
+        other => return Err(format!("save: unsupported file extension \".{other}\"")),
+    };
+    let app = headless_app().ok_or_else(|| "no headless document is open".to_owned())?;
+    let bytes = {
+        let mut app = app.borrow_mut();
+        let graph = app.document.graph_mut();
+        let document_name = Path::new(as_name)
+            .file_name()
+            .and_then(|name| name.to_str());
+        let (bytes, _warnings) =
+            core_editor::e9::write_document_bytes(graph, format, document_name)?;
+        bytes
+    };
+    let files_dir = out_dir.join("files");
+    fs::create_dir_all(&files_dir)
+        .map_err(|error| format!("create {}: {error}", files_dir.display()))?;
+    let path = files_dir.join(as_name);
+    fs::write(&path, bytes).map_err(|error| format!("write {}: {error}", path.display()))?;
+    if !written.iter().any(|name| name == as_name) {
+        written.push(as_name.to_owned());
+    }
+    Ok(())
+}
+
+fn run_reopen(flow: &Flow, out_dir: &Path, name: &str) -> Result<(), String> {
+    let path = out_dir.join("files").join(name);
+    open_headless(
+        &path.to_string_lossy(),
+        flow.viewport.width,
+        flow.viewport.height,
+    )?;
+    set_initial_view(flow);
+    Ok(())
+}
+
+fn render_canvas_png(scale: f64) -> Result<Vec<u8>, String> {
+    let app = headless_app().ok_or_else(|| "no headless document is open".to_owned())?;
+    let mut app = app.borrow_mut();
+    let base = app.viewport;
+    let scaled = Viewport {
+        pan_x: base.pan_x * scale,
+        pan_y: base.pan_y * scale,
+        zoom: base.zoom * scale,
+        width: base.width * scale,
+        height: base.height * scale,
+    };
+    let App {
+        document,
+        render,
+        page_id,
+        ..
+    } = &mut *app;
+    render.raster_viewport_png(document.graph_mut(), page_id, &scaled)
+}
+
+/// `tree --json` and `node --json` for every tree id, through the same `core_editor::e11::rpc`
+/// commands the Rust CLI runs (`rust/app/src/rpc.rs`), plus the live editor selection.
+pub fn document_snapshot(app: &App) -> Result<RawDocument, String> {
+    let graph = app.document.graph();
+    let tree = rpc::execute(graph, "tree", &Args::default())?;
+    let page = json_from_v(&tree.get("page"));
+    let mut ids = Vec::new();
+    let tree_json = json_from_v(&tree.get("children"));
+    let walk_ids = |value: &Json, ids: &mut Vec<String>| {
+        fn walk(entries: &[Json], ids: &mut Vec<String>) {
+            for entry in entries {
+                if let Some(id) = entry.get("id").and_then(Json::as_str) {
+                    ids.push(id.to_owned());
+                }
+                if let Some(children) = entry.get("children").and_then(Json::as_array) {
+                    walk(children, ids);
+                }
+            }
+        }
+        if let Some(entries) = value.as_array() {
+            walk(entries, ids);
+        }
+    };
+    walk_ids(&tree_json, &mut ids);
+    let mut nodes = Vec::with_capacity(ids.len());
+    for id in ids {
+        let mut args = Args::default();
+        args.text
+            .push(("id", JsString(id.encode_utf16().collect())));
+        let value = rpc::execute(graph, "node", &args)?;
+        let json = json_from_v(&value);
+        if let Some(error) = json.get("error").and_then(Json::as_str) {
+            return Err(format!("node {id}: {error}"));
+        }
+        nodes.push(json);
+    }
+    let selection = app
+        .editor
+        .state
+        .selected_ids
+        .iter()
+        .map(|id| String::from_utf16_lossy(&id.0))
+        .collect();
+    Ok(RawDocument {
+        page,
+        tree: tree_json,
+        nodes,
+        selection,
+    })
+}
+
+/// Parses a `Step::Key` spelling (exposed for tests of the interpreter's own contracts).
+pub fn parse_key_spelling(spelling: &str) -> Result<KeyChord, String> {
+    KeyChord::parse(spelling)
+}
+
+/// The scene-to-screen mapping the pointer steps use (exposed for tests).
+pub fn map_scene_point(viewport: &Viewport, point: [f64; 2]) -> LogicalPosition {
+    let (x, y) = viewport.canvas_to_screen(point[0], point[1]);
+    LogicalPosition::new(x.round() as f32, y.round() as f32)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    use crate::flow::Flow;
+
+    fn fixture_flow(fixture: &str) -> Flow {
+        Flow::parse_yaml_text(
+            &format!("id: core/x\nfixture: {fixture}\nsteps:\n  - expect: doc\n"),
+            "<test>",
+        )
+        .expect("flow")
+    }
+
+    #[test]
+    fn scene_points_map_through_the_viewport() {
+        let mut viewport = Viewport::new(800.0, 600.0);
+        viewport.pan_x = 10.4;
+        viewport.pan_y = -20.0;
+        viewport.zoom = 2.0;
+        let position = map_scene_point(&viewport, [100.0, 50.0]);
+        assert_eq!(position.x, 210.0);
+        assert_eq!(position.y, 80.0);
+    }
+
+    fn opens_an_empty_document_and_writes_a_canonical_dump() {
+        let flows_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+        let out_dir =
+            std::env::temp_dir().join(format!("pairdraw-flows-rs-empty-{}", std::process::id()));
+        let flow = fixture_flow("empty");
+        let summary = run_flow(&flow, &flows_root, &out_dir).expect("run empty flow");
+        assert_eq!(summary.docs, 1);
+        let text = fs::read_to_string(out_dir.join("doc-1.json")).expect("doc");
+        let value: serde_json::Value = serde_json::from_str(&text).expect("json");
+        assert_eq!(value["page"]["name"], "Page 1");
+        assert_eq!(value["tree"].as_array().map(Vec::len), Some(0));
+        assert_eq!(value["nodes"].as_array().map(Vec::len), Some(0));
+        assert_eq!(value["selection"].as_array().map(Vec::len), Some(0));
+        assert!(text.ends_with("}\n"));
+        let _ = fs::remove_dir_all(&out_dir);
+    }
+
+    fn renders_the_viewport_at_the_flow_scale() {
+        let flows_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+        let out_dir =
+            std::env::temp_dir().join(format!("pairdraw-flows-rs-canvas-{}", std::process::id()));
+        let flow = Flow::parse_yaml_text(
+            "id: core/x\nviewport: { width: 200, height: 120, scale: 2 }\nsteps:\n  - expect: canvas\n",
+            "<test>",
+        )
+        .expect("flow");
+        run_flow(&flow, &flows_root, &out_dir).expect("run canvas flow");
+        let png = fs::read(out_dir.join("canvas-1.png")).expect("canvas");
+        let (_, image) = core_export::decode_raster(&png).expect("decode");
+        assert_eq!((image.width, image.height), (400, 240));
+        let _ = fs::remove_dir_all(&out_dir);
+    }
+
+    #[test]
+    fn dispatch_helpers_keep_slint_key_codes() {
+        assert_eq!(parse_key_spelling("secondary-z").expect("chord").key(), 'z');
+    }
+
+    fn unsupported_ui_steps_fail_with_their_reason() {
+        let flows_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+        let out_dir =
+            std::env::temp_dir().join(format!("pairdraw-flows-rs-steps-{}", std::process::id()));
+        let flow = Flow::parse_yaml_text(
+            "id: core/x\nsteps:\n  - key: a\n  - command: align-left\n",
+            "<test>",
+        )
+        .expect("flow");
+        let error = run_flow(&flow, &flows_root, &out_dir).expect_err("command is unsupported");
+        assert_eq!(error.step_index, 2);
+        assert!(error.message.contains("slice U1a/U2"), "{}", error.message);
+        let _ = fs::remove_dir_all(&out_dir);
+    }
+
+    fn opens_a_fixture_and_dumps_its_nodes() {
+        let flows_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+        let out_dir =
+            std::env::temp_dir().join(format!("pairdraw-flows-rs-fixture-{}", std::process::id()));
+        let flow = fixture_flow("figp2-decoration.pen");
+        run_flow(&flow, &flows_root, &out_dir).expect("run fixture flow");
+        let text = fs::read_to_string(out_dir.join("doc-1.json")).expect("doc");
+        let value: serde_json::Value = serde_json::from_str(&text).expect("json");
+        assert_eq!(value["nodes"].as_array().map(Vec::len), Some(3));
+        assert_eq!(value["tree"][0]["type"], "FRAME");
+        let _ = fs::remove_dir_all(&out_dir);
+    }
+
+    /// Slint's testing platform is one per process on one test thread: every headless run shares
+    /// this single test.
+    #[test]
+    fn headless_flows() {
+        opens_an_empty_document_and_writes_a_canonical_dump();
+        renders_the_viewport_at_the_flow_scale();
+        unsupported_ui_steps_fail_with_their_reason();
+        opens_a_fixture_and_dumps_its_nodes();
+    }
+}

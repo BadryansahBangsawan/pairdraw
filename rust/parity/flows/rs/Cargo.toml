@@ -1,0 +1,38 @@
+[package]
+name = "pairdraw-flows-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "The Rust flow interpreter for rust/parity/flows YAML flows on Slint's testing backend (ADR-061)"
+
+[lib]
+name = "pairdraw_flows_rs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pairdraw-flows-rs"
+path = "src/main.rs"
+
+[dependencies]
+pairdraw-desktop = { path = "../../../desktop" }
+core-editor = { path = "../../../shared/core-editor" }
+core-export = { path = "../../../shared/core-export" }
+js-json = { path = "../../../shared/js-json" }
+pairdraw-scene-graph = { path = "../../../shared/scene-graph" }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility"] }
+i-slint-backend-testing = { version = "=1.19.1", features = ["renderer-software"] }
+serde = { version = "1", features = ["derive"] }
+serde-saphyr = "3.1.0"
+serde_json = "1"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[patch.crates-io]
+i-slint-renderer-skia = { path = "../../../desktop/no-slint-skia" }
+
+[workspace]

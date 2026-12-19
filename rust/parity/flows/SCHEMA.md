@@ -68,7 +68,7 @@ Examples: `f` (Frame tool), `secondary-z` (undo), `secondary-shift-z` (redo), `s
 |---|---|---|
 | `doc` | `doc-N.json` | Canonical document dump (`ts/dump.ts`, below) |
 | `canvas` | `canvas-N.png` | The renderer's CPU raster of the visible canvas at the flow's device scale: `renderRegionToImage` over the scene bounds from the canvas element's size, pan and zoom and the page colour, with chrome, rulers and overlays off |
-| `file` | `files/` | Checkpoint that files written by `save`/`export` (which write `files/<name>` as they run) exist |
+| `file` | `files/` | Files written by `save`/`export` (which write `files/<name>` as they run); the comparer checks the same names exist and compares content: `.png` under ADR-040, `.pen` as JSON, other files byte for byte |
 
 ## Canonical document dump
 
@@ -119,3 +119,30 @@ sh rust/parity/flows/record.sh --port 1420 --reuse
 `--reuse` (or `PAIRDRAW_FLOWS_REUSE_SERVER=1`) makes Playwright use the running server instead of starting
 one. Recordings are deterministic: two runs on the same tree give byte-identical `doc-N.json` and
 `canvas-N.png` files.
+
+## Rust interpreter
+
+`sh rust/parity/flows/run-rust.sh [flow-id ...] [--out DIR] [--recordings DIR] [--flows DIR]` builds
+`rust/parity/flows/rs` through the build slot and runs the flows in process on `i-slint-backend-testing`
+against `rust/desktop`'s headless window (`open_headless`), writing to
+`rust/target/lanes/u0r-scratch/flows-out/<id>/` by default. It prints one line per flow: `pass`, or
+`fail: <first differing checkpoint> at step N (...): <detail>`. Exit status is 1 when any flow fails.
+
+- Flow YAML is deserialized by `serde-saphyr` 3.1.0 (YAML 1.2) into typed structs with
+  `deny_unknown_fields`; `Flow::validate` applies the TS schema's value rules. `ts/parse-flow.ts`
+  prints the TS parser's output for the steps-equality test.
+- Keys are GPUI Kit spellings translated to Slint key events (modifiers pressed first and released
+  last; `secondary` is Meta on macOS and Control elsewhere); pointer steps map scene coordinates
+  through `App.viewport.canvas_to_screen`, rounded to whole logical pixels as the TS interpreter does.
+  `wheel` steps go through `pairdraw_desktop::scroll_headless` with Slint's negated delta sign.
+- `doc-N.json` comes from `core_editor::e11::rpc` `tree`/`node` on the open graph plus
+  `editor.state.selected_ids`, through the same canonical dump as `ts/dump.ts` (byte-identical on the
+  5 fixtures, checked with `pairdraw-flows-rs --dump <fixture>`).
+- `canvas-N.png` comes from `CanvasRender::raster_viewport_png` at the flow's device scale (the
+  viewport's pan and zoom scaled by `viewport.scale`).
+- `click` and `field` find elements by Slint accessible label (and role for `click`, region descendants
+  for `field`); `type` dispatches key events per character; `wait` advances the mock clock
+  (`render`/`settle` 16 ms, `autosave` 3500 ms, a number that many ms). `save` writes `.pen`/`.fig`
+  through `core_editor::e9::write_document_bytes`; `reopen` opens the saved file in a fresh headless
+  session. `command`, `menu` and `export` name the missing app slice (U1/U1a/U2/U6) until the desktop
+  app gains them.

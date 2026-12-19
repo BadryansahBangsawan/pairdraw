@@ -302,9 +302,9 @@ name = "core-font-host"
 version = "0.1.0"
 dependencies = [
  "bundled-fonts",
- "cc",
  "core-text",
  "core-web-font",
+ "font-host-sys",
  "pairdraw-scene-graph",
  "serde_json",
  "sg-font-style",
@@ -853,6 +853,13 @@ name = "foldhash"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+
+[[package]]
+name = "font-host-sys"
+version = "0.1.0"
+dependencies = [
+ "cc",
+]
 
 [[package]]
 name = "form_urlencoded"

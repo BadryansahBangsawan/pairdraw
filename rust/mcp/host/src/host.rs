@@ -5,6 +5,16 @@ use std::rc::Rc;
 use std::sync::mpsc;
 use std::thread;
 
+use app_documents::agents::read_agent_session;
+use app_documents::files::{
+    assert_automation_save_destination, assert_automation_source_save_destination,
+    document_name_from_fig_path, unsaved_close_error, unsaved_document_error,
+};
+use app_documents::preferences::PreferencesState;
+use app_documents::recent::RecentDocument;
+use app_documents::registry::{
+    DocumentCommand, DocumentRegistry, PageRef, ResolveOptions, SessionDocumentState,
+};
 use base64::Engine as _;
 use core_editor::e9::read_pen_document;
 use core_editor::e10::RenderArtworkHost;
@@ -20,7 +30,7 @@ use scene_graph::scene::checkpoint::{GraphCheckpoint, capture_graph_checkpoint};
 use scene_graph::scene::fields::PatchExt;
 use scene_graph::scene::{Delivery, Flags, Graph};
 use scene_graph::types::{JsString, NodeField, Slot};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use sg_script::{Op, Script, run_graph_script_with};
 use tokio::sync::oneshot;
 
@@ -66,15 +76,37 @@ impl DocumentSource {
     }
 }
 
+#[derive(Clone, Debug, Default)]
+struct DocumentMeta {
+    pages: Vec<PageRef>,
+    current_page_id: String,
+    current_page_name: String,
+    dirty: bool,
+}
+
 enum HostMsg {
-    Call(ToolCallRequest, oneshot::Sender<ToolCallReply>),
+    Call(
+        ToolCallRequest,
+        Option<String>,
+        oneshot::Sender<ToolCallReply>,
+    ),
     Dump(oneshot::Sender<Value>),
+    Describe(oneshot::Sender<DocumentMeta>),
+    Export {
+        format: String,
+        name: String,
+        reply: oneshot::Sender<Result<Vec<u8>, String>>,
+    },
+    SwitchPage {
+        page_id: String,
+        reply: oneshot::Sender<Result<(), String>>,
+    },
     Shutdown,
 }
 
 struct ActorInit {
     source: Option<DocumentSource>,
-    checkpoint: Option<std::rc::Rc<GraphCheckpoint>>,
+    checkpoint: Option<std::sync::Arc<GraphCheckpoint>>,
     /// A `.fig` checkpoint replaces every node, so the counter restarts after the restore.
     post_restore_reset: bool,
     /// The replay runner emulates a fresh recorder process per case, whose font manager is
@@ -82,6 +114,94 @@ struct ActorInit {
     reset_fonts: bool,
     rx: mpsc::Receiver<HostMsg>,
     ready_tx: mpsc::Sender<Result<(), String>>,
+}
+
+struct DocActor {
+    tx: mpsc::Sender<HostMsg>,
+    handle: Option<thread::JoinHandle<()>>,
+}
+
+impl DocActor {
+    fn ask_meta(&self) -> Result<DocumentMeta, String> {
+        let (reply, rx) = oneshot::channel();
+        self.tx
+            .send(HostMsg::Describe(reply))
+            .map_err(|_| "document actor disconnected".to_owned())?;
+        rx.blocking_recv()
+            .map_err(|_| "document actor disconnected".to_owned())
+    }
+
+    fn ask_export(&self, format: &str, name: &str) -> Result<Vec<u8>, String> {
+        let (reply, rx) = oneshot::channel();
+        self.tx
+            .send(HostMsg::Export {
+                format: format.to_owned(),
+                name: name.to_owned(),
+                reply,
+            })
+            .map_err(|_| "document actor disconnected".to_owned())?;
+        rx.blocking_recv()
+            .map_err(|_| "document actor disconnected".to_owned())?
+    }
+
+    fn ask_switch_page(&self, page_id: &str) -> Result<(), String> {
+        let (reply, rx) = oneshot::channel();
+        self.tx
+            .send(HostMsg::SwitchPage {
+                page_id: page_id.to_owned(),
+                reply,
+            })
+            .map_err(|_| "document actor disconnected".to_owned())?;
+        rx.blocking_recv()
+            .map_err(|_| "document actor disconnected".to_owned())?
+    }
+}
+
+impl Drop for DocActor {
+    fn drop(&mut self) {
+        let _ = self.tx.send(HostMsg::Shutdown);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+    }
+}
+
+/// Spawns one document's editor session: its own script, graph and history on its own thread.
+fn spawn_doc_actor(
+    source: Option<DocumentSource>,
+    checkpoint: Option<std::sync::Arc<GraphCheckpoint>>,
+    post_restore_reset: bool,
+    reset_fonts: bool,
+) -> Result<DocActor, String> {
+    let (tx, rx) = mpsc::channel::<HostMsg>();
+    let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
+    let handle = thread::spawn(move || {
+        PENDING_INIT.with(|cell| {
+            *cell.borrow_mut() = Some(ActorInit {
+                source,
+                checkpoint,
+                post_restore_reset,
+                reset_fonts,
+                rx,
+                ready_tx,
+            });
+        });
+        let _ = run_graph_script_with(r#"[{"op":"mcpHost"}]"#, host_ops);
+    });
+    match ready_rx.recv() {
+        Ok(Ok(())) => Ok(DocActor {
+            tx,
+            handle: Some(handle),
+        }),
+        Ok(Err(err)) => {
+            let _ = handle.join();
+            Err(err)
+        }
+        Err(_) => {
+            let _ = handle.join();
+            Err("document actor exited before ready".to_owned())
+        }
+    }
 }
 
 thread_local! {
@@ -201,6 +321,21 @@ where
     }
 }
 
+/// Switches the editor's current page through E3's `switchPage`, which updates the editor state
+/// (current page, selection, layout), not just the E10 API's `figma.currentPage`.
+fn switch_editor_page(script: &mut Script, graph: &mut Graph, page_id: &str) -> Result<(), String> {
+    let op: Vec<(Vec<u16>, js_json::Json)> = vec![(
+        "pageId".encode_utf16().collect(),
+        js_json::Json::Str(page_id.encode_utf16().collect()),
+    )];
+    match run_op(script, graph, "switchPage", &op) {
+        Some(Ok(result)) if result == "true" => Ok(()),
+        Some(Ok(_)) => Err(format!("Page \"{page_id}\" not found")),
+        Some(Err(error)) => Err(strip_error(&error)),
+        None => Err("switchPage not handled".to_owned()),
+    }
+}
+
 fn host_ops(
     script: &mut Script,
     _runner_graph: &mut Graph,
@@ -215,10 +350,15 @@ fn host_ops(
     };
     // Product sessions resolve web fonts with the real client unless a parity harness configured
     // a recorded responses directory (which this leaves alone). A broken configuration surfaces
-    // as the session's start error, as TS's failed load does.
-    if let Err(err) = core_font_host::FontHost::configure_web_fonts_from_env() {
+    // as the session's start error, as TS's failed load does. The process host is shared by every
+    // session, so configure it once; concurrent sessions must not reset each other's provider
+    // state.
+    static FONT_CONFIG: std::sync::OnceLock<Result<(), String>> = std::sync::OnceLock::new();
+    let configured =
+        FONT_CONFIG.get_or_init(core_font_host::FontHost::configure_web_fonts_from_env);
+    if let Err(err) = configured {
         let _ = init.ready_tx.send(Err(err.clone()));
-        return Some(Err(err));
+        return Some(Err(err.clone()));
     }
     crate::install_material_symbols_hooks();
     crate::install_process_font_source();
@@ -305,45 +445,14 @@ fn host_ops(
     let mut history = SessionHistory::default();
     while let Ok(msg) = init.rx.recv() {
         match msg {
-            HostMsg::Call(req, reply_tx) => {
-                if req.is_cancelled() {
-                    let _ = reply_tx.send(ToolCallReply::err("Request cancelled"));
-                    continue;
-                }
-                // App state a recording produced with real input that no RPC creates: an
-                // editor-made step on top, or vector edit mode. Test-only; never sent to the app.
-                if req.command == "oracle_ui_state" {
-                    if matches!(
-                        req.args.get("vectorEdit").and_then(Value::as_bool),
-                        Some(true)
-                    ) {
-                        history.vector_edit = true;
-                    }
-                    if let Some(label) = req.args.get("editorStep").and_then(Value::as_str) {
-                        let before = capture_graph_checkpoint(&graph);
-                        history.undo.push((label.to_owned(), before));
-                        history.redo.clear();
-                    }
-                    let _ = reply_tx.send(ToolCallReply::ok(Value::Null));
-                    continue;
-                }
-                let write_label = write_call_label(&req);
-                let before = write_label
-                    .as_ref()
-                    .map(|_| scene_graph::scene::checkpoint::capture_graph_checkpoint(&graph));
-                // Fonts another session loaded since this one's last request are visible before
-                // this request reads the session's font state.
-                let _ = sync_session_fonts(script);
-                let reply = handle_request(script, &mut graph, &mut history, &req);
-                if let (Some(label), Some(before)) = (write_label, before)
-                    && reply.ok
-                {
-                    history.undo.push((label, before));
-                    history.redo.clear();
-                }
-                // Every path that loads fonts (export, import, render, glyph measurer, raster)
-                // loaded them on the process host; keep the session's E10 font state in step.
-                let _ = sync_session_fonts(script);
+            HostMsg::Call(req, target_page, reply_tx) => {
+                let reply = run_actor_request(
+                    script,
+                    &mut graph,
+                    &mut history,
+                    &req,
+                    target_page.as_deref(),
+                );
                 let _ = reply_tx.send(reply);
             }
             HostMsg::Dump(dump_tx) => {
@@ -353,10 +462,215 @@ fn host_ops(
                     core_editor::edit_scope::suspend(|| dump_graph_state(script, &mut graph));
                 let _ = dump_tx.send(dump);
             }
+            HostMsg::Describe(meta_tx) => {
+                let utf16 = |text: &JsString| String::from_utf16_lossy(&text.0);
+                let current = current_page(script, &graph)
+                    .map(|id| utf16(&id))
+                    .unwrap_or_default();
+                let pages: Vec<PageRef> = graph
+                    .get_pages(false)
+                    .iter()
+                    .map(|id| {
+                        let name = graph
+                            .node(id)
+                            .and_then(|node| node.name.value().map(utf16))
+                            .unwrap_or_default();
+                        PageRef {
+                            id: utf16(id),
+                            name,
+                        }
+                    })
+                    .collect();
+                let current_page_name = pages
+                    .iter()
+                    .find(|page| page.id == current)
+                    .map(|page| page.name.clone())
+                    .unwrap_or_default();
+                let meta = DocumentMeta {
+                    pages,
+                    current_page_id: current,
+                    current_page_name,
+                    dirty: !history.undo.is_empty(),
+                };
+                let _ = meta_tx.send(meta);
+            }
+            HostMsg::Export {
+                format,
+                name,
+                reply,
+            } => {
+                let result = fresh_read(script, &mut graph).and_then(|()| {
+                    core_editor::e9::write_document_bytes(&mut graph, &format, Some(&name))
+                        .map(|(bytes, _warnings)| bytes)
+                });
+                let _ = reply.send(result);
+            }
+            HostMsg::SwitchPage { page_id, reply } => {
+                let outcome = switch_editor_page(script, &mut graph, &page_id);
+                let _ = reply.send(outcome);
+            }
             HostMsg::Shutdown => break,
         }
     }
     Some(Ok("null".to_owned()))
+}
+
+fn figma_current_page_id(script: &mut Script, graph: &mut Graph) -> Option<String> {
+    let op: Vec<(Vec<u16>, js_json::Json)> = vec![(
+        "prop".encode_utf16().collect(),
+        js_json::Json::Str("currentPageId".encode_utf16().collect()),
+    )];
+    let raw = run_op(script, graph, "figmaGet", &op)?.ok()?;
+    serde_json::from_str::<String>(&raw).ok()
+}
+
+fn set_figma_current_page(
+    script: &mut Script,
+    graph: &mut Graph,
+    page_id: &str,
+) -> Result<(), String> {
+    let op: Vec<(Vec<u16>, js_json::Json)> = vec![
+        (
+            "prop".encode_utf16().collect(),
+            js_json::Json::Str("currentPage".encode_utf16().collect()),
+        ),
+        (
+            "value".encode_utf16().collect(),
+            js_json::Json::Obj(vec![(
+                "$node".encode_utf16().collect(),
+                js_json::Json::Str(page_id.encode_utf16().collect()),
+            )]),
+        ),
+    ];
+    match run_op(script, graph, "figmaSet", &op) {
+        Some(Ok(_)) => Ok(()),
+        Some(Err(error)) => Err(strip_error(&error)),
+        None => Err("figmaSet not handled".to_owned()),
+    }
+}
+
+fn editor_current_page_id(script: &mut Script) -> Option<String> {
+    core_editor::driver::with_editor(script, |editor| Ok(editor.state.current_page_id.clone()))
+        .ok()
+        .map(|id| String::from_utf16_lossy(&id.0))
+}
+
+fn set_editor_current_page(script: &mut Script, page_id: &str) -> Result<(), String> {
+    core_editor::driver::with_editor(script, |editor| {
+        editor.state.current_page_id = JsString(page_id.encode_utf16().collect());
+        Ok::<(), String>(())
+    })
+    .map_err(|error| strip_error(&error))
+}
+
+fn is_page_switch_request(req: &ToolCallRequest) -> bool {
+    if req.command != "tool" {
+        return false;
+    }
+    match req.args.get("name").and_then(Value::as_str) {
+        Some("page") => {
+            req.args
+                .get("args")
+                .and_then(|args| args.get("action"))
+                .and_then(Value::as_str)
+                == Some("switch")
+        }
+        Some("switch_page") => true,
+        _ => false,
+    }
+}
+
+/// Runs one tool request against a document actor, temporarily setting the editor and Figma API
+/// current page to `target_page` when the resolved automation target names a different page.
+fn run_actor_request(
+    script: &mut Script,
+    graph: &mut Graph,
+    history: &mut SessionHistory,
+    req: &ToolCallRequest,
+    target_page: Option<&str>,
+) -> ToolCallReply {
+    if req.is_cancelled() {
+        return ToolCallReply::err("Request cancelled");
+    }
+    let previous_editor_page = editor_current_page_id(script);
+    let previous_figma_page = figma_current_page_id(script, graph);
+    let mut switched = false;
+    if let Some(page_id) = target_page.filter(|page| !page.is_empty()) {
+        let page = JsString(page_id.encode_utf16().collect());
+        let differs = previous_editor_page.as_deref() != Some(page_id)
+            || previous_figma_page.as_deref() != Some(page_id);
+        if differs {
+            if graph.node(&page).is_none() {
+                return ToolCallReply::err(format!("Page \"{page_id}\" not found"));
+            }
+            if let Err(error) = set_editor_current_page(script, page_id) {
+                return ToolCallReply::err(error);
+            }
+            if let Err(error) = set_figma_current_page(script, graph, page_id) {
+                if let Some(previous) = previous_editor_page.as_deref() {
+                    let _ = set_editor_current_page(script, previous);
+                }
+                return ToolCallReply::err(error);
+            }
+            switched = true;
+        }
+    }
+    let page_before_call = editor_current_page_id(script);
+    let reply = if req.command == "oracle_ui_state" {
+        // App state a recording produced with real input that no RPC creates: an editor-made
+        // step on top, or vector edit mode. Test-only; never sent to the app.
+        if matches!(
+            req.args.get("vectorEdit").and_then(Value::as_bool),
+            Some(true)
+        ) {
+            history.vector_edit = true;
+        }
+        if let Some(label) = req.args.get("editorStep").and_then(Value::as_str) {
+            let before = capture_graph_checkpoint(graph);
+            history.undo.push((label.to_owned(), before));
+            history.redo.clear();
+        }
+        ToolCallReply::ok(Value::Null)
+    } else {
+        let write_label = write_call_label(req);
+        let before = write_label
+            .as_ref()
+            .map(|_| scene_graph::scene::checkpoint::capture_graph_checkpoint(graph));
+        // Fonts another session loaded since this one's last request are visible before this
+        // request reads the session's font state.
+        let _ = sync_session_fonts(script);
+        let reply = handle_request(script, graph, history, req);
+        if let (Some(label), Some(before)) = (write_label, before)
+            && reply.ok
+        {
+            history.undo.push((label, before));
+            history.redo.clear();
+        }
+        // Every path that loads fonts (export, import, render, glyph measurer, raster) loaded
+        // them on the process host; keep the session's E10 font state in step.
+        let _ = sync_session_fonts(script);
+        reply
+    };
+    let page_after_call = editor_current_page_id(script);
+    let changed_page = page_after_call != page_before_call;
+    if is_page_switch_request(req) || changed_page {
+        // The call intentionally changed the current page (or is a page switch targeting the
+        // page we temporarily set): keep that page and keep the Figma API in step with it.
+        if let Some(after) = page_after_call.as_deref() {
+            let figma_after = figma_current_page_id(script, graph);
+            if figma_after.as_deref() != Some(after) {
+                let _ = set_figma_current_page(script, graph, after);
+            }
+        }
+    } else if switched {
+        if let Some(previous) = previous_figma_page.as_deref() {
+            let _ = set_figma_current_page(script, graph, previous);
+        }
+        if let Some(previous) = previous_editor_page.as_deref() {
+            let _ = set_editor_current_page(script, previous);
+        }
+    }
+    reply
 }
 
 /// `ToolHost` backed by the Rust `core-editor` (E10/E11) running on an actor thread.
@@ -367,38 +681,12 @@ pub struct EditorToolHost {
 
 impl EditorToolHost {
     pub fn new(source: DocumentSource) -> Result<Self, String> {
-        let (tx, rx) = mpsc::channel::<HostMsg>();
-        let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
-
-        let handle = thread::spawn(move || {
-            let post_restore_reset = source.is_fig();
-            PENDING_INIT.with(|cell| {
-                *cell.borrow_mut() = Some(ActorInit {
-                    source: Some(source),
-                    checkpoint: None,
-                    post_restore_reset,
-                    reset_fonts: false,
-                    rx,
-                    ready_tx,
-                });
-            });
-            let _ = run_graph_script_with(r#"[{"op":"mcpHost"}]"#, host_ops);
-        });
-
-        match ready_rx.recv() {
-            Ok(Ok(())) => Ok(Self {
-                tx,
-                handle: Some(handle),
-            }),
-            Ok(Err(err)) => {
-                let _ = handle.join();
-                Err(err)
-            }
-            Err(_) => {
-                let _ = handle.join();
-                Err("EditorToolHost actor thread exited before ready".to_owned())
-            }
-        }
+        let post_restore_reset = source.is_fig();
+        let (tx, handle) = spawn_session(Some(source), None, post_restore_reset, false)?;
+        Ok(Self {
+            tx,
+            handle: Some(handle),
+        })
     }
 
     pub async fn dump_state(&self) -> Result<Value, String> {
@@ -422,8 +710,8 @@ impl Drop for EditorToolHost {
 
 impl ToolHost for EditorToolHost {
     fn dispatch(&self, request: ToolCallRequest, reply: oneshot::Sender<ToolCallReply>) {
-        if let Err(mpsc::SendError(HostMsg::Call(_, reply))) =
-            self.tx.send(HostMsg::Call(request, reply))
+        if let Err(mpsc::SendError(HostMsg::Call(_, _, reply))) =
+            self.tx.send(HostMsg::Call(request, None, reply))
         {
             let _ = reply.send(ToolCallReply::err("EditorToolHost disconnected"));
         }
@@ -448,7 +736,7 @@ impl CachedEditorRunner {
     pub fn new() -> Self {
         let (tx, rx) = mpsc::channel::<RunnerMsg>();
         let handle = thread::spawn(move || {
-            let mut cache: HashMap<PathBuf, std::rc::Rc<GraphCheckpoint>> = HashMap::new();
+            let mut cache: HashMap<PathBuf, std::sync::Arc<GraphCheckpoint>> = HashMap::new();
             while let Ok(msg) = rx.recv() {
                 match msg {
                     RunnerMsg::StartSession { file, session_tx } => {
@@ -462,12 +750,12 @@ impl CachedEditorRunner {
                             if path.extension().and_then(|ext| ext.to_str()) == Some("fig") {
                                 source = None;
                                 let cached = if let Some(cached) = cache.get(&path) {
-                                    std::rc::Rc::clone(cached)
+                                    std::sync::Arc::clone(cached)
                                 } else {
                                     match load_checkpoint(&path) {
                                         Ok(loaded) => {
-                                            let rc = std::rc::Rc::new(loaded);
-                                            cache.insert(path, std::rc::Rc::clone(&rc));
+                                            let rc = std::sync::Arc::new(loaded);
+                                            cache.insert(path, std::sync::Arc::clone(&rc));
                                             rc
                                         }
                                         Err(err) => {
@@ -487,34 +775,15 @@ impl CachedEditorRunner {
                                 }
                             }
                         }
-                        let (host_tx, host_rx) = mpsc::channel::<HostMsg>();
-                        let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
-                        PENDING_INIT.with(|cell| {
-                            *cell.borrow_mut() = Some(ActorInit {
-                                source,
-                                post_restore_reset: checkpoint.is_some(),
-                                reset_fonts: true,
-                                checkpoint,
-                                rx: host_rx,
-                                ready_tx,
-                            });
-                        });
-                        let session_tx_clone = session_tx.clone();
-                        let host_tx_clone = host_tx.clone();
-                        let notify = thread::spawn(move || match ready_rx.recv() {
-                            Ok(Ok(())) => {
-                                let _ = session_tx_clone.send(Ok(host_tx_clone));
+                        let post_restore_reset = checkpoint.is_some();
+                        match spawn_session(source, checkpoint, post_restore_reset, true) {
+                            Ok((host_tx, _handle)) => {
+                                let _ = session_tx.send(Ok(host_tx));
                             }
-                            Ok(Err(err)) => {
-                                let _ = session_tx_clone.send(Err(err));
+                            Err(err) => {
+                                let _ = session_tx.send(Err(err));
                             }
-                            Err(_) => {
-                                let _ = session_tx_clone
-                                    .send(Err("session failed before ready".to_owned()));
-                            }
-                        });
-                        let _ = run_graph_script_with(r#"[{"op":"mcpHost"}]"#, host_ops);
-                        let _ = notify.join();
+                        }
                     }
                     RunnerMsg::Shutdown => break,
                 }
@@ -576,8 +845,8 @@ impl Drop for EditorSessionHost {
 
 impl ToolHost for EditorSessionHost {
     fn dispatch(&self, request: ToolCallRequest, reply: oneshot::Sender<ToolCallReply>) {
-        if let Err(mpsc::SendError(HostMsg::Call(_, reply))) =
-            self.tx.send(HostMsg::Call(request, reply))
+        if let Err(mpsc::SendError(HostMsg::Call(_, _, reply))) =
+            self.tx.send(HostMsg::Call(request, None, reply))
         {
             let _ = reply.send(ToolCallReply::err("EditorSessionHost disconnected"));
         }
@@ -736,6 +1005,1202 @@ struct SessionHistory {
     redo: Vec<(String, GraphCheckpoint)>,
     /// Vector edit mode is open, as the person left it: the history refuses until they finish.
     vector_edit: bool,
+}
+
+fn host_app_command_name(name: &str) -> bool {
+    matches!(
+        name,
+        "document"
+            | "save_file"
+            | "open_file"
+            | "new_document"
+            | "close_file"
+            | "activate_document"
+            | "list_recent_files"
+            | "get_settings"
+            | "update_settings"
+            | "agent_session_opened"
+            | "agent_session_closed"
+    )
+}
+
+struct RoutedCall {
+    tab_id: String,
+    target_page_id: String,
+    target_page_name: String,
+    actor_tx: mpsc::Sender<HostMsg>,
+    request: ToolCallRequest,
+    reply_tx: oneshot::Sender<ToolCallReply>,
+    opened_for_call: bool,
+    session_id: Option<String>,
+    edits_document: bool,
+}
+
+struct SavedDocument {
+    tab_id: String,
+    page_id: String,
+    page_name: String,
+}
+
+/// `options.edit` for a forwarded call: only tools that change the document (or eval/script
+/// provisionally) may open a document or remember the agent session (`handlers.ts`).
+fn request_edits_document(req: &ToolCallRequest) -> bool {
+    if req.command != "tool" {
+        return false;
+    }
+    if matches!(
+        req.args.get("name").and_then(Value::as_str),
+        Some("eval" | "script")
+    ) {
+        return true;
+    }
+    write_call_label(req).is_some()
+}
+
+/// `callNamesNode` (`session-document.ts`): the call names an existing layer by id argument.
+fn call_names_node(req: &ToolCallRequest) -> bool {
+    const NODE_ID_FIELDS: [&str; 7] = [
+        "id",
+        "ids",
+        "node_id",
+        "node_ids",
+        "parent_id",
+        "root_id",
+        "target_id",
+    ];
+    let record = if req.command == "tool"
+        && let Some(nested) = req.args.get("args").and_then(Value::as_object)
+    {
+        Some(nested)
+    } else {
+        req.args.as_object()
+    };
+    let Some(record) = record else {
+        return false;
+    };
+    NODE_ID_FIELDS.iter().any(|field| match record.get(*field) {
+        Some(Value::String(id)) => !id.is_empty(),
+        Some(Value::Array(ids)) => ids
+            .iter()
+            .any(|id| id.as_str().is_some_and(|id| !id.is_empty())),
+        _ => false,
+    })
+}
+
+/// `callFailed(result)`: a thrown error or an `{ error }` result means the edit did not land.
+fn reply_call_failed(reply: &ToolCallReply) -> bool {
+    !reply.ok
+        || reply
+            .result
+            .as_ref()
+            .and_then(|result| result.get("error"))
+            .is_some_and(|error| !error.is_null())
+}
+
+/// Registry metadata for a document tab created by an untargeted edit while Home/New file is in
+/// front. The actor replaces this pending page with the graph's real page as soon as it starts.
+fn pending_blank_document_page(tab_id: &str) -> PageRef {
+    PageRef {
+        id: format!("pending:{tab_id}"),
+        name: "Page 1".to_owned(),
+    }
+}
+
+/// One multi-document tool session: the registry of tabs, preferences and recent files, plus one
+/// editor actor (its own script, graph and history) per open document.
+struct SessionManager {
+    registry: DocumentRegistry,
+    preferences: PreferencesState,
+    recent: Vec<RecentDocument>,
+    actors: HashMap<String, DocActor>,
+    /// Registry tab id -> the automation-visible `doc-N`.
+    display_ids: HashMap<String, String>,
+    display_reverse: HashMap<String, String>,
+    next_display: usize,
+}
+
+impl SessionManager {
+    fn new(
+        initial: DocActor,
+        initial_blank: bool,
+        initial_format: Option<String>,
+    ) -> Result<Self, String> {
+        let mut registry = DocumentRegistry::new();
+        registry.blank_document_page = Some(pending_blank_document_page);
+        let initial_tab = registry.create_tab(true);
+        let mut actors = HashMap::new();
+        let mut display_ids = HashMap::new();
+        let mut display_reverse = HashMap::new();
+        display_ids.insert(initial_tab.clone(), "doc-1".to_owned());
+        display_reverse.insert("doc-1".to_owned(), initial_tab.clone());
+        if let Ok(meta) = initial.ask_meta() {
+            registry.set_tab_pages(&initial_tab, meta.pages.clone(), &meta.current_page_id);
+            if let Some(tab) = registry.get_tab_mut(&initial_tab) {
+                tab.dirty = meta.dirty;
+                tab.blank = initial_blank && !meta.dirty;
+                tab.source_format = initial_format;
+            }
+        }
+        actors.insert(initial_tab, initial);
+        Ok(Self {
+            registry,
+            preferences: PreferencesState::default(),
+            recent: Vec::new(),
+            actors,
+            display_ids,
+            display_reverse,
+            next_display: 2,
+        })
+    }
+
+    fn display_of(&self, tab_id: &str) -> String {
+        self.display_ids
+            .get(tab_id)
+            .cloned()
+            .unwrap_or_else(|| tab_id.to_owned())
+    }
+
+    fn assign_display(&mut self, tab_id: &str) -> String {
+        let display = format!("doc-{}", self.next_display);
+        self.next_display += 1;
+        self.display_ids.insert(tab_id.to_owned(), display.clone());
+        self.display_reverse
+            .insert(display.clone(), tab_id.to_owned());
+        display
+    }
+
+    fn tab_for_display(&self, id: &str) -> Option<String> {
+        let stripped = id.strip_prefix("main:").unwrap_or(id);
+        if let Some(tab) = self.display_reverse.get(stripped) {
+            return Some(tab.clone());
+        }
+        if self.actors.contains_key(id) {
+            return Some(id.to_owned());
+        }
+        None
+    }
+
+    fn active_meta(&mut self) -> Result<DocumentMeta, String> {
+        let active = self.registry.active_tab_id().to_owned();
+        let actor = self
+            .actors
+            .get(&active)
+            .ok_or_else(|| "No active Pairdraw document".to_owned())?;
+        let meta = actor.ask_meta()?;
+        self.registry
+            .set_tab_pages(&active, meta.pages.clone(), &meta.current_page_id);
+        if let Some(tab) = self.registry.get_tab_mut(&active) {
+            tab.dirty = meta.dirty;
+        }
+        Ok(meta)
+    }
+
+    fn sync_tab(&mut self, tab_id: &str) -> Result<DocumentMeta, String> {
+        let meta = self
+            .actors
+            .get(tab_id)
+            .ok_or_else(|| format!("Document \"{}\" not found", tab_id))?
+            .ask_meta()?;
+        self.registry
+            .set_tab_pages(tab_id, meta.pages.clone(), &meta.current_page_id);
+        if let Some(tab) = self.registry.get_tab_mut(tab_id) {
+            tab.dirty = meta.dirty;
+            tab.blank = tab.name == "Untitled"
+                && tab.path.is_none()
+                && tab.source_format.is_none()
+                && !meta.dirty;
+        }
+        Ok(meta)
+    }
+
+    fn map_document_id(&self, id: Option<&str>) -> Option<String> {
+        let id = id.filter(|value| !value.is_empty())?;
+        let stripped = id.strip_prefix("main:").unwrap_or(id);
+        if let Some(tab) = self.display_reverse.get(stripped) {
+            return Some(tab.clone());
+        }
+        if self.actors.contains_key(id) {
+            return Some(id.to_owned());
+        }
+        if let Some(local) = self.registry.local_document_id(id)
+            && self.registry.get_tab(&local).is_some()
+        {
+            return Some(local);
+        }
+        Some(id.to_owned())
+    }
+
+    fn session_of(&self, args: &Map<String, Value>) -> (Option<String>, bool) {
+        match args.get("agent").and_then(read_agent_session) {
+            Some(agent) => (Some(agent.session), agent.client.as_deref() == Some("CLI")),
+            None => (None, false),
+        }
+    }
+
+    fn attach_caller(&mut self, args: &mut Map<String, Value>) {
+        let (updated, _) = self
+            .registry
+            .attach_caller_value(&Value::Object(args.clone()));
+        if let Value::Object(map) = updated {
+            *args = map;
+        }
+    }
+
+    fn recent_files_json(&self) -> Vec<Value> {
+        self.recent
+            .iter()
+            .take(10)
+            .filter_map(|document| match document {
+                RecentDocument::Local {
+                    path,
+                    name,
+                    updated_at,
+                    ..
+                } => Some(json!({"path": path, "name": name, "updated_at": updated_at})),
+                RecentDocument::Storage { .. } => None,
+            })
+            .collect()
+    }
+
+    fn target_json(&self, tab_id: &str) -> Value {
+        let tab = self.registry.get_tab(tab_id);
+        let mut target = Map::new();
+        target.insert(
+            "documentId".to_owned(),
+            Value::String(self.display_of(tab_id)),
+        );
+        target.insert(
+            "documentName".to_owned(),
+            Value::String(
+                tab.map(|tab| tab.name.clone())
+                    .unwrap_or_else(|| "Untitled".to_owned()),
+            ),
+        );
+        if let Some(path) = tab
+            .and_then(|tab| tab.path.as_deref())
+            .filter(|path| !path.is_empty())
+        {
+            target.insert("path".to_owned(), Value::String(path.to_owned()));
+        }
+        let page_id = tab
+            .map(|tab| tab.current_page_id.clone())
+            .filter(|id| !id.is_empty())
+            .unwrap_or_default();
+        let page_name = tab
+            .map(|tab| tab.current_page_name().to_owned())
+            .unwrap_or_default();
+        target.insert("pageId".to_owned(), Value::String(page_id));
+        target.insert("pageName".to_owned(), Value::String(page_name));
+        Value::Object(target)
+    }
+
+    /// The resolved automation target for a call, with the page it targeted rather than the
+    /// tab's current page (a call can target another page explicitly, even one a later undo
+    /// deletes).
+    fn target_json_for_page(&self, tab_id: &str, page_id: &str, page_name: &str) -> Value {
+        let mut target = self.target_json(tab_id);
+        if !page_id.is_empty() {
+            target["pageId"] = Value::String(page_id.to_owned());
+            target["pageName"] = Value::String(page_name.to_owned());
+        }
+        target
+    }
+
+    fn target_reply(&self, tab_id: &str, entries: Vec<(&str, Value)>) -> ToolCallReply {
+        self.target_reply_for_page(tab_id, None, entries)
+    }
+
+    fn target_reply_for_page(
+        &self,
+        tab_id: &str,
+        page: Option<(&str, &str)>,
+        entries: Vec<(&str, Value)>,
+    ) -> ToolCallReply {
+        let mut map = Map::new();
+        for (key, value) in entries {
+            map.insert(key.to_owned(), value);
+        }
+        let target = match page {
+            Some((page_id, page_name)) => self.target_json_for_page(tab_id, page_id, page_name),
+            None => self.target_json(tab_id),
+        };
+        map.insert("target".to_owned(), target);
+        ToolCallReply::ok(Value::Object(map))
+    }
+
+    fn resolve_target(
+        &mut self,
+        args: &Map<String, Value>,
+        options: ResolveOptions,
+    ) -> Result<app_documents::registry::ResolvedTarget, String> {
+        let document_id = self.map_document_id(args.get("document_id").and_then(Value::as_str));
+        let page_id = args.get("page_id").and_then(Value::as_str);
+        let session_tab = if document_id.is_none() {
+            options.session_id.as_deref().and_then(|session| {
+                match self.registry.session_document(session) {
+                    SessionDocumentState::Open { tab_id, .. } => Some(tab_id),
+                    _ => None,
+                }
+            })
+        } else {
+            None
+        };
+        let target_hint = document_id
+            .as_deref()
+            .and_then(|id| self.tab_for_display(id))
+            .or(session_tab)
+            .unwrap_or_else(|| self.registry.active_tab_id().to_owned());
+        if self.actors.contains_key(&target_hint) {
+            let _ = self.sync_tab(&target_hint);
+        }
+        self.registry
+            .resolve_automation_target(document_id.as_deref(), page_id, &options)
+    }
+
+    fn open_actor_for(path: &str) -> Result<DocActor, String> {
+        let file = Path::new(path);
+        if file.extension().and_then(|ext| ext.to_str()) == Some("fig") {
+            let checkpoint = load_checkpoint(file)?;
+            spawn_doc_actor(None, Some(std::sync::Arc::new(checkpoint)), true, false)
+        } else {
+            let source = DocumentSource::from_path(file)?;
+            spawn_doc_actor(Some(source), None, false, false)
+        }
+    }
+
+    fn remember_opened(&mut self, tab_id: &str, session_id: Option<&str>, owns: bool) {
+        if let Some(session) = session_id {
+            self.registry
+                .remember_session_document(session, tab_id, owns);
+        }
+    }
+
+    fn open_document(&mut self, path: &str, session_id: Option<&str>) -> Result<String, String> {
+        if let Some(existing) = self
+            .registry
+            .tabs()
+            .iter()
+            .find(|tab| tab.is_document() && tab.path.as_deref() == Some(path))
+            .map(|tab| tab.id.clone())
+        {
+            self.registry.switch_tab(&existing);
+            self.remember_opened(&existing, session_id, false);
+            return Ok(existing);
+        }
+        let actor = Self::open_actor_for(path)?;
+        let active_tab = self
+            .registry
+            .active_tab()
+            .filter(|tab| tab.is_document())
+            .map(|tab| tab.id.clone());
+        if let Some(active_id) = &active_tab {
+            let _ = self.sync_tab(active_id);
+        }
+        let active_blank = active_tab.filter(|tab_id| {
+            self.registry
+                .get_tab(tab_id)
+                .is_some_and(|tab| tab.blank && tab.path.is_none())
+        });
+        let tab_id = if let Some(tab_id) = active_blank {
+            // Reuse the untouched blank tab, replacing its editor with the opened document.
+            let old = self.actors.remove(&tab_id);
+            drop(old);
+            let meta = actor.ask_meta()?;
+            self.actors.insert(tab_id.clone(), actor);
+            self.registry
+                .set_tab_pages(&tab_id, meta.pages, &meta.current_page_id);
+            if let Some(tab) = self.registry.get_tab_mut(&tab_id) {
+                tab.name = document_name_from_fig_path(path);
+                tab.path = Some(path.to_owned());
+                tab.blank = false;
+                tab.source_format = Some(source_format_for_path(path));
+                tab.dirty = meta.dirty;
+            }
+            self.registry.switch_tab(&tab_id);
+            self.remember_opened(&tab_id, session_id, false);
+            tab_id
+        } else {
+            let meta = actor.ask_meta()?;
+            let tab_id = self.registry.create_tab(true);
+            self.assign_display(&tab_id);
+            self.actors.insert(tab_id.clone(), actor);
+            self.registry
+                .set_tab_pages(&tab_id, meta.pages, &meta.current_page_id);
+            if let Some(tab) = self.registry.get_tab_mut(&tab_id) {
+                tab.name = document_name_from_fig_path(path);
+                tab.path = Some(path.to_owned());
+                tab.blank = false;
+                tab.source_format = Some(source_format_for_path(path));
+                tab.dirty = meta.dirty;
+            }
+            self.remember_opened(&tab_id, session_id, false);
+            tab_id
+        };
+        Ok(tab_id)
+    }
+
+    fn new_document(
+        &mut self,
+        path: Option<&str>,
+        session_id: Option<&str>,
+    ) -> Result<String, String> {
+        let actor = spawn_doc_actor(Some(DocumentSource::Empty), None, false, false)?;
+        let meta = actor.ask_meta()?;
+        let tab_id = self.registry.create_tab(true);
+        self.assign_display(&tab_id);
+        self.actors.insert(tab_id.clone(), actor);
+        self.registry
+            .set_tab_pages(&tab_id, meta.pages, &meta.current_page_id);
+        if let Some(tab) = self.registry.get_tab_mut(&tab_id) {
+            tab.name = "Untitled".to_owned();
+            tab.path = None;
+            tab.blank = true;
+            tab.dirty = meta.dirty;
+        }
+        if let Some(path) = path {
+            let name = document_name_from_fig_path(path);
+            let format = if path.to_ascii_lowercase().ends_with(".pen") {
+                "pen"
+            } else {
+                "fig"
+            };
+            let bytes = self
+                .actors
+                .get(&tab_id)
+                .ok_or_else(|| "New document actor missing".to_owned())?
+                .ask_export(format, &name)?;
+            if let Some(parent) = Path::new(path).parent()
+                && !parent.as_os_str().is_empty()
+            {
+                std::fs::create_dir_all(parent)
+                    .map_err(|error| format!("Could not save \"{name}\": {error}"))?;
+            }
+            desktop_services::write_document_bytes(Path::new(path), &bytes)
+                .map_err(|error| error.message)?;
+            if let Some(tab) = self.registry.get_tab_mut(&tab_id) {
+                tab.name = name;
+                tab.path = Some(path.to_owned());
+                tab.blank = false;
+                tab.source_format = Some(source_format_for_path(path));
+                tab.dirty = false;
+            }
+        }
+        self.remember_opened(&tab_id, session_id, true);
+        Ok(tab_id)
+    }
+
+    fn save_document(
+        &mut self,
+        args: &Map<String, Value>,
+        session_id: Option<&str>,
+        cli_facing: bool,
+    ) -> Result<SavedDocument, String> {
+        let options = ResolveOptions {
+            edit: false,
+            front_tab_id: None,
+            session_id: session_id.map(str::to_owned),
+            document_command: Some(DocumentCommand::Save),
+            names_node: false,
+            cli_facing,
+            selection_only: false,
+        };
+        let target = self.resolve_target(args, options)?;
+        self.sync_tab(&target.tab_id)?;
+        let tab = self
+            .registry
+            .get_tab(&target.tab_id)
+            .cloned()
+            .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
+        let kind = tab.document_kind.clone();
+        let requested = args
+            .get("path")
+            .and_then(Value::as_str)
+            .filter(|path| !path.is_empty())
+            .map(str::to_owned);
+        let path = match requested.clone() {
+            Some(path) => {
+                assert_automation_save_destination(&path, &kind, tab.path.as_deref())?;
+                path
+            }
+            None => {
+                let Some(current) = tab.path.clone().filter(|path| !path.is_empty()) else {
+                    return Err(unsaved_document_error(
+                        &tab.name,
+                        &kind,
+                        tab.path.as_deref(),
+                    ));
+                };
+                assert_automation_source_save_destination(&tab.name, &current, &kind)?;
+                current
+            }
+        };
+        let format = if path.to_ascii_lowercase().ends_with(".pen") {
+            "pen"
+        } else {
+            "fig"
+        };
+        let name = document_name_from_fig_path(&path);
+        let bytes = self
+            .actors
+            .get(&target.tab_id)
+            .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?
+            .ask_export(format, &name)?;
+        if let Some(parent) = Path::new(&path).parent()
+            && !parent.as_os_str().is_empty()
+        {
+            std::fs::create_dir_all(parent)
+                .map_err(|error| format!("Could not save \"{}\": {error}", tab.name))?;
+        }
+        desktop_services::write_document_bytes(Path::new(&path), &bytes)
+            .map_err(|error| error.message)?;
+        Ok(SavedDocument {
+            tab_id: target.tab_id,
+            page_id: target.page_id,
+            page_name: target.page_name,
+        })
+    }
+
+    fn close_document(
+        &mut self,
+        args: &Map<String, Value>,
+        session_id: Option<&str>,
+        cli_facing: bool,
+    ) -> Result<(), String> {
+        let options = ResolveOptions {
+            edit: false,
+            front_tab_id: None,
+            session_id: session_id.map(str::to_owned),
+            document_command: Some(DocumentCommand::Close),
+            names_node: false,
+            cli_facing,
+            selection_only: false,
+        };
+        let target = self.resolve_target(args, options)?;
+        let meta = self.sync_tab(&target.tab_id)?;
+        let tab = self
+            .registry
+            .get_tab(&target.tab_id)
+            .cloned()
+            .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
+        let unsaved = args
+            .get("unsaved")
+            .and_then(Value::as_str)
+            .unwrap_or("error");
+        if meta.dirty {
+            if unsaved == "error" {
+                return Err(unsaved_close_error(&tab.name));
+            }
+            if unsaved == "save" {
+                self.save_document(args, session_id, cli_facing)?;
+            }
+        }
+        let known = session_id.map(|session| self.registry.session_document(session));
+        self.registry.close_tab(&target.tab_id);
+        self.actors.remove(&target.tab_id);
+        if let (Some(session), Some(SessionDocumentState::Open { tab_id, .. })) =
+            (session_id, known)
+            && tab_id == target.tab_id
+        {
+            self.registry.mark_session_document_closed(session);
+        }
+        Ok(())
+    }
+
+    fn activate_document(&mut self, args: &Map<String, Value>) -> Result<String, String> {
+        let document_id = args
+            .get("document_id")
+            .and_then(Value::as_str)
+            .filter(|id| !id.is_empty())
+            .ok_or_else(|| {
+                "Invalid arguments for document:\n× Missing required argument \"document_id\"\n  → at document_id".to_owned()
+            })?;
+        let tab_id = self
+            .tab_for_display(document_id)
+            .ok_or_else(|| format!("Document \"{document_id}\" not found"))?;
+        self.sync_tab(&tab_id)?;
+        let tab = self
+            .registry
+            .get_tab(&tab_id)
+            .cloned()
+            .ok_or_else(|| format!("Document \"{document_id}\" not found"))?;
+        if let Some(page_id) = args.get("page_id").and_then(Value::as_str) {
+            if !tab.pages.iter().any(|page| page.id == page_id) {
+                return Err(format!(
+                    "Page \"{page_id}\" not found in document \"{}\"",
+                    tab.id
+                ));
+            }
+            let resolved = page_id.to_owned();
+            if resolved != tab.current_page_id {
+                let actor = self
+                    .actors
+                    .get(&tab_id)
+                    .ok_or_else(|| format!("Document \"{document_id}\" not found"))?;
+                actor.ask_switch_page(&resolved)?;
+                self.sync_tab(&tab_id)?;
+            }
+        }
+        self.registry.switch_tab(&tab_id);
+        Ok(tab_id)
+    }
+
+    fn list_documents_reply(&mut self) -> ToolCallReply {
+        let active = self.registry.active_tab_id().to_owned();
+        let tabs: Vec<String> = self
+            .registry
+            .tabs()
+            .iter()
+            .filter(|tab| tab.is_document())
+            .map(|tab| tab.id.clone())
+            .collect();
+        let mut documents = Vec::new();
+        for tab_id in tabs {
+            let meta = self.sync_tab(&tab_id).unwrap_or_default();
+            let Some(tab) = self.registry.get_tab(&tab_id).cloned() else {
+                continue;
+            };
+            let pages: Vec<Value> = meta
+                .pages
+                .iter()
+                .map(|page| json!({"id": page.id, "name": page.name}))
+                .collect();
+            let mut document = Map::new();
+            document.insert("id".to_owned(), Value::String(self.display_of(&tab_id)));
+            document.insert("name".to_owned(), Value::String(tab.name));
+            if let Some(path) = tab.path.filter(|path| !path.is_empty()) {
+                document.insert("path".to_owned(), Value::String(path));
+            }
+            document.insert("active".to_owned(), Value::Bool(tab_id == active));
+            document.insert(
+                "current_page_id".to_owned(),
+                Value::String(meta.current_page_id),
+            );
+            document.insert(
+                "current_page_name".to_owned(),
+                Value::String(meta.current_page_name),
+            );
+            document.insert("pages".to_owned(), Value::Array(pages));
+            documents.push(Value::Object(document));
+        }
+        let mut out = Map::new();
+        out.insert("documents".to_owned(), Value::Array(documents));
+        ToolCallReply::ok(Value::Object(out))
+    }
+
+    fn handle_app_command(&mut self, name: &str, raw_args: &Map<String, Value>) -> ToolCallReply {
+        let mut args = raw_args.clone();
+        self.attach_caller(&mut args);
+        let (session_id, cli_facing) = self.session_of(&args);
+        let session_ref = session_id.as_deref();
+        match name {
+            "document" => {
+                let action = args
+                    .get("action")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                match action {
+                    "open" => {
+                        let Some(path) = args
+                            .get("path")
+                            .and_then(Value::as_str)
+                            .filter(|path| !path.is_empty())
+                        else {
+                            return ToolCallReply::err(
+                                "Invalid arguments for document:\n× Missing required argument \"path\"\n  → at path",
+                            );
+                        };
+                        match self.open_document(path, session_ref) {
+                            Ok(tab_id) => {
+                                let mut out = Map::new();
+                                out.insert("opened".to_owned(), Value::Bool(true));
+                                out.insert("target".to_owned(), self.target_json(&tab_id));
+                                out.insert("diagnostics".to_owned(), Value::Array(vec![]));
+                                ToolCallReply::ok(Value::Object(out))
+                            }
+                            Err(message) => ToolCallReply::err(message),
+                        }
+                    }
+                    "new" => {
+                        let path = args
+                            .get("path")
+                            .and_then(Value::as_str)
+                            .filter(|path| !path.is_empty());
+                        match self.new_document(path, session_ref) {
+                            Ok(tab_id) => {
+                                self.target_reply(&tab_id, vec![("created", Value::Bool(true))])
+                            }
+                            Err(message) => ToolCallReply::err(message),
+                        }
+                    }
+                    "save" => match self.save_document(&args, session_ref, cli_facing) {
+                        Ok(saved) => {
+                            let mut entries = vec![("saved", Value::Bool(true))];
+                            if let Some(path) = args
+                                .get("path")
+                                .and_then(Value::as_str)
+                                .filter(|path| !path.is_empty())
+                            {
+                                entries.push(("path", Value::String(path.to_owned())));
+                            }
+                            self.target_reply_for_page(
+                                &saved.tab_id,
+                                Some((&saved.page_id, &saved.page_name)),
+                                entries,
+                            )
+                        }
+                        Err(message) => ToolCallReply::err(message),
+                    },
+                    "close" => match self.close_document(&args, session_ref, cli_facing) {
+                        Ok(()) => ToolCallReply::ok(json!({"closed": true})),
+                        Err(message) => ToolCallReply::err(message),
+                    },
+                    "activate" => {
+                        if args.get("document_id").and_then(Value::as_str).is_none() {
+                            return ToolCallReply::err(
+                                "Invalid arguments for document:\n× Missing required argument \"document_id\"\n  → at document_id",
+                            );
+                        }
+                        match self.activate_document(&args) {
+                            Ok(tab_id) => {
+                                self.target_reply(&tab_id, vec![("activated", Value::Bool(true))])
+                            }
+                            Err(message) => ToolCallReply::err(message),
+                        }
+                    }
+                    "recent" => {
+                        let mut out = Map::new();
+                        out.insert("files".to_owned(), Value::Array(self.recent_files_json()));
+                        ToolCallReply::ok(Value::Object(out))
+                    }
+                    other => ToolCallReply::err(format!("Unknown document action: {other}")),
+                }
+            }
+            "open_file" => {
+                let Some(path) = args
+                    .get("path")
+                    .and_then(Value::as_str)
+                    .filter(|path| !path.is_empty())
+                else {
+                    return ToolCallReply::err("Missing \"path\" in args");
+                };
+                match self.open_document(path, session_ref) {
+                    Ok(tab_id) => {
+                        let mut out = Map::new();
+                        out.insert("opened".to_owned(), Value::Bool(true));
+                        out.insert("target".to_owned(), self.target_json(&tab_id));
+                        out.insert("diagnostics".to_owned(), Value::Array(vec![]));
+                        ToolCallReply::ok(Value::Object(out))
+                    }
+                    Err(message) => ToolCallReply::err(message),
+                }
+            }
+            "new_document" => {
+                let path = args
+                    .get("path")
+                    .and_then(Value::as_str)
+                    .filter(|path| !path.is_empty());
+                match self.new_document(path, session_ref) {
+                    Ok(tab_id) => self.target_reply(&tab_id, vec![("created", Value::Bool(true))]),
+                    Err(message) => ToolCallReply::err(message),
+                }
+            }
+            "save_file" => match self.save_document(&args, session_ref, cli_facing) {
+                Ok(saved) => {
+                    let mut entries = vec![("saved", Value::Bool(true))];
+                    if let Some(path) = args
+                        .get("path")
+                        .and_then(Value::as_str)
+                        .filter(|path| !path.is_empty())
+                    {
+                        entries.push(("path", Value::String(path.to_owned())));
+                    }
+                    self.target_reply_for_page(
+                        &saved.tab_id,
+                        Some((&saved.page_id, &saved.page_name)),
+                        entries,
+                    )
+                }
+                Err(message) => ToolCallReply::err(message),
+            },
+            "close_file" => match self.close_document(&args, session_ref, cli_facing) {
+                Ok(()) => ToolCallReply::ok(json!({"closed": true})),
+                Err(message) => ToolCallReply::err(message),
+            },
+            "activate_document" => match self.activate_document(&args) {
+                Ok(tab_id) => self.target_reply(&tab_id, vec![("activated", Value::Bool(true))]),
+                Err(message) => ToolCallReply::err(message),
+            },
+            "list_recent_files" => {
+                let mut out = Map::new();
+                out.insert("files".to_owned(), Value::Array(self.recent_files_json()));
+                ToolCallReply::ok(Value::Object(out))
+            }
+            "get_settings" => {
+                let mut out = Map::new();
+                out.insert(
+                    "settings".to_owned(),
+                    self.preferences.read_automation_settings(),
+                );
+                ToolCallReply::ok(Value::Object(out))
+            }
+            "update_settings" => {
+                let settings = match args.get("settings") {
+                    None | Some(Value::Null) => Value::Object(Map::new()),
+                    Some(value) => value.clone(),
+                };
+                match self.preferences.update_automation_settings(&settings) {
+                    Ok(_) => {
+                        let mut out = Map::new();
+                        out.insert("updated".to_owned(), settings);
+                        ToolCallReply::ok(Value::Object(out))
+                    }
+                    Err(message) => ToolCallReply::err(message),
+                }
+            }
+            "agent_session_opened" => {
+                if let Some(session) = read_agent_session(&Value::Object(args.clone())) {
+                    self.registry.agent_session_opened(&session);
+                }
+                ToolCallReply::ok(Value::Null)
+            }
+            "agent_session_closed" => {
+                if let Some(session) = args.get("session").and_then(Value::as_str) {
+                    self.registry.end_agent_session(session);
+                }
+                ToolCallReply::ok(Value::Null)
+            }
+            other => ToolCallReply::err(format!("Unported: {other}")),
+        }
+    }
+
+    fn handle_call(
+        &mut self,
+        req: ToolCallRequest,
+        reply_tx: oneshot::Sender<ToolCallReply>,
+    ) -> Option<RoutedCall> {
+        let command = req.command.clone();
+        if command == "list_documents" {
+            let _ = reply_tx.send(self.list_documents_reply());
+            return None;
+        }
+        if host_app_command_name(&command) {
+            let args = req.args.as_object().cloned().unwrap_or_default();
+            let reply = self.handle_app_command(&command, &args);
+            let _ = reply_tx.send(reply);
+            return None;
+        }
+        if command == "tool"
+            && let Some(tool_name) = req.args.get("name").and_then(Value::as_str)
+            && host_app_command_name(tool_name)
+        {
+            let mut raw_args = req
+                .args
+                .get("args")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            if let Some(doc_id) = req.args.get("document_id") {
+                raw_args.insert("document_id".to_owned(), doc_id.clone());
+            }
+            if let Some(page_id) = req.args.get("page_id") {
+                raw_args.insert("page_id".to_owned(), page_id.clone());
+            }
+            if let Some(agent) = req.args.get("agent") {
+                raw_args.insert("agent".to_owned(), agent.clone());
+            }
+            let reply = self.handle_app_command(tool_name, &raw_args);
+            let _ = reply_tx.send(reply);
+            return None;
+        }
+        let mut route_args = req.args.as_object().cloned().unwrap_or_default();
+        self.attach_caller(&mut route_args);
+        let (session_id, cli_facing) = self.session_of(&route_args);
+        let document_id =
+            self.map_document_id(route_args.get("document_id").and_then(Value::as_str));
+        let page_id = route_args.get("page_id").and_then(Value::as_str);
+        // Tool calls can add or switch pages since the tab last synced; refresh the target
+        // document's pages before resolving an explicit page_id or current page. An untargeted
+        // call can resolve to the session's bound document, which may not be the active tab.
+        let session_tab = if document_id.is_none() {
+            session_id.as_deref().and_then(|session| {
+                match self.registry.session_document(session) {
+                    SessionDocumentState::Open { tab_id, .. } => Some(tab_id),
+                    _ => None,
+                }
+            })
+        } else {
+            None
+        };
+        let target_hint = document_id
+            .as_deref()
+            .and_then(|id| self.tab_for_display(id))
+            .or(session_tab)
+            .unwrap_or_else(|| self.registry.active_tab_id().to_owned());
+        if self.actors.contains_key(&target_hint) {
+            let _ = self.sync_tab(&target_hint);
+        }
+        let edits_document = request_edits_document(&req);
+        let options = ResolveOptions {
+            edit: edits_document,
+            front_tab_id: None,
+            session_id: session_id.clone(),
+            document_command: None,
+            names_node: call_names_node(&req),
+            cli_facing,
+            selection_only: false,
+        };
+        let before_tabs: HashSet<String> = self
+            .registry
+            .tabs()
+            .iter()
+            .map(|tab| tab.id.clone())
+            .collect();
+        let resolved =
+            match self
+                .registry
+                .resolve_automation_target(document_id.as_deref(), page_id, &options)
+            {
+                Ok(target) => target,
+                Err(message) => {
+                    // The shared registry mirrors TS, which creates a provisional tab before page
+                    // validation can throw; the host rolls any such new tab back on resolution errors.
+                    let created: Vec<String> = self
+                        .registry
+                        .tabs()
+                        .iter()
+                        .filter(|tab| !before_tabs.contains(&tab.id))
+                        .map(|tab| tab.id.clone())
+                        .collect();
+                    for tab_id in created {
+                        self.registry.close_tab(&tab_id);
+                    }
+                    let _ = reply_tx.send(ToolCallReply::err(message));
+                    return None;
+                }
+            };
+        let tab_id = resolved.tab_id;
+        let mut target_page_id = resolved.page_id;
+        let mut target_page_name = resolved.page_name.clone();
+        if resolved.opened_for_call {
+            // Home/New file in front: the registry created a document tab for this edit, so it
+            // needs its own editor actor now. A refused call drops the tab again.
+            let actor = match spawn_doc_actor(Some(DocumentSource::Empty), None, false, false) {
+                Ok(actor) => actor,
+                Err(message) => {
+                    self.registry.close_tab(&tab_id);
+                    let _ = reply_tx.send(ToolCallReply::err(message));
+                    return None;
+                }
+            };
+            let meta = match actor.ask_meta() {
+                Ok(meta) => meta,
+                Err(message) => {
+                    self.registry.close_tab(&tab_id);
+                    let _ = reply_tx.send(ToolCallReply::err(message));
+                    return None;
+                }
+            };
+            self.assign_display(&tab_id);
+            self.actors.insert(tab_id.clone(), actor);
+            self.registry
+                .set_tab_pages(&tab_id, meta.pages.clone(), &meta.current_page_id);
+            if let Some(tab) = self.registry.get_tab_mut(&tab_id) {
+                tab.name = "Untitled".to_owned();
+                tab.path = None;
+                tab.blank = !meta.dirty;
+                tab.source_format = None;
+                tab.dirty = meta.dirty;
+            }
+            target_page_id = meta.current_page_id;
+            target_page_name = meta
+                .pages
+                .iter()
+                .find(|page| page.id == target_page_id)
+                .map(|page| page.name.clone())
+                .unwrap_or_default();
+        }
+        let Some(actor) = self.actors.get(&tab_id) else {
+            if resolved.opened_for_call {
+                self.registry.close_tab(&tab_id);
+            }
+            let reply = ToolCallReply::err("No active Pairdraw document");
+            let _ = reply_tx.send(reply);
+            return None;
+        };
+        Some(RoutedCall {
+            tab_id,
+            target_page_id,
+            target_page_name,
+            actor_tx: actor.tx.clone(),
+            request: req,
+            reply_tx,
+            opened_for_call: resolved.opened_for_call,
+            session_id,
+            edits_document,
+        })
+    }
+}
+
+fn source_format_for_path(path: &str) -> String {
+    if path.to_ascii_lowercase().ends_with(".pen") {
+        "pen".to_owned()
+    } else {
+        "fig".to_owned()
+    }
+}
+
+fn manager_main(mut init: ActorInit) {
+    let initial_blank = init.checkpoint.is_none()
+        && matches!(init.source.as_ref(), None | Some(DocumentSource::Empty));
+    let initial_format = match init.source.as_ref() {
+        Some(DocumentSource::Fig { .. }) => Some("fig".to_owned()),
+        Some(DocumentSource::Pen { .. }) => Some("pen".to_owned()),
+        Some(DocumentSource::Empty) => None,
+        None if init.checkpoint.is_some() => Some("fig".to_owned()),
+        None => None,
+    };
+    let initial = spawn_doc_actor(
+        init.source.take(),
+        init.checkpoint.take(),
+        init.post_restore_reset,
+        init.reset_fonts,
+    );
+    let actor = match initial {
+        Ok(actor) => actor,
+        Err(err) => {
+            let _ = init.ready_tx.send(Err(err));
+            return;
+        }
+    };
+    let mut manager = match SessionManager::new(actor, initial_blank, initial_format) {
+        Ok(manager) => manager,
+        Err(err) => {
+            let _ = init.ready_tx.send(Err(err));
+            return;
+        }
+    };
+    let _ = init.ready_tx.send(Ok(()));
+    while let Ok(msg) = init.rx.recv() {
+        match msg {
+            HostMsg::Call(req, _, reply_tx) => {
+                if req.is_cancelled() {
+                    let _ = reply_tx.send(ToolCallReply::err("Request cancelled"));
+                    continue;
+                }
+                if let Some(RoutedCall {
+                    tab_id,
+                    target_page_id,
+                    target_page_name,
+                    actor_tx,
+                    request: req,
+                    reply_tx,
+                    opened_for_call,
+                    session_id,
+                    edits_document,
+                }) = manager.handle_call(req, reply_tx)
+                {
+                    // The app runs every tool call on one thread, so a call forwarded to one
+                    // document's actor completes before the next request is dispatched to any
+                    // other document's actor.
+                    let history = matches!(req.command.as_str(), "undo" | "redo");
+                    let (actor_reply_tx, actor_reply_rx) = oneshot::channel();
+                    let mut reply = match actor_tx.send(HostMsg::Call(
+                        req,
+                        Some(target_page_id.clone()),
+                        actor_reply_tx,
+                    )) {
+                        Ok(()) => actor_reply_rx
+                            .blocking_recv()
+                            .unwrap_or_else(|_| ToolCallReply::err("document actor disconnected")),
+                        Err(_) => ToolCallReply::err("document actor disconnected"),
+                    };
+                    let failed = reply_call_failed(&reply);
+                    if history && reply.ok {
+                        let _ = manager.sync_tab(&tab_id);
+                        let target = manager.target_json_for_page(
+                            &tab_id,
+                            &target_page_id,
+                            &target_page_name,
+                        );
+                        if let Some(Value::Object(result)) = reply.result.as_mut() {
+                            result.insert("target".to_owned(), target);
+                        }
+                    }
+                    if opened_for_call && failed {
+                        manager.actors.remove(&tab_id);
+                        manager.registry.close_tab(&tab_id);
+                        if let Some(display) = manager.display_ids.remove(&tab_id) {
+                            manager.display_reverse.remove(&display);
+                        }
+                    } else if !failed
+                        && edits_document
+                        && let Some(session_id) = session_id.as_deref()
+                    {
+                        manager.registry.remember_session_document(
+                            session_id,
+                            &tab_id,
+                            opened_for_call,
+                        );
+                    }
+                    let _ = reply_tx.send(reply);
+                }
+            }
+            HostMsg::Dump(dump_tx) => {
+                let active = manager.registry.active_tab_id().to_owned();
+                if let Some(actor) = manager.actors.get(&active) {
+                    if let Err(err) = actor.tx.send(HostMsg::Dump(dump_tx))
+                        && let HostMsg::Dump(dump_tx) = err.0
+                    {
+                        let _ = dump_tx.send(Value::Null);
+                    }
+                } else {
+                    let _ = dump_tx.send(Value::Null);
+                }
+            }
+            HostMsg::Describe(meta_tx) => {
+                let meta = manager.active_meta().unwrap_or_default();
+                let _ = meta_tx.send(meta);
+            }
+            HostMsg::Export { reply, .. } => {
+                let _ = reply.send(Err("No active Pairdraw document".to_owned()));
+            }
+            HostMsg::SwitchPage { reply, .. } => {
+                let _ = reply.send(Err("No active Pairdraw document".to_owned()));
+            }
+            HostMsg::Shutdown => break,
+        }
+    }
+}
+
+fn spawn_session(
+    source: Option<DocumentSource>,
+    checkpoint: Option<std::sync::Arc<GraphCheckpoint>>,
+    post_restore_reset: bool,
+    reset_fonts: bool,
+) -> Result<(mpsc::Sender<HostMsg>, thread::JoinHandle<()>), String> {
+    let (tx, rx) = mpsc::channel::<HostMsg>();
+    let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
+    let handle = thread::spawn(move || {
+        manager_main(ActorInit {
+            source,
+            checkpoint,
+            post_restore_reset,
+            reset_fonts,
+            rx,
+            ready_tx,
+        });
+    });
+    match ready_rx.recv() {
+        Ok(Ok(())) => Ok((tx, handle)),
+        Ok(Err(err)) => {
+            let _ = handle.join();
+            Err(err)
+        }
+        Err(_) => {
+            let _ = handle.join();
+            Err("session failed before ready".to_owned())
+        }
+    }
 }
 
 /// The label a write call records, matching `atomic-tool.ts` and the runner (`Agent: <tool>`).
@@ -995,9 +2460,6 @@ fn handle_request(
         let current = current_page(script, g);
         return history_step(g, history, &req.command, current);
     }
-    if req.command == "list_documents" {
-        return list_documents(script, g);
-    }
     // A read seed: its reply is not recorded, and the replay session's graph is the state.
     if req.command == "tree" {
         return ToolCallReply::ok(Value::Null);
@@ -1081,7 +2543,10 @@ fn handle_request(
         let Some(idx) = find_core_tool(&tools_list, tool_name) else {
             return ToolCallReply::err(format!("Unported: {tool_name}"));
         };
-        let js_args = json_value_to_js(&Value::Object(raw_args_map));
+        let mut direct_args = raw_args_map;
+        direct_args.remove("document_id");
+        direct_args.remove("page_id");
+        let js_args = json_value_to_js(&Value::Object(direct_args));
         let validated = match validate_args(tool_name, &tools_list[idx].input, js_args) {
             Ok(v) => v,
             Err(msg) => return ToolCallReply::err(msg),
@@ -1155,7 +2620,19 @@ fn handle_request(
                 other => return ToolCallReply::err(format!("Unknown page action: {other}")),
             };
             let payload = omit_keys_and_undefined(&rest, &["action"]);
-            action_core_dispatch(script, g, &tools_list, "page", old_tool, payload)
+            let reply = action_core_dispatch(script, g, &tools_list, "page", old_tool, payload);
+            if action == "switch"
+                && reply.ok
+                && let Some(id) = reply
+                    .result
+                    .as_ref()
+                    .and_then(|result| result.get("id"))
+                    .and_then(Value::as_str)
+                && let Err(error) = switch_editor_page(script, g, id)
+            {
+                return ToolCallReply::err(error);
+            }
+            reply
         }
         "combine" => {
             let op_name = get_str(&rest, "op").unwrap_or_default();
@@ -1620,48 +3097,6 @@ fn run_get_behaviour(g: &Graph, rest: &JsValue) -> ToolCallReply {
 /// `listAutomationDocuments` (`src/app/automation/bridge/target.ts`) for the one tab the host
 /// replays: it is the active tab, it opened from bytes so it names no file path, and its id and
 /// name are the session's normalised identity (`session_target`).
-fn list_documents(script: &mut Script, g: &Graph) -> ToolCallReply {
-    let utf16 = |text: &JsString| String::from_utf16_lossy(&text.0);
-    let page_name = |id: &JsString| {
-        g.node(id)
-            .and_then(|node| node.name.value().map(utf16))
-            .unwrap_or_default()
-    };
-    let current_page_id =
-        core_editor::driver::with_editor(script, |editor| Ok(editor.state.current_page_id.clone()))
-            .unwrap_or_default();
-    let pages: Vec<Value> = g
-        .get_pages(false)
-        .iter()
-        .map(|id| {
-            let mut page = Map::new();
-            page.insert("id".to_owned(), Value::String(utf16(id)));
-            page.insert("name".to_owned(), Value::String(page_name(id)));
-            Value::Object(page)
-        })
-        .collect();
-    let target = session_target();
-    let mut document = Map::new();
-    document.insert("id".to_owned(), target["documentId"].clone());
-    document.insert("name".to_owned(), target["documentName"].clone());
-    document.insert("active".to_owned(), Value::Bool(true));
-    document.insert(
-        "current_page_id".to_owned(),
-        Value::String(utf16(&current_page_id)),
-    );
-    document.insert(
-        "current_page_name".to_owned(),
-        Value::String(page_name(&current_page_id)),
-    );
-    document.insert("pages".to_owned(), Value::Array(pages));
-    let mut out = Map::new();
-    out.insert(
-        "documents".to_owned(),
-        Value::Array(vec![Value::Object(document)]),
-    );
-    ToolCallReply::ok(Value::Object(out))
-}
-
 /// `figma.currentPage`: the editor's page, which a page switch changes.
 fn current_page(script: &mut Script, g: &Graph) -> Option<JsString> {
     core_editor::driver::with_editor(script, |editor| Ok(editor.state.current_page_id.clone()))

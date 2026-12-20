@@ -98,7 +98,19 @@ fn strip_document_filesystem_schema(tool: &mut Value) {
     else {
         return;
     };
-    props.remove("path");
+    // `serde_json::Map::remove` swaps the last entry into the hole (`preserve_order`), so rebuild
+    // the object without `path` to keep the schema's property order, as the TS object rest does.
+    if props.contains_key("path") {
+        let kept: Vec<(String, Value)> = props
+            .iter()
+            .filter(|(key, _)| key.as_str() != "path")
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect();
+        props.clear();
+        for (key, value) in kept {
+            props.insert(key, value);
+        }
+    }
     if let Some(actions) = props
         .get_mut("action")
         .and_then(|a| a.get_mut("enum"))

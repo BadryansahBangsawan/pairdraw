@@ -1,6 +1,7 @@
 // The full MCP path over the real transports: the `pairdraw-mcp` stdio binary forwards each
 // recorded tool call to an in-app server (`start_server`) backed by the Rust engine host. Cases
 // are independent, so workers replay slices in parallel with one engine runner each.
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -25,6 +26,10 @@ struct ToolCallSpec {
     args: Value,
 }
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Deserialize)]
 struct TranscriptCase {
     case: String,
@@ -40,6 +45,12 @@ struct TranscriptCase {
     /// socket to reach.
     #[serde(default, rename = "noApp")]
     no_app: bool,
+    /// Whether the recording passed an MCP root (`record.ts` `useMcpRoot`, defaults to `true`).
+    #[serde(default = "default_true", rename = "useMcpRoot")]
+    use_mcp_root: bool,
+    /// Files written under `mcpRoot` during the recording (relative path -> base64 bytes).
+    #[serde(default, rename = "writtenFiles")]
+    written_files: BTreeMap<String, String>,
     replies: Vec<Value>,
     #[serde(rename = "finalDump")]
     final_dump: Value,
@@ -160,7 +171,7 @@ fn load_case(repo: &Path, file: &str, name: &str) -> TranscriptCase {
         .expect("case")
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 struct Counts {
     matched: usize,
     mismatched: usize,
@@ -170,6 +181,7 @@ struct Counts {
 
 /// One transcript case over the real transports: stdio binary -> HTTP RPC -> in-app server host.
 async fn run_case(
+    repo: &Path,
     bin: &str,
     case: &TranscriptCase,
     socket: PathBuf,
@@ -182,8 +194,33 @@ async fn run_case(
     cfg.discovery_path = Some(discovery.clone());
     cfg.with_tcp = false;
     cfg.auth_token = Some(None);
-    cfg.mcp_root = Some(mcp_root.to_string_lossy().into_owned());
+    cfg.mcp_root = case
+        .use_mcp_root
+        .then(|| mcp_root.to_string_lossy().into_owned());
     cfg.rpc_timeout = Duration::from_secs(30);
+    let fixture = repo.join("tests/fixtures/gold-preview.fig");
+    for call in &case.calls {
+        let Some(args) = call.args.as_object() else {
+            continue;
+        };
+        let is_open =
+            args.get("action").and_then(Value::as_str) == Some("open") || call.tool == "open_file";
+        if !is_open {
+            continue;
+        }
+        let Some(path) = args.get("path").and_then(Value::as_str) else {
+            continue;
+        };
+        let relative = Path::new(path);
+        if !relative.is_relative() || path.contains("..") {
+            continue;
+        }
+        let destination = mcp_root.join(relative);
+        if let Some(parent) = destination.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        let _ = fs::copy(&fixture, &destination);
+    }
     let server = if case.no_app {
         None
     } else {
@@ -194,12 +231,14 @@ async fn run_case(
         )
     };
 
-    let mut child = Command::new(bin)
+    let mut command = Command::new(bin);
+    command
         .env("PAIRDRAW_MCP_SOCKET", socket.to_str().unwrap())
         .env("PAIRDRAW_MCP_DISCOVERY_PATH", discovery.to_str().unwrap())
-        .env("PAIRDRAW_MCP_ROOT", mcp_root.to_str().unwrap())
         .env("PAIRDRAW_MCP_DISABLED_TOOLS", "")
-        .env("PAIRDRAW_MCP_SCOPE", "document")
+        .env("PAIRDRAW_MCP_SCOPE", "document");
+    command.env("PAIRDRAW_MCP_ROOT", mcp_root.to_str().unwrap());
+    let mut child = command
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::null())
@@ -281,6 +320,7 @@ async fn run_case(
             }
         }
         let mut unported_tool: Option<String> = None;
+        let mut actual_replies: Vec<(usize, Value)> = Vec::new();
         for (idx, call) in case.calls.iter().enumerate() {
             send(
                 &mut stdin,
@@ -312,15 +352,41 @@ async fn run_case(
             {
                 unported_tool = Some(tool.to_owned());
             }
-            if unported_tool.is_some() {
-                continue;
+            if unported_tool.is_none() {
+                let mut reply = reply;
+                if matches!(call.tool.as_str(), "document" | "history") {
+                    pairdraw_mcp_host::parity_compare::normalize_recorded_document_target(
+                        &mut reply,
+                    );
+                }
+                actual_replies.push((idx, reply));
             }
+        }
+        if unported_tool.is_some() {
+            return Ok(unported_tool);
+        }
+        let verified_raster_paths = if case.written_files.is_empty() {
+            BTreeSet::new()
+        } else {
+            pairdraw_mcp_host::parity_compare::verify_written_files(
+                mcp_root.to_str().unwrap(),
+                &case.written_files,
+            )
+            .map_err(|diff| format!("writtenFiles: {diff}"))?
+        };
+        for (idx, reply) in actual_replies {
             let mut expected = case.replies[idx].clone();
             replace_recorded_root_in(&mut expected, mcp_root.to_str().unwrap());
-            if reply != expected {
-                let diff = first_json_diff(&expected, &reply, "reply")
-                    .unwrap_or_else(|| "json string differs".to_owned());
-                return Err(format!("reply[{idx}] for {} differs: {diff}", call.tool));
+            if let Err(diff) = pairdraw_mcp_host::parity_compare::compare_reply_with_written_files(
+                &expected,
+                &reply,
+                &verified_raster_paths,
+                &format!("reply[{idx}]"),
+            ) {
+                return Err(format!(
+                    "reply[{idx}] for {} differs: {diff}",
+                    case.calls[idx].tool
+                ));
             }
         }
         Ok(unported_tool)
@@ -345,10 +411,15 @@ fn replay_worker(repo: &Path, cases: Vec<(String, String)>, worker: usize) -> Co
     let mut done = 0usize;
     for (file, name) in cases {
         let case = load_case(repo, &file, &name);
+        let label = file.trim_end_matches(".jsonl").to_owned();
         eprintln!("e2e worker {worker}: case {}", case.case);
-        let dir = tempfile::tempdir().expect("tempdir");
+        let dir = tempfile::Builder::new()
+            .prefix("pairdraw-mcp-")
+            .tempdir()
+            .expect("tempdir");
         let mcp_root = dir.path().join("root");
         fs::create_dir_all(&mcp_root).expect("mkdir");
+        let mcp_root = fs::canonicalize(&mcp_root).expect("canonical root");
         let socket = dir.path().join("mcp.sock");
         let discovery = dir.path().join("mcp.json");
         // `start_session` blocks until the runner's previous session ends; bound it so a stuck
@@ -383,6 +454,7 @@ fn replay_worker(repo: &Path, cases: Vec<(String, String)>, worker: usize) -> Co
             tokio::time::timeout(
                 Duration::from_secs(60),
                 run_case(
+                    repo,
                     bin,
                     &case,
                     socket,
@@ -396,12 +468,16 @@ fn replay_worker(repo: &Path, cases: Vec<(String, String)>, worker: usize) -> Co
         match result {
             Err(_) => {
                 counts.mismatched += 1;
-                counts.failures.push(format!("{}: timed out", case.case));
+                counts
+                    .failures
+                    .push(format!("{label}/{}: timed out", case.case));
                 runner = Arc::new(CachedEditorRunner::new());
             }
             Ok(Err(err)) => {
                 counts.mismatched += 1;
-                counts.failures.push(format!("{}: {err}", case.case));
+                counts
+                    .failures
+                    .push(format!("{label}/{}: {err}", case.case));
             }
             Ok(Ok(Some(_))) => counts.unported += 1,
             Ok(Ok(None)) => {
@@ -456,10 +532,7 @@ fn replay_worker(repo: &Path, cases: Vec<(String, String)>, worker: usize) -> Co
     counts
 }
 
-#[test]
-fn e2e_stdio_transcripts() {
-    let repo = repo_root();
-    let only = std::env::var("E2E_CASE").ok();
+fn collect_cases(repo: &Path, only: Option<&str>) -> Vec<(String, String)> {
     let mut case_specs: Vec<(String, String)> = Vec::new();
     for entry in fs::read_dir(repo.join("rust/mcp-cases/transcripts")).expect("transcripts") {
         let path = entry.expect("entry").path();
@@ -474,7 +547,51 @@ fn e2e_stdio_transcripts() {
             case_specs.push((file.clone(), name));
         }
     }
-    case_specs.retain(|(_, name)| only.as_deref().is_none_or(|only| only == name));
+    case_specs.retain(|(_, name)| only.is_none_or(|only| only == name));
+    case_specs
+}
+
+fn worker_slice(
+    case_specs: &[(String, String)],
+    worker: usize,
+    workers: usize,
+) -> Vec<(String, String)> {
+    case_specs
+        .iter()
+        .skip(worker)
+        .step_by(workers)
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn e2e_stdio_transcripts() {
+    let repo = repo_root();
+    // Workers run as separate processes: the font host and its per-session reset are
+    // process-global, so concurrent sessions in one process would clear each other's fonts.
+    let only = std::env::var("E2E_CASE").ok();
+    pairdraw_mcp_host::configure_recorded_web_fonts(repo.join("rust/parity/fonts/responses"))
+        .expect("the font recording loads");
+    if let Ok(result_path) = std::env::var("E2E_CHILD_RESULT") {
+        let worker: usize = std::env::var("E2E_WORKER_INDEX")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .expect("worker index");
+        let workers: usize = std::env::var("E2E_WORKER_COUNT")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .expect("worker count");
+        let case_specs = collect_cases(&repo, only.as_deref());
+        let slice = worker_slice(&case_specs, worker, workers);
+        let counts = replay_worker(&repo, slice, worker);
+        fs::write(
+            result_path,
+            serde_json::to_vec(&counts).expect("serialize counts"),
+        )
+        .expect("write counts");
+        return;
+    }
+    let case_specs = collect_cases(&repo, only.as_deref());
     eprintln!("e2e: {} cases", case_specs.len());
 
     let workers = std::env::var("E2E_WORKERS")
@@ -482,29 +599,38 @@ fn e2e_stdio_transcripts() {
         .and_then(|v| v.parse::<usize>().ok())
         .unwrap_or(8)
         .max(1);
-    let (tx, rx) = std::sync::mpsc::channel::<Counts>();
-    std::thread::scope(|scope| {
-        for worker in 0..workers {
-            let slice: Vec<(String, String)> = case_specs
-                .iter()
-                .skip(worker)
-                .step_by(workers)
-                .cloned()
-                .collect();
-            let repo = repo.clone();
-            let tx = tx.clone();
-            scope.spawn(move || {
-                let counts = replay_worker(&repo, slice, worker);
-                let _ = tx.send(counts);
-            });
-        }
-    });
-    drop(tx);
+    let results_dir = tempfile::Builder::new()
+        .prefix("pairdraw-e2e-results-")
+        .tempdir()
+        .expect("results tempdir");
+    let exe = std::env::current_exe().expect("test executable");
+    let mut children = Vec::new();
+    for worker in 0..workers {
+        let result_path = results_dir.path().join(format!("worker-{worker}.json"));
+        let child = std::process::Command::new(&exe)
+            .args(["--exact", "e2e_stdio_transcripts", "--nocapture"])
+            .env("E2E_CHILD_RESULT", &result_path)
+            .env("E2E_WORKER_INDEX", worker.to_string())
+            .env("E2E_WORKER_COUNT", workers.to_string())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .expect("spawn e2e worker");
+        children.push((worker, child, result_path));
+    }
     let mut matched = 0;
     let mut mismatched = 0;
     let mut unported = 0;
     let mut failures = Vec::new();
-    for counts in rx {
+    for (worker, mut child, result_path) in children {
+        let status = child.wait().expect("wait e2e worker");
+        if !status.success() {
+            mismatched += 1;
+            failures.push(format!("worker {worker}: exited with {status}"));
+            continue;
+        }
+        let raw = fs::read_to_string(&result_path).expect("worker result");
+        let counts: Counts = serde_json::from_str(&raw).expect("worker result format");
         matched += counts.matched;
         mismatched += counts.mismatched;
         unported += counts.unported;
@@ -536,8 +662,8 @@ fn e2e_stdio_transcripts() {
     );
     if only.is_none() {
         // The host replay's counts, over the real transports: classification cannot drift.
-        assert_eq!(engine_diffs.len(), 30, "known text-metric dump differences");
-        assert_eq!(matched, 729, "matched cases");
-        assert_eq!(unported, 200, "unported cases");
+        assert_eq!(engine_diffs.len(), 0, "known text-metric dump differences");
+        assert_eq!(matched, 971, "matched cases");
+        assert_eq!(unported, 56, "unported cases");
     }
 }

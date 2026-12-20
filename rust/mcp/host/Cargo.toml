@@ -7,6 +7,7 @@ publish.workspace = true
 description = "ToolHost implementation on the Rust core-editor for the Pairdraw MCP server"
 
 [dependencies]
+app-documents = { path = "../../shared/app-documents" }
 core-editor = { path = "../../shared/core-editor" }
 core-export = { path = "../../shared/core-export" }
 core-svg-export = { path = "../../shared/core-svg-export" }
@@ -17,6 +18,7 @@ core-text = { path = "../../shared/core-text" }
 core-token-stylesheet = { path = "../../shared/core-token-stylesheet" }
 dom-css-code-import = { path = "../../shared/dom-css-code-import" }
 fig-kiwi = { path = "../../shared/fig-kiwi" }
+desktop-services = { path = "../../shared/desktop-services" }
 fig-session = { path = "../../shared/fig-session" }
 js-json = { path = "../../shared/js-json" }
 js-value = { path = "../../shared/js-value" }

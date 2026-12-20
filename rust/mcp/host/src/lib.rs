@@ -2,6 +2,8 @@ mod convert;
 mod dump;
 mod font_host;
 mod host;
+#[doc(hidden)]
+pub mod parity_compare;
 mod schemas;
 
 pub use host::{CachedEditorRunner, DocumentSource, EditorSessionHost, EditorToolHost};

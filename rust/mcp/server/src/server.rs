@@ -223,6 +223,40 @@ async fn handle_rpc(
         }
     };
 
+    // The app server validates tools against the manifest it exposes. When it runs without an
+    // MCP root, its `document` schema has the filesystem actions stripped, as the TS app server's
+    // registration does; a stdio bridge whose own root defaults to cwd still reaches this check.
+    if state.mcp_root.is_none()
+        && command == "tool"
+        && let Some(tool_name) = scoped_args.get("name").and_then(Value::as_str)
+        && let Some(tool_args) = scoped_args.get("args").and_then(Value::as_object)
+    {
+        if tool_name == "document"
+            && let Some(schema) = pairdraw_mcp_manifest::list_tools_for_policy(&state.policy, false)
+                .into_iter()
+                .find(|tool| tool.get("name").and_then(Value::as_str) == Some("document"))
+                .and_then(|tool| tool.get("inputSchema").cloned())
+            && let Err(message) = crate::args::validate_tool_args("document", &schema, tool_args)
+        {
+            return json_response(
+                StatusCode::OK,
+                serde_json::to_value(ToolCallReply::err(message)).unwrap_or(Value::Null),
+            );
+        }
+        if crate::output::writes_file_output(tool_name)
+            && tool_args
+                .get("path")
+                .and_then(Value::as_str)
+                .is_some_and(|path| !path.is_empty())
+        {
+            return json_response(
+                StatusCode::OK,
+                serde_json::to_value(ToolCallReply::err(crate::output::NO_ROOT_FILE_OUTPUT_ERROR))
+                    .unwrap_or(Value::Null),
+            );
+        }
+    }
+
     if !state.host.is_connected() {
         return json_response(
             StatusCode::BAD_GATEWAY,

@@ -11,7 +11,7 @@
  *   bun rust/parity/mcp/app-record.ts --out <dir> --tools history
  */
 import { spawn, type ChildProcess } from 'node:child_process'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -26,6 +26,8 @@ const APP_PORT = Number(process.env.PAIRDRAW_RECORD_APP_PORT ?? 1420)
 const APP_URL = `http://localhost:${APP_PORT}`
 const DEV_TOKEN = 'mcp-recp-oracle-token'
 const DEV_PORT = 7611
+/** The MCP root document cases record against (the suffix transcripts.rs maps to its temp root). */
+const DOC_ROOT = join(REPO_ROOT, 'rust/target/lanes/lane-MCPA-scratch/mcp-root')
 const FIXTURE = 'gold-preview.fig'
 const MEMORY_FIXTURE = 'pencil-memory.fig'
 const MEMORY_FIXTURE_FILE = 'rust/parity/fixtures/pencil-memory.fig'
@@ -110,7 +112,18 @@ async function listDocuments(rawSend: (body: unknown) => Promise<unknown>): Prom
   return reply.result?.documents
 }
 
-async function startAppSession(fixture: string = FIXTURE): Promise<{ session: AppSession; browser: Browser; page: Page; server: ChildProcess; waitForRpc: () => Promise<void> }> {
+async function startAppSession(
+  fixture: string | null = FIXTURE,
+  documentMode = false
+): Promise<{
+  session: AppSession
+  browser: Browser
+  page: Page
+  server: ChildProcess
+  waitForRpc: () => Promise<void>
+  setDocumentId: (id: string) => void
+  rawSend: (body: unknown) => Promise<unknown>
+}> {
   // Keep previously recorded outputs in the scratch folder; only the per-run session state resets.
   await rm(join(SCRATCH, 'home'), { recursive: true, force: true })
   await rm(join(SCRATCH, 'mcp.json'), { force: true })
@@ -146,9 +159,11 @@ async function startAppSession(fixture: string = FIXTURE): Promise<{ session: Ap
   })
   const page = await browser.newPage()
   // The dev server has no fixture route; the e2e specs fulfil it from disk the same way.
-  await page.route(`**/__fixtures/${fixture}`, (route) =>
-    route.fulfill({ path: join(REPO_ROOT, FIXTURE_FILES[fixture] ?? `tests/fixtures/${fixture}`) })
-  )
+  if (fixture) {
+    await page.route(`**/__fixtures/${fixture}`, (route) =>
+      route.fulfill({ path: join(REPO_ROOT, FIXTURE_FILES[fixture] ?? `tests/fixtures/${fixture}`) })
+    )
+  }
   await page.goto(`${APP_URL}/?test`, { waitUntil: 'domcontentloaded' })
   // The tab's modules exist only inside the browser; the recorder loads nothing from Node.
   await page.waitForFunction(
@@ -163,34 +178,36 @@ async function startAppSession(fixture: string = FIXTURE): Promise<{ session: Ap
     '/src/app/tabs/index.ts',
     { timeout: 120_000 }
   )
-  // A dev server still settling reloads the page under an evaluate; retry until it holds.
-  for (let attempt = 1; ; attempt++) {
-    try {
-      await page.waitForFunction(
-        async (tabsURL) => {
-          try {
-            const tabs: Record<string, unknown> = await import(tabsURL)
-            return typeof tabs.openFileInNewTab === 'function'
-          } catch {
-            return false
+  if (fixture) {
+    // A dev server still settling reloads the page under an evaluate; retry until it holds.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await page.waitForFunction(
+          async (tabsURL) => {
+            try {
+              const tabs: Record<string, unknown> = await import(tabsURL)
+              return typeof tabs.openFileInNewTab === 'function'
+            } catch {
+              return false
+            }
+          },
+          '/src/app/tabs/index.ts',
+          { timeout: 120_000 }
+        )
+        await page.evaluate(async ({ fixture, tabsURL }) => {
+          const tabs = (await import(tabsURL)) as {
+            openFileInNewTab(file: File): Promise<unknown>
+            getTabsSnapshot(): { kind: string }[]
           }
-        },
-        '/src/app/tabs/index.ts',
-        { timeout: 120_000 }
-      )
-      await page.evaluate(async ({ fixture, tabsURL }) => {
-        const tabs = (await import(tabsURL)) as {
-          openFileInNewTab(file: File): Promise<unknown>
-          getTabsSnapshot(): { kind: string }[]
-        }
-        const response = await fetch(`/__fixtures/${fixture}`)
-        if (!response.ok) throw new Error(`fixture ${fixture}: ${response.status}`)
-        await tabs.openFileInNewTab(new File([await response.arrayBuffer()], fixture))
-      }, { fixture, tabsURL: '/src/app/tabs/index.ts' })
-      break
-    } catch (error) {
-      if (attempt >= 5) throw error
-      await page.waitForTimeout(3_000)
+          const response = await fetch(`/__fixtures/${fixture}`)
+          if (!response.ok) throw new Error(`fixture ${fixture}: ${response.status}`)
+          await tabs.openFileInNewTab(new File([await response.arrayBuffer()], fixture))
+        }, { fixture, tabsURL: '/src/app/tabs/index.ts' })
+        break
+      } catch (error) {
+        if (attempt >= 5) throw error
+        await page.waitForTimeout(3_000)
+      }
     }
   }
   await waitForAutomation()
@@ -206,22 +223,36 @@ async function startAppSession(fixture: string = FIXTURE): Promise<{ session: Ap
     })
     return response.json()
   }
-  const documents = (await listDocuments(rawSend)) ?? []
-  const fixtureDoc = documents.find((doc) => doc.name === fixture.replace(/\.fig$/, '')) ?? documents[0]
-  if (!fixtureDoc) throw new Error('no document after the fixture opened')
-  const realDocId = fixtureDoc.id
-  const realPageId = fixtureDoc.current_page_id ?? '0:1'
-  const realPageName = fixtureDoc.pages?.[0]?.name ?? 'Page 1'
+  const documents = documentMode ? [] : ((await listDocuments(rawSend)) ?? [])
+  const fixtureDoc = documentMode
+    ? undefined
+    : (documents.find((doc) => doc.name === fixture?.replace(/\.fig$/, '')) ?? documents[0])
+  if (!fixtureDoc && !documentMode) throw new Error('no document after the fixture opened')
+  const realDocId = fixtureDoc?.id ?? ''
+  const realPageId = fixtureDoc?.current_page_id ?? '0:1'
+  const realPageName = fixtureDoc?.pages?.[0]?.name ?? 'Page 1'
+  let documentId = realDocId
+  const setDocumentId = (id: string) => {
+    documentId = id
+  }
 
   const requests: { command: string; args: Record<string, unknown> }[] = []
   const sendRPC: FakeRPCContext['sendRPC'] = async (body) => {
     const request = body as { command: string; args?: Record<string, unknown> }
     const args: Record<string, unknown> = { ...request.args }
     args.agent ??= { session: 'oracle', kind: 'mcp', client: 'MCP' }
-    // Always target the fixture tab: a session without an explicit document resolves whichever
-    // tab happens to be active, which is not deterministic.
-    if (args.document_id === undefined || args.document_id === 'doc-1') args.document_id = realDocId
-    const normalised = { ...request, args: { ...args, document_id: args.document_id === realDocId ? 'doc-1' : args.document_id } }
+    if (documentMode) {
+      // Only the explicit document id the tool call carried is mapped to this case's document.
+      if (args.document_id === 'doc-1') args.document_id = documentId
+    } else {
+      // Always target the fixture tab: a session without an explicit document resolves whichever
+      // tab happens to be active, which is not deterministic.
+      if (args.document_id === undefined || args.document_id === 'doc-1') args.document_id = realDocId
+    }
+    const normalised = {
+      ...request,
+      args: { ...args, document_id: args.document_id === documentId ? 'doc-1' : args.document_id }
+    }
     requests.push(normalised)
     return rawSend({ ...request, args })
   }
@@ -252,7 +283,7 @@ async function startAppSession(fixture: string = FIXTURE): Promise<{ session: Ap
     },
     identity: {
       documentId: realDocId,
-      documentName: fixtureDoc.name,
+      documentName: fixtureDoc?.name ?? 'Untitled',
       pageId: realPageId,
       pageName: realPageName
     },
@@ -261,7 +292,7 @@ async function startAppSession(fixture: string = FIXTURE): Promise<{ session: Ap
       server.kill('SIGTERM')
     }
   }
-  return { session, browser, page, server, waitForRpc }
+  return { session, browser, page, server, waitForRpc, setDocumentId, rawSend }
 }
 
 interface SessionIdentity {
@@ -549,9 +580,181 @@ async function recordSession(
   }
 }
 
+/** The document tool cases, recorded on the real app from one blank Untitled document tab per case. */
+function documentCases(): CaseSpec[] {
+  const single = (
+    caseName: string,
+    args: Record<string, unknown>,
+    extra: Partial<CaseSpec> = {}
+  ): CaseSpec => ({
+    case: caseName,
+    file: null,
+    calls: [{ tool: 'document', args }],
+    useRPC: true,
+    ...extra
+  })
+  return [
+    single('action_open', { action: 'open', path: 'design.fig' }),
+    single('action_new', { action: 'new', path: 'new-doc.fig' }),
+    single('action_save', { action: 'save', path: 'saved.fig' }),
+    single('action_close', { action: 'close', unsaved: 'discard' }),
+    single('action_activate', { action: 'activate', document_id: 'doc-1' }),
+    single('action_recent', { action: 'recent' }),
+    single('err_open_missing_path', { action: 'open' }),
+    single('err_open_outside_root', { action: 'open', path: '../../etc/passwd' }),
+    single('err_activate_missing_id', { action: 'activate' }),
+    single('err_no_fs_open', { action: 'open', path: 'design.fig' }, { filesystemEnabled: false, useMcpRoot: false }),
+    single('err_bad_action', { action: 'bogus' }),
+    single('rand_0', { action: 'activate', document_id: 'doc-1' }),
+    single('rand_1', { action: 'activate', document_id: 'doc-1' }),
+    single('rand_2', { action: 'activate', document_id: 'doc-1' }),
+    single('rand_3', { action: 'recent' }),
+    single('rand_4', { action: 'activate', document_id: 'doc-1' }),
+    single('rand_5', { action: 'open', path: 'sub/doc_5.fig' }),
+    single('rand_6', { action: 'close' }),
+    single('rand_7', { action: 'save', path: 'sub/save_7.fig' }),
+    single('rand_8', { action: 'recent' }),
+    single('rand_9', { action: 'new', path: 'sub/new_9.fig' }),
+    single('rand_10', { action: 'open', path: 'sub/doc_10.fig' }),
+    single('rand_11', { action: 'open', path: 'sub/doc_11.fig' }),
+    single('rand_12', { action: 'new' }),
+    single('rand_13', { action: 'new', path: 'sub/new_13.fig' }),
+    single('rand_14', { action: 'new' }),
+    single('rand_15', { action: 'recent' }),
+    single('rand_16', { action: 'recent' }),
+    single('rand_17', { action: 'open', path: 'sub/doc_17.fig' }),
+    single('rand_18', { action: 'open', path: 'sub/doc_18.fig' }),
+    single('rand_19', { action: 'new', path: 'sub/new_19.fig' })
+  ]
+}
+
+function normaliseDocumentLine(
+  value: unknown,
+  identity: SessionIdentity,
+  displayId: string
+): unknown {
+  let text = JSON.stringify(value)
+  const mappings: [string, string][] = [
+    [identity.documentId, displayId],
+    [identity.pageId, '0:1'],
+    [identity.pageName, 'Page 1']
+  ]
+  for (const [from, to] of mappings) {
+    if (!from || from === to) continue
+    for (const quote of ['"', '\\"']) {
+      text = text.split(`${quote}${from}${quote}`).join(`${quote}${to}${quote}`)
+    }
+  }
+  return JSON.parse(text) as unknown
+}
+
+async function resetDocumentState(
+  page: Page,
+  rawSend: (body: unknown) => Promise<unknown>,
+  setDocumentId: (id: string) => void
+): Promise<SessionIdentity> {
+  await rm(DOC_ROOT, { recursive: true, force: true })
+  await mkdir(join(DOC_ROOT, 'sub'), { recursive: true })
+  const fixturePath = join(REPO_ROOT, 'tests/fixtures/gold-preview.fig')
+  await copyFile(fixturePath, join(DOC_ROOT, 'design.fig'))
+  for (const name of ['doc_5.fig', 'doc_10.fig', 'doc_11.fig', 'doc_17.fig', 'doc_18.fig']) {
+    await copyFile(fixturePath, join(DOC_ROOT, 'sub', name))
+  }
+  await page.evaluate(async () => {
+    const tabs = (await import('/src/app/tabs/index.ts')) as {
+      getTabsSnapshot(): { id: string; kind: string }[]
+      closeTab(tabId: string, unsaved?: 'save' | 'discard', options?: { keepCopies?: boolean }): Promise<void>
+      replaceTabs(next: unknown[]): void
+      createTab(store?: unknown, initialGraph?: unknown, options?: { active?: boolean }): unknown
+    }
+    for (const tab of tabs.getTabsSnapshot()) {
+      if (tab.kind !== 'home') await tabs.closeTab(tab.id, 'discard', { keepCopies: true })
+    }
+    tabs.replaceTabs([])
+    tabs.createTab(undefined, undefined, { active: true })
+    const sessionDocument = (await import('/src/app/automation/bridge/session-document.ts')) as {
+      forgetSessionDocument(sessionId: string): void
+    }
+    for (const id of ['oracle', 'anonymous', 'CLI']) sessionDocument.forgetSessionDocument(id)
+    const recent = (await import('/src/app/recent-files/store.ts')) as {
+      recentDocuments: { value: unknown[] }
+    }
+    recent.recentDocuments.value = []
+  })
+  const docs = (await listDocuments(rawSend)) ?? []
+  const active = docs.find((doc) => doc.active) ?? docs[0]
+  if (!active) throw new Error('no active document after reset')
+  setDocumentId(active.id)
+  return {
+    documentId: active.id,
+    documentName: active.name,
+    pageId: active.current_page_id ?? '0:1',
+    pageName: active.pages?.find((page) => page.id === active.current_page_id)?.name ?? 'Page 1'
+  }
+}
+
+async function recordDocumentSession(): Promise<string[]> {
+  const { session, browser, page, server, waitForRpc, setDocumentId, rawSend } = await startAppSession(null, true)
+  try {
+    const lines: string[] = []
+    for (const spec of documentCases()) {
+      console.error(`document case ${spec.case}`)
+      let line: TranscriptLine | null = null
+      for (let attempt = 1; attempt <= 6; attempt++) {
+        try {
+          const base = await resetDocumentState(page, rawSend, setDocumentId)
+          const candidate = await runCase(spec, DOC_ROOT, session.ctx)
+          if (JSON.stringify(candidate.replies).includes('Browser disconnected')) {
+            throw new Error('the app disconnected')
+          }
+          const docs = (await listDocuments(rawSend)) ?? []
+          const active = docs.find((doc) => doc.active) ?? docs[0]
+          const identity: SessionIdentity = active
+            ? {
+                documentId: active.id,
+                documentName: active.name,
+                pageId: active.current_page_id ?? '0:1',
+                pageName:
+                  active.pages?.find((page) => page.id === active.current_page_id)?.name ?? 'Page 1'
+              }
+            : base
+          const displayId = identity.documentId === base.documentId ? 'doc-1' : 'doc-2'
+          line = normaliseDocumentLine(candidate, identity, displayId) as TranscriptLine
+          break
+        } catch (error) {
+          if (attempt === 6) throw error
+          await waitForRpc()
+          await page.waitForTimeout(2_000)
+        }
+      }
+      if (!line) throw new Error(`document case ${spec.case}: no attempt ran`)
+      lines.push(JSON.stringify(line))
+    }
+    return lines
+  } finally {
+    await browser.close()
+    server.kill('SIGTERM')
+    if (server.exitCode === null) {
+      const exited = Promise.withResolvers<void>()
+      const timer = setTimeout(() => exited.resolve(), 5_000)
+      server.once('exit', () => {
+        clearTimeout(timer)
+        exited.resolve()
+      })
+      await exited.promise
+    }
+  }
+}
+
 async function main(): Promise<void> {
   const outDir = resolve(argValue('--out', join(SCRATCH, 'out')) as string)
   await mkdir(outDir, { recursive: true })
+  if (process.argv.includes('--document-only')) {
+    const document = await recordDocumentSession()
+    await writeFile(join(outDir, 'document.jsonl'), `${document.join('\n')}\n`, 'utf8')
+    console.log(`Recorded ${document.length} document cases into ${outDir}`)
+    return
+  }
   const history = await recordSession(FIXTURE, historyCases)
   await writeFile(join(outDir, 'history.jsonl'), `${history.join('\n')}\n`, 'utf8')
   console.log(`Recorded ${history.length} history cases into ${outDir}`)
@@ -562,6 +765,9 @@ async function main(): Promise<void> {
   const gold = await recordSession(FIXTURE, () => portCases('gold'))
   await writeFile(join(outDir, 'gold-new.jsonl'), `${gold.join('\n')}\n`, 'utf8')
   console.log(`Recorded ${gold.length} port cases into ${outDir}`)
+  const document = await recordDocumentSession()
+  await writeFile(join(outDir, 'document.jsonl'), `${document.join('\n')}\n`, 'utf8')
+  console.log(`Recorded ${document.length} document cases into ${outDir}`)
 }
 
 await main()

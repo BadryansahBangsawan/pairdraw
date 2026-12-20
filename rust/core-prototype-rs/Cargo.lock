@@ -39,10 +39,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "core-prototype-rs"
+name = "core-prototype"
 version = "0.1.0"
 dependencies = [
  "ferrigura-jsmath",
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde_json",
+]
+
+[[package]]
+name = "core-prototype-rs"
+version = "0.1.0"
+dependencies = [
+ "core-prototype",
  "js-json",
  "js-value",
  "napi",

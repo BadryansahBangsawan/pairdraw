@@ -12,7 +12,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 napi = "3"
 napi-derive = "3"
-ferrigura-jsmath = "0.11"
+core-prototype = { path = "../shared/core-prototype" }
 js-json = { path = "../shared/js-json" }
 js-value = { path = "../shared/js-value" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }

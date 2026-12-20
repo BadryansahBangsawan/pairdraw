@@ -4,13 +4,8 @@
 
 #![forbid(unsafe_code)]
 
-mod proto;
-#[expect(
-    dead_code,
-    reason = "the JavaScript semantics helpers are shared with core-vector-rs; this unit uses a part"
-)]
-mod rt;
-
+use core_prototype::port::proto;
+use core_prototype::port::rt;
 use serde_json::Value;
 
 /// Runs a port over the decoded arguments and encodes its result.

@@ -7,6 +7,13 @@ use js_value::{ops, units};
 
 pub type R<T> = Result<T, String>;
 
+/// A point (`Vector`): `{x, y}`.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Vector {
+    pub x: f64,
+    pub y: f64,
+}
+
 /// A value from the bindings' marker JSON.
 pub fn from_wire(value: &serde_json::Value) -> R<V> {
     js_value::from_marker_json(&value.to_string())
@@ -152,7 +159,7 @@ pub fn iterate(value: &V, label: &str) -> R<Vec<V>> {
 pub fn array(value: &V, method: &str, label: &str) -> R<Vec<V>> {
     match value {
         V::Array(items) => Ok(items.clone()),
-        V::Undefined | V::Null => Err(ops::check_readable(value, method).unwrap_err()),
+        V::Undefined | V::Null => Err(ops::check_readable(value, method).err().unwrap_or_default()),
         _ => Err(format!("TypeError: {label}.{method} is not a function")),
     }
 }
@@ -330,6 +337,10 @@ impl<T: Clone> Table<T> {
             None => self.entries.push((k, v)),
         }
     }
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
     pub fn len(&self) -> usize {
         self.entries.len()
     }

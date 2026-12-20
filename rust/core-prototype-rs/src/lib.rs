@@ -5,6 +5,7 @@ use napi_derive::napi;
 
 pub mod js;
 pub mod port;
+pub mod script;
 pub mod wire;
 
 #[allow(unused_imports)]
@@ -479,4 +480,11 @@ pub fn session_draw_key_wire() -> napi::Result<f64> {
         wire::write_value(w, out, &S_SESSION_DRAW_KEY_OUT)?;
         Ok(())
     })
+}
+
+/// `runCorePrototypeScript(script)`: the parity driver's ops over `core-prototype`, answering
+/// `{"ok": ...}` or `{"error": "..."}` as JSON text.
+#[napi(js_name = "runCorePrototypeScript")]
+pub fn run_core_prototype_script(script: String) -> String {
+    script::run_script(&script)
 }

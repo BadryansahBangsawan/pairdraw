@@ -101,7 +101,7 @@ fn spring_at(spring: &V, progress: f64, duration: f64) -> R<f64> {
     Ok(1.0 + (r2 * e1 - r1 * e2) / (r1 - r2) + (arith(&velocity)? * (e1 - e2)) / (r1 - r2))
 }
 
-fn ease(easing: &V, progress: f64, playback: &V) -> R<f64> {
+pub fn ease(easing: &V, progress: f64, playback: &V) -> R<f64> {
     if progress <= 0.0 {
         return Ok(0.0);
     }
@@ -255,7 +255,7 @@ pub fn pointer_left_trigger(a: &[V]) -> R<V> {
 }
 
 /// es-toolkit's `isEqual` over the values the bindings pass.
-fn is_equal(a: &V, b: &V) -> bool {
+pub fn is_equal(a: &V, b: &V) -> bool {
     match (a, b) {
         (V::Number(x), V::Number(y)) => x == y || (x.is_nan() && y.is_nan()),
         (V::Array(x), V::Array(y)) => {
@@ -292,7 +292,7 @@ fn is_equal(a: &V, b: &V) -> bool {
     }
 }
 
-fn omit_id(v: &V) -> V {
+pub fn omit_id(v: &V) -> V {
     let mut o = spread(v);
     o.remove("id");
     V::Object(o)
@@ -337,7 +337,7 @@ pub fn restart_session(a: &[V]) -> R<V> {
     Ok(session(get(&arg(a, 0), "startFrameId")?))
 }
 
-fn ms(action: &V) -> R<f64> {
+pub fn ms(action: &V) -> R<f64> {
     if !eq(&get(action, "type")?, &s("NODE"))
         || eq(&get(&get(action, "transition")?, "type")?, &s("INSTANT"))
     {

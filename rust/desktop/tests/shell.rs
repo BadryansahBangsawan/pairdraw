@@ -92,8 +92,9 @@ fn shell_drives_the_editor() {
     assert!(
         shell
             .borrow_mut()
-            .run_menu_path(&["File".into(), "Save".into()])
-            .is_err()
+            .run_menu_path(&["Edit".into(), "Copy".into()])
+            .is_err(),
+        "a later slice's item stays disabled"
     );
 
     // ⌘K opens the palette; searching "zoom" keeps the View group's zoom items.

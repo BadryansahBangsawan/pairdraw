@@ -10,6 +10,8 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use pairdraw_desktop::render::GpuCanvas;
+use pairdraw_desktop::storage::LocalStorage;
+use pairdraw_desktop::workspace::Workspace;
 use pairdraw_desktop::{App, MainWindow, shell};
 use slint::ComponentHandle as _;
 use slint::wgpu_30::wgpu;
@@ -18,7 +20,7 @@ use ui_theme::accent::DEFAULT_ACCENT;
 use ui_theme::theme::AppTheme;
 
 struct Shared {
-    app: Rc<RefCell<App>>,
+    workspace: Rc<RefCell<Workspace>>,
     gpu: Option<GpuCanvas>,
     device: Option<wgpu::Device>,
     queue: Option<wgpu::Queue>,
@@ -37,12 +39,18 @@ struct Shared {
 }
 
 impl Shared {
+    /// The editor of the tab in front; Home and New file have none.
+    fn front(&self) -> Option<Rc<RefCell<App>>> {
+        self.workspace.borrow().active_app()
+    }
+
     /// Draws the canvas into the texture if the app changed since the last draw; no per-frame
     /// redraw when idle.
     fn redraw(&mut self, ui: &MainWindow) {
         let dpr = self.dpr;
+        let Some(front) = self.front() else { return };
         let Some(gpu) = self.gpu.as_mut() else { return };
-        let mut app = self.app.borrow_mut();
+        let mut app = front.borrow_mut();
         if !app.dirty {
             return;
         }
@@ -83,18 +91,15 @@ impl Shared {
         if !scale.is_finite() || scale <= 0.0 || self.dpr == scale || self.dpr <= 0.0 {
             return;
         }
-        let (logical_width, logical_height) = {
-            let app = self.app.borrow();
-            (app.viewport.width, app.viewport.height)
-        };
+        let (logical_width, logical_height) = self.workspace.borrow().canvas_size;
         let wanted = (
             (logical_width * scale).round().max(1.0) as u32,
             (logical_height * scale).round().max(1.0) as u32,
         );
         self.dpr = scale;
-        self.app
-            .borrow_mut()
-            .set_size(logical_width, logical_height);
+        if let Some(app) = self.front() {
+            app.borrow_mut().set_size(logical_width, logical_height);
+        }
         self.resize_gpu_at(ui, wanted);
         self.redraw(ui);
     }
@@ -128,7 +133,9 @@ impl Shared {
                 Ok(gpu) => match gpu.image() {
                     Ok(image) => {
                         self.gpu = Some(gpu);
-                        self.app.borrow_mut().dirty = true;
+                        if let Some(app) = self.front() {
+                            app.borrow_mut().dirty = true;
+                        }
                         ui.set_canvas(image);
                     }
                     Err(error) => self.failed = Some(error),
@@ -188,7 +195,8 @@ struct Options {
     export_region: bool,
     zoom_to_100: bool,
     compare: Option<(String, String)>,
-    theme: AppTheme,
+    /// `--theme`; without it the stored theme (`pairdraw:theme`) applies.
+    theme: Option<AppTheme>,
     /// `--shot <out.png> <state>`: a headless window snapshot at 2x of the shell in `state`
     /// (`topbar`, `palette`, `palette-search`, `toast`).
     shot: Option<(String, String)>,
@@ -202,7 +210,7 @@ fn parse_args() -> Result<Options, String> {
         export_region: false,
         zoom_to_100: false,
         compare: None,
-        theme: AppTheme::Dark,
+        theme: None,
         shot: None,
     };
     let mut args = std::env::args().skip(1);
@@ -240,8 +248,10 @@ fn parse_args() -> Result<Options, String> {
                 let value = args
                     .next()
                     .ok_or_else(|| "--theme needs a name".to_owned())?;
-                options.theme = AppTheme::from_name(&value)
-                    .ok_or_else(|| format!("unknown theme {value:?}"))?;
+                options.theme = Some(
+                    AppTheme::from_name(&value)
+                        .ok_or_else(|| format!("unknown theme {value:?}"))?,
+                );
             }
             "--shot" => {
                 let out = args
@@ -265,9 +275,10 @@ fn parse_args() -> Result<Options, String> {
             }
         }
     }
-    if options.file.is_none() && options.compare.is_none() {
+    if options.file.is_none() && options.headless_raster.is_some() {
         return Err(
-            "No document given. Use: pairdraw-desktop [options] <file.pen|file.fig>".to_owned(),
+            "No document given. Use: pairdraw-desktop --headless-raster <out.png> <file.pen|file.fig>"
+                .to_owned(),
         );
     }
     Ok(options)
@@ -289,14 +300,53 @@ fn run_compare(a: &str, b: &str) -> Result<(), String> {
     }
 }
 
+/// The stored state the Home shots start from: three recent files (as the TS shots store them)
+/// and the blue accent.
+fn shot_storage(with_recent: bool) -> LocalStorage {
+    let mut storage = LocalStorage::memory();
+    if with_recent {
+        let recent = serde_json::json!([
+            {"kind": "local", "id": "local:/Users/me/Designs/Landing page.pen",
+             "path": "/Users/me/Designs/Landing page.pen", "name": "Landing page.pen",
+             "createdAt": "2026-12-01T09:00:00.000Z", "updatedAt": "2026-12-20T09:00:00.000Z"},
+            {"kind": "local", "id": "local:/Users/me/Designs/Mobile app.fig",
+             "path": "/Users/me/Designs/Mobile app.fig", "name": "Mobile app.fig",
+             "createdAt": "2026-11-01T09:00:00.000Z", "updatedAt": "2026-12-19T09:00:00.000Z"},
+            {"kind": "local", "id": "local:/Users/me/Designs/Icons.pen",
+             "path": "/Users/me/Designs/Icons.pen", "name": "Icons.pen",
+             "createdAt": "2026-10-01T09:00:00.000Z", "updatedAt": "2026-12-18T09:00:00.000Z"}
+        ]);
+        storage.set(
+            app_documents::recent::RECENT_DOCUMENTS_STORAGE_KEY,
+            &recent.to_string(),
+        );
+    }
+    let mut preferences = app_documents::default_app_preferences();
+    preferences["appearance"]["accent"] = serde_json::json!({"kind": "preset", "preset": "blue"});
+    storage.set(
+        app_documents::preferences::STORAGE_KEY,
+        &preferences.to_string(),
+    );
+    storage
+}
+
 /// `--shot`: the headless window in one shell state, at 2x like the TS recordings.
 fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
     let (width, height) = options.size;
-    let file = options
-        .file
-        .as_deref()
-        .ok_or_else(|| "no document given".to_owned())?;
-    pairdraw_desktop::open_headless_with(file, width, height, options.theme)?;
+    let theme = options.theme.unwrap_or(AppTheme::Dark);
+    let home_state = matches!(state, "home-recent" | "home-empty" | "settings");
+    let storage = shot_storage(state == "home-recent" || state == "settings");
+    let file = if home_state {
+        None
+    } else {
+        Some(
+            options
+                .file
+                .as_deref()
+                .ok_or_else(|| "no document given".to_owned())?,
+        )
+    };
+    pairdraw_desktop::open_headless_session(file, width, height, theme, storage)?;
     let shell = pairdraw_desktop::headless_shell().ok_or_else(|| "no shell".to_owned())?;
     match state {
         "topbar" => {}
@@ -311,6 +361,24 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
         "toast" => shell
             .borrow_mut()
             .toast("Copied as PNG", shell::ToastTone::Default),
+        // Two documents open: the file and a new design in front of it.
+        "tabs" => _ = shell.borrow_mut().dispatch("new"),
+        "home-recent" | "home-empty" => {}
+        "settings" => _ = shell.borrow_mut().dispatch("settings"),
+        // A new design with a rectangle drawn, then its close button.
+        "unsaved" => {
+            shell.borrow_mut().dispatch("new");
+            let app = pairdraw_desktop::headless_app().ok_or_else(|| "no document".to_owned())?;
+            app.borrow_mut().add_rectangle(200.0, 150.0, 200.0, 150.0)?;
+            let id = shell
+                .borrow()
+                .workspace
+                .borrow()
+                .registry
+                .active_tab_id()
+                .to_owned();
+            shell.borrow_mut().close_tab(&id);
+        }
         other => return Err(format!("unknown shot state {other:?}")),
     }
     let png = pairdraw_desktop::snapshot_headless(2.0)?;
@@ -325,7 +393,12 @@ fn run_headless(options: &Options) -> Result<(), String> {
         .file
         .as_deref()
         .ok_or_else(|| "no document given".to_owned())?;
-    pairdraw_desktop::open_headless(file, width, height)?;
+    pairdraw_desktop::open_headless_with(
+        file,
+        width,
+        height,
+        options.theme.unwrap_or(AppTheme::Dark),
+    )?;
     if let Some(app) = pairdraw_desktop::headless_app() {
         let mut app = app.borrow_mut();
         if options.export_region {
@@ -359,10 +432,9 @@ fn run_gui(options: &Options) -> Result<(), String> {
         .ok()
         .and_then(|value| value.parse().ok())
         .unwrap_or(120);
-    let file = options
-        .file
-        .as_deref()
-        .ok_or_else(|| "no document given".to_owned())?;
+    if check_dir.is_some() && options.file.is_none() {
+        return Err("the window check needs a document".to_owned());
+    }
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("femtovg-wgpu".into())
@@ -379,15 +451,30 @@ fn run_gui(options: &Options) -> Result<(), String> {
         options.size.0 as f32,
         options.size.1 as f32,
     ));
-    let interface_theme = shell::interface_theme(shell::resolve_theme(options.theme, &ui));
-    let app = Rc::new(RefCell::new(App::open(
-        file,
-        options.size.0,
-        (options.size.1 - pairdraw_desktop::TOP_BAR_HEIGHT).max(1.0),
-        Some(interface_theme),
+    // The window check runs on a clean store; the app keeps its own (`local-storage.json`).
+    let storage = if check_dir.is_some() {
+        LocalStorage::memory()
+    } else {
+        LocalStorage::system()
+    };
+    let theme = options.theme.unwrap_or_else(|| {
+        storage
+            .get(app_documents::preferences::THEME_STORAGE_KEY)
+            .and_then(|name| AppTheme::from_name(&name))
+            .unwrap_or(AppTheme::Dark)
+    });
+    let interface_theme = shell::interface_theme(shell::resolve_theme(theme, &ui));
+    let workspace = Rc::new(RefCell::new(pairdraw_desktop::open_workspace(
+        storage,
+        options.file.as_deref(),
+        (
+            options.size.0,
+            (options.size.1 - pairdraw_desktop::TOP_BAR_HEIGHT).max(1.0),
+        ),
+        interface_theme,
     )?));
     let shared = Rc::new(RefCell::new(Shared {
-        app: Rc::clone(&app),
+        workspace: Rc::clone(&workspace),
         gpu: None,
         device: None,
         queue: None,
@@ -413,54 +500,25 @@ fn run_gui(options: &Options) -> Result<(), String> {
             }
         })
     };
-    let _shell = shell::install(&ui, Rc::clone(&app), redraw, options.theme, DEFAULT_ACCENT);
+    pairdraw_desktop::connect_canvas(&ui, &workspace, Rc::clone(&redraw));
+    let _shell = shell::install(
+        &ui,
+        Rc::clone(&workspace),
+        Rc::clone(&redraw),
+        theme,
+        DEFAULT_ACCENT,
+        Box::new(shell::SystemFilePicker),
+    );
     {
+        // The canvas region changed size: the texture follows (after `connect_canvas` resized
+        // the editor in front).
         let shared = Rc::clone(&shared);
-        let ui_weak = ui.as_weak();
-        ui.on_scroll(move |x, y, dx, dy, control, meta, shift| {
-            shared.borrow().app.borrow_mut().scroll_event(
-                x as f64, y as f64, dx as f64, dy as f64, control, meta, shift,
-            );
-            if let Some(ui) = ui_weak.upgrade() {
-                shared.borrow_mut().redraw(&ui);
-            }
-        });
-    }
-    {
-        let shared = Rc::clone(&shared);
-        ui.on_gesture_started(move || {
-            shared.borrow().app.borrow_mut().gesture_started();
-        });
-    }
-    {
-        let shared = Rc::clone(&shared);
-        let ui_weak = ui.as_weak();
-        ui.on_gesture_updated(move |scale, x, y| {
-            shared
-                .borrow()
-                .app
-                .borrow_mut()
-                .gesture_updated(scale as f64, x as f64, y as f64);
-            if let Some(ui) = ui_weak.upgrade() {
-                shared.borrow_mut().redraw(&ui);
-            }
-        });
-    }
-    {
-        let shared = Rc::clone(&shared);
-        ui.on_gesture_ended(move || {
-            shared.borrow().app.borrow_mut().gesture_ended();
-        });
-    }
-    {
-        let shared = Rc::clone(&shared);
+        let workspace = Rc::clone(&workspace);
         let ui_weak = ui.as_weak();
         ui.on_resized(move |width, height| {
-            shared
-                .borrow()
-                .app
+            workspace
                 .borrow_mut()
-                .set_size(width as f64, height as f64);
+                .set_canvas_size(width as f64, height as f64);
             if let Some(ui) = ui_weak.upgrade() {
                 let mut state = shared.borrow_mut();
                 state.resize_gpu(&ui);
@@ -491,15 +549,17 @@ fn run_gui(options: &Options) -> Result<(), String> {
                 let logical_height = f64::from(ui.get_canvas_height());
                 if logical_width > 0.0 && logical_height > 0.0 {
                     state
-                        .app
+                        .workspace
                         .borrow_mut()
-                        .set_size(logical_width, logical_height);
+                        .set_canvas_size(logical_width, logical_height);
                 }
                 match GpuCanvas::new(device.clone(), queue.clone(), physical.0, physical.1) {
                     Ok(gpu) => match gpu.image() {
                         Ok(image) => {
                             state.gpu = Some(gpu);
-                            state.app.borrow_mut().dirty = true;
+                            if let Some(app) = state.front() {
+                                app.borrow_mut().dirty = true;
+                            }
                             ui.set_canvas(image);
                             state.redraw(&ui);
                         }
@@ -530,6 +590,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
                 if state.gpu.is_none() {
                     return;
                 }
+                let Some(front) = state.front() else { return };
                 if state.frames == check_frames / 3 && state.resize_from.is_none() {
                     // Resize the window: the texture must be reallocated and redrawn, not
                     // stretched or left blank.
@@ -548,7 +609,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
                         state.dpr,
                     );
                     let logical = {
-                        let app = state.app.borrow();
+                        let app = front.borrow();
                         (app.viewport.width, app.viewport.height)
                     };
                     let scale = dpr_before * 2.0;
@@ -559,7 +620,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
                         (logical.0 * scale).round().max(1.0) as u32,
                         (logical.1 * scale).round().max(1.0) as u32,
                     );
-                    let viewport = state.app.borrow().viewport;
+                    let viewport = front.borrow().viewport;
                     let ok = gpu_after == expected
                         && state.dpr == scale
                         && state.times.len() > draws
@@ -593,7 +654,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
                 if state.frames >= check_frames {
                     // Read texels back and compare with the CPU raster of the same viewport.
                     let (logical_rgba, width, _height, dpr) = {
-                        let mut app = state.app.borrow_mut();
+                        let mut app = front.borrow_mut();
                         let (rgba, width, height) = match app.render_canvas_rgba() {
                             Ok(value) => value,
                             Err(error) => {
@@ -670,7 +731,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
                     // differently; every flat point matches within 2. ADR-042 excludes GPU
                     // screen pixels from pixel parity.
                     match (
-                        state.app.borrow_mut().render_canvas_rgba_at(dpr),
+                        front.borrow_mut().render_canvas_rgba_at(dpr),
                         gpu.read_pixels(),
                     ) {
                         (Ok((cpu_rgba, cpu_width, cpu_height)), Ok(texture_rgba)) => {
@@ -714,7 +775,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
                     return;
                 }
                 // Move the viewport a little every frame so each frame draws the page again.
-                state.app.borrow_mut().pan(1.0, 0.5);
+                front.borrow_mut().pan(1.0, 0.5);
                 state.redraw(&ui);
                 state.frames += 1;
             },

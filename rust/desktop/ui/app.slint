@@ -16,6 +16,8 @@ export global Theme {
     in-out property <color> canvas;
     in-out property <color> panel;
     in-out property <color> panel-field;
+    in-out property <color> well;
+    in-out property <color> faint;
     in-out property <color> raised;
     in-out property <color> surface;
     in-out property <color> muted;
@@ -27,6 +29,7 @@ export global Theme {
     in-out property <color> warning-bg;
     in-out property <color> warning-border;
     in-out property <color> error-fill;
+    in-out property <color> error;
     in-out property <color> white;
     in-out property <color> black;
     /// The strongest layer of `--elevation-floating` (Slint draws one drop shadow).
@@ -48,6 +51,57 @@ export struct PaletteRow {
     disabled: bool,
     y: length,
     height: length,
+}
+
+/// A tab of the tab bar (`allTabs`).
+export struct TabData {
+    id: string,
+    name: string,
+    home: bool,
+    new-file: bool,
+    active: bool,
+    dirty: bool,
+    /// `files.closeTab({ name })`.
+    close-label: string,
+}
+
+/// A recent file on Home (`RecentDocument` with its formatted date).
+export struct RecentEntry {
+    id: string,
+    name: string,
+    date: string,
+    path: string,
+    actions-label: string,
+}
+
+/// A section button of the settings sidebar, or a group heading.
+export struct SettingsNavItem {
+    id: string,
+    label: string,
+    icon: image,
+    header: bool,
+    enabled: bool,
+}
+
+/// A row of a settings group: 0 switch, 1 select, 2 accent swatches.
+export struct SettingsRowData {
+    id: string,
+    kind: int,
+    label: string,
+    description: string,
+    checked: bool,
+    value: string,
+    options: [string],
+    swatches: [color],
+    selected: int,
+    modified: bool,
+}
+
+/// A settings section: its heading and description, and the rows of its bordered group.
+export struct SettingsSectionData {
+    title: string,
+    description: string,
+    rows: [SettingsRowData],
 }
 
 export struct ToastData {
@@ -87,6 +141,126 @@ component IconButton inherits Rectangle {
     }
 }
 
+/// One tab of `TabBar.vue` (`src/theme/tab-bar.ts`): `item: h-7 max-w-48 min-w-24 rounded-chip
+/// pe-1`, the trigger `ps-2.5 pe-1.5 gap-1.5 text-xs` with its `size-3.5` icon at 60%, the dirty
+/// dot `size-1.5 bg-accent` and the `size-5` close button; Home is the house icon alone (`px-2`).
+/// The tab in front is the raised pill (`bg-raised ring-1 ring-border shadow-xs`).
+component TabItem inherits Rectangle {
+    in property <TabData> data;
+    in property <string> label;
+    in property <string> home-label;
+    in property <string> close-label;
+    in property <string> unsaved-label;
+    callback select();
+    callback close();
+    property <bool> close-hovered;
+    property <bool> hovered: touch.has-hover || root.close-hovered;
+    property <color> ink: data.active || root.hovered ? Theme.surface : Theme.muted;
+    height: Tokens.spacing * 7;
+    width: data.home ? Tokens.spacing * 2 * 2 + Tokens.spacing * 3.5
+        : clamp(Tokens.spacing * 2.5 + Tokens.spacing * 3.5 + Tokens.spacing * 1.5 + measure.preferred-width
+            + (data.dirty ? Tokens.spacing * 1.5 + Tokens.spacing * 1.5 : 0px)
+            + Tokens.spacing * 1.5 + Tokens.spacing * 1.5 + Tokens.spacing * 5 + Tokens.spacing * 1,
+            Tokens.spacing * 24, Tokens.spacing * 48);
+    border-radius: Tokens.radius-chip;
+    background: data.active ? Theme.raised : root.hovered ? Theme.hover : transparent;
+    border-width: data.active ? 1px : 0px;
+    border-color: Theme.border;
+    drop-shadow-color: data.active ? Theme.black.with-alpha(0.05) : transparent;
+    drop-shadow-blur: 2px;
+    drop-shadow-offset-y: 1px;
+    accessible-role: tab;
+    accessible-label: data.home ? root.home-label : root.label;
+    accessible-item-selected: data.active;
+    accessible-action-default => { root.select(); }
+    // Measures the name for the tab's width (`max-w-48 min-w-24`).
+    measure := Text {
+        visible: false;
+        text: root.label;
+        font-family: Theme.font-ui;
+        font-size: 12px;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            // A middle click closes a document tab (`onMiddleClick`).
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.middle && !data.home) {
+                root.close();
+            }
+        }
+        clicked => { root.select(); }
+    }
+    HorizontalLayout {
+        padding-left: data.home ? Tokens.spacing * 2 : Tokens.spacing * 2.5;
+        padding-right: data.home ? Tokens.spacing * 2 : Tokens.spacing * 1;
+        spacing: Tokens.spacing * 1.5;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                width: Tokens.spacing * 3.5;
+                height: Tokens.spacing * 3.5;
+                source: data.home ? @image-url("icons/house.svg") : @image-url("icons/file.svg");
+                colorize: root.ink;
+                opacity: data.home ? 1 : 0.6;
+                accessible-role: none;
+            }
+        }
+        if !data.home: HorizontalLayout {
+            horizontal-stretch: 1;
+            spacing: Tokens.spacing * 1.5;
+            padding-right: Tokens.spacing * 1.5;
+            Text {
+                horizontal-stretch: 1;
+                text: root.label;
+                vertical-alignment: center;
+                overflow: elide;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                color: root.ink;
+                accessible-role: none;
+            }
+            if data.dirty: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: Tokens.spacing * 1.5;
+                    height: Tokens.spacing * 1.5;
+                    border-radius: self.width / 2;
+                    background: Theme.accent;
+                    accessible-role: image;
+                    accessible-label: root.unsaved-label;
+                }
+            }
+        }
+        if !data.home: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: Tokens.spacing * 5;
+                height: Tokens.spacing * 5;
+                border-radius: Tokens.radius-chip;
+                background: close-touch.has-hover ? Theme.hover : transparent;
+                opacity: data.active || root.hovered ? 1 : 0;
+                accessible-role: button;
+                accessible-label: root.close-label;
+                accessible-action-default => { root.close(); }
+                Image {
+                    width: Tokens.spacing * 3;
+                    height: Tokens.spacing * 3;
+                    source: @image-url("icons/x.svg");
+                    colorize: root.ink;
+                    accessible-role: none;
+                }
+                close-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    changed has-hover => { root.close-hovered = self.has-hover; }
+                    clicked => { root.close(); }
+                }
+            }
+        }
+    }
+}
+
 /// `ShellTopBar.vue` with `src/theme/top-bar.ts`: `flex h-11 items-center gap-2 bg-canvas px-2.5`;
 /// the brand (`h-8 gap-2 ps-1 pe-1.5`, a `size-6` mark and the `text-[13px] font-semibold` name),
 /// the tab bar, the spacer, then the document's actions. The desktop app has native menus, so the
@@ -95,12 +269,21 @@ component IconButton inherits Rectangle {
 component ShellTopBar inherits Rectangle {
     in property <bool> controls-over-bar;
     in property <bool> show-actions;
+    in property <bool> document-in-front: true;
     in property <string> preview-label;
     in property <string> settings-label;
+    in property <[TabData]> tabs;
+    in property <string> new-file-label;
+    in property <string> home-label;
+    in property <string> unsaved-label;
+    in property <string> tabs-label;
     callback preview();
     callback settings();
     callback drag-window();
     callback zoom-window();
+    callback select-tab(string);
+    callback close-tab(string);
+    callback new-tab();
     height: Tokens.spacing * 11;
     background: Theme.canvas;
     // The bar's empty parts move the window, and a double click zooms it, as a title bar does.
@@ -145,11 +328,57 @@ component ShellTopBar inherits Rectangle {
                 }
             }
         }
-        // `TabBar.vue`: the document registry's tabs arrive with lane U1D.
-        tabs := HorizontalLayout { }
+        // `TabBar.vue`: `list: flex gap-1 px-0.5`, then the `+` (`newTab: ms-1 size-7`).
+        Rectangle {
+          width: strip.preferred-width;
+          accessible-role: tab-list;
+          accessible-label: root.tabs-label;
+          strip := HorizontalLayout {
+            padding-left: Tokens.spacing * 0.5;
+            padding-right: Tokens.spacing * 0.5;
+            spacing: Tokens.spacing * 1;
+            alignment: start;
+            for tab in root.tabs: VerticalLayout {
+                alignment: center;
+                TabItem {
+                    data: tab;
+                    label: tab.new-file ? root.new-file-label : tab.name;
+                    home-label: root.home-label;
+                    unsaved-label: root.unsaved-label;
+                    close-label: tab.close-label;
+                    select => { root.select-tab(tab.id); }
+                    close => { root.close-tab(tab.id); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                padding-left: Tokens.spacing * 1;
+                new-tab := Rectangle {
+                    width: Tokens.spacing * 7;
+                    height: Tokens.spacing * 7;
+                    border-radius: Tokens.radius-chip;
+                    background: new-touch.has-hover ? Theme.hover : transparent;
+                    accessible-role: button;
+                    accessible-label: root.new-file-label;
+                    accessible-action-default => { root.new-tab(); }
+                    Image {
+                        width: Tokens.spacing * 4;
+                        height: Tokens.spacing * 4;
+                        source: @image-url("icons/plus.svg");
+                        colorize: new-touch.has-hover ? Theme.surface : Theme.muted;
+                        accessible-role: none;
+                    }
+                    new-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.new-tab(); }
+                    }
+                }
+            }
+          }
+        }
         // `spacer: min-w-0 flex-1`.
         Rectangle { horizontal-stretch: 1; }
-        if root.show-actions: VerticalLayout {
+        if root.show-actions && root.document-in-front: VerticalLayout {
             alignment: center;
             // `EditorWorkspaceTopBarActions.vue`: `flex items-center gap-1`; the kept actions are
             // Preview and Settings (AI chat, Goodies and Present are dropped, ADR-002/006/007).
@@ -499,6 +728,1193 @@ component Toast inherits Rectangle {
     }
 }
 
+/// `AppButton` (`src/theme/button/button.ts`): `md` is `h-8 px-3 text-xs`, `sm` is `h-7 px-2`;
+/// `solid` (primary and neutral) is the ink fill `bg-surface text-panel`, `outline` is `border
+/// border-border text-surface`, `ghost` is `text-muted` that turns `hover:bg-hover
+/// hover:text-surface`. A leading icon is `size-3.5`.
+component AppButton inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> has-icon;
+    // 0 ghost, 1 outline, 2 solid.
+    in property <int> variant: 0;
+    in property <bool> medium: true;
+    in property <bool> enabled: true;
+    in property <length> least-width: 0px;
+    in property <string> label: root.text;
+    callback clicked();
+    property <color> ink: root.variant == 2 ? Theme.panel : (root.variant == 0 && !touch.has-hover) ? Theme.muted : Theme.surface;
+    height: root.medium ? Tokens.spacing * 8 : Tokens.spacing * 7;
+    width: max(root.least-width, row.preferred-width);
+    border-radius: Tokens.radius-lg;
+    opacity: root.enabled ? 1 : 0.5;
+    background: root.variant == 2 ? (touch.has-hover ? Theme.surface.with-alpha(0.88) : Theme.surface)
+        : touch.has-hover && root.enabled ? Theme.hover : transparent;
+    border-width: root.variant == 1 ? 1px : 0px;
+    border-color: Theme.border;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    row := HorizontalLayout {
+        padding-left: root.medium ? Tokens.spacing * 3 : Tokens.spacing * 2;
+        padding-right: self.padding-left;
+        spacing: Tokens.spacing * 1.5;
+        alignment: center;
+        if root.has-icon: VerticalLayout {
+            alignment: center;
+            Image {
+                width: Tokens.spacing * 3.5;
+                height: Tokens.spacing * 3.5;
+                source: root.icon;
+                colorize: root.ink;
+                accessible-role: none;
+            }
+        }
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            font-weight: Tokens.font-weight-medium;
+            color: root.ink;
+            accessible-role: none;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// A menu of options under a trigger (`DropdownMenuContent` with `menuUI`): `rounded-xl p-1
+/// bg-panel ring-1 ring-border elevation-floating`, items `h-7 rounded-lg px-2 ps-7 text-xs`,
+/// the checked one with its `check` indicator.
+component MenuList inherits Rectangle {
+    in property <[string]> options;
+    in property <int> selected: -1;
+    in property <length> item-width: Tokens.spacing * 40;
+    callback chosen(int);
+    width: root.item-width + Tokens.spacing * 2;
+    height: root.options.length * Tokens.spacing * 7 + Tokens.spacing * 2;
+    background: Theme.panel;
+    border-radius: Tokens.radius-xl;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    accessible-role: list;
+    for option[index] in root.options: Rectangle {
+        x: Tokens.spacing * 1;
+        y: Tokens.spacing * 1 + index * Tokens.spacing * 7;
+        width: root.item-width;
+        height: Tokens.spacing * 7;
+        border-radius: Tokens.radius-lg;
+        background: item-touch.has-hover ? Theme.hover : transparent;
+        accessible-role: list-item;
+        accessible-label: option;
+        accessible-item-selected: index == root.selected;
+        accessible-action-default => { root.chosen(index); }
+        if index == root.selected: Image {
+            x: Tokens.spacing * 2;
+            width: Tokens.spacing * 3.5;
+            height: Tokens.spacing * 3.5;
+            source: @image-url("icons/check.svg");
+            colorize: Theme.surface;
+            accessible-role: none;
+        }
+        Text {
+            x: Tokens.spacing * 7;
+            width: parent.width - Tokens.spacing * 9;
+            height: parent.height;
+            text: option;
+            vertical-alignment: center;
+            overflow: elide;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            color: Theme.surface;
+            accessible-role: none;
+        }
+        item-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.chosen(index); }
+        }
+    }
+}
+
+/// `AppSelect` in a settings row (`selectUI`: a `w-52 h-7` field, `rounded-lg border border-border
+/// bg-panel-field px-2.5 text-xs`, a `chevron-down` at the end), opening its option list.
+component SelectField inherits Rectangle {
+    in property <string> value;
+    in property <[string]> options;
+    in property <int> selected;
+    in property <string> label;
+    callback chosen(int);
+    width: Tokens.spacing * 52;
+    height: Tokens.spacing * 7;
+    border-radius: Tokens.radius-lg;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: Theme.panel-field;
+    accessible-role: combobox;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-action-default => { popup.show(); }
+    Text {
+        x: Tokens.spacing * 2.5;
+        width: parent.width - Tokens.spacing * 9;
+        height: parent.height;
+        text: root.value;
+        vertical-alignment: center;
+        overflow: elide;
+        font-family: Theme.font-ui;
+        font-size: 12px;
+        color: Theme.surface;
+        accessible-role: none;
+    }
+    Image {
+        x: parent.width - Tokens.spacing * 6;
+        width: Tokens.spacing * 3.5;
+        height: Tokens.spacing * 3.5;
+        source: @image-url("icons/chevron-down.svg");
+        colorize: Theme.muted;
+        accessible-role: none;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { popup.show(); }
+    }
+    popup := PopupWindow {
+        x: 0;
+        y: root.height + Tokens.spacing * 1;
+        MenuList {
+            options: root.options;
+            selected: root.selected;
+            item-width: root.width - Tokens.spacing * 2;
+            chosen(index) => {
+                popup.close();
+                root.chosen(index);
+            }
+        }
+    }
+}
+
+/// `AppSwitch`: a `h-4 w-7` track, the accent fill when on, a `size-3` thumb.
+component SwitchToggle inherits Rectangle {
+    in property <bool> checked;
+    in property <string> label;
+    callback toggled();
+    width: Tokens.spacing * 7;
+    height: Tokens.spacing * 4;
+    border-radius: self.height / 2;
+    background: root.checked ? Theme.accent : Theme.hover;
+    border-width: root.checked ? 0px : 1px;
+    border-color: Theme.border;
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.toggled(); }
+    Rectangle {
+        x: root.checked ? parent.width - self.width - Tokens.spacing * 0.5 : Tokens.spacing * 0.5;
+        y: (parent.height - self.height) / 2;
+        width: Tokens.spacing * 3;
+        height: Tokens.spacing * 3;
+        border-radius: self.width / 2;
+        background: Theme.white;
+        animate x { duration: 120ms; }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+}
+
+/// One recent file as `DocumentEntry.vue` draws it (`src/theme/home/document-entry.ts`): a grid
+/// card (`rounded-card border bg-panel p-1.5`, a `4:3` preview `rounded-field bg-well` with the
+/// `file-image` fallback, then the name and date) or a list row (`px-4 py-3`, name and trailing
+/// date), with its actions menu.
+component DocumentEntry inherits Rectangle {
+    in property <RecentEntry> entry;
+    in property <bool> grid;
+    in property <string> actions-label;
+    in property <[string]> actions;
+    callback open();
+    callback action(int);
+    property <bool> hovered: touch.has-hover || menu-touch.has-hover;
+    border-radius: root.grid ? Tokens.radius-card : 0px;
+    border-width: root.grid ? 1px : 0px;
+    border-color: root.hovered ? Theme.muted.with-alpha(0.4) : Theme.border;
+    background: root.grid ? Theme.panel : root.hovered ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: entry.name;
+    accessible-description: entry.date;
+    accessible-action-default => { root.open(); }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.open(); }
+    }
+    if root.grid: Rectangle {
+        x: Tokens.spacing * 1.5;
+        y: Tokens.spacing * 1.5;
+        width: parent.width - Tokens.spacing * 3;
+        height: self.width * 3 / 4;
+        border-radius: Tokens.radius-field;
+        background: Theme.well;
+        Image {
+            width: Tokens.spacing * 10;
+            height: Tokens.spacing * 10;
+            source: @image-url("icons/file-image.svg");
+            colorize: Theme.faint.with-alpha(0.5);
+            accessible-role: none;
+        }
+    }
+    if root.grid: HorizontalLayout {
+        x: Tokens.spacing * 3;
+        y: parent.height - self.height - Tokens.spacing * 3;
+        width: parent.width - Tokens.spacing * 6;
+        height: Tokens.spacing * 9;
+        spacing: Tokens.spacing * 2;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: Tokens.spacing * 5;
+                height: Tokens.spacing * 5;
+                border-radius: Tokens.radius-chip;
+                background: Theme.well;
+                Image {
+                    width: Tokens.spacing * 3;
+                    height: Tokens.spacing * 3;
+                    source: @image-url("icons/file-image.svg");
+                    colorize: Theme.muted;
+                    accessible-role: none;
+                }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Tokens.spacing * 0.5;
+            Text {
+                text: entry.name;
+                overflow: elide;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                font-weight: Tokens.font-weight-medium;
+                color: Theme.surface;
+                accessible-role: none;
+            }
+            Text {
+                text: entry.date;
+                overflow: elide;
+                font-family: Theme.font-ui;
+                font-size: 10.5px;
+                color: Theme.muted;
+                accessible-role: none;
+            }
+        }
+    }
+    if !root.grid: HorizontalLayout {
+        padding-left: Tokens.spacing * 4;
+        padding-right: Tokens.spacing * 12;
+        spacing: Tokens.spacing * 3;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                width: Tokens.spacing * 4;
+                height: Tokens.spacing * 4;
+                source: @image-url("icons/file-image.svg");
+                colorize: Theme.muted;
+                accessible-role: none;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: entry.name;
+            vertical-alignment: center;
+            overflow: elide;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            font-weight: Tokens.font-weight-medium;
+            color: Theme.surface;
+            accessible-role: none;
+        }
+        Text {
+            text: entry.date;
+            vertical-alignment: center;
+            font-family: Theme.font-ui;
+            font-size: 11px;
+            color: Theme.muted;
+            accessible-role: none;
+        }
+    }
+    // `menuTrigger`: on a card `absolute top-3 right-3 bg-panel/90`, on a row `mr-3`; shown on hover.
+    menu-button := Rectangle {
+        x: parent.width - self.width - (root.grid ? Tokens.spacing * 3 : Tokens.spacing * 3);
+        y: root.grid ? Tokens.spacing * 3 : (parent.height - self.height) / 2;
+        width: Tokens.spacing * 7;
+        height: Tokens.spacing * 7;
+        border-radius: Tokens.radius-lg;
+        background: root.grid ? Theme.panel.with-alpha(0.9) : transparent;
+        opacity: root.hovered ? 1 : 0;
+        accessible-role: button;
+        accessible-label: root.actions-label;
+        accessible-action-default => { menu.show(); }
+        Image {
+            width: Tokens.spacing * 4;
+            height: Tokens.spacing * 4;
+            source: @image-url("icons/ellipsis.svg");
+            colorize: menu-touch.has-hover ? Theme.surface : Theme.muted;
+            accessible-role: none;
+        }
+        menu-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { menu.show(); }
+        }
+        menu := PopupWindow {
+            x: parent.width - Tokens.spacing * 42;
+            y: parent.height + Tokens.spacing * 1;
+            MenuList {
+                options: root.actions;
+                chosen(index) => {
+                    menu.close();
+                    root.action(index);
+                }
+            }
+        }
+    }
+}
+
+/// The Home tab (`HomeWorkspace.vue` in `HomeLayout.vue`, `src/theme/home/*`): one centred
+/// `max-w-[1120px]` column on the canvas backdrop. The kept parts: the Figma import card, the
+/// places tabs with Settings, the Recent files header (search, sort, grid/list, Open…, Design)
+/// and the recent files as cards or rows, or the empty and no-match states.
+component HomeView inherits Rectangle {
+    in property <[RecentEntry]> entries;
+    in property <bool> has-files;
+    in property <bool> grid: true;
+    in-out property <string> query;
+    in property <string> sort-label;
+    in property <[string]> sort-options;
+    in property <int> sort-selected;
+    in property <string> no-match;
+    in property <string> open-error;
+    in property <string> import-figma-label;
+    in property <string> places-label;
+    in property <string> recent-label;
+    in property <string> drafts-label;
+    in property <string> design-systems-label;
+    in property <string> settings-label;
+    in property <string> title;
+    in property <string> description;
+    in property <string> search-placeholder;
+    in property <string> search-label;
+    in property <string> sort-button-label;
+    in property <string> grid-label;
+    in property <string> list-label;
+    in property <string> open-label;
+    in property <string> design-label;
+    in property <string> empty-title;
+    in property <string> empty-description;
+    in property <[string]> entry-actions;
+    callback query-edited(string);
+    callback sort-chosen(int);
+    callback view-chosen(bool);
+    callback open-file();
+    callback new-design();
+    callback settings();
+    callback open-entry(string);
+    callback entry-action(string, int);
+    public function focus-search() { search.focus(); }
+
+    property <length> column: min(Tokens.spacing * 280, root.width - Tokens.spacing * 10);
+    property <int> columns: max(1, floor((root.column + Tokens.spacing * 4) / (300px + Tokens.spacing * 4)));
+    property <length> card-width: (root.column - (root.columns - 1) * Tokens.spacing * 4) / root.columns;
+    // `p-1.5` preview `4:3`, `pt-2 pb-1.5` body: the name and date lines.
+    property <length> card-height: Tokens.spacing * 3 + (root.card-width - Tokens.spacing * 3) * 3 / 4 + Tokens.spacing * 2 + 36px + Tokens.spacing * 1.5;
+    property <length> row-height: 43px;
+    background: Theme.canvas;
+    accessible-role: groupbox;
+    // `dot-grid`: a 1px `--color-border` dot every 16px.
+    Image {
+        width: parent.width;
+        height: parent.height;
+        source: @image-url("icons/dot-grid.svg");
+        horizontal-tiling: repeat;
+        vertical-tiling: repeat;
+        colorize: Theme.border;
+        accessible-role: none;
+    }
+
+    Flickable {
+        content-height: content.preferred-height;
+        content := VerticalLayout {
+            x: (root.width - root.column) / 2;
+            width: root.column;
+            padding-top: 34px;
+            padding-bottom: 30px;
+            spacing: 0;
+            // `HomeImportCards.vue`: the import from Figma opens a `.fig` (the browser import and the
+            // AI screenshot card are later slices / dropped).
+            // `cards: mx-auto max-w-[672px]`, `card: h-[50px] rounded-field bg-panel-field
+            // text-[11.5px] ring-1 ring-border`, the `size-[15px]` icon muted.
+            HorizontalLayout {
+                alignment: center;
+                figma := Rectangle {
+                    width: min(672px, root.column);
+                    height: 50px;
+                    border-radius: Tokens.radius-field;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    background: figma-touch.has-hover ? Theme.hover : Theme.panel-field;
+                    accessible-role: button;
+                    accessible-label: root.import-figma-label;
+                    accessible-action-default => { root.open-file(); }
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: Tokens.spacing * 2;
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                width: 15px;
+                                height: 15px;
+                                source: @image-url("icons/figma.svg");
+                                colorize: Theme.muted;
+                                accessible-role: none;
+                            }
+                        }
+                        Text {
+                            text: root.import-figma-label;
+                            vertical-alignment: center;
+                            font-family: Theme.font-ui;
+                            font-size: 11.5px;
+                            color: Theme.surface;
+                            accessible-role: none;
+                        }
+                    }
+                    figma-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.open-file(); }
+                    }
+                }
+            }
+            // `HomeLocationTabs.vue`: `mt-8 mb-3`, the `h-8 rounded-field bg-well p-0.5` tab group,
+            // Settings at the end.
+            HorizontalLayout {
+                padding-top: Tokens.spacing * 8;
+                padding-bottom: Tokens.spacing * 3;
+                Rectangle {
+                    width: places.preferred-width;
+                    height: Tokens.spacing * 8;
+                    border-radius: Tokens.radius-field;
+                    background: Theme.well;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    accessible-role: tab-list;
+                    accessible-label: root.places-label;
+                    places := HorizontalLayout {
+                        padding: Tokens.spacing * 0.5;
+                        spacing: Tokens.spacing * 0.5;
+                        Rectangle {
+                            width: recent-text.preferred-width + Tokens.spacing * 5;
+                            border-radius: Tokens.radius-chip;
+                            background: Theme.raised;
+                            accessible-role: tab;
+                            accessible-label: root.recent-label;
+                            accessible-item-selected: true;
+                            recent-text := Text {
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                text: root.recent-label;
+                                font-family: Theme.font-ui;
+                                font-size: 11.5px;
+                                font-weight: Tokens.font-weight-medium;
+                                color: Theme.surface;
+                                accessible-role: none;
+                            }
+                        }
+                        // Drafts (U5) and Design systems (U9) are shown but not available yet.
+                        for place in [root.drafts-label, root.design-systems-label]: Rectangle {
+                            width: place-text.preferred-width + Tokens.spacing * 5;
+                            accessible-role: tab;
+                            accessible-label: place;
+                            accessible-enabled: false;
+                            opacity: 0.5;
+                            place-text := Text {
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                text: place;
+                                font-family: Theme.font-ui;
+                                font-size: 11.5px;
+                                color: Theme.muted;
+                                accessible-role: none;
+                            }
+                        }
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: @image-url("icons/settings.svg");
+                        label: root.settings-label;
+                        clicked => { root.settings(); }
+                    }
+                }
+            }
+            // `HomeRecentHeader.vue`: the heading, then `actions: gap-1.5`.
+            HorizontalLayout {
+                padding-bottom: Tokens.spacing * 3;
+                spacing: Tokens.spacing * 4;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: start;
+                    spacing: Tokens.spacing * 0.5;
+                    Text {
+                        text: root.title;
+                        font-family: Theme.font-ui;
+                        font-size: 14px;
+                        font-weight: Tokens.font-weight-semibold;
+                        color: Theme.surface;
+                        accessible-role: text;
+                    }
+                    Text {
+                        text: root.description;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        color: Theme.muted;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: Tokens.spacing * 1.5;
+                    alignment: end;
+                    VerticalLayout {
+                        alignment: center;
+                        // `AppInput size md` with the `search` icon, `w-[246px]`.
+                        Rectangle {
+                            width: 246px;
+                            height: Tokens.spacing * 8;
+                            border-radius: Tokens.radius-lg;
+                            border-width: 1px;
+                            border-color: search.has-focus ? Theme.panel-focus : Theme.border;
+                            background: Theme.panel-field;
+                            Image {
+                                x: Tokens.spacing * 2.5;
+                                width: Tokens.spacing * 4;
+                                height: Tokens.spacing * 4;
+                                source: @image-url("icons/search.svg");
+                                colorize: Theme.muted;
+                                accessible-role: none;
+                            }
+                            search := TextInput {
+                                x: Tokens.spacing * 8.5;
+                                width: parent.width - Tokens.spacing * 10;
+                                height: parent.height;
+                                text <=> root.query;
+                                vertical-alignment: center;
+                                single-line: true;
+                                font-family: Theme.font-ui;
+                                font-size: 12px;
+                                color: Theme.surface;
+                                selection-background-color: Theme.accent.with-alpha(0.35);
+                                accessible-role: text-input;
+                                accessible-label: root.search-label;
+                                edited => { root.query-edited(self.text); }
+                                key-pressed(event) => {
+                                    if (event.text == Key.Escape && self.text != "") {
+                                        self.text = "";
+                                        root.query-edited("");
+                                        return accept;
+                                    }
+                                    reject
+                                }
+                            }
+                            if root.query == "": Text {
+                                x: Tokens.spacing * 8.5;
+                                height: parent.height;
+                                text: root.search-placeholder;
+                                vertical-alignment: center;
+                                font-family: Theme.font-ui;
+                                font-size: 12px;
+                                color: Theme.muted;
+                                accessible-role: none;
+                            }
+                        }
+                    }
+                    // `RecentFilesSortMenu.vue`: a ghost button and its radio menu.
+                    if root.has-files: VerticalLayout {
+                        alignment: center;
+                        sort-button := AppButton {
+                            medium: false;
+                            text: root.sort-label;
+                            label: root.sort-button-label;
+                            icon: @image-url("icons/arrow-up-down.svg");
+                            has-icon: true;
+                            clicked => { sort-menu.show(); }
+                            sort-menu := PopupWindow {
+                                x: parent.width - Tokens.spacing * 42;
+                                y: parent.height + Tokens.spacing * 1;
+                                MenuList {
+                                    options: root.sort-options;
+                                    selected: root.sort-selected;
+                                    chosen(index) => {
+                                        sort-menu.close();
+                                        root.sort-chosen(index);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    // `SegmentedControl size md`: grid and list.
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            height: Tokens.spacing * 8;
+                            width: Tokens.spacing * 2 * 7 + Tokens.spacing * 1.5;
+                            border-radius: Tokens.radius-field;
+                            background: Theme.well;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            accessible-role: tab-list;
+                            accessible-label: root.title;
+                            HorizontalLayout {
+                                padding: Tokens.spacing * 0.5;
+                                spacing: Tokens.spacing * 0.5;
+                                for option[index] in [root.grid-label, root.list-label]: Rectangle {
+                                    width: Tokens.spacing * 7;
+                                    border-radius: Tokens.radius-chip;
+                                    background: (index == 0) == root.grid ? Theme.raised : transparent;
+                                    accessible-role: tab;
+                                    accessible-label: option;
+                                    accessible-item-selected: (index == 0) == root.grid;
+                                    accessible-action-default => { root.view-chosen(index == 0); }
+                                    Image {
+                                        width: Tokens.spacing * 3.5;
+                                        height: Tokens.spacing * 3.5;
+                                        source: index == 0 ? @image-url("icons/layout-grid.svg") : @image-url("icons/list.svg");
+                                        colorize: (index == 0) == root.grid ? Theme.surface : Theme.muted;
+                                        accessible-role: none;
+                                    }
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.view-chosen(index == 0); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        AppButton {
+                            variant: 1;
+                            text: root.open-label;
+                            icon: @image-url("icons/folder-open.svg");
+                            has-icon: true;
+                            clicked => { root.open-file(); }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        AppButton {
+                            variant: 2;
+                            text: root.design-label;
+                            icon: @image-url("icons/pen-tool.svg");
+                            has-icon: true;
+                            clicked => { root.new-design(); }
+                        }
+                    }
+                }
+            }
+            // `openError`: `mb-4 text-xs text-error`, `role="alert"`.
+            if root.open-error != "": Text {
+                text: root.open-error;
+                wrap: word-wrap;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                color: Theme.error;
+                accessible-role: text;
+                accessible-label: root.open-error;
+            }
+            if root.open-error != "": Rectangle { height: Tokens.spacing * 4; }
+            if root.no-match != "": Rectangle {
+                height: Tokens.spacing * 16 + 18px;
+                border-radius: Tokens.radius-xl;
+                border-width: 1px;
+                border-color: Theme.border;
+                Text {
+                    text: root.no-match;
+                    horizontal-alignment: center;
+                    font-family: Theme.font-ui;
+                    font-size: 12px;
+                    color: Theme.muted;
+                }
+            }
+            if !root.has-files: Rectangle {
+                // `empty: rounded-xl border border-dashed px-4 py-8 text-center text-xs`.
+                height: Tokens.spacing * 16 + 18px + Tokens.spacing * 1 + 18px;
+                border-radius: Tokens.radius-xl;
+                border-width: 1px;
+                border-color: Theme.border;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: Tokens.spacing * 1;
+                    Text {
+                        text: root.empty-title;
+                        horizontal-alignment: center;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        font-weight: Tokens.font-weight-medium;
+                        color: Theme.surface;
+                    }
+                    Text {
+                        text: root.empty-description;
+                        horizontal-alignment: center;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        color: Theme.muted;
+                    }
+                }
+            }
+            if root.has-files && root.no-match == "" && root.grid: Rectangle {
+                height: ceil(root.entries.length / root.columns) * (root.card-height + Tokens.spacing * 4) - Tokens.spacing * 4;
+                for entry[index] in root.entries: DocumentEntry {
+                    x: mod(index, root.columns) * (root.card-width + Tokens.spacing * 4);
+                    y: floor(index / root.columns) * (root.card-height + Tokens.spacing * 4);
+                    width: root.card-width;
+                    height: root.card-height;
+                    entry: entry;
+                    grid: true;
+                    actions-label: entry.actions-label;
+                    actions: root.entry-actions;
+                    open => { root.open-entry(entry.id); }
+                    action(index) => { root.entry-action(entry.id, index); }
+                }
+            }
+            if root.has-files && root.no-match == "" && !root.grid: Rectangle {
+                // `list: overflow-hidden rounded-xl border border-border`.
+                height: root.entries.length * root.row-height + 1px;
+                border-radius: Tokens.radius-xl;
+                border-width: 1px;
+                border-color: Theme.border;
+                clip: true;
+                for entry[index] in root.entries: Rectangle {
+                    y: index * root.row-height;
+                    height: root.row-height;
+                    DocumentEntry {
+                        height: root.row-height - 1px;
+                        entry: entry;
+                        grid: false;
+                        actions-label: entry.actions-label;
+                        actions: root.entry-actions;
+                        open => { root.open-entry(entry.id); }
+                        action(action) => { root.entry-action(entry.id, action); }
+                    }
+                    if index + 1 < root.entries.length: Rectangle {
+                        y: parent.height - 1px;
+                        height: 1px;
+                        background: Theme.border;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// `AppDialogRoot` overlay (`bg-black/40`) and a centred `bg-panel rounded-dialog` box.
+component DialogFrame inherits Rectangle {
+    in property <length> box-width;
+    in property <length> box-height;
+    in property <string> label;
+    in property <bool> alert;
+    callback dismiss();
+    background: Theme.black.with-alpha(0.4);
+    TouchArea { clicked => { root.dismiss(); } }
+    box := Rectangle {
+        width: root.box-width;
+        height: root.box-height;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        background: Theme.panel;
+        border-radius: Tokens.radius-dialog;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        clip: true;
+        accessible-role: groupbox;
+        accessible-label: root.label;
+        TouchArea { }
+        @children
+    }
+}
+
+/// `UnsavedChangesDialog.vue` (`src/theme/document/close.ts`): `size sm`, header `px-5 pt-5 pb-4`,
+/// the footer `px-5 pb-5` with Don't Save (ghost, `mr-auto`), Cancel (outline) and Save (solid),
+/// the action buttons `min-w-18`.
+component UnsavedDialog inherits DialogFrame {
+    in property <string> heading;
+    in property <string> description;
+    in property <string> discard-label;
+    in property <string> cancel-label;
+    in property <string> save-label;
+    callback answer(int);
+    public function focus-save() { keys.focus(); }
+    box-width: min(Tokens.spacing * 96, self.width * 0.92);
+    box-height: column.preferred-height;
+    label: root.heading;
+    alert: true;
+    dismiss => { root.answer(2); }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { root.answer(2); return accept; }
+            if (event.text == Key.Return) { root.answer(0); return accept; }
+            reject
+        }
+        column := VerticalLayout {
+            padding: Tokens.spacing * 5;
+            spacing: 0;
+            Text {
+                text: root.heading;
+                wrap: word-wrap;
+                font-family: Theme.font-ui;
+                font-size: 14px;
+                font-weight: Tokens.font-weight-semibold;
+                color: Theme.surface;
+                accessible-role: text;
+            }
+            // `mb-1` under the title, the description `leading-relaxed` (19.5px lines).
+            Rectangle { height: Tokens.spacing * 1; }
+            Text {
+                text: root.description;
+                wrap: word-wrap;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                min-height: 19.5px;
+                vertical-alignment: center;
+                color: Theme.muted;
+            }
+            Rectangle { height: Tokens.spacing * 5; }
+            HorizontalLayout {
+                spacing: Tokens.spacing * 2;
+                AppButton {
+                    medium: false;
+                    text: root.discard-label;
+                    clicked => { root.answer(1); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                AppButton {
+                    medium: false;
+                    variant: 1;
+                    least-width: Tokens.spacing * 18;
+                    text: root.cancel-label;
+                    clicked => { root.answer(2); }
+                }
+                AppButton {
+                    medium: false;
+                    variant: 2;
+                    least-width: Tokens.spacing * 18;
+                    text: root.save-label;
+                    clicked => { root.answer(0); }
+                }
+            }
+        }
+    }
+}
+
+/// `SettingsDialog.vue`: `w-[min(52.5rem,96vw)] h-[min(90vh,56rem)]`, the header (title,
+/// description, close), the vertical section list, the open section's groups, and Done.
+component SettingsDialog inherits DialogFrame {
+    in property <string> heading;
+    in property <string> description;
+    in property <string> close-label;
+    in property <string> done-label;
+    in property <[SettingsNavItem]> nav;
+    in property <string> active-section;
+    in property <[SettingsSectionData]> sections;
+    in property <string> reset-label;
+    callback section-chosen(string);
+    callback switch-toggled(string);
+    callback option-chosen(string, int);
+    callback reset(string);
+    callback done();
+    public function focus-dialog() { keys.focus(); }
+    box-width: min(840px, self.width * 0.96);
+    box-height: min(self.height * 0.9, 896px);
+    label: root.heading;
+    dismiss => { root.done(); }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { root.done(); return accept; }
+            reject
+        }
+        VerticalLayout {
+            // `header: border-b px-4 py-3`.
+            HorizontalLayout {
+                padding-left: Tokens.spacing * 4;
+                padding-right: Tokens.spacing * 4;
+                padding-top: Tokens.spacing * 3.5;
+                padding-bottom: Tokens.spacing * 3.5;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: Tokens.spacing * 0.5;
+                    Text {
+                        text: root.heading;
+                        font-family: Theme.font-ui;
+                        font-size: 14px;
+                        font-weight: Tokens.font-weight-semibold;
+                        color: Theme.surface;
+                        accessible-role: text;
+                    }
+                    Text {
+                        text: root.description;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        color: Theme.muted;
+                    }
+                }
+                VerticalLayout {
+                    alignment: start;
+                    IconButton {
+                        icon: @image-url("icons/x.svg");
+                        label: root.close-label;
+                        clicked => { root.done(); }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.border; }
+            HorizontalLayout {
+                vertical-stretch: 1;
+                // The section list (`AppTabsList` vertical): `w-40 border-e p-2`, headings
+                // `px-2 pt-3 pb-1.5 text-[11px] font-medium text-muted`, triggers `h-7 gap-2 px-2
+                // text-xs rounded-lg`, the open one `bg-hover text-surface`.
+                Rectangle {
+                    width: Tokens.spacing * 40;
+                    VerticalLayout {
+                        padding: Tokens.spacing * 2;
+                        spacing: Tokens.spacing * 0.5;
+                        alignment: start;
+                        accessible-role: tab-list;
+                        accessible-label: root.heading;
+                        for item in root.nav: Rectangle {
+                            height: item.header ? Tokens.spacing * 9 : Tokens.spacing * 7;
+                            if item.header: Text {
+                                x: Tokens.spacing * 2;
+                                y: parent.height - self.height - Tokens.spacing * 1.5;
+                                text: item.label;
+                                font-family: Theme.font-ui;
+                                font-size: 11px;
+                                font-weight: Tokens.font-weight-medium;
+                                color: Theme.muted;
+                                accessible-role: text;
+                            }
+                            if !item.header: Rectangle {
+                                border-radius: Tokens.radius-lg;
+                                background: item.id == root.active-section ? Theme.hover
+                                    : item-touch.has-hover && item.enabled ? Theme.hover.with-alpha(0.5) : transparent;
+                                border-width: item.id == root.active-section ? 1px : 0px;
+                                border-color: Theme.border;
+                                accessible-role: tab;
+                                accessible-label: item.label;
+                                accessible-enabled: item.enabled;
+                                accessible-item-selected: item.id == root.active-section;
+                                accessible-action-default => { if (item.enabled) { root.section-chosen(item.id); } }
+                                HorizontalLayout {
+                                    padding-left: Tokens.spacing * 2;
+                                    padding-right: Tokens.spacing * 2;
+                                    spacing: Tokens.spacing * 2;
+                                    opacity: item.enabled ? 1 : 0.45;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Image {
+                                            width: Tokens.spacing * 3.5;
+                                            height: Tokens.spacing * 3.5;
+                                            source: item.icon;
+                                            colorize: item.id == root.active-section ? Theme.surface : Theme.muted;
+                                            accessible-role: none;
+                                        }
+                                    }
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        text: item.label;
+                                        vertical-alignment: center;
+                                        font-family: Theme.font-ui;
+                                        font-size: 12px;
+                                        color: item.id == root.active-section ? Theme.surface : Theme.muted;
+                                        accessible-role: none;
+                                    }
+                                }
+                                item-touch := TouchArea {
+                                    enabled: item.enabled;
+                                    mouse-cursor: pointer;
+                                    clicked => { root.section-chosen(item.id); }
+                                }
+                            }
+                        }
+                    }
+                }
+                Rectangle { width: 1px; background: Theme.border; }
+                // `SettingsPage`: `p-6`, sections `gap-6`.
+                Flickable {
+                    horizontal-stretch: 1;
+                    content-height: page.preferred-height;
+                    page := VerticalLayout {
+                        width: parent.width;
+                        padding: Tokens.spacing * 6;
+                        spacing: Tokens.spacing * 6;
+                        alignment: start;
+                        for section in root.sections: VerticalLayout {
+                            spacing: Tokens.spacing * 3;
+                            VerticalLayout {
+                                spacing: Tokens.spacing * 2;
+                                Text {
+                                    text: section.title;
+                                    font-family: Theme.font-ui;
+                                    font-size: 13px;
+                                    font-weight: Tokens.font-weight-semibold;
+                                    color: Theme.surface;
+                                    accessible-role: text;
+                                }
+                                if section.description != "": Text {
+                                    text: section.description;
+                                    wrap: word-wrap;
+                                    font-family: Theme.font-ui;
+                                    font-size: 12px;
+                                    color: Theme.muted;
+                                }
+                            }
+                            // `group: rounded-xl border bg-panel divide-y`.
+                            Rectangle {
+                                border-radius: Tokens.radius-xl;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                background: Theme.panel;
+                                VerticalLayout {
+                                    for row[index] in section.rows: VerticalLayout {
+                                        if index > 0: Rectangle { height: 1px; background: Theme.border; }
+                                        // `row: px-3 py-2.5 gap-4`.
+                                        HorizontalLayout {
+                                            padding-left: Tokens.spacing * 3;
+                                            padding-right: Tokens.spacing * 3;
+                                            padding-top: Tokens.spacing * 2.5;
+                                            padding-bottom: Tokens.spacing * 2.5;
+                                            spacing: Tokens.spacing * 4;
+                                            min-height: Tokens.spacing * 12;
+                                            VerticalLayout {
+                                                horizontal-stretch: 1;
+                                                alignment: center;
+                                                spacing: Tokens.spacing * 1;
+                                                Text {
+                                                    text: row.label;
+                                                    wrap: word-wrap;
+                                                    font-family: Theme.font-ui;
+                                                    font-size: 12px;
+                                                    font-weight: Tokens.font-weight-medium;
+                                                    color: Theme.surface;
+                                                    accessible-role: none;
+                                                }
+                                                if row.description != "": Text {
+                                                    text: row.description;
+                                                    wrap: word-wrap;
+                                                    font-family: Theme.font-ui;
+                                                    font-size: 11px;
+                                                    color: Theme.muted;
+                                                }
+                                            }
+                                            HorizontalLayout {
+                                                spacing: Tokens.spacing * 1;
+                                                alignment: end;
+                                                // `SettingsResetButton` when the value is not the default.
+                                                if row.modified: VerticalLayout {
+                                                    alignment: center;
+                                                    IconButton {
+                                                        size: Tokens.spacing * 6;
+                                                        icon-size: Tokens.spacing * 3.5;
+                                                        icon: @image-url("icons/rotate-ccw.svg");
+                                                        label: root.reset-label;
+                                                        clicked => { root.reset(row.id); }
+                                                    }
+                                                }
+                                                if row.kind == 0: VerticalLayout {
+                                                    alignment: center;
+                                                    SwitchToggle {
+                                                        checked: row.checked;
+                                                        label: row.label;
+                                                        toggled => { root.switch-toggled(row.id); }
+                                                    }
+                                                }
+                                                if row.kind == 1: VerticalLayout {
+                                                    alignment: center;
+                                                    SelectField {
+                                                        value: row.value;
+                                                        options: row.options;
+                                                        selected: row.selected;
+                                                        label: row.label;
+                                                        chosen(index) => { root.option-chosen(row.id, index); }
+                                                    }
+                                                }
+                                                // `AccentColorPicker`: `size-5` swatches, `gap-2`, the
+                                                // chosen one ringed (`ring-2 ring-surface ring-offset-2`).
+                                                if row.kind == 2: HorizontalLayout {
+                                                    spacing: Tokens.spacing * 2;
+                                                    alignment: end;
+                                                    accessible-role: list;
+                                                    accessible-label: row.label;
+                                                    for swatch[at] in row.swatches: VerticalLayout {
+                                                        alignment: center;
+                                                        Rectangle {
+                                                            width: Tokens.spacing * 6;
+                                                            height: Tokens.spacing * 6;
+                                                            border-radius: self.width / 2;
+                                                            border-width: at == row.selected ? 2px : 0px;
+                                                            border-color: Theme.surface;
+                                                            accessible-role: radio-button;
+                                                            accessible-label: row.options[at];
+                                                            accessible-checked: at == row.selected;
+                                                            accessible-action-default => { root.option-chosen(row.id, at); }
+                                                            Rectangle {
+                                                                width: Tokens.spacing * 5;
+                                                                height: Tokens.spacing * 5;
+                                                                border-radius: self.width / 2;
+                                                                background: swatch;
+                                                                border-width: at == row.selected ? 2px : 1px;
+                                                                border-color: at == row.selected ? Theme.panel : Theme.black.with-alpha(0.15);
+                                                            }
+                                                            TouchArea {
+                                                                mouse-cursor: pointer;
+                                                                clicked => { root.option-chosen(row.id, at); }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.border; }
+            // `footer: border-t px-4 py-3 justify-end`, Done (`primary solid`).
+            HorizontalLayout {
+                padding-left: Tokens.spacing * 4;
+                padding-right: Tokens.spacing * 4;
+                padding-top: Tokens.spacing * 3;
+                padding-bottom: Tokens.spacing * 3;
+                alignment: end;
+                AppButton {
+                    medium: false;
+                    variant: 2;
+                    text: root.done-label;
+                    clicked => { root.done(); }
+                }
+            }
+        }
+    }
+}
+
 export component MainWindow inherits MenuWindow {
     title: "Pairdraw";
     preferred-width: 1280px;
@@ -532,6 +1948,79 @@ export component MainWindow inherits MenuWindow {
     out property <length> palette-list-height: palette.list-height;
     callback system-dark-changed();
     changed system-dark => { root.system-dark-changed(); }
+
+    // Tabs (`TabBar.vue`).
+    in property <[TabData]> tabs;
+    in property <bool> show-home;
+    in property <string> new-file-label;
+    in property <string> home-label;
+    in property <string> unsaved-label;
+    in property <string> tabs-label;
+    callback select-tab(string);
+    callback close-tab(string);
+    callback new-tab();
+
+    // Home (`HomeWorkspace.vue`).
+    in property <[RecentEntry]> home-entries;
+    in property <bool> home-has-files;
+    in property <bool> home-grid: true;
+    in-out property <string> home-query;
+    in property <string> home-sort-label;
+    in property <[string]> home-sort-options;
+    in property <int> home-sort-selected;
+    in property <string> home-no-match;
+    in property <string> home-open-error;
+    in property <string> home-import-figma-label;
+    in property <string> home-places-label;
+    in property <string> home-recent-label;
+    in property <string> home-drafts-label;
+    in property <string> home-design-systems-label;
+    in property <string> home-title;
+    in property <string> home-description;
+    in property <string> home-search-placeholder;
+    in property <string> home-search-label;
+    in property <string> home-sort-button-label;
+    in property <string> home-grid-label;
+    in property <string> home-list-label;
+    in property <string> home-open-label;
+    in property <string> home-design-label;
+    in property <string> home-empty-title;
+    in property <string> home-empty-description;
+    in property <[string]> home-entry-actions;
+    callback home-query-edited(string);
+    callback home-sort-chosen(int);
+    callback home-view-chosen(bool);
+    callback open-file();
+    callback new-design();
+    callback open-recent(string);
+    callback recent-action(string, int);
+
+    // Settings (`SettingsDialog.vue`).
+    in property <bool> settings-open;
+    in property <string> settings-description;
+    in property <string> done-label;
+    in property <string> reset-label;
+    in property <[SettingsNavItem]> settings-nav;
+    in property <string> settings-section;
+    in property <[SettingsSectionData]> settings-sections;
+    callback settings-section-chosen(string);
+    callback settings-switch-toggled(string);
+    callback settings-option-chosen(string, int);
+    callback settings-reset(string);
+    callback settings-done();
+
+    // The unsaved-changes prompt (`UnsavedChangesDialog.vue`).
+    in property <bool> unsaved-open;
+    in property <string> unsaved-heading;
+    in property <string> unsaved-description;
+    in property <string> unsaved-discard-label;
+    in property <string> unsaved-cancel-label;
+    in property <string> unsaved-save-label;
+    callback unsaved-answer(int);
+
+    public function focus-unsaved() { unsaved.focus-save(); }
+    public function focus-settings() { settings.focus-dialog(); }
+    public function focus-home-search() { home.focus-search(); }
 
     in property <[ToastData]> toasts;
     in property <string> toasts-label;
@@ -591,6 +2080,15 @@ export component MainWindow inherits MenuWindow {
                 show-actions: root.show-actions;
                 preview-label: root.preview-label;
                 settings-label: root.settings-label;
+                tabs: root.tabs;
+                document-in-front: !root.show-home;
+                new-file-label: root.new-file-label;
+                home-label: root.home-label;
+                unsaved-label: root.unsaved-label;
+                tabs-label: root.tabs-label;
+                select-tab(id) => { root.select-tab(id); }
+                close-tab(id) => { root.close-tab(id); }
+                new-tab => { root.new-tab(); }
                 preview => { root.preview(); }
                 settings => { root.settings(); }
                 drag-window => { root.drag-window(); }
@@ -619,6 +2117,45 @@ export component MainWindow inherits MenuWindow {
                     ended => { root.gesture-ended(); }
                     cancelled => { root.gesture-ended(); }
                 }
+                // Home and a New file tab show Home over the canvas region.
+                home := HomeView {
+                    visible: root.show-home;
+                    entries: root.home-entries;
+                    has-files: root.home-has-files;
+                    grid: root.home-grid;
+                    query <=> root.home-query;
+                    sort-label: root.home-sort-label;
+                    sort-options: root.home-sort-options;
+                    sort-selected: root.home-sort-selected;
+                    no-match: root.home-no-match;
+                    open-error: root.home-open-error;
+                    import-figma-label: root.home-import-figma-label;
+                    places-label: root.home-places-label;
+                    recent-label: root.home-recent-label;
+                    drafts-label: root.home-drafts-label;
+                    design-systems-label: root.home-design-systems-label;
+                    settings-label: root.settings-label;
+                    title: root.home-title;
+                    description: root.home-description;
+                    search-placeholder: root.home-search-placeholder;
+                    search-label: root.home-search-label;
+                    sort-button-label: root.home-sort-button-label;
+                    grid-label: root.home-grid-label;
+                    list-label: root.home-list-label;
+                    open-label: root.home-open-label;
+                    design-label: root.home-design-label;
+                    empty-title: root.home-empty-title;
+                    empty-description: root.home-empty-description;
+                    entry-actions: root.home-entry-actions;
+                    query-edited(query) => { root.home-query-edited(query); }
+                    sort-chosen(index) => { root.home-sort-chosen(index); }
+                    view-chosen(grid) => { root.home-view-chosen(grid); }
+                    open-file => { root.open-file(); }
+                    new-design => { root.new-design(); }
+                    settings => { root.settings(); }
+                    open-entry(id) => { root.open-recent(id); }
+                    entry-action(id, index) => { root.recent-action(id, index); }
+                }
             }
         }
     }
@@ -645,6 +2182,41 @@ export component MainWindow inherits MenuWindow {
                 dismiss => { root.toast-dismiss(toast.id); }
             }
         }
+    }
+
+    settings := SettingsDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        visible: root.settings-open;
+        heading: root.settings-label;
+        description: root.settings-description;
+        close-label: root.close-label;
+        done-label: root.done-label;
+        reset-label: root.reset-label;
+        nav: root.settings-nav;
+        active-section: root.settings-section;
+        sections: root.settings-sections;
+        section-chosen(id) => { root.settings-section-chosen(id); }
+        switch-toggled(id) => { root.settings-switch-toggled(id); }
+        option-chosen(id, index) => { root.settings-option-chosen(id, index); }
+        reset(id) => { root.settings-reset(id); }
+        done => { root.settings-done(); }
+    }
+
+    unsaved := UnsavedDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        visible: root.unsaved-open;
+        heading: root.unsaved-heading;
+        description: root.unsaved-description;
+        discard-label: root.unsaved-discard-label;
+        cancel-label: root.unsaved-cancel-label;
+        save-label: root.unsaved-save-label;
+        answer(choice) => { root.unsaved-answer(choice); }
     }
 
     palette := CommandPalette {

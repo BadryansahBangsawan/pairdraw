@@ -1,0 +1,338 @@
+//! The window's open documents (`src/app/tabs`): the `app_documents` registry of tabs (Home, New
+//! file and document tabs) with one editor session per document tab, the recent files list and
+//! the stored preferences. Switching tabs swaps the editor the canvas draws.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use app_documents::preferences::{LOCALE_STORAGE_KEY, STORAGE_KEY, THEME_STORAGE_KEY};
+use app_documents::recent::{
+    DEFAULT_RECENT_FILES_SORT, RECENT_DOCUMENTS_STORAGE_KEY, RECENT_FILES_SORT_STORAGE_KEY,
+};
+use app_documents::{DocumentRegistry, PreferencesState, RecentDocument, TabKind};
+use serde_json::Value;
+
+use crate::App;
+use crate::storage::LocalStorage;
+
+/// `pairdraw:home-files-view`: the Home file list as cards or rows.
+pub const HOME_FILES_VIEW_STORAGE_KEY: &str = "pairdraw:home-files-view";
+
+/// What a close request needs before the tab can go.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CloseRequest {
+    /// The tab is gone (or never existed, or is Home, which never closes).
+    Done,
+    /// The document has unsaved changes: ask Save / Don't Save / Cancel (`requestDocumentClose`).
+    Ask { tab_id: String, name: String },
+}
+
+pub struct Workspace {
+    pub registry: DocumentRegistry,
+    apps: HashMap<String, Rc<RefCell<App>>>,
+    pub storage: LocalStorage,
+    pub preferences: PreferencesState,
+    /// The logical canvas size every editor draws into.
+    pub canvas_size: (f64, f64),
+    /// The resolved interface theme new documents start with (`createDocumentGraph(kind, theme)`).
+    pub theme: Option<core_editor::e3::InterfaceTheme>,
+}
+
+/// The current time as the ISO string the recent list stores (`new Date().toISOString()`).
+pub fn now_iso() -> String {
+    let ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_millis() as f64)
+        .unwrap_or_default();
+    app_documents::recent::iso_from_ms(ms)
+}
+
+impl Workspace {
+    /// A window with no tabs yet, reading its preferences from `storage`.
+    pub fn new(storage: LocalStorage, canvas_size: (f64, f64)) -> Self {
+        let preferences = PreferencesState {
+            preferences: storage
+                .get(STORAGE_KEY)
+                .map(|raw| app_documents::read_stored_app_preferences(&raw))
+                .unwrap_or_else(app_documents::default_app_preferences),
+            theme: storage
+                .get(THEME_STORAGE_KEY)
+                .filter(|theme| app_documents::preferences::APP_THEMES.contains(&theme.as_str()))
+                .unwrap_or_else(|| app_documents::preferences::DEFAULT_THEME.to_owned()),
+            locale: storage
+                .get(LOCALE_STORAGE_KEY)
+                .filter(|locale| {
+                    app_documents::preferences::AVAILABLE_LOCALES.contains(&locale.as_str())
+                })
+                .unwrap_or_else(|| app_documents::preferences::DEFAULT_LOCALE.to_owned()),
+        };
+        Self {
+            registry: DocumentRegistry::new(),
+            apps: HashMap::new(),
+            storage,
+            preferences,
+            canvas_size,
+            theme: None,
+        }
+    }
+
+    // -- editors ------------------------------------------------------------------------------
+
+    /// The editor of the tab in front, when it holds a document.
+    pub fn active_app(&self) -> Option<Rc<RefCell<App>>> {
+        self.apps.get(self.registry.active_tab_id()).cloned()
+    }
+
+    pub fn app_of(&self, tab_id: &str) -> Option<Rc<RefCell<App>>> {
+        self.apps.get(tab_id).cloned()
+    }
+
+    /// Brings the front editor to the canvas size and asks for a redraw.
+    fn show_active(&self) {
+        if let Some(app) = self.active_app() {
+            let mut app = app.borrow_mut();
+            let (width, height) = self.canvas_size;
+            if app.viewport.width != width || app.viewport.height != height {
+                app.set_size(width, height);
+            }
+            app.dirty = true;
+        }
+    }
+
+    /// A new canvas size from the window: the front editor follows now, the others on switch.
+    pub fn set_canvas_size(&mut self, width: f64, height: f64) {
+        self.canvas_size = (width, height);
+        self.show_active();
+    }
+
+    /// Copies each editor's name, dirty state and pages into its tab.
+    pub fn sync_tabs(&mut self) {
+        for (id, app) in &self.apps {
+            let app = app.borrow();
+            let pages = app.page_refs();
+            let current = app.page_id.spelled();
+            let dirty = app.has_unsaved_changes();
+            let blank = app.is_blank();
+            let path = app.path.clone();
+            self.registry.set_tab_pages(id, pages, &current);
+            if let Some(tab) = self.registry.get_tab_mut(id) {
+                tab.dirty = dirty;
+                tab.blank = blank;
+                if let Some(path) = path {
+                    tab.name = app_documents::files::document_name_from_fig_path(&path);
+                    tab.path = Some(path);
+                }
+            }
+        }
+    }
+
+    // -- tabs ---------------------------------------------------------------------------------
+
+    /// `createHomeTab`: Home in front.
+    pub fn show_home(&mut self) {
+        self.registry.create_home_tab();
+    }
+
+    /// `openNewFileTab` (`+`, ⌘T).
+    pub fn open_new_file_tab(&mut self) {
+        self.registry.open_new_file_tab();
+    }
+
+    /// `createDocumentTab('design')`: a new empty design, in the New file tab's place when one
+    /// is in front.
+    pub fn new_design(&mut self) -> Result<String, String> {
+        let (width, height) = self.canvas_size;
+        let app = App::blank(width, height, self.theme)?;
+        let id = self.registry.create_document_tab("design");
+        self.apps.insert(id.clone(), Rc::new(RefCell::new(app)));
+        self.sync_tabs();
+        Ok(id)
+    }
+
+    /// `openFileInNewTab(path)`: the untouched empty design in front takes the file, otherwise
+    /// a new tab does; the file goes first in the recent list.
+    pub fn open_path(&mut self, path: &str) -> Result<String, String> {
+        let (width, height) = self.canvas_size;
+        let app = App::open(path, width, height, self.theme)?;
+        let reuse = self
+            .registry
+            .active_tab()
+            .filter(|tab| tab.is_document())
+            .map(|tab| tab.id.clone())
+            .filter(|id| self.apps.get(id).is_some_and(|app| app.borrow().is_blank()));
+        let id = match reuse {
+            Some(id) => id,
+            None => self.registry.create_tab(true),
+        };
+        self.apps.insert(id.clone(), Rc::new(RefCell::new(app)));
+        self.sync_tabs();
+        self.remember_recent(path);
+        self.show_active();
+        Ok(id)
+    }
+
+    pub fn switch_tab(&mut self, tab_id: &str) -> bool {
+        let switched = self.registry.switch_tab(tab_id);
+        if switched {
+            self.show_active();
+        }
+        switched
+    }
+
+    /// ⌃Tab / ⌃⇧Tab: wraps around; Home counts.
+    pub fn switch_adjacent(&mut self, step: i32) {
+        self.registry.switch_adjacent_tab(step);
+        self.show_active();
+    }
+
+    /// `closeTab(id)` up to the prompt: Home never closes, a New file tab and a clean document
+    /// close at once, a document with unsaved changes asks first.
+    pub fn request_close(&mut self, tab_id: &str) -> CloseRequest {
+        let Some(tab) = self.registry.get_tab(tab_id) else {
+            return CloseRequest::Done;
+        };
+        if tab.kind == TabKind::Home {
+            return CloseRequest::Done;
+        }
+        let unsaved = self
+            .apps
+            .get(tab_id)
+            .is_some_and(|app| app.borrow().has_unsaved_changes());
+        if unsaved {
+            return CloseRequest::Ask {
+                tab_id: tab_id.to_owned(),
+                name: tab.name.clone(),
+            };
+        }
+        self.remove_tab(tab_id);
+        CloseRequest::Done
+    }
+
+    /// `removeTab`: the tab and its editor go; a neighbour (or a new Home) comes to the front.
+    pub fn remove_tab(&mut self, tab_id: &str) {
+        if self.registry.close_tab(tab_id) {
+            self.apps.remove(tab_id);
+            self.show_active();
+        }
+    }
+
+    // -- recent files -------------------------------------------------------------------------
+
+    /// `preferences.files.recentLimit`.
+    pub fn recent_limit(&self) -> usize {
+        let limit = app_documents::resolve_recent_files_limit(
+            self.preferences
+                .preferences
+                .get("files")
+                .and_then(|files| files.get("recentLimit")),
+        );
+        usize::try_from(limit).unwrap_or(10)
+    }
+
+    /// The stored recent documents, cut to the limit (`useRecentFiles().documents`).
+    pub fn recent_documents(&self) -> Vec<RecentDocument> {
+        let stored = self
+            .storage
+            .get(RECENT_DOCUMENTS_STORAGE_KEY)
+            .map(|raw| app_documents::read_stored_recent_documents(&raw))
+            .unwrap_or_default();
+        stored.into_iter().take(self.recent_limit()).collect()
+    }
+
+    fn store_recent(&mut self, documents: &[RecentDocument]) {
+        let value = Value::Array(documents.iter().map(RecentDocument::to_json).collect());
+        self.storage
+            .set(RECENT_DOCUMENTS_STORAGE_KEY, &value.to_string());
+    }
+
+    /// `rememberRecentFile(path)`.
+    pub fn remember_recent(&mut self, path: &str) {
+        let next = app_documents::remember_recent_file(
+            &self.recent_documents(),
+            self.recent_limit(),
+            path,
+            &now_iso(),
+        );
+        self.store_recent(&next);
+    }
+
+    /// `forgetRecentDocuments(ids)` (the entry menu's Remove from recent).
+    pub fn forget_recent(&mut self, ids: &[String]) {
+        let next = app_documents::forget_recent_documents(
+            &self.recent_documents(),
+            self.recent_limit(),
+            ids,
+        );
+        self.store_recent(&next);
+    }
+
+    /// `pairdraw:home-files-sort`.
+    pub fn recent_sort(&self) -> String {
+        self.storage
+            .get(RECENT_FILES_SORT_STORAGE_KEY)
+            .map(Value::from)
+            .filter(app_documents::recent::is_recent_files_sort)
+            .and_then(|value| value.as_str().map(str::to_owned))
+            .unwrap_or_else(|| DEFAULT_RECENT_FILES_SORT.to_owned())
+    }
+
+    /// Stored as the plain string, as `useLocalStorage` writes a string ref.
+    pub fn set_recent_sort(&mut self, sort: &str) {
+        self.storage.set(RECENT_FILES_SORT_STORAGE_KEY, sort);
+    }
+
+    /// `pairdraw:home-files-view`: `grid` or `list`.
+    pub fn home_view(&self) -> String {
+        self.storage
+            .get(HOME_FILES_VIEW_STORAGE_KEY)
+            .filter(|view| view == "grid" || view == "list")
+            .unwrap_or_else(|| "grid".to_owned())
+    }
+
+    pub fn set_home_view(&mut self, view: &str) {
+        self.storage.set(HOME_FILES_VIEW_STORAGE_KEY, view);
+    }
+
+    // -- preferences --------------------------------------------------------------------------
+
+    /// Writes the app preferences (`pairdraw:preferences:v1`), theme and locale.
+    pub fn store_preferences(&mut self) {
+        let raw = self.preferences.preferences.to_string();
+        self.storage.set(STORAGE_KEY, &raw);
+        let theme = self.preferences.theme.clone();
+        self.storage.set(THEME_STORAGE_KEY, &theme);
+        let locale = self.preferences.locale.clone();
+        self.storage.set(LOCALE_STORAGE_KEY, &locale);
+    }
+
+    /// Sets the preference at `path` (`["editing", "snapping", "geometry"]`) and stores the
+    /// result after the schema's own parse, so a bad value never sticks.
+    pub fn set_preference(&mut self, path: &[&str], value: Value) {
+        let mut root = self.preferences.preferences.clone();
+        let mut at = &mut root;
+        for (index, key) in path.iter().enumerate() {
+            let Some(object) = at.as_object_mut() else {
+                return;
+            };
+            if index + 1 == path.len() {
+                object.insert((*key).to_owned(), value);
+                break;
+            }
+            at = object
+                .entry((*key).to_owned())
+                .or_insert_with(|| Value::Object(serde_json::Map::new()));
+        }
+        self.preferences.preferences = app_documents::parse_app_preferences(&root);
+        self.store_preferences();
+    }
+
+    /// The preference at `path`.
+    pub fn preference(&self, path: &[&str]) -> Option<&Value> {
+        let mut at = &self.preferences.preferences;
+        for key in path {
+            at = at.get(*key)?;
+        }
+        Some(at)
+    }
+}

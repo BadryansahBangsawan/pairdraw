@@ -9,6 +9,8 @@ pub mod fuzzy;
 pub mod menu;
 pub mod render;
 pub mod shell;
+pub mod storage;
+pub mod workspace;
 pub use core_editor::e3::viewport;
 
 use std::cell::RefCell;
@@ -38,6 +40,11 @@ pub struct App {
     pub dirty: bool,
     /// The viewport at the start of a pinch gesture (`ScaleRotateGestureHandler`).
     pinch_base: Option<Viewport>,
+    /// The file the document was opened from or last saved to.
+    pub path: Option<String>,
+    /// `undo.changes()` when the document was opened or last saved: `hasUnsavedChanges()` is a
+    /// history change since then.
+    saved_changes: u64,
 }
 
 impl App {
@@ -51,7 +58,27 @@ impl App {
         height: f64,
         theme: Option<core_editor::e3::InterfaceTheme>,
     ) -> Result<App, String> {
-        let mut document = Document::open(path)?;
+        let document = Document::open(path)?;
+        let mut app = App::with_document(document, width, height, theme)?;
+        app.path = Some(path.to_owned());
+        Ok(app)
+    }
+
+    /// A new empty design (`createDocumentTab('design')`) in a `width`×`height` canvas.
+    pub fn blank(
+        width: f64,
+        height: f64,
+        theme: Option<core_editor::e3::InterfaceTheme>,
+    ) -> Result<App, String> {
+        App::with_document(Document::blank()?, width, height, theme)
+    }
+
+    fn with_document(
+        mut document: Document,
+        width: f64,
+        height: f64,
+        theme: Option<core_editor::e3::InterfaceTheme>,
+    ) -> Result<App, String> {
         let page_id = document
             .first_page()
             .ok_or_else(|| "Document has no pages.".to_owned())?;
@@ -81,9 +108,77 @@ impl App {
             render,
             dirty: true,
             pinch_base: None,
+            path: None,
+            saved_changes: 0,
         };
+        app.saved_changes = app.editor.undo.changes();
         app.sync_editor_view();
         Ok(app)
+    }
+
+    /// `hasUnsavedChanges()`: the history changed since the document was opened or saved.
+    pub fn has_unsaved_changes(&self) -> bool {
+        self.editor.undo.changes() != self.saved_changes
+    }
+
+    /// `isBlankDocument()`: a new design nobody has edited or saved.
+    pub fn is_blank(&self) -> bool {
+        self.path.is_none() && self.editor.undo.changes() == 0 && !self.has_unsaved_changes()
+    }
+
+    /// The document's pages as the tab registry keeps them, and the page in front.
+    pub fn page_refs(&self) -> Vec<app_documents::PageRef> {
+        let graph = self.document.graph();
+        graph
+            .get_pages(false)
+            .into_iter()
+            .map(|id| app_documents::PageRef {
+                name: graph
+                    .node(&id)
+                    .and_then(|node| node.name.value().map(|name| name.spelled()))
+                    .unwrap_or_default(),
+                id: id.spelled(),
+            })
+            .collect()
+    }
+
+    /// `createShape('RECTANGLE', x, y, w, h)` on the shown page: one history change.
+    pub fn add_rectangle(&mut self, x: f64, y: f64, width: f64, height: f64) -> Result<(), String> {
+        let App {
+            document, editor, ..
+        } = self;
+        editor.create_shape(
+            document.graph_mut(),
+            "RECTANGLE",
+            x,
+            y,
+            width,
+            height,
+            None,
+            None,
+        )?;
+        self.dirty = true;
+        Ok(())
+    }
+
+    /// Writes the document to `path` as a `.fig` (or `.pen` for a `.pen` path) through
+    /// `desktop-services`' atomic writer, and marks it saved.
+    pub fn save_to(&mut self, path: &str) -> Result<(), String> {
+        let format = if path.to_ascii_lowercase().ends_with(".pen") {
+            "pen"
+        } else {
+            "fig"
+        };
+        let name = app_documents::files::document_name_from_fig_path(path);
+        let (bytes, _warnings) = core_editor::e9::write_document_bytes(
+            self.document.graph_mut(),
+            format,
+            Some(&format!("{name}.{format}")),
+        )?;
+        app_documents::files::write_document_bytes(path, &bytes).map_err(|error| error.message)?;
+        self.path = Some(path.to_owned());
+        self.saved_changes = self.editor.undo.changes();
+        Ok(())
     }
 
     /// `state.pageColor`: the colour the shown page draws behind its layers.
@@ -302,7 +397,7 @@ impl App {
 }
 
 struct Headless {
-    app: Rc<RefCell<App>>,
+    workspace: Rc<RefCell<workspace::Workspace>>,
     window: Rc<MainWindow>,
     shell: Rc<RefCell<shell::Shell>>,
 }
@@ -335,8 +430,13 @@ fn raster_image(rgba: &[u8], width: u32, height: u32) -> slint::Image {
     slint::Image::from_rgba8_premultiplied(buffer)
 }
 
+/// Draws the front document into the window's canvas image; Home leaves it empty.
 fn refresh_headless_window(headless: &Headless) -> Result<(Vec<u8>, u32, u32), String> {
-    let (rgba, width, height) = headless.app.borrow_mut().render_viewport_rgba()?;
+    let Some(app) = headless.workspace.borrow().active_app() else {
+        headless.window.set_canvas(slint::Image::default());
+        return Err("no document is in front".to_owned());
+    };
+    let (rgba, width, height) = app.borrow_mut().render_viewport_rgba()?;
     headless
         .window
         .set_canvas(raster_image(&rgba, width, height));
@@ -350,6 +450,83 @@ fn refresh_headless() {
             let _ = refresh_headless_window(current);
         }
     });
+}
+
+/// Wires the canvas events of `window` (scroll, resize, pinch) to the document in front.
+pub fn connect_canvas(
+    window: &MainWindow,
+    workspace: &Rc<RefCell<workspace::Workspace>>,
+    redraw: Rc<dyn Fn()>,
+) {
+    let front = {
+        let workspace = Rc::downgrade(workspace);
+        move || {
+            workspace
+                .upgrade()
+                .and_then(|workspace| workspace.borrow().active_app())
+        }
+    };
+    {
+        let front = front.clone();
+        let redraw = Rc::clone(&redraw);
+        window.on_scroll(move |x, y, dx, dy, control, meta, shift| {
+            if let Some(app) = front() {
+                app.borrow_mut().scroll_event(
+                    x as f64, y as f64, dx as f64, dy as f64, control, meta, shift,
+                );
+                redraw();
+            }
+        });
+    }
+    {
+        let workspace = Rc::downgrade(workspace);
+        window.on_resized(move |width, height| {
+            if let Some(workspace) = workspace.upgrade() {
+                workspace
+                    .borrow_mut()
+                    .set_canvas_size(width as f64, height as f64);
+            }
+        });
+    }
+    {
+        let front = front.clone();
+        window.on_gesture_started(move || {
+            if let Some(app) = front() {
+                app.borrow_mut().gesture_started();
+            }
+        });
+    }
+    {
+        let front = front.clone();
+        window.on_gesture_updated(move |scale, x, y| {
+            if let Some(app) = front() {
+                app.borrow_mut()
+                    .gesture_updated(scale as f64, x as f64, y as f64);
+                redraw();
+            }
+        });
+    }
+    window.on_gesture_ended(move || {
+        if let Some(app) = front() {
+            app.borrow_mut().gesture_ended();
+        }
+    });
+}
+
+/// A window's workspace: Home pinned first, then `path` in front when one is given.
+pub fn open_workspace(
+    storage: storage::LocalStorage,
+    path: Option<&str>,
+    canvas: (f64, f64),
+    theme: core_editor::e3::InterfaceTheme,
+) -> Result<workspace::Workspace, String> {
+    let mut workspace = workspace::Workspace::new(storage, canvas);
+    workspace.theme = Some(theme);
+    workspace.show_home();
+    if let Some(path) = path {
+        workspace.open_path(path)?;
+    }
+    Ok(workspace)
 }
 
 /// Headless mode: runs the same `MainWindow` on `i-slint-backend-testing` for `path`, at a
@@ -366,6 +543,24 @@ pub fn open_headless_with(
     height: f64,
     theme: ui_theme::theme::AppTheme,
 ) -> Result<(), String> {
+    open_headless_session(
+        Some(path),
+        width,
+        height,
+        theme,
+        storage::LocalStorage::memory(),
+    )
+}
+
+/// The headless window over `storage` (the stored preferences, recent files and theme), with
+/// `path` open in front of Home, or Home alone.
+pub fn open_headless_session(
+    path: Option<&str>,
+    width: f64,
+    height: f64,
+    theme: ui_theme::theme::AppTheme,
+    storage: storage::LocalStorage,
+) -> Result<(), String> {
     init_testing_backend()?;
     let window = Rc::new(MainWindow::new().map_err(|error| format!("window: {error}"))?);
     // The testing backend has no native menu bar; the shortcuts reach the canvas instead.
@@ -375,65 +570,31 @@ pub fn open_headless_with(
         .set_size(slint::LogicalSize::new(width as f32, height as f32));
     let canvas_height = (height - TOP_BAR_HEIGHT).max(1.0);
     let interface_theme = shell::interface_theme(shell::resolve_theme(theme, &window));
-    let app = Rc::new(RefCell::new(App::open(
+    let workspace = Rc::new(RefCell::new(open_workspace(
+        storage,
         path,
-        width,
-        canvas_height,
-        Some(interface_theme),
+        (width, canvas_height),
+        interface_theme,
     )?));
-    {
-        let app = Rc::clone(&app);
-        window.on_scroll(move |x, y, dx, dy, control, meta, shift| {
-            app.borrow_mut().scroll_event(
-                x as f64, y as f64, dx as f64, dy as f64, control, meta, shift,
-            );
-            refresh_headless();
-        });
-    }
-    {
-        let app = Rc::clone(&app);
-        window.on_resized(move |width, height| {
-            app.borrow_mut().set_size(width as f64, height as f64);
-        });
-    }
-    {
-        let app = Rc::clone(&app);
-        window.on_gesture_started(move || app.borrow_mut().gesture_started());
-    }
-    {
-        let app = Rc::clone(&app);
-        window.on_gesture_updated(move |scale, x, y| {
-            app.borrow_mut()
-                .gesture_updated(scale as f64, x as f64, y as f64);
-            refresh_headless();
-        });
-    }
-    {
-        let app = Rc::clone(&app);
-        window.on_gesture_ended(move || app.borrow_mut().gesture_ended());
-    }
+    connect_canvas(&window, &workspace, Rc::new(refresh_headless));
     let shell = shell::install(
         &window,
-        Rc::clone(&app),
+        Rc::clone(&workspace),
         Rc::new(refresh_headless),
         theme,
         ui_theme::accent::DEFAULT_ACCENT,
+        Box::new(shell::NoFilePicker),
     );
     window.invoke_focus_canvas();
     HEADLESS.with(|slot| {
         *slot.borrow_mut() = Some(Headless {
-            app: Rc::clone(&app),
+            workspace: Rc::clone(&workspace),
             window: Rc::clone(&window),
             shell,
         });
     });
-    HEADLESS.with(|slot| -> Result<(), String> {
-        let borrow = slot.borrow();
-        let headless = borrow
-            .as_ref()
-            .ok_or_else(|| "headless session was not stored".to_owned())?;
-        refresh_headless_window(headless).map(|_| ())
-    })
+    refresh_headless();
+    Ok(())
 }
 
 /// The headless window's shell (palette, toasts, menu state, command dispatch).
@@ -510,12 +671,7 @@ pub fn scroll_headless(
     shift: bool,
 ) -> Result<(), String> {
     init_testing_backend()?;
-    let app = HEADLESS.with(|slot| {
-        slot.borrow()
-            .as_ref()
-            .map(|headless| Rc::clone(&headless.app))
-    });
-    let Some(app) = app else {
+    let Some(app) = headless_app() else {
         return Err("no headless document is open".to_owned());
     };
     app.borrow_mut()
@@ -529,12 +685,12 @@ pub fn scroll_headless(
     })
 }
 
-/// The headless app, for the flow interpreter and the fixture check.
+/// The headless window's document in front, for the flow interpreter and the fixture check.
 pub fn headless_app() -> Option<Rc<RefCell<App>>> {
     HEADLESS.with(|slot| {
         slot.borrow()
             .as_ref()
-            .map(|headless| Rc::clone(&headless.app))
+            .and_then(|headless| headless.workspace.borrow().active_app())
     })
 }
 

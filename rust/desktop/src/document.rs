@@ -45,6 +45,17 @@ impl Document {
         }
     }
 
+    /// `createDocumentGraph`: an empty design with its first page, as a new tab starts.
+    pub fn blank() -> Result<Document, String> {
+        seed_pen_session();
+        let graph = core_editor::e9::fresh_pen_graph()?;
+        Ok(Document {
+            session: None,
+            read: Some(graph),
+            layout: core_editor::layout::State::default(),
+        })
+    }
+
     /// The `.fig` reader of `readDocument`: the first page loaded and laid out.
     pub fn open_fig(bytes: &[u8]) -> Result<Document, String> {
         seed_pen_session();

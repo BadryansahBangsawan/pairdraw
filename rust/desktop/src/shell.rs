@@ -21,15 +21,41 @@ use crate::fuzzy::{Record, fuzzy_search};
 use crate::menu::{
     NATIVE_FEATURES, NativeEntry, NativeKind, accelerator_key_parts, native_entries,
 };
+use crate::workspace::Workspace;
 use crate::{App, MainWindow, MenuModel, PaletteRow, Theme, ToastData};
 
 include!(concat!(env!("OUT_DIR"), "/menu-ui/menu_checked.rs"));
 
+mod home;
+mod settings;
+
 // ---------------------------------------------------------------------------------------------
 // Strings
 
-/// The English default of `namespace.key` (a `params()` message keeps its `{name}` slots).
+thread_local! {
+    /// The interface language in effect (`pairdraw:locale`).
+    static LOCALE: RefCell<String> = RefCell::new(app_documents::preferences::DEFAULT_LOCALE.to_owned());
+}
+
+/// Sets the language `text` reads.
+pub fn set_locale(locale: &str) {
+    LOCALE.with(|current| *current.borrow_mut() = locale.to_owned());
+}
+
+/// `namespace.key` in the language in effect, else its English default (a `params()` message
+/// keeps its `{name}` slots).
 pub fn text(namespace: &str, key: &str) -> Option<String> {
+    let locale = LOCALE.with(|current| current.borrow().clone());
+    if locale != "en"
+        && let Some(translated) = ui_theme::messages::translation(&locale, namespace, key)
+    {
+        return match translated {
+            ui_theme::messages::Translation::Text(value) => Some((*value).to_owned()),
+            ui_theme::messages::Translation::Plural(forms) => {
+                forms.first().map(|(_, value)| (*value).to_owned())
+            }
+        };
+    }
     match message(namespace, key)? {
         MessageValue::Text(value) | MessageValue::Params(value) => Some((*value).to_owned()),
         MessageValue::Count(forms) => forms.first().map(|(_, value)| (*value).to_owned()),
@@ -187,6 +213,9 @@ pub fn apply_theme(window: &MainWindow, theme: ResolvedTheme, accent: &AccentPre
     global.set_canvas(token("--color-canvas"));
     global.set_panel(token("--color-panel"));
     global.set_panel_field(token("--color-panel-field"));
+    global.set_well(token("--color-well"));
+    global.set_faint(token("--color-faint"));
+    global.set_error(token("--color-error"));
     global.set_raised(token("--color-raised"));
     global.set_surface(token("--color-surface"));
     global.set_muted(token("--color-muted"));
@@ -230,6 +259,28 @@ pub const SUPPORTED_COMMANDS: &[&str] = &[
     "theme-dark",
     "theme-auto",
     "quit",
+    "new",
+    "new-tab",
+    "open",
+    "close",
+    "next-tab",
+    "previous-tab",
+    "save",
+    "save-as",
+    "settings",
+];
+
+/// The commands about tabs and files: the shell runs them, with or without a document in front.
+const WORKSPACE_COMMANDS: &[&str] = &[
+    "new",
+    "new-tab",
+    "open",
+    "close",
+    "next-tab",
+    "previous-tab",
+    "save",
+    "save-as",
+    "settings",
 ];
 
 /// The schema items with a native accelerator or palette entry that this build cannot run yet.
@@ -269,11 +320,18 @@ fn zoom_to_selection(app: &mut App) {
     );
 }
 
-/// Whether the command `id` can run on `app` now (`EditorCommand.enabled`).
-fn command_enabled(app: &App, id: &str) -> bool {
-    if !SUPPORTED_COMMANDS.contains(&id) {
+/// Whether the editor command `id` can run now (`EditorCommand.enabled`); with no document in
+/// front only the app commands run.
+fn command_enabled(app: Option<&App>, id: &str) -> bool {
+    if !SUPPORTED_COMMANDS.contains(&id) || WORKSPACE_COMMANDS.contains(&id) {
         return false;
     }
+    if matches!(id, "theme-light" | "theme-dark" | "theme-auto" | "quit") {
+        return true;
+    }
+    let Some(app) = app else {
+        return false;
+    };
     match id {
         "view.zoomSelection" => !app.editor.state.selected_ids.is_empty(),
         "edit.undo" => app.editor.undo.can_undo(),
@@ -284,7 +342,7 @@ fn command_enabled(app: &App, id: &str) -> bool {
 
 /// Runs an editor command or view action on `app`; `false` when it is not available.
 fn run_on_app(app: &mut App, id: &str) -> bool {
-    if !command_enabled(app, id) {
+    if !command_enabled(Some(app), id) {
         return false;
     }
     match id {
@@ -484,6 +542,15 @@ fn shortcut_command(action: &ShortcutAction) -> Option<&'static str> {
         ShortcutAction::Command(id) => Some(id),
         ShortcutAction::ZoomIn => Some("zoom-in"),
         ShortcutAction::ZoomOut => Some("zoom-out"),
+        ShortcutAction::CreateTab => Some("new"),
+        ShortcutAction::OpenNewFileTab => Some("new-tab"),
+        ShortcutAction::CloseActiveTab => Some("close"),
+        ShortcutAction::SwitchAdjacentTab(step) if *step > 0 => Some("next-tab"),
+        ShortcutAction::SwitchAdjacentTab(_) => Some("previous-tab"),
+        ShortcutAction::OpenFileDialog => Some("open"),
+        ShortcutAction::OpenSettings => Some("settings"),
+        ShortcutAction::Save => Some("save"),
+        ShortcutAction::SaveAs => Some("save-as"),
         _ => None,
     }
 }
@@ -750,7 +817,7 @@ fn translated_title(entry: &NativeEntry) -> Option<String> {
 
 /// The shell state of one window.
 pub struct Shell {
-    app: Rc<RefCell<App>>,
+    pub workspace: Rc<RefCell<Workspace>>,
     window: slint::Weak<MainWindow>,
     redraw: Rc<dyn Fn()>,
     entries: Vec<NativeEntry>,
@@ -764,11 +831,69 @@ pub struct Shell {
     toasts: Vec<Toast>,
     next_toast: i32,
     self_ref: Weak<RefCell<Shell>>,
+    /// Home's search text (`query`).
+    home_query: String,
+    /// The recent entries Home shows, in order (their ids for the click callbacks).
+    home_ids: Vec<String>,
+    /// Why a recent file did not open (`openError`), shown above the list.
+    home_open_error: String,
+    settings_open: bool,
+    settings_section: String,
+    /// The tab whose close waits on the unsaved-changes prompt.
+    pending_close: Option<String>,
+    /// Picks files for Open and Save As; tests replace it.
+    pub file_picker: Box<dyn FilePicker>,
+}
+
+/// The native open and save dialogs (`openFileDialog`, Save As).
+pub trait FilePicker {
+    /// A `.fig`, `.jam` or `.pen` to open, or `None` when cancelled.
+    fn pick_open(&mut self) -> Option<String>;
+    /// Where to save `name`, or `None` when cancelled.
+    fn pick_save(&mut self, name: &str) -> Option<String>;
+}
+
+/// No dialogs: the headless window (tests, flows, shots) answers every pick with Cancel.
+pub struct NoFilePicker;
+
+impl FilePicker for NoFilePicker {
+    fn pick_open(&mut self) -> Option<String> {
+        None
+    }
+
+    fn pick_save(&mut self, _name: &str) -> Option<String> {
+        None
+    }
+}
+
+/// The system dialogs (`rfd`, the macOS `NSOpenPanel`/`NSSavePanel`).
+pub struct SystemFilePicker;
+
+impl FilePicker for SystemFilePicker {
+    fn pick_open(&mut self) -> Option<String> {
+        rfd::FileDialog::new()
+            .add_filter("Design files", &["fig", "jam", "pen"])
+            .pick_file()
+            .map(|path| path.to_string_lossy().into_owned())
+    }
+
+    fn pick_save(&mut self, name: &str) -> Option<String> {
+        rfd::FileDialog::new()
+            .add_filter("Figma design", &["fig"])
+            .set_file_name(name)
+            .save_file()
+            .map(|path| path.to_string_lossy().into_owned())
+    }
 }
 
 impl Shell {
     fn window(&self) -> Option<MainWindow> {
         self.window.upgrade()
+    }
+
+    /// The editor of the tab in front, when it holds a document.
+    pub fn app(&self) -> Option<Rc<RefCell<App>>> {
+        self.workspace.borrow().active_app()
     }
 
     /// The theme in effect for the stored setting.
@@ -779,29 +904,65 @@ impl Shell {
         }
     }
 
+    /// `setTheme`: the setting is stored and applies at once; new documents take its colours.
     pub fn set_theme(&mut self, setting: AppTheme) {
         self.theme_setting = setting;
+        let resolved = self.resolved_theme();
+        {
+            let mut workspace = self.workspace.borrow_mut();
+            workspace.preferences.theme = setting.as_str().to_owned();
+            workspace.theme = Some(interface_theme(resolved));
+            workspace.store_preferences();
+        }
         if let Some(window) = self.window() {
-            apply_theme(&window, self.resolved_theme(), &self.accent);
+            apply_theme(&window, resolved, &self.accent);
         }
         self.refresh_menu();
+        if self.settings_open {
+            self.refresh_settings();
+        }
     }
 
     fn menu_state(&self) -> MenuInputState {
-        let app = self.app.borrow();
+        let app = self.app();
+        let app = app.as_ref().map(|app| app.borrow());
         MenuInputState {
             has_writable_source: true,
-            selected_count: app.editor.state.selected_ids.len(),
+            selected_count: app
+                .as_ref()
+                .map_or(0, |app| app.editor.state.selected_ids.len()),
             theme: self.theme_setting.as_str().to_owned(),
             ..MenuInputState::default()
         }
     }
 
+    /// Whether a tab or file command can run now.
+    fn workspace_command_enabled(&self, id: &str) -> bool {
+        let workspace = self.workspace.borrow();
+        let front = workspace.registry.active_tab();
+        match id {
+            "new" | "new-tab" | "open" | "settings" => true,
+            "close" => front.is_some_and(|tab| !tab.is_home()),
+            "save" | "save-as" => front.is_some_and(|tab| tab.is_document()),
+            "next-tab" | "previous-tab" => workspace.registry.tab_count() > 1,
+            _ => false,
+        }
+    }
+
+    /// Whether the command `id` (editor, view or app) can run now.
+    pub fn can_run(&self, id: &str) -> bool {
+        if WORKSPACE_COMMANDS.contains(&id) {
+            return self.workspace_command_enabled(id);
+        }
+        let app = self.app();
+        let app = app.as_ref().map(|app| app.borrow());
+        command_enabled(app.as_deref(), id)
+    }
+
     /// Whether the native menu item `id` is enabled.
     fn item_enabled(&self, entry: &NativeEntry, state: &MenuInputState) -> bool {
-        let app = self.app.borrow();
         let id = entry.id.as_str();
-        command_enabled(&app, id) && menu_disabled(id, state) != Some(true)
+        self.can_run(id) && menu_disabled(id, state) != Some(true)
     }
 
     /// Writes the native menu's titles, shortcuts, enabled and check states (`MenuModel`).
@@ -810,10 +971,19 @@ impl Shell {
         let state = self.menu_state();
         let model = window.global::<MenuModel>();
         let platform = ShortcutPlatform::Mac;
+        // The titles follow the interface language; English keeps the native labels.
+        let english = LOCALE.with(|current| current.borrow().as_str() == "en");
         let titles: Vec<SharedString> = self
             .entries
             .iter()
-            .map(|entry| SharedString::from(entry.label.as_str()))
+            .map(|entry| {
+                let title = if english {
+                    None
+                } else {
+                    translated_title(entry)
+                };
+                SharedString::from(title.unwrap_or_else(|| entry.label.clone()).as_str())
+            })
             .collect();
         let enabled: Vec<bool> = self
             .entries
@@ -881,8 +1051,11 @@ impl Shell {
                 let _ = slint::quit_event_loop();
                 true
             }
+            _ if WORKSPACE_COMMANDS.contains(&id) => self.run_workspace_command(id),
             _ => {
-                let ran = run_on_app(&mut self.app.borrow_mut(), id);
+                let ran = self
+                    .app()
+                    .is_some_and(|app| run_on_app(&mut app.borrow_mut(), id));
                 if ran {
                     (self.redraw)();
                 }
@@ -890,9 +1063,44 @@ impl Shell {
             }
         };
         if ran {
-            self.refresh_menu();
+            self.refresh_workspace();
         }
         ran
+    }
+
+    /// The tab and file commands (`File` menu, ⌘N, ⌘T, ⌘O, ⌘W, ⌃Tab, ⌘S, ⌘,).
+    fn run_workspace_command(&mut self, id: &str) -> bool {
+        if !self.workspace_command_enabled(id) {
+            return false;
+        }
+        match id {
+            "new" => self.new_design(),
+            "new-tab" => {
+                self.workspace.borrow_mut().open_new_file_tab();
+                self.after_tab_change();
+            }
+            "open" => self.open_file_dialog(),
+            "close" => {
+                let id = self.workspace.borrow().registry.active_tab_id().to_owned();
+                self.close_tab(&id);
+            }
+            "next-tab" | "previous-tab" => {
+                let step = if id == "next-tab" { 1 } else { -1 };
+                self.workspace.borrow_mut().switch_adjacent(step);
+                self.after_tab_change();
+            }
+            "save" => {
+                let id = self.workspace.borrow().registry.active_tab_id().to_owned();
+                self.save_tab(&id, false);
+            }
+            "save-as" => {
+                let id = self.workspace.borrow().registry.active_tab_id().to_owned();
+                self.save_tab(&id, true);
+            }
+            "settings" => self.open_settings(),
+            _ => return false,
+        }
+        true
     }
 
     /// A flow's `menu` step: the top menu and item titles (schema or translated, any case) of a
@@ -959,7 +1167,7 @@ impl Shell {
                 .iter()
                 .map(|(key, tool)| ((*key).to_owned(), (*tool).to_owned()))
                 .collect(),
-            canvas_focus: true,
+            canvas_focus: self.workspace.borrow().registry.shows_document(),
             ..ShortcutState::default()
         }
     }
@@ -984,8 +1192,9 @@ impl Shell {
                 FiredShortcut::Tool { tool, .. } => {
                     let facts = profile_facts("design", "design");
                     if let Some((_, name)) = facts.tool_keys.iter().find(|(_, name)| *name == tool)
+                        && let Some(app) = self.app()
                     {
-                        self.app.borrow_mut().editor.set_active_tool(name);
+                        app.borrow_mut().editor.set_active_tool(name);
                     }
                     consumed = true;
                 }
@@ -1003,13 +1212,11 @@ impl Shell {
 
     fn rebuild_palette_groups(&mut self) {
         let state = self.menu_state();
-        let command_enabled_map: std::collections::HashMap<String, bool> = {
-            let app = self.app.borrow();
+        let command_enabled_map: std::collections::HashMap<String, bool> =
             ui_commands::all_command_metadata()
                 .iter()
-                .map(|(id, _)| ((*id).to_owned(), command_enabled(&app, id)))
-                .collect()
-        };
+                .map(|(id, _)| ((*id).to_owned(), self.can_run(id)))
+                .collect();
         let user_agent = if cfg!(target_os = "macos") {
             "Macintosh"
         } else {
@@ -1026,12 +1233,11 @@ impl Shell {
         let menus = ui_commands::build_top_menus(&build).unwrap_or_default();
         let mut groups = palette_groups(&menus, shortcut_platform());
         // Items whose command this build cannot run are disabled, as in the native menu.
-        let app = self.app.borrow();
         let disable = |item: &mut PaletteItem| {
             if item.children.is_empty() && !SUPPORTED_COMMANDS.contains(&item.id.as_str()) {
                 item.disabled = true;
             } else if item.children.is_empty() {
-                item.disabled |= !command_enabled(&app, &item.id);
+                item.disabled |= !self.can_run(&item.id);
             }
         };
         for group in &mut groups {
@@ -1042,7 +1248,6 @@ impl Shell {
                 }
             }
         }
-        drop(app);
         self.palette_groups = groups;
     }
 
@@ -1372,6 +1577,17 @@ fn apply_labels(window: &MainWindow) {
         )
         .into(),
     );
+    window.set_settings_description(
+        text_or(
+            "settings",
+            "description",
+            "Manage app preferences, AI services, and saved credentials.",
+        )
+        .into(),
+    );
+    window.set_done_label(text_or("common", "done", "Done").into());
+    window.set_reset_label(text_or("settings", "resetToDefault", "Reset to default").into());
+    home::apply_home_labels(window);
 }
 
 /// Wires the shell into `window` for `app`; `redraw` draws the canvas after a view change.
@@ -1400,14 +1616,20 @@ pub fn interface_theme(theme: ResolvedTheme) -> core_editor::e3::InterfaceTheme 
 
 pub fn install(
     window: &MainWindow,
-    app: Rc<RefCell<App>>,
+    workspace: Rc<RefCell<Workspace>>,
     redraw: Rc<dyn Fn()>,
     theme: AppTheme,
     accent: AccentPreference,
+    file_picker: Box<dyn FilePicker>,
 ) -> Rc<RefCell<Shell>> {
+    {
+        let mut workspace = workspace.borrow_mut();
+        workspace.preferences.theme = theme.as_str().to_owned();
+        set_locale(&workspace.preferences.locale);
+    }
     let shell = Rc::new_cyclic(|self_ref| {
         RefCell::new(Shell {
-            app,
+            workspace,
             window: window.as_weak(),
             redraw,
             entries: native_entries(ShortcutPlatform::Mac, &NATIVE_FEATURES),
@@ -1421,13 +1643,31 @@ pub fn install(
             toasts: Vec::new(),
             next_toast: 0,
             self_ref: self_ref.clone(),
+            home_query: String::new(),
+            home_ids: Vec::new(),
+            home_open_error: String::new(),
+            settings_open: false,
+            settings_section: String::new(),
+            pending_close: None,
+            file_picker,
         })
     });
     apply_labels(window);
     {
-        let shell = shell.borrow();
-        apply_theme(window, shell.resolved_theme(), &shell.accent);
-        shell.refresh_menu();
+        let mut shell = shell.borrow_mut();
+        if shell
+            .workspace
+            .borrow()
+            .preferences
+            .preferences
+            .get("appearance")
+            .is_some()
+        {
+            shell.apply_accent();
+        } else {
+            apply_theme(window, shell.resolved_theme(), &shell.accent);
+        }
+        shell.refresh_workspace();
     }
     let weak = Rc::downgrade(&shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
@@ -1479,6 +1719,80 @@ pub fn install(
     {
         let with = with.clone();
         window.on_preview(move || with(&|shell| _ = shell.dispatch("toggle-preview")));
+    }
+    {
+        let with = with.clone();
+        window.on_select_tab(move |id| with(&|shell| shell.select_tab(&id)));
+    }
+    {
+        let with = with.clone();
+        window.on_close_tab(move |id| with(&|shell| shell.close_tab(&id)));
+    }
+    {
+        let with = with.clone();
+        window.on_new_tab(move || with(&|shell| shell.new_tab()));
+    }
+    {
+        let with = with.clone();
+        window.on_home_query_edited(move |query| with(&|shell| shell.home_query_edited(&query)));
+    }
+    {
+        let with = with.clone();
+        window.on_home_sort_chosen(move |index| {
+            with(&|shell| shell.home_sort_chosen(index.max(0) as usize))
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_home_view_chosen(move |grid| with(&|shell| shell.home_view_chosen(grid)));
+    }
+    {
+        let with = with.clone();
+        window.on_open_file(move || with(&|shell| _ = shell.dispatch("open")));
+    }
+    {
+        let with = with.clone();
+        window.on_new_design(move || with(&|shell| _ = shell.dispatch("new")));
+    }
+    {
+        let with = with.clone();
+        window.on_open_recent(move |id| with(&|shell| shell.open_recent(&id)));
+    }
+    {
+        let with = with.clone();
+        window.on_recent_action(move |id, index| {
+            with(&|shell| shell.recent_action(&id, index.max(0) as usize))
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_settings_section_chosen(move |id| {
+            with(&|shell| shell.settings_section_chosen(&id))
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_settings_switch_toggled(move |id| {
+            with(&|shell| shell.settings_switch_toggled(&id))
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_settings_option_chosen(move |id, index| {
+            with(&|shell| shell.settings_option_chosen(&id, index.max(0) as usize))
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_settings_reset(move |id| with(&|shell| shell.settings_reset(&id)));
+    }
+    {
+        let with = with.clone();
+        window.on_settings_done(move || with(&|shell| shell.close_settings()));
+    }
+    {
+        let with = with.clone();
+        window.on_unsaved_answer(move |choice| with(&|shell| shell.unsaved_answer(choice)));
     }
     {
         let weak = Rc::downgrade(&shell);

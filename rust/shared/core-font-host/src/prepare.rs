@@ -3,6 +3,7 @@
 //! then report what the loaded state can draw.
 
 use std::collections::HashSet;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use scene_graph::scene::Graph;
 use scene_graph::scene::components::locale_compare;
@@ -76,9 +77,18 @@ pub struct FontReadiness {
     pub faces: Vec<FaceReadiness>,
 }
 
-/// `canDrawPlatformEmoji`: a browser draws emoji with its 2D canvas; the headless host has none.
+/// Whether the platform draws emoji itself: the browser's 2D canvas, or the native app's system
+/// emoji font through Skia. Headless hosts leave it off and draw with Noto Color Emoji.
+static PLATFORM_EMOJI_ENABLED: AtomicBool = AtomicBool::new(false);
+
+/// `canDrawPlatformEmoji`.
 pub fn can_draw_platform_emoji() -> bool {
-    false
+    PLATFORM_EMOJI_ENABLED.load(Ordering::Relaxed)
+}
+
+/// Lets the native app draw emoji from the platform's own emoji font (ADR-049).
+pub fn set_platform_emoji_enabled(enabled: bool) {
+    PLATFORM_EMOJI_ENABLED.store(enabled, Ordering::Relaxed);
 }
 
 /// `readFontReadiness`: what the loaded fonts can draw now.

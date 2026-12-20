@@ -524,7 +524,8 @@ impl SkiaState {
 
     /// Resolves the fonts `node_ids` draws in the way TS headless `prepareForExport` does
     /// (`resolveFontReadiness`), using the configured web font fetch, and makes this renderer
-    /// draw and measure with those faces (including Noto Color Emoji for emoji).
+    /// draw and measure with those faces (including Noto Color Emoji for emoji, or the platform's
+    /// own emoji font when the native app enables it).
     pub fn resolve_fonts(
         &mut self,
         graph: &scene_graph::scene::Graph,
@@ -543,7 +544,16 @@ impl SkiaState {
             .resolve_graph_fonts(graph, node_ids, "", true)?;
         let snapshot = shared.borrow_mut().snapshot_faces()?;
         self.font_host = Some(Rc::new(core_font_host::FontHost::from_faces(snapshot)));
+        self.font_generation = shared.borrow().generation();
         Ok(())
+    }
+
+    /// `syncFontGeneration` (`renderer/fonts.ts:53`): copies the font manager's registration
+    /// generation, invalidating cached text pictures and missing Noto emoji images.
+    pub fn sync_font_generation(&mut self) {
+        if let Ok(host) = core_font_host::process_host() {
+            self.font_generation = host.borrow().generation();
+        }
     }
 
     /// `useDocumentColorSpace(space)` (`renderer.ts`): the space a paint's colour converts through.
@@ -648,5 +658,48 @@ impl SkiaState {
         if !self.draw_failures.contains(&failure) {
             self.draw_failures.push(failure);
         }
+    }
+}
+
+#[cfg(test)]
+mod font_generation_tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use scene_graph::scene::Graph;
+    use scene_graph::types::{JsString, NodeField, NodePatch, Slot, TextAutoResize};
+
+    use super::SkiaState;
+
+    #[test]
+    fn resolve_fonts_syncs_the_generation_from_the_font_host() {
+        let next_id = RefCell::new(0u32);
+        let id_gen: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &_| {
+            let mut n = next_id.borrow_mut();
+            let id = format!("0:{}", *n);
+            *n += 1;
+            id
+        }));
+        let mut graph = Graph::new(id_gen).expect("graph");
+        let page = graph.get_pages(false)[0].clone();
+        graph
+            .create_node(
+                "TEXT",
+                &page,
+                &NodePatch(vec![
+                    NodeField::Text(Slot::Value(JsString::from("Hello 🚀"))),
+                    NodeField::Fontfamily(Slot::Value(JsString::from("Inter"))),
+                    NodeField::Fontsize(Slot::Value(16.0)),
+                    NodeField::Fontweight(Slot::Value(400.0)),
+                    NodeField::Textautoresize(Slot::Value(TextAutoResize::WidthAndHeight)),
+                ]),
+            )
+            .expect("text");
+        let mut state = SkiaState::new();
+        state.resolve_fonts(&graph, &[page]).expect("fonts resolve");
+        assert!(
+            state.font_generation > 0,
+            "resolve_fonts syncs the generation with the font host"
+        );
     }
 }

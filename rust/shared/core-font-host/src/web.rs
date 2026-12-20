@@ -463,6 +463,9 @@ pub struct WebFontManager {
     /// Whether a font resolution has run while `pen_demands` was pending, so the demands' fetch
     /// requests are in flight (TS's convert: union loaded, demands settle at the next real await).
     pen_demands_armed: bool,
+    /// `registrationGeneration` (`manager.ts:124`): bumped when a face is registered with the
+    /// provider, so cached text pictures and missing emoji images refresh.
+    registration_generation: u64,
 }
 
 impl WebFontManager {
@@ -482,6 +485,7 @@ impl WebFontManager {
                 manager.loaded.insert(held.clone(), FontData::Static(data));
                 manager.loaded_family_names.insert(family.to_owned());
                 manager.sources.insert(held, LoadedSource::Bundled);
+                manager.registration_generation = manager.registration_generation.wrapping_add(1);
             }
         }
         manager.refresh_faces_metadata();
@@ -528,6 +532,7 @@ impl WebFontManager {
             cjk_fallbacks: Vec::new(),
             pen_demands: Vec::new(),
             pen_demands_armed: false,
+            registration_generation: 0,
         }
     }
 
@@ -915,6 +920,10 @@ impl WebFontManager {
 
     pub fn is_style_loaded(&self, family: &str, style: &str) -> bool {
         self.loaded.contains_key(&key(family, style))
+    }
+    /// `generation()` (`manager.ts:227`): the registration generation of the loaded faces.
+    pub fn generation(&self) -> u64 {
+        self.registration_generation
     }
 
     /// `isLoaded(family)`.
@@ -1314,6 +1323,7 @@ impl WebFontManager {
         }
         self.loaded.insert(held.clone(), data.clone());
         self.loaded_family_names.insert(family.to_owned());
+        self.registration_generation = self.registration_generation.wrapping_add(1);
         if let Some(source) = source {
             self.sources.insert(held, source);
         }
@@ -1333,6 +1343,7 @@ impl WebFontManager {
             .or_default()
             .push(data.clone());
         self.faces.register_named(family, &data);
+        self.registration_generation = self.registration_generation.wrapping_add(1);
         data
     }
 
@@ -1348,6 +1359,7 @@ impl WebFontManager {
         let name = font_face_render_family(family, &format!("file {}", self.file_names.len() + 1));
         self.faces.register_named(&name, data);
         self.file_names.push((data.clone(), name.clone()));
+        self.registration_generation = self.registration_generation.wrapping_add(1);
         name
     }
 

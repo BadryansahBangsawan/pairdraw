@@ -2,8 +2,10 @@
 //! Noto Color Emoji, or by the platform's own emoji font through the browser's 2D canvas.
 
 use core_font_host::{Faces, NOTO_COLOR_EMOJI_FAMILY};
-use skia_safe::textlayout::{ParagraphBuilder, ParagraphStyle, TextStyle};
-use skia_safe::{AlphaType, Color, ColorSpace, ColorType, Data, Image, ImageInfo};
+use skia_safe::textlayout::{FontCollection, ParagraphBuilder, ParagraphStyle, TextStyle};
+use skia_safe::{
+    AlphaType, Color, ColorSpace, ColorType, Data, FontMgr, FontStyle, Image, ImageInfo, Point,
+};
 
 /// Emoji are drawn from square images this many pixels wide, as Figma draws its own.
 pub const EMOJI_IMAGE_SIZE: i32 = 160;
@@ -29,13 +31,72 @@ pub fn image_from_pixels(pixels: &[u8]) -> Option<Image> {
     skia_safe::images::raster_from_data(&info, Data::new_copy(&pixels[..length]), row_bytes)
 }
 
+/// The CSS font stack `rasterizePlatformEmoji` fills text with, in order.
+const PLATFORM_EMOJI_FAMILIES: [&str; 3] =
+    ["Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"];
+
+/// The first emoji family the platform's font manager has, as CSS picks the first of the stack.
+fn platform_emoji_family() -> Option<&'static str> {
+    let manager = FontMgr::new();
+    PLATFORM_EMOJI_FAMILIES.into_iter().find(|family| {
+        manager
+            .match_family_style(family, FontStyle::normal())
+            .is_some()
+    })
+}
+
 /// `rasterizePlatformEmoji`: the browser draws the emoji with the OS emoji font through a 2D
 /// canvas (`"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"`, baseline at
-/// [`PLATFORM_BASELINE`]). The native app has no 2D canvas; milestone 4 draws that font through
-/// Skia's system font manager into a `EMOJI_IMAGE_SIZE` surface and passes its pixels through
-/// [`image_from_pixels`], and this branch is proven against a browser recording then.
-pub fn rasterize_platform_emoji(_text: &str) -> Result<Image, String> {
-    Err("Unported: platform emoji rasterization (native app, milestone 4)".to_owned())
+/// [`PLATFORM_BASELINE`]). The native app has no 2D canvas; Skia's system font manager draws that
+/// font into a `EMOJI_IMAGE_SIZE` surface at the same baseline and pixels.
+pub fn rasterize_platform_emoji(text: &str) -> Result<Image, String> {
+    let family =
+        platform_emoji_family().ok_or_else(|| "no platform emoji font is installed".to_owned())?;
+    let mut collection = FontCollection::new();
+    collection.set_default_font_manager(FontMgr::new(), None);
+    let mut text_style = TextStyle::new();
+    text_style.set_font_families(&[family]);
+    text_style.set_font_size(EMOJI_IMAGE_SIZE as f32);
+    text_style.set_color(Color::BLACK);
+    let mut style = ParagraphStyle::new();
+    style.set_text_style(&text_style);
+    let mut builder = ParagraphBuilder::new(&style, &collection);
+    builder.add_text(text);
+    let mut paragraph = builder.build();
+    paragraph.layout((EMOJI_IMAGE_SIZE * 4) as f32);
+    if paragraph.max_intrinsic_width() <= 0.0 {
+        return Err("the platform emoji font draws nothing".to_owned());
+    }
+    let info = ImageInfo::new(
+        (EMOJI_IMAGE_SIZE, EMOJI_IMAGE_SIZE),
+        ColorType::RGBA8888,
+        AlphaType::Unpremul,
+        Some(ColorSpace::new_srgb()),
+    );
+    let mut surface = skia_safe::surfaces::raster(&info, None, None)
+        .ok_or_else(|| "could not allocate the platform emoji surface".to_owned())?;
+    let canvas = surface.canvas();
+    canvas.clear(Color::TRANSPARENT);
+    // `fillText(text, 0, 160 * 0.8775)` puts the alphabetic baseline there; a paragraph paints
+    // from the top of its line, so move it up by its own alphabetic baseline.
+    let baseline = f64::from(EMOJI_IMAGE_SIZE) * PLATFORM_BASELINE;
+    canvas.translate((
+        0.0,
+        (baseline - f64::from(paragraph.alphabetic_baseline())) as f32,
+    ));
+    paragraph.paint(canvas, Point::new(0.0, 0.0));
+    let snapshot = surface.image_snapshot();
+    let mut pixels = vec![0u8; (EMOJI_IMAGE_SIZE * EMOJI_IMAGE_SIZE * 4) as usize];
+    if !snapshot.read_pixels(
+        &info,
+        &mut pixels,
+        (EMOJI_IMAGE_SIZE * 4) as usize,
+        (0, 0),
+        skia_safe::image::CachingHint::Allow,
+    ) {
+        return Err("could not read the platform emoji pixels".to_owned());
+    }
+    image_from_pixels(&pixels).ok_or_else(|| "could not make the platform emoji image".to_owned())
 }
 
 /// The emoji drawn with Noto Color Emoji, once loaded into the host's provider. Noto's glyphs are
@@ -258,8 +319,42 @@ mod tests {
     }
 
     #[test]
-    fn platform_emoji_is_unported() {
-        let message = rasterize_platform_emoji("⭐").expect_err("not ported");
-        assert!(message.starts_with("Unported:"));
+    fn platform_emoji_draws_with_the_system_emoji_font() {
+        let manager = skia_safe::FontMgr::new();
+        let has_emoji_font = manager.family_names().any(|name| {
+            matches!(
+                name.as_str(),
+                "Apple Color Emoji" | "Segoe UI Emoji" | "Noto Color Emoji"
+            )
+        });
+        if !has_emoji_font {
+            return;
+        }
+        let image = rasterize_platform_emoji("⭐").expect("the system emoji font draws");
+        assert_eq!(
+            (image.width(), image.height()),
+            (EMOJI_IMAGE_SIZE, EMOJI_IMAGE_SIZE)
+        );
+        let info = ImageInfo::new(
+            (EMOJI_IMAGE_SIZE, EMOJI_IMAGE_SIZE),
+            ColorType::RGBA8888,
+            AlphaType::Unpremul,
+            Some(ColorSpace::new_srgb()),
+        );
+        let mut pixels = vec![0u8; (EMOJI_IMAGE_SIZE * EMOJI_IMAGE_SIZE * 4) as usize];
+        assert!(image.read_pixels(
+            &info,
+            &mut pixels,
+            (EMOJI_IMAGE_SIZE * 4) as usize,
+            (0, 0),
+            skia_safe::image::CachingHint::Allow,
+        ));
+        let colored = pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|pixel| pixel[3] > 0 && (pixel[0] != pixel[1] || pixel[1] != pixel[2]))
+            .count();
+        assert!(colored > 0, "the platform emoji draws in colour");
     }
 }

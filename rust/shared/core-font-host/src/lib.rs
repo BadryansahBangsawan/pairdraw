@@ -52,7 +52,7 @@ pub use paragraph::{
 };
 pub use prepare::{
     FaceReadiness, FaceUse, FontReadiness, ReadinessStatus, can_draw_platform_emoji,
-    read_font_readiness, resolve_font_readiness,
+    read_font_readiness, resolve_font_readiness, set_platform_emoji_enabled,
 };
 pub use variation::Axis;
 pub use web::{
@@ -191,6 +191,11 @@ impl FontHost {
     /// `fontManager.listFamilyOptions()`.
     pub fn list_family_options(&self) -> Vec<FontFamilyOption> {
         self.manager.list_family_options()
+    }
+    /// `fontManager.generation()`: bumped whenever a face is registered, which invalidates the
+    /// renderer's cached text pictures and missing emoji images (`syncFontGeneration`).
+    pub fn generation(&self) -> u64 {
+        self.manager.generation()
     }
 
     /// `fontManager.listFamilies()`.

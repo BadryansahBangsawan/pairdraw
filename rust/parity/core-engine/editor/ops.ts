@@ -8,7 +8,8 @@
  * `rust/core-editor-e1b-rs`.
  *
  * E1a operations:
- * - `editorCreate` makes the editor (once per script); every other editor op needs it.
+ * - `editorCreate` makes the editor (once per script); every other editor op needs it. Optional
+ *   `theme` (`light` or `dark`) is the app's `state.theme`.
  * - Selection: `select` (`ids`, `additive`), `clearSelection`, `selectAll`, `selectInverse`,
  *   `enterContainer` (`id`).
  * - Structure: `groupSelected`, `frameSelection`, `ungroupSelected`, `reparentNodes` (`ids`,
@@ -58,6 +59,7 @@
 import { createEditor, type Editor } from '../../../../packages/core/src/editor/create.ts'
 import type { IconData, IconProvider } from '../../../../packages/core/src/icons/types.ts'
 import { resolveEditorProfile } from '../../../../packages/core/src/editor/views/profile.ts'
+import { createDefaultEditorState } from '../../../../packages/core/src/editor/state/index.ts'
 import type { SceneGraph } from '../../../../packages/scene-graph/src/graph.ts'
 import { encode, isRecord } from '../../scene-graph/core/codec.ts'
 import { checkNodeFields } from '../../scene-graph/types/check.ts'
@@ -126,6 +128,9 @@ const TOOLS = [
   'SCALE',
   'EYEDROPPER'
 ] as const
+
+/** `editorCreate`'s `theme` values (`InterfaceTheme`). */
+const THEMES = ['light', 'dark'] as const
 
 /** The editor events `editorEventLog` reports. */
 const LOGGED_EVENTS = [
@@ -652,7 +657,15 @@ function coreEngineOpsWith(sliceOps: SliceOps | undefined): ExtraOps {
         if (problem !== null) throw new InvalidOpError(problem)
       }
       const iconTable = (op.icons as Record<string, unknown> | undefined) ?? {}
-      const editor = createEditor({ graph: g, icons: driverIcons(iconTable) })
+      // `theme` is the app's interface theme (`state.theme`), as the app session passes it.
+      const theme = optionalChoice(op, 'theme', THEMES)
+      const editor = createEditor({
+        graph: g,
+        icons: driverIcons(iconTable),
+        ...(theme === undefined
+          ? {}
+          : { state: { ...createDefaultEditorState(g.getPages()[0].id), theme } })
+      })
       const created: EditorRun = {
         editor,
         selections: [],

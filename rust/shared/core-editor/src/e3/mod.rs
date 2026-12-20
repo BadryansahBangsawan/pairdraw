@@ -44,7 +44,11 @@ pub fn reset_canonical_unknown_key() {
     pairdraw::reset_canonical_unknown_key();
 }
 pub use delete::{DeleteStep, DuplicateStep};
-pub use pages::PageStep;
+pub(crate) use pages::set_default_page_background;
+pub use pages::{
+    InterfaceTheme, PAGE_DEFAULT_BACKGROUNDS, PageDefaultBackgrounds, PageStep,
+    has_stored_background,
+};
 pub use snapshot::PageSnapshot;
 
 /// The slice's state: page viewports, the page switch count, the driver's watched events and

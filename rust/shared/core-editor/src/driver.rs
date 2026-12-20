@@ -728,7 +728,18 @@ fn editor_ops_inner(
             Ok(icons) => icons,
             Err(error) => return Some(Err(error)),
         };
-        return Some(Editor::new(g).map(|mut editor| {
+        let theme = match optional_choice(op, "theme", &["light", "dark"]) {
+            Ok(theme) => theme.map(|name| match name {
+                "dark" => crate::e3::InterfaceTheme::Dark,
+                _ => crate::e3::InterfaceTheme::Light,
+            }),
+            Err(error) => return Some(Err(error)),
+        };
+        let made = match theme {
+            None => Editor::new(g),
+            Some(_) => Editor::new_with_theme(g, theme),
+        };
+        return Some(made.map(|mut editor| {
             editor.e7.icons = icons;
             editor.view.op_flags = g.flags();
             let recorder = script.record_node_events(

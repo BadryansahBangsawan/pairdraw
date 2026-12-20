@@ -117,6 +117,8 @@ pub struct EditorState {
     /// `selectedIds`, a set in insertion order.
     pub selected_ids: Vec<JsString>,
     pub entered_container_id: Option<JsString>,
+    /// `theme`: the interface theme new pages take their background from; light when unset.
+    pub theme: Option<e3::InterfaceTheme>,
 }
 
 /// A headless editor on a graph (`createEditor({ graph })`).
@@ -265,6 +267,25 @@ impl Editor {
             e10: Default::default(),
             live_wraps: Vec::new(),
         };
+        Ok(editor)
+    }
+
+    /// `createEditor({ graph, state: { ...defaults, theme } })`: as [`Editor::new`], and a new
+    /// document's first page takes the theme's default background unless it stores one of its own
+    /// (create.ts:234-240). `None` is an editor with no theme, as [`Editor::new`] makes.
+    pub fn new_with_theme(g: &mut Graph, theme: Option<e3::InterfaceTheme>) -> R<Self> {
+        let mut editor = Editor::new(g)?;
+        editor.state.theme = theme;
+        if theme.is_some() {
+            let page = editor.state.current_page_id.clone();
+            let stored = g.node(&page).is_some_and(e3::has_stored_background);
+            if !stored {
+                e3::set_default_page_background(g, &page, theme)?;
+                // The editor already listens to the graph (`subscribeToGraph`), so the page's
+                // update requests a render (`onNodeUpdated`, graph-events.ts:104).
+                editor.request_render();
+            }
+        }
         Ok(editor)
     }
 

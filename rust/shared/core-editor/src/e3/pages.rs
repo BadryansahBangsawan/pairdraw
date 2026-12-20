@@ -24,6 +24,63 @@ const CANVAS_BG_COLOR: Color = Color {
     a: 1.0,
 };
 
+/// `InterfaceTheme` (constants.ts:235): the light or dark interface a new page takes its
+/// background from, as in Figma.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InterfaceTheme {
+    Light,
+    Dark,
+}
+
+/// `PAGE_DEFAULT_BACKGROUNDS` (constants.ts:241): a new page's background per interface theme.
+#[derive(Clone, Debug)]
+pub struct PageDefaultBackgrounds {
+    pub light: Color,
+    pub dark: Color,
+}
+
+impl PageDefaultBackgrounds {
+    /// `PAGE_DEFAULT_BACKGROUNDS[theme]`.
+    pub fn get(&self, theme: InterfaceTheme) -> Color {
+        match theme {
+            InterfaceTheme::Light => self.light.clone(),
+            InterfaceTheme::Dark => self.dark.clone(),
+        }
+    }
+}
+
+/// `PAGE_DEFAULT_BACKGROUNDS`: light is `CANVAS_BG_COLOR`, dark #1E1E1E.
+pub const PAGE_DEFAULT_BACKGROUNDS: PageDefaultBackgrounds = PageDefaultBackgrounds {
+    light: CANVAS_BG_COLOR,
+    dark: Color {
+        r: 30.0 / 255.0,
+        g: 30.0 / 255.0,
+        b: 30.0 / 255.0,
+        a: 1.0,
+    },
+};
+
+/// `hasStoredBackground(page)` (page-backgrounds.ts:41): whether the page stores a background of
+/// its own, as one opened from a file does.
+pub fn has_stored_background(page: &SceneNode) -> bool {
+    let Some(raw) = raw_fields(page) else {
+        return false;
+    };
+    ["backgroundPaints", "backgroundColor"]
+        .into_iter()
+        .any(|key| !matches!(raw_field(raw, key), None | Some(JsValue::Undefined)))
+}
+
+/// `setDefaultPageBackground(graph, page, theme = 'light')` (page-backgrounds.ts:47).
+pub(crate) fn set_default_page_background(
+    g: &mut Graph,
+    page: &JsString,
+    theme: Option<InterfaceTheme>,
+) -> R<()> {
+    let color = PAGE_DEFAULT_BACKGROUNDS.get(theme.unwrap_or(InterfaceTheme::Light));
+    set_page_background(g, page, &color)
+}
+
 /// An added or deleted page's undo step: the page as undo puts it back, and the page shown
 /// before.
 #[derive(Debug)]
@@ -280,7 +337,7 @@ impl Editor {
         let count = g.get_pages(false).len();
         let name = name.unwrap_or_else(|| JsString::from(format!("Page {}", count + 1).as_str()));
         let page = g.add_page(&name)?;
-        set_page_background(g, &page, &CANVAS_BG_COLOR)?;
+        set_default_page_background(g, &page, self.state.theme)?;
         let previous_page = self.state.current_page_id.clone();
         let entry = Self::page_entry(g, &page);
         // `void switchPage(page.id)`: `preparePage` counts the switch before its first await.

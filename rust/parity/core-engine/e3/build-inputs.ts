@@ -1988,7 +1988,72 @@ const WHEELS: Op[][] = [
   ]
 ]
 
-const lines = [...HAND, ...CLIPBOARD, ...styledPastes, ...plainPastes, ...pageBacks, ...pageVars, ...figPastes, ...pairdrawPastes, ...WHEELS, ...generated(SEED)].map((ops) =>
+// ── the interface theme on editor creation (`createEditor`, create.ts:234-240) and `addPage`
+// (pages.ts:397): a first page with no stored background takes `PAGE_DEFAULT_BACKGROUNDS[theme]`,
+// one that stores a background keeps it, and every added page follows the editor's theme.
+const storedBackground = (raw: Op): Op => ({
+  op: 'updateNode',
+  id: P,
+  changes: {
+    source: {
+      drawio: null,
+      editedFields: [],
+      fig: {
+        componentPropAssignments: [],
+        derivedSymbolData: [],
+        derivedSymbolDataLayoutVersion: null,
+        layout: null,
+        rawNodeFields: raw,
+        rawSize: null,
+        rawTransform: null,
+        symbolOverrides: [],
+        uniformScaleFactor: null
+      },
+      format: null,
+      id: null,
+      orderKey: null
+    }
+  }
+})
+const themed = (theme: unknown, before: Op[] = []): Op[] => [
+  ...before,
+  { op: 'editorCreate', theme },
+  { op: 'e3Watch' },
+  nodeOf(P),
+  { op: 'e3State' },
+  { op: 'addPage' },
+  { op: 'editorGetPages', includeInternal: false },
+  { op: 'e3State' },
+  UNDO,
+  { op: 'e3State' },
+  REDO,
+  { op: 'e3State' },
+  { op: 'addPage', name: 'Second' },
+  { op: 'e3State' },
+  ...END
+]
+const THEMED: Op[][] = [
+  themed('dark'),
+  themed('light'),
+  themed('dark', [storedBackground({ backgroundColor: { r: 0, g: 1, b: 0, a: 1 } })]),
+  themed('light', [
+    storedBackground({
+      backgroundPaints: [
+        { type: 'SOLID', color: { r: 0.2, g: 0.3, b: 0.4, a: 1 }, opacity: 1, visible: true }
+      ]
+    })
+  ]),
+  themed('dark', [storedBackground({ backgroundPaints: [] })]),
+  themed('dark', [storedBackground({ other: 1 })]),
+  // `addPage` with no theme takes the light background.
+  [...START, { op: 'addPage' }, { op: 'e3State' }, ...END],
+  [{ op: 'editorCreate', theme: 'blue' }, { op: 'e3State' }],
+  [{ op: 'editorCreate', theme: 1 }, { op: 'e3State' }],
+  [{ op: 'editorCreate', theme: null }, { op: 'e3State' }],
+  [{ op: 'editorCreate', theme: 'dark' }, { op: 'editorCreate', theme: 'dark' }]
+]
+
+const lines = [...HAND, ...CLIPBOARD, ...styledPastes, ...plainPastes, ...pageBacks, ...pageVars, ...figPastes, ...pairdrawPastes, ...WHEELS, ...THEMED, ...generated(SEED)].map((ops) =>
   JSON.stringify({ fn: 'runEditorE3Script', args: [JSON.stringify(ops)] })
 )
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

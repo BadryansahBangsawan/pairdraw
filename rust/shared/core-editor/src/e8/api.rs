@@ -319,19 +319,20 @@ impl Editor {
             "createPage" => {
                 // `PAGE_DEFAULT_BACKGROUNDS[theme]` (constants.ts).
                 let theme = self.api()?.theme.clone();
-                let color = if theme.same(&s("light")) || matches!(theme, V::Undef) {
-                    obj(vec![
-                        ("r", V::Num(0.96)),
-                        ("g", V::Num(0.96)),
-                        ("b", V::Num(0.96)),
-                        ("a", V::Num(1.0)),
-                    ])
+                let default = if theme.same(&s("light")) || matches!(theme, V::Undef) {
+                    Some(crate::e3::InterfaceTheme::Light)
                 } else if theme.same(&s("dark")) {
+                    Some(crate::e3::InterfaceTheme::Dark)
+                } else {
+                    None
+                };
+                let color = if let Some(theme) = default {
+                    let c = crate::e3::PAGE_DEFAULT_BACKGROUNDS.get(theme);
                     obj(vec![
-                        ("r", V::Num(30.0 / 255.0)),
-                        ("g", V::Num(30.0 / 255.0)),
-                        ("b", V::Num(30.0 / 255.0)),
-                        ("a", V::Num(1.0)),
+                        ("r", V::Num(c.r)),
+                        ("g", V::Num(c.g)),
+                        ("b", V::Num(c.b)),
+                        ("a", V::Num(c.a)),
                     ])
                 } else {
                     obj(vec![

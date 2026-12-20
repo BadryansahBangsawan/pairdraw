@@ -1,0 +1,267 @@
+{
+  "page": {
+    "id": "n1",
+    "name": "Page 1"
+  },
+  "tree": [
+    {
+      "height": 48,
+      "id": "n2",
+      "name": "photo",
+      "type": "RECTANGLE",
+      "width": 64,
+      "x": 467,
+      "y": 333
+    },
+    {
+      "children": [
+        {
+          "height": 24,
+          "id": "n4",
+          "name": "path 1",
+          "type": "VECTOR",
+          "width": 64,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "height": 19,
+          "id": "n5",
+          "name": "path 2",
+          "type": "VECTOR",
+          "width": 26,
+          "x": 19,
+          "y": 26
+        }
+      ],
+      "height": 46,
+      "id": "n3",
+      "name": "photo",
+      "type": "FRAME",
+      "width": 64,
+      "x": 571,
+      "y": 333
+    },
+    {
+      "height": 100,
+      "id": "n6",
+      "name": "Rectangle 1",
+      "type": "RECTANGLE",
+      "width": 120,
+      "x": 100,
+      "y": 600
+    }
+  ],
+  "nodes": [
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "color": {
+            "a": 0,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "imageHash": "c1986af3c26609b8b7d8933f99c51c1a89e9ea6b",
+          "imageScaleMode": "FILL",
+          "opacity": 1,
+          "type": "IMAGE",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 48,
+      "id": "n2",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "photo",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "RECTANGLE",
+      "visible": true,
+      "width": 64,
+      "x": 467,
+      "y": 333
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 46,
+      "id": "n3",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "photo",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 64,
+      "x": 571,
+      "y": 333
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 24,
+      "id": "n4",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "path 1",
+      "opacity": 1,
+      "parent": {
+        "id": "n3",
+        "name": "photo",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "VECTOR",
+      "visible": true,
+      "width": 64,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 19,
+      "id": "n5",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "path 2",
+      "opacity": 1,
+      "parent": {
+        "id": "n3",
+        "name": "photo",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "VECTOR",
+      "visible": true,
+      "width": 26,
+      "x": 19,
+      "y": 26
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "color": {
+            "a": 1,
+            "b": 0.851,
+            "g": 0.851,
+            "r": 0.851
+          },
+          "imageHash": "ae2bda38dee6c9ec6d63f284c3fa0562cbcea66c",
+          "imageScaleMode": "FILL",
+          "opacity": 1,
+          "type": "IMAGE",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 100,
+      "id": "n6",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Rectangle 1",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "RECTANGLE",
+      "visible": true,
+      "width": 120,
+      "x": 100,
+      "y": 600
+    }
+  ],
+  "selection": [
+    "n6"
+  ]
+}

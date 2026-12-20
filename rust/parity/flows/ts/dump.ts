@@ -21,11 +21,25 @@ export interface NodeDetail {
   [key: string]: unknown
 }
 
+/** A document comment thread reduced to deterministic fields for the canonical dump. */
+export interface CommentSummary {
+  pageId: string
+  nodeId: string | null
+  x: number
+  y: number
+  offsetX: number
+  offsetY: number
+  resolved: boolean
+  text: string
+  replies: string[]
+}
+
 export interface RawDocument {
   page: { id: string; name: string; type?: string }
   tree: TreeEntry[]
   nodes: NodeDetail[]
   selection?: string[]
+  comments?: CommentSummary[]
 }
 
 const FLOAT_SCALE = 1e4
@@ -48,7 +62,7 @@ const TIMESTAMP_KEYS: Record<string, true> = {
 }
 
 /** Reference keys whose string value is a node id and is rewritten through the id map. */
-const ID_KEYS: Record<string, true> = { id: true, parentId: true, nodeId: true }
+const ID_KEYS: Record<string, true> = { id: true, parentId: true, nodeId: true, pageId: true }
 
 type JsonObject = Record<string, unknown>
 
@@ -103,8 +117,14 @@ function collectIds(raw: RawDocument): string[] {
     const parsed = parseCreationId(id)
     if (parsed) counted.push({ id, ...parsed })
   }
+  // Cross-session nodes (pasted from another graph) can share a local counter; tree order breaks
+  // that tie deterministically, since a random session id would not.
+  const treeRank = new Map(treeOrder.map((id, index) => [id, index]))
   counted.sort((a, b) => {
     if (a.local !== b.local) return a.local - b.local
+    const rankA = treeRank.get(a.id) ?? Number.MAX_SAFE_INTEGER
+    const rankB = treeRank.get(b.id) ?? Number.MAX_SAFE_INTEGER
+    if (rankA !== rankB) return rankA - rankB
     if (a.session !== b.session) return a.session < b.session ? -1 : 1
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
   })
@@ -165,7 +185,10 @@ export function canonicalDump(raw: RawDocument): string {
   const selection = [...new Set(raw.selection ?? [])]
     .map((id) => ids.get(id) ?? id)
     .sort((a, b) => idOrder(a) - idOrder(b) || (a < b ? -1 : a > b ? 1 : 0))
-  const canonical = { page, tree, nodes, selection }
+  const canonical: Record<string, unknown> = { page, tree, nodes, selection }
+  if (raw.comments && raw.comments.length > 0) {
+    canonical.comments = normalize(raw.comments, ids)
+  }
   return `${JSON.stringify(canonical, null, 2)}\n`
 }
 

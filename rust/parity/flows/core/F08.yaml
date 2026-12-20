@@ -1,0 +1,38 @@
+id: core/F08
+description: Group, ungroup, frame selection, auto layout on and off, gap and padding edits.
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [200, 180]] }
+  - key: r
+  - pointer: { drag: [[260, 100], [360, 180]] }
+  - key: v
+  - key: secondary-a
+  - key: shift-a
+  - click: { role: button, label: Design }
+  - expect: doc
+  - field: { region: Auto layout, label: Horizontal gap, value: 24 }
+  - expect: doc
+  - field: { region: Auto layout, label: paddingLeft, value: 16 }
+  - field: { region: Auto layout, label: paddingTop, value: 12 }
+  - expect: doc
+  - key: alt-shift-a
+  - expect: doc
+  - key: escape
+  - key: r
+  - pointer: { drag: [[500, 100], [600, 180]] }
+  - key: r
+  - pointer: { drag: [[660, 100], [760, 180]] }
+  - key: v
+  - pointer: { drag: [[480, 80], [780, 200]] }
+  - key: secondary-g
+  - expect: doc
+  - key: secondary-shift-g
+  - expect: doc
+  - key: escape
+  - pointer: { drag: [[480, 80], [780, 200]] }
+  - key: secondary-alt-g
+  - expect: doc

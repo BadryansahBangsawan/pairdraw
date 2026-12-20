@@ -1,0 +1,27 @@
+id: core/F17
+description: An outside change to the open file reloads a clean document and asks about a dirty one.
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - save: { as: base.fig }
+  - key: r
+  - pointer: { drag: [[100, 100], [200, 180]] }
+  - key: v
+  - save: { as: disk.fig }
+  - wait: 1200
+  - outside: { file: disk.fig, from: base.fig }
+  - wait: 3500
+  - expect: doc
+  - key: r
+  - pointer: { drag: [[300, 100], [400, 180]] }
+  - key: v
+  - wait: 1200
+  - outside: { file: disk.fig, from: disk.fig }
+  - click: { role: button, label: Ignore }
+  - expect: doc
+  - outside: { file: disk.fig, from: disk.fig }
+  - click: { role: button, label: Reload }
+  - wait: 800
+  - expect: doc

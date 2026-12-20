@@ -1,0 +1,27 @@
+id: core/F14
+description: Autosave in place after 3 s, on window blur and on document hide.
+fixture: empty
+id_session: 7
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [200, 180]] }
+  - key: v
+  - save: { as: autosave.fig }
+  - key: r
+  - pointer: { drag: [[260, 100], [360, 180]] }
+  - key: v
+  - wait: autosave
+  - expect: file
+  - save: { as: blur.fig }
+  - key: r
+  - pointer: { drag: [[420, 100], [520, 180]] }
+  - key: v
+  - window: blur
+  - expect: file
+  - save: { as: hide.fig }
+  - key: r
+  - pointer: { drag: [[580, 100], [680, 180]] }
+  - key: v
+  - window: hide
+  - expect: file

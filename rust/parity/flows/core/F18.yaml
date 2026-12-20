@@ -1,0 +1,23 @@
+id: core/F18
+description: Export the selection and the page as PNG, SVG, PDF, JSX and HTML.
+fixture: empty
+id_session: 7
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [220, 180]] }
+  - key: r
+  - pointer: { drag: [[300, 100], [400, 180]] }
+  - key: v
+  - export: { format: png, scale: 2, as: selection.png }
+  - export: { format: svg, as: selection.svg }
+  - export: { format: pdf, as: selection.pdf }
+  - export: { format: jsx, as: selection.jsx }
+  - export: { format: html, as: selection.html }
+  - key: escape
+  - export: { format: png, scale: 2, as: page.png }
+  - export: { format: svg, as: page.svg }
+  - export: { format: pdf, as: page.pdf }
+  - export: { format: jsx, as: page.jsx }
+  - export: { format: html, as: page.html }
+  - expect: file

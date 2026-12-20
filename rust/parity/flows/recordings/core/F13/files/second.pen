@@ -1,0 +1,19 @@
+{
+  "children": [
+    {
+      "fill": {
+        "color": "#D9D9D9",
+        "type": "color"
+      },
+      "height": 80,
+      "id": "7:3",
+      "name": "Rectangle 1",
+      "type": "rectangle",
+      "width": 120,
+      "x": 100,
+      "y": 100
+    }
+  ],
+  "name": "Page 1",
+  "version": "2.21"
+}

@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { canonicalDump, type NodeDetail, type RawDocument, type TreeEntry } from './dump'
 import { playwrightModifier, tinykeysToPlaywright, toPlaywrightKey } from './keys'
 import type { Checkpoint, Flow, Modifier, PointerAction, Step, Viewport } from './schema'
@@ -25,7 +25,16 @@ interface FlowStore {
   graph: {
     nodes: { size: number }
     getPages(): Array<{ childIds: string[] }>
-    getNode?: (id: string) => { styleRuns?: unknown } | undefined
+    getNode?: (
+      id: string
+    ) =>
+      | {
+          styleRuns?: unknown
+          variableModes?: Record<string, string>
+          prototypeReactions?: unknown[]
+        }
+      | undefined
+    variableCollections?: Map<string, { name: string; modes?: Array<{ modeId: string; name: string }> }>
   }
   renderer?: { ck: unknown } | null
   setPageColor(color: { r: number; g: number; b: number; a: number }): void
@@ -41,6 +50,16 @@ interface FlowWindow {
     test?: { navigation?: { waitForSettlement?: () => Promise<void> } }
   }
   showSaveFilePicker?: unknown
+  /** Origin-private files the `save` step wrote, keyed by their recorded name. */
+  __pairdrawFlowHandles?: Record<string, FileSystemFileHandle>
+  /** The pinned flow clock and its deterministic offset while the flow writes files. */
+  __pairdrawClock?: { offsetMs: number }
+  /** The real Math.random while a write or export runs with a seeded generator. */
+  __pairdrawRealRandom?: () => number
+  /** The real Worker while a fig write runs on the main thread with the pinned clock. */
+  __pairdrawRealWorker?: unknown
+  /** The flow's fixed id session, read by the scene-graph ids module before the app boots. */
+  __pairdrawFlowIdSession?: number
 }
 
 type AriaRole = Parameters<Page['getByRole']>[0]
@@ -246,6 +265,330 @@ async function captureDownload(page: Page, trigger: () => Promise<void>): Promis
   return readFile(path)
 }
 
+/**
+ * Installs the flow's fixed clock once a file write or export happens, so archive, meta and PDF
+ * timestamps are deterministic. It stays installed for the rest of the flow: the file watcher
+ * compares Date.now() with the app's last write time, and a real clock after a pinned write would
+ * mistake the app's own autosave for an outside change. `wait` steps advance its offset instead.
+ */
+async function installClock(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const api = window as unknown as FlowWindow
+    if (api.__pairdrawClock) return
+    api.__pairdrawClock = { offsetMs: 0 }
+    const RealDate = Date
+    const base = Date.UTC(2026, 0, 1)
+    const FixedDate = function (this: unknown, ...args: unknown[]): Date {
+      const now = base + (api.__pairdrawClock?.offsetMs ?? 0)
+      if (!(this instanceof FixedDate)) return new RealDate(now).toString() as unknown as Date
+      if (args.length === 0) return new RealDate(now)
+      return new (RealDate as unknown as new (...values: unknown[]) => Date)(...args)
+    } as unknown as DateConstructor
+    FixedDate.now = () => base + (api.__pairdrawClock?.offsetMs ?? 0)
+    FixedDate.parse = RealDate.parse
+    FixedDate.UTC = RealDate.UTC
+    FixedDate.prototype = RealDate.prototype
+    window.Date = FixedDate
+  })
+}
+
+async function advanceClock(page: Page, millis: number): Promise<void> {
+  await page.evaluate((amount) => {
+    const api = window as unknown as FlowWindow
+    if (api.__pairdrawClock) api.__pairdrawClock.offsetMs += amount
+  }, millis)
+}
+
+async function withFixedClock<T>(page: Page, run: () => Promise<T>): Promise<T> {
+  await installClock(page)
+  await page.evaluate(() => {
+    const api = window as unknown as FlowWindow
+    if (!api.__pairdrawRealRandom) {
+      api.__pairdrawRealRandom = Math.random
+      let seed = 1
+      Math.random = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+        return seed / 4294967296
+      }
+    }
+    // The fig archive worker has its own Date; zipping on the main thread keeps the pinned clock.
+    if (api.__pairdrawRealWorker === undefined) {
+      api.__pairdrawRealWorker = window.Worker
+      ;(window as unknown as { Worker: unknown }).Worker = undefined
+    }
+  })
+  try {
+    return await run()
+  } finally {
+    await page.evaluate(() => {
+      const api = window as unknown as FlowWindow
+      if (api.__pairdrawRealRandom) {
+        Math.random = api.__pairdrawRealRandom
+        api.__pairdrawRealRandom = undefined
+      }
+      if (api.__pairdrawRealWorker !== undefined) {
+        ;(window as unknown as { Worker: unknown }).Worker = api.__pairdrawRealWorker
+        api.__pairdrawRealWorker = undefined
+      }
+    })
+  }
+}
+
+/** Decodes an origin-private file handle's bytes in the page, as Base64. */
+async function handleBytes(page: Page, fileName: string): Promise<Buffer | null> {
+  const base64 = await page.evaluate(async (name) => {
+    const api = window as unknown as FlowWindow
+    const handle = api.__pairdrawFlowHandles?.[name]
+    if (!handle) return null
+    const bytes = new Uint8Array(await (await handle.getFile()).arrayBuffer())
+    let binary = ''
+    for (const byte of bytes) binary += String.fromCharCode(byte)
+    return btoa(binary)
+  }, fileName)
+  return base64 === null ? null : Buffer.from(base64, 'base64')
+}
+
+/** Writes the current bytes of every saved file handle into the recording's files folder. */
+async function refreshHandles(context: StepContext): Promise<void> {
+  const names = await context.page.evaluate(() =>
+    Object.keys((window as unknown as FlowWindow).__pairdrawFlowHandles ?? {})
+  )
+  for (const name of names) {
+    const bytes = await handleBytes(context.page, name)
+    if (bytes === null) continue
+    await mkdir(join(context.outDir, 'files'), { recursive: true })
+    await writeFile(join(context.outDir, 'files', name), bytes)
+    context.written.add(name)
+  }
+}
+
+/** Saves the document through a File System Access handle so autosave and watching follow it. */
+async function saveToHandle(context: StepContext, fileName: string): Promise<void> {
+  const base64 = await context.page.evaluate(async (name) => {
+    const api = window as unknown as FlowWindow // the app's test API, outside this project's src typings
+    const store = api.pairdraw?.getStore?.()
+    if (!store) throw new Error('Pairdraw store not initialized')
+    const root = await navigator.storage.getDirectory()
+    const handle = await root.getFileHandle(name, { create: true })
+    api.__pairdrawFlowHandles ??= {}
+    api.__pairdrawFlowHandles[name] = handle
+    const original = api.showSaveFilePicker
+    api.showSaveFilePicker = async () => handle
+    try {
+      const saved = await store.saveFigFileAs()
+      if (!saved) throw new Error(`saveFigFileAs wrote nothing for ${name}`)
+    } finally {
+      api.showSaveFilePicker = original
+    }
+    const bytes = new Uint8Array(await (await handle.getFile()).arrayBuffer())
+    let binary = ''
+    for (const byte of bytes) binary += String.fromCharCode(byte)
+    return btoa(binary)
+  }, fileName)
+  await mkdir(join(context.outDir, 'files'), { recursive: true })
+  await writeFile(join(context.outDir, 'files', fileName), Buffer.from(base64, 'base64'))
+  context.written.add(fileName)
+}
+
+async function runSave(context: StepContext, fileName: string): Promise<void> {
+  const hasHandleFs = await context.page.evaluate(
+    () => typeof navigator !== 'undefined' && typeof navigator.storage?.getDirectory === 'function'
+  )
+  if (hasHandleFs) {
+    await withFixedClock(context.page, () => saveToHandle(context, fileName))
+    return
+  }
+  const bytes = await withFixedClock(context.page, () =>
+    captureDownload(context.page, async () => {
+    await context.page.evaluate(async (name) => {
+      const api = window as unknown as FlowWindow // the app's test API, outside this project's src typings
+      // No native picker in the browser test: the prompt names the file, and the app downloads it.
+      api.showSaveFilePicker = undefined
+      window.prompt = () => name
+      const store = api.pairdraw?.getStore?.()
+      if (!store) throw new Error('Pairdraw store not initialized')
+      await store.saveFigFileAs()
+    }, fileName)
+    })
+  )
+  await mkdir(join(context.outDir, 'files'), { recursive: true })
+  await writeFile(join(context.outDir, 'files', fileName), bytes)
+  context.written.add(fileName)
+}
+
+async function runOutside(context: StepContext, fileName: string, from: string): Promise<void> {
+  const bytes = await readFile(join(context.outDir, 'files', from))
+  const data = bytes.toString('base64')
+  await context.page.evaluate(
+    async ({ name, payload }) => {
+      const api = window as unknown as FlowWindow
+      const handle = api.__pairdrawFlowHandles?.[name]
+      if (!handle) throw new Error(`no saved file handle named ${name}`)
+      const binary = atob(payload)
+      const content = new Uint8Array(binary.length)
+      for (let i = 0; i < binary.length; i++) content[i] = binary.charCodeAt(i)
+      const writable = await handle.createWritable()
+      await writable.write(content)
+      await writable.close()
+    },
+    { name: fileName, payload: data }
+  )
+}
+
+async function fileContents(page: Page): Promise<Record<string, string> | null> {
+  return page.evaluate(async () => {
+    const api = window as unknown as FlowWindow
+    const contents: Record<string, string> = {}
+    try {
+      for (const [name, handle] of Object.entries(api.__pairdrawFlowHandles ?? {})) {
+        const bytes = new Uint8Array(await (await handle.getFile()).arrayBuffer())
+        let binary = ''
+        for (const byte of bytes) binary += String.fromCharCode(byte)
+        contents[name] = btoa(binary)
+      }
+    } catch {
+      // A file mid-write cannot be read yet; the caller polls again.
+      return null
+    }
+    return contents
+  })
+}
+
+async function runWindow(page: Page, kind: 'blur' | 'hide'): Promise<void> {
+  let before = await fileContents(page)
+  while (before === null) {
+    await page.waitForTimeout(25)
+    before = await fileContents(page)
+  }
+  await withFixedClock(page, async () => {
+    await page.evaluate((mode) => {
+      if (mode === 'blur') {
+        window.dispatchEvent(new Event('blur'))
+        return
+      }
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, kind)
+    if (Object.keys(before).length === 0) {
+      await page.waitForTimeout(150)
+      return
+    }
+    const deadline = Date.now() + 10_000
+    while (Date.now() < deadline) {
+      const now = await fileContents(page)
+      if (now !== null) {
+        const changed = Object.entries(before).some(([name, bytes]) => now[name] !== bytes)
+        if (changed) return
+      }
+      await page.waitForTimeout(50)
+    }
+    throw new Error(`window ${kind}: no open saved file was written within 10s`)
+  })
+}
+
+async function nodeCount(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const api = window as unknown as FlowWindow
+    const store = api.pairdraw?.getStore?.()
+    if (!store) throw new Error('Pairdraw store not initialized')
+    return store.graph.nodes.size
+  })
+}
+
+async function runPlace(
+  page: Page,
+  spec: { name: string; mime: string; content?: string; base64?: string }
+): Promise<void> {
+  const before = await nodeCount(page)
+  const buffer =
+    spec.base64 !== undefined ? Buffer.from(spec.base64, 'base64') : Buffer.from(spec.content ?? '', 'utf8')
+  const chooserPromise = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Place image…', exact: true }).click()
+  const chooser = await chooserPromise
+  await chooser.setFiles({ name: spec.name, mimeType: spec.mime, buffer })
+  await page.waitForFunction(
+    (count) => {
+      const api = window as unknown as FlowWindow
+      const store = api.pairdraw?.getStore?.()
+      return !!store && store.graph.nodes.size > count
+    },
+    before,
+    { timeout: 15_000 }
+  )
+}
+
+async function runPaste(
+  page: Page,
+  spec: { text?: string; html?: string; copied?: boolean }
+): Promise<void> {
+  const before = await nodeCount(page)
+  await page.evaluate(
+    async ({ text, html, copied }) => {
+      const data = new DataTransfer()
+      if (copied) {
+        // Loaded by its Vite URL: a static import would resolve in Node, not the page's module graph.
+        const memory = (await import(/* @vite-ignore */ '/src/app/editor/clipboard/memory.ts')) as {
+          getInMemoryClipboardHTML: () => string
+        }
+        const htmlText = memory.getInMemoryClipboardHTML()
+        if (!htmlText) throw new Error('paste: nothing was copied in the app')
+        data.setData('text/html', htmlText)
+      }
+      if (html !== null) data.setData('text/html', html)
+      if (text !== null) data.setData('text/plain', text)
+      window.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
+      )
+    },
+    { text: spec.text ?? null, html: spec.html ?? null, copied: spec.copied === true }
+  )
+  await page.waitForFunction(
+    (count) => {
+      const api = window as unknown as FlowWindow
+      const store = api.pairdraw?.getStore?.()
+      return !!store && store.graph.nodes.size > count
+    },
+    before,
+    { timeout: 15_000 }
+  )
+}
+
+async function runRoute(
+  page: Page,
+  spec: { url: string; status?: number; contentType?: string; body?: string; bodyBase64?: string }
+): Promise<void> {
+  const body =
+    spec.bodyBase64 !== undefined ? Buffer.from(spec.bodyBase64, 'base64') : (spec.body ?? '')
+  await page.route(spec.url, async (route) => {
+    await route.fulfill({
+      status: spec.status ?? 200,
+      contentType: spec.contentType ?? 'application/json',
+      body
+    })
+  })
+}
+
+function elementLocator(
+  page: Page,
+  target: { role: string; label: string; nth?: number }
+): Locator {
+  const matches = page.getByRole(target.role as AriaRole, { name: target.label, exact: true })
+  return target.nth === undefined ? matches.first() : matches.nth(target.nth)
+}
+
+async function runDragStep(
+  page: Page,
+  spec: {
+    from: { role: string; label: string; nth?: number }
+    to: { role: string; label: string; nth?: number }
+    at?: [number, number]
+  }
+): Promise<void> {
+  const from = elementLocator(page, spec.from)
+  const to = elementLocator(page, spec.to)
+  await from.dragTo(to, spec.at ? { targetPosition: { x: spec.at[0], y: spec.at[1] } } : {})
+}
+
 async function reopenFile(page: Page, name: string, bytes: Buffer): Promise<void> {
   const base64 = bytes.toString('base64')
   await page.evaluate(
@@ -287,9 +630,24 @@ async function documentSnapshot(page: Page): Promise<RawDocument> {
     const rpc = (await import(/* @vite-ignore */ rpcUrl)) as {
       executeRPCCommand: (graph: unknown, name: string, args: unknown) => unknown
     }
-    const result = rpc.executeRPCCommand(store.graph, 'tree', {}) as {
+    const result = rpc.executeRPCCommand(store.graph, 'tree', {
+      page_id: store.state.currentPageId
+    }) as {
       page: { id: string; name: string; type: string }
       children: TreeEntry[]
+    }
+    // Reaction ids are bookkeeping, not content; drop them so the dump matches across ports.
+    const stripIds = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(stripIds)
+      if (typeof value === 'object' && value !== null) {
+        const out: Record<string, unknown> = {}
+        for (const [key, item] of Object.entries(value)) {
+          if (key === 'id' || item === undefined) continue
+          out[key] = stripIds(item)
+        }
+        return out
+      }
+      return value
     }
     const nodes: NodeDetail[] = []
     const walk = (entries: TreeEntry[]): void => {
@@ -300,16 +658,60 @@ async function documentSnapshot(page: Page): Promise<RawDocument> {
         if (Array.isArray(source?.styleRuns) && source.styleRuns.length > 0) {
           detail.styleRuns = source.styleRuns
         }
+        // `node --json` omits the variable modes; attach them by collection and mode name.
+        const modes = source?.variableModes
+        if (modes && Object.keys(modes).length > 0) {
+          const named: Record<string, string> = {}
+          for (const [collectionId, modeId] of Object.entries(modes)) {
+            const collection = store.graph.variableCollections?.get(collectionId)
+            const mode = collection?.modes?.find((entryMode) => entryMode.modeId === modeId)
+            named[collection?.name ?? collectionId] = mode?.name ?? modeId
+          }
+          detail.variableModes = named
+        }
+        // `node --json` omits prototype interactions; attach them without reaction ids.
+        if (Array.isArray(source?.prototypeReactions) && source.prototypeReactions.length > 0) {
+          detail.prototypeReactions = stripIds(source.prototypeReactions)
+        }
         nodes.push(detail)
         if (entry.children) walk(entry.children)
       }
     }
     walk(result.children)
+    // Comments live on the document node's plugin data, outside tree/node; reduce them stably.
+    // Loaded by its Vite URL: a static import would resolve in Node, not the page's module graph.
+    const commentsModule = (await import(
+      /* @vite-ignore */ '/packages/scene-graph/src/comments/document.ts'
+    )) as {
+      readComments: (graph: unknown) => Array<{
+        pageId: string
+        nodeId?: string | null
+        x: number
+        y: number
+        offsetX?: number
+        offsetY?: number
+        resolved?: boolean
+        text: string
+        replies?: Array<{ text: string; deleted?: boolean }>
+      }>
+    }
+    const comments = commentsModule.readComments(store.graph).map((thread) => ({
+      pageId: thread.pageId,
+      nodeId: thread.nodeId ?? null,
+      x: thread.x,
+      y: thread.y,
+      offsetX: thread.offsetX ?? 0,
+      offsetY: thread.offsetY ?? 0,
+      resolved: thread.resolved === true,
+      text: thread.text,
+      replies: (thread.replies ?? []).filter((reply) => !reply.deleted).map((reply) => reply.text)
+    }))
     return {
       page: result.page,
       tree: result.children,
       nodes,
-      selection: [...store.state.selectedIds]
+      selection: [...store.state.selectedIds],
+      ...(comments.length > 0 ? { comments } : {})
     }
   })
 }
@@ -386,6 +788,7 @@ async function expectCheckpoints(context: StepContext, checkpoints: Checkpoint[]
     } else {
       counts.file++
       if (written.size === 0) throw new Error('expect: file before any save or export wrote a file')
+      await refreshHandles(context)
     }
   }
 }
@@ -403,43 +806,67 @@ async function executeStep(context: StepContext, step: Step): Promise<void> {
   } else if ('field' in step) {
     await runField(page, step.field)
   } else if ('click' in step) {
-    const control = page.getByRole(step.click.role as AriaRole, {
+    const scope = step.click.region
+      ? page.getByRole('region', { name: step.click.region, exact: true })
+      : page
+    const control = scope.getByRole(step.click.role as AriaRole, {
       name: step.click.label,
       exact: true
     })
-    await (step.click.nth === undefined ? control.first() : control.nth(step.click.nth)).click()
+    const target = step.click.nth === undefined ? control.first() : control.nth(step.click.nth)
+    if (step.click.saveAs) {
+      const fileName = step.click.saveAs
+      const bytes = await withFixedClock(page, () =>
+        captureDownload(page, async () => {
+          await page.evaluate((name) => {
+            const api = window as unknown as FlowWindow
+            api.showSaveFilePicker = undefined
+            window.prompt = () => name
+          }, fileName)
+          await (step.click.double ? target.dblclick() : target.click())
+        })
+      )
+      await mkdir(join(outDir, 'files'), { recursive: true })
+      await writeFile(join(outDir, 'files', fileName), bytes)
+      context.written.add(fileName)
+    } else {
+      await (step.click.double ? target.dblclick() : target.click())
+    }
+  } else if ('drag' in step) {
+    await runDragStep(page, step.drag)
+  } else if ('place' in step) {
+    await runPlace(page, step.place)
+  } else if ('paste' in step) {
+    await runPaste(page, step.paste)
+  } else if ('outside' in step) {
+    await runOutside(context, step.outside.file, step.outside.from)
+  } else if ('window' in step) {
+    await runWindow(page, step.window)
+  } else if ('route' in step) {
+    await runRoute(page, step.route)
   } else if ('type' in step) {
     await page.keyboard.type(step.type)
   } else if ('save' in step) {
-    const bytes = await captureDownload(page, async () => {
-      await page.evaluate(async (fileName) => {
-        const api = window as unknown as FlowWindow // the app's test API, outside this project's src typings
-        // No native picker in the browser test: the prompt names the file, and the app downloads it.
-        api.showSaveFilePicker = undefined
-        window.prompt = () => fileName
-        const store = api.pairdraw?.getStore?.()
-        if (!store) throw new Error('Pairdraw store not initialized')
-        await store.saveFigFileAs()
-      }, step.save.as)
-    })
-    await mkdir(join(outDir, 'files'), { recursive: true })
-    await writeFile(join(outDir, 'files', step.save.as), bytes)
-    context.written.add(step.save.as)
+    await runSave(context, step.save.as)
   } else if ('reopen' in step) {
     const bytes = await readFile(join(outDir, 'files', step.reopen))
     await reopenFile(page, step.reopen, bytes)
   } else if ('export' in step) {
-    const bytes = await captureDownload(page, async () => {
-      await page.evaluate(
-        async ({ format, scale }) => {
-          const api = window as unknown as FlowWindow // the app's test API, outside this project's src typings
-          const store = api.pairdraw?.getStore?.()
-          if (!store) throw new Error('Pairdraw store not initialized')
-          await store.exportSelection(scale, format)
-        },
-        { format: step.export.format, scale: step.export.scale ?? 1 }
-      )
-    })
+    const bytes = await withFixedClock(page, () =>
+      captureDownload(page, async () => {
+        await page.evaluate(
+          async ({ format, scale }) => {
+            const api = window as unknown as FlowWindow // the app's test API, outside this project's src typings
+            const store = api.pairdraw?.getStore?.()
+            if (!store) throw new Error('Pairdraw store not initialized')
+            // The File System Access save dialog never resolves in headless Chromium; download instead.
+            api.showSaveFilePicker = undefined
+            await store.exportSelection(scale, format)
+          },
+          { format: step.export.format, scale: step.export.scale ?? 1 }
+        )
+      })
+    )
     const name = step.export.as ?? `export.${step.export.format}`
     await mkdir(join(outDir, 'files'), { recursive: true })
     await writeFile(join(outDir, 'files', name), bytes)
@@ -448,8 +875,11 @@ async function executeStep(context: StepContext, step: Step): Promise<void> {
     if (step.wait === 'render') {
       await settle(page)
     } else if (step.wait === 'autosave') {
-      await page.waitForTimeout(3500)
-      await settle(page)
+      await advanceClock(page, 3500)
+      await withFixedClock(page, async () => {
+        await page.waitForTimeout(3500)
+        await settle(page)
+      })
     } else if (step.wait === 'settle') {
       const settled = await page.evaluate(async () => {
         const api = window as unknown as FlowWindow // the app's test API, outside this project's src typings
@@ -460,6 +890,7 @@ async function executeStep(context: StepContext, step: Step): Promise<void> {
       })
       if (!settled) await settle(page)
     } else {
+      await advanceClock(page, step.wait)
       await page.waitForTimeout(step.wait)
     }
   } else {
@@ -477,6 +908,9 @@ export async function runFlow(page: Page, flow: Flow, outDir: string): Promise<v
   })
 
   const url = flow.chrome ? '/?test&no-rulers' : '/?test&no-chrome&no-rulers'
+  await page.addInitScript((session) => {
+    ;(window as unknown as FlowWindow).__pairdrawFlowIdSession = session
+  }, flow.id_session)
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   await waitForEditor(page)
 

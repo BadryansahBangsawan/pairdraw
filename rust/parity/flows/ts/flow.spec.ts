@@ -49,6 +49,7 @@ for (const { flow } of selected) {
       deviceScaleFactor: flow.viewport.scale,
       colorScheme: 'dark',
       storageState: flowStorageState(origin),
+      permissions: ['clipboard-read', 'clipboard-write'],
       acceptDownloads: true
     })
     const page = await context.newPage()

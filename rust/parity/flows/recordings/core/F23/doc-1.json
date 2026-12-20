@@ -1,0 +1,67 @@
+{
+  "page": {
+    "id": "n1",
+    "name": "Page 1"
+  },
+  "tree": [
+    {
+      "height": 48,
+      "id": "n2",
+      "name": "photo",
+      "type": "RECTANGLE",
+      "width": 64,
+      "x": 467,
+      "y": 333
+    }
+  ],
+  "nodes": [
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "color": {
+            "a": 0,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "imageHash": "ae2bda38dee6c9ec6d63f284c3fa0562cbcea66c",
+          "imageScaleMode": "FILL",
+          "opacity": 1,
+          "type": "IMAGE",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 48,
+      "id": "n2",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "photo",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "RECTANGLE",
+      "visible": true,
+      "width": 64,
+      "x": 467,
+      "y": 333
+    }
+  ],
+  "selection": [
+    "n2"
+  ]
+}

@@ -1,0 +1,35 @@
+id: core/F09
+description: "Components: create component, instance, override, detach, variants."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [220, 180]] }
+  - key: v
+  - key: secondary-alt-k
+  - expect: doc
+  - menu: [Object, Create instance]
+  - expect: doc
+  - click: { role: button, label: Design }
+  - click: { role: textbox, label: Fill, region: Fill }
+  - key: secondary-a
+  - type: FF0000
+  - key: enter
+  - key: tab
+  - expect: doc
+  - menu: [Object, "Detach instance ⌥⌘B"]
+  - expect: doc
+  - key: escape
+  - key: r
+  - pointer: { drag: [[100, 300], [180, 360]] }
+  - key: v
+  - key: secondary-alt-k
+  - key: r
+  - pointer: { drag: [[220, 300], [300, 360]] }
+  - key: v
+  - key: secondary-alt-k
+  - pointer: { click: [140, 330], mods: [shift] }
+  - menu: [Object, Combine as variants]
+  - expect: doc

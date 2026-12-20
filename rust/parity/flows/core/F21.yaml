@@ -1,0 +1,27 @@
+id: core/F21
+description: "Layers panel: rename, reorder by drag, hide and lock."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - click: { role: button, label: Layers }
+  - key: r
+  - pointer: { drag: [[100, 100], [160, 160]] }
+  - key: r
+  - pointer: { drag: [[220, 100], [280, 160]] }
+  - key: r
+  - pointer: { drag: [[340, 100], [400, 160]] }
+  - key: v
+  - expect: doc
+  - click: { role: treeitem, label: "Rectangle 3 Lock Hide", double: true }
+  - key: secondary-a
+  - type: Hero
+  - key: enter
+  - expect: doc
+  - drag: { from: { role: treeitem, label: "Hero Lock Hide" }, to: { role: treeitem, label: "Rectangle 1 Lock Hide" }, at: [20, 24] }
+  - expect: doc
+  - click: { role: button, label: Hide, nth: 0 }
+  - expect: doc
+  - click: { role: button, label: Lock, nth: 0 }
+  - expect: doc

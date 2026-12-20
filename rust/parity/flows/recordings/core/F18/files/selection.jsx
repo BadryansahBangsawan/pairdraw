@@ -1,0 +1,1 @@
+<Rectangle name="Rectangle 2" x={300} y={100} w={100} h={80} bg="#D9D9D9" />

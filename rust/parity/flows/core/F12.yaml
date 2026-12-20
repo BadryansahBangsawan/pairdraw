@@ -1,0 +1,19 @@
+id: core/F12
+description: "Comments: add a comment, reply to it and resolve the thread."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: c
+  - pointer: { click: [200, 200] }
+  - wait: 200
+  - type: First note
+  - key: enter
+  - expect: doc
+  - type: A reply
+  - key: enter
+  - expect: doc
+  - click: { role: button, label: Resolve, nth: 0 }
+  - expect: doc
+  - key: escape

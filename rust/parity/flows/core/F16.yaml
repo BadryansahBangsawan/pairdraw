@@ -1,0 +1,24 @@
+id: core/F16
+description: "Close a document with unsaved changes: discard, cancel, save."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [200, 180]] }
+  - key: v
+  - key: secondary-w
+  - click: { role: button, label: Cancel }
+  - expect: doc
+  - key: secondary-w
+  - click: { role: button, label: "Don’t Save" }
+  - key: secondary-n
+  - wait: 500
+  - key: r
+  - pointer: { drag: [[260, 100], [360, 180]] }
+  - key: v
+  - expect: doc
+  - key: secondary-w
+  - click: { role: button, label: Save, saveAs: saved.fig }
+  - expect: file

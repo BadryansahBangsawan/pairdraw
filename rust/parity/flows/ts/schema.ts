@@ -51,23 +51,81 @@ export type Checkpoint = z.infer<typeof checkpointSchema>
 export const exportFormatSchema = z.enum(['png', 'svg', 'pdf', 'jsx', 'html', 'pen', 'fig'])
 export type ExportFormat = z.infer<typeof exportFormatSchema>
 
+const clickTargetSchema = z.strictObject({
+  role: z.string().min(1),
+  label: z.string().min(1),
+  nth: z.number().int().nonnegative().optional()
+})
+
+const placeSchema = z.strictObject({
+  place: z.strictObject({
+    name: z.string().min(1),
+    mime: z.string().min(1),
+    content: z.string().optional(),
+    base64: z.string().optional()
+  })
+})
+
 export const stepSchema = z.union([
   z.strictObject({ key: z.string().min(1) }),
   z.strictObject({ pointer: pointerActionSchema }),
   z.strictObject({ command: z.string().min(1) }),
   z.strictObject({ menu: z.array(z.string().min(1)).min(1) }),
   z.strictObject({
+    click: z.strictObject({
+      role: z.string().min(1),
+      label: z.string().min(1),
+      nth: z.number().int().nonnegative().optional(),
+      region: z.string().min(1).optional(),
+      double: z.boolean().optional(),
+      saveAs: z.string().min(1).optional()
+    })
+  }),
+  z.strictObject({
+    drag: z.strictObject({
+      from: clickTargetSchema,
+      to: clickTargetSchema,
+      at: scenePointSchema.optional()
+    })
+  }),
+  z.strictObject({
+    place: placeSchema.shape.place.refine((value) => value.content !== undefined || value.base64 !== undefined, {
+      message: 'place needs content or base64'
+    })
+  }),
+  z.strictObject({
+    paste: z
+      .strictObject({
+        text: z.string().optional(),
+        html: z.string().optional(),
+        copied: z.boolean().optional()
+      })
+      .refine(
+        (value) => value.text !== undefined || value.html !== undefined || value.copied === true,
+        { message: 'paste needs text, html or copied' }
+      )
+  }),
+  z.strictObject({
+    outside: z.strictObject({
+      file: z.string().min(1),
+      from: z.string().min(1)
+    })
+  }),
+  z.strictObject({ window: z.enum(['blur', 'hide']) }),
+  z.strictObject({
+    route: z.strictObject({
+      url: z.string().min(1),
+      status: z.number().int().min(100).max(599).optional(),
+      contentType: z.string().min(1).optional(),
+      body: z.string().optional(),
+      bodyBase64: z.string().optional()
+    })
+  }),
+  z.strictObject({
     field: z.strictObject({
       region: z.string().min(1),
       label: z.string().min(1),
       value: z.union([z.string(), z.number()])
-    })
-  }),
-  z.strictObject({
-    click: z.strictObject({
-      role: z.string().min(1),
-      label: z.string().min(1),
-      nth: z.number().int().nonnegative().optional()
     })
   }),
   z.strictObject({ type: z.string() }),

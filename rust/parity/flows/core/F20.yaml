@@ -1,0 +1,32 @@
+id: core/F20
+description: "Pages: add, rename, reorder by drag and switch."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - click: { role: button, label: Layers }
+  - key: r
+  - pointer: { drag: [[100, 100], [180, 160]] }
+  - key: v
+  - click: { role: button, label: Page 1, double: true }
+  - key: secondary-a
+  - type: Intro
+  - key: enter
+  - expect: doc
+  - click: { role: button, label: Add page }
+  - type: Beta
+  - key: enter
+  - expect: doc
+  - click: { role: button, label: Add page }
+  - type: Gamma
+  - key: enter
+  - expect: doc
+  - drag: { from: { role: button, label: Beta }, to: { role: button, label: Intro }, at: [12, 2] }
+  - pointer: { click: [600, 300] }
+  - key: pageup
+  - expect: doc
+  - click: { role: button, label: Gamma }
+  - expect: doc
+  - click: { role: button, label: Intro }
+  - expect: doc

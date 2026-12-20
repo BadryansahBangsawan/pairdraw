@@ -20,6 +20,7 @@ export default defineConfig({
     deviceScaleFactor: 2,
     colorScheme: 'dark',
     testIdAttribute: 'data-test-id',
+    actionTimeout: 10_000,
     storageState: flowStorageState(origin)
   },
   webServer: [

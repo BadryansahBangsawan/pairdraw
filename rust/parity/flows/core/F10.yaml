@@ -1,0 +1,29 @@
+id: core/F10
+description: "Variables: create a collection and variable, bind a fill and switch mode."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [220, 180]] }
+  - key: v
+  - click: { role: button, label: Design }
+  - menu: [View, Variables…]
+  - click: { role: button, label: Create collection }
+  - click: { role: button, label: Add mode }
+  - click: { role: button, label: Create variable }
+  - click: { role: menuitem, label: "Color Paint values" }
+  - key: secondary-a
+  - type: brand-red
+  - key: enter
+  - click: { role: button, label: Close }
+  - click: { role: button, label: Apply variable, region: Fill, nth: 0 }
+  - click: { role: option, label: "solid fill brand-red" }
+  - expect: doc
+  - click: { role: button, label: Apply variable mode, region: Appearance }
+  - click: { role: menuitem, label: New collection }
+  - wait: 300
+  - click: { role: menuitemradio, label: Mode 2 }
+  - wait: 200
+  - expect: doc

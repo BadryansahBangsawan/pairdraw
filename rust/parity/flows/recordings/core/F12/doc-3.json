@@ -1,0 +1,24 @@
+{
+  "page": {
+    "id": "n1",
+    "name": "Page 1"
+  },
+  "tree": [],
+  "nodes": [],
+  "selection": [],
+  "comments": [
+    {
+      "nodeId": null,
+      "offsetX": 0,
+      "offsetY": 0,
+      "pageId": "n1",
+      "replies": [
+        "A reply"
+      ],
+      "resolved": true,
+      "text": "First note",
+      "x": 200,
+      "y": 200
+    }
+  ]
+}

@@ -1,0 +1,1598 @@
+//! The app shell of slice U1 (`docs/specs/rust-native-ui.md`): the theme the window draws with,
+//! the native menu's state, the keyboard path through the `ui-commands` registry, the command
+//! palette and the toasts, all driving the editor through one command dispatcher.
+
+use std::cell::RefCell;
+use std::rc::{Rc, Weak};
+use std::time::Duration;
+
+use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, VecModel};
+use ui_commands::{
+    FiredShortcut, KeyEvent, KeyPlatform, MenuBuild, MenuGroupView, MenuInputState, MenuLabels,
+    ShortcutAction, ShortcutPlatform, ShortcutState, app_menu_schema, menu_checked, menu_disabled,
+    platform_shortcut, profile_facts, resolve_shortcuts,
+};
+use ui_theme::accent::{AccentPreference, AccentTheme, resolve_accent_palette};
+use ui_theme::messages::{MessageValue, message};
+use ui_theme::theme::{AppTheme, ResolvedTheme};
+
+use crate::command_labels::COMMAND_LABEL_KEYS;
+use crate::fuzzy::{Record, fuzzy_search};
+use crate::menu::{
+    NATIVE_FEATURES, NativeEntry, NativeKind, accelerator_key_parts, native_entries,
+};
+use crate::{App, MainWindow, MenuModel, PaletteRow, Theme, ToastData};
+
+include!(concat!(env!("OUT_DIR"), "/menu-ui/menu_checked.rs"));
+
+// ---------------------------------------------------------------------------------------------
+// Strings
+
+/// The English default of `namespace.key` (a `params()` message keeps its `{name}` slots).
+pub fn text(namespace: &str, key: &str) -> Option<String> {
+    match message(namespace, key)? {
+        MessageValue::Text(value) | MessageValue::Params(value) => Some((*value).to_owned()),
+        MessageValue::Count(forms) => forms.first().map(|(_, value)| (*value).to_owned()),
+    }
+}
+
+fn text_or(namespace: &str, key: &str, fallback: &str) -> String {
+    text(namespace, key).unwrap_or_else(|| fallback.to_owned())
+}
+
+/// `menu` and `commands` labels for the browser menu model the palette is built from.
+struct Labels;
+
+impl MenuLabels for Labels {
+    fn group(&self, key: &str) -> String {
+        text("menu", key).unwrap_or_else(|| {
+            let mut chars = key.chars();
+            chars
+                .next()
+                .map(|first| first.to_uppercase().collect::<String>() + chars.as_str())
+                .unwrap_or_default()
+        })
+    }
+
+    fn item(&self, key: &str) -> String {
+        text_or("menu", key, key)
+    }
+
+    fn command(&self, id: &str) -> String {
+        // `selection.toggleMask` reads `useAsMask` until the selection is a mask.
+        let key = if id == "selection.toggleMask" {
+            Some("useAsMask")
+        } else {
+            COMMAND_LABEL_KEYS
+                .iter()
+                .find(|(candidate, _)| *candidate == id)
+                .map(|(_, key)| *key)
+        };
+        key.and_then(|key| text("commands", key))
+            .unwrap_or_else(|| id.to_owned())
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Theme
+
+/// A CSS colour token value: `#rgb`, `#rrggbb`, `#rrggbbaa` or `rgb(r g b / a)`.
+pub fn parse_css_color(value: &str) -> Option<slint::Color> {
+    let value = value.trim();
+    if let Some(hex) = value.strip_prefix('#') {
+        let digits: Vec<u8> = hex
+            .chars()
+            .map(|ch| ch.to_digit(16).map(|digit| digit as u8))
+            .collect::<Option<_>>()?;
+        let pair = |i: usize| digits[i] * 16 + digits[i + 1];
+        return match digits.len() {
+            3 => Some(slint::Color::from_rgb_u8(
+                digits[0] * 17,
+                digits[1] * 17,
+                digits[2] * 17,
+            )),
+            6 => Some(slint::Color::from_rgb_u8(pair(0), pair(2), pair(4))),
+            8 => Some(slint::Color::from_argb_u8(
+                pair(6),
+                pair(0),
+                pair(2),
+                pair(4),
+            )),
+            _ => None,
+        };
+    }
+    let inner = value
+        .strip_prefix("rgb(")
+        .or_else(|| value.strip_prefix("rgba("))?
+        .strip_suffix(')')?;
+    let (rgb, alpha) = match inner.split_once('/') {
+        Some((rgb, alpha)) => (rgb, alpha.trim().parse::<f32>().ok()?),
+        None => (inner, 1.0),
+    };
+    let channels: Vec<f32> = rgb
+        .split(|ch: char| ch == ',' || ch.is_whitespace())
+        .filter(|part| !part.is_empty())
+        .map(|part| part.parse::<f32>().ok())
+        .collect::<Option<_>>()?;
+    if channels.len() != 3 {
+        return None;
+    }
+    Some(slint::Color::from_argb_u8(
+        (alpha * 255.0).round() as u8,
+        channels[0].round() as u8,
+        channels[1].round() as u8,
+        channels[2].round() as u8,
+    ))
+}
+
+/// The outer layer with the widest blur of a CSS `box-shadow` list: `(color, y, blur)`.
+/// Slint draws one drop shadow, so the elevation keeps its dominant layer.
+pub fn dominant_shadow(value: &str) -> Option<(slint::Color, f32, f32)> {
+    let mut layers: Vec<String> = Vec::new();
+    let mut depth = 0;
+    let mut current = String::new();
+    for ch in value.chars() {
+        match ch {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            ',' if depth == 0 => {
+                layers.push(std::mem::take(&mut current));
+                continue;
+            }
+            _ => {}
+        }
+        current.push(ch);
+    }
+    layers.push(current);
+    layers
+        .iter()
+        .filter(|layer| !layer.trim_start().starts_with("inset"))
+        .filter_map(|layer| {
+            let color_at = layer.find("rgb").or_else(|| layer.find('#'))?;
+            let color = parse_css_color(&layer[color_at..])?;
+            let lengths: Vec<f32> = layer[..color_at]
+                .split_whitespace()
+                .filter_map(|part| part.trim_end_matches("px").parse::<f32>().ok())
+                .collect();
+            Some((color, *lengths.get(1)?, *lengths.get(2)?))
+        })
+        .max_by(|a, b| a.2.total_cmp(&b.2))
+}
+
+fn resolved_accent_theme(theme: ResolvedTheme) -> AccentTheme {
+    match theme {
+        ResolvedTheme::Dark => AccentTheme::Dark,
+        ResolvedTheme::Light => AccentTheme::Light,
+    }
+}
+
+/// Fills the window's `Theme` global from `ui-theme`'s tokens for `theme` and the accent.
+pub fn apply_theme(window: &MainWindow, theme: ResolvedTheme, accent: &AccentPreference) {
+    let palette = resolve_accent_palette(accent, resolved_accent_theme(theme)).ok();
+    let token = |name: &str| -> slint::Color {
+        let accent_value = palette.as_ref().and_then(|palette| {
+            palette
+                .tokens
+                .iter()
+                .find(|(candidate, _)| *candidate == name)
+                .map(|(_, value)| value.clone())
+        });
+        accent_value
+            .as_deref()
+            .or_else(|| ui_theme::tokens::token(theme, name))
+            .and_then(parse_css_color)
+            .unwrap_or_default()
+    };
+    let global = window.global::<Theme>();
+    global.set_canvas(token("--color-canvas"));
+    global.set_panel(token("--color-panel"));
+    global.set_panel_field(token("--color-panel-field"));
+    global.set_raised(token("--color-raised"));
+    global.set_surface(token("--color-surface"));
+    global.set_muted(token("--color-muted"));
+    global.set_hover(token("--color-hover"));
+    global.set_border(token("--color-border"));
+    global.set_accent(token("--color-accent"));
+    global.set_panel_focus(token("--color-panel-focus"));
+    global.set_warning(token("--color-warning"));
+    global.set_warning_bg(token("--color-warning-bg"));
+    global.set_warning_border(token("--color-warning-border"));
+    global.set_error_fill(token("--color-error-fill"));
+    global.set_white(token("--color-white"));
+    global.set_black(token("--color-black"));
+    if let Some((color, y, blur)) =
+        ui_theme::tokens::token(theme, "--elevation-floating").and_then(dominant_shadow)
+    {
+        global.set_floating_shadow_color(color);
+        global.set_floating_shadow_y(y);
+        global.set_floating_shadow_blur(blur);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Commands
+
+/// The menu items and registry commands the native editor runs today. Every other kept item is
+/// shown disabled until its slice lands (see the lane report).
+pub const SUPPORTED_COMMANDS: &[&str] = &[
+    "zoom-in",
+    "zoom-out",
+    "view.zoom100",
+    "view.zoomFit",
+    "view.zoomSelection",
+    "view.zoomNextFrame",
+    "view.zoomPreviousFrame",
+    "edit.undo",
+    "edit.redo",
+    "selection.selectAll",
+    "selection.selectInverse",
+    "theme-light",
+    "theme-dark",
+    "theme-auto",
+    "quit",
+];
+
+/// The schema items with a native accelerator or palette entry that this build cannot run yet.
+pub fn unsupported_menu_ids() -> Vec<String> {
+    native_entries(ShortcutPlatform::Mac, &NATIVE_FEATURES)
+        .into_iter()
+        .filter(|entry| matches!(entry.kind, NativeKind::Item | NativeKind::Checkbox))
+        .filter(|entry| !SUPPORTED_COMMANDS.contains(&entry.id.as_str()))
+        .map(|entry| entry.id)
+        .collect()
+}
+
+/// `zoomAtViewportCenter(delta)`: zoom about the canvas centre (`-100` zooms in).
+fn zoom_at_center(app: &mut App, delta: f64) {
+    let (cx, cy) = (app.viewport.width / 2.0, app.viewport.height / 2.0);
+    app.viewport.apply_zoom(delta, cx, cy);
+}
+
+fn zoom_to_selection(app: &mut App) {
+    let graph = app.document.graph();
+    let nodes: Vec<&scene_graph::types::SceneNode> = app
+        .editor
+        .state
+        .selected_ids
+        .iter()
+        .filter_map(|id| graph.node(id))
+        .collect();
+    if nodes.is_empty() {
+        return;
+    }
+    let bounds = graph.compute_absolute_bounds(&nodes);
+    app.viewport.zoom_to_bounds(
+        bounds.x,
+        bounds.y,
+        bounds.x + bounds.width,
+        bounds.y + bounds.height,
+    );
+}
+
+/// Whether the command `id` can run on `app` now (`EditorCommand.enabled`).
+fn command_enabled(app: &App, id: &str) -> bool {
+    if !SUPPORTED_COMMANDS.contains(&id) {
+        return false;
+    }
+    match id {
+        "view.zoomSelection" => !app.editor.state.selected_ids.is_empty(),
+        "edit.undo" => app.editor.undo.can_undo(),
+        "edit.redo" => app.editor.undo.can_redo(),
+        _ => true,
+    }
+}
+
+/// Runs an editor command or view action on `app`; `false` when it is not available.
+fn run_on_app(app: &mut App, id: &str) -> bool {
+    if !command_enabled(app, id) {
+        return false;
+    }
+    match id {
+        "zoom-in" => zoom_at_center(app, -100.0),
+        "zoom-out" => zoom_at_center(app, 100.0),
+        "view.zoom100" => app.viewport.zoom_to_100(),
+        "view.zoomFit" => {
+            let App {
+                document,
+                viewport,
+                page_id,
+                ..
+            } = app;
+            viewport.zoom_to_fit(document.graph(), page_id);
+        }
+        "view.zoomSelection" => zoom_to_selection(app),
+        "view.zoomNextFrame" | "view.zoomPreviousFrame" => {
+            let next = id == "view.zoomNextFrame";
+            let App {
+                document, editor, ..
+            } = app;
+            if editor
+                .zoom_to_adjacent_frame(document.graph_mut(), next)
+                .is_err()
+            {
+                return false;
+            }
+            zoom_to_selection(app);
+        }
+        "edit.undo" | "edit.redo" => {
+            let App {
+                document, editor, ..
+            } = app;
+            if editor
+                .undo_or_redo(document.graph_mut(), id == "edit.redo")
+                .is_err()
+            {
+                return false;
+            }
+        }
+        "selection.selectAll" => {
+            let App {
+                document, editor, ..
+            } = app;
+            editor.select_all(document.graph());
+        }
+        "selection.selectInverse" => {
+            let App {
+                document, editor, ..
+            } = app;
+            editor.select_inverse(document.graph());
+        }
+        _ => return false,
+    }
+    app.sync_view();
+    app.dirty = true;
+    true
+}
+
+// ---------------------------------------------------------------------------------------------
+// Keys
+
+/// The DOM `key` of a Slint key event's text.
+fn dom_key(text: &str) -> String {
+    let mut chars = text.chars();
+    let (Some(ch), None) = (chars.next(), chars.next()) else {
+        return text.to_owned();
+    };
+    let named = match ch {
+        '\u{8}' => "Backspace",
+        '\t' => "Tab",
+        '\n' | '\r' => "Enter",
+        '\u{1b}' => "Escape",
+        '\u{7f}' => "Delete",
+        '\u{10}' | '\u{15}' => "Shift",
+        '\u{11}' | '\u{16}' => "Control",
+        '\u{12}' => "Alt",
+        '\u{17}' | '\u{18}' => "Meta",
+        '\u{F700}' => "ArrowUp",
+        '\u{F701}' => "ArrowDown",
+        '\u{F702}' => "ArrowLeft",
+        '\u{F703}' => "ArrowRight",
+        '\u{F729}' => "Home",
+        '\u{F72B}' => "End",
+        '\u{F72C}' => "PageUp",
+        '\u{F72D}' => "PageDown",
+        '\u{F704}'..='\u{F71B}' => {
+            return format!("F{}", ch as u32 - 0xF704 + 1);
+        }
+        _ => return ch.to_string(),
+    };
+    named.to_owned()
+}
+
+/// The physical `code` the US layout (the TS key tokens' reference) gives `key`; Slint reports
+/// only the typed text.
+fn dom_code(key: &str) -> String {
+    let mut chars = key.chars();
+    let ch = match (chars.next(), chars.next()) {
+        (Some(ch), None) => ch,
+        _ => {
+            return match key {
+                "Enter" | "Tab" | "Escape" | "Backspace" | "Delete" | "Home" | "End" | "PageUp"
+                | "PageDown" | "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight" => {
+                    key.to_owned()
+                }
+                "Shift" => "ShiftLeft".to_owned(),
+                "Control" => "ControlLeft".to_owned(),
+                "Alt" => "AltLeft".to_owned(),
+                "Meta" => "MetaLeft".to_owned(),
+                other => other.to_owned(),
+            };
+        }
+    };
+    if ch.is_ascii_alphabetic() {
+        return format!("Key{}", ch.to_ascii_uppercase());
+    }
+    if ch.is_ascii_digit() {
+        return format!("Digit{ch}");
+    }
+    let code = match ch {
+        ' ' => "Space",
+        '!' => "Digit1",
+        '@' => "Digit2",
+        '#' => "Digit3",
+        '$' => "Digit4",
+        '%' => "Digit5",
+        '^' => "Digit6",
+        '&' => "Digit7",
+        '*' => "Digit8",
+        '(' => "Digit9",
+        ')' => "Digit0",
+        '-' | '_' => "Minus",
+        '=' | '+' => "Equal",
+        '[' | '{' => "BracketLeft",
+        ']' | '}' => "BracketRight",
+        '\\' | '|' => "Backslash",
+        ';' | ':' => "Semicolon",
+        '\'' | '"' => "Quote",
+        ',' | '<' => "Comma",
+        '.' | '>' => "Period",
+        '/' | '?' => "Slash",
+        '`' | '~' => "Backquote",
+        _ => return String::new(),
+    };
+    code.to_owned()
+}
+
+/// A Slint key event as the DOM `KeyboardEvent` the registry reads. Slint names ⌘ `control`
+/// and ⌃ `meta` on macOS; the DOM names ⌘ `metaKey` and ⌃ `ctrlKey`.
+pub fn key_event(
+    text: &str,
+    control: bool,
+    alt: bool,
+    shift: bool,
+    meta: bool,
+    repeat: bool,
+) -> KeyEvent {
+    let key = dom_key(text);
+    let (ctrl_key, meta_key) = if cfg!(target_os = "macos") {
+        (meta, control)
+    } else {
+        (control, meta)
+    };
+    KeyEvent {
+        code: dom_code(&key),
+        key,
+        meta_key,
+        ctrl_key,
+        alt_key: alt,
+        shift_key: shift,
+        repeat,
+    }
+}
+
+fn key_platform() -> KeyPlatform {
+    if cfg!(target_os = "macos") {
+        KeyPlatform::Mac
+    } else {
+        KeyPlatform::Other
+    }
+}
+
+fn shortcut_platform() -> ShortcutPlatform {
+    if cfg!(target_os = "macos") {
+        ShortcutPlatform::Mac
+    } else if cfg!(target_os = "windows") {
+        ShortcutPlatform::Windows
+    } else {
+        ShortcutPlatform::Linux
+    }
+}
+
+/// The command a fired registry shortcut runs here.
+fn shortcut_command(action: &ShortcutAction) -> Option<&'static str> {
+    match action {
+        ShortcutAction::Command(id) => Some(id),
+        ShortcutAction::ZoomIn => Some("zoom-in"),
+        ShortcutAction::ZoomOut => Some("zoom-out"),
+        _ => None,
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Palette
+
+const PALETTE_RESULT_LIMIT: usize = 12;
+/// `label: pt-2 pb-1` around an 11px label on the body's 1.5 line height.
+const PALETTE_LABEL_HEIGHT: f32 = 8.0 + 16.5 + 4.0;
+/// `item: h-8`.
+const PALETTE_ITEM_HEIGHT: f32 = 32.0;
+/// `group: mb-1 last:mb-0`.
+const PALETTE_GROUP_GAP: f32 = 4.0;
+
+#[derive(Clone, Debug)]
+pub struct PaletteItem {
+    pub id: String,
+    pub label: String,
+    pub icon: Option<String>,
+    pub keys: Vec<String>,
+    pub description: Option<String>,
+    pub keywords: Vec<String>,
+    pub disabled: bool,
+    pub children: Vec<PaletteItem>,
+}
+
+#[derive(Clone, Debug)]
+pub struct PaletteGroup {
+    pub label: String,
+    pub items: Vec<PaletteItem>,
+}
+
+/// `shortcutKeys(shortcut)`: a shortcut token as the keys the palette prints.
+fn shortcut_keys(token: &str, platform: ShortcutPlatform) -> Vec<String> {
+    let mac = platform == ShortcutPlatform::Mac;
+    token
+        .split('+')
+        .map(|key| {
+            match key {
+                "MOD" if mac => "⌘",
+                "MOD" => "Ctrl",
+                "SHIFT" if mac => "⇧",
+                "SHIFT" => "Shift",
+                "ALT" if mac => "⌥",
+                "ALT" => "Alt",
+                other => other,
+            }
+            .to_owned()
+        })
+        .collect()
+}
+
+fn find_schema_entry(id: &str) -> Option<ui_commands::MenuEntry> {
+    fn walk(entries: &[ui_commands::MenuEntry], id: &str) -> Option<ui_commands::MenuEntry> {
+        for entry in entries {
+            if entry.id.as_deref() == Some(id) {
+                return Some(entry.clone());
+            }
+            if let Some(found) = walk(&entry.sub, id) {
+                return Some(found);
+            }
+        }
+        None
+    }
+    app_menu_schema()
+        .iter()
+        .find_map(|group| walk(&group.items, id))
+}
+
+/// `buildPaletteEntries(entry, fallbackIcon, shortcutKeys)`.
+fn palette_entries(
+    entry: &ui_commands::MenuEntryView,
+    fallback_icon: Option<&str>,
+    platform: ShortcutPlatform,
+) -> Vec<PaletteItem> {
+    if entry.separator == Some(true) {
+        return Vec::new();
+    }
+    let children: Vec<PaletteItem> = entry
+        .sub
+        .iter()
+        .flatten()
+        .flat_map(|child| palette_entries(child, fallback_icon, platform))
+        .collect();
+    let Some(menu_id) = entry.menu_id.as_deref() else {
+        return children;
+    };
+    let schema = find_schema_entry(menu_id);
+    let palette = schema.as_ref().and_then(|entry| entry.palette.clone());
+    let label = palette
+        .as_ref()
+        .and_then(|palette| palette.label.as_deref())
+        .and_then(|key| text("menu", key))
+        .unwrap_or_else(|| entry.label.clone());
+    let icon = palette
+        .as_ref()
+        .and_then(|palette| palette.icon.clone())
+        .or_else(|| fallback_icon.map(str::to_owned));
+    let keys = schema
+        .as_ref()
+        .and_then(|entry| platform_shortcut(entry, platform))
+        .map(|token| shortcut_keys(&token, platform))
+        .unwrap_or_default();
+    let item = PaletteItem {
+        id: menu_id.to_owned(),
+        label,
+        icon,
+        keys,
+        description: palette
+            .as_ref()
+            .and_then(|palette| palette.description.clone()),
+        keywords: palette
+            .as_ref()
+            .map(|palette| palette.keywords.clone())
+            .unwrap_or_default(),
+        disabled: entry.disabled == Some(true),
+        children: children.clone(),
+    };
+    let mut out = vec![item];
+    out.extend(children);
+    out
+}
+
+/// `commandGroups` of `useAppMenu`: the browser menu's groups as palette groups. The page group
+/// (`usePagePaletteGroup`) arrives with the pages slice; image AI and plugins are dropped.
+pub fn palette_groups(menus: &[MenuGroupView], platform: ShortcutPlatform) -> Vec<PaletteGroup> {
+    let schema = app_menu_schema();
+    menus
+        .iter()
+        .map(|group| {
+            let icon = schema
+                .iter()
+                .find(|candidate| Labels.group(&candidate.label.to_lowercase()) == group.label)
+                .and_then(|candidate| candidate.palette_icon.clone());
+            PaletteGroup {
+                label: group.label.clone(),
+                items: group
+                    .items
+                    .iter()
+                    .flat_map(|entry| palette_entries(entry, icon.as_deref(), platform))
+                    .filter(|item| item.id != "selection.createComponentSet")
+                    .collect(),
+            }
+        })
+        .collect()
+}
+
+/// `filteredGroups` of `useCommandPalette`: the groups with the items the query keeps.
+pub fn filter_palette(groups: &[PaletteGroup], query: &str, nested: bool) -> Vec<PaletteGroup> {
+    let query = query.trim();
+    let limit = if nested && query.is_empty() {
+        usize::MAX
+    } else {
+        PALETTE_RESULT_LIMIT
+    };
+    let items: Vec<(usize, &PaletteItem)> = groups
+        .iter()
+        .enumerate()
+        .flat_map(|(group, g)| g.items.iter().map(move |item| (group, item)))
+        .collect();
+    let kept: Vec<usize> = if query.is_empty() {
+        (0..items.len()).take(limit).collect()
+    } else {
+        let records: Vec<Record<'_>> = items
+            .iter()
+            .map(|(_, item)| Record {
+                fields: vec![
+                    vec![item.label.as_str()],
+                    item.description.as_deref().into_iter().collect(),
+                    item.keywords.iter().map(String::as_str).collect(),
+                ],
+            })
+            .collect();
+        fuzzy_search(&records, query)
+            .into_iter()
+            .take(limit)
+            .collect()
+    };
+    groups
+        .iter()
+        .enumerate()
+        .map(|(index, group)| PaletteGroup {
+            label: group.label.clone(),
+            items: kept
+                .iter()
+                .filter(|&&at| items[at].0 == index)
+                .map(|&at| items[at].1.clone())
+                .collect(),
+        })
+        .filter(|group| !group.items.is_empty())
+        .collect()
+}
+
+fn icon_image(name: &str) -> Option<slint::Image> {
+    macro_rules! icons {
+        ($($name:literal),*) => {
+            match name {
+                $($name => Some(include_bytes!(concat!("../ui/icons/", $name, ".svg")).as_slice()),)*
+                _ => None,
+            }
+        };
+    }
+    let bytes = icons!(
+        "download",
+        "eye",
+        "file",
+        "files",
+        "layers",
+        "pencil",
+        "type",
+        "variables",
+        "zoom-in",
+        "zoom-out"
+    )?;
+    slint::Image::load_from_svg_data(bytes).ok()
+}
+
+// ---------------------------------------------------------------------------------------------
+// Toasts
+
+/// `ToastVariant`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ToastTone {
+    Default,
+    Warning,
+    Error,
+}
+
+struct Toast {
+    id: i32,
+    message: String,
+    tone: ToastTone,
+    count: i32,
+    copied: bool,
+    timer: slint::Timer,
+}
+
+/// `TOAST_LIMIT`.
+const TOAST_LIMIT: usize = 5;
+
+// ---------------------------------------------------------------------------------------------
+// Shell
+
+/// The browser menu's label of a native entry (`menu` namespace or the command's label).
+fn translated_title(entry: &NativeEntry) -> Option<String> {
+    if entry.kind == NativeKind::Group {
+        return text("menu", &entry.label.to_lowercase());
+    }
+    if let Some(key) = ui_commands::translated_label_key(&entry.id) {
+        return text("menu", key);
+    }
+    entry
+        .command
+        .as_deref()
+        .map(|command| Labels.command(command))
+        .or_else(|| {
+            COMMAND_LABEL_KEYS
+                .iter()
+                .any(|(id, _)| *id == entry.id)
+                .then(|| Labels.command(&entry.id))
+        })
+}
+
+/// The shell state of one window.
+pub struct Shell {
+    app: Rc<RefCell<App>>,
+    window: slint::Weak<MainWindow>,
+    redraw: Rc<dyn Fn()>,
+    entries: Vec<NativeEntry>,
+    pub theme_setting: AppTheme,
+    pub accent: AccentPreference,
+    palette_open: bool,
+    palette_groups: Vec<PaletteGroup>,
+    palette_nav: Vec<PaletteGroup>,
+    palette_rows: Vec<(bool, Option<PaletteItem>)>,
+    palette_highlighted: i32,
+    toasts: Vec<Toast>,
+    next_toast: i32,
+    self_ref: Weak<RefCell<Shell>>,
+}
+
+impl Shell {
+    fn window(&self) -> Option<MainWindow> {
+        self.window.upgrade()
+    }
+
+    /// The theme in effect for the stored setting.
+    pub fn resolved_theme(&self) -> ResolvedTheme {
+        match self.window() {
+            Some(window) => resolve_theme(self.theme_setting, &window),
+            None => resolve_setting(self.theme_setting, true),
+        }
+    }
+
+    pub fn set_theme(&mut self, setting: AppTheme) {
+        self.theme_setting = setting;
+        if let Some(window) = self.window() {
+            apply_theme(&window, self.resolved_theme(), &self.accent);
+        }
+        self.refresh_menu();
+    }
+
+    fn menu_state(&self) -> MenuInputState {
+        let app = self.app.borrow();
+        MenuInputState {
+            has_writable_source: true,
+            selected_count: app.editor.state.selected_ids.len(),
+            theme: self.theme_setting.as_str().to_owned(),
+            ..MenuInputState::default()
+        }
+    }
+
+    /// Whether the native menu item `id` is enabled.
+    fn item_enabled(&self, entry: &NativeEntry, state: &MenuInputState) -> bool {
+        let app = self.app.borrow();
+        let id = entry.id.as_str();
+        command_enabled(&app, id) && menu_disabled(id, state) != Some(true)
+    }
+
+    /// Writes the native menu's titles, shortcuts, enabled and check states (`MenuModel`).
+    pub fn refresh_menu(&self) {
+        let Some(window) = self.window() else { return };
+        let state = self.menu_state();
+        let model = window.global::<MenuModel>();
+        let platform = ShortcutPlatform::Mac;
+        let titles: Vec<SharedString> = self
+            .entries
+            .iter()
+            .map(|entry| SharedString::from(entry.label.as_str()))
+            .collect();
+        let enabled: Vec<bool> = self
+            .entries
+            .iter()
+            .map(|entry| match entry.kind {
+                NativeKind::Item | NativeKind::Checkbox => self.item_enabled(entry, &state),
+                NativeKind::Submenu => {
+                    entry.id != "open-recent"
+                        && menu_disabled(&entry.id, &state) != Some(true)
+                        && entry.children.iter().any(|&child| {
+                            let child = &self.entries[child];
+                            matches!(child.kind, NativeKind::Item | NativeKind::Checkbox)
+                                && self.item_enabled(child, &state)
+                        })
+                }
+                _ => true,
+            })
+            .collect();
+        let shortcuts: Vec<slint::Keys> = self
+            .entries
+            .iter()
+            .map(|entry| {
+                entry
+                    .accelerator
+                    .as_deref()
+                    .and_then(|accelerator| accelerator_key_parts(accelerator, platform))
+                    .and_then(|parts| {
+                        slint::Keys::from_parts(parts.iter().map(String::as_str)).ok()
+                    })
+                    .unwrap_or_default()
+            })
+            .collect();
+        model.set_titles(ModelRc::new(VecModel::from(titles)));
+        model.set_enabled(ModelRc::new(VecModel::from(enabled)));
+        model.set_shortcuts(ModelRc::new(VecModel::from(shortcuts)));
+        for entry in self
+            .entries
+            .iter()
+            .filter(|e| e.kind == NativeKind::Checkbox)
+        {
+            set_menu_checked(
+                &model,
+                entry.index,
+                menu_checked(&entry.id, &state).unwrap_or(true),
+            );
+        }
+    }
+
+    /// Runs the command `id` (a menu item, a registry command or a palette item).
+    pub fn dispatch(&mut self, id: &str) -> bool {
+        let ran = match id {
+            "theme-light" => {
+                self.set_theme(AppTheme::Light);
+                true
+            }
+            "theme-dark" => {
+                self.set_theme(AppTheme::Dark);
+                true
+            }
+            "theme-auto" => {
+                self.set_theme(AppTheme::Auto);
+                true
+            }
+            "quit" => {
+                let _ = slint::quit_event_loop();
+                true
+            }
+            _ => {
+                let ran = run_on_app(&mut self.app.borrow_mut(), id);
+                if ran {
+                    (self.redraw)();
+                }
+                ran
+            }
+        };
+        if ran {
+            self.refresh_menu();
+        }
+        ran
+    }
+
+    /// A flow's `menu` step: the top menu and item titles (schema or translated, any case) of a
+    /// native menu item, which then runs as if chosen.
+    pub fn run_menu_path(&mut self, path: &[String]) -> Result<(), String> {
+        let same = |a: &str, b: &str| {
+            a.trim_end_matches('…')
+                .eq_ignore_ascii_case(b.trim_end_matches('…'))
+        };
+        let mut level: Vec<usize> = self
+            .entries
+            .iter()
+            .filter(|entry| entry.kind == NativeKind::Group)
+            .map(|entry| entry.index)
+            .collect();
+        let mut found = None;
+        for title in path {
+            let entry = level
+                .iter()
+                .map(|&index| &self.entries[index])
+                .find(|entry| {
+                    same(&entry.label, title)
+                        || translated_title(entry).is_some_and(|label| same(&label, title))
+                })
+                .ok_or_else(|| format!("menu step [{}]: no item {title:?}", path.join(", ")))?;
+            level = entry.children.clone();
+            found = Some(entry.index);
+        }
+        let index = found.ok_or_else(|| "menu step with an empty path".to_owned())?;
+        let entry = self.entries[index].clone();
+        if !matches!(entry.kind, NativeKind::Item | NativeKind::Checkbox) {
+            return Err(format!("menu step [{}] names a submenu", path.join(", ")));
+        }
+        if self.dispatch(&entry.id) {
+            Ok(())
+        } else {
+            Err(format!(
+                "menu step [{}] ({}) is not available in rust/desktop yet",
+                path.join(", "),
+                entry.id
+            ))
+        }
+    }
+
+    /// A native menu item at `index` was chosen.
+    pub fn menu_activated(&mut self, index: usize) {
+        let Some(entry) = self.entries.get(index).cloned() else {
+            return;
+        };
+        if entry.kind == NativeKind::Checkbox {
+            // The item flipped its own check state; the app state decides it.
+            self.refresh_menu();
+        }
+        self.dispatch(&entry.id);
+    }
+
+    /// The registry's input state for a key on the canvas.
+    fn shortcut_state(&self) -> ShortcutState {
+        let facts = profile_facts("design", "design");
+        ShortcutState {
+            shortcuts_mode: facts.shortcuts,
+            tool_keys: facts
+                .tool_keys
+                .iter()
+                .map(|(key, tool)| ((*key).to_owned(), (*tool).to_owned()))
+                .collect(),
+            canvas_focus: true,
+            ..ShortcutState::default()
+        }
+    }
+
+    /// A key reached the canvas: the palette key, then every shortcut the registry fires.
+    /// Returns whether the key was consumed.
+    pub fn key_pressed(&mut self, event: &KeyEvent) -> bool {
+        let mac = cfg!(target_os = "macos");
+        let platform_modifier = if mac {
+            event.meta_key && !event.ctrl_key
+        } else {
+            event.ctrl_key && !event.meta_key
+        };
+        if platform_modifier && !event.alt_key && !event.shift_key && event.code == "KeyK" {
+            self.open_palette();
+            return true;
+        }
+        let resolution = resolve_shortcuts(event, key_platform(), &self.shortcut_state());
+        let mut consumed = resolution.prevented;
+        for fired in resolution.fired {
+            match fired {
+                FiredShortcut::Tool { tool, .. } => {
+                    let facts = profile_facts("design", "design");
+                    if let Some((_, name)) = facts.tool_keys.iter().find(|(_, name)| *name == tool)
+                    {
+                        self.app.borrow_mut().editor.set_active_tool(name);
+                    }
+                    consumed = true;
+                }
+                FiredShortcut::Shortcut { def, .. } => {
+                    if let Some(id) = shortcut_command(&def.action) {
+                        consumed |= self.dispatch(id);
+                    }
+                }
+            }
+        }
+        consumed
+    }
+
+    // -- palette ------------------------------------------------------------------------------
+
+    fn rebuild_palette_groups(&mut self) {
+        let state = self.menu_state();
+        let command_enabled_map: std::collections::HashMap<String, bool> = {
+            let app = self.app.borrow();
+            ui_commands::all_command_metadata()
+                .iter()
+                .map(|(id, _)| ((*id).to_owned(), command_enabled(&app, id)))
+                .collect()
+        };
+        let user_agent = if cfg!(target_os = "macos") {
+            "Macintosh"
+        } else {
+            "Linux"
+        };
+        let build = MenuBuild {
+            state: &state,
+            user_agent,
+            command_enabled: &command_enabled_map,
+            other_pages: &[],
+            language_entries: &[],
+            labels: &Labels,
+        };
+        let menus = ui_commands::build_top_menus(&build).unwrap_or_default();
+        let mut groups = palette_groups(&menus, shortcut_platform());
+        // Items whose command this build cannot run are disabled, as in the native menu.
+        let app = self.app.borrow();
+        let disable = |item: &mut PaletteItem| {
+            if item.children.is_empty() && !SUPPORTED_COMMANDS.contains(&item.id.as_str()) {
+                item.disabled = true;
+            } else if item.children.is_empty() {
+                item.disabled |= !command_enabled(&app, &item.id);
+            }
+        };
+        for group in &mut groups {
+            for item in &mut group.items {
+                disable(item);
+                for child in &mut item.children {
+                    disable(child);
+                }
+            }
+        }
+        drop(app);
+        self.palette_groups = groups;
+    }
+
+    pub fn open_palette(&mut self) {
+        self.rebuild_palette_groups();
+        self.palette_nav.clear();
+        self.palette_open = true;
+        if let Some(window) = self.window() {
+            window.set_palette_query(SharedString::new());
+            window.set_palette_open(true);
+            window.invoke_focus_palette();
+        }
+        self.update_palette_rows("");
+    }
+
+    pub fn close_palette(&mut self) {
+        self.palette_open = false;
+        self.palette_nav.clear();
+        if let Some(window) = self.window() {
+            window.set_palette_open(false);
+            window.set_palette_query(SharedString::new());
+            window.invoke_focus_canvas();
+        }
+    }
+
+    pub fn palette_query_edited(&mut self, query: &str) {
+        self.update_palette_rows(query);
+    }
+
+    fn update_palette_rows(&mut self, query: &str) {
+        let nested = !self.palette_nav.is_empty();
+        let current: Vec<PaletteGroup> = match self.palette_nav.last() {
+            Some(step) => vec![step.clone()],
+            None => self.palette_groups.clone(),
+        };
+        let filtered = filter_palette(&current, query, nested);
+        let mut rows: Vec<PaletteRow> = Vec::new();
+        let mut kept: Vec<(bool, Option<PaletteItem>)> = Vec::new();
+        let mut y = 0.0f32;
+        let count = filtered.len();
+        for (index, group) in filtered.into_iter().enumerate() {
+            if !group.label.is_empty() {
+                rows.push(PaletteRow {
+                    header: true,
+                    label: group.label.as_str().into(),
+                    y,
+                    height: PALETTE_LABEL_HEIGHT,
+                    ..PaletteRow::default()
+                });
+                kept.push((true, None));
+                y += PALETTE_LABEL_HEIGHT;
+            }
+            for item in group.items {
+                let icon = item.icon.as_deref().and_then(icon_image);
+                rows.push(PaletteRow {
+                    header: false,
+                    id: item.id.as_str().into(),
+                    label: item.label.as_str().into(),
+                    has_icon: icon.is_some(),
+                    icon: icon.unwrap_or_default(),
+                    keys: ModelRc::new(VecModel::from(
+                        item.keys
+                            .iter()
+                            .map(|key| SharedString::from(key.as_str()))
+                            .collect::<Vec<_>>(),
+                    )),
+                    disabled: item.disabled,
+                    y,
+                    height: PALETTE_ITEM_HEIGHT,
+                });
+                kept.push((false, Some(item)));
+                y += PALETTE_ITEM_HEIGHT;
+            }
+            if index + 1 < count {
+                y += PALETTE_GROUP_GAP;
+            }
+        }
+        // The listbox highlights its first item when the list changes.
+        self.palette_highlighted = kept
+            .iter()
+            .position(|(header, item)| !header && item.as_ref().is_some_and(|i| !i.disabled))
+            .map_or(-1, |index| index as i32);
+        self.palette_rows = kept;
+        if let Some(window) = self.window() {
+            window.set_palette_rows(ModelRc::new(VecModel::from(rows)));
+            window.set_palette_highlighted(self.palette_highlighted);
+            window.set_palette_nested(nested);
+            window.set_palette_scroll_y(0.0);
+        }
+    }
+
+    pub fn palette_move(&mut self, step: i32) {
+        let selectable: Vec<i32> = self
+            .palette_rows
+            .iter()
+            .enumerate()
+            .filter(|(_, (header, item))| !header && item.as_ref().is_some_and(|i| !i.disabled))
+            .map(|(index, _)| index as i32)
+            .collect();
+        if selectable.is_empty() {
+            return;
+        }
+        let at = selectable
+            .iter()
+            .position(|&index| index == self.palette_highlighted);
+        let next = match at {
+            Some(at) => (at as i32 + step).clamp(0, selectable.len() as i32 - 1) as usize,
+            None => 0,
+        };
+        self.palette_highlighted = selectable[next];
+        let Some(window) = self.window() else { return };
+        window.set_palette_highlighted(self.palette_highlighted);
+        // Keep the highlighted row in view.
+        let rows = window.get_palette_rows();
+        if let Some(row) = rows.row_data(self.palette_highlighted as usize) {
+            let visible = window.get_palette_list_height();
+            let top = -window.get_palette_scroll_y();
+            let padding = 6.0;
+            let row_top = row.y + padding;
+            let row_bottom = row_top + row.height;
+            if row_top < top {
+                window.set_palette_scroll_y(-(row_top - padding).max(0.0));
+            } else if row_bottom > top + visible {
+                window.set_palette_scroll_y(-(row_bottom + padding - visible));
+            }
+        }
+    }
+
+    pub fn palette_hover(&mut self, index: i32) {
+        let selectable = self
+            .palette_rows
+            .get(index as usize)
+            .is_some_and(|(header, item)| !header && item.as_ref().is_some_and(|i| !i.disabled));
+        if selectable && index != self.palette_highlighted {
+            self.palette_highlighted = index;
+            if let Some(window) = self.window() {
+                window.set_palette_highlighted(index);
+            }
+        }
+    }
+
+    /// `select(item)`: open its children, or run it and close.
+    pub fn palette_run(&mut self, index: i32) {
+        let Some((_, Some(item))) = self.palette_rows.get(index as usize).cloned() else {
+            return;
+        };
+        if item.disabled {
+            return;
+        }
+        if !item.children.is_empty() {
+            self.palette_nav.push(PaletteGroup {
+                label: item.label.clone(),
+                items: item.children.clone(),
+            });
+            if let Some(window) = self.window() {
+                window.set_palette_query(SharedString::new());
+            }
+            self.update_palette_rows("");
+            return;
+        }
+        self.close_palette();
+        self.dispatch(&item.id);
+    }
+
+    pub fn palette_back(&mut self) -> bool {
+        if self.palette_nav.pop().is_none() {
+            return false;
+        }
+        if let Some(window) = self.window() {
+            window.set_palette_query(SharedString::new());
+        }
+        self.update_palette_rows("");
+        true
+    }
+
+    /// The rows the palette shows, for tests: `(is_header, label, disabled)`.
+    pub fn palette_row_labels(&self) -> Vec<(bool, String, bool)> {
+        let Some(window) = self.window() else {
+            return Vec::new();
+        };
+        window
+            .get_palette_rows()
+            .iter()
+            .map(|row| (row.header, row.label.to_string(), row.disabled))
+            .collect()
+    }
+
+    pub fn palette_is_open(&self) -> bool {
+        self.palette_open
+    }
+
+    // -- toasts -------------------------------------------------------------------------------
+
+    /// `toast.info/warning/error(message)`: same message and tone add to the count.
+    pub fn toast(&mut self, message: &str, tone: ToastTone) {
+        let duration = Duration::from_millis(match tone {
+            ToastTone::Error => 10_000,
+            _ => 3_000,
+        });
+        let existing = self
+            .toasts
+            .iter()
+            .position(|toast| toast.message == message && toast.tone == tone);
+        let id = match existing {
+            Some(at) => {
+                self.toasts[at].count += 1;
+                self.toasts[at].id
+            }
+            None => {
+                self.next_toast += 1;
+                self.toasts.push(Toast {
+                    id: self.next_toast,
+                    message: message.to_owned(),
+                    tone,
+                    count: 1,
+                    copied: false,
+                    timer: slint::Timer::default(),
+                });
+                while self.toasts.len() > TOAST_LIMIT {
+                    self.toasts.remove(0);
+                }
+                self.next_toast
+            }
+        };
+        if let Some(toast) = self.toasts.iter().find(|toast| toast.id == id) {
+            let shell = self.self_ref.clone();
+            toast
+                .timer
+                .start(slint::TimerMode::SingleShot, duration, move || {
+                    if let Some(shell) = shell.upgrade() {
+                        shell.borrow_mut().dismiss_toast(id);
+                    }
+                });
+        }
+        self.sync_toasts();
+    }
+
+    pub fn dismiss_toast(&mut self, id: i32) {
+        self.toasts.retain(|toast| toast.id != id);
+        self.sync_toasts();
+    }
+
+    pub fn copy_toast(&mut self, id: i32) {
+        let Some(toast) = self.toasts.iter_mut().find(|toast| toast.id == id) else {
+            return;
+        };
+        if copy_to_clipboard(&toast.message) {
+            toast.copied = true;
+        }
+        self.sync_toasts();
+    }
+
+    fn sync_toasts(&self) {
+        let Some(window) = self.window() else { return };
+        let data: Vec<ToastData> = self
+            .toasts
+            .iter()
+            .map(|toast| ToastData {
+                id: toast.id,
+                message: toast.message.as_str().into(),
+                tone: match toast.tone {
+                    ToastTone::Default => 0,
+                    ToastTone::Warning => 1,
+                    ToastTone::Error => 2,
+                },
+                count: toast.count,
+                copied: toast.copied,
+            })
+            .collect();
+        window.set_toasts(ModelRc::new(VecModel::from(data)));
+    }
+}
+
+/// `navigator.clipboard.writeText`: the macOS pasteboard through `pbcopy`.
+fn copy_to_clipboard(text: &str) -> bool {
+    use std::io::Write as _;
+    if !cfg!(target_os = "macos") {
+        return false;
+    }
+    let Ok(mut child) = std::process::Command::new("pbcopy")
+        .stdin(std::process::Stdio::piped())
+        .spawn()
+    else {
+        return false;
+    };
+    let written = child
+        .stdin
+        .take()
+        .is_some_and(|mut stdin| stdin.write_all(text.as_bytes()).is_ok());
+    child.wait().is_ok_and(|status| status.success()) && written
+}
+
+/// Sets the window's labels from the string catalog.
+fn apply_labels(window: &MainWindow) {
+    let preview_shortcut = if cfg!(target_os = "macos") {
+        "⌘⌥↩"
+    } else {
+        "Ctrl+Alt+Enter"
+    };
+    window.set_preview_label(
+        text_or("editor", "startPreview", "Preview ({shortcut})")
+            .replace("{shortcut}", preview_shortcut)
+            .into(),
+    );
+    window.set_settings_label(text_or("settings", "title", "Settings").into());
+    window.set_palette_placeholder(
+        text_or(
+            "commands",
+            "paletteSearchPlaceholder",
+            "Type a command or search…",
+        )
+        .into(),
+    );
+    window.set_palette_search_label(
+        text_or("commands", "paletteSearchAriaLabel", "Search commands").into(),
+    );
+    window.set_palette_label(text_or("commands", "paletteAriaLabel", "Command palette").into());
+    window.set_palette_empty(text_or("commands", "paletteNoCommands", "No commands found").into());
+    window.set_palette_back_label(text_or("commands", "paletteBack", "Back").into());
+    window.set_close_label(text_or("common", "close", "Close").into());
+    window.set_copy_label(text_or("common", "copyMessage", "Copy message").into());
+    window.set_copied_label(text_or("common", "copiedExclamation", "Copied!").into());
+    window.set_toasts_label(
+        format!(
+            "{} (F8)",
+            text_or("settings", "notifications", "Notifications")
+        )
+        .into(),
+    );
+}
+
+/// Wires the shell into `window` for `app`; `redraw` draws the canvas after a view change.
+/// `resolvedAppTheme`: the theme a setting stands for, `auto` following the OS colour scheme
+/// (the window's `system-dark`).
+pub fn resolve_theme(setting: AppTheme, window: &MainWindow) -> ResolvedTheme {
+    resolve_setting(setting, window.get_system_dark())
+}
+
+fn resolve_setting(setting: AppTheme, system_dark: bool) -> ResolvedTheme {
+    match setting {
+        AppTheme::Dark => ResolvedTheme::Dark,
+        AppTheme::Light => ResolvedTheme::Light,
+        AppTheme::Auto if system_dark => ResolvedTheme::Dark,
+        AppTheme::Auto => ResolvedTheme::Light,
+    }
+}
+
+/// The editor's `state.theme` for a resolved app theme (`store.state.theme`, theme.ts:54).
+pub fn interface_theme(theme: ResolvedTheme) -> core_editor::e3::InterfaceTheme {
+    match theme {
+        ResolvedTheme::Dark => core_editor::e3::InterfaceTheme::Dark,
+        ResolvedTheme::Light => core_editor::e3::InterfaceTheme::Light,
+    }
+}
+
+pub fn install(
+    window: &MainWindow,
+    app: Rc<RefCell<App>>,
+    redraw: Rc<dyn Fn()>,
+    theme: AppTheme,
+    accent: AccentPreference,
+) -> Rc<RefCell<Shell>> {
+    let shell = Rc::new_cyclic(|self_ref| {
+        RefCell::new(Shell {
+            app,
+            window: window.as_weak(),
+            redraw,
+            entries: native_entries(ShortcutPlatform::Mac, &NATIVE_FEATURES),
+            theme_setting: theme,
+            accent,
+            palette_open: false,
+            palette_groups: Vec::new(),
+            palette_nav: Vec::new(),
+            palette_rows: Vec::new(),
+            palette_highlighted: -1,
+            toasts: Vec::new(),
+            next_toast: 0,
+            self_ref: self_ref.clone(),
+        })
+    });
+    apply_labels(window);
+    {
+        let shell = shell.borrow();
+        apply_theme(window, shell.resolved_theme(), &shell.accent);
+        shell.refresh_menu();
+    }
+    let weak = Rc::downgrade(&shell);
+    let with = move |f: &dyn Fn(&mut Shell)| {
+        if let Some(shell) = weak.upgrade() {
+            f(&mut shell.borrow_mut());
+        }
+    };
+    let model = window.global::<MenuModel>();
+    {
+        let with = with.clone();
+        model.on_activated(move |index| with(&|shell| shell.menu_activated(index as usize)));
+    }
+    {
+        let with = with.clone();
+        model.on_app_activated(move |id| with(&|shell| _ = shell.dispatch(&id)));
+    }
+    {
+        let window_weak = window.as_weak();
+        model.on_minimize_window(move || {
+            if let Some(window) = window_weak.upgrade() {
+                window.window().set_minimized(true);
+            }
+        });
+    }
+    {
+        let window_weak = window.as_weak();
+        model.on_zoom_window(move || {
+            if let Some(window) = window_weak.upgrade() {
+                let maximized = window.window().is_maximized();
+                window.window().set_maximized(!maximized);
+            }
+        });
+    }
+    {
+        let window_weak = window.as_weak();
+        window.on_drag_window(move || {
+            use slint::winit_030::WinitWindowAccessor as _;
+            if let Some(window) = window_weak.upgrade() {
+                window.window().with_winit_window(|winit| {
+                    let _ = winit.drag_window();
+                });
+            }
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_settings(move || with(&|shell| _ = shell.dispatch("settings")));
+    }
+    {
+        let with = with.clone();
+        window.on_preview(move || with(&|shell| _ = shell.dispatch("toggle-preview")));
+    }
+    {
+        let weak = Rc::downgrade(&shell);
+        window.on_key_pressed(move |text, control, alt, shift, meta, repeat| {
+            let event = key_event(&text, control, alt, shift, meta, repeat);
+            weak.upgrade()
+                .is_some_and(|shell| shell.borrow_mut().key_pressed(&event))
+        });
+    }
+    window.on_key_released(|_, _, _, _, _| false);
+    {
+        let with = with.clone();
+        window.on_palette_query_edited(move |query| {
+            with(&|shell| shell.palette_query_edited(&query))
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_palette_move(move |step| with(&|shell| shell.palette_move(step)));
+    }
+    {
+        let with = with.clone();
+        window.on_palette_run_highlighted(move || {
+            with(&|shell| {
+                let index = shell.palette_highlighted;
+                shell.palette_run(index);
+            })
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_palette_run_row(move |index| with(&|shell| shell.palette_run(index)));
+    }
+    {
+        let with = with.clone();
+        window.on_palette_hover_row(move |index| with(&|shell| shell.palette_hover(index)));
+    }
+    {
+        let weak = Rc::downgrade(&shell);
+        window.on_palette_back(move || {
+            weak.upgrade()
+                .is_some_and(|shell| shell.borrow_mut().palette_back())
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_palette_close(move || with(&|shell| shell.close_palette()));
+    }
+    {
+        let with = with.clone();
+        window.on_toast_copy(move |id| with(&|shell| shell.copy_toast(id)));
+    }
+    {
+        let with = with.clone();
+        window.on_toast_dismiss(move |id| with(&|shell| shell.dismiss_toast(id)));
+    }
+    {
+        let with = with.clone();
+        window.on_system_dark_changed(move || {
+            with(&|shell| {
+                if shell.theme_setting == AppTheme::Auto {
+                    shell.set_theme(AppTheme::Auto);
+                }
+            })
+        });
+    }
+    shell
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn css_colors_parse() {
+        assert_eq!(
+            parse_css_color("#0e0e10"),
+            Some(slint::Color::from_rgb_u8(14, 14, 16))
+        );
+        assert_eq!(
+            parse_css_color("rgb(255 255 255 / 0.075)"),
+            Some(slint::Color::from_argb_u8(19, 255, 255, 255))
+        );
+    }
+
+    #[test]
+    fn floating_elevation_keeps_its_widest_outer_layer() {
+        let shadow = dominant_shadow(
+            "inset 0 1px 0 rgb(255 255 255 / 0.045), 0 2px 6px rgb(0 0 0 / 0.4), 0 16px 40px rgb(0 0 0 / 0.45)",
+        );
+        assert_eq!(
+            shadow,
+            Some((slint::Color::from_argb_u8(115, 0, 0, 0), 16.0, 40.0))
+        );
+    }
+
+    #[test]
+    fn slint_key_text_becomes_dom_keys() {
+        let event = key_event("!", false, false, true, false, false);
+        assert_eq!((event.key.as_str(), event.code.as_str()), ("!", "Digit1"));
+        let event = key_event("=", true, false, false, false, false);
+        assert_eq!(event.code, "Equal");
+        assert_eq!(event.meta_key, cfg!(target_os = "macos"));
+        assert_eq!(
+            key_event("\u{1b}", false, false, false, false, false).key,
+            "Escape"
+        );
+    }
+
+    #[test]
+    fn palette_shortcut_keys_use_mac_symbols() {
+        assert_eq!(
+            shortcut_keys("MOD+SHIFT+K", ShortcutPlatform::Mac),
+            vec!["⌘", "⇧", "K"]
+        );
+    }
+}

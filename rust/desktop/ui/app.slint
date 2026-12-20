@@ -1,0 +1,675 @@
+// The native shell of slice U1 (docs/specs/rust-native-ui.md): the top bar, the canvas region
+// under it, the app menu, the command palette and the toasts, ported from the Vue app at
+// `003ed1ce49`. Sizes are the Tailwind classes of the Vue sources, written as multiples of the
+// `--spacing` token (`UiThemeDark.spacing`, 4px) or as the named tokens; colours come from the
+// `Theme` global, which the app fills from `ui-theme`'s resolved tokens and accent palette.
+
+import { UiThemeDark as Tokens, UiMotion } from "../../shared/ui-theme/ui/theme.slint";
+import "fonts/InstrumentSans-Variable.ttf";
+import { MenuModel, MenuWindow } from "pairdraw-menu.slint";
+import { Palette } from "std-widgets.slint";
+export { MenuModel }
+
+/// The resolved colours of the theme in effect (`ui-theme` tokens plus the accent palette),
+/// written by `rust/desktop/src/shell.rs`.
+export global Theme {
+    in-out property <color> canvas;
+    in-out property <color> panel;
+    in-out property <color> panel-field;
+    in-out property <color> raised;
+    in-out property <color> surface;
+    in-out property <color> muted;
+    in-out property <color> hover;
+    in-out property <color> border;
+    in-out property <color> accent;
+    in-out property <color> panel-focus;
+    in-out property <color> warning;
+    in-out property <color> warning-bg;
+    in-out property <color> warning-border;
+    in-out property <color> error-fill;
+    in-out property <color> white;
+    in-out property <color> black;
+    /// The strongest layer of `--elevation-floating` (Slint draws one drop shadow).
+    in-out property <color> floating-shadow-color;
+    in-out property <length> floating-shadow-blur;
+    in-out property <length> floating-shadow-y;
+    /// `font-ui` (`src/app.css`), the bundled Instrument Sans.
+    out property <string> font-ui: "Instrument Sans";
+}
+
+/// A row of the command palette list: a group label or an item.
+export struct PaletteRow {
+    header: bool,
+    id: string,
+    label: string,
+    icon: image,
+    has-icon: bool,
+    keys: [string],
+    disabled: bool,
+    y: length,
+    height: length,
+}
+
+export struct ToastData {
+    id: int,
+    message: string,
+    // 0 default, 1 warning, 2 error (`ToastVariant`).
+    tone: int,
+    count: int,
+    copied: bool,
+}
+
+/// `IconButton.vue` (`src/theme/button/icon-button.ts`): size `sm` is `size-7 rounded-lg`, `md`
+/// is `size-8 rounded-lg`; muted ink, the hover tint and the surface ink on hover.
+component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <length> size: Tokens.spacing * 7;
+    in property <length> icon-size: Tokens.spacing * 4;
+    callback clicked();
+    width: self.size;
+    height: self.size;
+    border-radius: Tokens.radius-lg;
+    background: touch.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Image {
+        source: root.icon;
+        width: root.icon-size;
+        height: root.icon-size;
+        colorize: touch.has-hover ? Theme.surface : Theme.muted;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// `ShellTopBar.vue` with `src/theme/top-bar.ts`: `flex h-11 items-center gap-2 bg-canvas px-2.5`;
+/// the brand (`h-8 gap-2 ps-1 pe-1.5`, a `size-6` mark and the `text-[13px] font-semibold` name),
+/// the tab bar, the spacer, then the document's actions. The desktop app has native menus, so the
+/// brand does not open them (`ShellTopBar.vue:26-29`); macOS draws the window's buttons over the
+/// bar's start (`ps-[84px]`).
+component ShellTopBar inherits Rectangle {
+    in property <bool> controls-over-bar;
+    in property <bool> show-actions;
+    in property <string> preview-label;
+    in property <string> settings-label;
+    callback preview();
+    callback settings();
+    callback drag-window();
+    callback zoom-window();
+    height: Tokens.spacing * 11;
+    background: Theme.canvas;
+    // The bar's empty parts move the window, and a double click zooms it, as a title bar does.
+    TouchArea {
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.drag-window();
+            }
+        }
+        double-clicked => { root.zoom-window(); }
+    }
+    HorizontalLayout {
+        padding-left: root.controls-over-bar ? 84px : Tokens.spacing * 2.5;
+        padding-right: Tokens.spacing * 2.5;
+        spacing: Tokens.spacing * 2;
+        alignment: stretch;
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                height: Tokens.spacing * 8;
+                padding-left: Tokens.spacing * 1;
+                padding-right: Tokens.spacing * 1.5;
+                spacing: Tokens.spacing * 2;
+                brand-mark := Image {
+                    width: Tokens.spacing * 6;
+                    height: Tokens.spacing * 6;
+                    y: (parent.height - self.height) / 2;
+                    source: @image-url("icons/app-icon.svg");
+                    accessible-role: image;
+                    accessible-label: "Pairdraw";
+                }
+                brand-name := Text {
+                    text: "Pairdraw";
+                    vertical-alignment: center;
+                    font-family: Theme.font-ui;
+                    font-size: 13px;
+                    font-weight: Tokens.font-weight-semibold;
+                    letter-spacing: UiMotion.body-letter-spacing * 13px;
+                    color: Theme.surface;
+                    // `aria-hidden="true"`: the mark's alt text names the app.
+                    accessible-role: none;
+                }
+            }
+        }
+        // `TabBar.vue`: the document registry's tabs arrive with lane U1D.
+        tabs := HorizontalLayout { }
+        // `spacer: min-w-0 flex-1`.
+        Rectangle { horizontal-stretch: 1; }
+        if root.show-actions: VerticalLayout {
+            alignment: center;
+            // `EditorWorkspaceTopBarActions.vue`: `flex items-center gap-1`; the kept actions are
+            // Preview and Settings (AI chat, Goodies and Present are dropped, ADR-002/006/007).
+            HorizontalLayout {
+                spacing: Tokens.spacing * 1;
+                IconButton {
+                    icon: @image-url("icons/play.svg");
+                    label: root.preview-label;
+                    clicked => { root.preview(); }
+                }
+                IconButton {
+                    icon: @image-url("icons/settings.svg");
+                    label: root.settings-label;
+                    clicked => { root.settings(); }
+                }
+            }
+        }
+    }
+}
+
+/// One key chip of a palette item (`command-palette.ts` `key`): `min-w-5 rounded-md
+/// bg-panel-field px-1.5 py-0.5 font-mono text-[10px] text-muted`.
+component KeyChip inherits Rectangle {
+    in property <string> text;
+    height: chip-text.preferred-height + Tokens.spacing * 1;
+    width: max(Tokens.spacing * 5, chip-text.preferred-width + Tokens.spacing * 3);
+    border-radius: Tokens.radius-md;
+    background: Theme.panel-field;
+    chip-text := Text {
+        text: root.text;
+        font-size: 10px;
+        font-family: "Menlo";
+        color: Theme.muted;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+/// `CommandPalette.vue` in `AppDialogRoot` (`size md`, `surface floating`,
+/// `w-[min(40rem,94vw)] p-0`, overlay `bg-black/25`) with `src/theme/command-palette.ts`.
+component CommandPalette inherits Rectangle {
+    in property <[PaletteRow]> rows;
+    in property <int> highlighted: -1;
+    in property <string> placeholder;
+    in property <string> search-label;
+    in property <string> palette-label;
+    in property <string> close-label;
+    in property <string> empty-text;
+    in property <string> back-label;
+    in property <bool> nested;
+    in-out property <string> query;
+    in-out property <length> scroll-y;
+    out property <length> list-height: list-view.height;
+    callback query-edited(string);
+    callback move(int);
+    callback run-highlighted();
+    callback run-row(int);
+    callback hover-row(int);
+    callback back() -> bool;
+    callback close();
+    public function focus-search() { search.focus(); }
+
+    background: Theme.black.with-alpha(0.25);
+    // A click outside the dialog closes it.
+    TouchArea { clicked => { root.close(); } }
+    dialog := Rectangle {
+        width: min(Tokens.spacing * 160, root.width * 0.94);
+        height: min(root.height * 0.7, Tokens.spacing * 128);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        background: Theme.panel;
+        border-radius: Tokens.radius-xl;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        clip: true;
+        accessible-role: groupbox;
+        accessible-label: root.palette-label;
+        TouchArea { }
+        VerticalLayout {
+            // `searchWrapper`: `flex h-12 items-center border-b border-border px-2`.
+            // `h-12` with its 1px `border-b` inside.
+            HorizontalLayout {
+                height: Tokens.spacing * 12 - 1px;
+                padding-left: Tokens.spacing * 2;
+                padding-right: Tokens.spacing * 2;
+                // `Search class="mx-2 size-5 text-muted"`.
+                Rectangle {
+                    width: Tokens.spacing * 9;
+                    Image {
+                        source: @image-url("icons/search.svg");
+                        width: Tokens.spacing * 5;
+                        height: Tokens.spacing * 5;
+                        colorize: Theme.muted;
+                        accessible-role: none;
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    keys := FocusScope {
+                        key-pressed(event) => {
+                            if (event.text == Key.Escape) {
+                                if (!root.back()) { root.close(); }
+                                return accept;
+                            }
+                            if (event.text == Key.DownArrow) { root.move(1); return accept; }
+                            if (event.text == Key.UpArrow) { root.move(-1); return accept; }
+                            if (event.text == Key.Return) { root.run-highlighted(); return accept; }
+                            if (event.text == Key.Backspace && root.query == "" && root.nested) {
+                                if (root.back()) { return accept; }
+                            }
+                            reject
+                        }
+                        search := TextInput {
+                            text <=> root.query;
+                            width: 100%;
+                            height: Tokens.spacing * 8;
+                            vertical-alignment: center;
+                            font-family: Theme.font-ui;
+                            font-size: 13px;
+                            color: Theme.surface;
+                            selection-background-color: Theme.accent.with-alpha(0.35);
+                            single-line: true;
+                            accessible-role: text-input;
+                            accessible-label: root.search-label;
+                            edited => { root.query-edited(self.text); }
+                        }
+                    }
+                    if root.query == "": Text {
+                        text: root.placeholder;
+                        x: 0;
+                        width: 100%;
+                        height: 100%;
+                        vertical-alignment: center;
+                        font-family: Theme.font-ui;
+                        font-size: 13px;
+                        color: Theme.muted;
+                        accessible-role: none;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    padding-left: Tokens.spacing * 2;
+                    IconButton {
+                        size: Tokens.spacing * 8;
+                        icon-size: Tokens.spacing * 5;
+                        icon: @image-url("icons/x.svg");
+                        label: root.close-label;
+                        clicked => { root.close(); }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.border; }
+            if root.nested: HorizontalLayout {
+                // `back: px-3 pt-2 text-xs text-muted`.
+                padding-left: Tokens.spacing * 3;
+                padding-top: Tokens.spacing * 2;
+                Text {
+                    text: root.back-label;
+                    font-family: Theme.font-ui;
+                    font-size: 12px;
+                    color: Theme.muted;
+                }
+            }
+            list-view := Flickable {
+                vertical-stretch: 1;
+                content-y <=> root.scroll-y;
+                content-height: root.rows.length == 0 ? 0px : root.rows[root.rows.length - 1].y + root.rows[root.rows.length - 1].height + Tokens.spacing * 3;
+                accessible-role: list;
+                accessible-label: root.palette-label;
+                for row[index] in root.rows: Rectangle {
+                    x: Tokens.spacing * 1.5;
+                    y: Tokens.spacing * 1.5 + row.y;
+                    width: list-view.width - Tokens.spacing * 3;
+                    height: row.height;
+                    if row.header: Text {
+                        // `label: px-2 pt-2 pb-1 text-[11px] font-medium text-muted`.
+                        x: Tokens.spacing * 2;
+                        y: Tokens.spacing * 2;
+                        // The 11px label on the body's 1.5 line height.
+                        height: 16.5px;
+                        vertical-alignment: center;
+                        text: row.label;
+                        font-family: Theme.font-ui;
+                        font-size: 11px;
+                        font-weight: Tokens.font-weight-medium;
+                        color: Theme.muted;
+                        accessible-role: text;
+                        accessible-label: row.label;
+                    }
+                    if !row.header: Rectangle {
+                        border-radius: Tokens.radius-lg;
+                        background: index == root.highlighted ? Theme.hover : transparent;
+                        accessible-role: list-item;
+                        accessible-label: row.label;
+                        accessible-enabled: !row.disabled;
+                        accessible-item-selected: index == root.highlighted;
+                        accessible-action-default => { root.run-row(index); }
+                        HorizontalLayout {
+                            // `item: flex h-8 items-center gap-2 rounded-lg px-1.5 text-[13px]`.
+                            padding-left: Tokens.spacing * 1.5;
+                            padding-right: Tokens.spacing * 1.5;
+                            spacing: Tokens.spacing * 2;
+                            Rectangle {
+                                width: Tokens.spacing * 6;
+                                opacity: row.disabled ? 0.55 : 1;
+                                if row.has-icon: Image {
+                                    source: row.icon;
+                                    width: Tokens.spacing * 4;
+                                    height: Tokens.spacing * 4;
+                                    colorize: Theme.muted;
+                                    accessible-role: none;
+                                }
+                            }
+                            Text {
+                                horizontal-stretch: 1;
+                                text: row.label;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                font-family: Theme.font-ui;
+                                font-size: 13px;
+                                color: row.disabled ? Theme.muted.with-alpha(0.55) : Theme.surface;
+                                accessible-role: none;
+                            }
+                            HorizontalLayout {
+                                alignment: end;
+                                spacing: Tokens.spacing * 1;
+                                opacity: row.disabled ? 0.55 : 1;
+                                for key in row.keys: VerticalLayout {
+                                    alignment: center;
+                                    KeyChip { text: key; }
+                                }
+                            }
+                        }
+                        TouchArea {
+                            mouse-cursor: row.disabled ? default : pointer;
+                            moved => { root.hover-row(index); }
+                            clicked => { root.run-row(index); }
+                        }
+                    }
+                }
+                if root.rows.length == 0: Text {
+                    // `px-4 py-8 text-center text-xs text-muted`.
+                    y: Tokens.spacing * 1.5;
+                    width: list-view.width;
+                    height: Tokens.spacing * 16 + 16px;
+                    text: root.empty-text;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    font-family: Theme.font-ui;
+                    font-size: 12px;
+                    color: Theme.muted;
+                }
+            }
+        }
+    }
+}
+
+/// `AppToast.vue` with `src/theme/feedback/toast.ts`: `flex max-w-sm items-start gap-1.5
+/// rounded-lg px-2.5 py-1.5 text-xs elevation-floating`; the default tone is ink (`bg-surface
+/// text-panel`), warning and error carry copy and close buttons.
+component Toast inherits Rectangle {
+    in property <ToastData> data;
+    in property <string> copy-label;
+    in property <string> copied-label;
+    in property <string> close-label;
+    callback copy();
+    callback dismiss();
+    property <color> ink: data.tone == 0 ? Theme.panel : data.tone == 1 ? Theme.warning : Theme.white;
+    background: data.tone == 0 ? Theme.surface : data.tone == 1 ? Theme.warning-bg : Theme.error-fill;
+    border-width: data.tone == 1 ? 1px : 0px;
+    border-color: Theme.warning-border;
+    border-radius: Tokens.radius-lg;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    accessible-role: text;
+    accessible-label: data.message;
+    HorizontalLayout {
+        padding-left: Tokens.spacing * 2.5;
+        padding-right: Tokens.spacing * 2.5;
+        padding-top: Tokens.spacing * 1.5;
+        padding-bottom: Tokens.spacing * 1.5;
+        spacing: Tokens.spacing * 1.5;
+        VerticalLayout {
+            padding-top: Tokens.spacing * 0.5;
+            alignment: start;
+            Image {
+                width: Tokens.spacing * 3;
+                height: Tokens.spacing * 3;
+                source: data.tone == 0 ? @image-url("icons/check.svg") : @image-url("icons/triangle-alert.svg");
+                colorize: root.ink;
+                accessible-role: none;
+            }
+        }
+        Text {
+            text: data.count > 1 ? data.message + "  ×" + data.count : data.message;
+            max-width: Tokens.container-sm - Tokens.spacing * 5;
+            wrap: word-wrap;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            color: root.ink;
+            accessible-role: none;
+        }
+        if data.tone != 0: VerticalLayout {
+            padding-top: Tokens.spacing * 0.5;
+            alignment: start;
+            Rectangle {
+                width: Tokens.spacing * 4;
+                height: Tokens.spacing * 4;
+                border-radius: Tokens.radius-sm;
+                opacity: copy-touch.has-hover ? 1 : 0.7;
+                accessible-role: button;
+                accessible-label: data.copied ? root.copied-label : root.copy-label;
+                accessible-action-default => { root.copy(); }
+                Image {
+                    width: Tokens.spacing * 3;
+                    height: Tokens.spacing * 3;
+                    source: data.copied ? @image-url("icons/check.svg") : @image-url("icons/copy.svg");
+                    colorize: root.ink;
+                }
+                copy-touch := TouchArea { clicked => { root.copy(); } }
+            }
+        }
+        if data.tone != 0: VerticalLayout {
+            padding-top: Tokens.spacing * 0.5;
+            alignment: start;
+            Rectangle {
+                width: Tokens.spacing * 4;
+                height: Tokens.spacing * 4;
+                border-radius: Tokens.radius-sm;
+                opacity: close-touch.has-hover ? 1 : 0.7;
+                accessible-role: button;
+                accessible-label: root.close-label;
+                accessible-action-default => { root.dismiss(); }
+                Image {
+                    width: Tokens.spacing * 3;
+                    height: Tokens.spacing * 3;
+                    source: @image-url("icons/x.svg");
+                    colorize: root.ink;
+                }
+                close-touch := TouchArea { clicked => { root.dismiss(); } }
+            }
+        }
+    }
+}
+
+export component MainWindow inherits MenuWindow {
+    title: "Pairdraw";
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    background: Theme.canvas;
+    default-font-family: Theme.font-ui;
+    default-font-size: UiMotion.body-font-size;
+    forward-focus: keys;
+
+    in property <image> canvas;
+    in property <bool> controls-over-bar;
+    in property <bool> show-actions;
+    in property <string> preview-label;
+    in property <string> settings-label;
+
+    in property <bool> palette-open;
+    in property <[PaletteRow]> palette-rows;
+    in property <int> palette-highlighted: -1;
+    in property <bool> palette-nested;
+    in-out property <string> palette-query;
+    in-out property <length> palette-scroll-y;
+    in property <string> palette-placeholder;
+    in property <string> palette-search-label;
+    in property <string> palette-label;
+    in property <string> palette-empty;
+    in property <string> palette-back-label;
+    in property <string> close-label;
+
+    /// The system appearance, for the `auto` theme.
+    out property <bool> system-dark: Palette.color-scheme == ColorScheme.dark;
+    out property <length> palette-list-height: palette.list-height;
+    callback system-dark-changed();
+    changed system-dark => { root.system-dark-changed(); }
+
+    in property <[ToastData]> toasts;
+    in property <string> toasts-label;
+    in property <string> copy-label;
+    in property <string> copied-label;
+
+    /// The canvas region inside the window, in logical pixels (the flow harness maps pointers into
+    /// it and rasters only it).
+    out property <length> canvas-x: canvas-area.x;
+    out property <length> canvas-y: canvas-area.y;
+    out property <length> canvas-width: canvas-area.width;
+    out property <length> canvas-height: canvas-area.height;
+
+    callback scroll(x: length, y: length, dx: float, dy: float, control: bool, meta: bool, shift: bool);
+    callback resized(width: length, height: length);
+    callback gesture-started();
+    callback gesture-updated(scale: float, x: length, y: length);
+    callback gesture-ended();
+    /// A key reached the window: `true` when a shortcut ran (the event is consumed).
+    callback key-pressed(text: string, control: bool, alt: bool, shift: bool, meta: bool, repeat: bool) -> bool;
+    callback key-released(text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;
+    callback preview();
+    callback settings();
+    callback drag-window();
+    callback palette-query-edited(string);
+    callback palette-move(int);
+    callback palette-run-highlighted();
+    callback palette-run-row(int);
+    callback palette-hover-row(int);
+    callback palette-back() -> bool;
+    callback palette-close();
+    callback toast-copy(int);
+    callback toast-dismiss(int);
+    public function focus-palette() { palette.focus-search(); }
+    public function focus-canvas() { keys.focus(); }
+
+    changed canvas-width => { root.resized(canvas-area.width, canvas-area.height); }
+    changed canvas-height => { root.resized(canvas-area.width, canvas-area.height); }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (root.key-pressed(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta, event.repeat)) {
+                return accept;
+            }
+            reject
+        }
+        key-released(event) => {
+            if (root.key-released(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta)) {
+                return accept;
+            }
+            reject
+        }
+        VerticalLayout {
+            spacing: 0;
+            top-bar := ShellTopBar {
+                controls-over-bar: root.controls-over-bar;
+                show-actions: root.show-actions;
+                preview-label: root.preview-label;
+                settings-label: root.settings-label;
+                preview => { root.preview(); }
+                settings => { root.settings(); }
+                drag-window => { root.drag-window(); }
+                zoom-window => { MenuModel.zoom-window(); }
+            }
+            canvas-area := Rectangle {
+                vertical-stretch: 1;
+                clip: true;
+                Image {
+                    width: 100%;
+                    height: 100%;
+                    source: root.canvas;
+                    image-fit: fill;
+                    accessible-role: none;
+                }
+                TouchArea {
+                    clicked => { keys.focus(); }
+                    scroll-event(event) => {
+                        root.scroll(self.mouse-x, self.mouse-y, event.delta-x / 1px, event.delta-y / 1px, event.modifiers.control, event.modifiers.meta, event.modifiers.shift);
+                        return accept;
+                    }
+                }
+                pinch := ScaleRotateGestureHandler {
+                    started => { root.gesture-started(); }
+                    updated => { root.gesture-updated(pinch.scale, pinch.center.x, pinch.center.y); }
+                    ended => { root.gesture-ended(); }
+                    cancelled => { root.gesture-ended(); }
+                }
+            }
+        }
+    }
+
+    // `AppToaster.vue`: the viewport sits below the top bar (`fixed top-13 left-1/2 flex-col
+    // items-center gap-1.5`), so a toast never covers the tabs.
+    toast-viewport := VerticalLayout {
+        x: (root.width - self.preferred-width) / 2;
+        y: Tokens.spacing * 13;
+        width: self.preferred-width;
+        height: self.preferred-height;
+        spacing: Tokens.spacing * 1.5;
+        alignment: start;
+        accessible-role: groupbox;
+        accessible-label: root.toasts-label;
+        for toast in root.toasts: HorizontalLayout {
+            alignment: center;
+            Toast {
+                data: toast;
+                copy-label: root.copy-label;
+                copied-label: root.copied-label;
+                close-label: root.close-label;
+                copy => { root.toast-copy(toast.id); }
+                dismiss => { root.toast-dismiss(toast.id); }
+            }
+        }
+    }
+
+    palette := CommandPalette {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        visible: root.palette-open;
+        rows: root.palette-rows;
+        highlighted: root.palette-highlighted;
+        nested: root.palette-nested;
+        query <=> root.palette-query;
+        scroll-y <=> root.palette-scroll-y;
+        placeholder: root.palette-placeholder;
+        search-label: root.palette-search-label;
+        palette-label: root.palette-label;
+        close-label: root.close-label;
+        empty-text: root.palette-empty;
+        back-label: root.palette-back-label;
+        query-edited(text) => { root.palette-query-edited(text); }
+        move(step) => { root.palette-move(step); }
+        run-highlighted => { root.palette-run-highlighted(); }
+        run-row(index) => { root.palette-run-row(index); }
+        hover-row(index) => { root.palette-hover-row(index); }
+        back => { return root.palette-back(); }
+        close => { root.palette-close(); }
+    }
+}

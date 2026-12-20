@@ -11,7 +11,10 @@ use std::time::Duration;
 use core_editor::e11::rpc::{self, Args};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
 use pairdraw_desktop::viewport::Viewport;
-use pairdraw_desktop::{App, headless_app, headless_window, open_headless, scroll_headless};
+use pairdraw_desktop::{
+    App, headless_app, headless_canvas_region, headless_shell, headless_window, open_headless,
+    scroll_headless,
+};
 use scene_graph::types::JsString;
 use slint::platform::{PointerEventButton, WindowEvent};
 use slint::{ComponentHandle as _, LogicalPosition};
@@ -82,6 +85,7 @@ pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSum
         let _ = fs::remove_file(&fixture_path);
     }
     open_result.map_err(|error| RunError::setup(format!("open headless: {error}")))?;
+    use_light_page();
     set_initial_view(flow);
 
     let mut counts = Counts::default();
@@ -98,6 +102,36 @@ pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSum
     })
 }
 
+/// `useLightPage` (`ts/interpreter.ts`): the app runs in its dark theme, where a fresh document
+/// starts on Figma's dark page, so a fresh document is switched back to the light page the canvas
+/// checkpoints were drawn on.
+fn use_light_page() {
+    let Some(app) = headless_app() else {
+        return;
+    };
+    let mut app = app.borrow_mut();
+    let pages = app.document.graph().get_pages(false);
+    let empty = pages.len() == 1
+        && pages
+            .first()
+            .and_then(|page| app.document.graph().node(page))
+            .is_some_and(|page| page.child_ids.value().is_none_or(Vec::is_empty));
+    let color = app.page_color();
+    let dark = core_editor::e3::PAGE_DEFAULT_BACKGROUNDS.dark;
+    if !(empty && color.r == dark.r && color.g == dark.g && color.b == dark.b) {
+        return;
+    }
+    let light = core_editor::e3::PAGE_DEFAULT_BACKGROUNDS.light;
+    let app = &mut *app;
+    if app
+        .editor
+        .set_page_color(app.document.graph_mut(), &light)
+        .is_ok()
+    {
+        app.dirty = true;
+    }
+}
+
 fn set_initial_view(flow: &Flow) {
     let Some(app) = headless_app() else {
         return;
@@ -106,8 +140,15 @@ fn set_initial_view(flow: &Flow) {
     app.viewport.pan_x = flow.viewport.pan[0];
     app.viewport.pan_y = flow.viewport.pan[1];
     app.viewport.zoom = flow.viewport.zoom;
-    app.viewport.width = flow.viewport.width;
-    app.viewport.height = flow.viewport.height;
+    // The canvas is the region under the top bar, as in the TS app's no-chrome window.
+    let (_, _, width, height) = headless_canvas_region().unwrap_or((
+        0.0,
+        0.0,
+        flow.viewport.width,
+        flow.viewport.height - pairdraw_desktop::TOP_BAR_HEIGHT,
+    ));
+    app.viewport.width = width;
+    app.viewport.height = height;
     let place = &mut app.editor.view.place;
     place.pan_x = flow.viewport.pan[0];
     place.pan_y = flow.viewport.pan[1];
@@ -130,13 +171,22 @@ fn execute_step(
     match step {
         Step::Key(spelling) => run_key(spelling),
         Step::Pointer(action) => run_pointer(action),
-        Step::Command(command) => Err(format!(
-            "command step \"{command}\" needs the command registry in rust/desktop (slice U1a/U2); no command runner exists yet"
-        )),
-        Step::Menu(path) => Err(format!(
-            "menu step [{}] needs the app menu in rust/desktop (slice U1); the skeleton has no menu",
-            path.join(", ")
-        )),
+        Step::Command(command) => {
+            let shell =
+                headless_shell().ok_or_else(|| "no headless document is open".to_owned())?;
+            if shell.borrow_mut().dispatch(command) {
+                Ok(())
+            } else {
+                Err(format!(
+                    "command step \"{command}\" is not available in rust/desktop yet (its editor command arrives with slice U2 or later)"
+                ))
+            }
+        }
+        Step::Menu(path) => {
+            let shell =
+                headless_shell().ok_or_else(|| "no headless document is open".to_owned())?;
+            shell.borrow_mut().run_menu_path(path)
+        }
         Step::Field {
             region,
             label,
@@ -256,11 +306,16 @@ fn run_key(spelling: &str) -> Result<(), String> {
 }
 
 /// Maps a scene point through the app's own viewport to the window's logical pixels, rounded
-/// to whole pixels as the TS interpreter's `sceneToScreen` does.
+/// to whole pixels as the TS interpreter's `sceneToScreen` does, offset by the canvas region's
+/// origin under the top bar.
 fn scene_to_screen(point: [f64; 2]) -> Result<LogicalPosition, String> {
     let app = headless_app().ok_or_else(|| "no headless document is open".to_owned())?;
     let (x, y) = app.borrow().viewport.canvas_to_screen(point[0], point[1]);
-    Ok(LogicalPosition::new(x.round() as f32, y.round() as f32))
+    let (origin_x, origin_y, _, _) = headless_canvas_region().unwrap_or_default();
+    Ok(LogicalPosition::new(
+        (x + origin_x).round() as f32,
+        (y + origin_y).round() as f32,
+    ))
 }
 
 fn pointer_button(button: Button) -> PointerEventButton {
@@ -606,7 +661,8 @@ mod tests {
         run_flow(&flow, &flows_root, &out_dir).expect("run canvas flow");
         let png = fs::read(out_dir.join("canvas-1.png")).expect("canvas");
         let (_, image) = core_export::decode_raster(&png).expect("decode");
-        assert_eq!((image.width, image.height), (400, 240));
+        // The 120px window keeps 76px of canvas under the 44px top bar.
+        assert_eq!((image.width, image.height), (400, 152));
         let _ = fs::remove_dir_all(&out_dir);
     }
 
@@ -626,7 +682,7 @@ mod tests {
         .expect("flow");
         let error = run_flow(&flow, &flows_root, &out_dir).expect_err("command is unsupported");
         assert_eq!(error.step_index, 2);
-        assert!(error.message.contains("slice U1a/U2"), "{}", error.message);
+        assert!(error.message.contains("slice U2"), "{}", error.message);
         let _ = fs::remove_dir_all(&out_dir);
     }
 

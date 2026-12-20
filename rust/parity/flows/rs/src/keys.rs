@@ -163,15 +163,17 @@ fn translate_key(
     Ok(translated)
 }
 
-/// The Slint key code for a held modifier.
+/// The Slint key code for a held modifier. Slint names ⌘ `Control` and ⌃ `Meta` on macOS (its
+/// winit backend swaps them, as Qt does), so `secondary` (⌘ on macOS, Ctrl elsewhere) is always
+/// Slint's `Control`, and `ctrl` (⌃) is `Meta` on macOS.
 pub fn modifier_code(modifier: Modifier) -> Option<char> {
     match modifier {
-        Modifier::Secondary => Some(if cfg!(target_os = "macos") {
+        Modifier::Secondary => Some(codes::CONTROL),
+        Modifier::Ctrl => Some(if cfg!(target_os = "macos") {
             codes::META
         } else {
             codes::CONTROL
         }),
-        Modifier::Ctrl => Some(codes::CONTROL),
         Modifier::Shift => Some(codes::SHIFT),
         Modifier::Alt => Some(codes::ALT),
         Modifier::Space => Some(codes::SPACE),
@@ -259,10 +261,14 @@ mod tests {
     }
 
     #[test]
-    fn secondary_is_meta_on_macos_and_control_elsewhere() {
-        let code = modifier_code(Modifier::Secondary).expect("code");
+    fn secondary_is_slint_control_and_ctrl_is_meta_on_macos() {
         assert_eq!(
-            code,
+            modifier_code(Modifier::Secondary).expect("code"),
+            codes::CONTROL
+        );
+        let ctrl = modifier_code(Modifier::Ctrl).expect("code");
+        assert_eq!(
+            ctrl,
             if cfg!(target_os = "macos") {
                 codes::META
             } else {

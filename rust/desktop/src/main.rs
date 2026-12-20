@@ -10,10 +10,12 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use pairdraw_desktop::render::GpuCanvas;
-use pairdraw_desktop::{App, MainWindow};
+use pairdraw_desktop::{App, MainWindow, shell};
 use slint::ComponentHandle as _;
 use slint::wgpu_30::wgpu;
 use slint::winit_030::{EventResult, WinitWindowAccessor as _, winit};
+use ui_theme::accent::DEFAULT_ACCENT;
+use ui_theme::theme::AppTheme;
 
 struct Shared {
     app: Rc<RefCell<App>>,
@@ -97,9 +99,18 @@ impl Shared {
         self.redraw(ui);
     }
 
+    /// The canvas region's size in physical pixels (the top bar sits above it).
+    fn canvas_physical(&self, ui: &MainWindow) -> (u32, u32) {
+        let scale = f64::from(ui.window().scale_factor());
+        (
+            (f64::from(ui.get_canvas_width()) * scale).round().max(1.0) as u32,
+            (f64::from(ui.get_canvas_height()) * scale).round().max(1.0) as u32,
+        )
+    }
+
     fn resize_gpu(&mut self, ui: &MainWindow) {
-        let size = ui.window().size();
-        self.resize_gpu_at(ui, (size.width.max(1), size.height.max(1)));
+        let size = self.canvas_physical(ui);
+        self.resize_gpu_at(ui, size);
     }
 
     fn resize_gpu_at(&mut self, ui: &MainWindow, (width, height): (u32, u32)) {
@@ -177,6 +188,10 @@ struct Options {
     export_region: bool,
     zoom_to_100: bool,
     compare: Option<(String, String)>,
+    theme: AppTheme,
+    /// `--shot <out.png> <state>`: a headless window snapshot at 2x of the shell in `state`
+    /// (`topbar`, `palette`, `palette-search`, `toast`).
+    shot: Option<(String, String)>,
 }
 
 fn parse_args() -> Result<Options, String> {
@@ -187,6 +202,8 @@ fn parse_args() -> Result<Options, String> {
         export_region: false,
         zoom_to_100: false,
         compare: None,
+        theme: AppTheme::Dark,
+        shot: None,
     };
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -218,6 +235,22 @@ fn parse_args() -> Result<Options, String> {
                     .parse()
                     .map_err(|_| format!("invalid height in --size {value:?}"))?;
                 options.size = (width, height);
+            }
+            "--theme" => {
+                let value = args
+                    .next()
+                    .ok_or_else(|| "--theme needs a name".to_owned())?;
+                options.theme = AppTheme::from_name(&value)
+                    .ok_or_else(|| format!("unknown theme {value:?}"))?;
+            }
+            "--shot" => {
+                let out = args
+                    .next()
+                    .ok_or_else(|| "--shot needs an output path".to_owned())?;
+                let state = args
+                    .next()
+                    .ok_or_else(|| "--shot needs a state".to_owned())?;
+                options.shot = Some((out, state));
             }
             "--export-region" => options.export_region = true,
             "--zoom-to-100" => options.zoom_to_100 = true,
@@ -254,6 +287,36 @@ fn run_compare(a: &str, b: &str) -> Result<(), String> {
             "raster parity FAILED (ADR-040): {a} vs {b}: {error}"
         )),
     }
+}
+
+/// `--shot`: the headless window in one shell state, at 2x like the TS recordings.
+fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
+    let (width, height) = options.size;
+    let file = options
+        .file
+        .as_deref()
+        .ok_or_else(|| "no document given".to_owned())?;
+    pairdraw_desktop::open_headless_with(file, width, height, options.theme)?;
+    let shell = pairdraw_desktop::headless_shell().ok_or_else(|| "no shell".to_owned())?;
+    match state {
+        "topbar" => {}
+        "palette" => shell.borrow_mut().open_palette(),
+        "palette-search" => {
+            shell.borrow_mut().open_palette();
+            if let Some(window) = pairdraw_desktop::headless_window() {
+                window.set_palette_query("zoom".into());
+            }
+            shell.borrow_mut().palette_query_edited("zoom");
+        }
+        "toast" => shell
+            .borrow_mut()
+            .toast("Copied as PNG", shell::ToastTone::Default),
+        other => return Err(format!("unknown shot state {other:?}")),
+    }
+    let png = pairdraw_desktop::snapshot_headless(2.0)?;
+    std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+    println!("shot {state} -> {out}");
+    Ok(())
 }
 
 fn run_headless(options: &Options) -> Result<(), String> {
@@ -304,17 +367,24 @@ fn run_gui(options: &Options) -> Result<(), String> {
         .backend_name("winit".into())
         .renderer_name("femtovg-wgpu".into())
         .require_wgpu_30(slint::wgpu_30::WGPUConfiguration::default())
+        .with_winit_window_attributes_hook(window_attributes)
         .select()
         .map_err(|error| format!("winit backend: {error}"))?;
     let ui = MainWindow::new().map_err(|error| format!("window: {error}"))?;
+    // macOS draws the window's buttons over the top bar (`titleBarStyle: Overlay`), so the bar
+    // keeps their room free (`ps-[84px]`).
+    ui.set_controls_over_bar(cfg!(target_os = "macos"));
+    ui.set_show_actions(true);
     ui.window().set_size(slint::LogicalSize::new(
         options.size.0 as f32,
         options.size.1 as f32,
     ));
+    let interface_theme = shell::interface_theme(shell::resolve_theme(options.theme, &ui));
     let app = Rc::new(RefCell::new(App::open(
         file,
         options.size.0,
-        options.size.1,
+        (options.size.1 - pairdraw_desktop::TOP_BAR_HEIGHT).max(1.0),
+        Some(interface_theme),
     )?));
     let shared = Rc::new(RefCell::new(Shared {
         app: Rc::clone(&app),
@@ -334,6 +404,16 @@ fn run_gui(options: &Options) -> Result<(), String> {
         scale_ok: false,
     }));
 
+    let redraw: Rc<dyn Fn()> = {
+        let shared = Rc::clone(&shared);
+        let ui_weak = ui.as_weak();
+        Rc::new(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                shared.borrow_mut().redraw(&ui);
+            }
+        })
+    };
+    let _shell = shell::install(&ui, Rc::clone(&app), redraw, options.theme, DEFAULT_ACCENT);
     {
         let shared = Rc::clone(&shared);
         let ui_weak = ui.as_weak();
@@ -406,21 +486,16 @@ fn run_gui(options: &Options) -> Result<(), String> {
                 state.device = Some(device.clone());
                 state.queue = Some(queue.clone());
                 state.dpr = f64::from(ui.window().scale_factor());
-                let physical = ui.window().size();
-                let logical_width = f64::from(physical.width) / state.dpr.max(1.0);
-                let logical_height = f64::from(physical.height) / state.dpr.max(1.0);
+                let physical = state.canvas_physical(&ui);
+                let logical_width = f64::from(ui.get_canvas_width());
+                let logical_height = f64::from(ui.get_canvas_height());
                 if logical_width > 0.0 && logical_height > 0.0 {
                     state
                         .app
                         .borrow_mut()
                         .set_size(logical_width, logical_height);
                 }
-                match GpuCanvas::new(
-                    device.clone(),
-                    queue.clone(),
-                    physical.width.max(1),
-                    physical.height.max(1),
-                ) {
+                match GpuCanvas::new(device.clone(), queue.clone(), physical.0, physical.1) {
                     Ok(gpu) => match gpu.image() {
                         Ok(image) => {
                             state.gpu = Some(gpu);
@@ -538,11 +613,11 @@ fn run_gui(options: &Options) -> Result<(), String> {
                     let texel_x = ((f64::from(logical_x) * dpr) as u32).min(gpu.size().0 - 1);
                     let texel_y = ((f64::from(logical_y) * dpr) as u32).min(gpu.size().1 - 1);
                     let gpu_size = gpu.size();
-                    let window_size = ui.window().size();
+                    let window_size = state.canvas_physical(&ui);
                     let resized = state
                         .resize_from
                         .is_some_and(|from| from != gpu_size)
-                        && gpu_size == (window_size.width.max(1), window_size.height.max(1));
+                        && gpu_size == window_size;
                     let readback = match gpu.read_pixel(texel_x, texel_y) {
                         Ok(pixel) => pixel,
                         Err(error) => {
@@ -559,7 +634,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
                         gpu_size.0, gpu_size.1
                     );
                     println!(
-                        "resize: texture {:?} -> {:?} (window physical {:?})",
+                        "resize: texture {:?} -> {:?} (canvas region physical {:?})",
                         state.resize_from, gpu_size, window_size
                     );
                     println!(
@@ -687,6 +762,25 @@ fn run_gui(options: &Options) -> Result<(), String> {
     Ok(())
 }
 
+/// macOS: the content runs under a transparent, title-less title bar, as the Tauri window's
+/// `titleBarStyle: Overlay` with `hiddenTitle` does.
+fn window_attributes(
+    attributes: winit::window::WindowAttributes,
+) -> winit::window::WindowAttributes {
+    #[cfg(target_os = "macos")]
+    {
+        use winit::platform::macos::WindowAttributesExtMacOS as _;
+        attributes
+            .with_titlebar_transparent(true)
+            .with_title_hidden(true)
+            .with_fullsize_content_view(true)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        attributes
+    }
+}
+
 fn main() {
     let options = match parse_args() {
         Ok(options) => options,
@@ -697,6 +791,8 @@ fn main() {
     };
     let result = if let Some((a, b)) = options.compare.as_ref() {
         run_compare(a, b)
+    } else if let Some((out, state)) = options.shot.as_ref() {
+        run_shot(&options, out, state)
     } else if options.headless_raster.is_some() {
         run_headless(&options)
     } else {

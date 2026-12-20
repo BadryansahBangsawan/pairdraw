@@ -3,8 +3,12 @@
 //! `rust/renderer`, pans and zooms with the TS viewport transform, and can run headless on
 //! Slint's testing backend with a CPU raster of the canvas (`render_viewport_png`).
 
+mod command_labels;
 pub mod document;
+pub mod fuzzy;
+pub mod menu;
 pub mod render;
+pub mod shell;
 pub use core_editor::e3::viewport;
 
 use std::cell::RefCell;
@@ -16,43 +20,10 @@ use scene_graph::scene::Graph;
 use scene_graph::types::JsString;
 use viewport::{Viewport, WheelInput, WheelStepper};
 
-slint::slint! {
-    #[edition = "1.19"]
-    export component MainWindow inherits Window {
-        title: "Pairdraw";
-        preferred-width: 1100px;
-        preferred-height: 700px;
-        background: #1e1e1e;
-        in property <image> canvas;
-        callback scroll(x: length, y: length, dx: float, dy: float, control: bool, meta: bool, shift: bool);
-        callback resized(width: length, height: length);
-        callback gesture-started();
-        callback gesture-updated(scale: float, x: length, y: length);
-        callback gesture-ended();
-        changed width => { root.resized(root.width, root.height); }
-        changed height => { root.resized(root.width, root.height); }
-        Rectangle {
-            Image {
-                width: 100%;
-                height: 100%;
-                source: root.canvas;
-                image-fit: fill;
-            }
-            TouchArea {
-                scroll-event(event) => {
-                    root.scroll(self.mouse-x, self.mouse-y, event.delta-x / 1px, event.delta-y / 1px, event.modifiers.control, event.modifiers.meta, event.modifiers.shift);
-                    return accept;
-                }
-            }
-            pinch := ScaleRotateGestureHandler {
-                started => { root.gesture-started(); }
-                updated => { root.gesture-updated(pinch.scale, pinch.center.x, pinch.center.y); }
-                ended => { root.gesture-ended(); }
-                cancelled => { root.gesture-ended(); }
-            }
-        }
-    }
-}
+slint::include_modules!();
+
+/// The top bar's height (`ShellTopBar`: `h-11`), above the canvas region.
+pub const TOP_BAR_HEIGHT: f64 = 44.0;
 
 /// The editor session of one open document: the graph, the editor state over it, the viewport
 /// and the Skia renderer. Document state stays in `shared/core-editor` (ADR-028); U0 sends no
@@ -71,8 +42,15 @@ pub struct App {
 
 impl App {
     /// Opens `path` and fits its first page into a `width`×`height` logical canvas, as the TS
-    /// app's `zoomToFit` does on open.
-    pub fn open(path: &str, width: f64, height: f64) -> Result<App, String> {
+    /// app's `zoomToFit` does on open. `theme` is the app's resolved interface theme, which the
+    /// editor gets as the TS session does (`state.theme`): a first page with no stored background
+    /// takes that theme's default page background.
+    pub fn open(
+        path: &str,
+        width: f64,
+        height: f64,
+        theme: Option<core_editor::e3::InterfaceTheme>,
+    ) -> Result<App, String> {
         let mut document = Document::open(path)?;
         let page_id = document
             .first_page()
@@ -91,7 +69,7 @@ impl App {
             );
             drop(measurer);
         }
-        let editor = core_editor::Editor::new(document.graph())?;
+        let editor = core_editor::Editor::new_with_theme(document.graph_mut(), theme)?;
         let mut viewport = Viewport::new(width, height);
         viewport.zoom_to_fit(document.graph(), &page_id);
         let mut app = App {
@@ -106,6 +84,16 @@ impl App {
         };
         app.sync_editor_view();
         Ok(app)
+    }
+
+    /// `state.pageColor`: the colour the shown page draws behind its layers.
+    pub fn page_color(&self) -> scene_graph::types::Color {
+        pairdraw_renderer::export::page_color(self.document.graph(), &self.page_id)
+    }
+
+    /// Copies the viewport into the editor's view after a shell command moved it.
+    pub fn sync_view(&mut self) {
+        self.sync_editor_view();
     }
 
     fn sync_editor_view(&mut self) {
@@ -316,6 +304,7 @@ impl App {
 struct Headless {
     app: Rc<RefCell<App>>,
     window: Rc<MainWindow>,
+    shell: Rc<RefCell<shell::Shell>>,
 }
 
 thread_local! {
@@ -354,26 +343,51 @@ fn refresh_headless_window(headless: &Headless) -> Result<(Vec<u8>, u32, u32), S
     Ok((rgba, width, height))
 }
 
+/// Redraws the headless window's canvas image from the CPU raster.
+fn refresh_headless() {
+    HEADLESS.with(|slot| {
+        if let Some(current) = slot.borrow().as_ref() {
+            let _ = refresh_headless_window(current);
+        }
+    });
+}
+
 /// Headless mode: runs the same `MainWindow` on `i-slint-backend-testing` for `path`, at a
-/// `width`×`height` logical window, and draws the canvas with the CPU raster path.
+/// `width`×`height` logical window (the top bar and the canvas region under it), and draws the
+/// canvas with the CPU raster path.
 pub fn open_headless(path: &str, width: f64, height: f64) -> Result<(), String> {
+    open_headless_with(path, width, height, ui_theme::theme::AppTheme::Dark)
+}
+
+/// [`open_headless`] with a theme setting.
+pub fn open_headless_with(
+    path: &str,
+    width: f64,
+    height: f64,
+    theme: ui_theme::theme::AppTheme,
+) -> Result<(), String> {
     init_testing_backend()?;
     let window = Rc::new(MainWindow::new().map_err(|error| format!("window: {error}"))?);
+    // The testing backend has no native menu bar; the shortcuts reach the canvas instead.
+    window.global::<MenuModel>().set_native_menu(false);
     window
         .window()
         .set_size(slint::LogicalSize::new(width as f32, height as f32));
-    let app = Rc::new(RefCell::new(App::open(path, width, height)?));
+    let canvas_height = (height - TOP_BAR_HEIGHT).max(1.0);
+    let interface_theme = shell::interface_theme(shell::resolve_theme(theme, &window));
+    let app = Rc::new(RefCell::new(App::open(
+        path,
+        width,
+        canvas_height,
+        Some(interface_theme),
+    )?));
     {
         let app = Rc::clone(&app);
         window.on_scroll(move |x, y, dx, dy, control, meta, shift| {
             app.borrow_mut().scroll_event(
                 x as f64, y as f64, dx as f64, dy as f64, control, meta, shift,
             );
-            HEADLESS.with(|slot| {
-                if let Some(current) = slot.borrow().as_ref() {
-                    let _ = refresh_headless_window(current);
-                }
-            });
+            refresh_headless();
         });
     }
     {
@@ -391,21 +405,26 @@ pub fn open_headless(path: &str, width: f64, height: f64) -> Result<(), String> 
         window.on_gesture_updated(move |scale, x, y| {
             app.borrow_mut()
                 .gesture_updated(scale as f64, x as f64, y as f64);
-            HEADLESS.with(|slot| {
-                if let Some(current) = slot.borrow().as_ref() {
-                    let _ = refresh_headless_window(current);
-                }
-            });
+            refresh_headless();
         });
     }
     {
         let app = Rc::clone(&app);
         window.on_gesture_ended(move || app.borrow_mut().gesture_ended());
     }
+    let shell = shell::install(
+        &window,
+        Rc::clone(&app),
+        Rc::new(refresh_headless),
+        theme,
+        ui_theme::accent::DEFAULT_ACCENT,
+    );
+    window.invoke_focus_canvas();
     HEADLESS.with(|slot| {
         *slot.borrow_mut() = Some(Headless {
             app: Rc::clone(&app),
             window: Rc::clone(&window),
+            shell,
         });
     });
     HEADLESS.with(|slot| -> Result<(), String> {
@@ -415,6 +434,53 @@ pub fn open_headless(path: &str, width: f64, height: f64) -> Result<(), String> 
             .ok_or_else(|| "headless session was not stored".to_owned())?;
         refresh_headless_window(headless).map(|_| ())
     })
+}
+
+/// The headless window's shell (palette, toasts, menu state, command dispatch).
+pub fn headless_shell() -> Option<Rc<RefCell<shell::Shell>>> {
+    HEADLESS.with(|slot| {
+        slot.borrow()
+            .as_ref()
+            .map(|headless| Rc::clone(&headless.shell))
+    })
+}
+
+/// The canvas region of the headless window in logical pixels: `(x, y, width, height)`.
+pub fn headless_canvas_region() -> Option<(f64, f64, f64, f64)> {
+    headless_window().map(|window| {
+        (
+            f64::from(window.get_canvas_x()),
+            f64::from(window.get_canvas_y()),
+            f64::from(window.get_canvas_width()),
+            f64::from(window.get_canvas_height()),
+        )
+    })
+}
+
+/// The whole headless window (shell and canvas) at `scale` pixels per logical pixel, PNG encoded.
+pub fn snapshot_headless(scale: f32) -> Result<Vec<u8>, String> {
+    let window = headless_window().ok_or_else(|| "no headless document is open".to_owned())?;
+    let logical = window
+        .window()
+        .size()
+        .to_logical(window.window().scale_factor());
+    window
+        .window()
+        .dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged {
+            scale_factor: scale,
+        });
+    // The testing backend stores the physical size it is given and reports it as logical; the
+    // window item then gets its logical size back through a `Resized` event.
+    window.window().set_size(logical.to_physical(scale));
+    window
+        .window()
+        .dispatch_event(slint::platform::WindowEvent::Resized { size: logical });
+    refresh_headless();
+    let shot = window
+        .window()
+        .take_snapshot()
+        .map_err(|error| format!("snapshot: {error}"))?;
+    encode_rgba_png(shot.as_bytes(), shot.width(), shot.height())
 }
 
 /// The headless canvas raster at the current viewport, PNG encoded, for the flow interpreter.

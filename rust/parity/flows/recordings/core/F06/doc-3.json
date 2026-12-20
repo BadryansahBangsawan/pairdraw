@@ -1,0 +1,75 @@
+{
+  "page": {
+    "id": "n1",
+    "name": "Page 1"
+  },
+  "tree": [
+    {
+      "height": 39,
+      "id": "n2",
+      "name": "Hello Привет 🚀",
+      "type": "TEXT",
+      "width": 128,
+      "x": 220,
+      "y": 200
+    }
+  ],
+  "nodes": [
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 39,
+      "id": "n2",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Hello Привет 🚀",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "styleRuns": [
+        {
+          "length": 2,
+          "start": 0,
+          "style": {
+            "fontSize": 32,
+            "fontWeight": 700
+          }
+        }
+      ],
+      "text": "Hello Привет 🚀",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 128,
+      "x": 220,
+      "y": 200
+    }
+  ],
+  "selection": [
+    "n2"
+  ]
+}

@@ -1,0 +1,36 @@
+id: core/F02
+description: Draw rectangle, ellipse, line, polygon, star, pen path and pencil stroke.
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [220, 180]] }
+  - expect: doc
+  - key: o
+  - pointer: { drag: [[260, 100], [380, 180]] }
+  - expect: doc
+  - key: l
+  - pointer: { drag: [[100, 260], [240, 320]] }
+  - expect: doc
+  - click: { role: button, label: Rectangle options }
+  - click: { role: menuitemradio, label: Polygon }
+  - pointer: { drag: [[420, 100], [540, 220]] }
+  - expect: doc
+  - click: { role: button, label: Rectangle options }
+  - click: { role: menuitemradio, label: Star }
+  - pointer: { drag: [[580, 100], [700, 220]] }
+  - expect: doc
+  - key: p
+  - pointer: { click: [100, 380] }
+  - pointer: { click: [180, 340] }
+  - pointer: { click: [260, 380] }
+  - pointer: { click: [180, 440] }
+  - key: enter
+  - expect: doc
+  - key: shift-p
+  - pointer: { drag: [[340, 380], [520, 420]], steps: 12 }
+  - key: v
+  - expect: doc
+  - expect: canvas

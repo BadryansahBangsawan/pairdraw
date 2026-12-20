@@ -1,0 +1,17 @@
+id: core/F05
+description: Resize by handles with Shift (aspect) and Alt (from centre); rotate by the rotation handle.
+fixture: empty
+id_session: 7
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[200, 120], [320, 220]] }
+  - expect: doc
+  - pointer: { drag: [[320, 220], [440, 320]] }
+  - expect: doc
+  - pointer: { drag: [[440, 320], [500, 320]], mods: [shift] }
+  - expect: doc
+  - pointer: { drag: [[500, 370], [540, 400]], mods: [alt] }
+  - expect: doc
+  - pointer: { drag: [[350, 81], [410, 141]] }
+  - expect: doc

@@ -1,0 +1,21 @@
+id: core/F06
+description: Create text, type mixed scripts and emoji, select a range, change its size and weight.
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - click: { role: button, label: Design }
+  - key: t
+  - pointer: { click: [220, 200] }
+  - wait: 200
+  - type: "Hello Привет 🚀"
+  - expect: doc
+  - key: home
+  - key: shift-right
+  - key: shift-right
+  - key: secondary-b
+  - expect: doc
+  - field: { region: Typography, label: Font size, value: 32 }
+  - expect: doc
+  - expect: canvas

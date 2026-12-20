@@ -22,7 +22,11 @@ interface FlowStore {
     documentName?: string
     preparation: unknown
   }
-  graph: { nodes: { size: number }; getPages(): Array<{ childIds: string[] }> }
+  graph: {
+    nodes: { size: number }
+    getPages(): Array<{ childIds: string[] }>
+    getNode?: (id: string) => { styleRuns?: unknown } | undefined
+  }
   renderer?: { ck: unknown } | null
   setPageColor(color: { r: number; g: number; b: number; a: number }): void
   markDocumentSaved(): void
@@ -218,8 +222,17 @@ async function runMenu(page: Page, path: string[]): Promise<void> {
 async function runField(page: Page, field: { region: string; label: string; value: string | number }): Promise<void> {
   const region = page.getByRole('region', { name: field.region, exact: true })
   const control = region.getByLabel(field.label, { exact: true }).first()
-  await control.fill(String(field.value))
-  await control.press('Enter')
+  if (await control.evaluate((element) => element.matches('input, textarea, [contenteditable="true"]'))) {
+    await control.fill(String(field.value))
+    await control.press('Enter')
+    await control.blur()
+    return
+  }
+  // A composite number field exposes a role=spinbutton root and turns into an input when clicked.
+  await control.click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type(String(field.value))
+  await page.keyboard.press('Enter')
   await control.blur()
 }
 
@@ -281,7 +294,13 @@ async function documentSnapshot(page: Page): Promise<RawDocument> {
     const nodes: NodeDetail[] = []
     const walk = (entries: TreeEntry[]): void => {
       for (const entry of entries) {
-        nodes.push(rpc.executeRPCCommand(store.graph, 'node', { id: entry.id }) as NodeDetail)
+        const detail = rpc.executeRPCCommand(store.graph, 'node', { id: entry.id }) as NodeDetail
+        // `node --json` omits character style runs; the flow dump compares them for range edits.
+        const source = store.graph.getNode?.(entry.id)
+        if (Array.isArray(source?.styleRuns) && source.styleRuns.length > 0) {
+          detail.styleRuns = source.styleRuns
+        }
+        nodes.push(detail)
         if (entry.children) walk(entry.children)
       }
     }

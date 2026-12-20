@@ -1,0 +1,29 @@
+[package]
+name = "app-browser"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Built-in browser session, policy, page readings, snapshot layers and MCP tool decisions of the native Pairdraw app (milestone 4, slice U7)"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+base64 = "0.23"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+icu_datetime = { version = "2.4.0", features = ["compiled_data"] }
+icu_locale = "2.4.0"
+js-json = { path = "../js-json" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+sg-images = { path = "../sg-images" }
+url = "2.5.8"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

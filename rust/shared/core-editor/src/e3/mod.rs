@@ -16,7 +16,7 @@ mod fig_paste;
 mod pages;
 mod pairdraw;
 mod snapshot;
-mod viewport;
+pub mod viewport;
 
 use std::rc::Rc;
 
@@ -163,6 +163,11 @@ const OPS: &[&str] = &[
     "revealNodes",
     "screenToCanvas",
     "viewportCanvasCenter",
+    "wheelPanDelta",
+    "isWheelZoom",
+    "wheelSteps",
+    "wheelApply",
+    "gestureZoom",
     "figCompression",
     "setFigCompression",
     "snapshotPage",
@@ -223,6 +228,134 @@ fn id_list(op: Op<'_>, key: &str) -> R<Vec<JsString>> {
 
 fn point(x: f64, y: f64) -> String {
     format!(r#"{{"x":{},"y":{}}}"#, enc_num(x), enc_num(y))
+}
+
+/// A number in a nested JSON value with the `$num` markers (`decode`).
+fn json_number(value: Option<&Json>) -> Option<f64> {
+    match value? {
+        Json::Num(n) => Some(*n),
+        Json::Obj(entries) if entries.len() == 1 => {
+            let (key, inner) = &entries[0];
+            if !key.iter().copied().eq("$num".encode_utf16()) {
+                return None;
+            }
+            let Json::Str(s) = inner else { return None };
+            match String::from_utf16_lossy(s).as_str() {
+                "NaN" => Some(f64::NAN),
+                "Infinity" => Some(f64::INFINITY),
+                "-Infinity" => Some(f64::NEG_INFINITY),
+                "-0" => Some(-0.0),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+fn json_num(value: Option<&Json>, path: &str) -> R<f64> {
+    json_number(value).ok_or_else(|| invalid(format!("\"{path}\" must be a number")))
+}
+
+fn json_opt_num(value: Option<&Json>, path: &str) -> R<Option<f64>> {
+    match value {
+        None => Ok(None),
+        Some(_) => json_num(value, path).map(Some),
+    }
+}
+
+fn json_bool(value: Option<&Json>, path: &str) -> R<bool> {
+    match value {
+        Some(Json::Bool(b)) => Ok(*b),
+        _ => Err(invalid(format!("\"{path}\" must be a boolean"))),
+    }
+}
+
+fn json_opt_bool(value: Option<&Json>, path: &str) -> R<Option<bool>> {
+    match value {
+        None => Ok(None),
+        Some(_) => json_bool(value, path).map(Some),
+    }
+}
+
+fn read_wheel_platform(op: Op<'_>) -> R<viewport::WheelPlatform> {
+    let value = text(op, "platform")?;
+    match String::from_utf16_lossy(&value.0).as_str() {
+        "mac" => Ok(viewport::WheelPlatform::Mac),
+        "windows" => Ok(viewport::WheelPlatform::Windows),
+        "other" => Ok(viewport::WheelPlatform::Other),
+        _ => Err(invalid("\"platform\" must be one of mac, windows, other")),
+    }
+}
+
+/// One `WheelInput` from `wheelSteps`/`wheelApply`'s `events[i]`, with its pointer for
+/// `wheelApply`.
+fn read_wheel_event(
+    value: &Json,
+    path: &str,
+    with_center: bool,
+) -> R<(viewport::WheelInput, (f64, f64))> {
+    let Json::Obj(entries) = value else {
+        return Err(invalid(format!("\"{path}\" must be an object")));
+    };
+    let get = |key: &str| {
+        entries
+            .iter()
+            .find(|(k, _)| k.iter().copied().eq(key.encode_utf16()))
+            .map(|(_, v)| v)
+    };
+    let num_at = |key: &str| json_num(get(key), &format!("{path}.{key}"));
+    let opt_num_at = |key: &str| json_opt_num(get(key), &format!("{path}.{key}"));
+    let bool_at =
+        |key: &str| json_opt_bool(get(key), &format!("{path}.{key}")).map(|b| b.unwrap_or(false));
+    let event = viewport::WheelInput {
+        delta_x: num_at("deltaX")?,
+        delta_y: num_at("deltaY")?,
+        delta_mode: opt_num_at("deltaMode")?.unwrap_or(0.0),
+        shift_key: bool_at("shiftKey")?,
+        ctrl_key: bool_at("ctrlKey")?,
+        meta_key: bool_at("metaKey")?,
+        time_stamp: opt_num_at("timeStamp")?.unwrap_or(0.0),
+        wheel_delta_x: opt_num_at("wheelDeltaX")?,
+        wheel_delta_y: opt_num_at("wheelDeltaY")?,
+    };
+    let center = if with_center {
+        (num_at("centerX")?, num_at("centerY")?)
+    } else {
+        (0.0, 0.0)
+    };
+    Ok((event, center))
+}
+
+fn read_wheel_events(op: Op<'_>, with_center: bool) -> R<Vec<(viewport::WheelInput, (f64, f64))>> {
+    let Some(Json::Arr(items)) = field(op, "events") else {
+        return Err(invalid("\"events\" must be a list"));
+    };
+    items
+        .iter()
+        .enumerate()
+        .map(|(i, item)| read_wheel_event(item, &format!("events[{i}]"), with_center))
+        .collect()
+}
+
+fn wheel_delta_json(delta: viewport::WheelDelta) -> String {
+    format!(
+        r#"{{"dx":{},"dy":{}}}"#,
+        enc_num(delta.dx),
+        enc_num(delta.dy)
+    )
+}
+
+fn wheel_step_json(step: viewport::WheelStep) -> String {
+    match step {
+        viewport::WheelStep::Pan { dx, dy } => format!(
+            r#"{{"kind":"pan","dx":{},"dy":{}}}"#,
+            enc_num(dx),
+            enc_num(dy)
+        ),
+        viewport::WheelStep::Zoom { scale } => {
+            format!(r#"{{"kind":"zoom","scale":{}}}"#, enc_num(scale))
+        }
+    }
 }
 
 fn bool_text(value: bool) -> R<String> {
@@ -422,6 +555,70 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
             let (x, y) = viewport::canvas_center();
             Ok(point(x, y))
         }),
+        "wheelPanDelta" => {
+            let event = viewport::WheelInput {
+                delta_x: num(op, "deltaX")?,
+                delta_y: num(op, "deltaY")?,
+                delta_mode: optional_num(op, "deltaMode")?.unwrap_or(0.0),
+                ctrl_key: false,
+                meta_key: false,
+                shift_key: optional_bool(op, "shiftKey")?.unwrap_or(false),
+                wheel_delta_x: None,
+                wheel_delta_y: None,
+                time_stamp: 0.0,
+            };
+            Ok(wheel_delta_json(viewport::wheel_pan_delta(&event)))
+        }
+        "isWheelZoom" => {
+            let ctrl_key = optional_bool(op, "ctrlKey")?.unwrap_or(false);
+            let meta_key = optional_bool(op, "metaKey")?.unwrap_or(false);
+            let event = viewport::WheelInput {
+                delta_x: 0.0,
+                delta_y: 0.0,
+                delta_mode: 0.0,
+                ctrl_key,
+                meta_key,
+                shift_key: false,
+                wheel_delta_x: None,
+                wheel_delta_y: None,
+                time_stamp: 0.0,
+            };
+            bool_text(viewport::is_wheel_zoom(&event))
+        }
+        "wheelSteps" | "wheelApply" => {
+            let platform = read_wheel_platform(op)?;
+            let zoom_speed = optional_num(op, "zoomSpeed")?.unwrap_or(1.0);
+            let options = viewport::WheelZoomOptions {
+                wheel_zooms: optional_bool(op, "wheelZooms")?.unwrap_or(false),
+                invert: optional_bool(op, "invert")?.unwrap_or(false),
+            };
+            let events = read_wheel_events(op, name == "wheelApply")?;
+            let mut stepper = viewport::WheelStepper::with_options(platform, zoom_speed, options);
+            if name == "wheelSteps" {
+                let steps: Vec<String> = events
+                    .iter()
+                    .map(|(event, _)| wheel_step_json(stepper.step(event)))
+                    .collect();
+                return Ok(format!("[{}]", steps.join(",")));
+            }
+            with_editor(script, |e| {
+                for (event, (cx, cy)) in &events {
+                    e.apply_wheel_event(&mut stepper, event, *cx, *cy);
+                }
+                undefined()
+            })
+        }
+        "gestureZoom" => {
+            let start_zoom = num(op, "startZoom")?;
+            let scale = num(op, "scale")?;
+            let zoom_speed = optional_num(op, "zoomSpeed")?.unwrap_or(1.0);
+            let center_x = num(op, "centerX")?;
+            let center_y = num(op, "centerY")?;
+            with_editor(script, |e| {
+                e.gesture_zoom(start_zoom, scale, zoom_speed, center_x, center_y);
+                undefined()
+            })
+        }
         "figCompression" => with_editor(script, |_| {
             Ok(sg_script::encode::enc_str(pages::fig_compression(g)))
         }),

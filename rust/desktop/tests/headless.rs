@@ -96,11 +96,15 @@ fn headless_app_scroll_pinch_resize_and_raster() {
     );
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(16));
     let pinched = app.borrow().viewport;
+    // The gesture's cumulative scale is raised to `PINCH_SCALE_EXPONENT`, as `gesture.ts`
+    // does (`gestureStartZoom * scale ** (PINCH_SCALE_EXPONENT * zoomSpeed)`).
+    let expected_zoom =
+        base.zoom * (1.25f64).powf(pairdraw_desktop::viewport::PINCH_SCALE_EXPONENT);
     assert!(
-        (pinched.zoom - base.zoom * 1.25).abs() < 1e-4,
+        (pinched.zoom - expected_zoom).abs() < 1e-4,
         "pinch zoom {} != {}",
         pinched.zoom,
-        base.zoom * 1.25
+        expected_zoom
     );
     let (psx, psy) = pinched.canvas_to_screen(wx, wy);
     assert!((psx - 400.0).abs() < 1e-4 && (psy - 300.0).abs() < 1e-4);

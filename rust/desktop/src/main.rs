@@ -13,6 +13,7 @@ use pairdraw_desktop::render::GpuCanvas;
 use pairdraw_desktop::{App, MainWindow};
 use slint::ComponentHandle as _;
 use slint::wgpu_30::wgpu;
+use slint::winit_030::{EventResult, WinitWindowAccessor as _, winit};
 
 struct Shared {
     app: Rc<RefCell<App>>,
@@ -28,6 +29,9 @@ struct Shared {
     resize_from: Option<(u32, u32)>,
     idle_ticks: u8,
     idle_draws: Option<usize>,
+    /// The check's scale change has run, and its texture/viewport/dpr assertions held.
+    scale_checked: bool,
+    scale_ok: bool,
 }
 
 impl Shared {
@@ -68,11 +72,40 @@ impl Shared {
         }
     }
 
+    /// A display's backing scale changed (moving between monitors): the logical size stays and
+    /// the texture becomes that logical size at the new scale, drawn at the new dpr. The winit
+    /// event filter runs before Slint's window item takes the new scale (and the `Resized` that
+    /// follows keeps the logical size, so `on_resized` does not fire), so the texture size is
+    /// derived from the viewport's logical size instead of the window's stale physical size.
+    fn apply_scale(&mut self, ui: &MainWindow, scale: f64) {
+        if !scale.is_finite() || scale <= 0.0 || self.dpr == scale || self.dpr <= 0.0 {
+            return;
+        }
+        let (logical_width, logical_height) = {
+            let app = self.app.borrow();
+            (app.viewport.width, app.viewport.height)
+        };
+        let wanted = (
+            (logical_width * scale).round().max(1.0) as u32,
+            (logical_height * scale).round().max(1.0) as u32,
+        );
+        self.dpr = scale;
+        self.app
+            .borrow_mut()
+            .set_size(logical_width, logical_height);
+        self.resize_gpu_at(ui, wanted);
+        self.redraw(ui);
+    }
+
     fn resize_gpu(&mut self, ui: &MainWindow) {
+        let size = ui.window().size();
+        self.resize_gpu_at(ui, (size.width.max(1), size.height.max(1)));
+    }
+
+    fn resize_gpu_at(&mut self, ui: &MainWindow, (width, height): (u32, u32)) {
         if let (Some(device), Some(queue)) = (self.device.as_ref(), self.queue.as_ref()) {
-            let size = ui.window().size();
-            let width = size.width.max(1);
-            let height = size.height.max(1);
+            let width = width.max(1);
+            let height = height.max(1);
             let needs = self
                 .gpu
                 .as_ref()
@@ -297,6 +330,8 @@ fn run_gui(options: &Options) -> Result<(), String> {
         resize_from: None,
         idle_ticks: 0,
         idle_draws: None,
+        scale_checked: false,
+        scale_ok: false,
     }));
 
     {
@@ -427,6 +462,46 @@ fn run_gui(options: &Options) -> Result<(), String> {
                     ui.window()
                         .set_size(slint::LogicalSize::new(900.0, 600.0));
                 }
+                if state.frames == (check_frames * 2) / 3 && !state.scale_checked {
+                    // The body of the winit `ScaleFactorChanged` filter: a monitor switch keeps
+                    // the logical size, doubles the dpr here, and must reallocate the texture
+                    // and draw a frame. A test cannot build winit's ScaleFactorChanged value
+                    // (`InnerSizeWriter` has no public constructor), so the check drives the
+                    // handler the filter calls, then restores the scale.
+                    let (gpu_before, dpr_before) = (
+                        state.gpu.as_ref().map(GpuCanvas::size).unwrap_or_default(),
+                        state.dpr,
+                    );
+                    let logical = {
+                        let app = state.app.borrow();
+                        (app.viewport.width, app.viewport.height)
+                    };
+                    let scale = dpr_before * 2.0;
+                    let draws = state.times.len();
+                    state.apply_scale(&ui, scale);
+                    let gpu_after = state.gpu.as_ref().map(GpuCanvas::size).unwrap_or_default();
+                    let expected = (
+                        (logical.0 * scale).round().max(1.0) as u32,
+                        (logical.1 * scale).round().max(1.0) as u32,
+                    );
+                    let viewport = state.app.borrow().viewport;
+                    let ok = gpu_after == expected
+                        && state.dpr == scale
+                        && state.times.len() > draws
+                        && (viewport.width - logical.0).abs() < 0.5
+                        && (viewport.height - logical.1).abs() < 0.5;
+                    println!(
+                        "scale change: dpr {dpr_before} -> {scale}, logical {}x{}, texture {:?} -> {gpu_after:?} (expected {expected:?}), frame drawn: {}",
+                        logical.0,
+                        logical.1,
+                        gpu_before,
+                        state.times.len() > draws
+                    );
+                    state.scale_checked = true;
+                    state.scale_ok = ok;
+                    // Back to the display's real scale so the final readback stays as before.
+                    state.apply_scale(&ui, dpr_before);
+                }
                 if state.frames >= check_frames && state.idle_draws.is_none() {
                     state.idle_draws = Some(state.times.len());
                 }
@@ -555,7 +630,10 @@ fn run_gui(options: &Options) -> Result<(), String> {
                             println!("canvas readback comparison failed: {error}");
                         }
                     }
-                    state.passed = close && corners_close && resized;
+                    if !state.scale_ok {
+                        println!("CHECK FAILED: the scale change did not reallocate and redraw");
+                    }
+                    state.passed = close && corners_close && resized && state.scale_ok;
                     println!("CHECK {}", if state.passed { "ok" } else { "FAILED" });
                     let _ = slint::quit_event_loop();
                     return;
@@ -580,42 +658,23 @@ fn run_gui(options: &Options) -> Result<(), String> {
         );
     }
 
-    // A display's backing scale can change without a logical resize (moving between monitors);
-    // poll the physical size cheaply and reallocate the texture when it moved. Idle ticks never
-    // draw.
-    let scale_timer = slint::Timer::default();
+    // A display's backing scale can change without a logical resize (moving between monitors):
+    // Slint's winit adapter exposes the winit event before it handles it, so the texture is
+    // reallocated on that event instead of polling.
     {
         let shared = Rc::clone(&shared);
         let ui_weak = ui.as_weak();
-        scale_timer.start(
-            slint::TimerMode::Repeated,
-            std::time::Duration::from_millis(200),
-            move || {
-                let Some(ui) = ui_weak.upgrade() else { return };
-                let mut state = shared.borrow_mut();
-                let scale = f64::from(ui.window().scale_factor());
-                let physical = ui.window().size();
-                let wanted = (physical.width.max(1), physical.height.max(1));
-                let stale =
-                    state.dpr != scale || state.gpu.as_ref().is_none_or(|gpu| gpu.size() != wanted);
-                if !stale {
-                    return;
-                }
-                state.dpr = scale;
-                if scale > 0.0 {
-                    state.app.borrow_mut().set_size(
-                        f64::from(physical.width) / scale,
-                        f64::from(physical.height) / scale,
-                    );
-                }
-                state.resize_gpu(&ui);
-                state.redraw(&ui);
-            },
-        );
+        ui.window().on_winit_window_event(move |_, event| {
+            if let winit::event::WindowEvent::ScaleFactorChanged { scale_factor, .. } = event
+                && let Some(ui) = ui_weak.upgrade()
+            {
+                shared.borrow_mut().apply_scale(&ui, *scale_factor);
+            }
+            EventResult::Propagate
+        });
     }
 
     ui.run().map_err(|error| format!("event loop: {error}"))?;
-    drop(scale_timer);
     let passed = shared.borrow().passed;
     if check_dir.is_some() && !passed {
         return Err("the desktop check failed".to_owned());

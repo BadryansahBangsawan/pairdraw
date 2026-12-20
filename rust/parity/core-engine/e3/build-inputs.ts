@@ -1685,7 +1685,310 @@ const pageVars: Op[][] = [
   ]
 ]
 
-const lines = [...HAND, ...CLIPBOARD, ...styledPastes, ...plainPastes, ...pageBacks, ...pageVars, ...figPastes, ...pairdrawPastes, ...generated(SEED)].map((ops) =>
+// Wheel and pinch navigation (`wheel.ts`, `gesture.ts`, `setupWheelPanZoom`): wheelPanDelta,
+// isWheelZoom, createWheelSteps (mac, windows, other; pan, pinch, wheel zoom, notch acceleration
+// and caps), applying events to the editor viewport, and the WebKit gesture formula.
+const WHEELS: Op[][] = [
+  // wheelPanDelta, isWheelZoom and their argument errors
+  [
+    { op: 'wheelPanDelta', deltaX: 0, deltaY: 10 },
+    { op: 'wheelPanDelta', deltaX: 0, deltaY: -10, shiftKey: true },
+    { op: 'wheelPanDelta', deltaX: 5, deltaY: 0, shiftKey: true },
+    { op: 'wheelPanDelta', deltaX: 5, deltaY: 5, shiftKey: true },
+    { op: 'wheelPanDelta', deltaX: 7, deltaY: 5, shiftKey: true },
+    { op: 'wheelPanDelta', deltaX: -3, deltaY: 7, deltaMode: 1 },
+    { op: 'wheelPanDelta', deltaX: 1, deltaY: -2, deltaMode: 2 },
+    { op: 'wheelPanDelta', deltaX: 1, deltaY: 2, deltaMode: 3 },
+    { op: 'wheelPanDelta', deltaX: 1, deltaY: 2, deltaMode: num(NaN) },
+    { op: 'wheelPanDelta', deltaX: num(NaN), deltaY: 1 },
+    { op: 'wheelPanDelta', deltaX: 0, deltaY: num(Infinity) },
+    { op: 'wheelPanDelta', deltaX: num(-0), deltaY: 0, shiftKey: true },
+    { op: 'wheelPanDelta', deltaX: num(-0), deltaY: num(-0) },
+    { op: 'isWheelZoom' },
+    { op: 'isWheelZoom', ctrlKey: true },
+    { op: 'isWheelZoom', metaKey: true },
+    { op: 'isWheelZoom', ctrlKey: false, metaKey: true },
+    { op: 'isWheelZoom', ctrlKey: true, metaKey: true },
+    { op: 'wheelPanDelta', deltaX: 0 },
+    { op: 'wheelPanDelta', deltaX: 'x', deltaY: 0 },
+    { op: 'wheelPanDelta', deltaX: 0, deltaY: 0, deltaMode: 'x' },
+    { op: 'wheelPanDelta', deltaX: 0, deltaY: 0, shiftKey: 1 },
+    { op: 'isWheelZoom', ctrlKey: 1 },
+    { op: 'wheelSteps' },
+    { op: 'wheelSteps', platform: 'linux', events: [] },
+    { op: 'wheelSteps', platform: 'mac' },
+    { op: 'wheelSteps', platform: 'mac', events: {} },
+    { op: 'wheelSteps', platform: 'mac', zoomSpeed: 'x', events: [] },
+    { op: 'wheelSteps', platform: 'mac', wheelZooms: 1, events: [] },
+    { op: 'wheelSteps', platform: 'mac', invert: 'x', events: [] },
+    { op: 'wheelSteps', platform: 'mac', events: [1] },
+    { op: 'wheelSteps', platform: 'mac', events: [{}] },
+    { op: 'wheelSteps', platform: 'mac', events: [{ deltaX: 0, deltaY: 0, ctrlKey: 1 }] },
+    { op: 'wheelSteps', platform: 'mac', events: [{ deltaX: 0, deltaY: 0, wheelDeltaX: 'x' }] },
+    { op: 'wheelApply', platform: 'mac', events: [{ deltaX: 0, deltaY: 0 }] },
+    { op: 'gestureZoom', scale: 1, centerX: 0, centerY: 0 },
+    { op: 'gestureZoom', startZoom: 1, scale: 'x', centerX: 0, centerY: 0 },
+    { op: 'gestureZoom', startZoom: 1, scale: 1, centerX: 0 },
+    { op: 'gestureZoom', startZoom: 1, scale: 1, centerX: 0, centerY: 0 },
+    { op: 'wheelApply', platform: 'mac', events: [{ deltaX: 0, deltaY: 0, centerX: 0, centerY: 0 }] }
+  ],
+  // createWheelSteps on mac: pan, shift, delta modes, caps, pinch, wheel zoom, options
+  [
+    ...START,
+    {
+      op: 'wheelSteps',
+      platform: 'mac',
+      events: [
+        { deltaX: 0, deltaY: 10 },
+        { deltaX: 0, deltaY: -10 },
+        { deltaX: 10, deltaY: 0 },
+        { deltaX: 30, deltaY: 40 },
+        { deltaX: 300, deltaY: 400 },
+        { deltaX: 5, deltaY: 5, shiftKey: true },
+        { deltaX: 0, deltaY: 5, shiftKey: true },
+        { deltaX: 0, deltaY: 0 },
+        { deltaX: num(-0), deltaY: num(-0) },
+        { deltaX: num(NaN), deltaY: 10 },
+        { deltaX: 0, deltaY: num(Infinity) },
+        { deltaX: 0, deltaY: num(-Infinity) },
+        { deltaX: 0, deltaY: 1.5, deltaMode: 1 },
+        { deltaX: 0, deltaY: 1, deltaMode: 2 },
+        { deltaX: 0, deltaY: -3, deltaMode: 1, shiftKey: true },
+        { deltaX: 200, deltaY: -150, shiftKey: true },
+        { deltaX: 3, deltaY: 4, deltaMode: 1 },
+        { deltaX: 0, deltaY: 0, ctrlKey: true, deltaMode: 2 }
+      ]
+    },
+    {
+      op: 'wheelSteps',
+      platform: 'mac',
+      events: [
+        { deltaX: 0, deltaY: -100, ctrlKey: true },
+        { deltaX: 0, deltaY: -50.5, ctrlKey: true },
+        { deltaX: 0, deltaY: 50, ctrlKey: true },
+        { deltaX: 0, deltaY: 0, ctrlKey: true },
+        { deltaX: 0, deltaY: -1, ctrlKey: true },
+        { deltaX: 0, deltaY: 1e6, ctrlKey: true },
+        { deltaX: 0, deltaY: -1e6, ctrlKey: true },
+        { deltaX: 0, deltaY: -10, metaKey: true },
+        { deltaX: 0, deltaY: -10.5, metaKey: true },
+        { deltaX: 0, deltaY: 120, ctrlKey: true },
+        { deltaX: 0, deltaY: 120, ctrlKey: true, deltaMode: 1 },
+        { deltaX: 0, deltaY: 3, ctrlKey: true, deltaMode: 1 },
+        { deltaX: 3, deltaY: 0, ctrlKey: true, deltaMode: 1 },
+        { deltaX: 0, deltaY: -120, metaKey: true },
+        { deltaX: 0, deltaY: -120, metaKey: true, deltaMode: 1 },
+        { deltaX: 0, deltaY: num(NaN), ctrlKey: true },
+        { deltaX: 0, deltaY: num(Infinity), ctrlKey: true }
+      ]
+    },
+    {
+      op: 'wheelSteps',
+      platform: 'mac',
+      zoomSpeed: 0.5,
+      events: [
+        { deltaX: 0, deltaY: -100, ctrlKey: true },
+        { deltaX: 0, deltaY: 40, metaKey: true },
+        { deltaX: 0, deltaY: 20, wheelZooms: true },
+        { deltaX: 0, deltaY: 20 }
+      ]
+    },
+    {
+      op: 'wheelSteps',
+      platform: 'mac',
+      zoomSpeed: 2,
+      invert: true,
+      events: [
+        { deltaX: 0, deltaY: -100, ctrlKey: true },
+        { deltaX: 0, deltaY: -100, ctrlKey: true, deltaMode: 1 },
+        { deltaX: 0, deltaY: 120, ctrlKey: true, wheelDeltaX: 0, wheelDeltaY: 120 },
+        { deltaX: 0, deltaY: -10, metaKey: true },
+        { deltaX: 0, deltaY: -10, metaKey: true, deltaMode: 1 }
+      ]
+    },
+    {
+      op: 'wheelSteps',
+      platform: 'mac',
+      wheelZooms: true,
+      events: [
+        { deltaX: 0, deltaY: 10 },
+        { deltaX: 0, deltaY: -10 },
+        { deltaX: 0, deltaY: 10, shiftKey: true },
+        { deltaX: 12, deltaY: 10 },
+        { deltaX: 10, deltaY: 10 },
+        { deltaX: -10, deltaY: -5 },
+        { deltaX: 0, deltaY: 10, ctrlKey: true },
+        { deltaX: 0, deltaY: 10, metaKey: true }
+      ]
+    },
+    {
+      op: 'wheelSteps',
+      platform: 'mac',
+      wheelZooms: true,
+      invert: true,
+      events: [
+        { deltaX: 0, deltaY: 10 },
+        { deltaX: 0, deltaY: 10, shiftKey: true },
+        { deltaX: 12, deltaY: 10 },
+        { deltaX: 0, deltaY: -10, ctrlKey: true },
+        { deltaX: 0, deltaY: 120, ctrlKey: true },
+        { deltaX: 0, deltaY: -10, metaKey: true }
+      ]
+    },
+    // other platforms: no Windows notches; Ctrl+wheel integer delta counts as a mouse turn
+    {
+      op: 'wheelSteps',
+      platform: 'other',
+      invert: true,
+      events: [
+        { deltaX: 0, deltaY: 120, ctrlKey: true },
+        { deltaX: 0, deltaY: 23.5, ctrlKey: true },
+        { deltaX: 0, deltaY: -10, metaKey: true },
+        { deltaX: 0, deltaY: 60, ctrlKey: true, deltaMode: 1 }
+      ]
+    },
+    ...END
+  ],
+  // createWheelSteps on Windows: legacy and integer notches, acceleration, caps, zoom
+  [
+    ...START,
+    {
+      op: 'wheelSteps',
+      platform: 'windows',
+      events: [
+        { deltaX: 0, deltaY: 120, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 0 },
+        { deltaX: 0, deltaY: 120, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 16 },
+        { deltaX: 0, deltaY: 120, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 32 },
+        { deltaX: 0, deltaY: 120, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 48 },
+        { deltaX: 0, deltaY: 120, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 64 },
+        { deltaX: 0, deltaY: 120, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 130 },
+        { deltaX: 0, deltaY: 120, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 180 },
+        { deltaX: 0, deltaY: 120, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 229 },
+        { deltaX: 0, deltaY: -120, wheelDeltaX: 0, wheelDeltaY: -120, timeStamp: 240 },
+        { deltaX: 0, deltaY: 240, wheelDeltaX: 0, wheelDeltaY: 240, timeStamp: 250 },
+        { deltaX: 120, deltaY: 0, wheelDeltaX: 120, wheelDeltaY: 0, timeStamp: 300 },
+        { deltaX: 0, deltaY: 120, wheelDeltaX: 0, wheelDeltaY: 0, timeStamp: 400 },
+        { deltaX: 0, deltaY: 120.5, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 500 },
+        { deltaX: 0, deltaY: 120.5, timeStamp: 510 },
+        { deltaX: 0, deltaY: 130, wheelDeltaX: 0, wheelDeltaY: 130, timeStamp: 600 },
+        { deltaX: 3, deltaY: 0, deltaMode: 1, timeStamp: 700 },
+        { deltaX: 0, deltaY: 2.5, deltaMode: 1, timeStamp: 800 },
+        { deltaX: 0, deltaY: 99, timeStamp: 900 },
+        { deltaX: 0, deltaY: 98, timeStamp: 1000 },
+        { deltaX: 0, deltaY: -120, wheelDeltaX: 0, wheelDeltaY: -120, timeStamp: num(-0) },
+        { deltaX: 0, deltaY: 120, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: num(NaN) },
+        { deltaX: 0, deltaY: 120, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: num(Infinity) },
+        { deltaX: 0, deltaY: num(-0), wheelDeltaX: 0, wheelDeltaY: num(-0) }
+      ]
+    },
+    {
+      op: 'wheelSteps',
+      platform: 'windows',
+      zoomSpeed: 0.5,
+      invert: true,
+      events: [
+        { deltaX: 0, deltaY: 120, ctrlKey: true, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 0 },
+        { deltaX: 0, deltaY: 120, ctrlKey: true, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 16 },
+        { deltaX: 0, deltaY: 120, ctrlKey: true, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 32 },
+        { deltaX: 0, deltaY: 120, ctrlKey: true, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 48 },
+        { deltaX: 0, deltaY: 120, metaKey: true, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 64 },
+        { deltaX: 0, deltaY: 240, wheelDeltaX: 0, wheelDeltaY: 240, timeStamp: 80 },
+        { deltaX: 0, deltaY: 120, ctrlKey: true, deltaMode: 1, timeStamp: 96 }
+      ]
+    },
+    {
+      op: 'wheelSteps',
+      platform: 'windows',
+      events: [
+        { deltaX: 0, deltaY: 120, ctrlKey: true, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 0 },
+        { deltaX: 0, deltaY: 120, ctrlKey: true, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 16 },
+        { deltaX: 0, deltaY: 120, metaKey: true, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 32 },
+        { deltaX: 0, deltaY: 120, deltaMode: 1, timeStamp: 48 }
+      ]
+    },
+    ...END
+  ],
+  // wheelApply: pan and zoom about each event's pointer on the editor viewport
+  [
+    ...START,
+    { op: 'setZoomAroundPoint', level: 1.5, centerX: 400, centerY: 300 },
+    { op: 'pan', dx: 20, dy: 30 },
+    {
+      op: 'wheelApply',
+      platform: 'mac',
+      events: [
+        { deltaX: 0, deltaY: 10, centerX: 100, centerY: 50 },
+        { deltaX: 0, deltaY: -100, ctrlKey: true, centerX: 300, centerY: 200 },
+        { deltaX: 0, deltaY: 5, shiftKey: true, centerX: 10, centerY: 10 },
+        { deltaX: 0, deltaY: -20, metaKey: true, centerX: 800, centerY: 600 },
+        { deltaX: 100, deltaY: 0, centerX: 0, centerY: 0 },
+        { deltaX: 0, deltaY: 1e6, ctrlKey: true, centerX: num(-0), centerY: 0 }
+      ]
+    },
+    { op: 'editorView' },
+    {
+      op: 'wheelApply',
+      platform: 'windows',
+      zoomSpeed: 2,
+      wheelZooms: true,
+      invert: true,
+      events: [
+        { deltaX: 0, deltaY: 120, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 0, centerX: 400, centerY: 300 },
+        { deltaX: 0, deltaY: 120, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 16, centerX: 400, centerY: 300 },
+        { deltaX: 0, deltaY: 120, ctrlKey: true, wheelDeltaX: 0, wheelDeltaY: 120, timeStamp: 32, centerX: 200, centerY: 150 },
+        { deltaX: 0, deltaY: -120, shiftKey: true, wheelDeltaX: 0, wheelDeltaY: -120, timeStamp: 48, centerX: 500, centerY: 400 }
+      ]
+    },
+    { op: 'editorView' },
+    {
+      op: 'wheelApply',
+      platform: 'other',
+      events: [{ deltaX: 0, deltaY: num(NaN), centerX: 100, centerY: 50 }]
+    },
+    { op: 'editorView' },
+    ...END
+  ],
+  // gestureZoom: the WebKit pinch formula and setZoomAroundPoint
+  [
+    ...START,
+    { op: 'gestureZoom', startZoom: 1, scale: 1.25, centerX: 400, centerY: 300 },
+    { op: 'editorView' },
+    { op: 'gestureZoom', startZoom: 1, scale: 1.5, centerX: 400, centerY: 300 },
+    { op: 'editorView' },
+    { op: 'zoomTo100' },
+    { op: 'pan', dx: 20, dy: 30 },
+    { op: 'setZoomAroundPoint', level: 1.5, centerX: 400, centerY: 260 },
+    { op: 'gestureZoom', startZoom: 1.5, scale: 1.25, centerX: 400, centerY: 260 },
+    { op: 'editorView' },
+    { op: 'zoomTo100' },
+    { op: 'setZoomAroundPoint', level: 1.5, centerX: 400, centerY: 260 },
+    { op: 'gestureZoom', startZoom: 1.5, scale: 1.25, zoomSpeed: 0.5, centerX: 400, centerY: 260 },
+    { op: 'editorView' },
+    { op: 'zoomTo100' },
+    { op: 'gestureZoom', startZoom: 1, scale: 0.8, zoomSpeed: 2, centerX: 0, centerY: 0 },
+    { op: 'editorView' },
+    { op: 'gestureZoom', startZoom: 1, scale: 1, centerX: 0, centerY: 0 },
+    { op: 'gestureZoom', startZoom: 0, scale: 1.25, centerX: 100, centerY: 100 },
+    { op: 'editorView' },
+    { op: 'gestureZoom', startZoom: 1, scale: 0, centerX: 100, centerY: 100 },
+    { op: 'editorView' },
+    { op: 'gestureZoom', startZoom: 1, scale: 1e10, centerX: 50, centerY: 50 },
+    { op: 'editorView' },
+    { op: 'gestureZoom', startZoom: 1, scale: 1e-10, centerX: 50, centerY: 50 },
+    { op: 'editorView' },
+    { op: 'gestureZoom', startZoom: 1, scale: num(NaN), centerX: 100, centerY: 100 },
+    { op: 'gestureZoom', startZoom: 1, scale: -1, centerX: 100, centerY: 100 },
+    { op: 'gestureZoom', startZoom: num(NaN), scale: 1.2, centerX: 100, centerY: 100 },
+    { op: 'gestureZoom', startZoom: 1, scale: num(Infinity), centerX: 100, centerY: 100 },
+    { op: 'gestureZoom', startZoom: 1, scale: 1.2, zoomSpeed: num(NaN), centerX: 100, centerY: 100 },
+    { op: 'gestureZoom', startZoom: 1, scale: 1.2, centerX: num(-0), centerY: 0 },
+    { op: 'zoomTo100' },
+    { op: 'gestureZoom', startZoom: 1, scale: 1.2, zoomSpeed: -1, centerX: num(Infinity), centerY: num(-0) },
+    ...END
+  ]
+]
+
+const lines = [...HAND, ...CLIPBOARD, ...styledPastes, ...plainPastes, ...pageBacks, ...pageVars, ...figPastes, ...pairdrawPastes, ...WHEELS, ...generated(SEED)].map((ops) =>
   JSON.stringify({ fn: 'runEditorE3Script', args: [JSON.stringify(ops)] })
 )
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

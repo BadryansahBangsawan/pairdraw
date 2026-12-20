@@ -11,7 +11,7 @@ use scene_graph::scene::Graph;
 use scene_graph::types::JsString;
 use skia_safe::{AlphaType, Canvas, Color4f, ColorType, EncodedImageFormat, ImageInfo, surfaces};
 
-use crate::viewport::Viewport;
+use core_editor::e3::viewport::Viewport;
 
 /// The Skia state one document's canvas draws with.
 pub struct CanvasRender {

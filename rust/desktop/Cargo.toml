@@ -15,7 +15,7 @@ name = "pairdraw-desktop"
 path = "src/main.rs"
 
 [dependencies]
-slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility", "backend-winit", "renderer-femtovg-wgpu", "unstable-wgpu-30"] }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility", "backend-winit", "renderer-femtovg-wgpu", "unstable-wgpu-30", "unstable-winit-030"] }
 i-slint-backend-testing = { version = "=1.19.1", features = ["renderer-software"] }
 wgpu = "30"
 skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }

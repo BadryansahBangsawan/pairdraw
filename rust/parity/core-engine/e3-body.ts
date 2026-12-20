@@ -51,7 +51,7 @@ import {
   captureClipboardSnapshot,
   type ClipboardSnapshot
 } from '../../../packages/core/src/editor/clipboard/snapshot.ts'
-import { encode, isRecord } from '../scene-graph/core/codec.ts'
+import { decode, encode, isRecord } from '../scene-graph/core/codec.ts'
 import {
   InvalidOpError,
   num,
@@ -62,6 +62,15 @@ import {
   text,
   textList
 } from '../scene-graph/core.ts'
+import {
+  createWheelSteps,
+  isWheelZoom,
+  PINCH_SCALE_EXPONENT,
+  wheelPanDelta,
+  type WheelInput,
+  type WheelPlatform,
+  type WheelZoomOptions
+} from '../../../packages/vue/src/shared/input/wheel.ts'
 import { editorOf, runEditorScriptWith, type SliceOps } from './editor/ops.ts'
 
 /** The events `e3Events` reports. */
@@ -73,6 +82,66 @@ const WATCHED = [
 ] as const
 
 const COMPRESSIONS = ['fast', 'smaller', 'smallest'] as const
+
+const WHEEL_PLATFORMS = ['mac', 'windows', 'other'] as const
+
+/** One wheel event of `wheelSteps`/`wheelApply` (`WheelInput`), with its pointer for `wheelApply`. */
+interface WheelCase {
+  event: WheelInput
+  centerX: number
+  centerY: number
+}
+
+function readWheelEvent(value: unknown, path: string, withCenter: boolean): WheelCase {
+  if (!isRecord(value)) throw new InvalidOpError(`"${path}" must be an object`)
+  const readNum = (key: string, fallback?: number): number => {
+    const raw = value[key]
+    if (raw === undefined && fallback !== undefined) return fallback
+    if (typeof raw !== 'number') throw new InvalidOpError(`"${path}.${key}" must be a number`)
+    return raw
+  }
+  const readOptionalNum = (key: string): number | undefined => {
+    const raw = value[key]
+    if (raw === undefined) return undefined
+    if (typeof raw !== 'number') throw new InvalidOpError(`"${path}.${key}" must be a number`)
+    return raw
+  }
+  const readBool = (key: string): boolean => {
+    const raw = value[key]
+    if (raw === undefined) return false
+    if (typeof raw !== 'boolean') throw new InvalidOpError(`"${path}.${key}" must be a boolean`)
+    return raw
+  }
+  const event: WheelInput = {
+    deltaX: readNum('deltaX'),
+    deltaY: readNum('deltaY'),
+    deltaMode: readNum('deltaMode', 0),
+    shiftKey: readBool('shiftKey'),
+    ctrlKey: readBool('ctrlKey'),
+    metaKey: readBool('metaKey'),
+    timeStamp: readNum('timeStamp', 0),
+    wheelDeltaX: readOptionalNum('wheelDeltaX'),
+    wheelDeltaY: readOptionalNum('wheelDeltaY')
+  }
+  return {
+    event,
+    centerX: withCenter ? readNum('centerX') : 0,
+    centerY: withCenter ? readNum('centerY') : 0
+  }
+}
+
+function readWheelPlatform(op: Op): WheelPlatform {
+  const platform = text(op, 'platform')
+  if (!(WHEEL_PLATFORMS as readonly string[]).includes(platform))
+    throw new InvalidOpError(`"platform" must be one of ${WHEEL_PLATFORMS.join(', ')}`)
+  return platform as WheelPlatform
+}
+
+function readWheelEvents(op: Op, withCenter: boolean): WheelCase[] {
+  const raw = op['events']
+  if (!Array.isArray(raw)) throw new InvalidOpError('"events" must be a list')
+  return raw.map((item, i) => readWheelEvent(decode(item), `events[${i}]`, withCenter))
+}
 
 interface SliceRun {
   log: string[]
@@ -277,6 +346,54 @@ const e3Ops = (state: PasteState): SliceOps => (name, op, run) => {
     }
     case 'viewportCanvasCenter':
       return encode(editorOf(graph).editor.viewportCanvasCenter())
+    case 'wheelPanDelta': {
+      const event = {
+        deltaX: num(op, 'deltaX'),
+        deltaY: num(op, 'deltaY'),
+        deltaMode: optionalNum(op, 'deltaMode') ?? 0,
+        shiftKey: optionalBool(op, 'shiftKey') ?? false
+      }
+      return encode(wheelPanDelta(event))
+    }
+    case 'isWheelZoom':
+      return encode(
+        isWheelZoom({
+          ctrlKey: optionalBool(op, 'ctrlKey') ?? false,
+          metaKey: optionalBool(op, 'metaKey') ?? false
+        })
+      )
+    case 'wheelSteps':
+    case 'wheelApply': {
+      const platform = readWheelPlatform(op)
+      const zoomSpeed = optionalNum(op, 'zoomSpeed') ?? 1
+      const options: WheelZoomOptions = {
+        wheelZooms: optionalBool(op, 'wheelZooms') ?? false,
+        invert: optionalBool(op, 'invert') ?? false
+      }
+      const events = readWheelEvents(op, name === 'wheelApply')
+      const step = createWheelSteps(platform, () => zoomSpeed, () => options)
+      if (name === 'wheelSteps') return encode(events.map(({ event }) => step(event)))
+      const e = editorOf(graph).editor
+      for (const { event, centerX, centerY } of events) {
+        const next = step(event)
+        if (next.kind === 'zoom') e.setZoomAroundPoint(e.state.zoom * next.scale, centerX, centerY)
+        else e.pan(-next.dx, -next.dy)
+      }
+      return encode(undefined)
+    }
+    case 'gestureZoom': {
+      const startZoom = num(op, 'startZoom')
+      const scale = num(op, 'scale')
+      const zoomSpeed = optionalNum(op, 'zoomSpeed') ?? 1
+      const centerX = num(op, 'centerX')
+      const centerY = num(op, 'centerY')
+      editorOf(graph).editor.setZoomAroundPoint(
+        startZoom * scale ** (PINCH_SCALE_EXPONENT * zoomSpeed),
+        centerX,
+        centerY
+      )
+      return encode(undefined)
+    }
     case 'figCompression':
       return encode(editorOf(graph).editor.figCompression())
     case 'setFigCompression': {

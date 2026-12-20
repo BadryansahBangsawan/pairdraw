@@ -5,7 +5,7 @@
 
 pub mod document;
 pub mod render;
-pub mod viewport;
+pub use core_editor::e3::viewport;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -147,7 +147,7 @@ impl App {
         let event = WheelInput {
             delta_x,
             delta_y,
-            delta_mode: 0,
+            delta_mode: 0.0,
             ctrl_key,
             meta_key,
             shift_key: shift,
@@ -191,7 +191,8 @@ impl App {
     /// point does).
     pub fn gesture_updated(&mut self, scale: f64, center_x: f64, center_y: f64) {
         let Some(base) = self.pinch_base else { return };
-        let next = base.pinch_transform(scale, center_x, center_y);
+        let mut next = base;
+        next.gesture_zoom(base.zoom, scale, 1.0, center_x, center_y);
         if next == self.viewport {
             return;
         }

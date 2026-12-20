@@ -1,0 +1,17 @@
+[package]
+name = "app-documents"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Open documents registry, recent files, kept app settings and MCP agent-session bindings of the native Pairdraw app"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+desktop-services = { path = "../desktop-services" }
+icu_collator = "2"
+icu_locale_core = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }

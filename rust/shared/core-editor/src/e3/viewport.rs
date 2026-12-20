@@ -965,7 +965,7 @@ mod tests {
         v.pan_y = 30.0;
         v.zoom = 1.5;
         v.gesture_zoom(1.5, 1.25, 1.0, 400.0, 260.0);
-        assert_eq!(v.zoom, 1.362_529_156_928_924_0 * 1.5);
+        assert_eq!(v.zoom, 1.362_529_156_928_924 * 1.5);
         assert_eq!(v.pan_x, -117.761_079_632_991_14);
         assert_eq!(v.pan_y, -53.381_706_093_652_554);
         // zoomSpeed 0.5 uses the same exponent times 0.5.
@@ -975,7 +975,7 @@ mod tests {
         w.zoom = 1.5;
         w.gesture_zoom(1.5, 1.25, 0.5, 400.0, 260.0);
         assert_eq!(w.zoom, 1.750_911_363_573_290_5);
-        assert_eq!(w.pan_x, -43.564_212_105_233_537);
+        assert_eq!(w.pan_x, -43.564_212_105_233_54);
         assert_eq!(w.pan_y, -8.473_075_747_904_545);
     }
 
@@ -1052,9 +1052,10 @@ mod tests {
             wheel_delta_x: Some(0.0),
             ..event
         };
+        // `{ dx: -wheelDeltaX, dy: -wheelDeltaY } / WHEEL_NOTCH` (wheel.ts:136-141).
         assert_eq!(
             wheel_notches(&legacy),
-            Some(WheelDelta { dx: 0.0, dy: 1.0 })
+            Some(WheelDelta { dx: -0.0, dy: -1.0 })
         );
     }
 }

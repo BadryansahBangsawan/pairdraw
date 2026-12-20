@@ -1,0 +1,27 @@
+{
+  "unit": "driver.ts",
+  "files": 1689,
+  "fingerprint": "8e4b9c8d71a9a7df",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 64,
+  "cases_hash": "2698b9d6e8a0d918",
+  "coverage": {
+    "lines": 13,
+    "reached": 13,
+    "files": [
+      {
+        "file": "storage-stub.mjs",
+        "lines": 13,
+        "reached": 13,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 64,
+  "dropped": 0,
+  "inapplicable": 0
+}

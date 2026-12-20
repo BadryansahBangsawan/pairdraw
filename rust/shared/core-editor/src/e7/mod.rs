@@ -7,14 +7,14 @@
 
 mod bindings;
 mod design;
-pub(crate) mod fixes;
+pub mod fixes;
 mod icon_render;
 mod icons;
 
 pub use icon_render::{IconData, IconPath, parse_icons};
 pub(crate) use icon_render::{decode_network as decode_icon_network, place_icon};
 
-pub(crate) mod lint;
+pub mod lint;
 mod memory;
 mod styles;
 mod variables;

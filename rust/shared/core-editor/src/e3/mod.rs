@@ -10,11 +10,11 @@
 //! a headless editor whose pages were made in the document has nothing to prepare, so a switch
 //! here is its commit ([`Editor::show_page`]).
 
-mod clipboard;
+pub mod clipboard;
 mod delete;
-mod fig_paste;
+pub mod fig_paste;
 mod pages;
-mod pairdraw;
+pub mod pairdraw;
 mod snapshot;
 pub mod viewport;
 

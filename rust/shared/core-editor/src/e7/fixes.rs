@@ -15,6 +15,16 @@ use scene_graph::types::{
 
 use crate::{Act as RootAct, Editor, R, kind};
 
+/// `applyLintFixes(requests)` for callers outside the editor: the same one-step batch as
+/// [`Editor::apply_lint_fixes`], returning how many fixes changed the graph.
+pub fn apply_lint_fixes(
+    editor: &mut Editor,
+    g: &mut Graph,
+    requests: &[(JsString, LintFix)],
+) -> R<f64> {
+    editor.apply_lint_fixes(g, requests)
+}
+
 /// A fix of `lint` (`LintFix`, lint/types.ts), as the driver gives it.
 #[derive(Clone, Debug)]
 pub enum LintFix {

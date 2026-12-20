@@ -26,10 +26,10 @@ use std::rc::Rc;
 use js_json::Json;
 use scene_graph::scene::Graph;
 use scene_graph::scene::slots::{SlotPropertyPatch, SlotSettingsPatch};
-use scene_graph::types::JsString;
+use scene_graph::types::{JsString, NodeField, NodePatch, Record, Slot};
 use sg_script::encode::enc_ids;
 use sg_script::encode::{UNDEFINED, enc_js};
-use sg_script::read::{field, invalid, optional_bool, optional_num, optional_text, text};
+use sg_script::read::{field, invalid, num, optional_bool, optional_num, optional_text, text};
 use sg_script::{Op, Script};
 
 use crate::driver::with_editor;
@@ -50,6 +50,21 @@ fn focus_state(e: &crate::Editor) -> String {
         sg_script::encode::enc_num(e.view.place.pan_y),
         sg_script::encode::enc_num(e.view.place.zoom),
     )
+}
+
+/// `values` of `findVariantByValues`: an object of string values.
+fn string_record(op: Op<'_>, key: &str) -> R<Record<JsString>> {
+    let Some(Json::Obj(entries)) = field(op, key) else {
+        return Err(invalid(format!("\"{key}\" must be an object")));
+    };
+    let mut out: Vec<(JsString, JsString)> = Vec::with_capacity(entries.len());
+    for (name, value) in entries.iter() {
+        let Json::Str(units) = value else {
+            return Err(invalid(format!("\"{key}\" must hold strings")));
+        };
+        out.push((JsString(name.clone()), JsString(units.clone())));
+    }
+    Ok(Record(out))
 }
 
 /// What an undo step of this slice does.
@@ -446,6 +461,15 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
                 &e.get_variant_options(g, &set, &property),
             ))
         })),
+        "editorFindVariantByValues" => Some(with_editor(script, |e| {
+            let set = text(op, "setId")?;
+            let values = string_record(op, "values")?;
+            e.guard("findVariantByValues")?;
+            Ok(e.find_variant_by_values(g, &set, &values).map_or_else(
+                || UNDEFINED.to_owned(),
+                |node| scene_graph::types::encode_node(&node),
+            ))
+        })),
         "editorAddVariant" => Some(with_editor(script, |e| {
             let node = text(op, "nodeId")?;
             e.guard("addVariant")?;
@@ -537,6 +561,68 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
             let id = text(op, "componentId")?;
             e.guard("getExposableInstances")?;
             Ok(enc_ids(&e.get_exposable_instances(g, &id)))
+        })),
+        "editorReapplyInstanceComponentProperties" => Some(with_editor(script, |e| {
+            let id = text(op, "id")?;
+            e.reapply_instance_component_properties(g, &id)?;
+            Ok(UNDEFINED.to_owned())
+        })),
+        "editorEnabledLibraryBindings" => Some(with_editor(script, |e| {
+            e.guard("updateEnabledLibraries")?;
+            let bindings = e.enabled_libraries(g);
+            Ok(crate::view::enc_value(&crate::libraries::bindings_value(
+                &bindings,
+            )))
+        })),
+        "editorEnabledLibrary" => Some(with_editor(script, |e| {
+            let id = text(op, "libraryId")?;
+            e.guard("updateEnabledLibraries")?;
+            Ok(e.enabled_library(g, &id).map_or_else(
+                || UNDEFINED.to_owned(),
+                |binding| crate::view::enc_value(&binding.to_value()),
+            ))
+        })),
+        "editorSetEnabledLibrary" => Some(with_editor(script, |e| {
+            let library = text(op, "libraryId")?;
+            let revision = text(op, "revisionId")?;
+            let enabled = optional_bool(op, "enabled")?
+                .ok_or_else(|| invalid("\"enabled\" must be a boolean"))?;
+            e.guard("updateEnabledLibraries")?;
+            e.update_enabled_libraries(g, &[], &[(library, revision, enabled)]);
+            Ok(UNDEFINED.to_owned())
+        })),
+        "editorDeleteEnabledLibrary" => Some(with_editor(script, |e| {
+            let library = text(op, "libraryId")?;
+            e.guard("updateEnabledLibraries")?;
+            e.update_enabled_libraries(g, std::slice::from_ref(&library), &[]);
+            Ok(UNDEFINED.to_owned())
+        })),
+        "editorPushUndoEntry" => Some(with_editor(script, |e| {
+            let id = text(op, "id")?;
+            let label = text(op, "label")?;
+            let x = num(op, "x")?;
+            e.guard("pushUndoEntry")?;
+            let Some(node) = g.node(&id) else {
+                return Err(invalid("no such node"));
+            };
+            let previous = node.x.value().copied().unwrap_or(f64::NAN);
+            let forward_patch = NodePatch(vec![NodeField::X(Slot::Value(x))]);
+            let inverse_patch = NodePatch(vec![NodeField::X(Slot::Value(previous))]);
+            g.update_node(&id, forward_patch.clone())?;
+            let forward_id = id.clone();
+            e.push_undo_entry(
+                g,
+                &label,
+                move |_e, g| {
+                    g.update_node(&forward_id, forward_patch.clone())?;
+                    Ok(())
+                },
+                move |_e, g| {
+                    g.update_node(&id, inverse_patch.clone())?;
+                    Ok(())
+                },
+            );
+            Ok(UNDEFINED.to_owned())
         })),
         "editorCreateComponentProperty" => Some((|| {
             let owner = text(op, "ownerId")?;

@@ -140,7 +140,7 @@ pub(crate) struct Skip {
 
 /// `TokenImportPlan`.
 #[derive(Clone, Debug)]
-pub(crate) struct Plan {
+pub struct Plan {
     pub(crate) collections: Vec<PlannedCollection>,
     pub(crate) skipped: Vec<Skip>,
 }

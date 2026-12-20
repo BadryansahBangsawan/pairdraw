@@ -40,6 +40,7 @@ pub mod edit_scope;
 pub mod error;
 mod layers;
 pub mod layout;
+pub mod libraries;
 pub mod panel;
 pub mod paths;
 mod rename;
@@ -49,6 +50,7 @@ mod text;
 pub mod view;
 mod views;
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use scene_graph::scene::Graph;
@@ -110,6 +112,20 @@ pub enum Act {
     E3(e3::Act),
     /// A layer move of `reorderChildWithUndo`: redo (`true`) or undo (`false`) (reorder.ts:84).
     Reorder(Rc<structure::Reorder>, bool),
+    /// A command recorded with [`Editor::push_undo_entry`]: its registered callback.
+    Callback(u64),
+}
+
+/// A command recorded with `pushUndoEntry`: an editor step run on the graph.
+pub type EditorAction = Box<dyn FnMut(&mut Editor, &mut Graph) -> R<()>>;
+
+/// A command recorded with `pushUndoEntry`, kept by id so a [`Program`] stays clonable.
+pub struct CustomAction(EditorAction);
+
+impl std::fmt::Debug for CustomAction {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("CustomAction")
+    }
 }
 
 type Entry = UndoEntry<Act>;
@@ -152,6 +168,10 @@ pub struct Editor {
     pub e10: e10::State,
     /// Wraps whose undo step may still spread their container (`containerNode`).
     live_wraps: Vec<std::rc::Weak<structure::Wrap>>,
+    /// Custom commands of the undo entries recorded with `push_undo_entry`, by callback id.
+    custom_actions: HashMap<u64, CustomAction>,
+    /// The next custom callback id.
+    next_custom_action: u64,
 }
 
 /// What reading `member` of `undefined` throws.
@@ -270,6 +290,8 @@ impl Editor {
             e3: Default::default(),
             e10: Default::default(),
             live_wraps: Vec::new(),
+            custom_actions: HashMap::new(),
+            next_custom_action: 0,
         };
         Ok(editor)
     }
@@ -432,6 +454,29 @@ impl Editor {
         }
     }
 
+    /// `pushUndoEntry({label, forward, inverse})` (`undo.ts:297`): records a step whose forward
+    /// and inverse are arbitrary editor commands. The caller runs the forward side first, as TS
+    /// does; redo and undo then run the recorded commands.
+    pub fn push_undo_entry(
+        &mut self,
+        g: &mut Graph,
+        label: &JsString,
+        forward: impl FnMut(&mut Editor, &mut Graph) -> R<()> + 'static,
+        inverse: impl FnMut(&mut Editor, &mut Graph) -> R<()> + 'static,
+    ) {
+        self.next_custom_action += 1;
+        let forward_id = self.next_custom_action;
+        self.custom_actions
+            .insert(forward_id, CustomAction(Box::new(forward)));
+        self.next_custom_action += 1;
+        let inverse_id = self.next_custom_action;
+        self.custom_actions
+            .insert(inverse_id, CustomAction(Box::new(inverse)));
+        let forward = Program::Run(Act::Callback(forward_id));
+        let inverse = Program::Run(Act::Callback(inverse_id));
+        self.push(g, label, forward, inverse);
+    }
+
     /// `ctx.undo.pushStep(entry)`: a step of its own, outside the batches being built and
     /// without the graph's pending edited-field marks (`undo.ts` `pushStep`; `recordEdit`'s
     /// `ownStep`). TS settles coalescing hooks first; the headless editor registers none.
@@ -513,7 +558,18 @@ impl Editor {
             Act::E7(act) => self.run_e7_act(g, act),
             Act::E3(act) => self.run_e3_act(g, act),
             Act::Reorder(step, redo) => self.run_reorder_act(g, step, *redo),
+            Act::Callback(id) => self.run_custom_action(g, *id),
         }
+    }
+
+    /// Runs a command recorded with [`Editor::push_undo_entry`], putting it back for redo/undo.
+    fn run_custom_action(&mut self, g: &mut Graph, id: u64) -> R<()> {
+        let Some(mut action) = self.custom_actions.remove(&id) else {
+            return Ok(());
+        };
+        let result = (action.0)(self, g);
+        self.custom_actions.insert(id, action);
+        result
     }
 
     /// `undoAction()` (`true`) or `redoAction()` (`false`) (undo.ts:259, :267).

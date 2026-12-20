@@ -630,7 +630,7 @@ fn drop_status(props: &mut NodePatch) {
 impl crate::Editor {
     /// `pasteFromHTML`'s Figma half (`clipboard.ts:255`): one undoable paste of the payload's
     /// layers. A payload with no Figma markers is a no-op, as is Copy properties' look.
-    pub(crate) fn paste_figma_html(
+    pub fn paste_figma_html(
         &mut self,
         g: &mut Graph,
         html: &[u16],

@@ -25,7 +25,7 @@ use super::delete::{DeletedEntry, restore_deleted_entries, snapshot_subtree};
 use crate::{Act, Editor, R, child_ids, kind, node_id, parent_or, truthy_parent};
 
 /// A copied layer's frame and that frame's canvas box (`ClipboardSource`).
-pub(super) type Source = (JsString, Bounds);
+pub type Source = (JsString, Bounds);
 
 impl CreatedStep {
     /// The step of a paste whose undo/redo is its transfer plan (`pushCreatedNodesUndo` with a
@@ -48,8 +48,8 @@ impl CreatedStep {
 /// `ClipboardNodeTree`: a copied layer with its copied layers.
 #[derive(Clone, Debug)]
 pub struct Tree {
-    node: SceneNode,
-    children: Vec<Tree>,
+    pub node: SceneNode,
+    pub children: Vec<Tree>,
 }
 
 impl Tree {
@@ -67,14 +67,14 @@ impl Tree {
 /// `ClipboardSnapshot` of layers that bring no styles, variables, images or fonts.
 #[derive(Clone, Debug)]
 pub struct ClipboardSnapshot {
-    component_dependencies: Vec<Tree>,
-    nodes: Vec<Tree>,
+    pub component_dependencies: Vec<Tree>,
+    pub nodes: Vec<Tree>,
     /// `placement.transforms`.
-    transforms: Vec<Mat3>,
+    pub transforms: Vec<Mat3>,
     /// `placement.sources`: the copied layer's frame and its canvas box.
-    sources: Vec<Option<Source>>,
+    pub sources: Vec<Option<Source>>,
     /// `appliedBoundPaints`: the colours the copied layers' bindings last applied.
-    applied_bound_paints: AppliedBoundPaints,
+    pub applied_bound_paints: AppliedBoundPaints,
 }
 
 /// The undo step of layers a paste created (`pushCreatedNodesUndo`, clipboard.ts:186) or of the

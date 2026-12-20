@@ -2038,7 +2038,80 @@ hand(
   { op: 'editorGoToMainComponent' }
 )
 
-const lines = [...HAND, ...generated(SEED)].map((ops) =>
+// --- Lane U9L2: public entry points the libraries service calls ---------------------------------
+const BEFORE_EXTRA = HAND.length
+// findVariantByValues (variants/model.ts:99): matching values, no values, no match, missing set.
+hand(
+  node('COMPONENT_SET', P, { name: 'Button' }),
+  node('COMPONENT', '0:3', { name: 'Size=Small', y: 0, componentPropertyValues: { Size: 'Small' } }),
+  node('COMPONENT', '0:3', { name: 'Size=Large', y: 50, componentPropertyValues: { Size: 'Large' } }),
+  upd('0:3', {
+    componentPropertyDefinitions: [
+      {
+        id: 'v1',
+        name: 'Size',
+        type: 'VARIANT',
+        defaultValue: 'Small',
+        variantOptions: ['Small', 'Large']
+      }
+    ]
+  }),
+  { op: 'editorFindVariantByValues', setId: '0:3', values: { Size: 'Large' } },
+  { op: 'editorFindVariantByValues', setId: '0:3', values: { Size: 'Small' } },
+  { op: 'editorFindVariantByValues', setId: '0:3', values: {} },
+  { op: 'editorFindVariantByValues', setId: '0:3', values: { Size: 'Nope' } },
+  { op: 'editorFindVariantByValues', setId: 'missing', values: { Size: 'Small' } }
+)
+hand({ op: 'editorFindVariantByValues', setId: '0:3', values: 5 })
+hand({ op: 'editorFindVariantByValues', setId: '0:3', values: { Size: 2 } })
+HAND.push([{ op: 'editorFindVariantByValues', setId: '0:3', values: {} }])
+// reapplyInstanceComponentProperties (properties.ts:60): restores the assigned text; a
+// non-instance and a missing id do nothing.
+hand(
+  frame(P, 0, 0, 200, 100, { name: 'Card' }),
+  text('0:3', 1, 60, 'hi', { componentPropertyReferences: [{ propertyId: 'p1', field: 'TEXT' }] }),
+  upd('0:3', { componentPropertyDefinitions: [{ id: 'p1', name: 'Label', type: 'TEXT', defaultValue: 'hi' }] }),
+  select('0:3'),
+  { op: 'editorCreateComponent' },
+  { op: 'editorCreateInstance', componentId: '0:3' },
+  { op: 'editorSetInstanceComponentProperty', instanceId: '0:5', propertyId: 'p1', value: 'hello' },
+  get('0:6'),
+  upd('0:6', { text: 'broken' }),
+  get('0:6'),
+  { op: 'editorReapplyInstanceComponentProperties', id: '0:5' },
+  get('0:6'),
+  { op: 'editorReapplyInstanceComponentProperties', id: '0:6' },
+  { op: 'editorReapplyInstanceComponentProperties', id: 'missing' }
+)
+// enabledLibraries typed read/write and pushUndoEntry (undo.ts:297).
+hand(
+  rect(P, 1, 1, { name: 'Box' }),
+  { op: 'editorEnabledLibraryBindings' },
+  { op: 'editorSetEnabledLibrary', libraryId: 'lib-a', revisionId: 'r1', enabled: true },
+  { op: 'editorSetEnabledLibrary', libraryId: 'lib-b', revisionId: 'r2', enabled: false },
+  { op: 'editorEnabledLibraryBindings' },
+  { op: 'editorEnabledLibrary', libraryId: 'lib-a' },
+  { op: 'editorEnabledLibrary', libraryId: 'missing' },
+  { op: 'editorSetEnabledLibrary', libraryId: 'lib-a', revisionId: 'r2', enabled: false },
+  { op: 'editorEnabledLibrary', libraryId: 'lib-a' },
+  { op: 'editorDeleteEnabledLibrary', libraryId: 'lib-a' },
+  { op: 'editorEnabledLibraryBindings' },
+  { op: 'editorDeleteEnabledLibrary', libraryId: 'missing' },
+  { op: 'editorPushUndoEntry', id: '0:3', label: 'Move library', x: 42 },
+  get('0:3'),
+  { op: 'editorState' },
+  { op: 'undoAction' },
+  get('0:3'),
+  { op: 'editorState' },
+  { op: 'redoAction' },
+  get('0:3'),
+  { op: 'editorState' },
+  { op: 'editorPushUndoEntry', id: 'missing', label: 'Missing', x: 1 },
+  { op: 'editorSetEnabledLibrary', libraryId: 'lib-c', revisionId: 'r3', enabled: 'yes' }
+)
+
+const EXTRA = HAND.splice(BEFORE_EXTRA)
+const lines = [...HAND, ...generated(SEED), ...EXTRA].map((ops) =>
   JSON.stringify({ fn: 'runEditorE4Script', args: [JSON.stringify(ops)] })
 )
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

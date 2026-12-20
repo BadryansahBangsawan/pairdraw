@@ -17,10 +17,10 @@ mod layout;
 mod pen_io;
 mod registry;
 pub(crate) mod subgraph;
-mod svg;
-mod tokens;
+pub mod svg;
+pub mod tokens;
 mod tokens_project;
-pub(crate) mod tokens_sync;
+pub mod tokens_sync;
 
 pub use fig_patch::{
     ArchiveTracker, export_fig_file_with_archive_with_provider, open_session_with_info,

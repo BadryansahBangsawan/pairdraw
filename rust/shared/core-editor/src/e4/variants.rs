@@ -138,6 +138,19 @@ fn variant_options(g: &Graph, set: &JsString, property: &JsString) -> Vec<JsStri
     out
 }
 
+/// `editor.findVariantByValues(setId, values)` (`variants/model.ts:99`).
+impl Editor {
+    pub fn find_variant_by_values(
+        &self,
+        g: &Graph,
+        set: &JsString,
+        values: &Record<JsString>,
+    ) -> Option<SceneNode> {
+        let wanted: Vec<(JsString, JsString)> = values.0.clone();
+        find_variant_by_values(g, set, &wanted)
+    }
+}
+
 /// `findVariantByValues(graph, setId, values)`.
 fn find_variant_by_values(
     g: &Graph,

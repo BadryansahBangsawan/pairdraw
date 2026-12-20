@@ -44,6 +44,7 @@ import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
 import type { ComponentPropertyType, SceneNode } from '../../../packages/scene-graph/src/types.ts'
 import { playIslandRoots } from '../../../packages/core/src/editor/play/islands.ts'
 import { resolvePlayState, type InstanceState } from '../../../packages/core/src/editor/play/states.ts'
+import { reapplyInstanceComponentProperties } from '../../../packages/core/src/editor/components/properties.ts'
 import type { StatusWorkflow } from '../../../packages/scene-graph/src/statuses/schema.ts'
 import type { Behaviour } from '../../../packages/scene-graph/src/behaviours/schema.ts'
 import { decode, encode } from '../scene-graph/core/codec.ts'
@@ -81,6 +82,17 @@ function objectArg(op: Op, key: string): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value))
     throw new InvalidOpError(`"${key}" must be an object`)
   return value as Record<string, unknown>
+}
+
+/** `values` of `findVariantByValues`: an object of string values. */
+function stringRecord(op: Op, key: string): Record<string, string> {
+  const value = objectArg(op, key)
+  const out: Record<string, string> = {}
+  for (const [name, item] of Object.entries(value)) {
+    if (typeof item !== 'string') throw new InvalidOpError(`"${key}" must hold strings`)
+    out[name] = item
+  }
+  return out
 }
 
 /** The layer field a property op names. */
@@ -303,6 +315,12 @@ const e4Ops: SliceOps = (name, op, run) => {
       return encode(
         editorOf(run.graph).editor.getVariantOptions(text(op, 'setId'), text(op, 'propertyId'))
       )
+    case 'editorFindVariantByValues': {
+      const setId = text(op, 'setId')
+      const values = stringRecord(op, 'values')
+      const node = editorOf(run.graph).editor.findVariantByValues(setId, values)
+      return node ? encodeNode(node) : encode(undefined)
+    }
     case 'editorSetInstanceComponentProperty':
       editorOf(run.graph).editor.setInstanceComponentProperty(
         text(op, 'instanceId'),
@@ -310,6 +328,54 @@ const e4Ops: SliceOps = (name, op, run) => {
         text(op, 'value')
       )
       return encode(undefined)
+    case 'editorReapplyInstanceComponentProperties':
+      reapplyInstanceComponentProperties(editorOf(run.graph).editor, text(op, 'id'))
+      return encode(undefined)
+    case 'editorEnabledLibraryBindings':
+      return encode([...editorOf(run.graph).editor.graph.enabledLibraries.values()])
+    case 'editorEnabledLibrary':
+      return encode(
+        editorOf(run.graph).editor.graph.enabledLibraries.get(text(op, 'libraryId'))
+      )
+    case 'editorSetEnabledLibrary': {
+      const editor = editorOf(run.graph).editor
+      const libraryId = text(op, 'libraryId')
+      const revisionId = text(op, 'revisionId')
+      const enabled = optionalBool(op, 'enabled')
+      if (enabled === undefined) throw new InvalidOpError('"enabled" must be a boolean')
+      editor.updateEnabledLibraries((bindings) =>
+        bindings.set(libraryId, { libraryId, revisionId, enabled })
+      )
+      return encode(undefined)
+    }
+    case 'editorDeleteEnabledLibrary': {
+      const libraryId = text(op, 'libraryId')
+      editorOf(run.graph).editor.updateEnabledLibraries((bindings) => {
+        bindings.delete(libraryId)
+      })
+      return encode(undefined)
+    }
+    case 'editorPushUndoEntry': {
+      const r = editorOf(run.graph)
+      const graph = run.graph
+      const id = text(op, 'id')
+      const label = text(op, 'label')
+      const x = num(op, 'x')
+      const node = graph.getNode(id)
+      if (!node) throw new InvalidOpError('no such node')
+      const previousX = node.x
+      graph.updateNode(id, { x })
+      r.editor.pushUndoEntry({
+        label,
+        forward: () => {
+          graph.updateNode(id, { x })
+        },
+        inverse: () => {
+          graph.updateNode(id, { x: previousX })
+        }
+      })
+      return encode(undefined)
+    }
     case 'editorGetInstanceComponentPropertyValue': {
       const editor = editorOf(run.graph).editor
       const definition = editor

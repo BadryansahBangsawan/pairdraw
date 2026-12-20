@@ -830,7 +830,7 @@ fn clipboard_placement(g: &Graph, roots: &[Tree]) -> (Vec<Mat3>, Vec<Option<Sour
 impl crate::Editor {
     /// `pasteFromHTML`'s Pairdraw half: one undoable paste of the payload's layers. `None` when
     /// the HTML carries no Pairdraw payload, so the Figma parse is tried.
-    pub(crate) fn paste_pairdraw_html(
+    pub fn paste_pairdraw_html(
         &mut self,
         g: &mut Graph,
         html: &[u16],

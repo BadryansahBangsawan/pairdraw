@@ -315,8 +315,9 @@ struct Prepared {
     added: Vec<Added>,
     in_code: Vec<JsString>,
     names: Vec<String>,
-    /// The drift at each position, so a resolution can leave, take or delete it.
-    decisions: IndexMap<String, JsValue>,
+    /// The index in [`TokenSync::drift`] of the drift at each position, so a resolution can
+    /// leave, take or delete each entry by its own choice even when two serialise alike.
+    decisions: IndexMap<String, usize>,
 }
 
 fn choice_text(choice: &JsValue, key: &str) -> String {
@@ -626,8 +627,9 @@ fn classify(graph: &Graph, prepared: &mut Prepared, base: Option<&JsValue>) -> V
         if id.is_some() && has_empty_snapshot(base, &id.cloned().unwrap_or_default()) {
             continue;
         }
+        let index = drift.len();
         if let Some(at) = &added.at {
-            prepared.decisions.insert(at.clone(), found.clone());
+            prepared.decisions.insert(at.clone(), index);
         }
         drift.push(found);
     }
@@ -662,9 +664,8 @@ fn classify(graph: &Graph, prepared: &mut Prepared, base: Option<&JsValue>) -> V
             ("code", js_text(&position.code_text)),
             ("canvas", js_text(&text)),
         ]);
-        prepared
-            .decisions
-            .insert(position.key.clone(), found.clone());
+        let index = drift.len();
+        prepared.decisions.insert(position.key.clone(), index);
         drift.push(found);
     }
     drift
@@ -765,23 +766,84 @@ fn follows_code(entry: &JsValue) -> bool {
 }
 
 impl TokenSync {
-    /// `resolve(choose)`: the imports for the decisions a person or the tool made, and what is
-    /// left over. `conflicts` is `code`, `canvas`, or absent to leave the canvas value in place.
-    pub fn resolve(&self, graph: &Graph, conflicts: Option<&str>) -> R<Resolution> {
-        let use_code = |entry: &JsValue| conflicts == Some("code") && kind_of(entry) != "missing";
+    /// The drift `plan_sync` found, in the order `resolve` considers it.
+    pub fn drift(&self) -> &[JsValue] {
+        &self.drift
+    }
+
+    /// `resolve(choose)` with a per-token choice (`code` or `canvas`), as TS's `sync.resolve`.
+    pub fn resolve_with<F>(&self, graph: &Graph, mut choose: F) -> R<Resolution>
+    where
+        F: FnMut(&JsValue) -> Option<String>,
+    {
+        let mut choices: Vec<Option<String>> = Vec::with_capacity(self.drift.len());
+        for entry in &self.drift {
+            choices.push(choose(entry));
+        }
+        let use_code =
+            |index: usize| choices.get(index).and_then(|choice| choice.as_deref()) == Some("code");
         let mut plans = Vec::new();
         for prepared in &self.prepared {
             plans.push(bundle_import(
                 graph,
                 &prepared.plan,
                 &prepared.decisions,
+                &self.drift,
                 &use_code,
             ));
         }
         let applied = self
             .drift
             .iter()
-            .filter(|entry| follows_code(entry) || use_code(entry))
+            .enumerate()
+            .filter(|(index, entry)| {
+                follows_code(entry) || (kind_of(entry) != "missing" && use_code(*index))
+            })
+            .count();
+        let undecided = self
+            .drift
+            .iter()
+            .enumerate()
+            .filter(|(index, entry)| {
+                !follows_code(entry)
+                    && choices
+                        .get(*index)
+                        .and_then(|choice| choice.as_ref())
+                        .is_none()
+            })
+            .map(|(_, entry)| entry.clone())
+            .collect();
+        Ok(Resolution {
+            plans,
+            applied,
+            undecided,
+        })
+    }
+
+    /// `resolve(choose)`: the imports for the decisions a person or the tool made, and what is
+    /// left over. `conflicts` is `code`, `canvas`, or absent to leave the canvas value in place.
+    pub fn resolve(&self, graph: &Graph, conflicts: Option<&str>) -> R<Resolution> {
+        let use_code = |index: usize| {
+            let entry = &self.drift[index];
+            conflicts == Some("code") && kind_of(entry) != "missing"
+        };
+        let mut plans = Vec::new();
+        for prepared in &self.prepared {
+            plans.push(bundle_import(
+                graph,
+                &prepared.plan,
+                &prepared.decisions,
+                &self.drift,
+                &use_code,
+            ));
+        }
+        let applied = self
+            .drift
+            .iter()
+            .enumerate()
+            .filter(|(index, entry)| {
+                follows_code(entry) || (kind_of(entry) != "missing" && use_code(*index))
+            })
             .count();
         let undecided = self
             .drift
@@ -807,7 +869,12 @@ pub fn plan_sync(graph: &Graph, bundles: &[JsValue], base: Option<&JsValue>) -> 
     }
     let mut drift = Vec::new();
     for bundle in &mut prepared {
-        drift.extend(classify(graph, bundle, base));
+        let offset = drift.len();
+        let entries = classify(graph, bundle, base);
+        for index in bundle.decisions.values_mut() {
+            *index += offset;
+        }
+        drift.extend(entries);
     }
     drift.extend(gone_from_code(graph, &prepared, base));
     Ok(TokenSync { drift, prepared })
@@ -818,8 +885,9 @@ pub fn plan_sync(graph: &Graph, bundles: &[JsValue], base: Option<&JsValue>) -> 
 fn bundle_import(
     graph: &Graph,
     plan: &Plan,
-    decisions: &IndexMap<String, JsValue>,
-    use_code: &dyn Fn(&JsValue) -> bool,
+    decisions: &IndexMap<String, usize>,
+    drift: &[JsValue],
+    use_code: &dyn Fn(usize) -> bool,
 ) -> Plan {
     let mut next = plan.clone();
     let mut dropped: Vec<String> = Vec::new();
@@ -830,9 +898,10 @@ fn bundle_import(
                 .as_ref()
                 .and_then(|id| graph.vars().variables().get(&JsString(id.clone())));
             let Some(variable) = existing else {
-                if let Some(decision) = decisions.get(&position_key(c, v, None))
+                if let Some(&index) = decisions.get(&position_key(c, v, None))
+                    && let Some(decision) = drift.get(index)
                     && kind_of(decision) == "deleted"
-                    && !use_code(decision)
+                    && !use_code(index)
                 {
                     dropped.push(position_key(c, v, None));
                 }
@@ -842,8 +911,9 @@ fn bundle_import(
                 if choice_kind(&mode.target) != "existing" {
                     continue;
                 }
-                if let Some(decision) = decisions.get(&position_key(c, v, Some(m)))
-                    && (kind_of(decision) == "code" || use_code(decision))
+                if let Some(&index) = decisions.get(&position_key(c, v, Some(m)))
+                    && let Some(decision) = drift.get(index)
+                    && (kind_of(decision) == "code" || use_code(index))
                 {
                     continue;
                 }
@@ -1299,4 +1369,98 @@ pub fn sync_token_files(
         ("left", JsValue::Array(resolution.undecided.clone())),
         ("issues", issues),
     ]))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use super::*;
+
+    fn empty_graph() -> Graph {
+        let counter = Rc::new(RefCell::new(0u64));
+        let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+            let mut next = counter.borrow_mut();
+            *next += 1;
+            format!("0:{next}")
+        }));
+        Graph::new(ids).expect("graph")
+    }
+
+    fn deleted_plan() -> Plan {
+        Plan {
+            collections: vec![PlannedCollection {
+                name: js_text("colors"),
+                target: obj(vec![("kind", js_text("new"))]),
+                modes: Vec::new(),
+                mode_attribute: JsValue::Null,
+                variables: vec![PlannedVariable {
+                    name: "primary".encode_utf16().collect(),
+                    type_: "COLOR",
+                    existing_id: None,
+                    values: Vec::new(),
+                    expressions: Vec::new(),
+                    unit: JsValue::Null,
+                    scopes: JsValue::Null,
+                    code_syntax: JsValue::Null,
+                    hidden_from_publishing: JsValue::Null,
+                    description: JsValue::Null,
+                }],
+            }],
+            skipped: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn duplicate_drift_entries_keep_their_own_choice() {
+        let entry = obj(vec![
+            ("kind", js_text("deleted")),
+            ("collection", js_text("colors")),
+            ("variable", js_text("primary")),
+        ]);
+        let mut first = IndexMap::new();
+        first.insert(position_key(0, 0, None), 0);
+        let mut second = IndexMap::new();
+        second.insert(position_key(0, 0, None), 1);
+        let sync = TokenSync {
+            drift: vec![entry.clone(), entry],
+            prepared: vec![
+                Prepared {
+                    plan: deleted_plan(),
+                    positions: Vec::new(),
+                    added: Vec::new(),
+                    in_code: Vec::new(),
+                    names: Vec::new(),
+                    decisions: first,
+                },
+                Prepared {
+                    plan: deleted_plan(),
+                    positions: Vec::new(),
+                    added: Vec::new(),
+                    in_code: Vec::new(),
+                    names: Vec::new(),
+                    decisions: second,
+                },
+            ],
+        };
+        let mut calls = 0;
+        let resolution = sync
+            .resolve_with(&empty_graph(), |_| {
+                let choice = if calls == 0 {
+                    Some("canvas".to_owned())
+                } else {
+                    Some("code".to_owned())
+                };
+                calls += 1;
+                choice
+            })
+            .expect("resolve");
+        assert_eq!(calls, 2);
+        assert_eq!(resolution.applied, 1);
+        assert!(resolution.plans[0].collections.is_empty());
+        assert_eq!(resolution.plans[1].collections.len(), 1);
+        assert_eq!(resolution.plans[1].collections[0].variables.len(), 1);
+        assert!(resolution.undecided.is_empty());
+    }
 }

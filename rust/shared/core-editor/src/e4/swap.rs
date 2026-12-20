@@ -98,6 +98,11 @@ impl Editor {
         Ok(())
     }
 
+    /// `reapplyInstanceComponentProperties(ctx, instanceId)` (`properties.ts:60`).
+    pub fn reapply_instance_component_properties(&mut self, g: &mut Graph, id: &JsString) -> R<()> {
+        self.reapply_component_properties(g, id)
+    }
+
     /// `replaceableInstanceLayers(ctx, ids)`.
     pub fn replaceable_instance_layers(&self, g: &Graph, ids: &[JsString]) -> Vec<JsString> {
         ids.iter()

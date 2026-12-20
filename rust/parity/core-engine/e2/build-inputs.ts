@@ -1272,6 +1272,163 @@ const D_HAND: Op[][] = [
   ]
 ]
 
+/** The layers panel's drop (`reorderChildWithUndo`), appended after the earlier groups. */
+const R_GET = (...ids: string[]): Op[] => [...ids.map((id) => ({ op: 'getNode', id })), { op: 'getChildren', id: P }]
+const reorder = (id: string, parentId: string, index: unknown): Op => ({ op: 'reorderChildWithUndo', id, parentId, index })
+const R_HAND: Op[][] = [
+  // no editor, argument errors, missing layers
+  [
+    reorder('0:3', P, 0),
+    { op: 'editorCreate' },
+    rect(P, 10, 10),
+    { op: 'reorderChildWithUndo' },
+    { op: 'reorderChildWithUndo', id: '0:3' },
+    { op: 'reorderChildWithUndo', id: '0:3', parentId: P },
+    { op: 'reorderChildWithUndo', id: 3, parentId: P, index: 0 },
+    reorder('0:3', P, 'x'),
+    reorder('missing', P, 0),
+    reorder('0:3', 'missing', 0),
+    ...R_GET('0:3'), ...END
+  ],
+  // siblings on the page: front to back, back to front, past the end, fractional and negative
+  [
+    { op: 'editorCreate' },
+    rect(P, 10, 10, { x: 0 }), rect(P, 20, 10, { x: 30 }), rect(P, 30, 10, { x: 60 }),
+    reorder('0:5', P, 0), ...R_GET('0:5'),
+    reorder('0:5', P, 2), ...R_GET('0:5'),
+    reorder('0:3', P, 9), ...R_GET('0:3'),
+    reorder('0:4', P, 0.5), ...R_GET('0:4'),
+    reorder('0:4', P, -1), ...R_GET('0:4'),
+    { op: 'undoAction' }, ...R_GET('0:4'),
+    { op: 'undoAction' }, { op: 'undoAction' }, ...R_GET('0:3', '0:4', '0:5'),
+    { op: 'redoAction' }, ...R_GET('0:3', '0:4', '0:5'), ...END
+  ],
+  // into a frame and out again: the layer keeps where it is drawn
+  [
+    { op: 'editorCreate' },
+    node('FRAME', P, { x: 100, y: 50, width: 200, height: 100, rotation: 30 }),
+    rect('0:3', 20, 20, { x: 5, y: 5 }),
+    rect(P, 30, 30, { x: 150, y: 80, rotation: 10, flipX: true }),
+    reorder('0:5', '0:3', 0), ...R_GET('0:3', '0:4', '0:5'),
+    reorder('0:4', P, 1), ...R_GET('0:3', '0:4', '0:5'),
+    { op: 'undoAction' }, ...R_GET('0:3', '0:4', '0:5'),
+    { op: 'undoAction' }, ...R_GET('0:3', '0:4', '0:5'),
+    { op: 'redoAction' }, { op: 'redoAction' }, ...R_GET('0:3', '0:4', '0:5'), ...END
+  ],
+  // into an auto layout at an index, between flows, and back out
+  [
+    { op: 'editorCreate' },
+    auto(P, 'HORIZONTAL', { itemSpacing: 10, primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG' }),
+    ...three(),
+    auto(P, 'VERTICAL', { x: 300, itemSpacing: 4, primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG' }),
+    rect('0:7', 15, 15),
+    rect(P, 25, 25, { x: 400, y: 300 }),
+    run(), run('0:7'),
+    reorder('0:9', '0:3', 1), ...R_GET('0:3', '0:4', '0:9'),
+    reorder('0:4', '0:7', 0), ...R_GET('0:3', '0:4', '0:7', '0:8'),
+    reorder('0:5', '0:3', 2), ...R_GET('0:3', '0:5'),
+    reorder('0:9', P, 0), ...R_GET('0:3', '0:9'),
+    { op: 'undoAction' }, { op: 'undoAction' }, ...R_GET('0:3', '0:4', '0:5', '0:7', '0:9'),
+    { op: 'undoAction' }, { op: 'undoAction' }, ...R_GET('0:3', '0:4', '0:5', '0:7', '0:9'),
+    { op: 'redoAction' }, ...R_GET('0:3', '0:4', '0:7'), ...END
+  ],
+  // out of a group and into another: both groups fit their layers, in one step
+  [
+    { op: 'editorCreate' },
+    rect(P, 10, 10, { x: 0, y: 0 }), rect(P, 10, 10, { x: 50, y: 40 }),
+    { op: 'select', ids: ['0:3', '0:4'] }, { op: 'groupSelected' },
+    rect(P, 10, 10, { x: 200, y: 0 }), rect(P, 10, 10, { x: 260, y: 90 }),
+    { op: 'select', ids: ['0:6', '0:7'] }, { op: 'groupSelected' },
+    ...R_GET('0:5', '0:8'),
+    reorder('0:4', P, 0), ...R_GET('0:3', '0:4', '0:5'),
+    reorder('0:3', '0:8', 1), ...R_GET('0:3', '0:5', '0:8'),
+    { op: 'undoAction' }, ...R_GET('0:3', '0:5', '0:8'),
+    { op: 'undoAction' }, ...R_GET('0:3', '0:4', '0:5'),
+    { op: 'redoAction' }, ...R_GET('0:4', '0:5'), ...END
+  ],
+  // a frame into its own child and a component into its instance are refused or throw
+  [
+    { op: 'editorCreate' },
+    node('FRAME', P, { x: 0, y: 0, width: 100, height: 100 }),
+    node('FRAME', '0:3', { x: 10, y: 10, width: 50, height: 50 }),
+    node('COMPONENT', P, { x: 200, y: 0, width: 60, height: 60 }),
+    { op: 'createInstance', componentId: '0:5', parent: P },
+    reorder('0:3', '0:4', 0), ...R_GET('0:3', '0:4'),
+    reorder('0:5', '0:6', 0), ...R_GET('0:5', '0:6'),
+    reorder('0:5', '0:5', 0), ...R_GET('0:5'), ...END
+  ]
+]
+
+/** The Design panel's numbers (`geometry/figma.ts`), appended after the reorder group. */
+const PANEL_READS = (...ids: string[]): Op[] =>
+  ids.flatMap((id) => [{ op: 'panelPosition', id }, { op: 'panelRotation', id }])
+const PANEL_CHANGES = (id: string, x: number, y: number, degrees: number): Op[] => [
+  { op: 'panelPositionChange', id, axis: 'x', value: x },
+  { op: 'panelPositionChange', id, axis: 'y', value: y },
+  { op: 'panelRotationChange', id, degrees }
+]
+const G_HAND: Op[][] = [
+  // numbers as the panel shows them, argument errors, a missing layer
+  [
+    ...[0, -0, -0.001, 0.005, 0.015, 1.005, 33.333, -33.335, 0.126, 1e21, -1e-7, 123456.789].map(
+      (value) => ({ op: 'panelNumber', value })
+    ),
+    { op: 'panelNumber' },
+    { op: 'panelNumber', value: 'x' },
+    { op: 'panelPosition' },
+    { op: 'panelPosition', id: 'missing' },
+    { op: 'panelRotation', id: 'missing' },
+    { op: 'panelPositionChange', id: 'missing', axis: 'x', value: 1 },
+    { op: 'panelPositionChange', id: P, axis: 'z', value: 1 },
+    { op: 'panelRotationChange', id: 'missing', degrees: 1 },
+    { op: 'panelRotationChange', id: P }
+  ],
+  // turned, flipped and nested layers, groups, frames
+  [
+    node('FRAME', P, { x: 100, y: 50, width: 200, height: 120, rotation: 30 }),
+    rect('0:3', 40, 20, { x: 10, y: 10, rotation: -45 }),
+    node('GROUP', '0:3', {}),
+    rect('0:5', 30, 30, { x: 50, y: 60, rotation: 180, flipX: true }),
+    rect(P, 50, 40, { x: -20, y: 300, rotation: 90, flipY: true }),
+    node('FRAME', P, { x: 400, y: 0, width: 100, height: 100, flipX: true, rotation: 10 }),
+    rect('0:8', 20, 10, { x: 5, y: 5, rotation: 170 }),
+    rect(P, 33.3333, 10.126, { x: 0.004, y: -0.006 }),
+    ...PANEL_READS('0:3', '0:4', '0:5', '0:6', '0:7', '0:8', '0:9', '0:10'),
+    ...PANEL_CHANGES('0:3', 0, 0, 0),
+    ...PANEL_CHANGES('0:4', 12.5, -3, 90),
+    ...PANEL_CHANGES('0:6', 100, 100, -180),
+    ...PANEL_CHANGES('0:7', 1, 2, 179.999),
+    ...PANEL_CHANGES('0:9', -7, 400, 45),
+    ...PANEL_CHANGES('0:10', 0, 0, 720)
+  ]
+]
+
+/** What a Design panel number field makes of typed text, appended after the panel numbers. */
+const expr = (expression: string, current: unknown, extra: Op = {}): Op => ({
+  op: 'evaluateNumberExpression', expression, current, ...extra
+})
+const N_HAND: Op[][] = [
+  [
+    ...['24', ' 16 ', '1.5', '.5', '5.', '1e3', '1E-2', '2e', '1.2.3', '', '   ', 'abc', '10px', '(1+2)*3',
+      '((4)', '2*(3+4)/7', '-3', '--3', '+-+4', '1/0', '0/0', '10 / 4', '1e400', '\u00a012\u00a0',
+      '\ufeff7', '3 4', '٣', '1_000', '0x10', 'Infinity', 'NaN', '7)'].map((e) => expr(JSON.parse(`"${e}"`), 10)),
+    ...['+5', '-5', '*2', '/4', '/0', '+', '* (2+1)', '-(-1)'].map((e) => expr(e, 10)),
+    expr('+5', 10, { mixed: true }), expr('5', 10, { mixed: true }), expr('+5', { $num: 'NaN' }),
+    expr('*3', { $num: '-0' }), expr('-1', 0.1), expr('*1', 1e21), expr('+1', -2.5e-7),
+    ...['50%', '12.5%', '%', '(10+10)%', '1e400%', '-5%', '+5%'].map((e) => expr(e, 10, { max: 200 })),
+    expr('50%', 10), expr('50%', 10, { max: { $num: 'Infinity' } }), expr('50%', 10, { max: 1e308 }),
+    { op: 'evaluateNumberExpression' }, { op: 'evaluateNumberExpression', expression: '1' },
+    { op: 'evaluateNumberExpression', expression: 1, current: 0 },
+    { op: 'evaluateNumberExpression', expression: '1', current: 0, mixed: 'yes' },
+    ...[0, -0, 1, 0.1 + 0.2, 1 / 3, 123456789.123456789, 99999999999999.95, 1e-7, -2.0000000000000004,
+      1e21, 5e-324, 1.7976931348623157e308, { $num: 'NaN' }, { $num: 'Infinity' }, 0.000123456789012345678,
+      9.999999999999995, 12.345678901234567].map((value) => ({ op: 'normalizeNumberValue', value })),
+    ...[[5, 0, 10], [-1, 0, 10], [11, 0, 10], [5], [5, 10, 0], [{ $num: 'NaN' }, 0, 1], [5, { $num: 'NaN' }],
+      [-0, 0], [0, -0]].map(([value, min, max]) => ({ op: 'clampNumberValue', value, min, max })),
+    { op: 'clampNumberValue' }, { op: 'normalizeNumberValue', value: 'x' }
+  ]
+]
+
 const lines = [
   ...HAND,
   ...generated(SEED, GENERATED, 'updateNode'),
@@ -1279,7 +1436,10 @@ const lines = [
   ...PREVIEW_HAND,
   ...generated(SEED + 2, PREVIEW_GENERATED, 'editorUpdateNode', true),
   ...W_HAND,
-  ...D_HAND
+  ...D_HAND,
+  ...R_HAND,
+  ...G_HAND,
+  ...N_HAND
 ].map((ops) =>
   JSON.stringify({ fn: 'runEditorE2Script', args: [JSON.stringify(ops)] })
 )

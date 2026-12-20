@@ -1,0 +1,3452 @@
+//! The editor's left sidebar (slice U3): the view switcher and pages list of `LayersPanel.vue`
+//! and `PagesPanel.vue`, the layer tree (`LayerTreeRoot.vue`, `useLayerDrag.ts`), the design
+//! panel (`DesignPanel.vue` and its sections), the colour picker and the font picker. The Slint
+//! side is `ui/panels.slint`; this module fills its `Panels` global from the editor and answers
+//! its callbacks with editor commands (ADR-028).
+
+use std::cell::RefCell;
+use std::collections::HashSet;
+
+use core_editor::panel::{
+    evaluate_number_expression, panel_number, panel_position, panel_position_change,
+    panel_rotation, panel_rotation_change,
+};
+use scene_graph::types::{
+    CharacterStyleOverride, Color, Effect, ExportFormatId, ExportSetting, Field, JsString,
+    NodeField, NodePatch, PluginDataEntry, Record, SceneNode, Slot,
+};
+use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
+
+use super::Shell;
+use crate::{
+    App, EffectRowData, ExportRowData, FontRowData, LayerRowData, PageRowData, PaintRowData, Panels,
+};
+
+/// `LAYER_TREE_ROW_HEIGHT` (`LayerTree/geometry.ts`).
+const ROW_HEIGHT: f64 = 26.0;
+
+/// What the sidebar keeps between refreshes.
+#[derive(Default)]
+pub struct PanelState {
+    /// `leftPanelView`: `file` or `design`.
+    view: String,
+    /// The layers whose children show (`expanded`).
+    expanded: HashSet<String>,
+    rename_page: Option<String>,
+    rename_layer: Option<String>,
+    /// `selectionAnchorId`: where a Shift-click range starts.
+    anchor: Option<String>,
+    /// The visible rows, top first.
+    rows: Vec<String>,
+    /// The selection the tree last saw, so a new one opens its ancestors once.
+    seen_selection: Vec<String>,
+    signature: Option<Signature>,
+    /// The paint the colour picker edits: `fill:<i>`, `stroke:<i>` or `page`.
+    picker: Option<String>,
+    /// A picker drag in progress previews until the picker closes.
+    picker_preview: bool,
+    picker_hsv: (f64, f64, f64, f64),
+    fonts_open: bool,
+    font_query: String,
+    /// The document colours the open picker lists.
+    picker_doc_colors: Vec<Color>,
+    /// The open select menu: its field and the value of each option.
+    menu: Option<(String, Vec<String>)>,
+}
+
+/// What the panels show depends on; a refresh with the same one changes nothing.
+#[derive(Clone, PartialEq)]
+struct Signature {
+    app: usize,
+    page: String,
+    changes: u64,
+    selection: Vec<String>,
+    view: String,
+    expanded: usize,
+    rename: (Option<String>, Option<String>),
+    editing_text: bool,
+    geometry: Vec<u64>,
+}
+
+thread_local! {
+    static ICONS: RefCell<Vec<(&'static str, slint::Image)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// A lucide glyph from `ui/icons`, decoded once.
+fn icon(name: &'static str) -> slint::Image {
+    ICONS.with(|cache| {
+        if let Some((_, image)) = cache.borrow().iter().find(|(n, _)| *n == name) {
+            return image.clone();
+        }
+        macro_rules! icons {
+            ($($name:literal),*) => {
+                match name {
+                    $($name => include_bytes!(concat!("../../ui/icons/", $name, ".svg")).as_slice(),)*
+                    _ => include_bytes!("../../ui/icons/square.svg").as_slice(),
+                }
+            };
+        }
+        let bytes = icons!(
+            "frame",
+            "group",
+            "circle",
+            "square",
+            "type",
+            "minus",
+            "pen-tool",
+            "diamond",
+            "component",
+            "layout-grid",
+            "rows-3",
+            "columns-3",
+            "grid-3x3",
+            "squares-intersect",
+            "star",
+            "triangle",
+            "image",
+            "scan",
+            "sticky-note",
+            "spline",
+            "code",
+            "square-dashed",
+            "layers-3"
+        );
+        let image = slint::Image::load_from_svg_data(bytes).unwrap_or_default();
+        cache.borrow_mut().push((name, image.clone()));
+        image
+    })
+}
+
+fn kind(node: &SceneNode) -> &'static str {
+    node.type_.value().map_or("", |t| t.as_str())
+}
+
+fn layout_mode(node: &SceneNode) -> &'static str {
+    node.layout_mode.value().map_or("NONE", |m| m.as_str())
+}
+
+/// `nodeIcon(node)` (`src/components/icons/index.ts:100`) without the drawn outlines.
+fn node_icon(node: &SceneNode) -> slint::Image {
+    if node.is_mask.value() == Some(&true) {
+        return icon("squares-intersect");
+    }
+    let auto = match layout_mode(node) {
+        "VERTICAL" => Some("rows-3"),
+        "HORIZONTAL" => Some("columns-3"),
+        "GRID" => Some("grid-3x3"),
+        _ => None,
+    };
+    if let Some(name) = auto
+        && matches!(kind(node), "FRAME" | "COMPONENT" | "INSTANCE")
+        && kind(node) == "FRAME"
+    {
+        return icon(name);
+    }
+    icon(match kind(node) {
+        "SLICE" => "scan",
+        "SECTION" => "layout-grid",
+        "ELLIPSE" => "circle",
+        "FRAME" => "frame",
+        "GROUP" => "group",
+        "COMPONENT" | "INSTANCE" => "diamond",
+        "COMPONENT_SET" => "component",
+        "LINE" => "minus",
+        "TEXT" => "type",
+        "VECTOR" => "pen-tool",
+        "STAR" => "star",
+        "POLYGON" => "triangle",
+        "STICKY" => "sticky-note",
+        "CONNECTOR" => "spline",
+        "SCRIPT" => "code",
+        _ => "square",
+    })
+}
+
+fn name_of(node: &SceneNode) -> String {
+    node.name.value().map(JsString::spelled).unwrap_or_default()
+}
+
+fn id_of(node: &SceneNode) -> String {
+    node.id.value().map(JsString::spelled).unwrap_or_default()
+}
+
+fn num(field: &Field<f64>) -> f64 {
+    field.value().copied().unwrap_or(f64::NAN)
+}
+
+fn child_ids(node: &SceneNode) -> &[JsString] {
+    node.child_ids.value().map_or(&[], Vec::as_slice)
+}
+
+/// `listsChildrenInFlow(node)` (`LayerTree/model.ts:77`).
+fn lists_children_in_flow(node: &SceneNode) -> bool {
+    matches!(layout_mode(node), "HORIZONTAL" | "VERTICAL")
+}
+
+/// A generated frame (a sticky note, a shape with text, a connector) is one layer.
+fn is_generated_frame(node: &SceneNode) -> bool {
+    matches!(kind(node), "SHAPE_WITH_TEXT" | "STICKY" | "CONNECTOR")
+}
+
+/// A number as a panel field writes it (`String(number)` for the usual values).
+fn number_text(value: f64) -> String {
+    if value.is_nan() {
+        return "NaN".to_owned();
+    }
+    let value = value + 0.0;
+    format!("{value}")
+}
+
+/// The shared value of every node, or `Mixed`.
+fn shared(values: impl IntoIterator<Item = String>) -> String {
+    let mut iter = values.into_iter();
+    let Some(first) = iter.next() else {
+        return String::new();
+    };
+    if iter.all(|v| v == first) {
+        first
+    } else {
+        "Mixed".to_owned()
+    }
+}
+
+fn hex(color: &Color) -> String {
+    let byte = |c: f64| (c.clamp(0.0, 1.0) * 255.0).round() as u8;
+    format!(
+        "{:02X}{:02X}{:02X}",
+        byte(color.r),
+        byte(color.g),
+        byte(color.b)
+    )
+}
+
+fn slint_color(color: &Color, opacity: f64) -> slint::Color {
+    let byte = |c: f64| (c.clamp(0.0, 1.0) * 255.0).round() as u8;
+    slint::Color::from_argb_u8(
+        byte(color.a * opacity),
+        byte(color.r),
+        byte(color.g),
+        byte(color.b),
+    )
+}
+
+/// A node field patch from JSON (`{"fills": [...]}`), through the script reader's checker.
+fn patch_from_json(json: &str) -> Option<NodePatch> {
+    let units: Vec<u16> = format!(r#"{{"p":{json}}}"#).encode_utf16().collect();
+    let js_json::Json::Obj(ref entries) = js_json::parse(&units)? else {
+        return None;
+    };
+    sg_script::read::node_fields(entries, "p").ok()
+}
+
+/// `DEFAULT_SHAPE_FILL` (`packages/core/src/constants.ts:223`).
+const DEFAULT_FILL: &str = r#"{"type":"SOLID","color":{"r":0.8509803921568627,"g":0.8509803921568627,"b":0.8509803921568627,"a":1},"opacity":1,"visible":true}"#;
+/// `DEFAULT_STROKE` (`packages/vue/src/controls/stroke/helpers.ts:36`).
+const DEFAULT_STROKE: &str = r#"{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"weight":1,"opacity":1,"visible":true,"align":"CENTER"}"#;
+/// `createDefaultEffect()` (`packages/vue/src/controls/effects/helpers.ts:94`).
+const DEFAULT_EFFECT: &str = r#"{"type":"DROP_SHADOW","color":{"r":0,"g":0,"b":0,"a":0.25},"offset":{"x":0,"y":4},"radius":4,"spread":0,"visible":true}"#;
+
+/// `fontWeight` as the weight menu names it.
+fn weight_name(weight: f64) -> &'static str {
+    match weight as i64 {
+        100 => "Thin",
+        200 => "ExtraLight",
+        300 => "Light",
+        400 => "Regular",
+        500 => "Medium",
+        600 => "SemiBold",
+        700 => "Bold",
+        800 => "ExtraBold",
+        900 => "Black",
+        _ => "Regular",
+    }
+}
+
+/// `useBlendModeGroups(true)` (`src/components/properties/blend-mode/use.ts`), in menu order.
+const BLEND_MODES: [(&str, &str); 19] = [
+    ("PASS_THROUGH", "Pass through"),
+    ("NORMAL", "Normal"),
+    ("DARKEN", "Darken"),
+    ("MULTIPLY", "Multiply"),
+    ("LINEAR_BURN", "Plus darker"),
+    ("COLOR_BURN", "Color burn"),
+    ("LIGHTEN", "Lighten"),
+    ("SCREEN", "Screen"),
+    ("LINEAR_DODGE", "Plus lighter"),
+    ("COLOR_DODGE", "Color dodge"),
+    ("OVERLAY", "Overlay"),
+    ("SOFT_LIGHT", "Soft light"),
+    ("HARD_LIGHT", "Hard light"),
+    ("DIFFERENCE", "Difference"),
+    ("EXCLUSION", "Exclusion"),
+    ("HUE", "Hue"),
+    ("SATURATION", "Saturation"),
+    ("COLOR", "Color"),
+    ("LUMINOSITY", "Luminosity"),
+];
+
+fn blend_label(mode: &str) -> &str {
+    BLEND_MODES
+        .iter()
+        .find(|(value, _)| *value == mode)
+        .map_or(mode, |(_, label)| label)
+}
+
+/// `EFFECT_OPTIONS` (`packages/vue/src/controls/effects/helpers.ts`).
+const EFFECT_TYPES: [(&str, &str); 8] = [
+    ("DROP_SHADOW", "Drop shadow"),
+    ("INNER_SHADOW", "Inner shadow"),
+    ("LAYER_BLUR", "Layer blur"),
+    ("BACKGROUND_BLUR", "Background blur"),
+    ("FOREGROUND_BLUR", "Foreground blur"),
+    ("NOISE", "Noise"),
+    ("TEXTURE", "Texture"),
+    ("SHADER", "Shader"),
+];
+
+/// `DEFAULT_SHADER_SOURCE` (`packages/vue/src/controls/effects/helpers.ts`).
+const DEFAULT_SHADER_SOURCE: &str = "uniform sampler2D layer; /* @object */\nuniform vec2 resolution; /* @resolution */\nuniform vec4 tint; /* @color @default #ff7a45 */\n\nvoid main() {\n  vec2 uv = gl_FragCoord.xy / resolution;\n  vec4 color = texture2D(layer, uv);\n  gl_FragColor = vec4(mix(color.rgb, tint.rgb, tint.a), color.a);\n}";
+
+/// `EXPORT_FORMAT_OPTIONS` without the extra formats a build leaves out (`ExportSection.vue`).
+const EXPORT_FORMATS: [(&str, &str); 8] = [
+    ("png", "PNG"),
+    ("jpg", "JPG"),
+    ("webp", "WEBP"),
+    ("svg", "SVG"),
+    ("pdf", "PDF"),
+    ("html", "HTML"),
+    ("pptx", "PPTX"),
+    ("drawio", "draw.io"),
+];
+
+/// `TYPOGRAPHY_WEIGHTS`: the faces a family whose faces are unknown offers.
+const STANDARD_FACES: [(&str, f64); 9] = [
+    ("Thin", 100.0),
+    ("ExtraLight", 200.0),
+    ("Light", 300.0),
+    ("Regular", 400.0),
+    ("Medium", 500.0),
+    ("SemiBold", 600.0),
+    ("Bold", 700.0),
+    ("ExtraBold", 800.0),
+    ("Black", 900.0),
+];
+
+/// A face name's weight and slant ("Semi Bold Italic" is 600, italic).
+fn face_of_style(style: &str) -> (f64, bool) {
+    let spelled: String = style
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '-')
+        .collect::<String>()
+        .to_lowercase();
+    let italic = spelled.contains("italic") || spelled.contains("oblique");
+    let base = spelled.replace("italic", "").replace("oblique", "");
+    let weight = match base.as_str() {
+        "thin" | "hairline" => 100.0,
+        "extralight" | "ultralight" => 200.0,
+        "light" => 300.0,
+        "medium" => 500.0,
+        "semibold" | "demibold" => 600.0,
+        "bold" => 700.0,
+        "extrabold" | "ultrabold" => 800.0,
+        "black" | "heavy" => 900.0,
+        _ => 400.0,
+    };
+    (weight, italic)
+}
+
+fn json_color(c: &Color) -> String {
+    format!(r#"{{"r":{},"g":{},"b":{},"a":{}}}"#, c.r, c.g, c.b, c.a)
+}
+
+/// Whether the layers' lists differ (`isNodeArrayMixed` over the shown layers), and the layer
+/// whose list shows: a mixed list shows an empty one.
+fn shown_list<'a, T: PartialEq>(
+    nodes: &[&'a SceneNode],
+    get: impl Fn(&SceneNode) -> Option<Vec<T>>,
+    strokes: bool,
+) -> (bool, &'a SceneNode) {
+    let list = |n: &SceneNode| get(n).unwrap_or_default();
+    let mut shown: Vec<&'a SceneNode> = nodes.to_vec();
+    if strokes {
+        let stroked: Vec<&'a SceneNode> = nodes
+            .iter()
+            .copied()
+            .filter(|n| !list(n).is_empty())
+            .collect();
+        if !stroked.is_empty() {
+            shown = stroked;
+        }
+    }
+    let first = shown[0];
+    let mixed = shown.iter().skip(1).any(|n| list(n) != list(first));
+    (mixed, first)
+}
+
+fn effect_type_name(effect: &Effect) -> &'static str {
+    match effect {
+        Effect::ShadowEffect(shadow) => shadow.type_.as_str(),
+        Effect::NoiseEffect(_) => "NOISE",
+        Effect::ShaderEffect(_) => "SHADER",
+        Effect::TextureEffect(_) => "TEXTURE",
+    }
+}
+
+/// `effectOfType(type, previous)` merged over each target's effect as `patch` does
+/// (`{ ...current, ...changes }`). Within shadows and blurs the effect keeps its other keys; a
+/// change of kind starts the new kind from its defaults.
+fn effect_of_type(to: &str, previous: &Effect, current: &Effect) -> Option<Effect> {
+    let (blend, visible) = match previous {
+        Effect::ShadowEffect(e) => (e.blend_mode.clone(), e.visible),
+        Effect::NoiseEffect(e) => (e.blend_mode.clone(), e.visible),
+        Effect::ShaderEffect(e) => (e.blend_mode.clone(), e.visible),
+        Effect::TextureEffect(e) => (e.blend_mode.clone(), e.visible),
+    };
+    let shadow_type =
+        scene_graph::types::ShadowEffectType::from_units(&to.encode_utf16().collect::<Vec<u16>>());
+    let offset_y = if matches!(to, "DROP_SHADOW" | "INNER_SHADOW") {
+        4.0
+    } else {
+        0.0
+    };
+    // `color`: black after a shader, else the previous colour; `radius`: 8 after a shader or a
+    // noise, else the previous one.
+    let (color, radius) = match previous {
+        Effect::ShadowEffect(e) => (e.color.clone(), e.radius),
+        Effect::TextureEffect(e) => (e.color.clone(), e.radius),
+        Effect::NoiseEffect(e) => (e.color.clone(), 8.0),
+        Effect::ShaderEffect(_) => (
+            Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 1.0,
+            },
+            8.0,
+        ),
+    };
+    if let (Some(kind), Effect::ShadowEffect(current)) = (shadow_type, current) {
+        let mut next = current.clone();
+        next.type_ = kind;
+        next.color = color;
+        next.radius = radius;
+        next.spread = 0.0;
+        next.offset.x = 0.0;
+        next.offset.y = offset_y;
+        next.visible = visible;
+        next.blend_mode = match blend {
+            Field::Absent => Field::Undefined,
+            other => other,
+        };
+        for key in [
+            "type",
+            "color",
+            "radius",
+            "spread",
+            "offset",
+            "visible",
+            "blendMode",
+        ] {
+            next.key_order.saw(key);
+        }
+        return Some(Effect::ShadowEffect(next));
+    }
+    let blend_json = blend
+        .value()
+        .map(|b| format!(r#","blendMode":"{}""#, b.as_str()))
+        .unwrap_or_default();
+    let json = match to {
+        "NOISE" => format!(
+            r#"{{"type":"NOISE","color":{{"r":0,"g":0,"b":0,"a":0.25}},"visible":{visible}{blend_json},"noise":{{"noiseType":"MONOTONE","noiseSize":{{"x":0.5,"y":0.5}},"density":1}}}}"#
+        ),
+        "TEXTURE" => format!(
+            r#"{{"type":"TEXTURE","color":{{"r":0,"g":0,"b":0,"a":1}},"radius":4,"visible":{visible}{blend_json},"texture":{{"noiseSize":{{"x":4,"y":4}},"clipToShape":false}}}}"#
+        ),
+        "SHADER" => format!(
+            r#"{{"type":"SHADER","source":{},"uniforms":{{}},"visible":{visible}{blend_json}}}"#,
+            serde_json::Value::from(DEFAULT_SHADER_SOURCE)
+        ),
+        _ => format!(
+            r#"{{"type":"{to}","color":{},"radius":{radius},"spread":0,"offset":{{"x":0,"y":{offset_y}}},"visible":{visible}{blend_json}}}"#,
+            json_color(&color)
+        ),
+    };
+    match patch_from_json(&format!(r#"{{"effects":[{json}]}}"#))?
+        .0
+        .into_iter()
+        .next()
+    {
+        Some(NodeField::Effects(Slot::Value(mut list))) => list.pop(),
+        _ => None,
+    }
+}
+
+fn effect_label(effect: &Effect) -> (&'static str, bool) {
+    match effect {
+        Effect::ShadowEffect(shadow) => (
+            match shadow.type_.as_str() {
+                "DROP_SHADOW" => "Drop shadow",
+                "INNER_SHADOW" => "Inner shadow",
+                "LAYER_BLUR" => "Layer blur",
+                "BACKGROUND_BLUR" => "Background blur",
+                _ => "Foreground blur",
+            },
+            shadow.visible,
+        ),
+        Effect::NoiseEffect(noise) => ("Noise", noise.visible),
+        Effect::ShaderEffect(shader) => ("Shader", shader.visible),
+        Effect::TextureEffect(texture) => ("Texture", texture.visible),
+    }
+}
+
+/// RGB in 0..1 to hue (degrees), saturation and value.
+fn to_hsv(c: &Color) -> (f64, f64, f64) {
+    let max = c.r.max(c.g).max(c.b);
+    let min = c.r.min(c.g).min(c.b);
+    let delta = max - min;
+    let hue = if delta == 0.0 {
+        0.0
+    } else if max == c.r {
+        60.0 * (((c.g - c.b) / delta).rem_euclid(6.0))
+    } else if max == c.g {
+        60.0 * ((c.b - c.r) / delta + 2.0)
+    } else {
+        60.0 * ((c.r - c.g) / delta + 4.0)
+    };
+    let sat = if max == 0.0 { 0.0 } else { delta / max };
+    (hue, sat, max)
+}
+
+fn from_hsv(h: f64, s: f64, v: f64, a: f64) -> Color {
+    let c = v * s;
+    let x = c * (1.0 - ((h / 60.0).rem_euclid(2.0) - 1.0).abs());
+    let m = v - c;
+    let (r, g, b) = match (h.rem_euclid(360.0) / 60.0) as u32 {
+        0 => (c, x, 0.0),
+        1 => (x, c, 0.0),
+        2 => (0.0, c, x),
+        3 => (0.0, x, c),
+        4 => (x, 0.0, c),
+        _ => (c, 0.0, x),
+    };
+    Color {
+        r: r + m,
+        g: g + m,
+        b: b + m,
+        a,
+    }
+}
+
+fn parse_hex(text: &str) -> Option<Color> {
+    let digits = text.trim().trim_start_matches('#');
+    let value = |s: &str| u8::from_str_radix(s, 16).ok().map(|v| f64::from(v) / 255.0);
+    let (r, g, b) = match digits.len() {
+        3 => {
+            let d: Vec<String> = digits.chars().map(|c| format!("{c}{c}")).collect();
+            (value(&d[0])?, value(&d[1])?, value(&d[2])?)
+        }
+        6 => (
+            value(&digits[0..2])?,
+            value(&digits[2..4])?,
+            value(&digits[4..6])?,
+        ),
+        _ => return None,
+    };
+    Some(Color { r, g, b, a: 1.0 })
+}
+
+/// Puts `rows` in the model `current` holds, row by row, so unchanged rows keep their elements
+/// (a rebuilt row would drop a click in progress and its hover); a new model only when the
+/// count changes.
+fn sync_rows<T: Clone + PartialEq + 'static>(
+    current: ModelRc<T>,
+    rows: Vec<T>,
+    set: impl FnOnce(ModelRc<T>),
+) {
+    use slint::Model as _;
+    if let Some(model) = current.as_any().downcast_ref::<VecModel<T>>()
+        && model.row_count() == rows.len()
+    {
+        for (index, row) in rows.into_iter().enumerate() {
+            if model.row_data(index).as_ref() != Some(&row) {
+                model.set_row_data(index, row);
+            }
+        }
+        return;
+    }
+    set(ModelRc::new(VecModel::from(rows)));
+}
+
+impl Shell {
+    fn panels_state(&self) -> std::cell::RefMut<'_, PanelState> {
+        self.panels.borrow_mut()
+    }
+
+    /// Fills the sidebar from the editor, when what it shows may have changed.
+    pub(super) fn refresh_panels(&self, force: bool) {
+        let Some(window) = self.window() else { return };
+        let panels = window.global::<Panels>();
+        let Some(app) = self.app() else {
+            return;
+        };
+        let Ok(app) = app.try_borrow() else { return };
+        let mut state = self.panels_state();
+        if state.view.is_empty() {
+            state.view = "file".to_owned();
+        }
+        let graph = app.document.graph();
+        let signature = Signature {
+            app: std::ptr::from_ref::<App>(&app) as usize,
+            page: app.page_id.spelled(),
+            changes: app.editor.undo.changes(),
+            selection: app
+                .editor
+                .state
+                .selected_ids
+                .iter()
+                .map(JsString::spelled)
+                .collect(),
+            view: state.view.clone(),
+            expanded: state.expanded.len(),
+            rename: (state.rename_page.clone(), state.rename_layer.clone()),
+            editing_text: app.input.text.is_some(),
+            // A canvas drag previews without an undo step: the selection's geometry still shows.
+            geometry: app
+                .editor
+                .state
+                .selected_ids
+                .iter()
+                .filter_map(|id| graph.node(id))
+                .flat_map(|n| {
+                    [&n.x, &n.y, &n.width, &n.height, &n.rotation].map(|f| num(f).to_bits())
+                })
+                .collect(),
+        };
+        if !force && state.signature.as_ref() == Some(&signature) {
+            return;
+        }
+        // A new selection opens the layers above it (`expandSelectionAncestors`).
+        if signature.selection != state.seen_selection {
+            for id in &app.editor.state.selected_ids {
+                let mut node = graph.node(id);
+                while let Some(parent) = node
+                    .and_then(|n| n.parent_id.value().cloned().flatten())
+                    .filter(|p| *p != app.page_id)
+                {
+                    state.expanded.insert(parent.spelled());
+                    node = graph.node(&parent);
+                }
+            }
+            state.seen_selection = signature.selection.clone();
+        }
+        state.signature = Some(Signature {
+            expanded: state.expanded.len(),
+            ..signature
+        });
+        panels.set_view(SharedString::from(state.view.as_str()));
+
+        // Pages (`PagesPanel.vue`).
+        let pages: Vec<PageRowData> = graph
+            .get_pages(false)
+            .into_iter()
+            .map(|id| PageRowData {
+                id: id.spelled().into(),
+                name: graph.node(&id).map(name_of).unwrap_or_default().into(),
+                current: id == app.page_id,
+                editing: state.rename_page.as_deref() == Some(id.spelled().as_str()),
+            })
+            .collect();
+        sync_rows(panels.get_pages(), pages, |m| panels.set_pages(m));
+
+        // Layers (`buildLayerTreeModel`, `visibleLayerRows`).
+        let selected: HashSet<String> = app
+            .editor
+            .state
+            .selected_ids
+            .iter()
+            .map(JsString::spelled)
+            .collect();
+        /// The rows shown and their layer ids, top first.
+        type Rows = (Vec<LayerRowData>, Vec<String>);
+        let mut out: Rows = (Vec::new(), Vec::new());
+        fn visit(
+            graph: &scene_graph::scene::Graph,
+            parent: &SceneNode,
+            level: i32,
+            hidden: bool,
+            state: &PanelState,
+            selected: &HashSet<String>,
+            out: &mut Rows,
+        ) {
+            let children = child_ids(parent);
+            let order: Vec<&JsString> = if lists_children_in_flow(parent) {
+                children.iter().collect()
+            } else {
+                children.iter().rev().collect()
+            };
+            for child in order {
+                let Some(node) = graph.node(child) else {
+                    continue;
+                };
+                if node.internal_only.value() == Some(&true) {
+                    continue;
+                }
+                let id = id_of(node);
+                let has_children = !child_ids(node).is_empty() && !is_generated_frame(node);
+                let expanded = has_children && state.expanded.contains(&id);
+                let visible = node.visible.value() != Some(&false);
+                let locked = node.locked.value() == Some(&true);
+                let name = name_of(node);
+                let lock_label = if locked { "Unlock" } else { "Lock" };
+                let hide_label = if visible { "Hide" } else { "Show" };
+                out.0.push(LayerRowData {
+                    id: id.as_str().into(),
+                    name: name.as_str().into(),
+                    level,
+                    icon: node_icon(node),
+                    has_children,
+                    expanded,
+                    selected: selected.contains(&id),
+                    visible,
+                    locked,
+                    editing: state.rename_layer.as_deref() == Some(id.as_str()),
+                    label: format!("{name} {lock_label} {hide_label}").into(),
+                    lock_label: lock_label.into(),
+                    hide_label: hide_label.into(),
+                    dimmed: hidden,
+                });
+                out.1.push(id);
+                if expanded {
+                    visit(
+                        graph,
+                        node,
+                        level + 1,
+                        hidden || !visible,
+                        state,
+                        selected,
+                        out,
+                    );
+                }
+            }
+        }
+        if let Some(page) = graph.node(&app.page_id) {
+            visit(graph, page, 1, false, &state, &selected, &mut out);
+        }
+        let (rows, ids) = out;
+        state.rows = ids;
+        sync_rows(panels.get_layers(), rows, |m| panels.set_layers(m));
+
+        if state.view == "design" {
+            fill_design(&panels, &app, &state);
+        }
+    }
+
+    /// After an edit from the sidebar: the canvas follows the editor's page, then everything that
+    /// shows the document refreshes.
+    fn after_panel_edit(&mut self) {
+        if let Some(app) = self.app() {
+            let mut app = app.borrow_mut();
+            app.follow_page();
+            app.dirty = true;
+        }
+        self.refresh_workspace();
+        (self.redraw)();
+    }
+
+    fn with_app<T>(&self, f: impl FnOnce(&mut App) -> T) -> Option<T> {
+        let app = self.app()?;
+        let mut app = app.try_borrow_mut().ok()?;
+        // Text layers re-measure as their style changes (`App::format_text`).
+        let _measurer = app.render.font_host().map(|host| host.install());
+        Some(f(&mut app))
+    }
+
+    pub(super) fn choose_panel_view(&mut self, view: &str) {
+        self.panels_state().view = view.to_owned();
+        self.refresh_panels(true);
+    }
+
+    // -- pages ----------------------------------------------------------------------------------
+
+    pub(super) fn page_click(&mut self, id: &str) {
+        let page = JsString::from(id);
+        if self
+            .with_app(|app| app.switch_page(&page).unwrap_or(false))
+            .unwrap_or(false)
+        {
+            self.after_panel_edit();
+        }
+    }
+
+    pub(super) fn page_rename_start(&mut self, id: &str) {
+        self.panels_state().rename_page = Some(id.to_owned());
+        self.refresh_panels(true);
+    }
+
+    /// `useInlineRename().commit`: a trimmed, changed name renames the page.
+    pub(super) fn page_rename(&mut self, id: &str, name: &str) {
+        {
+            let mut state = self.panels_state();
+            if state.rename_page.as_deref() != Some(id) {
+                return;
+            }
+            state.rename_page = None;
+        }
+        let name = name.trim();
+        let page = JsString::from(id);
+        self.with_app(|app| {
+            let current = app.document.graph().node(&page).map(name_of);
+            if !name.is_empty() && current.as_deref() != Some(name) {
+                let App {
+                    document, editor, ..
+                } = app;
+                let _ = editor.rename_page(document.graph_mut(), &page, &JsString::from(name));
+            }
+        });
+        self.after_panel_edit();
+        self.focus_canvas();
+    }
+
+    pub(super) fn rename_cancel(&mut self) {
+        {
+            let mut state = self.panels_state();
+            state.rename_page = None;
+            state.rename_layer = None;
+        }
+        self.refresh_panels(true);
+        self.focus_canvas();
+    }
+
+    /// `addAndRename`: a page after the last one, shown, its name open for typing.
+    pub(super) fn add_page(&mut self) {
+        let added = self.with_app(|app| {
+            let page = {
+                let App {
+                    document, editor, ..
+                } = app;
+                editor.add_page(document.graph_mut(), None).ok()?
+            };
+            let _ = app.switch_page(&page);
+            Some(page.spelled())
+        });
+        if let Some(Some(page)) = added {
+            self.panels_state().rename_page = Some(page);
+            self.after_panel_edit();
+        }
+    }
+
+    pub(super) fn delete_page(&mut self, id: &str) {
+        let page = JsString::from(id);
+        self.with_app(|app| {
+            let App {
+                document, editor, ..
+            } = app;
+            let _ = editor.delete_page(document.graph_mut(), &page);
+        });
+        self.after_panel_edit();
+    }
+
+    /// A page row dropped `y` px into the list (`useFlatReorderDrag` with the list-item hitbox,
+    /// `getReorderDestinationIndex`): the half of the row under the pointer decides the edge.
+    pub(super) fn page_drop(&mut self, id: &str, y: f64) {
+        let page = JsString::from(id);
+        self.with_app(|app| {
+            let pages = app.document.graph().get_pages(false);
+            let count = pages.len();
+            if count == 0 {
+                return;
+            }
+            let row = (y / ROW_HEIGHT).floor();
+            if row < 0.0 || row >= count as f64 {
+                return;
+            }
+            let target = row as usize;
+            let after = y - row * ROW_HEIGHT >= ROW_HEIGHT / 2.0;
+            let Some(start) = pages.iter().position(|p| *p == page) else {
+                return;
+            };
+            if start == target {
+                return;
+            }
+            let index = if target > start {
+                if after { target } else { target - 1 }
+            } else if after {
+                target + 1
+            } else {
+                target
+            };
+            let App {
+                document, editor, ..
+            } = app;
+            let _ = editor.move_page(document.graph_mut(), &page, index as f64);
+        });
+        self.after_panel_edit();
+    }
+
+    /// `switchToAdjacentPage(step)`: the page before or after the current one, stopping at the
+    /// ends.
+    pub(super) fn adjacent_page(app: &mut App, step: i64) -> bool {
+        let pages = app.document.graph().get_pages(false);
+        let Some(index) = pages.iter().position(|p| *p == app.page_id) else {
+            return false;
+        };
+        let next = index as i64 + step;
+        if next < 0 || next >= pages.len() as i64 {
+            return false;
+        }
+        let page = pages[next as usize].clone();
+        app.switch_page(&page).unwrap_or(false)
+    }
+
+    // -- layers ---------------------------------------------------------------------------------
+
+    /// A row click (`select(id, mode)` in `LayerTreeRoot.vue`, `layerSelectionForTarget`).
+    pub(super) fn layer_click(&mut self, id: &str, range: bool, additive: bool) {
+        let (rows, anchor) = {
+            let state = self.panels_state();
+            (state.rows.clone(), state.anchor.clone())
+        };
+        let target = JsString::from(id);
+        self.with_app(|app| {
+            let App {
+                document, editor, ..
+            } = app;
+            let graph = document.graph_mut();
+            let current: Vec<String> = editor
+                .state
+                .selected_ids
+                .iter()
+                .map(JsString::spelled)
+                .collect();
+            let next: Vec<String> = match anchor.as_ref().filter(|_| range) {
+                Some(anchor) => {
+                    let a = rows.iter().position(|r| r == anchor);
+                    let t = rows.iter().position(|r| r == id);
+                    match (a, t) {
+                        (Some(a), Some(t)) => {
+                            let mut next = if additive { current } else { Vec::new() };
+                            for row in &rows[a.min(t)..=a.max(t)] {
+                                if !next.contains(row) {
+                                    next.push(row.clone());
+                                }
+                            }
+                            next
+                        }
+                        _ => vec![id.to_owned()],
+                    }
+                }
+                None if additive => {
+                    let _ = editor.select(graph, std::slice::from_ref(&target), true);
+                    return;
+                }
+                None => vec![id.to_owned()],
+            };
+            let ids: Vec<JsString> = next.iter().map(|s| JsString::from(s.as_str())).collect();
+            let _ = editor.select(graph, &ids, false);
+            if !additive && !range {
+                editor.enter_container_of(graph, &target);
+            }
+        });
+        if !range {
+            self.panels_state().anchor = Some(id.to_owned());
+        }
+        self.after_panel_edit();
+    }
+
+    pub(super) fn layer_rename_start(&mut self, id: &str) {
+        self.panels_state().rename_layer = Some(id.to_owned());
+        self.refresh_panels(true);
+    }
+
+    pub(super) fn layer_rename(&mut self, id: &str, name: &str) {
+        {
+            let mut state = self.panels_state();
+            if state.rename_layer.as_deref() != Some(id) {
+                return;
+            }
+            state.rename_layer = None;
+        }
+        let name = name.trim();
+        let node = JsString::from(id);
+        self.with_app(|app| {
+            let current = app.document.graph().node(&node).map(name_of);
+            if !name.is_empty() && current.as_deref() != Some(name) {
+                let App {
+                    document, editor, ..
+                } = app;
+                let _ = editor.rename_node(document.graph_mut(), &node, &JsString::from(name));
+            }
+        });
+        self.after_panel_edit();
+        self.focus_canvas();
+    }
+
+    pub(super) fn layer_toggle_expand(&mut self, id: &str) {
+        {
+            let mut state = self.panels_state();
+            if !state.expanded.remove(id) {
+                state.expanded.insert(id.to_owned());
+            }
+        }
+        self.refresh_panels(true);
+    }
+
+    pub(super) fn layer_toggle_visible(&mut self, id: &str) {
+        let node = JsString::from(id);
+        self.with_app(|app| {
+            let App {
+                document, editor, ..
+            } = app;
+            let _ = editor.toggle_node_visibility(document.graph_mut(), &node);
+        });
+        self.after_panel_edit();
+    }
+
+    pub(super) fn layer_toggle_lock(&mut self, id: &str) {
+        let node = JsString::from(id);
+        self.with_app(|app| {
+            let App {
+                document, editor, ..
+            } = app;
+            let _ = editor.toggle_node_lock(document.graph_mut(), &node);
+        });
+        self.after_panel_edit();
+    }
+
+    /// A layer row dropped `y` px into the tree: the tree-item hitbox (`@atlaskit/pragmatic-drag-
+    /// and-drop-hitbox/tree-item`) and `useLayerDrag`'s drop.
+    pub(super) fn layer_drop(&mut self, source: &str, y: f64) {
+        let rows = self.panels_state().rows.clone();
+        let row = (y / ROW_HEIGHT).floor();
+        if row < 0.0 || row >= rows.len() as f64 {
+            return;
+        }
+        let target_id = rows[row as usize].clone();
+        let offset = y - row * ROW_HEIGHT;
+        let expanded_target = {
+            let state = self.panels_state();
+            state.expanded.contains(&target_id)
+        };
+        let dropped =
+            self.with_app(|app| layer_drop_on(app, source, &target_id, offset, expanded_target));
+        if let Some(Some(container)) = dropped {
+            // `onMakeChildDrop`: the container opens.
+            self.panels_state().expanded.insert(container);
+        }
+        self.after_panel_edit();
+    }
+
+    // -- design ---------------------------------------------------------------------------------
+
+    /// A design field committed with `text` (`NumberField`'s `commitEdit`).
+    pub(super) fn design_field(&mut self, id: &str, text: &str) {
+        let id = id.to_owned();
+        let text = text.to_owned();
+        self.with_app(|app| {
+            let _ = commit_field(app, &id, &text);
+        });
+        self.after_panel_edit();
+    }
+
+    /// A design panel button.
+    pub(super) fn design_action(&mut self, action: &str) {
+        match action {
+            "add-auto-layout" => {
+                self.dispatch("toggle-auto-layout");
+                return;
+            }
+            "remove-auto-layout" => {
+                self.dispatch("remove-auto-layout");
+                return;
+            }
+            "toggle-visible" => {
+                self.dispatch("selection.toggleVisibility");
+                return;
+            }
+            _ => {}
+        }
+        let action = action.to_owned();
+        self.with_app(|app| {
+            let _ = run_action(app, &action);
+        });
+        self.after_panel_edit();
+    }
+
+    pub(super) fn focus_canvas(&self) {
+        let Some(window) = self.window() else { return };
+        let editing = self
+            .app()
+            .and_then(|app| app.try_borrow().ok().map(|app| app.input.text.is_some()))
+            .unwrap_or(false);
+        if editing {
+            window.invoke_focus_text();
+        } else {
+            window.invoke_focus_canvas();
+        }
+    }
+
+    // -- colour picker --------------------------------------------------------------------------
+
+    pub(super) fn open_color(&mut self, target: &str, y: f32) {
+        let Some(window) = self.window() else { return };
+        let color = self
+            .with_app(|app| paint_color(app, target))
+            .flatten()
+            .unwrap_or(Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 1.0,
+            });
+        let (h, s, v) = to_hsv(&color);
+        {
+            let mut state = self.panels_state();
+            state.picker = Some(target.to_owned());
+            state.picker_preview = false;
+            state.picker_hsv = (h, s, v, color.a);
+        }
+        let panels = window.global::<Panels>();
+        panels.set_picker_y(y);
+        panels.set_picker_open(true);
+        self.show_picker();
+    }
+
+    fn show_picker(&self) {
+        let Some(window) = self.window() else { return };
+        let panels = window.global::<Panels>();
+        let (target, (h, s, v, a)) = {
+            let state = self.panels_state();
+            (state.picker.clone(), state.picker_hsv)
+        };
+        let color = from_hsv(h, s, v, a);
+        panels.set_picker_hue(h as f32);
+        panels.set_picker_sat(s as f32);
+        panels.set_picker_val(v as f32);
+        panels.set_picker_alpha(a as f32);
+        panels.set_picker_alpha_text(number_text((a * 100.0).round()).into());
+        panels.set_picker_hue_text(number_text(h.round()).into());
+        panels.set_picker_red(number_text((color.r * 255.0).round()).into());
+        panels.set_picker_green(number_text((color.g * 255.0).round()).into());
+        panels.set_picker_blue(number_text((color.b * 255.0).round()).into());
+        panels.set_picker_color(slint_color(&color, 1.0));
+        let doc_colors: Vec<Color> = self
+            .app()
+            .map(|app| {
+                let app = app.borrow();
+                core_editor::e5::colors::document_colors(
+                    app.document.graph(),
+                    &app.editor.state.current_page_id,
+                )
+                .into_iter()
+                .map(|(c, _)| c)
+                .collect()
+            })
+            .unwrap_or_default();
+        let swatches: Vec<slint::Color> = doc_colors.iter().map(|c| slint_color(c, 1.0)).collect();
+        panels.set_picker_doc_colors(ModelRc::new(VecModel::from(swatches)));
+        self.panels_state().picker_doc_colors = doc_colors;
+        let gradient = target
+            .as_deref()
+            .and_then(|target| self.with_app(|app| gradient_of(app, target)).flatten());
+        match gradient {
+            Some(stops) => {
+                panels.set_picker_kind(1);
+                let colors: Vec<slint::Color> =
+                    stops.iter().map(|(c, _)| slint_color(c, 1.0)).collect();
+                let positions: Vec<f32> = stops.iter().map(|(_, p)| *p as f32).collect();
+                panels.set_picker_stops(ModelRc::new(VecModel::from(colors)));
+                panels.set_picker_stop_positions(ModelRc::new(VecModel::from(positions)));
+            }
+            None => panels.set_picker_kind(0),
+        }
+    }
+
+    /// A pick in the picker: the paint previews the colour until the picker closes.
+    fn picker_set(&mut self, h: f64, s: f64, v: f64, a: f64) {
+        let (target, started) = {
+            let mut state = self.panels_state();
+            state.picker_hsv = (h, s, v, a);
+            let started = state.picker_preview;
+            state.picker_preview = true;
+            (state.picker.clone(), started)
+        };
+        let Some(target) = target else { return };
+        let color = from_hsv(h, s, v, a);
+        self.with_app(|app| {
+            let _ = set_paint_color(app, &target, &color, !started);
+        });
+        self.show_picker();
+        if let Some(app) = self.app() {
+            app.borrow_mut().dirty = true;
+        }
+        (self.redraw)();
+    }
+
+    pub(super) fn picker_pick(&mut self, s: f32, v: f32) {
+        let (h, _, _, a) = self.panels_state().picker_hsv;
+        self.picker_set(h, f64::from(s), f64::from(v), a);
+    }
+
+    pub(super) fn picker_set_hue(&mut self, hue: f32) {
+        let (_, s, v, a) = self.panels_state().picker_hsv;
+        self.picker_set(f64::from(hue), s, v, a);
+    }
+
+    pub(super) fn picker_set_alpha(&mut self, alpha: f32) {
+        let (h, s, v, _) = self.panels_state().picker_hsv;
+        self.picker_set(h, s, v, f64::from(alpha));
+    }
+
+    pub(super) fn picker_set_hue_text(&mut self, text: &str) {
+        let (h, s, v, a) = self.panels_state().picker_hsv;
+        match text.trim().parse::<f64>() {
+            Ok(hue) if hue.is_finite() => self.picker_set(hue.clamp(0.0, 360.0), s, v, a),
+            _ => {
+                let _ = h;
+                self.show_picker();
+            }
+        }
+    }
+
+    pub(super) fn picker_set_alpha_text(&mut self, text: &str) {
+        let (h, s, v, _) = self.panels_state().picker_hsv;
+        match text.trim().trim_end_matches('%').trim().parse::<f64>() {
+            Ok(alpha) if alpha.is_finite() => {
+                self.picker_set(h, s, v, alpha.clamp(0.0, 100.0) / 100.0);
+            }
+            _ => self.show_picker(),
+        }
+    }
+
+    /// A red, green or blue field (0 to 255) of the RGB inputs.
+    pub(super) fn picker_set_channel(&mut self, channel: i32, text: &str) {
+        let (h, s, v, a) = self.panels_state().picker_hsv;
+        let Ok(value) = text.trim().parse::<f64>() else {
+            self.show_picker();
+            return;
+        };
+        if !value.is_finite() {
+            self.show_picker();
+            return;
+        }
+        let mut color = from_hsv(h, s, v, a);
+        let value = value.clamp(0.0, 255.0) / 255.0;
+        match channel {
+            0 => color.r = value,
+            1 => color.g = value,
+            _ => color.b = value,
+        }
+        let (h, s, v) = to_hsv(&color);
+        self.picker_set(h, s, v, a);
+    }
+
+    /// A document colour: the paint takes it, alpha included.
+    pub(super) fn picker_pick_doc(&mut self, index: i32) {
+        let color = usize::try_from(index)
+            .ok()
+            .and_then(|i| self.panels_state().picker_doc_colors.get(i).cloned());
+        let Some(color) = color else { return };
+        let (h, s, v) = to_hsv(&color);
+        self.picker_set(h, s, v, color.a);
+    }
+
+    /// The picker's Solid and Gradient tabs (`useFill().toSolid`, `toGradient`).
+    pub(super) fn picker_set_kind(&mut self, kind: i32) {
+        let Some(target) = self.panels_state().picker.clone() else {
+            return;
+        };
+        self.close_picker_preview();
+        self.with_app(|app| {
+            let _ = set_paint_kind(app, &target, kind == 1);
+        });
+        self.show_picker();
+        self.after_panel_edit();
+    }
+
+    fn close_picker_preview(&mut self) {
+        let was = std::mem::take(&mut self.panels_state().picker_preview);
+        if was {
+            self.with_app(|app| {
+                let App {
+                    document, editor, ..
+                } = app;
+                let _ = editor.commit_preview(document.graph_mut());
+            });
+        }
+    }
+
+    pub(super) fn picker_close(&mut self) {
+        self.close_picker_preview();
+        self.panels_state().picker = None;
+        if let Some(window) = self.window() {
+            window.global::<Panels>().set_picker_open(false);
+        }
+        self.after_panel_edit();
+    }
+
+    // -- font picker ----------------------------------------------------------------------------
+
+    pub(super) fn open_fonts(&mut self, y: f32) {
+        {
+            let mut state = self.panels_state();
+            state.fonts_open = true;
+            state.font_query.clear();
+        }
+        self.show_fonts();
+        if let Some(window) = self.window() {
+            let panels = window.global::<Panels>();
+            panels.set_fonts_y(y);
+            panels.set_fonts_query(SharedString::new());
+            panels.set_fonts_open(true);
+        }
+    }
+
+    /// `FontPicker`'s list: `fontManager.listFamilyOptions()` (bundled, installed and web
+    /// families, sorted as the manager sorts them) filtered by the search.
+    fn show_fonts(&self) {
+        let Some(window) = self.window() else { return };
+        let query = self.panels_state().font_query.to_lowercase();
+        let current = window.global::<Panels>().get_font_family().to_string();
+        let mut options: Vec<(String, String)> = core_font_host::process_host()
+            .map(|host| {
+                host.borrow()
+                    .list_family_options()
+                    .into_iter()
+                    .filter(|o| o.source != core_font_host::FamilySource::Fallback)
+                    .map(|o| (o.family, o.source.as_str().to_uppercase()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if options.is_empty() {
+            options.push(("Inter".to_owned(), "BUNDLED".to_owned()));
+        }
+        let rows: Vec<FontRowData> = options
+            .into_iter()
+            .filter(|(f, _)| query.is_empty() || f.to_lowercase().contains(&query))
+            .filter(|(f, _)| !f.starts_with("Pairdraw "))
+            .map(|(family, source)| FontRowData {
+                selected: family == current,
+                family: family.into(),
+                source: source.into(),
+            })
+            .collect();
+        let chosen = rows.iter().position(|r| r.selected).unwrap_or(0);
+        let panels = window.global::<Panels>();
+        panels.set_fonts_scroll(chosen as f32 * 36.0);
+        panels.set_fonts(ModelRc::new(VecModel::from(rows)));
+    }
+
+    pub(super) fn fonts_query_edited(&mut self, query: &str) {
+        self.panels_state().font_query = query.to_owned();
+        self.show_fonts();
+    }
+
+    pub(super) fn font_chosen(&mut self, family: &str) {
+        let family = family.to_owned();
+        self.with_app(|app| {
+            let _ = set_text_style(
+                app,
+                "fontFamily",
+                &format!("{{\"fontFamily\":{}}}", serde_json::Value::from(family)),
+            );
+        });
+        self.fonts_close();
+    }
+
+    /// Opens the option menu of the select field `field` under it (`AppSelect`).
+    pub(super) fn open_menu(&mut self, field: &str, x: f32, y: f32, width: f32) {
+        let Some(window) = self.window() else { return };
+        let panels = window.global::<Panels>();
+        let Some(app) = self.app() else { return };
+        let app = app.borrow();
+        let nodes = selected_nodes(&app);
+        let (menu, rest) = field.split_once(':').unwrap_or((field, ""));
+        let index: usize = rest.parse().unwrap_or(0);
+        let (label, options, current): (&str, Vec<(String, String)>, Option<String>) = match menu {
+            "blend" => {
+                let modes: Vec<&str> = nodes
+                    .iter()
+                    .map(|n| n.blend_mode.value().map_or("PASS_THROUGH", |m| m.as_str()))
+                    .collect();
+                let mixed = modes.windows(2).any(|w| w[0] != w[1]);
+                let mut options: Vec<(String, String)> = Vec::new();
+                if mixed {
+                    options.push((String::new(), "Mixed".to_owned()));
+                }
+                options.extend(
+                    BLEND_MODES
+                        .iter()
+                        .map(|(v, l)| ((*v).to_owned(), (*l).to_owned())),
+                );
+                let current = if mixed {
+                    Some(String::new())
+                } else {
+                    modes.first().map(|m| (*m).to_owned())
+                };
+                ("Blend mode", options, current)
+            }
+            "effect-type" => {
+                let current = nodes
+                    .first()
+                    .and_then(|n| n.effects.value().and_then(|l| l.get(index)).cloned())
+                    .map(|e| effect_type_name(&e).to_owned());
+                let options = EFFECT_TYPES
+                    .iter()
+                    .map(|(v, l)| ((*v).to_owned(), (*l).to_owned()))
+                    .collect();
+                ("Effects", options, current)
+            }
+            "export-format" => {
+                let target = nodes.first().cloned().or_else(|| {
+                    app.document
+                        .graph()
+                        .node(&app.editor.state.current_page_id)
+                        .cloned()
+                });
+                let current = target.and_then(|n| {
+                    n.export_settings
+                        .value()
+                        .and_then(|l| l.get(index))
+                        .map(|e| e.format.as_str().to_owned())
+                });
+                let options = EXPORT_FORMATS
+                    .iter()
+                    .filter(|(v, _)| {
+                        !matches!(*v, "pptx" | "drawio") || current.as_deref() == Some(*v)
+                    })
+                    .map(|(v, l)| ((*v).to_owned(), (*l).to_owned()))
+                    .collect();
+                ("Export format", options, current)
+            }
+            // `sizingOptionsForNode`: the sizings the layer can take, a fixed size at least.
+            "sizing" => {
+                let Some(node) = nodes.first() else { return };
+                let graph = app.document.graph();
+                let mut allowed = graph.layout_sizing_options(node);
+                if allowed.is_empty() {
+                    allowed.push("FIXED");
+                }
+                let axis = if rest == "width" {
+                    "HORIZONTAL"
+                } else {
+                    "VERTICAL"
+                };
+                let current = graph.layout_sizing(node, axis).to_owned();
+                let options = allowed
+                    .into_iter()
+                    .map(|v| {
+                        let label = match v {
+                            "HUG" => "Hug",
+                            "FILL" => "Fill",
+                            _ => "Fixed",
+                        };
+                        (v.to_owned(), label.to_owned())
+                    })
+                    .collect();
+                (
+                    if rest == "width" { "Width" } else { "Height" },
+                    options,
+                    Some(current),
+                )
+            }
+            "font-weight" => {
+                let texts: Vec<&SceneNode> = nodes.iter().filter(|n| kind(n) == "TEXT").collect();
+                let Some(first) = texts.first() else { return };
+                let family = first
+                    .font_family
+                    .value()
+                    .map(|f| f.to_string())
+                    .unwrap_or_default();
+                let italic = first.italic.value().copied().unwrap_or(false);
+                let mut faces: Vec<(String, f64)> = core_font_host::bundled_faces()
+                    .iter()
+                    .filter(|f| f.family == family)
+                    .map(|f| (f.style.to_owned(), face_of_style(f.style)))
+                    .filter(|(_, (_, i))| *i == italic)
+                    .map(|(style, (weight, _))| (style, weight))
+                    .collect();
+                if faces.is_empty() {
+                    faces = STANDARD_FACES
+                        .iter()
+                        .map(|(s, w)| {
+                            let name = if italic {
+                                if *s == "Regular" {
+                                    "Italic".to_owned()
+                                } else {
+                                    format!("{s} Italic")
+                                }
+                            } else {
+                                (*s).to_owned()
+                            };
+                            (name, *w)
+                        })
+                        .collect();
+                }
+                faces.sort_by(|a, b| a.1.total_cmp(&b.1));
+                faces.dedup_by(|a, b| a.0 == b.0);
+                let current = panels.get_font_weight().to_string();
+                let options = faces.into_iter().map(|(s, _)| (s.clone(), s)).collect();
+                ("Font weight", options, Some(current))
+            }
+            _ => return,
+        };
+        let current_index = current
+            .and_then(|c| options.iter().position(|(v, l)| *v == c || *l == c))
+            .map_or(-1, |i| i as i32);
+        let labels: Vec<SharedString> = options.iter().map(|(_, l)| l.as_str().into()).collect();
+        let values = options.into_iter().map(|(v, _)| v).collect();
+        drop(app);
+        self.panels_state().menu = Some((field.to_owned(), values));
+        panels.set_menu_label(label.into());
+        panels.set_menu_items(ModelRc::new(VecModel::from(labels)));
+        panels.set_menu_current(current_index);
+        panels.set_menu_x(x);
+        panels.set_menu_y(y);
+        panels.set_menu_width(width);
+        panels.set_menu_open(true);
+    }
+
+    /// Applies the option at `index` of the open menu, then closes it.
+    pub(super) fn menu_pick(&mut self, index: i32) {
+        let picked = self.panels_state().menu.take().and_then(|(field, values)| {
+            let value = values.get(usize::try_from(index).ok()?)?.clone();
+            Some((field, value))
+        });
+        self.menu_close();
+        let Some((field, value)) = picked else { return };
+        if value.is_empty() {
+            return;
+        }
+        let (kind, rest) = field.split_once(':').unwrap_or((field.as_str(), ""));
+        let action = match kind {
+            "blend" => format!("blend:{value}"),
+            "effect-type" => format!("effect-type:{rest}:{value}"),
+            "export-format" => format!("export-format:{rest}:{value}"),
+            "sizing" => format!("sizing:{rest}:{value}"),
+            "font-weight" => {
+                let (weight, italic) = face_of_style(&value);
+                let json = format!(
+                    r#"{{"fontWeight":{weight},"italic":{italic},"fontStyle":{}}}"#,
+                    serde_json::Value::from(value.as_str())
+                );
+                self.with_app(|app| {
+                    let _ = set_text_style(app, "fontStyle", &json);
+                });
+                self.after_panel_edit();
+                return;
+            }
+            _ => return,
+        };
+        self.design_action(&action);
+    }
+
+    pub(super) fn menu_close(&mut self) {
+        self.panels_state().menu = None;
+        if let Some(window) = self.window() {
+            window.global::<Panels>().set_menu_open(false);
+        }
+    }
+
+    pub(super) fn fonts_close(&mut self) {
+        self.panels_state().fonts_open = false;
+        if let Some(window) = self.window() {
+            window.global::<Panels>().set_fonts_open(false);
+        }
+        self.after_panel_edit();
+        self.focus_canvas();
+    }
+}
+
+/// The drop of `source` on the row of `target_id`, `offset` px into it (`useLayerDrag` onDrop).
+/// The container a make-child drop went into, for the tree to open.
+fn layer_drop_on(
+    app: &mut App,
+    source: &str,
+    target_id: &str,
+    offset: f64,
+    _expanded: bool,
+) -> Option<String> {
+    let source_id = JsString::from(source);
+    let target = JsString::from(target_id);
+    if source_id == target {
+        return None;
+    }
+    let App {
+        document,
+        editor,
+        page_id,
+        ..
+    } = app;
+    let graph = document.graph_mut();
+    let target_node = graph.node(&target)?;
+    let has_children = !child_ids(target_node).is_empty() && !is_generated_frame(target_node);
+    let parent_of = |node: &SceneNode| -> JsString {
+        match node.parent_id.value() {
+            Some(Some(p)) => p.clone(),
+            _ => page_id.clone(),
+        }
+    };
+    let accepts = |graph: &scene_graph::scene::Graph, id: &JsString| -> bool {
+        if graph.node(id).is_some_and(|n| kind(n) == "SLICE") {
+            return false;
+        }
+        !matches!(
+            graph.slot_scope(id),
+            scene_graph::scene::slots::SlotScope::Locked { .. }
+        )
+    };
+    let accepts_children = graph.is_container(&target) && accepts(graph, &target);
+    let target_parent_id = parent_of(target_node);
+    let accepts_siblings = accepts(graph, &target_parent_id);
+    // `getInstruction` (tree-item hitbox): a quarter of the row at each edge reorders, the middle
+    // makes a child; an expanded row with children only reorders above itself.
+    let quarter = ROW_HEIGHT / 4.0;
+    let instruction = if has_children {
+        if offset <= quarter {
+            "reorder-above"
+        } else {
+            "make-child"
+        }
+    } else if offset <= quarter {
+        "reorder-above"
+    } else if offset >= ROW_HEIGHT - quarter {
+        "reorder-below"
+    } else {
+        "make-child"
+    };
+    let blocked = match instruction {
+        "make-child" => !accepts_children,
+        _ => !accepts_siblings,
+    };
+    if blocked {
+        return None;
+    }
+    // The source's own row is not a drop target, nor is a layer inside it.
+    if graph.is_descendant(&target, &source_id) {
+        return None;
+    }
+    let target_parent = graph.node(&target_parent_id)?;
+    let siblings = child_ids(target_parent).to_vec();
+    let target_index = siblings.iter().position(|c| *c == target)? as f64;
+    let at = |index: f64| -> f64 {
+        match siblings.iter().position(|c| *c == source_id) {
+            Some(source_index) if (source_index as f64) < index => index - 1.0,
+            _ => index,
+        }
+    };
+    let in_flow = lists_children_in_flow(target_parent);
+    match instruction {
+        "reorder-above" => {
+            let index = at(target_index + if in_flow { 0.0 } else { 1.0 });
+            let _ = editor.reorder_child_with_undo(graph, &source_id, &target_parent_id, index);
+            None
+        }
+        "reorder-below" => {
+            let index = at(target_index + if in_flow { 1.0 } else { 0.0 });
+            let _ = editor.reorder_child_with_undo(graph, &source_id, &target_parent_id, index);
+            None
+        }
+        _ => {
+            if !graph.is_container(&target) {
+                return None;
+            }
+            let count = graph.node(&target).map_or(0, |n| child_ids(n).len()) as f64;
+            let _ = editor.reorder_child_with_undo(graph, &source_id, &target, count);
+            Some(target_id.to_owned())
+        }
+    }
+}
+
+/// Fills the Design panel from the selection (`DesignPanel.vue`).
+fn fill_design(panels: &Panels<'_>, app: &App, _state: &PanelState) {
+    let graph = app.document.graph();
+    let nodes: Vec<&SceneNode> = app
+        .editor
+        .state
+        .selected_ids
+        .iter()
+        .filter_map(|id| graph.node(id))
+        .collect();
+    let mode = match nodes.len() {
+        0 => 0,
+        1 => 1,
+        _ => 2,
+    };
+    panels.set_design_mode(mode);
+    let shows = mode != 0;
+    panels.set_show_position(shows);
+    panels.set_show_layout(shows);
+    // `TextResizingControl`: the texts' shared mode (`textResizeMode`), -1 when they differ.
+    let resize_modes: Vec<i32> = nodes
+        .iter()
+        .filter(|n| kind(n) == "TEXT")
+        .map(|n| match n.text_auto_resize.value().map(|m| m.as_str()) {
+            Some("WIDTH_AND_HEIGHT") => 0,
+            Some("HEIGHT") => 1,
+            _ => 2,
+        })
+        .collect();
+    panels.set_show_text_resize(!resize_modes.is_empty());
+    panels.set_text_resize(match resize_modes.first() {
+        Some(first) if resize_modes.iter().all(|m| m == first) => *first,
+        _ => -1,
+    });
+    panels.set_multi_layout(nodes.len() > 1);
+    panels.set_show_appearance(shows);
+    panels.set_show_fill(shows);
+    panels.set_show_stroke(shows);
+    panels.set_show_effects(shows);
+    if mode == 0 {
+        let color = app.page_color();
+        panels.set_page_swatch(slint_color(&color, 1.0));
+        panels.set_page_hex(hex(&color).into());
+        panels.set_page_opacity(number_text((color.a * 100.0).round()).into());
+        panels.set_show_typography(false);
+        panels.set_exports(ModelRc::new(VecModel::from(Vec::<ExportRowData>::new())));
+        return;
+    }
+    if let [node] = nodes.as_slice() {
+        panels.set_header_name(name_of(node).into());
+        panels.set_header_type(kind(node).into());
+        panels.set_header_icon(node_icon(node));
+    } else {
+        panels.set_header_name(format!("{} selected", nodes.len()).into());
+        panels.set_header_type(SharedString::new());
+        panels.set_header_icon(icon("layers-3"));
+    }
+    let field = |f: &dyn Fn(&SceneNode) -> f64| -> SharedString {
+        shared(nodes.iter().map(|n| number_text(panel_number(f(n))))).into()
+    };
+    panels.set_x(field(&|n| panel_position(n, graph).0));
+    panels.set_y(field(&|n| panel_position(n, graph).1));
+    panels.set_rotation(field(&|n| panel_rotation(n, graph)));
+    panels.set_width(field(&|n| num(&n.width)));
+    panels.set_height(field(&|n| num(&n.height)));
+    // `SizeAxisField`'s sizing label: `Hug` or `Fill`, nothing for a fixed size.
+    let sizing_label = |axis: &str| -> SharedString {
+        match nodes.first() {
+            Some(node) if nodes.len() == 1 => match graph.layout_sizing(node, axis) {
+                "HUG" => "Hug".into(),
+                "FILL" => "Fill".into(),
+                _ => SharedString::new(),
+            },
+            _ => SharedString::new(),
+        }
+    };
+    panels.set_width_sizing(sizing_label("HORIZONTAL"));
+    panels.set_height_sizing(sizing_label("VERTICAL"));
+    let single = (mode == 1).then(|| nodes[0]);
+    let auto = single.is_some_and(|n| layout_mode(n) != "NONE");
+    panels.set_auto_layout(auto);
+    if let Some(node) = single.filter(|_| auto) {
+        let flow = match layout_mode(node) {
+            "VERTICAL" => 1,
+            "HORIZONTAL" => 2,
+            "GRID" => 3,
+            _ => 0,
+        };
+        panels.set_layout_flow(flow);
+        panels.set_gap(number_text(panel_number(num(&node.item_spacing))).into());
+        panels.set_gap_label(
+            if flow == 2 {
+                "Horizontal gap"
+            } else {
+                "Vertical gap"
+            }
+            .into(),
+        );
+        panels.set_pad_h(number_text(panel_number(num(&node.padding_left))).into());
+        panels.set_pad_v(number_text(panel_number(num(&node.padding_top))).into());
+        panels.set_clip(node.clips_content.value() == Some(&true));
+    }
+    panels.set_ratio_locked(
+        nodes
+            .first()
+            .is_some_and(|n| n.target_aspect_ratio.value().is_some_and(Option::is_some)),
+    );
+    panels.set_layer_visible(nodes.iter().all(|n| n.visible.value() != Some(&false)));
+    panels.set_blend(
+        shared(nodes.iter().map(|n| {
+            let mode = n.blend_mode.value().map_or("PASS_THROUGH", |m| m.as_str());
+            blend_label(mode).to_owned()
+        }))
+        .into(),
+    );
+    panels.set_opacity(field(&|n| num(&n.opacity) * 100.0));
+    let radius = nodes.iter().all(|n| {
+        matches!(
+            kind(n),
+            "RECTANGLE" | "FRAME" | "COMPONENT" | "INSTANCE" | "COMPONENT_SET" | "SECTION"
+        )
+    });
+    panels.set_show_radius(radius);
+    if radius {
+        panels.set_radius(field(&|n| num(&n.corner_radius)));
+    }
+    let texts: Vec<&&SceneNode> = nodes.iter().filter(|n| kind(n) == "TEXT").collect();
+    panels.set_show_typography(!texts.is_empty());
+    if !texts.is_empty() {
+        // While text is edited, the panel shows the selected characters' style
+        // (`selectionStyle`, selection-style.ts:113).
+        let range_style = app.input.text.as_ref().and_then(|session| {
+            let node = graph.node(&session.node_id)?;
+            let (from, _) = session.range();
+            let runs = node.style_runs.value()?;
+            runs.iter()
+                .find(|run| {
+                    let start = run.start as usize;
+                    from >= start && from < start + run.length as usize
+                })
+                .map(|run| run.style.clone())
+        });
+        let style = range_style.as_ref();
+        panels.set_font_family(
+            shared(texts.iter().map(|n| {
+                style
+                    .and_then(|s| s.font_family.value().map(JsString::spelled))
+                    .or_else(|| n.font_family.value().map(JsString::spelled))
+                    .unwrap_or_default()
+            }))
+            .into(),
+        );
+        panels.set_font_weight(
+            shared(texts.iter().map(|n| {
+                weight_name(
+                    style
+                        .and_then(|s| s.font_weight.value().copied())
+                        .unwrap_or_else(|| num(&n.font_weight)),
+                )
+                .to_owned()
+            }))
+            .into(),
+        );
+        panels.set_font_size(
+            shared(texts.iter().map(|n| {
+                number_text(panel_number(
+                    style
+                        .and_then(|s| s.font_size.value().copied())
+                        .unwrap_or_else(|| num(&n.font_size)),
+                ))
+            }))
+            .into(),
+        );
+        panels.set_line_height(
+            shared(texts.iter().map(|n| match n.line_height.value() {
+                Some(Some(length)) if length.unit.as_str() == "PERCENT" => {
+                    format!("{}%", number_text(panel_number(length.value)))
+                }
+                Some(Some(length)) => number_text(panel_number(length.value)),
+                _ => "Auto".to_owned(),
+            }))
+            .into(),
+        );
+        panels.set_letter_spacing(
+            shared(texts.iter().map(|n| match n.letter_spacing.value() {
+                Some(length) if length.unit.as_str() == "PERCENT" => {
+                    format!("{}%", number_text(panel_number(length.value)))
+                }
+                Some(length) => number_text(panel_number(length.value)),
+                None => "0%".to_owned(),
+            }))
+            .into(),
+        );
+        let align = texts
+            .first()
+            .and_then(|n| n.text_align_horizontal.value())
+            .map_or("LEFT", |a| a.as_str());
+        panels.set_text_align(match align {
+            "CENTER" => 1,
+            "RIGHT" => 2,
+            "JUSTIFIED" => 3,
+            _ => 0,
+        });
+    }
+    // `useEditorPropertyList`: a list the layers do not share shows none, with a hint; strokes
+    // compare only the stroked layers.
+    let (fills_mixed, fill_node) = shown_list(&nodes, |n| n.fills.value().cloned(), false);
+    let (strokes_mixed, stroke_node) = shown_list(&nodes, |n| n.strokes.value().cloned(), true);
+    let (effects_mixed, effect_node) = shown_list(&nodes, |n| n.effects.value().cloned(), false);
+    panels.set_fills_mixed(fills_mixed);
+    panels.set_strokes_mixed(strokes_mixed);
+    panels.set_effects_mixed(effects_mixed);
+    // Exports show the first layer's.
+    let first = nodes[0];
+    let fills: Vec<PaintRowData> = fill_node
+        .fills
+        .value()
+        .map(|fills| {
+            fills
+                .iter()
+                .enumerate()
+                .map(|(index, fill)| {
+                    paint_row(
+                        index,
+                        fill.type_.as_str(),
+                        &fill.color,
+                        fill.opacity,
+                        fill.visible,
+                        fill.gradient_stops.value(),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let fills = if fills_mixed { Vec::new() } else { fills };
+    sync_rows(panels.get_fills(), fills, |m| panels.set_fills(m));
+    let strokes: Vec<PaintRowData> = stroke_node
+        .strokes
+        .value()
+        .map(|strokes| {
+            strokes
+                .iter()
+                .enumerate()
+                .map(|(index, stroke)| {
+                    paint_row(
+                        index,
+                        stroke.type_.as_str(),
+                        &stroke.color,
+                        stroke.opacity,
+                        stroke.visible,
+                        stroke.gradient_stops.value(),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let strokes = if strokes_mixed { Vec::new() } else { strokes };
+    sync_rows(panels.get_strokes(), strokes, |m| panels.set_strokes(m));
+    panels.set_stroke_weight(field(&|n| num(&n.stroke_weight)));
+    let effects: Vec<EffectRowData> = effect_node
+        .effects
+        .value()
+        .map(|effects| {
+            effects
+                .iter()
+                .enumerate()
+                .map(|(index, effect)| {
+                    let (label, visible) = effect_label(effect);
+                    EffectRowData {
+                        index: index as i32,
+                        label: label.into(),
+                        visible,
+                    }
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let effects = if effects_mixed { Vec::new() } else { effects };
+    sync_rows(panels.get_effects(), effects, |m| panels.set_effects(m));
+    let exports: Vec<ExportRowData> = first
+        .export_settings
+        .value()
+        .map(|exports| {
+            exports
+                .iter()
+                .enumerate()
+                .map(|(index, export)| ExportRowData {
+                    index: index as i32,
+                    scale: format!("{}x", number_text(export.scale)).into(),
+                    format: export.format.as_str().to_uppercase().into(),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    sync_rows(panels.get_exports(), exports, |m| panels.set_exports(m));
+}
+
+fn paint_row(
+    index: usize,
+    kind: &str,
+    color: &Color,
+    opacity: f64,
+    visible: bool,
+    stops: Option<&Vec<scene_graph::types::GradientStop>>,
+) -> PaintRowData {
+    let stops = stops.cloned().unwrap_or_default();
+    let (paint_kind, swatch, swatch_end, text, label) = match kind {
+        "SOLID" => (
+            0,
+            slint_color(color, 1.0),
+            slint_color(color, 1.0),
+            hex(color),
+            "solid fill",
+        ),
+        k if k.starts_with("GRADIENT") => (
+            1,
+            stops
+                .first()
+                .map_or_else(slint::Color::default, |s| slint_color(&s.color, 1.0)),
+            stops
+                .last()
+                .map_or_else(slint::Color::default, |s| slint_color(&s.color, 1.0)),
+            match k {
+                "GRADIENT_RADIAL" => "Radial",
+                "GRADIENT_ANGULAR" => "Angular",
+                "GRADIENT_DIAMOND" => "Diamond",
+                _ => "Linear",
+            }
+            .to_owned(),
+            "gradient fill",
+        ),
+        _ => (
+            2,
+            slint::Color::default(),
+            slint::Color::default(),
+            "Image".to_owned(),
+            "image fill",
+        ),
+    };
+    PaintRowData {
+        index: index as i32,
+        kind: paint_kind,
+        swatch,
+        swatch_end,
+        hex: text.into(),
+        opacity: number_text((opacity * 100.0).round()).into(),
+        visible,
+        kind_label: label.into(),
+    }
+}
+
+fn selected_nodes(app: &App) -> Vec<SceneNode> {
+    let graph = app.document.graph();
+    app.editor
+        .state
+        .selected_ids
+        .iter()
+        .filter_map(|id| graph.node(id).cloned())
+        .collect()
+}
+
+/// A typed value read as a number field reads it (`commitEdit`): `None` leaves the field alone.
+fn typed(text: &str, current: &str) -> Option<f64> {
+    let mixed = current == "Mixed";
+    let current = current
+        .trim_end_matches(['%', '°'])
+        .parse()
+        .unwrap_or(f64::NAN);
+    evaluate_number_expression(
+        text.trim_end_matches(['%', '°']),
+        current,
+        f64::INFINITY,
+        mixed,
+    )
+    .ok()
+    .map(|(value, _)| core_editor::panel::normalize_number_value(value))
+}
+
+fn single(field: NodeField) -> NodePatch {
+    NodePatch(vec![field])
+}
+
+/// A field committed in the Design panel: its preview and commit as the TS control does.
+fn commit_field(app: &mut App, id: &str, text: &str) -> Result<(), String> {
+    let nodes = selected_nodes(app);
+    if nodes.is_empty() && !id.starts_with("page") {
+        return Ok(());
+    }
+    let graph_value = |f: &dyn Fn(&SceneNode, &scene_graph::scene::Graph) -> f64| -> String {
+        shared(
+            nodes
+                .iter()
+                .map(|n| number_text(panel_number(f(n, app.document.graph())))),
+        )
+    };
+    match id {
+        "x" | "y" | "rotation" => {
+            let current = graph_value(&|n, g| match id {
+                "x" => panel_position(n, g).0,
+                "y" => panel_position(n, g).1,
+                _ => panel_rotation(n, g),
+            });
+            let Some(value) = typed(text, &current) else {
+                return Ok(());
+            };
+            let App {
+                document, editor, ..
+            } = app;
+            let g = document.graph_mut();
+            editor.begin_node_preview(g, JsString::from(format!("Change {id}").as_str()))?;
+            for node in &nodes {
+                let Some(fresh) = g.node(&JsString::from(id_of(node).as_str())).cloned() else {
+                    continue;
+                };
+                let patch = if id == "rotation" {
+                    single(NodeField::Rotation(Slot::Value(panel_rotation_change(
+                        &fresh, g, value,
+                    ))))
+                } else {
+                    let (x, y) = panel_position_change(&fresh, g, id == "x", value);
+                    NodePatch(vec![
+                        NodeField::X(Slot::Value(x)),
+                        NodeField::Y(Slot::Value(y)),
+                    ])
+                };
+                editor.preview_update(g, &JsString::from(id_of(node).as_str()), patch)?;
+            }
+            editor.commit_preview(g)
+        }
+        "width" | "height" => {
+            let current = graph_value(&|n, _| {
+                if id == "width" {
+                    num(&n.width)
+                } else {
+                    num(&n.height)
+                }
+            });
+            let Some(value) = typed(text, &current) else {
+                return Ok(());
+            };
+            let value = core_editor::panel::clamp_number_value(value, 0.01, f64::INFINITY);
+            let App {
+                document, editor, ..
+            } = app;
+            let g = document.graph_mut();
+            let label = JsString::from(format!("Change {id}").as_str());
+            editor.begin_node_preview(g, label)?;
+            for node in &nodes {
+                let node_id = JsString::from(id_of(node).as_str());
+                let axis = if id == "width" {
+                    "HORIZONTAL"
+                } else {
+                    "VERTICAL"
+                };
+                let mut patch = if g.layout_sizing(node, axis) == "FIXED" {
+                    NodePatch::default()
+                } else {
+                    g.layout_sizing_updates(node, axis, "FIXED")
+                };
+                let (w, h) = (num(&node.width), num(&node.height));
+                let size = match scene_graph::scene::layout::enforced_aspect_ratio(node) {
+                    Some(ratio) if id == "width" => (value, value / ratio),
+                    Some(ratio) => (value * ratio, value),
+                    None if id == "width" => (value, h),
+                    None => (w, value),
+                };
+                patch.0.push(NodeField::Width(Slot::Value(size.0)));
+                patch.0.push(NodeField::Height(Slot::Value(size.1)));
+                let originals = g.collect_resize_descendants(&node_id).ok().flatten();
+                let placed = originals
+                    .as_ref()
+                    .and_then(|o| {
+                        g.compute_constrained_resize_changes(&node_id, (w, h), size, o)
+                            .ok()
+                    })
+                    .unwrap_or_default();
+                editor.preview_update(g, &node_id, patch)?;
+                for (child, changes) in placed {
+                    editor.preview_update(g, &child, changes)?;
+                }
+            }
+            editor.commit_preview(g)
+        }
+        "gap" | "pad-h" | "pad-v" | "opacity" | "radius" | "stroke-weight" => {
+            let current = match id {
+                "gap" => graph_value(&|n, _| num(&n.item_spacing)),
+                "pad-h" => graph_value(&|n, _| num(&n.padding_left)),
+                "pad-v" => graph_value(&|n, _| num(&n.padding_top)),
+                "opacity" => graph_value(&|n, _| num(&n.opacity) * 100.0),
+                "radius" => graph_value(&|n, _| num(&n.corner_radius)),
+                _ => graph_value(&|n, _| num(&n.stroke_weight)),
+            };
+            let Some(value) = typed(text, &current) else {
+                return Ok(());
+            };
+            let (label, patch) = match id {
+                "gap" => (
+                    "Change itemSpacing",
+                    single(NodeField::Itemspacing(Slot::Value(value))),
+                ),
+                "pad-h" => (
+                    "Change horizontal padding",
+                    NodePatch(vec![
+                        NodeField::Paddingleft(Slot::Value(value)),
+                        NodeField::Paddingright(Slot::Value(value)),
+                    ]),
+                ),
+                "pad-v" => (
+                    "Change vertical padding",
+                    NodePatch(vec![
+                        NodeField::Paddingtop(Slot::Value(value)),
+                        NodeField::Paddingbottom(Slot::Value(value)),
+                    ]),
+                ),
+                "opacity" => (
+                    "Change opacity",
+                    single(NodeField::Opacity(Slot::Value(
+                        core_editor::panel::clamp_number_value(value, 0.0, 100.0) / 100.0,
+                    ))),
+                ),
+                "radius" => {
+                    let v = core_editor::panel::clamp_number_value(value, 0.0, f64::INFINITY);
+                    (
+                        "Change cornerRadius",
+                        NodePatch(vec![
+                            NodeField::Cornerradius(Slot::Value(v)),
+                            NodeField::Topleftradius(Slot::Value(v)),
+                            NodeField::Toprightradius(Slot::Value(v)),
+                            NodeField::Bottomleftradius(Slot::Value(v)),
+                            NodeField::Bottomrightradius(Slot::Value(v)),
+                        ]),
+                    )
+                }
+                _ => (
+                    "Change strokeWeight",
+                    single(NodeField::Strokeweight(Slot::Value(
+                        core_editor::panel::clamp_number_value(value, 0.0, f64::INFINITY),
+                    ))),
+                ),
+            };
+            let App {
+                document, editor, ..
+            } = app;
+            let g = document.graph_mut();
+            editor.begin_node_preview(g, JsString::from(label))?;
+            let targets: Vec<&SceneNode> = if matches!(id, "gap" | "pad-h" | "pad-v") {
+                nodes.iter().take(1).collect()
+            } else {
+                nodes.iter().collect()
+            };
+            for node in targets {
+                editor.preview_update(g, &JsString::from(id_of(node).as_str()), patch.clone())?;
+            }
+            editor.commit_preview(g)
+        }
+        "font-size" => {
+            let current = shared(
+                nodes
+                    .iter()
+                    .filter(|n| kind(n) == "TEXT")
+                    .map(|n| number_text(num(&n.font_size))),
+            );
+            let Some(value) = typed(text, &current) else {
+                return Ok(());
+            };
+            let value = core_editor::panel::clamp_number_value(value, 1.0, f64::INFINITY);
+            set_text_style(app, "fontSize", &format!("{{\"fontSize\":{value}}}"))
+        }
+        "line-height" => {
+            let trimmed = text.trim();
+            let json = if trimmed.eq_ignore_ascii_case("auto") || trimmed.is_empty() {
+                r#"{"lineHeight":null}"#.to_owned()
+            } else if let Some(percent) = trimmed.strip_suffix('%') {
+                let Some(value) = typed(percent, "") else {
+                    return Ok(());
+                };
+                format!(r#"{{"lineHeight":{{"unit":"PERCENT","value":{value}}}}}"#)
+            } else {
+                let Some(value) = typed(trimmed, "") else {
+                    return Ok(());
+                };
+                format!(r#"{{"lineHeight":{{"unit":"PIXELS","value":{value}}}}}"#)
+            };
+            set_text_style(app, "lineHeight", &json)
+        }
+        "letter-spacing" => {
+            let trimmed = text.trim();
+            let (number, unit) = match trimmed.strip_suffix('%') {
+                Some(n) => (n, "PERCENT"),
+                None => (trimmed, "PIXELS"),
+            };
+            let Some(value) = typed(number, "") else {
+                return Ok(());
+            };
+            set_text_style(
+                app,
+                "letterSpacing",
+                &format!(r#"{{"letterSpacing":{{"unit":"{unit}","value":{value}}}}}"#),
+            )
+        }
+        other => {
+            if let Some(index) = other.strip_prefix("fill-hex:").and_then(|i| i.parse().ok()) {
+                let Some(color) = parse_hex(text) else {
+                    return Ok(());
+                };
+                return edit_paints(app, true, index, "Change fills", |paint| {
+                    paint.0.r = color.r;
+                    paint.0.g = color.g;
+                    paint.0.b = color.b;
+                });
+            }
+            if let Some(index) = other
+                .strip_prefix("stroke-hex:")
+                .and_then(|i| i.parse().ok())
+            {
+                let Some(color) = parse_hex(text) else {
+                    return Ok(());
+                };
+                return edit_paints(app, false, index, "Change strokes", |paint| {
+                    paint.0.r = color.r;
+                    paint.0.g = color.g;
+                    paint.0.b = color.b;
+                });
+            }
+            for (prefix, fills) in [("fill-opacity:", true), ("stroke-opacity:", false)] {
+                if let Some(index) = other.strip_prefix(prefix).and_then(|i| i.parse().ok()) {
+                    let Some(value) = typed(text, "") else {
+                        return Ok(());
+                    };
+                    let opacity = core_editor::panel::clamp_number_value(value, 0.0, 100.0) / 100.0;
+                    let label = if fills {
+                        "Change fills"
+                    } else {
+                        "Change strokes"
+                    };
+                    return edit_paints(app, fills, index, label, |paint| *paint.1 = opacity);
+                }
+            }
+            if let Some(index) = other
+                .strip_prefix("export-scale:")
+                .and_then(|i| i.parse::<usize>().ok())
+            {
+                let Some(value) = typed(text.trim_end_matches(['x', 'X']), "") else {
+                    return Ok(());
+                };
+                let App {
+                    document, editor, ..
+                } = app;
+                let g = document.graph_mut();
+                let targets: Vec<JsString> = if nodes.is_empty() {
+                    vec![editor.state.current_page_id.clone()]
+                } else {
+                    nodes
+                        .iter()
+                        .map(|n| JsString::from(id_of(n).as_str()))
+                        .collect()
+                };
+                edit_exports(editor, g, &targets, "Update export scale", |list| {
+                    if let Some(setting) = list.get_mut(index) {
+                        setting.scale = clamp_export_scale(value);
+                    }
+                })?;
+            }
+            if let Some(field) = other.strip_prefix("page-hex:") {
+                let _ = field;
+                let Some(mut color) = parse_hex(text) else {
+                    return Ok(());
+                };
+                color.a = app.page_color().a;
+                let App {
+                    document, editor, ..
+                } = app;
+                editor.set_page_color(document.graph_mut(), &color)?;
+                let page = app.page_id.clone();
+                let _ = app.render.prepare(app.document.graph(), &page);
+            }
+            Ok(())
+        }
+    }
+}
+
+/// A text style the panel sets, with the page's fonts resolved before it (so the measure that
+/// resizes the layer has the faces its runs ask for) and after it: a face the change asked for
+/// lays its texts out again once loaded, as the TS font status does (`fonts/status.ts`).
+fn set_text_style(app: &mut App, key: &str, json: &str) -> Result<(), String> {
+    let page = app.page_id.clone();
+    let _ = app.render.prepare(app.document.graph(), &page);
+    let result = {
+        // The measure takes the faces loaded when it is installed.
+        let _measurer = app.render.font_host().map(|host| host.install());
+        apply_text_style(app, key, json)
+    };
+    let _ = app.render.prepare(app.document.graph(), &page);
+    let _measurer = app.render.font_host().map(|host| host.install());
+    let texts: Vec<JsString> = selected_nodes(app)
+        .iter()
+        .filter(|n| kind(n) == "TEXT")
+        .map(|n| JsString::from(id_of(n).as_str()))
+        .collect();
+    for id in &texts {
+        let _ = core_editor::e6::size_auto_resizing_text(app.document.graph_mut(), id, false);
+    }
+    result
+}
+
+/// A text style the panel sets (`updateEach` / the editing range, `createTextSelectionStyle`).
+fn apply_text_style(app: &mut App, key: &str, json: &str) -> Result<(), String> {
+    // `setFamily` records `Change font`, `setFace` `Change font style`; a typed field
+    // `Change <key>` (`controls/typography/actions.ts`).
+    let label = JsString::from(
+        match key {
+            "fontFamily" => "Change font".to_owned(),
+            "fontStyle" => "Change font style".to_owned(),
+            _ => format!("Change {key}"),
+        }
+        .as_str(),
+    );
+    let Some(patch) = patch_from_json(json) else {
+        return Ok(());
+    };
+    // While text is edited with characters selected, the style goes to them.
+    if app.input.text.is_some() {
+        let mut style = CharacterStyleOverride::default();
+        for field in &patch.0 {
+            match field {
+                NodeField::Fontsize(Slot::Value(v)) => style.font_size = Field::Value(*v),
+                NodeField::Fontfamily(Slot::Value(v)) => {
+                    style.font_family = Field::Value(v.clone());
+                }
+                NodeField::Letterspacing(Slot::Value(v)) => {
+                    style.letter_spacing = Field::Value(v.length.clone());
+                }
+                _ => {}
+            }
+        }
+        let App {
+            document,
+            editor,
+            input,
+            ..
+        } = app;
+        if input.style_selected_text(editor, document.graph_mut(), &style, label.clone())? {
+            return Ok(());
+        }
+    }
+    let targets: Vec<SceneNode> = selected_nodes(app)
+        .into_iter()
+        .filter(|n| kind(n) == "TEXT")
+        .collect();
+    if targets.is_empty() {
+        return Ok(());
+    }
+    let App {
+        document, editor, ..
+    } = app;
+    let g = document.graph_mut();
+    editor.run_batch(g, &label, |editor, g| {
+        for target in &targets {
+            let id = JsString::from(id_of(target).as_str());
+            let changes = editor.layer_changes(g, &id, &patch);
+            editor.update_node_with_undo(g, &id, &changes, label.clone())?;
+        }
+        Ok(())
+    })
+}
+
+/// Edits paint `index` of every selected layer's fills or strokes in one step.
+fn edit_paints(
+    app: &mut App,
+    fills: bool,
+    index: usize,
+    label: &str,
+    edit: impl Fn((&mut Color, &mut f64)),
+) -> Result<(), String> {
+    let nodes = selected_nodes(app);
+    let App {
+        document, editor, ..
+    } = app;
+    let g = document.graph_mut();
+    let label = JsString::from(label);
+    editor.run_batch(g, &label, |editor, g| {
+        for node in &nodes {
+            let id = JsString::from(id_of(node).as_str());
+            let field = if fills {
+                let Some(mut list) = node.fills.value().cloned() else {
+                    continue;
+                };
+                let Some(paint) = list.get_mut(index) else {
+                    continue;
+                };
+                edit((&mut paint.color, &mut paint.opacity));
+                NodeField::Fills(Slot::Value(list))
+            } else {
+                let Some(mut list) = node.strokes.value().cloned() else {
+                    continue;
+                };
+                let Some(paint) = list.get_mut(index) else {
+                    continue;
+                };
+                edit((&mut paint.color, &mut paint.opacity));
+                NodeField::Strokes(Slot::Value(list))
+            };
+            editor.update_node_with_undo(g, &id, &single(field), label.clone())?;
+        }
+        Ok(())
+    })
+}
+
+/// The colour of the paint `target` names on the first selected layer, or the page's.
+fn paint_color(app: &App, target: &str) -> Option<Color> {
+    if target == "page" {
+        return Some(app.page_color());
+    }
+    let node = selected_nodes(app).into_iter().next()?;
+    let (fills, index) = parse_target(target)?;
+    if fills {
+        let fill = node.fills.value()?.get(index)?.clone();
+        Some(
+            fill.gradient_stops
+                .value()
+                .and_then(|s| s.first().map(|s| s.color.clone()))
+                .unwrap_or(fill.color),
+        )
+    } else {
+        let stroke = node.strokes.value()?.get(index)?.clone();
+        Some(stroke.color)
+    }
+}
+
+fn gradient_of(app: &App, target: &str) -> Option<Vec<(Color, f64)>> {
+    let node = selected_nodes(app).into_iter().next()?;
+    let (fills, index) = parse_target(target)?;
+    let stops = if fills {
+        let fill = node.fills.value()?.get(index)?.clone();
+        if !fill.type_.as_str().starts_with("GRADIENT") {
+            return None;
+        }
+        fill.gradient_stops.value()?.clone()
+    } else {
+        return None;
+    };
+    Some(stops.into_iter().map(|s| (s.color, s.position)).collect())
+}
+
+fn parse_target(target: &str) -> Option<(bool, usize)> {
+    let (kind, index) = target.split_once(':')?;
+    Some((kind == "fill", index.parse().ok()?))
+}
+
+/// A picker colour on the paint: the first pick opens a node preview the close commits.
+fn set_paint_color(app: &mut App, target: &str, color: &Color, begin: bool) -> Result<(), String> {
+    if target == "page" {
+        let App {
+            document, editor, ..
+        } = app;
+        editor.set_page_color(document.graph_mut(), color)?;
+        let page = app.page_id.clone();
+        let _ = app.render.prepare(app.document.graph(), &page);
+        return Ok(());
+    }
+    let Some((fills, index)) = parse_target(target) else {
+        return Ok(());
+    };
+    let nodes = selected_nodes(app);
+    let App {
+        document, editor, ..
+    } = app;
+    let g = document.graph_mut();
+    if begin {
+        let label = if fills {
+            "Change fills"
+        } else {
+            "Change strokes"
+        };
+        editor.begin_node_preview(g, JsString::from(label))?;
+    }
+    for node in &nodes {
+        let id = JsString::from(id_of(node).as_str());
+        let Some(fresh) = g.node(&id).cloned() else {
+            continue;
+        };
+        let field = if fills {
+            let Some(mut list) = fresh.fills.value().cloned() else {
+                continue;
+            };
+            let Some(paint) = list.get_mut(index) else {
+                continue;
+            };
+            if paint.type_.as_str().starts_with("GRADIENT") {
+                if let Field::Value(stops) = &mut paint.gradient_stops
+                    && let Some(stop) = stops.first_mut()
+                {
+                    stop.color = color.clone();
+                }
+            } else {
+                paint.color = Color { a: 1.0, ..*color };
+                paint.opacity = color.a;
+            }
+            NodeField::Fills(Slot::Value(list))
+        } else {
+            let Some(mut list) = fresh.strokes.value().cloned() else {
+                continue;
+            };
+            let Some(paint) = list.get_mut(index) else {
+                continue;
+            };
+            paint.color = Color { a: 1.0, ..*color };
+            paint.opacity = color.a;
+            NodeField::Strokes(Slot::Value(list))
+        };
+        editor.preview_update(g, &id, single(field))?;
+    }
+    Ok(())
+}
+
+/// `useFill().toSolid()` / `toGradient()` on fill `target`.
+fn set_paint_kind(app: &mut App, target: &str, gradient: bool) -> Result<(), String> {
+    let Some((true, index)) = parse_target(target) else {
+        return Ok(());
+    };
+    let nodes = selected_nodes(app);
+    let App {
+        document, editor, ..
+    } = app;
+    let g = document.graph_mut();
+    let label = JsString::from("Change fills");
+    editor.run_batch(g, &label, |editor, g| {
+        for node in &nodes {
+            let id = JsString::from(id_of(node).as_str());
+            let Some(mut list) = node.fills.value().cloned() else {
+                continue;
+            };
+            let Some(fill) = list.get_mut(index) else {
+                continue;
+            };
+            let is_gradient = fill.type_.as_str().starts_with("GRADIENT");
+            if gradient == is_gradient {
+                continue;
+            }
+            if gradient {
+                let c = &fill.color;
+                let json = format!(
+                    r#"{{"fills":[{{"type":"GRADIENT_LINEAR","color":{{"r":{r},"g":{g},"b":{b},"a":{a}}},"opacity":{o},"visible":{v},"gradientStops":[{{"color":{{"r":{r},"g":{g},"b":{b},"a":{a}}},"position":0}},{{"color":{{"r":{r6},"g":{g6},"b":{b6},"a":{a}}},"position":1}}],"gradientTransform":{{"m00":0,"m01":1,"m02":0,"m10":-1,"m11":0,"m12":1}}}}]}}"#,
+                    r = c.r,
+                    g = c.g,
+                    b = c.b,
+                    a = c.a,
+                    r6 = c.r * 0.6,
+                    g6 = c.g * 0.6,
+                    b6 = c.b * 0.6,
+                    o = fill.opacity,
+                    v = fill.visible
+                );
+                let Some(NodeField::Fills(Slot::Value(mut made))) =
+                    patch_from_json(&json).and_then(|p| p.0.into_iter().next())
+                else {
+                    continue;
+                };
+                if !made.is_empty() {
+                    *fill = made.remove(0);
+                }
+            } else {
+                let color = fill
+                    .gradient_stops
+                    .value()
+                    .and_then(|s| s.first().map(|s| s.color.clone()))
+                    .unwrap_or_else(|| fill.color.clone());
+                let c = &color;
+                let json = format!(
+                    r#"{{"fills":[{{"type":"SOLID","color":{{"r":{},"g":{},"b":{},"a":{}}},"opacity":{},"visible":{}}}]}}"#,
+                    c.r, c.g, c.b, c.a, fill.opacity, fill.visible
+                );
+                let Some(NodeField::Fills(Slot::Value(mut made))) =
+                    patch_from_json(&json).and_then(|p| p.0.into_iter().next())
+                else {
+                    continue;
+                };
+                if !made.is_empty() {
+                    *fill = made.remove(0);
+                }
+            }
+            editor.update_node_with_undo(
+                g,
+                &id,
+                &single(NodeField::Fills(Slot::Value(list))),
+                label.clone(),
+            )?;
+        }
+        Ok(())
+    })
+}
+
+/// A Design panel button's action on the selection.
+fn run_action(app: &mut App, action: &str) -> Result<(), String> {
+    let nodes = selected_nodes(app);
+    let ids: Vec<JsString> = nodes
+        .iter()
+        .map(|n| JsString::from(id_of(n).as_str()))
+        .collect();
+    let App {
+        document, editor, ..
+    } = app;
+    let g = document.graph_mut();
+    let (kind_name, rest) = action.split_once(':').unwrap_or((action, ""));
+    let index: usize = rest.split(':').next().unwrap_or("").parse().unwrap_or(0);
+    match kind_name {
+        "align-left" => editor.align_nodes(g, &ids, true, "min"),
+        "align-center-h" => editor.align_nodes(g, &ids, true, "center"),
+        "align-right" => editor.align_nodes(g, &ids, true, "max"),
+        "align-top" => editor.align_nodes(g, &ids, false, "min"),
+        "align-center-v" => editor.align_nodes(g, &ids, false, "center"),
+        "align-bottom" => editor.align_nodes(g, &ids, false, "max"),
+        "flip-h" => editor.flip_nodes(g, &ids, true),
+        "flip-v" => editor.flip_nodes(g, &ids, false),
+        "rotate-90" => editor.rotate_nodes(g, &ids, 90.0),
+        "flow" => {
+            let Some(node) = nodes.first() else {
+                return Ok(());
+            };
+            let to = match index {
+                1 => "VERTICAL",
+                2 => "HORIZONTAL",
+                3 => "GRID",
+                _ => "NONE",
+            };
+            editor.set_layout_mode(g, &JsString::from(id_of(node).as_str()), to)
+        }
+        // `setAxisSizing(axis, sizing)` (`controls/layout/helpers.ts`).
+        "sizing" => {
+            let mut parts = rest.split(':');
+            let axis = parts.next().unwrap_or("");
+            let Some(value) = parts.next() else {
+                return Ok(());
+            };
+            let Some(node) = nodes.first() else {
+                return Ok(());
+            };
+            let sizing_axis = if axis == "width" {
+                "HORIZONTAL"
+            } else {
+                "VERTICAL"
+            };
+            let patch = g.layout_sizing_updates(node, sizing_axis, value);
+            editor.update_node_with_undo(
+                g,
+                &JsString::from(id_of(node).as_str()),
+                &patch,
+                JsString::from(format!("Set {axis} sizing").as_str()),
+            )
+        }
+        // `setTextResize` (`controls/selection-layout/use.ts`): every selected text, one step.
+        "text-resize" => {
+            let value = ["WIDTH_AND_HEIGHT", "HEIGHT", "NONE"][index.min(2)];
+            let Some(patch) = patch_from_json(&format!(r#"{{"textAutoResize":"{value}"}}"#)) else {
+                return Ok(());
+            };
+            let texts: Vec<JsString> = nodes
+                .iter()
+                .filter(|n| kind(n) == "TEXT")
+                .map(|n| JsString::from(id_of(n).as_str()))
+                .collect();
+            let label = JsString::from("Set text resizing");
+            editor.run_batch(g, &label, |editor, g| {
+                for id in &texts {
+                    editor.update_node_with_undo(g, id, &patch, JsString::from("Update"))?;
+                    core_editor::e6::size_auto_resizing_text(g, id, false)?;
+                }
+                Ok(())
+            })
+        }
+        // `setBlendMode` (`controls/appearance/helpers.ts`).
+        "blend" => {
+            let Some(mode) = scene_graph::types::BlendMode::from_units(
+                &rest.encode_utf16().collect::<Vec<u16>>(),
+            ) else {
+                return Ok(());
+            };
+            let targets: Vec<&SceneNode> = if nodes.len() > 1 {
+                nodes.iter().collect()
+            } else {
+                nodes.first().into_iter().collect()
+            };
+            let changed: Vec<JsString> = targets
+                .iter()
+                .filter(|n| n.blend_mode.value() != Some(&mode))
+                .map(|n| JsString::from(id_of(n).as_str()))
+                .collect();
+            if changed.is_empty() {
+                return Ok(());
+            }
+            let label = JsString::from("Change blend mode");
+            editor.run_batch(g, &label, |editor, g| {
+                for id in &changed {
+                    editor.update_node_with_undo(
+                        g,
+                        id,
+                        &single(NodeField::Blendmode(Slot::Value(mode))),
+                        label.clone(),
+                    )?;
+                }
+                Ok(())
+            })
+        }
+        // `updateType` (`controls/effects/helpers.ts`): the active layer's effect as the new
+        // type, patched onto that effect of every target (`Change effects`).
+        "effect-type" => {
+            let Some(to) = rest.split_once(':').map(|(_, t)| t.to_owned()) else {
+                return Ok(());
+            };
+            let Some(previous) = nodes
+                .first()
+                .and_then(|n| n.effects.value().and_then(|l| l.get(index)).cloned())
+            else {
+                return Ok(());
+            };
+            if effect_type_name(&previous) == to {
+                return Ok(());
+            }
+            let targets: Vec<&SceneNode> = if nodes.len() > 1 {
+                nodes.iter().collect()
+            } else {
+                nodes.first().into_iter().collect()
+            };
+            let label = JsString::from("Change effects");
+            editor.run_batch(g, &label, |editor, g| {
+                for node in &targets {
+                    let mut list = node.effects.value().cloned().unwrap_or_default();
+                    let Some(current) = list.get(index) else {
+                        continue;
+                    };
+                    let Some(next) = effect_of_type(&to, &previous, current) else {
+                        continue;
+                    };
+                    list[index] = next;
+                    let id = JsString::from(id_of(node).as_str());
+                    let patch = editor.layer_changes(
+                        g,
+                        &id,
+                        &single(NodeField::Effects(Slot::Value(list))),
+                    );
+                    editor.update_node_with_undo(g, &id, &patch, label.clone())?;
+                }
+                Ok(())
+            })
+        }
+        // `selection.toggleMask` (`SelectionActionsControl.vue`): `editor.maskSelected()`.
+        "mask" => editor.mask_selected(g).map(|_| ()),
+        // `toggleAspectRatioLock` (`controls/layout/helpers.ts`).
+        "lock-ratio" => {
+            let Some(node) = nodes.first() else {
+                return Ok(());
+            };
+            if !g.aspect_ratio_lock_editable(node) {
+                return Ok(());
+            }
+            let locked = node
+                .target_aspect_ratio
+                .value()
+                .is_some_and(Option::is_some);
+            let json = if locked {
+                r#"{"targetAspectRatio":null}"#.to_owned()
+            } else {
+                format!(
+                    r#"{{"targetAspectRatio":{{"x":{},"y":{}}}}}"#,
+                    node.width.value().copied().unwrap_or(0.0),
+                    node.height.value().copied().unwrap_or(0.0)
+                )
+            };
+            let Some(patch) = patch_from_json(&json) else {
+                return Ok(());
+            };
+            editor.update_node_with_undo(
+                g,
+                &JsString::from(id_of(node).as_str()),
+                &patch,
+                JsString::from("Toggle aspect ratio lock"),
+            )
+        }
+        "clip" => {
+            for node in &nodes {
+                let clips = node.clips_content.value() == Some(&true);
+                editor.update_node_with_undo(
+                    g,
+                    &JsString::from(id_of(node).as_str()),
+                    &single(NodeField::Clipscontent(Slot::Value(!clips))),
+                    JsString::from("Toggle clip content"),
+                )?;
+            }
+            Ok(())
+        }
+        "text-align" => {
+            let value = ["LEFT", "CENTER", "RIGHT", "JUSTIFIED"][index.min(3)];
+            let json = format!(r#"{{"textAlignHorizontal":"{value}"}}"#);
+            let Some(patch) = patch_from_json(&json) else {
+                return Ok(());
+            };
+            let label = JsString::from("Change text alignment");
+            editor.run_batch(g, &label, |editor, g| {
+                for node in nodes.iter().filter(|n| kind(n) == "TEXT") {
+                    editor.update_node_with_undo(
+                        g,
+                        &JsString::from(id_of(node).as_str()),
+                        &patch,
+                        label.clone(),
+                    )?;
+                }
+                Ok(())
+            })
+        }
+        "fill-add" | "stroke-add" | "effect-add" | "fill-remove" | "stroke-remove"
+        | "effect-remove" | "fill-visible" | "stroke-visible" | "effect-visible" => {
+            let (list, op) = kind_name.split_once('-').unwrap_or((kind_name, ""));
+            match list {
+                "fill" => {
+                    let kind = ListKind {
+                        key: "fills",
+                        get: |n: &SceneNode| n.fills.value().cloned().unwrap_or_default(),
+                        field: |l| NodeField::Fills(Slot::Value(l)),
+                        toggle: |paint| paint.visible = !paint.visible,
+                    };
+                    let item = match patch_from_json(&format!(r#"{{"fills":[{DEFAULT_FILL}]}}"#))
+                        .and_then(|p| p.0.into_iter().next())
+                    {
+                        Some(NodeField::Fills(Slot::Value(mut l))) => l.pop(),
+                        _ => None,
+                    };
+                    let Some(op) = list_op(op, index, item) else {
+                        return Ok(());
+                    };
+                    edit_property_list(editor, g, &nodes, &kind, op)
+                }
+                "stroke" => {
+                    let kind = ListKind {
+                        key: "strokes",
+                        get: |n: &SceneNode| n.strokes.value().cloned().unwrap_or_default(),
+                        field: |l| NodeField::Strokes(Slot::Value(l)),
+                        toggle: |paint| paint.visible = !paint.visible,
+                    };
+                    let item =
+                        match patch_from_json(&format!(r#"{{"strokes":[{DEFAULT_STROKE}]}}"#))
+                            .and_then(|p| p.0.into_iter().next())
+                        {
+                            Some(NodeField::Strokes(Slot::Value(mut l))) => l.pop(),
+                            _ => None,
+                        };
+                    let Some(op) = list_op(op, index, item) else {
+                        return Ok(());
+                    };
+                    edit_property_list(editor, g, &nodes, &kind, op)
+                }
+                _ => {
+                    let kind = ListKind {
+                        key: "effects",
+                        get: |n: &SceneNode| n.effects.value().cloned().unwrap_or_default(),
+                        field: |l| NodeField::Effects(Slot::Value(l)),
+                        toggle: |effect| match effect {
+                            Effect::ShadowEffect(e) => e.visible = !e.visible,
+                            Effect::NoiseEffect(e) => e.visible = !e.visible,
+                            Effect::ShaderEffect(e) => e.visible = !e.visible,
+                            Effect::TextureEffect(e) => e.visible = !e.visible,
+                        },
+                    };
+                    let item =
+                        match patch_from_json(&format!(r#"{{"effects":[{DEFAULT_EFFECT}]}}"#))
+                            .and_then(|p| p.0.into_iter().next())
+                        {
+                            Some(NodeField::Effects(Slot::Value(mut l))) => l.pop(),
+                            _ => None,
+                        };
+                    let Some(op) = list_op(op, index, item) else {
+                        return Ok(());
+                    };
+                    edit_property_list(editor, g, &nodes, &kind, op)
+                }
+            }
+        }
+        "export-add" | "export-remove" | "export-format" => {
+            let targets: Vec<JsString> = if ids.is_empty() {
+                vec![editor.state.current_page_id.clone()]
+            } else {
+                ids.clone()
+            };
+            match kind_name {
+                "export-add" => edit_exports(editor, g, &targets, "Add export setting", |list| {
+                    // `nextExportSetting`: each added row doubles the previous scale.
+                    let next = match list.last() {
+                        None => ExportSetting {
+                            scale: 1.0,
+                            format: ExportFormatId::Png,
+                            quality: Field::Absent,
+                        },
+                        Some(last) => ExportSetting {
+                            scale: clamp_export_scale(last.scale * 2.0),
+                            format: last.format,
+                            quality: last.quality.clone(),
+                        },
+                    };
+                    list.push(next);
+                }),
+                "export-remove" => {
+                    edit_exports(editor, g, &targets, "Remove export setting", |list| {
+                        if index < list.len() {
+                            list.remove(index);
+                        }
+                    })
+                }
+                _ => {
+                    let Some(format) = rest.split_once(':').and_then(|(_, f)| {
+                        ExportFormatId::from_units(&f.encode_utf16().collect::<Vec<u16>>())
+                    }) else {
+                        return Ok(());
+                    };
+                    edit_exports(editor, g, &targets, "Update export format", |list| {
+                        if let Some(setting) = list.get_mut(index) {
+                            if !format_supports_quality(format.as_str()) {
+                                setting.quality = Field::Absent;
+                            }
+                            setting.format = format;
+                        }
+                    })
+                }
+            }
+        }
+        _ => Ok(()),
+    }
+}
+
+/// What a property-list edit does (`controls/property-list/use.ts`).
+enum ListOp<T> {
+    Add(T),
+    Remove(usize),
+    Toggle(usize),
+}
+
+fn list_op<T>(op: &str, index: usize, item: Option<T>) -> Option<ListOp<T>> {
+    match op {
+        "add" => item.map(ListOp::Add),
+        "remove" => Some(ListOp::Remove(index)),
+        _ => Some(ListOp::Toggle(index)),
+    }
+}
+
+/// One list `useEditorPropertyList` edits: its key, how to read and write it, and how an
+/// item's eye toggles.
+struct ListKind<T> {
+    key: &'static str,
+    get: fn(&SceneNode) -> Vec<T>,
+    field: fn(Vec<T>) -> NodeField,
+    toggle: fn(&mut T),
+}
+
+/// `useEditorPropertyList(propKey)`'s `add`, `remove` and `toggleVisibility`: a multi-selection
+/// edits every layer (an add replaces each list with the one item, `Set <key>`), one layer edits
+/// the active one; a layer without items takes the shown ones; bindings follow their items.
+fn edit_property_list<T: Clone + PartialEq>(
+    editor: &mut core_editor::Editor,
+    g: &mut scene_graph::scene::Graph,
+    selected: &[SceneNode],
+    kind: &ListKind<T>,
+    op: ListOp<T>,
+) -> Result<(), String> {
+    let multi = selected.len() > 1;
+    // Figma leaves layers without strokes out when it compares strokes.
+    let mut shown: Vec<&SceneNode> = selected.iter().collect();
+    if kind.key == "strokes" {
+        let stroked: Vec<&SceneNode> = selected
+            .iter()
+            .filter(|n| !(kind.get)(n).is_empty())
+            .collect();
+        if !stroked.is_empty() {
+            shown = stroked;
+        }
+    }
+    let mixed = shown.len() > 1
+        && shown
+            .iter()
+            .skip(1)
+            .any(|n| (kind.get)(n) != (kind.get)(shown[0]));
+    let items = if mixed {
+        Vec::new()
+    } else {
+        shown.first().map(|n| (kind.get)(n)).unwrap_or_default()
+    };
+    let prop_array = |node: &SceneNode| {
+        let own = (kind.get)(node);
+        if own.is_empty() && !mixed {
+            items.clone()
+        } else {
+            own
+        }
+    };
+    let targets: Vec<&SceneNode> = if multi {
+        selected.iter().collect()
+    } else {
+        selected.first().into_iter().collect()
+    };
+    let key = kind.key;
+    let label = JsString::from(
+        match &op {
+            ListOp::Add(_) if multi => format!("Set {key}"),
+            ListOp::Add(_) => format!("Add {key}"),
+            ListOp::Remove(_) => format!("Remove {key}"),
+            ListOp::Toggle(_) => format!("Toggle {key} visibility"),
+        }
+        .as_str(),
+    );
+    let batch = targets.len() > 1;
+    let apply = |editor: &mut core_editor::Editor, g: &mut scene_graph::scene::Graph| {
+        for node in &targets {
+            let id = JsString::from(id_of(node).as_str());
+            let (list, sources): (Vec<T>, Option<Vec<Option<usize>>>) = match &op {
+                ListOp::Add(item) if multi => (vec![item.clone()], Some(vec![None])),
+                ListOp::Add(item) => {
+                    let mut list = prop_array(node);
+                    let sources = (0..list.len()).map(Some).chain([None]).collect();
+                    list.push(item.clone());
+                    (list, Some(sources))
+                }
+                ListOp::Remove(index) => {
+                    let current = prop_array(node);
+                    let kept: Vec<usize> = (0..current.len()).filter(|i| i != index).collect();
+                    let list = kept.iter().map(|&i| current[i].clone()).collect();
+                    (list, Some(kept.into_iter().map(Some).collect()))
+                }
+                ListOp::Toggle(index) => {
+                    let Some(live) = g.node(&id) else { continue };
+                    let mut list = prop_array(live);
+                    let Some(item) = list.get_mut(*index) else {
+                        continue;
+                    };
+                    (kind.toggle)(item);
+                    (list, None)
+                }
+            };
+            let mut changes = vec![(kind.field)(list)];
+            if let Some(sources) = sources {
+                let bound = node.bound_variables.value().cloned().unwrap_or_default();
+                changes.push(NodeField::Boundvariables(Slot::Value(
+                    list_bindings_after_edit(&bound, key, &sources),
+                )));
+            }
+            let patch = editor.layer_changes(g, &id, &NodePatch(changes));
+            editor.update_node_with_undo(g, &id, &patch, label.clone())?;
+        }
+        Ok(())
+    };
+    if batch {
+        editor.run_batch(g, &label, apply)
+    } else {
+        apply(editor, g)
+    }
+}
+
+/// `listBindingsAfterEdit(boundVariables, list, sources)` (`scene-graph/src/variables/bindings.ts`):
+/// a binding on `<list>/<i>/...` moves with its item and goes with a removed one.
+fn list_bindings_after_edit(
+    bound: &Record<JsString>,
+    list: &str,
+    sources: &[Option<usize>],
+) -> Record<JsString> {
+    let prefix: Vec<u16> = format!("{list}/").encode_utf16().collect();
+    let mut moved = Vec::new();
+    for (field, variable) in &bound.0 {
+        let Some(rest) = field.0.strip_prefix(prefix.as_slice()) else {
+            moved.push((field.clone(), variable.clone()));
+            continue;
+        };
+        let mut parts = rest.split(|&u| u == u16::from(b'/'));
+        let index = parts.next().unwrap_or_default();
+        let property: Vec<&[u16]> = parts.collect();
+        let next = js_number(index).and_then(|n| {
+            sources
+                .iter()
+                .position(|s| s.is_some_and(|s| s as f64 == n))
+        });
+        if let Some(next) = next
+            && !property.is_empty()
+        {
+            let mut name = prefix.clone();
+            name.extend(next.to_string().encode_utf16());
+            for part in property {
+                name.push(u16::from(b'/'));
+                name.extend_from_slice(part);
+            }
+            moved.push((JsString(name), variable.clone()));
+        }
+    }
+    Record(moved)
+}
+
+/// `Number(text)` for the index part of a binding path: `None` for NaN.
+fn js_number(units: &[u16]) -> Option<f64> {
+    let text = String::from_utf16(units).ok()?;
+    let text = text.trim();
+    if text.is_empty() {
+        return Some(0.0);
+    }
+    if let Some(hex) = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
+        return u64::from_str_radix(hex, 16).ok().map(|n| n as f64);
+    }
+    if !text
+        .chars()
+        .all(|c| c.is_ascii_digit() || matches!(c, '.' | 'e' | 'E' | '+' | '-'))
+    {
+        return None;
+    }
+    text.parse::<f64>().ok()
+}
+
+/// `clampExportScale(scale)` (`scene-graph/src/export-scale.ts`).
+fn clamp_export_scale(scale: f64) -> f64 {
+    scale.clamp(0.01, 1024.0)
+}
+
+/// `formatSupportsQuality(format)`: the formats that compress with a quality (JPG, WEBP).
+fn format_supports_quality(format: &str) -> bool {
+    matches!(format, "jpg" | "webp")
+}
+
+/// `updateEveryTarget` (`packages/vue/src/document/export/helpers.ts`): every target's export
+/// settings changed in one undo step, the `exportSettings` plugin data kept in step.
+fn edit_exports(
+    editor: &mut core_editor::Editor,
+    g: &mut scene_graph::scene::Graph,
+    targets: &[JsString],
+    label: &str,
+    update: impl Fn(&mut Vec<ExportSetting>),
+) -> Result<(), String> {
+    let label = JsString::from(label);
+    editor.run_batch(g, &label, |editor, g| {
+        for id in targets {
+            let Some(node) = g.node(id) else { continue };
+            let mut settings = node.export_settings.value().cloned().unwrap_or_default();
+            update(&mut settings);
+            let entries = node.plugin_data.value().cloned().unwrap_or_default();
+            let mut plugin_data = scene_graph::scene::plugin_data::without_plugin_data(
+                Some(&entries),
+                &["exportSettings"],
+            )?;
+            if !settings.is_empty() {
+                plugin_data.push(PluginDataEntry {
+                    key: "exportSettings".into(),
+                    plugin_id: "pairdraw".into(),
+                    value: export_settings_json(&settings).as_str().into(),
+                });
+            }
+            let patch = NodePatch(vec![
+                NodeField::Exportsettings(Slot::Value(settings)),
+                NodeField::Plugindata(Slot::Value(plugin_data)),
+            ]);
+            editor.update_node_with_undo(g, id, &patch, label.clone())?;
+        }
+        Ok(())
+    })
+}
+
+/// `JSON.stringify(settings)` for the settings the panel writes (`{ scale, format, quality? }`).
+fn export_settings_json(settings: &[ExportSetting]) -> String {
+    let rows: Vec<String> = settings
+        .iter()
+        .map(|s| {
+            let quality = s
+                .quality
+                .value()
+                .map(|q| format!(r#","quality":{q}"#))
+                .unwrap_or_default();
+            format!(
+                r#"{{"scale":{},"format":"{}"{quality}}}"#,
+                s.scale,
+                s.format.as_str()
+            )
+        })
+        .collect();
+    format!("[{}]", rows.join(","))
+}
+
+/// `toggleAutoLayout(editor)` (`src/app/shell/keyboard/actions.ts`): one frame turns its auto
+/// layout on or off; other layers are wrapped in a new auto layout frame.
+pub fn toggle_auto_layout(app: &mut App) -> bool {
+    let nodes = selected_nodes(app);
+    let App {
+        document, editor, ..
+    } = app;
+    let g = document.graph_mut();
+    if let [node] = nodes.as_slice()
+        && kind(node) == "FRAME"
+    {
+        let to = if layout_mode(node) == "NONE" {
+            "VERTICAL"
+        } else {
+            "NONE"
+        };
+        return editor
+            .set_layout_mode(g, &JsString::from(id_of(node).as_str()), to)
+            .is_ok();
+    }
+    if nodes.is_empty() {
+        return false;
+    }
+    editor.wrap_in_auto_layout(g, &nodes).is_ok()
+}
+
+/// `removeSelectionAutoLayout(editor)` (`src/app/shell/keyboard/auto-layout.ts:10`).
+pub fn remove_selection_auto_layout(app: &mut App) -> bool {
+    let ids: Vec<JsString> = selected_nodes(app)
+        .into_iter()
+        .filter(|n| layout_mode(n) != "NONE")
+        .map(|n| JsString::from(id_of(&n).as_str()))
+        .collect();
+    if ids.is_empty() {
+        return false;
+    }
+    let App {
+        document, editor, ..
+    } = app;
+    editor
+        .run_batch(
+            document.graph_mut(),
+            &JsString::from("Remove auto layout"),
+            |editor, g| {
+                for id in &ids {
+                    editor.set_layout_mode(g, id, "NONE")?;
+                }
+                Ok(())
+            },
+        )
+        .is_ok()
+}
+
+/// Wires the `Panels` callbacks to the shell.
+pub(super) fn install(window: &crate::MainWindow, shell: &std::rc::Rc<RefCell<Shell>>) {
+    let panels = window.global::<Panels>();
+    let weak = std::rc::Rc::downgrade(shell);
+    // A panel callback may fire while the shell is busy (a field losing focus as the panel
+    // rebuilds); such a call is dropped rather than re-entering it.
+    let with = move |f: &dyn Fn(&mut Shell)| {
+        if let Some(shell) = weak.upgrade()
+            && let Ok(mut shell) = shell.try_borrow_mut()
+        {
+            f(&mut shell);
+        }
+    };
+    {
+        let with = with.clone();
+        panels.on_choose_view(move |view| with(&|s| s.choose_panel_view(&view)));
+    }
+    {
+        let with = with.clone();
+        panels.on_page_click(move |id| with(&|s| s.page_click(&id)));
+    }
+    {
+        let with = with.clone();
+        panels.on_page_rename_start(move |id| with(&|s| s.page_rename_start(&id)));
+    }
+    {
+        let with = with.clone();
+        panels.on_page_rename(move |id, name| with(&|s| s.page_rename(&id, &name)));
+    }
+    {
+        let with = with.clone();
+        panels.on_rename_cancel(move || with(&|s| s.rename_cancel()));
+    }
+    {
+        let with = with.clone();
+        panels.on_add_page(move || with(&|s| s.add_page()));
+    }
+    {
+        let with = with.clone();
+        panels.on_delete_page(move |id| with(&|s| s.delete_page(&id)));
+    }
+    {
+        let with = with.clone();
+        panels.on_page_drop(move |id, y| with(&|s| s.page_drop(&id, f64::from(y))));
+    }
+    {
+        let with = with.clone();
+        panels.on_layer_click(move |id, range, additive| {
+            with(&|s| s.layer_click(&id, range, additive))
+        });
+    }
+    {
+        let with = with.clone();
+        panels.on_layer_rename_start(move |id| with(&|s| s.layer_rename_start(&id)));
+    }
+    {
+        let with = with.clone();
+        panels.on_layer_rename(move |id, name| with(&|s| s.layer_rename(&id, &name)));
+    }
+    {
+        let with = with.clone();
+        panels.on_layer_toggle_expand(move |id| with(&|s| s.layer_toggle_expand(&id)));
+    }
+    {
+        let with = with.clone();
+        panels.on_layer_toggle_visible(move |id| with(&|s| s.layer_toggle_visible(&id)));
+    }
+    {
+        let with = with.clone();
+        panels.on_layer_toggle_lock(move |id| with(&|s| s.layer_toggle_lock(&id)));
+    }
+    {
+        let with = with.clone();
+        panels.on_layer_drop(move |id, y| with(&|s| s.layer_drop(&id, f64::from(y))));
+    }
+    {
+        let with = with.clone();
+        panels.on_field(move |id, text| with(&|s| s.design_field(&id, &text)));
+    }
+    {
+        let with = with.clone();
+        panels.on_action(move |id| with(&|s| s.design_action(&id)));
+    }
+    {
+        let with = with.clone();
+        panels.on_open_color(move |target, y| with(&|s| s.open_color(&target, y)));
+    }
+    {
+        let with = with.clone();
+        panels.on_picker_pick(move |sat, val| with(&|s| s.picker_pick(sat, val)));
+    }
+    {
+        let with = with.clone();
+        panels.on_picker_set_hue(move |hue| with(&|s| s.picker_set_hue(hue)));
+    }
+    {
+        let with = with.clone();
+        panels.on_picker_set_alpha(move |alpha| with(&|s| s.picker_set_alpha(alpha)));
+    }
+    {
+        let with = with.clone();
+        panels.on_picker_set_hue_text(move |text| with(&|s| s.picker_set_hue_text(&text)));
+    }
+    {
+        let with = with.clone();
+        panels.on_picker_set_alpha_text(move |text| with(&|s| s.picker_set_alpha_text(&text)));
+    }
+    {
+        let with = with.clone();
+        panels.on_picker_set_channel(move |channel, text| {
+            with(&|s| s.picker_set_channel(channel, &text));
+        });
+    }
+    {
+        let with = with.clone();
+        panels.on_picker_pick_doc(move |index| with(&|s| s.picker_pick_doc(index)));
+    }
+    {
+        let with = with.clone();
+        panels.on_picker_set_kind(move |kind| with(&|s| s.picker_set_kind(kind)));
+    }
+    {
+        let with = with.clone();
+        panels.on_picker_choose_stop(move |_| with(&|_| {}));
+    }
+    {
+        let with = with.clone();
+        panels.on_picker_close(move || with(&|s| s.picker_close()));
+    }
+    {
+        let with = with.clone();
+        panels.on_open_fonts(move |y| with(&|s| s.open_fonts(y)));
+    }
+    {
+        let with = with.clone();
+        panels.on_fonts_query_edited(move |query| with(&|s| s.fonts_query_edited(&query)));
+    }
+    {
+        let with = with.clone();
+        panels.on_font_chosen(move |family| with(&|s| s.font_chosen(&family)));
+    }
+    {
+        let with = with.clone();
+        panels.on_fonts_close(move || with(&|s| s.fonts_close()));
+    }
+    {
+        let with = with.clone();
+        panels.on_open_menu(move |field, x, y, width| {
+            with(&|s| s.open_menu(&field, x, y, width));
+        });
+    }
+    {
+        let with = with.clone();
+        panels.on_menu_pick(move |index| with(&|s| s.menu_pick(index)));
+    }
+    {
+        let with = with.clone();
+        panels.on_menu_close(move || with(&|s| s.menu_close()));
+    }
+    {
+        let with = with.clone();
+        panels.on_focus_canvas(move || with(&|s| s.focus_canvas()));
+    }
+}

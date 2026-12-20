@@ -53,6 +53,9 @@ pub struct App {
     /// An input method's composition in progress (`CompositionDraft`,
     /// `canvas/text-edit/editing.ts:174`).
     ime: Option<ImeDraft>,
+    /// `createRecentPages`: visited pages, most recent first, the current one leading; at most
+    /// eight. May name deleted pages.
+    pub recent_pages: Vec<JsString>,
 }
 
 /// The text a composition replaces: the text, range and caret when it started.
@@ -105,6 +108,32 @@ pub enum PointerKind {
     Move,
     Up,
     Cancel,
+}
+
+/// The installed system font families (`localFonts.list()` in TS), from the platform's font
+/// manager, read once.
+struct SystemFonts(Option<Vec<String>>);
+
+impl core_font_host::LocalFontSource for SystemFonts {
+    fn list_families(&mut self) -> Vec<String> {
+        self.0
+            .get_or_insert_with(|| {
+                skia_safe::FontMgr::new()
+                    .family_names()
+                    .filter(|family| !family.starts_with('.'))
+                    .collect()
+            })
+            .clone()
+    }
+}
+
+/// Lists the installed system fonts in the font picker. The window app does this; headless
+/// runs (flows, tests) keep the bundled fonts only, as a headless TS host does.
+pub fn install_system_fonts() {
+    if let Ok(host) = core_font_host::process_host() {
+        host.borrow_mut()
+            .set_local_font_source(Some(Box::new(SystemFonts(None))));
+    }
 }
 
 /// The modifier keys of a Slint pointer event (`control` is ⌘ on macOS, `meta` is ⌃).
@@ -194,7 +223,9 @@ impl App {
             input: core_editor::canvas_input::CanvasInput::default(),
             frame: std::cell::Cell::new(0),
             ime: None,
+            recent_pages: Vec::new(),
         };
+        app.recent_pages.push(app.page_id.clone());
         app.saved_changes = app.editor.undo.changes();
         app.sync_editor_view();
         Ok(app)
@@ -676,6 +707,36 @@ impl App {
         Ok(true)
     }
 
+    /// Shows the page the editor has in front when an edit or its undo switched pages: the
+    /// canvas takes that page's saved view (`restorePageViewport`) and prepares its fonts.
+    pub fn follow_page(&mut self) {
+        let current = self.editor.state.current_page_id.clone();
+        if current == self.page_id || self.document.graph().node(&current).is_none() {
+            return;
+        }
+        self.recent_pages.retain(|id| *id != current);
+        self.recent_pages.insert(0, current.clone());
+        self.recent_pages.truncate(8);
+        self.page_id = current;
+        let place = self.editor.view.place;
+        self.viewport.pan_x = place.pan_x;
+        self.viewport.pan_y = place.pan_y;
+        self.viewport.zoom = place.zoom;
+        let _ = self.render.prepare(self.document.graph(), &self.page_id);
+        self.dirty = true;
+    }
+
+    /// `switchPage(pageId)`: the current view is saved for the page it leaves.
+    pub fn switch_page(&mut self, page: &JsString) -> Result<bool, String> {
+        self.sync_editor_view();
+        let App {
+            document, editor, ..
+        } = self;
+        let shown = editor.show_page(document.graph_mut(), page)?;
+        self.follow_page();
+        Ok(shown)
+    }
+
     /// Copies the viewport into the editor's view after a shell command moved it.
     pub fn sync_view(&mut self) {
         self.sync_editor_view();
@@ -1075,6 +1136,13 @@ pub fn open_headless_session(
         ui_theme::accent::DEFAULT_ACCENT,
         Box::new(shell::NoFilePicker),
     );
+    // The canvas region is what the top bar and the left sidebar leave of the window.
+    if let Some(app) = workspace.borrow().active_app() {
+        app.borrow_mut().set_size(
+            f64::from(window.get_canvas_width()),
+            f64::from(window.get_canvas_height()),
+        );
+    }
     window.invoke_focus_canvas();
     HEADLESS.with(|slot| {
         *slot.borrow_mut() = Some(Headless {

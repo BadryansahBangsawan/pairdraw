@@ -43,6 +43,10 @@ struct Shared {
     /// The check's scale change has run, and its texture/viewport/dpr assertions held.
     scale_checked: bool,
     scale_ok: bool,
+    /// Per frame of the check's panel phases, in ms: the panel input (a committed X value, a hue
+    /// slider step) plus the canvas draws it caused.
+    typing_times: Vec<(f64, f64)>,
+    slider_times: Vec<(f64, f64)>,
 }
 
 impl Shared {
@@ -421,6 +425,141 @@ fn u2_shot_state(
     Ok(())
 }
 
+/// The steps of a U3 shot, in canvas coordinates (`u3-scratch/ts/states.mjs` drives the TS app
+/// through the same ones): layers, pages and the design panel with its pickers.
+fn u3_shot_state(
+    shell: &std::rc::Rc<std::cell::RefCell<shell::Shell>>,
+    state: &str,
+) -> Result<(), String> {
+    use pairdraw_desktop::{Modifiers, Panels, PointerKind};
+    let window = pairdraw_desktop::headless_window().ok_or("no window")?;
+    let pointer = |kind: PointerKind, x: f64, y: f64, modifiers: Modifiers| {
+        shell.borrow_mut().canvas_pointer(kind, x, y, 0, modifiers);
+    };
+    let click = |x: f64, y: f64, modifiers: Modifiers| {
+        pointer(PointerKind::Move, x, y, modifiers);
+        pointer(PointerKind::Down, x, y, modifiers);
+        pointer(PointerKind::Up, x, y, modifiers);
+    };
+    let drag = |from: (f64, f64), to: (f64, f64)| {
+        let none = Modifiers::default();
+        pointer(PointerKind::Move, from.0, from.1, none);
+        pointer(PointerKind::Down, from.0, from.1, none);
+        for step in 1..=8 {
+            let t = f64::from(step) / 8.0;
+            let (x, y) = (from.0 + (to.0 - from.0) * t, from.1 + (to.1 - from.1) * t);
+            pointer(PointerKind::Move, x, y, none);
+        }
+        pointer(PointerKind::Up, to.0, to.1, none);
+    };
+    let tool = |name: &str| shell.borrow_mut().choose_tool(name);
+    let key = |text: &str| {
+        let event = shell::key_event(text, false, false, false, false, false);
+        shell.borrow_mut().key_pressed(&event);
+    };
+    let type_text = |x: f64, y: f64, text: &str| {
+        tool("TEXT");
+        click(x, y, Modifiers::default());
+        let units = text.encode_utf16().count();
+        window.set_edit_text(text.into());
+        window.invoke_set_text_cursor(units as i32, units as i32);
+        shell.borrow_mut().text_edited(text, units, units);
+        key("\u{1b}");
+    };
+    let rect = || {
+        tool("RECTANGLE");
+        drag((100.0, 100.0), (220.0, 180.0));
+    };
+    let panels = window.global::<Panels>();
+    let design = || panels.invoke_choose_view("design".into());
+    let select_text = || {
+        tool("MOVE");
+        click(305.0, 128.0, Modifiers::default());
+    };
+    match state {
+        "layers" => {
+            tool("FRAME");
+            drag((80.0, 80.0), (500.0, 400.0));
+            tool("RECTANGLE");
+            drag((100.0, 100.0), (200.0, 180.0));
+            tool("ELLIPSE");
+            drag((240.0, 100.0), (340.0, 180.0));
+            tool("MOVE");
+            let shift = Modifiers {
+                shift: true,
+                ..Modifiers::default()
+            };
+            click(150.0, 140.0, shift);
+            shell.borrow_mut().dispatch("selection.group");
+            type_text(120.0, 300.0, "Title");
+            tool("RECTANGLE");
+            drag((600.0, 100.0), (700.0, 180.0));
+        }
+        "pages" => {
+            rect();
+            for name in ["Second", "Third"] {
+                panels.invoke_add_page();
+                let page = pairdraw_desktop::headless_app()
+                    .map(|app| app.borrow().page_id.spelled())
+                    .unwrap_or_default();
+                panels.invoke_page_rename(page.as_str().into(), name.into());
+            }
+            let first = pairdraw_desktop::headless_app()
+                .and_then(|app| {
+                    app.borrow()
+                        .document
+                        .graph()
+                        .get_pages(false)
+                        .first()
+                        .cloned()
+                })
+                .map(|page| page.spelled())
+                .unwrap_or_default();
+            panels.invoke_page_click(first.as_str().into());
+        }
+        "rect" => {
+            rect();
+            design();
+        }
+        "text" => {
+            type_text(300.0, 120.0, "Hello");
+            select_text();
+            design();
+        }
+        "multi" => {
+            rect();
+            type_text(300.0, 120.0, "Hello");
+            tool("MOVE");
+            shell.borrow_mut().dispatch("selection.selectAll");
+            design();
+        }
+        "color" => {
+            rect();
+            design();
+            panels.invoke_open_color("fill:0".into(), 631.0);
+        }
+        "font" => {
+            type_text(300.0, 120.0, "Hello");
+            select_text();
+            design();
+            panels.invoke_open_fonts(599.0);
+        }
+        "weight" => {
+            type_text(300.0, 120.0, "Hello");
+            select_text();
+            design();
+            panels.invoke_open_menu("font-weight".into(), 22.0, 633.0, 145.0);
+        }
+        "autolayout" => {
+            rect();
+            shell.borrow_mut().dispatch("toggle-auto-layout");
+            design();
+        }
+        other => return Err(format!("unknown shot state {other:?}")),
+    }
+    Ok(())
+}
+
 /// `--shot`: the headless window in one shell state, at 2x like the TS recordings.
 fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
     let (width, height) = options.size;
@@ -482,6 +621,17 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             println!("shot {state} -> {out}");
             return Ok(());
         }
+        // Slice U3: a new design in front, then the panel state the name gives after `u3-`.
+        u3 if u3.starts_with("u3-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            u3_shot_state(&shell, &u3[3..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
         other => return Err(format!("unknown shot state {other:?}")),
     }
     let png = pairdraw_desktop::snapshot_headless(2.0)?;
@@ -529,6 +679,66 @@ fn run_headless(options: &Options) -> Result<(), String> {
     Ok(())
 }
 
+/// Frames of the window check that drive the design panel: after the resize, the X field takes
+/// a typed value each frame (`check_frames / 3 + 4` on, 16 frames); after the scale change, the
+/// colour picker's hue slider moves each frame. Returns whether it was the slider, the input's
+/// time in ms and the draw count after it ran, or `None` on other frames.
+fn panel_check_step(
+    shared: &Rc<RefCell<Shared>>,
+    ui: &MainWindow,
+    check_frames: usize,
+) -> Option<(bool, f64, usize)> {
+    let (frames, front) = {
+        let state = shared.borrow();
+        if state.gpu.is_none() || state.failed.is_some() {
+            return None;
+        }
+        (state.frames, state.front()?)
+    };
+    let typing = check_frames / 3 + 4;
+    let slider = (check_frames * 2) / 3 + 4;
+    let (is_slider, step) = if (typing..typing + 16).contains(&frames) {
+        (false, frames - typing)
+    } else if (slider..slider + 16).contains(&frames) {
+        (true, frames - slider)
+    } else {
+        return None;
+    };
+    let panels = ui.global::<pairdraw_desktop::Panels>();
+    let first = {
+        let app = front.borrow();
+        let graph = app.document.graph();
+        graph
+            .get_children(&app.page_id)
+            .first()
+            .map(scene_graph::types::JsString::spelled)
+    }?;
+    let start = Instant::now();
+    if step == 0 {
+        panels.invoke_choose_view("design".into());
+        panels.invoke_layer_click(first.into(), false, false);
+        if is_slider {
+            panels.invoke_action("fill-add".into());
+            panels.invoke_open_color("fill:0".into(), 400.0);
+        }
+    }
+    if is_slider {
+        panels.invoke_picker_set_hue(step as f32 * 20.0);
+    } else {
+        panels.invoke_field("x".into(), format!("{}", 100 + step * 7).into());
+    }
+    if step == 15 {
+        // The readback at the end compares the page alone: no selection or picker is left.
+        panels.invoke_picker_close();
+        let mut app = front.borrow_mut();
+        app.editor.clear_selection();
+        app.dirty = true;
+    }
+    // A draw the edit ran itself is inside the input's time; later draws are added to it.
+    let ms = start.elapsed().as_secs_f64() * 1000.0;
+    Some((is_slider, ms, shared.borrow().times.len()))
+}
+
 fn run_gui(options: &Options) -> Result<(), String> {
     let check_dir = std::env::var_os("PAIRDRAW_DESKTOP_CHECK").map(std::path::PathBuf::from);
     let check_frames: usize = std::env::var("PAIRDRAW_DESKTOP_FRAMES")
@@ -546,6 +756,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
         .select()
         .map_err(|error| format!("winit backend: {error}"))?;
     let ui = MainWindow::new().map_err(|error| format!("window: {error}"))?;
+    pairdraw_desktop::install_system_fonts();
     // macOS draws the window's buttons over the top bar (`titleBarStyle: Overlay`), so the bar
     // keeps their room free (`ps-[84px]`).
     ui.set_controls_over_bar(cfg!(target_os = "macos"));
@@ -596,6 +807,8 @@ fn run_gui(options: &Options) -> Result<(), String> {
         screen_ms: 0.0,
         scale_checked: false,
         scale_ok: false,
+        typing_times: Vec::new(),
+        slider_times: Vec::new(),
     }));
 
     let redraw: Rc<dyn Fn()> = {
@@ -688,6 +901,9 @@ fn run_gui(options: &Options) -> Result<(), String> {
             std::time::Duration::from_millis(16),
             move || {
                 let Some(ui) = ui_weak.upgrade() else { return };
+                // The panel phases run their input before the frame's own borrow: a panel edit
+                // redraws through the shell, which borrows the shared state itself.
+                let panel = panel_check_step(&shared, &ui, check_frames);
                 let mut state = shared.borrow_mut();
                 if let Some(error) = state.failed.take() {
                     println!("CHECK FAILED: {error}");
@@ -832,6 +1048,27 @@ fn run_gui(options: &Options) -> Result<(), String> {
                             dragged.last().copied().unwrap_or_default()
                         );
                     }
+                    for (name, times) in [
+                        ("panel typing", &state.typing_times),
+                        ("panel slider", &state.slider_times),
+                    ] {
+                        let sorted = |part: &dyn Fn(&(f64, f64)) -> f64| {
+                            let mut values: Vec<f64> = times.iter().map(part).collect();
+                            values.sort_by(f64::total_cmp);
+                            values
+                        };
+                        let total = sorted(&|(input, draw)| input + draw);
+                        let input = sorted(&|(input, _)| *input);
+                        println!(
+                            "{name} frames {} (input + canvas draw): p50 {:.3} ms, p95 {:.3} ms, max {:.3} ms; input alone p50 {:.3} ms, p95 {:.3} ms",
+                            total.len(),
+                            percentile(&total, 0.5),
+                            percentile(&total, 0.95),
+                            total.last().copied().unwrap_or_default(),
+                            percentile(&input, 0.5),
+                            percentile(&input, 0.95)
+                        );
+                    }
                     match save_window_snapshot(&ui, &dir) {
                         Ok(line) => println!("{line}"),
                         Err(error) => println!("{error}"),
@@ -927,11 +1164,21 @@ fn run_gui(options: &Options) -> Result<(), String> {
                         app.input.hovered = None;
                         app.dirty = true;
                     }
+                } else if let Some((_, ms, _)) = panel {
+                    state.input_ms = ms;
                 } else {
                     state.input_ms = 0.0;
                     front.borrow_mut().pan(1.0, 0.5);
                 }
                 state.redraw(&ui);
+                if let Some((slider, ms, drawn)) = panel {
+                    let draw = state.times[drawn.min(state.times.len())..].iter().sum::<f64>();
+                    if slider {
+                        state.slider_times.push((ms, draw));
+                    } else {
+                        state.typing_times.push((ms, draw));
+                    }
+                }
                 if state.frames == drag_end {
                     state.drag_draws = Some(state.times.len());
                 }

@@ -134,7 +134,7 @@ impl Editor {
 
     /// `wrapInAutoLayout(ctx, selectedNodes)`: the new frame, or `None` when the layers are not
     /// siblings.
-    pub(crate) fn wrap_in_auto_layout(
+    pub fn wrap_in_auto_layout(
         &mut self,
         g: &mut Graph,
         nodes: &[SceneNode],

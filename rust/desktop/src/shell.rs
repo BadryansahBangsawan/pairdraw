@@ -28,6 +28,7 @@ include!(concat!(env!("OUT_DIR"), "/menu-ui/menu_checked.rs"));
 
 mod canvas;
 mod home;
+mod panels;
 mod settings;
 
 // ---------------------------------------------------------------------------------------------
@@ -236,6 +237,12 @@ pub fn apply_theme(window: &MainWindow, theme: ResolvedTheme, accent: &AccentPre
     global.set_border(token("--color-border"));
     global.set_accent(token("--color-accent"));
     global.set_panel_focus(token("--color-panel-focus"));
+    global.set_panel_selected(token("--color-panel-selected"));
+    global.set_panel_selected_muted(token("--color-panel-selected-muted"));
+    global.set_divider(token("--color-divider"));
+    global.set_panel_field_hover(token("--color-panel-field-hover"));
+    global.set_input(token("--color-input"));
+    global.set_on_accent(token("--color-on-accent"));
     global.set_warning(token("--color-warning"));
     global.set_warning_bg(token("--color-warning-bg"));
     global.set_warning_border(token("--color-warning-border"));
@@ -268,6 +275,16 @@ pub const SUPPORTED_COMMANDS: &[&str] = &[
     "edit.redo",
     "selection.selectAll",
     "selection.selectInverse",
+    "selection.group",
+    "selection.ungroup",
+    "selection.frameSelection",
+    "selection.toggleVisibility",
+    "selection.toggleLock",
+    "selection.wrapInAutoLayout",
+    "toggle-auto-layout",
+    "remove-auto-layout",
+    "view.nextPage",
+    "view.previousPage",
     "theme-light",
     "theme-dark",
     "theme-auto",
@@ -349,6 +366,19 @@ fn command_enabled(app: Option<&App>, id: &str) -> bool {
         "view.zoomSelection" => !app.editor.state.selected_ids.is_empty(),
         "edit.undo" => app.editor.undo.can_undo(),
         "edit.redo" => app.editor.undo.can_redo(),
+        // `useSelectionCapabilities()` (`selection-capabilities/use.ts:67`).
+        "selection.group" => app.editor.state.selected_ids.len() >= 2,
+        "selection.ungroup" => {
+            let graph = app.document.graph();
+            matches!(app.editor.state.selected_ids.as_slice(), [id]
+                if graph.node(id).and_then(|n| n.type_.value()).map(|t| t.as_str()) == Some("GROUP"))
+        }
+        "selection.frameSelection"
+        | "selection.toggleVisibility"
+        | "selection.toggleLock"
+        | "selection.wrapInAutoLayout"
+        | "toggle-auto-layout"
+        | "remove-auto-layout" => !app.editor.state.selected_ids.is_empty(),
         _ => true,
     }
 }
@@ -408,8 +438,78 @@ fn run_on_app(app: &mut App, id: &str) -> bool {
             } = app;
             editor.select_inverse(document.graph());
         }
+        "selection.group" | "selection.frameSelection" | "selection.ungroup" => {
+            let App {
+                document, editor, ..
+            } = app;
+            let g = document.graph_mut();
+            let done = match id {
+                "selection.group" => editor
+                    .wrap_selection(g, core_editor::ContainerType::Group)
+                    .map(|_| ()),
+                "selection.frameSelection" => editor
+                    .wrap_selection(g, core_editor::ContainerType::Frame)
+                    .map(|_| ()),
+                _ => editor.ungroup_selected(g),
+            };
+            if done.is_err() {
+                return false;
+            }
+        }
+        "selection.toggleVisibility" | "selection.toggleLock" => {
+            let App {
+                document, editor, ..
+            } = app;
+            let g = document.graph_mut();
+            let done = if id == "selection.toggleLock" {
+                editor.toggle_lock(g)
+            } else {
+                editor.toggle_visibility(g)
+            };
+            if done.is_err() {
+                return false;
+            }
+        }
+        "selection.wrapInAutoLayout" => {
+            let nodes: Vec<scene_graph::types::SceneNode> = {
+                let graph = app.document.graph();
+                app.editor
+                    .state
+                    .selected_ids
+                    .iter()
+                    .filter_map(|id| graph.node(id).cloned())
+                    .collect()
+            };
+            let App {
+                document, editor, ..
+            } = app;
+            if editor
+                .wrap_in_auto_layout(document.graph_mut(), &nodes)
+                .is_err()
+            {
+                return false;
+            }
+        }
+        "toggle-auto-layout" => {
+            if !panels::toggle_auto_layout(app) {
+                return false;
+            }
+        }
+        "remove-auto-layout" => {
+            if !panels::remove_selection_auto_layout(app) {
+                return false;
+            }
+        }
+        "view.nextPage" | "view.previousPage" => {
+            let step = if id == "view.nextPage" { 1 } else { -1 };
+            if !Shell::adjacent_page(app, step) {
+                return false;
+            }
+        }
         _ => return false,
     }
+    // An undo or redo may have put another page in front.
+    app.follow_page();
     app.sync_view();
     app.dirty = true;
     true
@@ -564,6 +664,8 @@ fn shortcut_command(action: &ShortcutAction) -> Option<&'static str> {
         ShortcutAction::OpenSettings => Some("settings"),
         ShortcutAction::Save => Some("save"),
         ShortcutAction::SaveAs => Some("save-as"),
+        ShortcutAction::ToggleAutoLayout => Some("toggle-auto-layout"),
+        ShortcutAction::RemoveAutoLayout => Some("remove-auto-layout"),
         _ => None,
     }
 }
@@ -589,6 +691,8 @@ pub struct PaletteItem {
     pub keywords: Vec<String>,
     pub disabled: bool,
     pub children: Vec<PaletteItem>,
+    /// Listed only once the user types (`searchOnly`).
+    pub search_only: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -682,6 +786,7 @@ fn palette_entries(
             .unwrap_or_default(),
         disabled: entry.disabled == Some(true),
         children: children.clone(),
+        search_only: false,
     };
     let mut out = vec![item];
     out.extend(children);
@@ -726,7 +831,10 @@ pub fn filter_palette(groups: &[PaletteGroup], query: &str, nested: bool) -> Vec
         .flat_map(|(group, g)| g.items.iter().map(move |item| (group, item)))
         .collect();
     let kept: Vec<usize> = if query.is_empty() {
-        (0..items.len()).take(limit).collect()
+        (0..items.len())
+            .filter(|&at| !items[at].1.search_only)
+            .take(limit)
+            .collect()
     } else {
         let records: Vec<Record<'_>> = items
             .iter()
@@ -863,6 +971,8 @@ pub struct Shell {
     flyout_group: Option<String>,
     /// Counts nudges, so only the last one's timer commits the run.
     nudge_generation: u64,
+    /// The left sidebar's own state (`panels.rs`).
+    panels: RefCell<panels::PanelState>,
 }
 
 /// The native open and save dialogs (`openFileDialog`, Save As).
@@ -1050,6 +1160,7 @@ impl Shell {
                 menu_checked(&entry.id, &state).unwrap_or(true),
             );
         }
+        self.refresh_panels(false);
     }
 
     /// Runs the command `id` (a menu item, a registry command or a palette item).
@@ -1281,7 +1392,98 @@ impl Shell {
                 }
             }
         }
+        if let Some(pages) = self.page_palette_group() {
+            groups.insert(0, pages);
+        }
         self.palette_groups = groups;
+    }
+
+    /// `usePagePaletteGroup`: recently visited pages, a "Go to page…" step listing every page,
+    /// and the rest of the pages for search only. Dividers are left out.
+    fn page_palette_group(&self) -> Option<PaletteGroup> {
+        let app = self.app()?;
+        let app = app.borrow();
+        let graph = app.document.graph();
+        let current = app.page_id.clone();
+        let divider = |name: &str| {
+            !name.is_empty()
+                && name
+                    .chars()
+                    .all(|c| matches!(c, '-' | '–' | '—' | '*') || c.is_whitespace())
+        };
+        let pages: Vec<(scene_graph::types::JsString, String)> = graph
+            .get_pages(false)
+            .into_iter()
+            .filter_map(|id| {
+                let page = graph.node(&id)?;
+                let name = page
+                    .name
+                    .value()
+                    .map(scene_graph::types::JsString::spelled)
+                    .unwrap_or_default();
+                let empty = graph.get_children(&id).is_empty();
+                (!(empty && divider(&name))).then_some((id, name))
+            })
+            .collect();
+        let item =
+            |id: &scene_graph::types::JsString, name: &str, note: Option<&str>| PaletteItem {
+                id: format!("page:{}", id.spelled()),
+                label: name.to_owned(),
+                icon: Some("file".to_owned()),
+                keys: Vec::new(),
+                description: note.map(str::to_owned),
+                keywords: Vec::new(),
+                disabled: false,
+                children: Vec::new(),
+                search_only: false,
+            };
+        let recent: Vec<&(scene_graph::types::JsString, String)> = app
+            .recent_pages
+            .iter()
+            .filter(|id| **id != current)
+            .filter_map(|id| pages.iter().find(|(page, _)| page == id))
+            .take(5)
+            .collect();
+        let mut items: Vec<PaletteItem> = recent
+            .iter()
+            .map(|(id, name)| item(id, name, Some("Recent")))
+            .collect();
+        items.push(PaletteItem {
+            id: "pages:go-to".to_owned(),
+            label: "Go to page…".to_owned(),
+            icon: Some("files".to_owned()),
+            keys: Vec::new(),
+            description: None,
+            keywords: Vec::new(),
+            disabled: false,
+            children: pages
+                .iter()
+                .map(|(id, name)| {
+                    if *id == current {
+                        PaletteItem {
+                            disabled: true,
+                            ..item(id, name, Some("Current page"))
+                        }
+                    } else {
+                        item(id, name, None)
+                    }
+                })
+                .collect(),
+            search_only: false,
+        });
+        items.extend(
+            pages
+                .iter()
+                .filter(|(id, _)| *id != current && !recent.iter().any(|(r, _)| r == id))
+                .map(|(id, name)| PaletteItem {
+                    search_only: true,
+                    ..item(id, name, None)
+                }),
+        );
+        Some(PaletteGroup {
+            label: "Pages".to_owned(),
+            items,
+        })
     }
 
     pub fn open_palette(&mut self) {
@@ -1348,6 +1550,7 @@ impl Shell {
                             .collect::<Vec<_>>(),
                     )),
                     disabled: item.disabled,
+                    description: item.description.as_deref().unwrap_or_default().into(),
                     y,
                     height: PALETTE_ITEM_HEIGHT,
                 });
@@ -1442,6 +1645,10 @@ impl Shell {
             return;
         }
         self.close_palette();
+        if let Some(page) = item.id.strip_prefix("page:") {
+            self.page_click(page);
+            return;
+        }
         self.dispatch(&item.id);
     }
 
@@ -1700,6 +1907,7 @@ pub fn install(
             flyout_selected: Vec::new(),
             flyout_group: None,
             nudge_generation: 0,
+            panels: RefCell::default(),
         })
     });
     apply_labels(window);
@@ -1719,6 +1927,7 @@ pub fn install(
         }
         shell.refresh_workspace();
     }
+    panels::install(window, &shell);
     let weak = Rc::downgrade(&shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
         if let Some(shell) = weak.upgrade() {

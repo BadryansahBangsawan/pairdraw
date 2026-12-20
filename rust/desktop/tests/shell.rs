@@ -43,19 +43,21 @@ fn shell_drives_the_editor() {
     .expect("write");
     pairdraw_desktop::open_headless(&pen.to_string_lossy(), 1280.0, 800.0).expect("open");
 
-    // The canvas region sits under the 44px top bar.
-    assert_eq!(headless_canvas_region(), Some((0.0, 44.0, 1280.0, 756.0)));
+    // The canvas region sits under the 44px top bar, right of the 266px left sidebar (as the
+    // TS F02 canvas, 1014x756).
+    assert_eq!(headless_canvas_region(), Some((266.0, 44.0, 1014.0, 756.0)));
     let app = headless_app().expect("app");
     assert_eq!(
         (app.borrow().viewport.width, app.borrow().viewport.height),
-        (1280.0, 756.0)
+        (1014.0, 756.0)
     );
 
     // Accessible roles and labels of the flow-touchable controls (ADR-061, inventory §2.2/2.5).
     let window = headless_window().expect("window");
     let role = |label: &str| {
         i_slint_backend_testing::ElementHandle::find_by_accessible_label(&*window, label)
-            .find_map(|element| element.accessible_role())
+            .filter_map(|element| element.accessible_role())
+            .find(|role| *role != AccessibleRole::None)
     };
     use i_slint_backend_testing::AccessibleRole;
     assert_eq!(role("Pairdraw"), Some(AccessibleRole::Image));
@@ -136,5 +138,92 @@ fn shell_drives_the_editor() {
             .toast(&format!("m{index}"), ToastTone::Error);
     }
     assert_eq!(window.get_toasts().row_count(), 5);
+
+    // The design panel's controls carry their Vue roles and labels (ADR-061).
+    let panels = window.global::<pairdraw_desktop::Panels>();
+    panels.invoke_choose_view("design".into());
+    assert_eq!(role("Width"), Some(AccessibleRole::Spinbox));
+    assert_eq!(role("Height"), Some(AccessibleRole::Spinbox));
+    assert_eq!(role("Blend mode"), Some(AccessibleRole::Combobox));
+    panels.invoke_open_color("fill:0".into(), 400.0);
+    assert_eq!(role("Color picker"), Some(AccessibleRole::Groupbox));
+    assert_eq!(role("Hue"), Some(AccessibleRole::Slider));
+    panels.invoke_picker_close();
+    assert_eq!(role("Color picker"), None);
+
+    // `usePagePaletteGroup`: recent pages, then "Go to page…" listing every page, the current
+    // one disabled; choosing a page switches to it.
+    let first_page = app.borrow().page_id.clone();
+    panels.invoke_add_page();
+    let second_page = app.borrow().page_id.clone();
+    assert_ne!(first_page, second_page, "a new page is shown");
+    shell.borrow_mut().open_palette();
+    let rows = shell.borrow().palette_row_labels();
+    assert_eq!(rows[0], (true, "Pages".to_owned(), false));
+    assert!(!rows[1].0, "a recent page row");
+    assert_eq!(rows[2], (false, "Go to page…".to_owned(), false));
+    assert_eq!(
+        window
+            .get_palette_rows()
+            .row_data(1)
+            .expect("row")
+            .description,
+        "Recent"
+    );
+    shell.borrow_mut().palette_run(2);
+    let rows = shell.borrow().palette_row_labels();
+    assert_eq!(rows.len(), 3, "{rows:?}");
+    assert!(rows[2].2, "the current page is disabled: {rows:?}");
+    assert_eq!(
+        window
+            .get_palette_rows()
+            .row_data(2)
+            .expect("row")
+            .description,
+        "Current page"
+    );
+    shell.borrow_mut().palette_run(1);
+    assert!(!shell.borrow().palette_is_open());
+    assert_eq!(
+        app.borrow().page_id,
+        first_page,
+        "the palette switched pages"
+    );
+
+    // Layers panel: a frame around the rectangle (⌥⌘G) shows collapsed; expanding it lists the
+    // rectangle one level in, and clicking that row selects it.
+    panels.invoke_choose_view("layers".into());
+    press("a", &[Key::Control]);
+    press("g", &[Key::Control, Key::Alt]);
+    let rows = || -> Vec<(String, i32, bool, bool)> {
+        panels
+            .get_layers()
+            .iter()
+            .map(|r| (r.id.to_string(), r.level, r.has_children, r.expanded))
+            .collect()
+    };
+    let before = rows();
+    assert_eq!(before.len(), 1, "{before:?}");
+    assert!(before[0].2 && !before[0].3, "a collapsed frame: {before:?}");
+    panels.invoke_layer_toggle_expand(before[0].0.as_str().into());
+    let after = rows();
+    assert_eq!(after.len(), 2, "{after:?}");
+    assert_eq!((after[1].0.as_str(), after[1].1), ("r1", 2));
+    panels.invoke_layer_click("r1".into(), false, false);
+    let selected: Vec<String> = app
+        .borrow()
+        .editor
+        .state
+        .selected_ids
+        .iter()
+        .map(|id| id.spelled())
+        .collect();
+    assert_eq!(selected, ["r1"]);
+    panels.invoke_layer_toggle_expand(before[0].0.as_str().into());
+    assert_eq!(rows().len(), 1, "collapsed again");
+
+    // Pages panel: deleting the second page leaves one.
+    panels.invoke_delete_page(second_page.spelled().into());
+    assert_eq!(panels.get_pages().row_count(), 1);
     let _ = std::fs::remove_dir_all(&dir);
 }

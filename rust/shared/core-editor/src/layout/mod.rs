@@ -32,8 +32,10 @@ use indexmap::IndexMap;
 use js_json::Json;
 use scene_graph::scene::Graph;
 use scene_graph::types::{Field, JsString, SceneNode};
-use sg_script::encode::{UNDEFINED, enc_js};
-use sg_script::read::{field, invalid, node_fields, num as num_arg, optional_text, text};
+use sg_script::encode::{UNDEFINED, enc_js, enc_num};
+use sg_script::read::{
+    field, invalid, node_fields, num as num_arg, optional_bool, optional_text, text,
+};
 use sg_script::{Op, Script};
 
 use crate::driver::with_editor;
@@ -341,6 +343,75 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
                     e.set_grid_placement(g, &ids, patch)
                 })?;
             }
+            "evaluateNumberExpression" => {
+                let expression = String::from_utf16_lossy(&text(op, "expression")?.0);
+                let current = num_arg(op, "current")?;
+                let max = optional_num(op, "max")?.unwrap_or(f64::INFINITY);
+                let mixed = optional_bool(op, "mixed")?.unwrap_or(false);
+                return Ok(
+                    match crate::panel::evaluate_number_expression(&expression, current, max, mixed)
+                    {
+                        Ok((value, kind)) => format!(
+                            r#"{{"ok":true,"value":{},"kind":"{kind}"}}"#,
+                            enc_num(value)
+                        ),
+                        Err(error) => format!(r#"{{"ok":false,"error":"{error}"}}"#),
+                    },
+                );
+            }
+            "clampNumberValue" => {
+                let value = num_arg(op, "value")?;
+                let min = optional_num(op, "min")?.unwrap_or(f64::NEG_INFINITY);
+                let max = optional_num(op, "max")?.unwrap_or(f64::INFINITY);
+                return Ok(enc_num(crate::panel::clamp_number_value(value, min, max)));
+            }
+            "normalizeNumberValue" => {
+                let value = num_arg(op, "value")?;
+                return Ok(enc_num(crate::panel::normalize_number_value(value)));
+            }
+            "panelNumber" => {
+                let value = num_arg(op, "value")?;
+                return Ok(enc_num(crate::panel::panel_number(value)));
+            }
+            "panelPosition" | "panelRotation" => {
+                let id = text(op, "id")?;
+                let Some(node) = g.node(&id) else {
+                    return Ok("null".to_owned());
+                };
+                if name == "panelRotation" {
+                    return Ok(enc_num(crate::panel::panel_rotation(node, g)));
+                }
+                let (x, y) = crate::panel::panel_position(node, g);
+                return Ok(format!(r#"{{"x":{},"y":{}}}"#, enc_num(x), enc_num(y)));
+            }
+            "panelPositionChange" => {
+                let id = text(op, "id")?;
+                let horizontal = one_of(op, "axis", &["x", "y"])? == "x";
+                let value = num_arg(op, "value")?;
+                let Some(node) = g.node(&id) else {
+                    return Ok("null".to_owned());
+                };
+                let (x, y) = crate::panel::panel_position_change(node, g, horizontal, value);
+                return Ok(format!(r#"{{"x":{},"y":{}}}"#, enc_num(x), enc_num(y)));
+            }
+            "panelRotationChange" => {
+                let id = text(op, "id")?;
+                let degrees = num_arg(op, "degrees")?;
+                let Some(node) = g.node(&id) else {
+                    return Ok("null".to_owned());
+                };
+                let rotation = crate::panel::panel_rotation_change(node, g, degrees);
+                return Ok(format!(r#"{{"rotation":{}}}"#, enc_num(rotation)));
+            }
+            "reorderChildWithUndo" => {
+                let id = text(op, "id")?;
+                let parent = text(op, "parentId")?;
+                let index = num_arg(op, "index")?;
+                with_editor(script, |e| {
+                    e.guard("reorderChildWithUndo")?;
+                    e.reorder_child_with_undo(g, &id, &parent, index)
+                })?;
+            }
             "removeGridTrack" => {
                 let id = text(op, "id")?;
                 let prop = match one_of(op, "prop", &["gridTemplateColumns", "gridTemplateRows"])? {
@@ -377,6 +448,15 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
             | "setLayoutPositioning"
             | "setGridPlacement"
             | "removeGridTrack"
+            | "reorderChildWithUndo"
+            | "panelNumber"
+            | "evaluateNumberExpression"
+            | "clampNumberValue"
+            | "normalizeNumberValue"
+            | "panelPosition"
+            | "panelRotation"
+            | "panelPositionChange"
+            | "panelRotationChange"
     )
     .then(|| run(script, g))
 }

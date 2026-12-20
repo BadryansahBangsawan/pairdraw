@@ -91,6 +91,23 @@ pub enum Step {
         label: String,
         #[serde(default)]
         nth: Option<u32>,
+        /// Only controls inside the `role=region` with this accessible name.
+        #[serde(default)]
+        region: Option<String>,
+        /// A double click (`dblclick()`).
+        #[serde(default)]
+        double: bool,
+        /// The click saves a file under this name (a download in the TS app).
+        #[serde(rename = "saveAs", default)]
+        save_as: Option<String>,
+    },
+    /// Drags one control onto another (`locator.dragTo`), dropped `at` px from the target's
+    /// top-left corner, or at its centre.
+    Drag {
+        from: ClickTarget,
+        to: ClickTarget,
+        #[serde(default)]
+        at: Option<[f64; 2]>,
     },
     Type(String),
     Save {
@@ -107,6 +124,16 @@ pub enum Step {
     },
     Wait(Wait),
     Expect(Expectation),
+}
+
+/// A control a drag starts on or ends over (`clickTargetSchema`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClickTarget {
+    pub role: String,
+    pub label: String,
+    #[serde(default)]
+    pub nth: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -389,9 +416,32 @@ fn validate_step(step: &Step, path: &str) -> Result<(), String> {
             }
             Ok(())
         }
-        Step::Click { role, label, .. } => {
+        Step::Click {
+            role,
+            label,
+            region,
+            save_as,
+            ..
+        } => {
             validate_non_empty(role, &format!("{path}.click.role"))?;
-            validate_non_empty(label, &format!("{path}.click.label"))
+            validate_non_empty(label, &format!("{path}.click.label"))?;
+            if let Some(region) = region {
+                validate_non_empty(region, &format!("{path}.click.region"))?;
+            }
+            if let Some(name) = save_as {
+                validate_non_empty(name, &format!("{path}.click.saveAs"))?;
+            }
+            Ok(())
+        }
+        Step::Drag { from, to, at } => {
+            for (name, target) in [("from", from), ("to", to)] {
+                validate_non_empty(&target.role, &format!("{path}.drag.{name}.role"))?;
+                validate_non_empty(&target.label, &format!("{path}.drag.{name}.label"))?;
+            }
+            if let Some(point) = at {
+                validate_point(*point, &format!("{path}.drag.at"))?;
+            }
+            Ok(())
         }
         Step::Type(_) => Ok(()),
         Step::Save { as_name } => validate_non_empty(as_name, &format!("{path}.save.as")),
@@ -641,7 +691,7 @@ steps:
         ));
         assert!(matches!(
             &flow.steps[10],
-            Step::Click { role, label, nth: Some(2) } if role == "button" && label == "Add fill"
+            Step::Click { role, label, nth: Some(2), .. } if role == "button" && label == "Add fill"
         ));
         assert!(matches!(
             flow.steps.iter().find(|step| matches!(step, Step::Export { .. })),

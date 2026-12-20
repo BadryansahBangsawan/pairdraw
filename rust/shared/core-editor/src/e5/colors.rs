@@ -60,6 +60,25 @@ fn truthy_style(id: &Field<Option<JsString>>) -> bool {
 
 /// `documentColors(graph, pageId)` as the driver writes it.
 pub(super) fn document_colors_text(g: &Graph, page: &JsString) -> String {
+    let items: Vec<String> = document_colors(g, page)
+        .iter()
+        .map(|(c, n)| {
+            format!(
+                r#"{{"color":{{"r":{},"g":{},"b":{},"a":{}}},"count":{}}}"#,
+                enc_num(c.r),
+                enc_num(c.g),
+                enc_num(c.b),
+                enc_num(c.a),
+                enc_num(*n)
+            )
+        })
+        .collect();
+    format!("[{}]", items.join(","))
+}
+
+/// `documentColors(graph, pageId)` (`document-colors.ts`): the solid colours the page uses, most
+/// used first, with how often each is used.
+pub fn document_colors(g: &Graph, page: &JsString) -> Vec<(Color, f64)> {
     let mut colors: IndexMap<String, (Color, f64)> = IndexMap::new();
     fn walk(g: &Graph, node: &SceneNode, colors: &mut IndexMap<String, (Color, f64)>) {
         if !node.visible.value().copied().unwrap_or(false) {
@@ -112,21 +131,10 @@ pub(super) fn document_colors_text(g: &Graph, page: &JsString) -> String {
             unit_ordering(&a.0, &b.0)
         }
     });
-    let items: Vec<String> = list
-        .iter()
+    list.into_iter()
         .take(DOCUMENT_COLOR_LIMIT)
-        .map(|(_, c, n)| {
-            format!(
-                r#"{{"color":{{"r":{},"g":{},"b":{},"a":{}}},"count":{}}}"#,
-                enc_num(c.r),
-                enc_num(c.g),
-                enc_num(c.b),
-                enc_num(c.a),
-                enc_num(*n)
-            )
-        })
-        .collect();
-    format!("[{}]", items.join(","))
+        .map(|(_, c, n)| (c, n))
+        .collect()
 }
 
 #[derive(Clone, Copy, PartialEq)]

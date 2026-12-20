@@ -2390,6 +2390,45 @@ impl CanvasInput {
     }
 }
 
+impl CanvasInput {
+    /// A style the Design panel sets while text is edited with characters selected goes to those
+    /// characters (`createTextSelectionStyle().updateNodeWithUndo`, `selection-style.ts:77`): what
+    /// was typed becomes its own step first, then the styled range is one `label` step. `false`
+    /// when no text is edited or nothing is selected, so the caller styles the layer instead.
+    pub fn style_selected_text(
+        &mut self,
+        editor: &mut Editor,
+        g: &mut Graph,
+        patch: &scene_graph::types::CharacterStyleOverride,
+        label: JsString,
+    ) -> R<bool> {
+        let Some(session) = self.text.clone() else {
+            return Ok(false);
+        };
+        if !session.has_selection() {
+            return Ok(false);
+        }
+        let (from, to) = session.range();
+        record_text_edit(editor, g, &session)?;
+        let Some(node) = g.node(&session.node_id).cloned() else {
+            return Ok(false);
+        };
+        let runs = crate::e6::style_runs_with_patch(&node, from as f64, to as f64, patch);
+        editor.update_node_with_undo(
+            g,
+            &session.node_id,
+            &NodePatch(vec![NodeField::Styleruns(Slot::Value(runs))]),
+            label,
+        )?;
+        if let (Some(text), Some(node)) = (self.text.as_mut(), g.node(&session.node_id)) {
+            text.before_text = node.text.value().map(|t| t.0.clone()).unwrap_or_default();
+            text.before_width = n(&node.width);
+            text.before_height = n(&node.height);
+        }
+        Ok(true)
+    }
+}
+
 /// `recordTextEdit(textState)` (`editor/text.ts:224`): what the edit changed since `session`
 /// started, as one `Edit text` step, with the rename typing gives a text layer.
 fn record_text_edit(editor: &mut Editor, g: &mut Graph, session: &TextSession) -> R<()> {

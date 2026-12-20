@@ -829,3 +829,106 @@ mod tests {
         );
     }
 }
+
+/// A layer's move by `reorderChildWithUndo` (reorder.ts:66): what its redo and undo replay.
+#[derive(Debug)]
+pub struct Reorder {
+    node: JsString,
+    orig_parent: JsString,
+    new_parent: JsString,
+    index: f64,
+    orig_index: f64,
+    reparents: bool,
+    orig_place: NodePatch,
+}
+
+impl Editor {
+    /// `reorderChildWithUndo(nodeId, newParentId, insertIndex)` (reorder.ts:66): moves a layer to
+    /// `index` among `new_parent`'s children, counted without the layer, in one `Reorder` step. A
+    /// new parent keeps the layer where it is drawn; a move that would put a component inside
+    /// itself is refused.
+    pub fn reorder_child_with_undo(
+        &mut self,
+        g: &mut Graph,
+        id: &JsString,
+        new_parent: &JsString,
+        index: f64,
+    ) -> R<()> {
+        self.run_batch(g, &JsString::from("Reorder"), |e, g| {
+            e.reorder_child(g, id, new_parent, index)
+        })
+    }
+
+    /// `reorderChild(nodeId, newParentId, insertIndex)` (reorder.ts:71).
+    fn reorder_child(
+        &mut self,
+        g: &mut Graph,
+        id: &JsString,
+        new_parent: &JsString,
+        index: f64,
+    ) -> R<()> {
+        assert_node_editable(g, id)?;
+        assert_node_editable(g, new_parent)?;
+        let Some(node) = g.node(id) else {
+            return Ok(());
+        };
+        let orig_parent = parent_or(node, &self.state.current_page_id);
+        let reparents = orig_parent != *new_parent;
+        if reparents && g.creates_component_cycle(id, new_parent) {
+            return Ok(());
+        }
+        if !self.prepare_slot_edits(g, &[orig_parent.clone(), new_parent.clone()])? {
+            return Ok(());
+        }
+        let orig_index = g
+            .node(&orig_parent)
+            .map_or(0.0, |parent| index_of(child_ids(parent), id));
+        let mut orig_place = NodePatch::default();
+        if let Some(node) = g.node(id) {
+            for key in ["x", "y", "rotation", "flipX", "flipY"] {
+                if let Some(value) = scene_graph::scene::fields::get(node, key) {
+                    orig_place.put(value);
+                }
+            }
+        }
+        let step = Rc::new(Reorder {
+            node: id.clone(),
+            orig_parent: orig_parent.clone(),
+            new_parent: new_parent.clone(),
+            index,
+            orig_index,
+            reparents,
+            orig_place,
+        });
+        self.run_reorder_act(g, &step, true)?;
+        self.push(
+            g,
+            &JsString::from("Reorder"),
+            Program::Run(Act::Reorder(step.clone(), true)),
+            Program::Run(Act::Reorder(step, false)),
+        );
+        self.fit_enclosing_groups_with_undo(g, &[orig_parent, new_parent.clone()])
+    }
+
+    /// The move's `place()` (`true`) or its inverse (`false`) (reorder.ts:84, 96).
+    pub(crate) fn run_reorder_act(&mut self, g: &mut Graph, step: &Reorder, redo: bool) -> R<()> {
+        let id = &step.node;
+        if redo {
+            if step.reparents {
+                g.reparent_node(id, &step.new_parent)?;
+            }
+            g.insert_child_at(id, &step.new_parent, step.index)?;
+            if step.reparents {
+                self.run_layout_for_node(g, id)?;
+            }
+            self.run_layout_for_parents(g, &[step.new_parent.clone(), step.orig_parent.clone()])
+        } else {
+            g.insert_child_at(id, &step.orig_parent, step.orig_index)?;
+            g.update_node(id, step.orig_place.clone())?;
+            if step.reparents {
+                self.run_layout_for_node(g, id)?;
+            }
+            self.run_layout_for_parents(g, &[step.orig_parent.clone(), step.new_parent.clone()])
+        }
+    }
+}

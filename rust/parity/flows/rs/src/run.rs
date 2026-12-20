@@ -20,7 +20,9 @@ use slint::platform::{PointerEventButton, WindowEvent};
 use slint::{ComponentHandle as _, LogicalPosition};
 
 use crate::dump::{Json, RawDocument, canonical_dump, json_from_v};
-use crate::flow::{Button, Checkpoint, FieldValue, Flow, PointerAction, Step, Wait, WaitName};
+use crate::flow::{
+    Button, Checkpoint, ClickTarget, FieldValue, Flow, PointerAction, Step, Wait, WaitName,
+};
 use crate::keys::{KeyChord, Modifier, modifier_code, wheel_flags};
 
 /// A step that could not run, with the 1-based step index and the reason.
@@ -85,6 +87,12 @@ pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSum
         let _ = fs::remove_file(&fixture_path);
     }
     open_result.map_err(|error| RunError::setup(format!("open headless: {error}")))?;
+    // `chrome: false` boots the TS app with `no-chrome`: no side panels around the canvas.
+    if let Some(window) = headless_window() {
+        window
+            .global::<pairdraw_desktop::Panels>()
+            .set_open(flow.chrome);
+    }
     use_light_page();
     set_initial_view(flow);
 
@@ -199,7 +207,22 @@ fn execute_step(
                 FieldValue::Number(number) => js_json::number_to_string(*number),
             },
         ),
-        Step::Click { role, label, nth } => run_click(role, label, *nth),
+        Step::Click {
+            role,
+            label,
+            nth,
+            region,
+            double,
+            save_as,
+        } => {
+            if let Some(name) = save_as {
+                return Err(format!(
+                    "click saveAs \"{name}\" needs the desktop save dialog in place of a download; no runner for it yet"
+                ));
+            }
+            run_click(role, label, *nth, region.as_deref(), *double)
+        }
+        Step::Drag { from, to, at } => run_drag(from, to, *at),
         Step::Type(text) => run_type(text),
         Step::Save { as_name } => run_save(out_dir, as_name, written),
         Step::Reopen(name) => run_reopen(flow, out_dir, name),
@@ -449,33 +472,140 @@ fn accessible_role(name: &str) -> Result<AccessibleRole, String> {
         "textbox" | "textinput" => AccessibleRole::TextInput,
         "tree" => AccessibleRole::Tree,
         "progressbar" => AccessibleRole::ProgressIndicator,
+        // Slint has no tree item role: a layer row is a list item of the `tree`.
+        "treeitem" => AccessibleRole::ListItem,
+        "region" => AccessibleRole::Region,
         other => return Err(format!("unknown accessible role \"{other}\"")),
     };
     Ok(role)
 }
 
-fn run_click(role: &str, label: &str, nth: Option<u32>) -> Result<(), String> {
+/// The `nth` shown element with `role` and the exact accessible `label`, inside the region named
+/// `region` when given (`page.getByRole(role, { name, exact: true })`).
+fn find_target(
+    role: &str,
+    label: &str,
+    nth: Option<u32>,
+    region: Option<&str>,
+) -> Result<ElementHandle, String> {
     let window = window()?;
     let wanted_role = accessible_role(role)?;
-    let matches: Vec<ElementHandle> = ElementHandle::find_by_accessible_label(&*window, label)
-        .filter(|element| element.accessible_role() == Some(wanted_role))
-        .collect();
+    let shown = |element: &ElementHandle| {
+        let size = element.size();
+        size.width > 0.0 && size.height > 0.0
+    };
+    let matches: Vec<ElementHandle> = match region {
+        Some(region) => {
+            let scope = ElementHandle::find_by_accessible_label(&*window, region)
+                .find(|element| element.accessible_role() == Some(AccessibleRole::Region))
+                .ok_or_else(|| format!("no region with accessible label \"{region}\""))?;
+            scope
+                .query_descendants()
+                .match_accessible_label(label)
+                .match_accessible_role(wanted_role)
+                .find_all()
+                .into_iter()
+                .filter(shown)
+                .collect()
+        }
+        None => ElementHandle::find_by_accessible_label(&*window, label)
+            .filter(|element| element.accessible_role() == Some(wanted_role))
+            .filter(shown)
+            .collect(),
+    };
     let index = nth.unwrap_or(0) as usize;
-    let element = matches.get(index).ok_or_else(|| {
+    matches.into_iter().nth(index).ok_or_else(|| {
+        let seen: Vec<String> = ElementHandle::find_by_accessible_label(&*window, label)
+            .map(|element| {
+                let size = element.size();
+                format!(
+                    "{:?} {}x{}",
+                    element.accessible_role(),
+                    size.width,
+                    size.height
+                )
+            })
+            .collect();
         format!(
-            "click: no element with role \"{role}\" and accessible label \"{label}\" at index {index} (found {})",
-            matches.len()
+            "no element with role \"{role}\" and accessible label \"{label}\" at index {index} (same label: [{}])",
+            seen.join(", ")
         )
-    })?;
-    element.mock_single_click(PointerEventButton::Left);
+    })
+}
+
+/// The centre of `element` in window logical pixels (where Playwright clicks).
+fn center_of(element: &ElementHandle) -> LogicalPosition {
+    let origin = element.absolute_position();
+    let size = element.size();
+    LogicalPosition::new(origin.x + size.width / 2.0, origin.y + size.height / 2.0)
+}
+
+/// A left click at `position`, or a double click: two press and release pairs at one point.
+fn click_at(position: LogicalPosition, double: bool) -> Result<(), String> {
+    let button = PointerEventButton::Left;
+    dispatch(WindowEvent::PointerMoved { position })?;
+    for index in 0..if double { 2 } else { 1 } {
+        if index > 0 {
+            mock_elapsed_time(Duration::from_millis(16));
+        }
+        dispatch(WindowEvent::PointerPressed { position, button })?;
+        dispatch(WindowEvent::PointerReleased { position, button })?;
+    }
     Ok(())
 }
 
+fn run_click(
+    role: &str,
+    label: &str,
+    nth: Option<u32>,
+    region: Option<&str>,
+    double: bool,
+) -> Result<(), String> {
+    let element =
+        find_target(role, label, nth, region).map_err(|error| format!("click: {error}"))?;
+    click_at(center_of(&element), double)
+}
+
+/// `from.dragTo(to, { targetPosition })`: press on the source's centre, move onto the target
+/// point, release there.
+fn run_drag(from: &ClickTarget, to: &ClickTarget, at: Option<[f64; 2]>) -> Result<(), String> {
+    let source = find_target(&from.role, &from.label, from.nth, None)
+        .map_err(|error| format!("drag from: {error}"))?;
+    let target = find_target(&to.role, &to.label, to.nth, None)
+        .map_err(|error| format!("drag to: {error}"))?;
+    let start = center_of(&source);
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "window logical pixels are f32"
+    )]
+    let end = match at {
+        Some([x, y]) => {
+            let origin = target.absolute_position();
+            LogicalPosition::new(origin.x + x as f32, origin.y + y as f32)
+        }
+        None => center_of(&target),
+    };
+    let button = PointerEventButton::Left;
+    dispatch(WindowEvent::PointerMoved { position: start })?;
+    dispatch(WindowEvent::PointerPressed {
+        position: start,
+        button,
+    })?;
+    dispatch(WindowEvent::PointerMoved { position: end })?;
+    dispatch(WindowEvent::PointerMoved { position: end })?;
+    dispatch(WindowEvent::PointerReleased {
+        position: end,
+        button,
+    })
+}
+
+/// `runField`: a text input is filled and confirmed; a composite number field (role spinbutton)
+/// is clicked, its text selected and typed over, then confirmed with Enter.
 fn run_field(region: &str, label: &str, value: String) -> Result<(), String> {
     let window = window()?;
     let region_element = ElementHandle::find_by_accessible_label(&*window, region)
-        .next()
-        .ok_or_else(|| format!("field: no element with accessible label \"{region}\" (region)"))?;
+        .find(|element| element.accessible_role() == Some(AccessibleRole::Region))
+        .ok_or_else(|| format!("field: no region with accessible label \"{region}\""))?;
     let control = region_element
         .query_descendants()
         .match_accessible_label(label)
@@ -483,7 +613,13 @@ fn run_field(region: &str, label: &str, value: String) -> Result<(), String> {
         .ok_or_else(|| {
             format!("field: no element labeled \"{label}\" inside region \"{region}\"")
         })?;
-    control.set_accessible_value(value);
+    if control.accessible_role() == Some(AccessibleRole::TextInput) {
+        control.set_accessible_value(value);
+        return press_char('\n');
+    }
+    click_at(center_of(&control), false)?;
+    run_key("secondary-a")?;
+    run_type(&value)?;
     press_char('\n')
 }
 
@@ -590,7 +726,12 @@ fn style_runs_json(
 
 pub fn document_snapshot(app: &App) -> Result<RawDocument, String> {
     let graph = app.document.graph();
-    let tree = rpc::execute(graph, "tree", &Args::default())?;
+    // The page in front, as the TS dump asks for `page_id: store.state.currentPageId`.
+    let mut tree_args = Args::default();
+    tree_args
+        .text
+        .push(("page_id", app.editor.state.current_page_id.clone()));
+    let tree = rpc::execute(graph, "tree", &tree_args)?;
     let page = json_from_v(&tree.get("page"));
     let mut ids = Vec::new();
     let tree_json = json_from_v(&tree.get("children"));

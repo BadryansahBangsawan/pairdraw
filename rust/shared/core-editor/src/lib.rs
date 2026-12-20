@@ -40,6 +40,7 @@ pub mod edit_scope;
 pub mod error;
 mod layers;
 pub mod layout;
+pub mod panel;
 pub mod paths;
 mod rename;
 mod selection;
@@ -107,6 +108,8 @@ pub enum Act {
     E7(e7::Act),
     /// A step of slice E3: delete, duplicate, pages and compression.
     E3(e3::Act),
+    /// A layer move of `reorderChildWithUndo`: redo (`true`) or undo (`false`) (reorder.ts:84).
+    Reorder(Rc<structure::Reorder>, bool),
 }
 
 type Entry = UndoEntry<Act>;
@@ -394,7 +397,7 @@ impl Editor {
     }
 
     /// `getSelectedNodes()`: copies, in selection order, of the layers that exist.
-    pub(crate) fn selected_nodes(&self, g: &Graph) -> Vec<SceneNode> {
+    pub fn selected_nodes(&self, g: &Graph) -> Vec<SceneNode> {
         self.state
             .selected_ids
             .iter()
@@ -447,8 +450,9 @@ impl Editor {
         }
     }
 
-    /// `ctx.undo.runBatch(label, run)`.
-    pub(crate) fn run_batch<T>(
+    /// `ctx.undo.runBatch(label, run)`: one undo step for everything `run` pushes; a failure
+    /// rolls back what it did.
+    pub fn run_batch<T>(
         &mut self,
         g: &mut Graph,
         label: &JsString,
@@ -508,6 +512,7 @@ impl Editor {
             Act::E5(act) => self.run_e5_act(g, act),
             Act::E7(act) => self.run_e7_act(g, act),
             Act::E3(act) => self.run_e3_act(g, act),
+            Act::Reorder(step, redo) => self.run_reorder_act(g, step, *redo),
         }
     }
 

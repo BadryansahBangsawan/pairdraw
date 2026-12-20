@@ -1,0 +1,38 @@
+// The Theme global, shared by app.slint and panels.slint.
+
+/// The resolved colours of the theme in effect (`ui-theme` tokens plus the accent palette),
+/// written by `rust/desktop/src/shell.rs`.
+export global Theme {
+    in-out property <color> canvas;
+    in-out property <color> panel;
+    in-out property <color> panel-field;
+    in-out property <color> well;
+    in-out property <color> faint;
+    in-out property <color> raised;
+    in-out property <color> surface;
+    in-out property <color> muted;
+    in-out property <color> hover;
+    in-out property <color> border;
+    in-out property <color> accent;
+    in-out property <color> panel-focus;
+    in-out property <color> panel-selected;
+    in-out property <color> panel-selected-muted;
+    in-out property <color> divider;
+    in-out property <color> panel-field-hover;
+    in-out property <color> input;
+    in-out property <color> on-accent;
+    in-out property <color> warning;
+    in-out property <color> warning-bg;
+    in-out property <color> warning-border;
+    in-out property <color> error-fill;
+    in-out property <color> error;
+    in-out property <color> white;
+    in-out property <color> black;
+    /// The strongest layer of `--elevation-floating` (Slint draws one drop shadow).
+    in-out property <color> floating-shadow-color;
+    in-out property <length> floating-shadow-blur;
+    in-out property <length> floating-shadow-y;
+    /// `font-ui` (`src/app.css`), the bundled Instrument Sans.
+    out property <string> font-ui: "Instrument Sans";
+}
+

@@ -26,6 +26,8 @@ fig-session = { path = "../shared/fig-session" }
 pairdraw-pen = { path = "../shared/pen" }
 pairdraw-renderer = { path = "../renderer" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
+sg-script = { path = "../shared/sg-script" }
+js-json = { path = "../shared/js-json" }
 ui-commands = { path = "../shared/ui-commands" }
 ui-theme = { path = "../shared/ui-theme" }
 app-documents = { path = "../shared/app-documents" }

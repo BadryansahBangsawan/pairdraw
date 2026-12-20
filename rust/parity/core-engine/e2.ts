@@ -26,18 +26,39 @@
  *   `setGridPlacement` (`ids`, optional `column`, `row`, `columnSpan`, `rowSpan`),
  *   `removeGridTrack` (`id`, `prop`, `index`): the layout-mode actions (`editor/layout-mode.ts`).
  *   An enum argument outside its type fails as `InvalidOp: "<key>" must be one of <values>`.
+ * - `evaluateNumberExpression` (`expression`, `current`, optional `max` and `mixed`),
+ *   `clampNumberValue` (`value`, optional `min`, `max`), `normalizeNumberValue` (`value`): what a
+ *   Design panel number field makes of typed text (`packages/vue/src/controls/number-expression`).
+ * - `panelNumber` (`value`), `panelPosition` (`id`), `panelRotation` (`id`), `panelPositionChange`
+ *   (`id`, `axis`, `value`), `panelRotationChange` (`id`, `degrees`): the Design panel's numbers
+ *   (`packages/core/src/geometry/figma.ts`); null for a missing layer.
+ * - `reorderChildWithUndo` (`id`, `parentId`, `index`): the layers panel's drop
+ *   (`editor/structure/reorder.ts`), one `Reorder` step that may reparent the layer.
  *
  * E1's structure commands (`setChildOrder`, the z-order commands, group fits, moves to a page)
  * lay out their auto-layout parents here instead of being refused. No text measurer is installed
  * in a headless editor, so text is sized from its stored box or the estimate.
  */
 import type { NodePreview } from '../../../packages/core/src/editor/node-preview.ts'
+import {
+  panelNumber,
+  panelPosition,
+  panelPositionChange,
+  panelRotation,
+  panelRotationChange
+} from '../../../packages/core/src/geometry/figma.ts'
 import { computeAllLayouts, computeLayout } from '../../../packages/core/src/layout.ts'
+import {
+  clampNumberValue,
+  evaluateNumberExpression,
+  normalizeNumberValue
+} from '../../../packages/vue/src/controls/number-expression/evaluate.ts'
 import type { GridPosition } from '../../../packages/scene-graph/src/types.ts'
 import { encode } from '../scene-graph/core/codec.ts'
 import {
   nodeFields,
   num,
+  optionalBool,
   optionalNum,
   optionalText,
   text,
@@ -144,6 +165,47 @@ const e2Ops: SliceOps = (name, op, run) => {
       const prop = oneOf(op, 'prop', ['gridTemplateColumns', 'gridTemplateRows'] as const)
       const index = num(op, 'index')
       editorOf(run.graph).editor.removeGridTrack(id, prop, index)
+      return encode(undefined)
+    }
+    case 'evaluateNumberExpression': {
+      const expression = text(op, 'expression')
+      const current = num(op, 'current')
+      const max = optionalNum(op, 'max')
+      const mixed = optionalBool(op, 'mixed')
+      return encode(evaluateNumberExpression(expression, { current, max, mixed }))
+    }
+    case 'clampNumberValue':
+      return encode(clampNumberValue(num(op, 'value'), optionalNum(op, 'min'), optionalNum(op, 'max')))
+    case 'normalizeNumberValue':
+      return encode(normalizeNumberValue(num(op, 'value')))
+    case 'panelNumber':
+      return encode(panelNumber(num(op, 'value')))
+    case 'panelPosition': {
+      const node = run.graph.getNode(text(op, 'id'))
+      return encode(node ? panelPosition(node, run.graph) : null)
+    }
+    case 'panelRotation': {
+      const node = run.graph.getNode(text(op, 'id'))
+      return encode(node ? panelRotation(node, run.graph) : null)
+    }
+    case 'panelPositionChange': {
+      const id = text(op, 'id')
+      const axis = oneOf(op, 'axis', ['x', 'y'] as const)
+      const value = num(op, 'value')
+      const node = run.graph.getNode(id)
+      return encode(node ? panelPositionChange(node, run.graph, axis, value) : null)
+    }
+    case 'panelRotationChange': {
+      const id = text(op, 'id')
+      const degrees = num(op, 'degrees')
+      const node = run.graph.getNode(id)
+      return encode(node ? panelRotationChange(node, run.graph, degrees) : null)
+    }
+    case 'reorderChildWithUndo': {
+      const id = text(op, 'id')
+      const parentId = text(op, 'parentId')
+      const index = num(op, 'index')
+      editorOf(run.graph).editor.reorderChildWithUndo(id, parentId, index)
       return encode(undefined)
     }
     default:

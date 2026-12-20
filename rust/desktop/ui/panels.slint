@@ -1,0 +1,2299 @@
+// The editor's left sidebar of slice U3 (docs/specs/rust-native-ui.md): the view switcher
+// (`LayersPanel.vue`), the pages list (`PagesPanel.vue`), the layer tree (`LayerTree/*.vue`), the
+// design panel (`PropertiesPanel.vue`, `DesignPanel.vue`, `properties/*`), the colour picker
+// (`ColorPicker/*`, `fill-picker/*`) and the font picker (`font-picker/*`), ported from the Vue
+// app at `003ed1ce49`. Sizes are the Vue classes in px (Tailwind `--spacing` is 4px); colours come
+// from the `Theme` global. Every control a flow touches carries the Vue control's role and
+// accessible name (ADR-061). The data and the callbacks live in the `Panels` global, which
+// `rust/desktop/src/shell/panels.rs` fills and answers.
+
+import { Theme } from "shell-theme.slint";
+
+/// A page row (`PagesPanel.vue`).
+export struct PageRowData {
+    id: string,
+    name: string,
+    current: bool,
+    editing: bool,
+}
+
+/// A visible row of the layer tree (`visibleLayerRows`).
+export struct LayerRowData {
+    id: string,
+    name: string,
+    /// 1 for a top-level layer.
+    level: int,
+    icon: image,
+    has-children: bool,
+    expanded: bool,
+    selected: bool,
+    visible: bool,
+    locked: bool,
+    editing: bool,
+    /// The row's accessible name: the name followed by its buttons' names, as Chromium computes
+    /// a `treeitem`'s name from its content.
+    label: string,
+    lock-label: string,
+    hide-label: string,
+    /// A layer inside a hidden parent is drawn faded.
+    dimmed: bool,
+}
+
+/// A fill or stroke paint row (`PaintRow`).
+export struct PaintRowData {
+    index: int,
+    /// 0 solid, 1 gradient, 2 image.
+    kind: int,
+    swatch: color,
+    /// A gradient's last stop; the swatch blends from `swatch` to it.
+    swatch-end: color,
+    hex: string,
+    opacity: string,
+    visible: bool,
+    kind-label: string,
+}
+
+export struct EffectRowData {
+    index: int,
+    label: string,
+    visible: bool,
+}
+
+export struct ExportRowData {
+    index: int,
+    scale: string,
+    format: string,
+}
+
+export struct FontRowData {
+    family: string,
+    selected: bool,
+    /// Where the family comes from (`BUNDLED`, `LOCAL`, `FONTSOURCE`, ...).
+    source: string,
+}
+
+/// What the sidebar shows and what its controls send; `shell/panels.rs` owns both.
+export global Panels {
+    in-out property <bool> open: true;
+    /// `leftPanelView`: "file" or "design" ("assets" is slice U4/U9).
+    in-out property <string> view: "file";
+    in-out property <string> view-group-label: "Left panel view";
+    in-out property <string> layers-label: "Layers";
+    in-out property <string> assets-label: "Assets";
+    in-out property <string> design-label: "Design";
+    in-out property <string> code-label: "Code";
+    in-out property <string> lint-label: "Lint";
+
+    // Pages.
+    in-out property <[PageRowData]> pages;
+    in-out property <string> pages-label: "Pages";
+    in-out property <string> add-page-label: "Add page";
+    in-out property <string> page-name-label: "Page name";
+    in-out property <string> rename-label: "Rename";
+    in-out property <string> delete-label: "Delete";
+
+    // Layers.
+    in-out property <[LayerRowData]> layers;
+    in-out property <string> layer-name-label: "Layer name";
+    in-out property <string> expand-label: "Expand";
+    in-out property <length> layers-scroll;
+
+    // Design panel: 0 nothing selected (page), 1 one layer, 2 several.
+    in-out property <int> design-mode;
+    in-out property <string> header-name;
+    in-out property <string> header-type;
+    in-out property <image> header-icon;
+    in-out property <string> mask-label: "Use as mask";
+    in-out property <bool> show-position;
+    in-out property <bool> show-layout;
+    /// The selection's texts' resizing (`TextResizingControl`): 0 auto width, 1 auto height,
+    /// 2 fixed, -1 mixed; hidden without texts.
+    in-out property <bool> show-text-resize;
+    in-out property <bool> fills-mixed;
+    in-out property <bool> strokes-mixed;
+    in-out property <bool> effects-mixed;
+    in-out property <int> text-resize: -1;
+    /// Several layers: `SelectionLayoutSection`'s width and height side by side.
+    in-out property <bool> multi-layout;
+    /// `Hug` or `Fill` beside a size that follows its content or its parent, else empty.
+    in-out property <string> width-sizing;
+    in-out property <string> height-sizing;
+    in-out property <bool> show-appearance;
+    in-out property <bool> show-typography;
+    in-out property <bool> show-fill;
+    in-out property <bool> show-stroke;
+    in-out property <bool> show-effects;
+    in-out property <bool> show-radius;
+    in-out property <string> x;
+    in-out property <string> y;
+    in-out property <string> rotation;
+    in-out property <string> width;
+    in-out property <string> height;
+    in-out property <bool> auto-layout;
+    /// 0 freeform, 1 vertical, 2 horizontal, 3 grid.
+    in-out property <int> layout-flow;
+    in-out property <string> gap;
+    in-out property <string> gap-label: "Vertical gap";
+    in-out property <string> pad-h;
+    in-out property <string> pad-v;
+    in-out property <bool> clip;
+    in-out property <bool> ratio-locked;
+    in-out property <bool> layer-visible: true;
+    in-out property <string> blend: "Pass through";
+    in-out property <string> opacity;
+    in-out property <string> radius;
+    in-out property <string> font-family;
+    in-out property <string> font-weight;
+    in-out property <string> font-size;
+    in-out property <string> line-height;
+    in-out property <string> letter-spacing;
+    /// 0 left, 1 center, 2 right, 3 justified.
+    in-out property <int> text-align;
+    in-out property <[PaintRowData]> fills;
+    in-out property <[PaintRowData]> strokes;
+    in-out property <string> stroke-weight;
+    in-out property <[EffectRowData]> effects;
+    in-out property <[ExportRowData]> exports;
+    in-out property <color> page-swatch;
+    in-out property <string> page-hex;
+    in-out property <string> page-opacity;
+    in-out property <length> design-scroll;
+
+    // Colour picker (`FillPicker`).
+    in-out property <bool> picker-open;
+    in-out property <length> picker-y;
+    in-out property <float> picker-hue;
+    in-out property <float> picker-sat;
+    in-out property <float> picker-val;
+    in-out property <float> picker-alpha: 1;
+    in-out property <string> picker-alpha-text;
+    in-out property <string> picker-hue-text;
+    in-out property <string> picker-red;
+    in-out property <string> picker-green;
+    in-out property <string> picker-blue;
+    in-out property <[color]> picker-doc-colors;
+    in-out property <color> picker-color;
+    /// 0 solid, 1 linear gradient.
+    in-out property <int> picker-kind;
+    in-out property <[color]> picker-stops;
+    in-out property <[float]> picker-stop-positions;
+    in-out property <int> picker-stop;
+
+    // Font picker (`FontPicker`).
+    in-out property <bool> fonts-open;
+    /// How far the list starts scrolled, so the chosen family shows first.
+    in-out property <length> fonts-scroll;
+    in-out property <length> fonts-y;
+    in-out property <string> fonts-query;
+    in-out property <[FontRowData]> fonts;
+
+    callback choose-view(string);
+    callback page-click(string);
+    callback page-rename-start(string);
+    callback page-rename(string, string);
+    callback rename-cancel();
+    callback add-page();
+    callback delete-page(string);
+    /// A page row dropped at `y` in the list's content (px from the first row's top).
+    callback page-drop(string, float);
+    callback layer-click(string, bool, bool);
+    callback layer-rename-start(string);
+    callback layer-rename(string, string);
+    callback layer-toggle-expand(string);
+    callback layer-toggle-visible(string);
+    callback layer-toggle-lock(string);
+    /// A layer row dropped at `y` in the tree's content.
+    callback layer-drop(string, float);
+    /// A design field committed: its id and the text typed.
+    callback field(string, string);
+    /// A design panel button: its action id.
+    callback action(string);
+    callback open-color(string, length);
+    callback picker-pick(float, float);
+    callback picker-set-hue(float);
+    callback picker-set-alpha(float);
+    callback picker-set-kind(int);
+    callback picker-choose-stop(int);
+    callback picker-close();
+    callback picker-set-hue-text(string);
+    callback picker-set-alpha-text(string);
+    callback picker-set-channel(int, string);
+    callback picker-pick-doc(int);
+    callback open-fonts(length);
+    callback fonts-query-edited(string);
+    callback font-chosen(string);
+    callback fonts-close();
+
+    // The option menu of a select field (`AppSelect`).
+    in-out property <bool> menu-open;
+    in-out property <length> menu-x;
+    in-out property <length> menu-y;
+    in-out property <length> menu-width;
+    in-out property <string> menu-label;
+    in-out property <[string]> menu-items;
+    in-out property <int> menu-current: -1;
+    callback open-menu(string, length, length, length);
+    callback menu-pick(int);
+    callback menu-close();
+    /// Keyboard focus goes back to the canvas (after a field commits or a rename ends).
+    callback focus-canvas();
+}
+
+/// `IconButton` size `xs`/`sm` in a panel: `size-6 rounded-md`, a `size-3.5` icon.
+export component PanelIconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> active;
+    in property <bool> enabled: true;
+    in property <length> icon-size: 14px;
+    callback clicked();
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: root.active ? Theme.accent.with-alpha(0.15) : touch.has-hover && root.enabled ? Theme.hover : transparent;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    Image {
+        source: root.icon;
+        width: root.icon-size;
+        height: root.icon-size;
+        colorize: root.active ? Theme.panel-focus : touch.has-hover ? Theme.surface : Theme.muted;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// `NumberField`: a `h-7 rounded-lg bg-panel-field` box with a prefix letter or icon, the value
+/// and a suffix; a click turns it into an input (`role=spinbutton` until then).
+export component NumberField inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <string> prefix;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <string> suffix;
+    in property <string> field-id;
+    in property <bool> enabled: true;
+    /// A trailing select (`SizeAxisField`'s sizing): the menu it opens and its short label.
+    in property <string> menu;
+    in property <string> menu-label;
+    property <bool> editing;
+    property <bool> committed;
+    height: 28px;
+    border-radius: 8px;
+    background: Theme.panel-field;
+    border-width: 1px;
+    border-color: root.editing ? Theme.panel-focus : touch.has-hover ? Theme.border : transparent;
+    accessible-role: spinbox;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-action-set-value(text) => { Panels.field(root.field-id, text); }
+    function finish(text: string) {
+        if (!root.committed) {
+            root.committed = true;
+            root.editing = false;
+            Panels.field(root.field-id, text);
+            Panels.focus-canvas();
+        }
+    }
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        spacing: 5px;
+        if root.has-icon: VerticalLayout {
+            alignment: center;
+            Image {
+                width: 14px;
+                height: 14px;
+                source: root.icon;
+                colorize: Theme.muted;
+                accessible-role: none;
+            }
+        }
+        if root.prefix != "": Text {
+            text: root.prefix;
+            vertical-alignment: center;
+            font-size: 11px;
+            color: Theme.muted;
+            accessible-role: none;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            if !root.editing: Text {
+                width: 100%;
+                height: 100%;
+                text: root.value;
+                vertical-alignment: center;
+                overflow: elide;
+                font-size: 12px;
+                color: root.value == "Mixed" ? Theme.muted : Theme.surface;
+                accessible-role: none;
+            }
+            if root.editing: FocusScope {
+                width: 100%;
+                height: 100%;
+                key-pressed(event) => {
+                    if (event.text == Key.Escape) {
+                        root.committed = true;
+                        root.editing = false;
+                        Panels.focus-canvas();
+                        return accept;
+                    }
+                    reject
+                }
+                input := TextInput {
+                    width: 100%;
+                    height: 100%;
+                    vertical-alignment: center;
+                    single-line: true;
+                    font-size: 12px;
+                    color: Theme.surface;
+                    selection-background-color: Theme.accent.with-alpha(0.4);
+                    // The field itself carries the role, label and value.
+                    accessible-role: none;
+                    init => {
+                        self.text = root.value == "Mixed" ? "" : root.value;
+                        self.focus();
+                        self.select-all();
+                    }
+                    accepted => { root.finish(self.text); }
+                    changed has-focus => {
+                        if (!self.has-focus) { root.finish(self.text); }
+                    }
+                }
+            }
+        }
+        if root.suffix != "": Text {
+            text: root.suffix;
+            vertical-alignment: center;
+            font-size: 12px;
+            color: Theme.muted;
+            accessible-role: none;
+        }
+        if root.menu != "": Rectangle {
+            width: menu-button.width - 6px;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled && !root.editing;
+        mouse-cursor: text;
+        clicked => {
+            root.committed = false;
+            root.editing = true;
+        }
+    }
+    menu-button := Rectangle {
+        visible: root.menu != "";
+        x: parent.width - self.width - 1px;
+        y: 1px;
+        width: root.menu-label != "" ? menu-text.preferred-width + 30px : 24px;
+        height: parent.height - 2px;
+        accessible-role: combobox;
+        accessible-label: root.label;
+        accessible-value: root.menu-label;
+        accessible-action-default => { Panels.open-menu(root.menu, root.absolute-position.x, root.absolute-position.y, root.width); }
+        menu-text := Text {
+            x: 6px;
+            visible: root.menu-label != "";
+            text: root.menu-label;
+            vertical-alignment: center;
+            font-size: 11px;
+            color: Theme.muted;
+            accessible-role: none;
+        }
+        Image {
+            x: parent.width - 18px;
+            width: 12px;
+            height: 12px;
+            source: @image-url("icons/chevron-down.svg");
+            colorize: Theme.muted;
+            accessible-role: none;
+        }
+        TouchArea {
+            enabled: root.menu != "";
+            clicked => { Panels.open-menu(root.menu, root.absolute-position.x, root.absolute-position.y, root.width); }
+        }
+    }
+}
+
+/// A section of the design panel (`PropertySection`): `px-3 py-2`, its heading row (`h-6`,
+/// `text-[10.5px] font-medium text-muted`) with trailing actions, then the body.
+export component Section inherits Rectangle {
+    in property <string> title;
+    accessible-role: region;
+    accessible-label: root.title;
+    VerticalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 8px;
+        padding-bottom: 10px;
+        spacing: 6px;
+        @children
+    }
+}
+
+component SectionHeading inherits HorizontalLayout {
+    in property <string> title;
+    height: 24px;
+    spacing: 2px;
+    Text {
+        text: root.title;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+        font-size: 10.5px;
+        font-weight: 500;
+        color: Theme.muted;
+        accessible-role: none;
+    }
+    @children
+}
+
+component FieldLabel inherits Text {
+    vertical-alignment: center;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: Theme.muted;
+    accessible-role: none;
+}
+
+/// A read-only select box (`AppSelect` trigger in a panel): `h-7 rounded-lg bg-panel-field`.
+component SelectBox inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    /// The menu the field opens (`Panels.open-menu`), or none for a field that calls `clicked`.
+    in property <string> menu;
+    callback clicked();
+    height: 28px;
+    border-radius: 8px;
+    background: Theme.panel-field;
+    accessible-role: combobox;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    Text {
+        x: 9px;
+        width: parent.width - 30px;
+        height: parent.height;
+        text: root.value;
+        vertical-alignment: center;
+        overflow: elide;
+        font-size: 12px;
+        color: Theme.surface;
+        accessible-role: none;
+    }
+    Image {
+        x: parent.width - 22px;
+        width: 14px;
+        height: 14px;
+        source: @image-url("icons/chevron-down.svg");
+        colorize: Theme.muted;
+        accessible-role: none;
+    }
+    TouchArea {
+        clicked => {
+            if (root.menu != "") {
+                Panels.open-menu(root.menu, root.absolute-position.x, root.absolute-position.y, root.width);
+            } else {
+                root.clicked();
+            }
+        }
+    }
+}
+
+/// The segmented switch of `SegmentedControl.vue`: a `rounded-lg bg-well p-0.5` track, the
+/// active segment `bg-raised rounded-md`.
+component Segment inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: 24px;
+    border-radius: 6px;
+    background: root.active ? Theme.raised : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-item-selected: root.active;
+    accessible-checked: root.active;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    opacity: root.enabled ? 1 : 0.5;
+    // `flex-1` over the label's width (`px-2.5`), as the Vue switcher sizes its segments.
+    preferred-width: label.preferred-width + 20px;
+    horizontal-stretch: 1;
+    label := Text {
+        text: root.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-size: 12px;
+        color: root.active || (touch.has-hover && root.enabled) ? Theme.surface : Theme.muted;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// `TextResizingControl.vue`: auto width, auto height and fixed size, as icons.
+component TextResizeControl inherits Rectangle {
+    height: 28px;
+    border-radius: 8px;
+    background: Theme.well;
+    accessible-role: groupbox;
+    accessible-label: "Resizing";
+    HorizontalLayout {
+        padding: 2px;
+        spacing: 2px;
+        for mode[i] in [
+            { label: "Auto width", icon: @image-url("icons/move-horizontal.svg") },
+            { label: "Auto height", icon: @image-url("icons/wrap-text.svg") },
+            { label: "Fixed size", icon: @image-url("icons/lock.svg") },
+        ]: Rectangle {
+            border-radius: 6px;
+            background: Panels.text-resize == i ? Theme.raised : transparent;
+            accessible-role: button;
+            accessible-label: mode.label;
+            accessible-checked: Panels.text-resize == i;
+            accessible-action-default => { Panels.action("text-resize:" + i); }
+            Image {
+                width: 14px;
+                height: 14px;
+                source: mode.icon;
+                colorize: Panels.text-resize == i ? Theme.surface : Theme.muted;
+                accessible-role: none;
+            }
+            TouchArea {
+                clicked => { Panels.action("text-resize:" + i); }
+            }
+        }
+    }
+}
+
+/// A segment that is a tab of a tab list (`TabsTrigger`).
+component TabSegment inherits Segment {
+    accessible-role: tab;
+    // Tab triggers share the list equally.
+    preferred-width: 0px;
+}
+
+/// `PagesPanel.vue` (`src/theme/page-list.ts`): the header (`Pages` and the add button), then
+/// one `h-6.5 rounded-lg px-1.5` row per page, the current one tinted; double-click renames.
+component PagesList inherits Rectangle {
+    property <length> row-height: 26px;
+    property <string> dragging;
+    property <length> drag-y;
+    VerticalLayout {
+        HorizontalLayout {
+            height: 40px;
+            padding-left: 14px;
+            padding-right: 8px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            Text {
+                text: Panels.pages-label;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                font-size: 12px;
+                font-weight: 500;
+                color: Theme.surface;
+                accessible-role: none;
+            }
+            PanelIconButton {
+                icon: @image-url("icons/plus.svg");
+                label: Panels.add-page-label;
+                clicked => { Panels.add-page(); }
+            }
+        }
+        list := Flickable {
+            vertical-stretch: 1;
+            content-height: Panels.pages.length * root.row-height;
+            for page[index] in Panels.pages: Rectangle {
+                x: 8px;
+                y: index * root.row-height;
+                width: parent.width - 16px;
+                height: root.row-height;
+                border-radius: 8px;
+                background: page.current ? Theme.panel-selected-muted : row-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                accessible-label: page.editing ? "" : page.name;
+                accessible-action-default => { Panels.page-click(page.id); }
+                Image {
+                    x: 6px;
+                    width: 12px;
+                    height: 12px;
+                    source: @image-url("icons/file.svg");
+                    colorize: Theme.surface;
+                    accessible-role: none;
+                }
+                if !page.editing: Text {
+                    x: 24px;
+                    width: parent.width - 30px;
+                    height: parent.height;
+                    text: page.name;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    font-size: 12px;
+                    color: Theme.surface;
+                    accessible-role: none;
+                }
+                row-touch := TouchArea {
+                    enabled: !page.editing;
+                    clicked => { Panels.page-click(page.id); }
+                    double-clicked => { Panels.page-rename-start(page.id); }
+                    moved => {
+                        if (self.pressed && abs(self.mouse-y - self.pressed-y) > 4px) {
+                            root.dragging = page.id;
+                            root.drag-y = parent.y + self.mouse-y;
+                        }
+                    }
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.up && root.dragging == page.id) {
+                            Panels.page-drop(page.id, (parent.y + self.mouse-y) / 1px);
+                            root.dragging = "";
+                        } else if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                            menu.show();
+                        }
+                    }
+                }
+                if page.editing: FocusScope {
+                    x: 22px;
+                    width: parent.width - 26px;
+                    height: parent.height;
+                    key-pressed(event) => {
+                        if (event.text == Key.Escape) {
+                            Panels.rename-cancel();
+                            return accept;
+                        }
+                        reject
+                    }
+                    Rectangle {
+                        y: 3px;
+                        height: parent.height - 6px;
+                        border-radius: 4px;
+                        border-width: 1px;
+                        border-color: Theme.panel-focus;
+                        background: Theme.input;
+                        page-input := TextInput {
+                            x: 4px;
+                            width: parent.width - 8px;
+                            height: 100%;
+                            vertical-alignment: center;
+                            single-line: true;
+                            font-size: 12px;
+                            color: Theme.surface;
+                            accessible-role: text-input;
+                            accessible-label: Panels.page-name-label;
+                            init => {
+                                self.text = page.name;
+                                self.focus();
+                                self.select-all();
+                            }
+                            accepted => { Panels.page-rename(page.id, self.text); }
+                            changed has-focus => {
+                                if (!self.has-focus) { Panels.page-rename(page.id, self.text); }
+                            }
+                        }
+                    }
+                }
+                menu := PopupWindow {
+                    x: row-touch.mouse-x;
+                    y: row-touch.mouse-y;
+                    Rectangle {
+                        width: 144px;
+                        height: 64px;
+                        background: Theme.panel;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        drop-shadow-color: Theme.floating-shadow-color;
+                        drop-shadow-blur: Theme.floating-shadow-blur;
+                        drop-shadow-offset-y: Theme.floating-shadow-y;
+                        VerticalLayout {
+                            padding: 4px;
+                            for item[i] in [Panels.rename-label, Panels.delete-label]: Rectangle {
+                                height: 28px;
+                                border-radius: 8px;
+                                background: item-touch.has-hover && (i == 0 || Panels.pages.length > 1) ? Theme.hover : transparent;
+                                opacity: i == 1 && Panels.pages.length <= 1 ? 0.5 : 1;
+                                accessible-role: list-item;
+                                accessible-label: item;
+                                Text {
+                                    x: 8px;
+                                    text: item;
+                                    vertical-alignment: center;
+                                    font-size: 12px;
+                                    color: Theme.surface;
+                                    accessible-role: none;
+                                }
+                                item-touch := TouchArea {
+                                    clicked => {
+                                        if (i == 0) {
+                                            Panels.page-rename-start(page.id);
+                                        } else if (Panels.pages.length > 1) {
+                                            Panels.delete-page(page.id);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if root.dragging != "": Rectangle {
+                x: 8px;
+                y: round(root.drag-y / root.row-height) * root.row-height - 1px;
+                width: parent.width - 16px;
+                height: 2px;
+                background: Theme.accent;
+            }
+        }
+    }
+}
+
+/// `LayerTree.vue` (`src/theme/layer-tree.ts`, `LayerTree/geometry.ts`): 26px rows indented
+/// 16px per level, the disclosure (`w-4`), the type icon (`size-3`), the name, and the lock and
+/// hide buttons (`size-4`) that show on hover or while set.
+component LayerTree inherits Rectangle {
+    property <length> row-height: 26px;
+    property <string> dragging;
+    property <length> drag-y;
+    accessible-role: AccessibleRole.tree;
+    accessible-label: Panels.layers-label;
+    tree := Flickable {
+        width: parent.width;
+        height: parent.height;
+        content-height: Panels.layers.length * root.row-height + 8px;
+        content-y <=> Panels.layers-scroll;
+        for layer[index] in Panels.layers: layer-row := Rectangle {
+            x: 8px;
+            y: index * root.row-height;
+            width: parent.width - 16px;
+            height: root.row-height;
+            border-radius: 8px;
+            background: layer.selected ? Theme.panel-selected-muted : row-touch.has-hover ? Theme.hover : transparent;
+            accessible-role: list-item;
+            accessible-label: layer.editing ? "" : layer.label;
+            accessible-item-selected: layer.selected;
+            accessible-expandable: layer.has-children;
+            accessible-expanded: layer.expanded;
+            accessible-action-default => { Panels.layer-click(layer.id, false, false); }
+            accessible-action-expand => { Panels.layer-toggle-expand(layer.id); }
+            property <length> indent: (layer.level - 1) * 16px;
+            property <float> ink-opacity: !layer.visible || layer.dimmed ? 0.5 : 1;
+            row-touch := TouchArea {
+                enabled: !layer.editing;
+                double-clicked => { Panels.layer-rename-start(layer.id); }
+                moved => {
+                    if (self.pressed && abs(self.mouse-y - self.pressed-y) > 4px) {
+                        root.dragging = layer.id;
+                        root.drag-y = parent.y + self.mouse-y;
+                    }
+                }
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                        Panels.layer-click(layer.id, event.modifiers.shift, event.modifiers.control || event.modifiers.meta);
+                    }
+                    if (event.kind == PointerEventKind.up && root.dragging == layer.id) {
+                        Panels.layer-drop(layer.id, (parent.y + self.mouse-y) / 1px);
+                        root.dragging = "";
+                    }
+                }
+            }
+            if layer.has-children: Rectangle {
+                x: parent.indent + 2px;
+                y: 5px;
+                width: 12px;
+                height: 16px;
+                accessible-role: button;
+                accessible-label: layer.name;
+                accessible-expanded: layer.expanded;
+                accessible-action-default => { Panels.layer-toggle-expand(layer.id); }
+                Image {
+                    width: 12px;
+                    height: 12px;
+                    source: layer.expanded ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
+                    colorize: Theme.surface;
+                    opacity: layer-row.ink-opacity;
+                    accessible-role: none;
+                }
+                TouchArea {
+                    clicked => { Panels.layer-toggle-expand(layer.id); }
+                }
+            }
+            Image {
+                x: parent.indent + 20px;
+                width: 12px;
+                height: 12px;
+                source: layer.icon;
+                colorize: Theme.surface;
+                opacity: parent.ink-opacity;
+                accessible-role: none;
+            }
+            if !layer.editing: Text {
+                x: parent.indent + 36px;
+                width: parent.width - parent.indent - 36px - 44px;
+                height: parent.height;
+                text: layer.name;
+                vertical-alignment: center;
+                overflow: elide;
+                font-size: 12px;
+                color: Theme.surface;
+                opacity: parent.ink-opacity;
+                accessible-role: none;
+            }
+            if layer.editing: FocusScope {
+                x: parent.indent + 34px;
+                width: parent.width - parent.indent - 34px - 4px;
+                height: parent.height;
+                key-pressed(event) => {
+                    if (event.text == Key.Escape) {
+                        Panels.rename-cancel();
+                        return accept;
+                    }
+                    reject
+                }
+                Rectangle {
+                    y: 3px;
+                    height: parent.height - 6px;
+                    border-radius: 4px;
+                    border-width: 1px;
+                    border-color: Theme.panel-focus;
+                    background: Theme.input;
+                    TextInput {
+                        x: 4px;
+                        width: parent.width - 8px;
+                        height: 100%;
+                        vertical-alignment: center;
+                        single-line: true;
+                        font-size: 12px;
+                        color: Theme.surface;
+                        accessible-role: text-input;
+                        accessible-label: Panels.layer-name-label;
+                        init => {
+                            self.text = layer.name;
+                            self.focus();
+                            self.select-all();
+                        }
+                        accepted => { Panels.layer-rename(layer.id, self.text); }
+                        changed has-focus => {
+                            if (!self.has-focus) { Panels.layer-rename(layer.id, self.text); }
+                        }
+                    }
+                }
+            }
+            if !layer.editing: HorizontalLayout {
+                x: parent.width - 40px;
+                width: 34px;
+                height: parent.height;
+                spacing: 2px;
+                alignment: end;
+                Rectangle {
+                    width: 16px;
+                    y: 5px;
+                    height: 16px;
+                    border-radius: 4px;
+                    background: lock-touch.has-hover ? Theme.hover : transparent;
+                    accessible-role: button;
+                    accessible-label: layer.lock-label;
+                    accessible-action-default => { Panels.layer-toggle-lock(layer.id); }
+                    Image {
+                        width: 12px;
+                        height: 12px;
+                        source: layer.locked ? @image-url("icons/lock.svg") : @image-url("icons/lock-open.svg");
+                        colorize: Theme.surface;
+                        visible: layer.locked || row-touch.has-hover || lock-touch.has-hover;
+                        accessible-role: none;
+                    }
+                    lock-touch := TouchArea {
+                        clicked => { Panels.layer-toggle-lock(layer.id); }
+                    }
+                }
+                Rectangle {
+                    width: 16px;
+                    y: 5px;
+                    height: 16px;
+                    border-radius: 4px;
+                    background: hide-touch.has-hover ? Theme.hover : transparent;
+                    accessible-role: button;
+                    accessible-label: layer.hide-label;
+                    accessible-action-default => { Panels.layer-toggle-visible(layer.id); }
+                    Image {
+                        width: 12px;
+                        height: 12px;
+                        source: layer.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
+                        colorize: Theme.surface;
+                        visible: !layer.visible || row-touch.has-hover || hide-touch.has-hover;
+                        accessible-role: none;
+                    }
+                    hide-touch := TouchArea {
+                        clicked => { Panels.layer-toggle-visible(layer.id); }
+                    }
+                }
+            }
+        }
+        if root.dragging != "": Rectangle {
+            x: 8px;
+            y: round(root.drag-y / root.row-height) * root.row-height - 1px;
+            width: parent.width - 16px;
+            height: 2px;
+            background: Theme.accent;
+        }
+    }
+}
+
+/// One fill or stroke row (`PaintRow`): the swatch button, the hex, the opacity, then the
+/// visibility and remove buttons.
+component PaintRow inherits HorizontalLayout {
+    in property <PaintRowData> paint;
+    in property <string> kind;
+    in property <string> remove-label;
+    in property <string> section-label;
+    callback open(length);
+    spacing: 4px;
+    height: 28px;
+    Rectangle {
+        horizontal-stretch: 1;
+        border-radius: 8px;
+        background: Theme.panel-field;
+        Rectangle {
+            x: 7px;
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            accessible-role: button;
+            accessible-label: root.section-label;
+            accessible-action-default => { root.open(0px); }
+            Rectangle {
+                x: 1px;
+                y: 1px;
+                width: 14px;
+                height: 14px;
+                border-radius: 3px;
+                background: root.paint.kind == 1 ? @linear-gradient(90deg, root.paint.swatch 0%, root.paint.swatch-end 100%) : root.paint.swatch;
+                accessible-role: image;
+                accessible-label: root.paint.kind-label;
+            }
+            TouchArea {
+                clicked => { root.open(0px); }
+            }
+        }
+        if root.paint.kind == 0: NumberField {
+            x: 26px;
+            width: 66px;
+            height: parent.height;
+            background: transparent;
+            label: root.section-label;
+            value: root.paint.hex;
+            field-id: root.kind + "-hex:" + root.paint.index;
+            accessible-role: text-input;
+        }
+        if root.paint.kind != 0: Text {
+            x: 29px;
+            width: 66px;
+            height: parent.height;
+            text: root.paint.hex;
+            vertical-alignment: center;
+            font-size: 12px;
+            color: Theme.surface;
+            accessible-role: none;
+        }
+        Rectangle {
+            x: 92px;
+            y: 6px;
+            width: 1px;
+            height: 16px;
+            background: Theme.divider;
+        }
+        NumberField {
+            x: 93px;
+            width: parent.width - 93px;
+            height: parent.height;
+            background: transparent;
+            label: "Opacity";
+            value: root.paint.opacity;
+            suffix: "%";
+            field-id: root.kind + "-opacity:" + root.paint.index;
+        }
+    }
+    PanelIconButton {
+        y: 2px;
+        icon: root.paint.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
+        label: "Toggle visibility";
+        clicked => { Panels.action(root.kind + "-visible:" + root.paint.index); }
+    }
+    PanelIconButton {
+        y: 2px;
+        icon: @image-url("icons/minus.svg");
+        label: root.remove-label;
+        clicked => { Panels.action(root.kind + "-remove:" + root.paint.index); }
+    }
+}
+
+/// `DesignPanel.vue` with the sections this build edits.
+component DesignPanel inherits Rectangle {
+    callback open-color(string, length);
+    callback open-fonts(length);
+    flick := Flickable {
+        width: parent.width;
+        height: parent.height;
+        content-height: body.preferred-height + 16px;
+        content-y <=> Panels.design-scroll;
+        body := VerticalLayout {
+            width: parent.width;
+            alignment: start;
+            // The selection header (`PanelHeader`).
+            if Panels.design-mode != 0: HorizontalLayout {
+                height: 40px;
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-top: 8px;
+                padding-bottom: 8px;
+                spacing: 8px;
+                VerticalLayout {
+                    alignment: center;
+                    Image {
+                        width: 14px;
+                        height: 14px;
+                        source: Panels.header-icon;
+                        colorize: Theme.surface;
+                        accessible-role: image;
+                        accessible-label: Panels.header-type;
+                    }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: Panels.header-name;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: Theme.surface;
+                    accessible-role: text;
+                    accessible-label: Panels.header-name;
+                }
+                if Panels.design-mode == 1: PanelIconButton {
+                    icon: @image-url("icons/shapes.svg");
+                    label: Panels.mask-label;
+                    clicked => { Panels.action("mask"); }
+                }
+            }
+            if Panels.design-mode != 0: Rectangle {
+                height: 1px;
+                background: Theme.divider;
+            }
+            if Panels.design-mode == 0: Section {
+                title: "Page";
+                SectionHeading {
+                    title: "Page";
+                }
+                HorizontalLayout {
+                    height: 28px;
+                    spacing: 4px;
+                    PaintRow {
+                        paint: {
+                            index: 0,
+                            kind: 0,
+                            swatch: Panels.page-swatch,
+                            hex: Panels.page-hex,
+                            opacity: Panels.page-opacity,
+                            visible: true,
+                            kind-label: "solid fill",
+                        };
+                        kind: "page";
+                        section-label: "Background";
+                        remove-label: "";
+                        open(y) => { root.open-color("page", self.absolute-position.y + 14px); }
+                    }
+                }
+            }
+            if Panels.show-position: Section {
+                title: "Position";
+                SectionHeading {
+                    title: "Position";
+                }
+                HorizontalLayout {
+                    height: 24px;
+                    accessible-role: groupbox;
+                    accessible-label: "Position";
+                    spacing: 2px;
+                    PanelIconButton {
+                        icon: @image-url("icons/align-start-vertical.svg");
+                        label: "Align left";
+                        clicked => { Panels.action("align-left"); }
+                    }
+                    PanelIconButton {
+                        icon: @image-url("icons/align-center-vertical.svg");
+                        label: "Align center horizontally";
+                        clicked => { Panels.action("align-center-h"); }
+                    }
+                    PanelIconButton {
+                        icon: @image-url("icons/align-end-vertical.svg");
+                        label: "Align right";
+                        clicked => { Panels.action("align-right"); }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                    PanelIconButton {
+                        icon: @image-url("icons/align-start-horizontal.svg");
+                        label: "Align top";
+                        clicked => { Panels.action("align-top"); }
+                    }
+                    PanelIconButton {
+                        icon: @image-url("icons/align-center-horizontal.svg");
+                        label: "Align center vertically";
+                        clicked => { Panels.action("align-center-v"); }
+                    }
+                    PanelIconButton {
+                        icon: @image-url("icons/align-end-horizontal.svg");
+                        label: "Align bottom";
+                        clicked => { Panels.action("align-bottom"); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    NumberField {
+                        label: "X Axis";
+                        prefix: "X";
+                        value: Panels.x;
+                        field-id: "x";
+                    }
+                    NumberField {
+                        label: "Y Axis";
+                        prefix: "Y";
+                        value: Panels.y;
+                        field-id: "y";
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    NumberField {
+                        width: 113px;
+                        label: "Rotation";
+                        has-icon: true;
+                        icon: @image-url("icons/rotate-cw.svg");
+                        value: Panels.rotation;
+                        suffix: "°";
+                        field-id: "rotation";
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 2px;
+                        PanelIconButton {
+                            y: 2px;
+                            icon: @image-url("icons/flip-horizontal-2.svg");
+                            label: "Flip horizontal";
+                            clicked => { Panels.action("flip-h"); }
+                        }
+                        PanelIconButton {
+                            y: 2px;
+                            icon: @image-url("icons/flip-vertical-2.svg");
+                            label: "Flip vertical";
+                            clicked => { Panels.action("flip-v"); }
+                        }
+                        PanelIconButton {
+                            y: 2px;
+                            icon: @image-url("icons/rotate-cw-square.svg");
+                            label: "Rotate 90°";
+                            clicked => { Panels.action("rotate-90"); }
+                        }
+                    }
+                }
+            }
+            if Panels.show-layout: Section {
+                title: Panels.auto-layout ? "Auto layout" : "Layout";
+                SectionHeading {
+                    title: Panels.auto-layout ? "Auto layout" : "Layout";
+                    PanelIconButton {
+                        icon: @image-url("icons/layout-panel-top.svg");
+                        label: Panels.auto-layout ? "Remove auto layout" : "Add auto layout";
+                        active: Panels.auto-layout;
+                        clicked => { Panels.action(Panels.auto-layout ? "remove-auto-layout" : "add-auto-layout"); }
+                    }
+                }
+                if Panels.auto-layout: Text {
+                    text: "Flow";
+                    font-size: 11px;
+                    color: Theme.muted;
+                    accessible-role: none;
+                }
+                if Panels.auto-layout: HorizontalLayout {
+                    height: 28px;
+                    spacing: 6px;
+                    Rectangle {
+                        width: 202px;
+                        border-radius: 8px;
+                        background: Theme.well;
+                        accessible-role: groupbox;
+                        accessible-label: "Flow";
+                        HorizontalLayout {
+                            padding: 2px;
+                            spacing: 2px;
+                            for flow[i] in [
+                                { label: "Freeform", icon: @image-url("icons/move.svg") },
+                                { label: "Vertical layout", icon: @image-url("icons/rows-2.svg") },
+                                { label: "Horizontal layout", icon: @image-url("icons/columns-2.svg") },
+                                { label: "Grid layout", icon: @image-url("icons/layout-grid.svg") },
+                            ]: Rectangle {
+                                border-radius: 6px;
+                                background: Panels.layout-flow == i ? Theme.raised : transparent;
+                                accessible-role: button;
+                                accessible-label: flow.label;
+                                accessible-checked: Panels.layout-flow == i;
+                                accessible-action-default => { Panels.action("flow:" + i); }
+                                Image {
+                                    width: 14px;
+                                    height: 14px;
+                                    source: flow.icon;
+                                    colorize: Panels.layout-flow == i ? Theme.surface : Theme.muted;
+                                    accessible-role: none;
+                                }
+                                TouchArea {
+                                    clicked => { Panels.action("flow:" + i); }
+                                }
+                            }
+                        }
+                    }
+                }
+                if Panels.show-text-resize && Panels.multi-layout: Text {
+                    text: "Resizing";
+                    font-size: 10.5px;
+                    font-weight: 500;
+                    color: Theme.muted;
+                    accessible-role: none;
+                }
+                if Panels.show-text-resize && Panels.multi-layout: TextResizeControl {}
+                if !Panels.show-text-resize || Panels.multi-layout: Text {
+                    text: "Dimensions";
+                    font-size: 11px;
+                    color: Theme.muted;
+                    accessible-role: none;
+                }
+                if Panels.show-text-resize && !Panels.multi-layout: Text {
+                    text: "Resizing";
+                    font-size: 10.5px;
+                    font-weight: 500;
+                    color: Theme.muted;
+                    accessible-role: none;
+                }
+                if Panels.show-text-resize && !Panels.multi-layout: TextResizeControl {}
+                if Panels.multi-layout: HorizontalLayout {
+                    spacing: 6px;
+                    NumberField {
+                        label: "Width";
+                        prefix: "W";
+                        value: Panels.width;
+                        field-id: "width";
+                    }
+                    NumberField {
+                        label: "Height";
+                        prefix: "H";
+                        value: Panels.height;
+                        field-id: "height";
+                    }
+                }
+                if !Panels.multi-layout: NumberField {
+                    width: 200px;
+                    label: "Width";
+                    prefix: "W";
+                    value: Panels.width;
+                    field-id: "width";
+                    menu: "sizing:width";
+                    menu-label: Panels.width-sizing;
+                }
+                if !Panels.multi-layout: HorizontalLayout {
+                    spacing: 8px;
+                    NumberField {
+                        width: 200px;
+                        label: "Height";
+                        prefix: "H";
+                        value: Panels.height;
+                        field-id: "height";
+                        menu: "sizing:height";
+                        menu-label: Panels.height-sizing;
+                    }
+                    PanelIconButton {
+                        y: 2px;
+                        icon: @image-url("icons/proportions.svg");
+                        label: "Lock aspect ratio";
+                        active: Panels.ratio-locked;
+                        clicked => { Panels.action("lock-ratio"); }
+                    }
+                }
+                if Panels.auto-layout: HorizontalLayout {
+                    spacing: 6px;
+                    NumberField {
+                        label: Panels.gap-label;
+                        has-icon: true;
+                        icon: Panels.layout-flow == 2 ? @image-url("icons/separator-vertical.svg") : @image-url("icons/separator-horizontal.svg");
+                        value: Panels.gap;
+                        field-id: "gap";
+                    }
+                }
+                if Panels.auto-layout: HorizontalLayout {
+                    spacing: 6px;
+                    NumberField {
+                        label: "paddingLeft";
+                        has-icon: true;
+                        icon: @image-url("icons/separator-vertical.svg");
+                        value: Panels.pad-h;
+                        field-id: "pad-h";
+                    }
+                    NumberField {
+                        label: "paddingTop";
+                        has-icon: true;
+                        icon: @image-url("icons/separator-horizontal.svg");
+                        value: Panels.pad-v;
+                        field-id: "pad-v";
+                    }
+                    PanelIconButton {
+                        y: 2px;
+                        icon: @image-url("icons/scan.svg");
+                        label: "Individual padding";
+                        enabled: false;
+                    }
+                }
+                if Panels.auto-layout: HorizontalLayout {
+                    height: 16px;
+                    spacing: 8px;
+                    Rectangle {
+                        width: 16px;
+                        border-radius: 4px;
+                        background: Panels.clip ? Theme.accent : Theme.panel-field;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        accessible-role: checkbox;
+                        accessible-label: "Clip content";
+                        accessible-checkable: true;
+                        accessible-checked: Panels.clip;
+                        accessible-action-default => { Panels.action("clip"); }
+                        if Panels.clip: Image {
+                            width: 12px;
+                            height: 12px;
+                            source: @image-url("icons/check.svg");
+                            colorize: Theme.white;
+                            accessible-role: none;
+                        }
+                        TouchArea {
+                            clicked => { Panels.action("clip"); }
+                        }
+                    }
+                    Text {
+                        text: "Clip content";
+                        vertical-alignment: center;
+                        font-size: 12px;
+                        color: Theme.surface;
+                        accessible-role: none;
+                    }
+                }
+            }
+            if Panels.show-appearance: Section {
+                title: "Appearance";
+                SectionHeading {
+                    title: "Appearance";
+                    PanelIconButton {
+                        icon: Panels.layer-visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
+                        label: "Toggle visibility";
+                        clicked => { Panels.action("toggle-visible"); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    VerticalLayout {
+                        spacing: 4px;
+                        FieldLabel {
+                            text: "Blend mode";
+                        }
+                        SelectBox {
+                            width: 132px;
+                            label: "Blend mode";
+                            value: Panels.blend;
+                            menu: "blend";
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 4px;
+                        FieldLabel {
+                            text: "Opacity";
+                        }
+                        NumberField {
+                            label: "Opacity";
+                            has-icon: true;
+                            icon: @image-url("icons/blend.svg");
+                            value: Panels.opacity;
+                            suffix: "%";
+                            field-id: "opacity";
+                        }
+                    }
+                }
+                if Panels.show-radius: VerticalLayout {
+                    spacing: 4px;
+                    FieldLabel {
+                        text: "Radius";
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        NumberField {
+                            width: 113px;
+                            label: "Radius";
+                            has-icon: true;
+                            icon: @image-url("icons/square-round-corner.svg");
+                            value: Panels.radius;
+                            field-id: "radius";
+                        }
+                    }
+                }
+            }
+            if Panels.show-typography: Section {
+                title: "Typography";
+                SectionHeading {
+                    title: "Typography";
+                }
+                font-box := SelectBox {
+                    label: "Font family";
+                    value: Panels.font-family;
+                    clicked => { root.open-fonts(self.absolute-position.y); }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    SelectBox {
+                        label: "Font weight";
+                        value: Panels.font-weight;
+                        menu: "font-weight";
+                    }
+                    NumberField {
+                        width: 80px;
+                        label: "Font size";
+                        value: Panels.font-size;
+                        field-id: "font-size";
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    NumberField {
+                        label: "Line height";
+                        has-icon: true;
+                        icon: @image-url("icons/baseline.svg");
+                        value: Panels.line-height;
+                        field-id: "line-height";
+                    }
+                    NumberField {
+                        label: "Letter spacing";
+                        prefix: "|A|";
+                        value: Panels.letter-spacing;
+                        field-id: "letter-spacing";
+                    }
+                }
+                Rectangle {
+                    height: 28px;
+                    width: 104px;
+                    border-radius: 8px;
+                    background: Theme.well;
+                    accessible-role: groupbox;
+                    accessible-label: "Text alignment";
+                    HorizontalLayout {
+                        padding: 2px;
+                        spacing: 2px;
+                        for align[i] in [
+                            { label: "Align left", icon: @image-url("icons/align-left.svg") },
+                            { label: "Align center", icon: @image-url("icons/align-center.svg") },
+                            { label: "Align right", icon: @image-url("icons/align-right.svg") },
+                            { label: "Justify", icon: @image-url("icons/list.svg") },
+                        ]: Rectangle {
+                            border-radius: 6px;
+                            background: Panels.text-align == i ? Theme.raised : transparent;
+                            accessible-role: button;
+                            accessible-label: align.label;
+                            accessible-checked: Panels.text-align == i;
+                            accessible-action-default => { Panels.action("text-align:" + i); }
+                            Image {
+                                width: 14px;
+                                height: 14px;
+                                source: align.icon;
+                                colorize: Panels.text-align == i ? Theme.surface : Theme.muted;
+                                accessible-role: none;
+                            }
+                            TouchArea {
+                                clicked => { Panels.action("text-align:" + i); }
+                            }
+                        }
+                    }
+                }
+            }
+            if Panels.show-fill: Section {
+                title: "Fill";
+                SectionHeading {
+                    title: "Fill";
+                    PanelIconButton {
+                        icon: @image-url("icons/plus.svg");
+                        label: "Add fill";
+                        clicked => { Panels.action("fill-add"); }
+                    }
+                }
+                for paint in Panels.fills: PaintRow {
+                    paint: paint;
+                    kind: "fill";
+                    section-label: "Fill";
+                    remove-label: "Remove fill";
+                    open(y) => { root.open-color("fill:" + paint.index, self.absolute-position.y + 14px); }
+                }
+                if Panels.fills-mixed: Text {
+                    text: "Click + to replace mixed fills";
+                    font-size: 11px;
+                    color: Theme.muted;
+                    accessible-role: text;
+                }
+            }
+            if Panels.show-stroke: Section {
+                title: "Stroke";
+                SectionHeading {
+                    title: "Stroke";
+                    PanelIconButton {
+                        icon: @image-url("icons/plus.svg");
+                        label: "Add stroke";
+                        clicked => { Panels.action("stroke-add"); }
+                    }
+                }
+                for paint in Panels.strokes: PaintRow {
+                    paint: paint;
+                    kind: "stroke";
+                    section-label: "Stroke";
+                    remove-label: "Remove stroke";
+                    open(y) => { root.open-color("stroke:" + paint.index, self.absolute-position.y + 14px); }
+                }
+                if Panels.strokes-mixed: Text {
+                    text: "Click + to replace mixed strokes";
+                    font-size: 11px;
+                    color: Theme.muted;
+                    accessible-role: text;
+                }
+                if Panels.strokes.length > 0: HorizontalLayout {
+                    spacing: 6px;
+                    NumberField {
+                        width: 113px;
+                        label: "Stroke weight";
+                        has-icon: true;
+                        icon: @image-url("icons/minus.svg");
+                        value: Panels.stroke-weight;
+                        field-id: "stroke-weight";
+                    }
+                }
+            }
+            if Panels.show-effects: Section {
+                title: "Effects";
+                SectionHeading {
+                    title: "Effects";
+                    PanelIconButton {
+                        icon: @image-url("icons/plus.svg");
+                        label: "Add effect";
+                        clicked => { Panels.action("effect-add"); }
+                    }
+                }
+                for effect in Panels.effects: HorizontalLayout {
+                    height: 28px;
+                    spacing: 4px;
+                    SelectBox {
+                        horizontal-stretch: 1;
+                        label: "Effect type";
+                        value: effect.label;
+                        menu: "effect-type:" + effect.index;
+                    }
+                    PanelIconButton {
+                        y: 2px;
+                        icon: effect.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
+                        label: "Toggle visibility";
+                        clicked => { Panels.action("effect-visible:" + effect.index); }
+                    }
+                    PanelIconButton {
+                        y: 2px;
+                        icon: @image-url("icons/minus.svg");
+                        label: "Remove effect";
+                        clicked => { Panels.action("effect-remove:" + effect.index); }
+                    }
+                }
+                if Panels.effects-mixed: Text {
+                    text: "Click + to replace mixed effects";
+                    font-size: 11px;
+                    color: Theme.muted;
+                    accessible-role: text;
+                }
+            }
+            Section {
+                title: "Export";
+                SectionHeading {
+                    title: "Export";
+                    PanelIconButton {
+                        icon: @image-url("icons/plus.svg");
+                        label: "Add export";
+                        clicked => { Panels.action("export-add"); }
+                    }
+                }
+                for export in Panels.exports: HorizontalLayout {
+                    height: 28px;
+                    spacing: 4px;
+                    NumberField {
+                        width: 80px;
+                        label: "Export scale";
+                        value: export.scale;
+                        field-id: "export-scale:" + export.index;
+                    }
+                    SelectBox {
+                        horizontal-stretch: 1;
+                        label: "Export format";
+                        value: export.format;
+                        menu: "export-format:" + export.index;
+                    }
+                    PanelIconButton {
+                        y: 2px;
+                        icon: @image-url("icons/minus.svg");
+                        label: "Remove export";
+                        clicked => { Panels.action("export-remove:" + export.index); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The left sidebar card (`LayersPanel.vue` in `workspace({ side: 'layers' }).card()`).
+export component LeftPanel inherits Rectangle {
+    callback open-color(string, length);
+    callback open-fonts(length);
+    background: Theme.panel;
+    border-radius: 14px;
+    clip: true;
+    accessible-role: none;
+    VerticalLayout {
+        // The view switcher (`switcher: px-3 pt-2 pb-2`).
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            Rectangle {
+                height: 28px;
+                border-radius: 8px;
+                background: Theme.well;
+                accessible-role: groupbox;
+                accessible-label: Panels.view-group-label;
+                HorizontalLayout {
+                    padding: 2px;
+                    spacing: 2px;
+                    Segment {
+                        text: Panels.layers-label;
+                        active: Panels.view == "file";
+                        clicked => { Panels.choose-view("file"); }
+                    }
+                    Segment {
+                        text: Panels.assets-label;
+                        active: Panels.view == "assets";
+                        enabled: false;
+                    }
+                    Segment {
+                        text: "Slides";
+                        active: Panels.view == "slides";
+                        enabled: false;
+                    }
+                    Segment {
+                        text: Panels.design-label;
+                        active: Panels.view == "design";
+                        clicked => { Panels.choose-view("design"); }
+                    }
+                }
+            }
+        }
+        if Panels.view == "file": file-view := Rectangle {
+            vertical-stretch: 1;
+            property <length> pages-height: max(56px, (self.height - 8px) * 0.3);
+            PagesList {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: file-view.pages-height;
+            }
+            Rectangle {
+                x: 0;
+                y: file-view.pages-height + 4px;
+                width: parent.width;
+                height: 1px;
+                background: Theme.divider;
+            }
+            Text {
+                x: 12px;
+                y: file-view.pages-height + 8px;
+                width: parent.width - 24px;
+                height: 32px;
+                text: Panels.layers-label;
+                vertical-alignment: center;
+                font-size: 11px;
+                font-weight: 500;
+                color: Theme.muted;
+                accessible-role: none;
+            }
+            LayerTree {
+                x: 0;
+                y: file-view.pages-height + 40px;
+                width: parent.width;
+                height: max(0px, parent.height - self.y);
+            }
+        }
+        if Panels.view == "design": VerticalLayout {
+            vertical-stretch: 1;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-bottom: 8px;
+                Rectangle {
+                    height: 28px;
+                    border-radius: 8px;
+                    background: Theme.well;
+                    accessible-role: tab-list;
+                    HorizontalLayout {
+                        padding: 2px;
+                        spacing: 2px;
+                        TabSegment {
+                            text: Panels.design-label;
+                            active: true;
+                        }
+                        TabSegment {
+                            text: Panels.code-label;
+                            enabled: false;
+                        }
+                        TabSegment {
+                            width: 30px;
+                            text: "";
+                            accessible-label: Panels.lint-label;
+                            enabled: false;
+                            Image {
+                                width: 14px;
+                                height: 14px;
+                                source: @image-url("icons/list-checks.svg");
+                                colorize: Theme.muted;
+                                accessible-role: none;
+                            }
+                        }
+                    }
+                }
+            }
+            DesignPanel {
+                vertical-stretch: 1;
+                accessible-role: tab-panel;
+                accessible-label: Panels.design-label;
+                open-color(target, y) => { root.open-color(target, y); }
+                open-fonts(y) => { root.open-fonts(y); }
+            }
+        }
+    }
+}
+
+/// A `w-14` number field of the colour picker that commits on Enter.
+component PickerNumber inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <string> suffix;
+    callback edited(string);
+    width: 56px;
+    border-radius: 8px;
+    background: Theme.panel-field;
+    accessible-role: spinbox;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    input := TextInput {
+        x: 7px;
+        width: parent.width - 14px - (root.suffix != "" ? 14px : 0px);
+        vertical-alignment: center;
+        single-line: true;
+        font-size: 12px;
+        color: Theme.surface;
+        text: root.value;
+        accessible-role: none;
+        accepted => { root.edited(self.text); }
+    }
+    if root.suffix != "": Text {
+        x: parent.width - 21px;
+        text: root.suffix;
+        vertical-alignment: center;
+        font-size: 12px;
+        color: Theme.muted;
+        accessible-role: none;
+    }
+}
+
+/// The colour picker popover (`FillPicker` / `ColorPicker`): the saturation and value square,
+/// the hue and alpha sliders, the hex and alpha fields; a linear gradient shows its stops.
+export component ColorPickerPopover inherits Rectangle {
+    // `FillPicker.vue`: `w-60 p-2` beside the swatch.
+    width: 242px;
+    height: Panels.picker-kind == 1 ? 408px : 376px;
+    background: Theme.panel;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    accessible-role: groupbox;
+    accessible-label: "Color picker";
+    TouchArea {}
+    VerticalLayout {
+        padding: 9px;
+        padding-top: 9.5px;
+        spacing: 0px;
+        // The paint kinds (`mb-2 flex gap-0.5`): solid and linear gradient; mesh, image and
+        // shader paints are not ported.
+        HorizontalLayout {
+            height: 24px;
+            spacing: 2px;
+            alignment: start;
+            for kind[i] in [
+                { label: "Solid", icon: @image-url("icons/square.svg"), enabled: true },
+                { label: "Linear", icon: @image-url("icons/blend.svg"), enabled: true },
+                { label: "Mesh", icon: @image-url("icons/grid-2x2.svg"), enabled: false },
+                { label: "Image", icon: @image-url("icons/image.svg"), enabled: false },
+                { label: "Shader", icon: @image-url("icons/sparkles.svg"), enabled: false },
+            ]: Rectangle {
+                width: 24px;
+                border-radius: 4px;
+                background: Panels.picker-kind == i ? Theme.white.with-alpha(0.055) : kind-touch.has-hover && kind.enabled ? Theme.hover : transparent;
+                opacity: kind.enabled ? 1 : 0.5;
+                accessible-role: tab;
+                accessible-label: kind.label;
+                accessible-item-selected: Panels.picker-kind == i;
+                accessible-enabled: kind.enabled;
+                accessible-action-default => { if (kind.enabled) { Panels.picker-set-kind(i); } }
+                Image {
+                    width: 14px;
+                    height: 14px;
+                    source: kind.icon;
+                    colorize: Panels.picker-kind == i ? Theme.surface : Theme.muted;
+                    accessible-role: none;
+                }
+                kind-touch := TouchArea {
+                    enabled: kind.enabled;
+                    clicked => { Panels.picker-set-kind(i); }
+                }
+            }
+        }
+        Rectangle { height: 8px; }
+        if Panels.picker-kind == 1: Rectangle {
+            height: 24px;
+            border-radius: 6px;
+            background: @linear-gradient(90deg, Panels.picker-stops[0] 0%, Panels.picker-stops[Panels.picker-stops.length - 1] 100%);
+            accessible-role: groupbox;
+            accessible-label: "Gradient stops";
+            for stop[i] in Panels.picker-stops: Rectangle {
+                x: Panels.picker-stop-positions[i] * (parent.width - 14px);
+                y: 3px;
+                width: 14px;
+                height: 18px;
+                border-radius: 4px;
+                border-width: 2px;
+                border-color: Panels.picker-stop == i ? Theme.accent : Theme.white;
+                background: stop;
+                accessible-role: button;
+                accessible-label: "Gradient stop " + (i + 1);
+                accessible-action-default => { Panels.picker-choose-stop(i); }
+                TouchArea {
+                    clicked => { Panels.picker-choose-stop(i); }
+                }
+            }
+        }
+        if Panels.picker-kind == 1: Rectangle { height: 8px; }
+        // `DocumentColors`: the page's solid colours, most used first.
+        Text {
+            height: 16.5px;
+            text: "Document colors";
+            font-size: 11px;
+            font-weight: 500;
+            color: Theme.muted;
+            accessible-role: none;
+        }
+        Rectangle { height: 4px; }
+        HorizontalLayout {
+            height: 16px;
+            spacing: 4px;
+            alignment: start;
+            for swatch[i] in Panels.picker-doc-colors: Rectangle {
+                width: 16px;
+                border-radius: 4px;
+                border-width: 1px;
+                border-color: Theme.white.with-alpha(0.075);
+                background: swatch;
+                accessible-role: button;
+                accessible-label: "Document color " + (i + 1);
+                accessible-action-default => { Panels.picker-pick-doc(i); }
+                TouchArea {
+                    clicked => { Panels.picker-pick-doc(i); }
+                }
+            }
+        }
+        Rectangle { height: 8px; }
+        sv := Rectangle {
+            height: 140px;
+            border-radius: 6px;
+            clip: true;
+            accessible-role: slider;
+            accessible-label: "Saturation, Brightness";
+            background: hsv(Panels.picker-hue, 1, 1);
+            Rectangle {
+                background: @linear-gradient(90deg, #ffffff 0%, #ffffff00 100%);
+            }
+            Rectangle {
+                background: @linear-gradient(0deg, #000000 0%, #00000000 100%);
+            }
+            Rectangle {
+                x: Panels.picker-sat * parent.width - 5px;
+                y: (1 - Panels.picker-val) * parent.height - 5px;
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                border-width: 2px;
+                border-color: Theme.white;
+                drop-shadow-blur: 2px;
+                drop-shadow-color: #00000080;
+            }
+            sv-touch := TouchArea {
+                function pick() {
+                    Panels.picker-pick(clamp(self.mouse-x / parent.width, 0, 1), clamp(1 - self.mouse-y / parent.height, 0, 1));
+                }
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down) { self.pick(); }
+                }
+                moved => { if (self.pressed) { self.pick(); } }
+            }
+        }
+        Rectangle { height: 8px; }
+        // Hue and alpha: a `w-7` label, the slider, and a `w-14` number field.
+        HorizontalLayout {
+            height: 28px;
+            spacing: 8px;
+            Text {
+                width: 28px;
+                text: "Hue";
+                vertical-alignment: center;
+                font-size: 10px;
+                font-weight: 500;
+                color: Theme.muted;
+                accessible-role: none;
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                Rectangle {
+                    y: 8px;
+                    height: 12px;
+                    border-radius: 6px;
+                    accessible-role: slider;
+                    accessible-label: "Hue";
+                    accessible-value: round(Panels.picker-hue);
+                    background: @linear-gradient(90deg, #ff0000 0%, #ffff00 16.66%, #00ff00 33.33%, #00ffff 50%, #0000ff 66.66%, #ff00ff 83.33%, #ff0000 100%);
+                    Rectangle {
+                        x: Panels.picker-hue / 360 * (parent.width - 14px);
+                        y: -1px;
+                        width: 14px;
+                        height: 14px;
+                        border-radius: 7px;
+                        border-width: 2px;
+                        border-color: Theme.white;
+                        background: hsv(Panels.picker-hue, 1, 1);
+                        drop-shadow-blur: 2px;
+                        drop-shadow-color: #00000080;
+                    }
+                    hue-touch := TouchArea {
+                        pointer-event(event) => {
+                            if (event.kind == PointerEventKind.down) { Panels.picker-set-hue(clamp(self.mouse-x / parent.width, 0, 1) * 360); }
+                        }
+                        moved => { if (self.pressed) { Panels.picker-set-hue(clamp(self.mouse-x / parent.width, 0, 1) * 360); } }
+                    }
+                }
+            }
+            PickerNumber {
+                label: "Hue";
+                value: Panels.picker-hue-text;
+                edited(text) => { Panels.picker-set-hue-text(text); }
+            }
+        }
+        Rectangle { height: 8px; }
+        HorizontalLayout {
+            height: 28px;
+            spacing: 8px;
+            Text {
+                width: 28px;
+                text: "Alpha";
+                vertical-alignment: center;
+                font-size: 10px;
+                font-weight: 500;
+                color: Theme.muted;
+                accessible-role: none;
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                Rectangle {
+                    y: 8px;
+                    height: 12px;
+                    border-radius: 6px;
+                    clip: true;
+                    accessible-role: slider;
+                    accessible-label: "Alpha";
+                    accessible-value: round(Panels.picker-alpha * 100);
+                    background: #3a3a3a;
+                    Rectangle {
+                        background: @linear-gradient(90deg, Panels.picker-color.with-alpha(0) 0%, Panels.picker-color.with-alpha(1) 100%);
+                    }
+                    TouchArea {
+                        pointer-event(event) => {
+                            if (event.kind == PointerEventKind.down) { Panels.picker-set-alpha(clamp(self.mouse-x / parent.width, 0, 1)); }
+                        }
+                        moved => { if (self.pressed) { Panels.picker-set-alpha(clamp(self.mouse-x / parent.width, 0, 1)); } }
+                    }
+                }
+                Rectangle {
+                    x: Panels.picker-alpha * (parent.width - 14px);
+                    y: 7px;
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 7px;
+                    border-width: 2px;
+                    border-color: Theme.white;
+                    background: Panels.picker-color;
+                }
+            }
+            PickerNumber {
+                label: "Alpha";
+                value: Panels.picker-alpha-text;
+                suffix: "%";
+                edited(text) => { Panels.picker-set-alpha-text(text); }
+            }
+        }
+        Rectangle { height: 8px; }
+        // The colour model (`ColorInputs`): RGB, and the eyedropper (not ported).
+        HorizontalLayout {
+            height: 28px;
+            spacing: 8px;
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: 8px;
+                background: Theme.panel-field;
+                accessible-role: combobox;
+                accessible-label: "Color model";
+                accessible-value: "RGB";
+                Text {
+                    x: 9px;
+                    text: "RGB";
+                    vertical-alignment: center;
+                    font-size: 12px;
+                    color: Theme.surface;
+                    accessible-role: none;
+                }
+            }
+            PanelIconButton {
+                y: 2px;
+                width: 21px;
+                icon: @image-url("icons/pipette.svg");
+                label: "Pick a color from the canvas";
+                enabled: false;
+            }
+        }
+        Rectangle { height: 8px; }
+        Rectangle {
+            height: 26px;
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: Theme.white.with-alpha(0.075);
+            background: Theme.white.with-alpha(0.075);
+            HorizontalLayout {
+                padding: 1px;
+                spacing: 1px;
+                for channel[i] in [
+                    { label: "Red", value: Panels.picker-red },
+                    { label: "Green", value: Panels.picker-green },
+                    { label: "Blue", value: Panels.picker-blue },
+                ]: Rectangle {
+                    background: Theme.panel;
+                    channel-input := TextInput {
+                        x: 7px;
+                        width: parent.width - 14px;
+                        vertical-alignment: center;
+                        single-line: true;
+                        font-size: 12px;
+                        color: Theme.surface;
+                        text: channel.value;
+                        accessible-role: text-input;
+                        accessible-label: channel.label;
+                        accepted => { Panels.picker-set-channel(i, self.text); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The font picker (`FontPicker`): a search field over the families the app can draw.
+export component FontPickerPopover inherits Rectangle {
+    // `FontPicker.vue`: the trigger's width, a search field over the families, the chosen one
+    // checked, each with where it comes from.
+    width: 224px;
+    height: 327px;
+    background: Theme.panel;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    accessible-role: groupbox;
+    accessible-label: "Fonts";
+    clip: true;
+    TouchArea {}
+    search := TextInput {
+        x: 12px;
+        y: 1px;
+        width: parent.width - 24px;
+        height: 37px;
+        vertical-alignment: center;
+        single-line: true;
+        font-size: 14px;
+        color: Theme.surface;
+        text: Panels.fonts-query;
+        accessible-role: text-input;
+        accessible-label: "Search fonts";
+        init => { self.focus(); }
+        edited => { Panels.fonts-query-edited(self.text); }
+    }
+    if search.text == "": Text {
+        x: 12px;
+        y: 1px;
+        height: 37px;
+        text: "Search fonts...";
+        vertical-alignment: center;
+        font-size: 14px;
+        color: Theme.muted;
+        accessible-role: none;
+    }
+    Rectangle {
+        y: 38px;
+        height: 1px;
+        background: Theme.divider;
+    }
+    Flickable {
+        y: 39px;
+        height: parent.height - 40px;
+        content-height: Panels.fonts.length * 36px;
+        init => { self.content-y = -min(Panels.fonts-scroll, max(0px, self.content-height - self.height)); }
+        for font[i] in Panels.fonts: Rectangle {
+            x: 0px;
+            y: i * 36px;
+            width: parent.width;
+            height: 36px;
+            accessible-role: list-item;
+            accessible-label: font.family;
+            accessible-item-selected: font.selected;
+            accessible-action-default => { Panels.font-chosen(font.family); }
+            Rectangle {
+                y: 4px;
+                height: 28px;
+                border-radius: 6px;
+                background: font.selected || font-touch.has-hover ? Theme.white.with-alpha(0.055) : transparent;
+            }
+            if font.selected: Image {
+                x: 12px;
+                y: 12px;
+                width: 12px;
+                height: 12px;
+                source: @image-url("icons/check.svg");
+                colorize: #60a5fa;
+                accessible-role: none;
+            }
+            Text {
+                x: 32px;
+                width: parent.width - 32px - 92px;
+                height: 36px;
+                text: font.family;
+                vertical-alignment: center;
+                overflow: elide;
+                font-family: font.family;
+                font-size: 14px;
+                color: Theme.surface;
+                accessible-role: none;
+            }
+            tag := Rectangle {
+                x: parent.width - 12px - self.width;
+                y: (parent.height - 15px) / 2;
+                width: tag-text.preferred-width + 12px;
+                height: 15px;
+                border-radius: 4px;
+                background: Theme.panel-field;
+                tag-text := Text {
+                    text: font.source;
+                    font-size: 9px;
+                    letter-spacing: 0.5px;
+                    color: Theme.muted;
+                    accessible-role: none;
+                }
+            }
+            font-touch := TouchArea {
+                clicked => { Panels.font-chosen(font.family); }
+            }
+        }
+    }
+}
+
+
+/// The option list of a select field (`AppSelect`'s `SelectContent`, `position="item-aligned"`):
+/// one `h-7` row per option, the chosen one checked and laid over the field.
+export component SelectMenuPopover inherits Rectangle {
+    height: min(Panels.menu-items.length * 28px + 8px, 360px);
+    background: Theme.panel;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    accessible-role: list;
+    accessible-label: Panels.menu-label;
+    TouchArea {}
+    Flickable {
+        x: 4px;
+        y: 4px;
+        width: parent.width - 8px;
+        height: parent.height - 8px;
+        content-height: Panels.menu-items.length * 28px;
+        for item[i] in Panels.menu-items: Rectangle {
+            y: i * 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: i == Panels.menu-current || item-touch.has-hover ? Theme.white.with-alpha(0.055) : transparent;
+            accessible-role: list-item;
+            accessible-label: item;
+            accessible-item-selected: i == Panels.menu-current;
+            accessible-action-default => { Panels.menu-pick(i); }
+            if i == Panels.menu-current: Image {
+                x: 8px;
+                y: 8px;
+                width: 12px;
+                height: 12px;
+                source: @image-url("icons/check.svg");
+                colorize: #60a5fa;
+                accessible-role: none;
+            }
+            Text {
+                x: 24px;
+                width: parent.width - 32px;
+                text: item;
+                vertical-alignment: center;
+                overflow: elide;
+                font-size: 13px;
+                color: Theme.surface;
+                accessible-role: none;
+            }
+            item-touch := TouchArea {
+                clicked => { Panels.menu-pick(i); }
+            }
+        }
+    }
+}

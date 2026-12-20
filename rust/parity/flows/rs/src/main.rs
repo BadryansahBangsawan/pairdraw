@@ -224,6 +224,9 @@ fn run(options: Options) -> Result<bool, String> {
 }
 
 fn main() -> ExitCode {
+    // The native app draws emoji from the platform's own emoji font (ADR-049), as the browser
+    // the TS flow recordings were captured in does (its 2D canvas).
+    core_font_host::set_platform_emoji_enabled(true);
     let options = match parse_args() {
         Ok(options) => options,
         Err(error) => {

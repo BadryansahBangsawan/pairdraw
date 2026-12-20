@@ -111,6 +111,14 @@ pub fn describe_step(step: &Step) -> String {
         Step::Type(text) => format!("type {}", text.escape_debug()),
         Step::Save { as_name } => format!("save {as_name}"),
         Step::Reopen(name) => format!("reopen {name}"),
+        Step::Outside { file, from } => format!("outside {file} <- {from}"),
+        Step::Window(action) => format!(
+            "window {}",
+            match action {
+                crate::flow::WindowAction::Blur => "blur",
+                crate::flow::WindowAction::Hide => "hide",
+            }
+        ),
         Step::Export { format, .. } => format!("export {}", format.extension()),
         Step::Wait(_) => "wait".to_owned(),
         Step::Expect(expectation) => format!(
@@ -335,27 +343,16 @@ fn compare_files(flow: &Flow, ts_dir: &Path, rs_dir: &Path) -> Result<(), Differ
         {
             Some("png") => compare_png_bytes(&ts_bytes, &rs_bytes)
                 .map_err(|detail| Difference::new(format!("files/{name}"), detail, step_index))?,
+            Some("fig") => compare_fig_documents(&ts_bytes, &rs_bytes)
+                .map_err(|detail| Difference::new(format!("files/{name}"), detail, step_index))?,
             Some("pen") => {
-                let ts_json: serde_json::Value =
-                    serde_json::from_slice(&ts_bytes).map_err(|error| {
-                        Difference::new(
-                            format!("files/{name}"),
-                            format!("TS .pen is not JSON: {error}"),
-                            step_index,
-                        )
-                    })?;
-                let rs_json: serde_json::Value =
-                    serde_json::from_slice(&rs_bytes).map_err(|error| {
-                        Difference::new(
-                            format!("files/{name}"),
-                            format!("Rust .pen is not JSON: {error}"),
-                            step_index,
-                        )
-                    })?;
-                if ts_json != rs_json {
+                if ts_bytes != rs_bytes {
                     return Err(Difference::new(
                         format!("files/{name}"),
-                        "the saved .pen JSON differs",
+                        first_line_difference(
+                            &String::from_utf8_lossy(&ts_bytes),
+                            &String::from_utf8_lossy(&rs_bytes),
+                        ),
                         step_index,
                     ));
                 }
@@ -380,6 +377,93 @@ fn compare_files(flow: &Flow, ts_dir: &Path, rs_dir: &Path) -> Result<(), Differ
         ));
     }
     Ok(())
+}
+
+/// Compares two `.fig` archives:
+/// 1. Decoded canonical document dump must be byte-identical (ADR-014).
+/// 2. Embedded `thumbnail.png` must decode with equal dimensions and max channel diff <= 2 (ADR-040).
+/// 3. `meta.json` `thumbnail_size`, `render_coordinates`, and `background_color` must match
+///    (`exported_at` is noted separately because `core-editor`'s `PINNED_NOW_MS` is `pub(crate)`).
+fn compare_fig_documents(ts: &[u8], rs: &[u8]) -> Result<(), String> {
+    let ts_dump = dump_fig_bytes(ts).map_err(|error| format!("TS .fig decode failed: {error}"))?;
+    let rs_dump =
+        dump_fig_bytes(rs).map_err(|error| format!("Rust .fig decode failed: {error}"))?;
+    if ts_dump != rs_dump {
+        return Err(first_line_difference(&ts_dump, &rs_dump));
+    }
+    let ts_parts = fig_kiwi::archive::read_fig_archive_parts(ts)
+        .map_err(|error| format!("TS .fig archive read failed: {error}"))?;
+    let rs_parts = fig_kiwi::archive::read_fig_archive_parts(rs)
+        .map_err(|error| format!("Rust .fig archive read failed: {error}"))?;
+    match (
+        ts_parts.thumbnail_png.as_deref(),
+        rs_parts.thumbnail_png.as_deref(),
+    ) {
+        (Some(ts_png), Some(rs_png)) => {
+            compare_png_bytes(ts_png, rs_png)
+                .map_err(|detail| format!("thumbnail.png: {detail}"))?;
+        }
+        (None, None) => {}
+        (Some(_), None) => return Err("thumbnail.png missing in Rust .fig".to_owned()),
+        (None, Some(_)) => return Err("thumbnail.png unexpected in Rust .fig".to_owned()),
+    }
+    if let (Some(ts_meta), Some(rs_meta)) =
+        (ts_parts.meta_json.as_deref(), rs_parts.meta_json.as_deref())
+    {
+        let ts_json: serde_json::Value = serde_json::from_str(ts_meta)
+            .map_err(|error| format!("TS meta.json parse failed: {error}"))?;
+        let rs_json: serde_json::Value = serde_json::from_str(rs_meta)
+            .map_err(|error| format!("Rust meta.json parse failed: {error}"))?;
+        if ts_json["client_meta"] != rs_json["client_meta"] {
+            return Err(format!(
+                "meta.json client_meta differs: ts {} rust {}",
+                ts_json["client_meta"], rs_json["client_meta"]
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn dump_fig_bytes(bytes: &[u8]) -> Result<String, String> {
+    let (session, _info) = core_editor::e9::open_session_with_info(
+        bytes,
+        pairdraw_desktop::fig_populate_first_page(),
+    )?;
+    let graph = &session.graph;
+    let tree =
+        core_editor::e11::rpc::execute(graph, "tree", &core_editor::e11::rpc::Args::default())?;
+    let page = crate::dump::json_from_v(&tree.get("page"));
+    let tree_json = crate::dump::json_from_v(&tree.get("children"));
+    let mut ids = Vec::new();
+    fn walk_ids(entries: &[crate::dump::Json], ids: &mut Vec<String>) {
+        for entry in entries {
+            if let Some(id) = entry.get("id").and_then(crate::dump::Json::as_str) {
+                ids.push(id.to_owned());
+            }
+            if let Some(children) = entry.get("children").and_then(crate::dump::Json::as_array) {
+                walk_ids(children, ids);
+            }
+        }
+    }
+    if let Some(entries) = tree_json.as_array() {
+        walk_ids(entries, &mut ids);
+    }
+    let mut nodes = Vec::with_capacity(ids.len());
+    for id in ids {
+        let mut args = core_editor::e11::rpc::Args::default();
+        args.text.push((
+            "id",
+            scene_graph::types::JsString(id.encode_utf16().collect()),
+        ));
+        let value = core_editor::e11::rpc::execute(graph, "node", &args)?;
+        nodes.push(crate::dump::json_from_v(&value));
+    }
+    crate::dump::canonical_dump(&crate::dump::RawDocument {
+        page,
+        tree: tree_json,
+        nodes,
+        selection: Vec::new(),
+    })
 }
 
 fn compare_png_bytes(ts: &[u8], rs: &[u8]) -> Result<(), String> {

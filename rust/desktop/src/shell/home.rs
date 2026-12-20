@@ -42,6 +42,8 @@ impl Shell {
         self.refresh_home();
         self.refresh_menu();
         self.refresh_canvas_ui();
+        self.refresh_window_title();
+        self.refresh_save_failure_banner();
     }
 
     /// A tab came to the front: the canvas shows its editor, or Home shows.
@@ -287,6 +289,9 @@ impl Shell {
 
     /// The prompt's answer: 0 Save, 1 Don't Save, 2 Cancel (`confirmDocumentClose`).
     pub fn unsaved_answer(&mut self, choice: i32) {
+        if self.handle_quit_unsaved_answer(choice) {
+            return;
+        }
         let Some(tab_id) = self.pending_close.take() else {
             return;
         };
@@ -323,7 +328,7 @@ impl Shell {
         let current = app.borrow().path.clone();
         let in_place = current
             .as_deref()
-            .filter(|path| !choose && path.to_ascii_lowercase().ends_with(".fig"));
+            .filter(|path| !choose && crate::services::can_save_in_place(path));
         let path = match in_place {
             Some(path) => path.to_owned(),
             None => {
@@ -350,7 +355,8 @@ impl Shell {
                 true
             }
             Err(error) => {
-                // `reportSaveFailure`: the write error's own message.
+                // `reportSaveFailure`: the write error's own message, plus the persistent banner.
+                self.refresh_save_failure_banner();
                 self.toast(&error, ToastTone::Error);
                 false
             }

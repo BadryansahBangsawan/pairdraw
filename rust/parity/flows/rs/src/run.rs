@@ -22,6 +22,7 @@ use slint::{ComponentHandle as _, LogicalPosition};
 use crate::dump::{Json, RawDocument, canonical_dump, json_from_v};
 use crate::flow::{
     Button, Checkpoint, ClickTarget, FieldValue, Flow, PointerAction, Step, Wait, WaitName,
+    WindowAction,
 };
 use crate::keys::{KeyChord, Modifier, modifier_code, wheel_flags};
 
@@ -56,10 +57,6 @@ pub struct RunSummary {
     pub files: Vec<String>,
 }
 
-/// The empty document a flow with `fixture: empty` starts from: a minimal `.pen` page, opened
-/// through the same reader as any fixture.
-const EMPTY_PEN: &str = r#"{"version":"2.8","children":[]}"#;
-
 /// Runs `flow`, writing its checkpoints under `out_dir`.
 pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSummary, RunError> {
     if out_dir.exists() {
@@ -69,23 +66,35 @@ pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSum
     fs::create_dir_all(out_dir)
         .map_err(|error| RunError::setup(format!("create {}: {error}", out_dir.display())))?;
 
-    let (fixture_path, cleanup_fixture) = if flow.fixture == "empty" {
-        let path = out_dir.join(".empty.pen");
-        fs::write(&path, EMPTY_PEN)
-            .map_err(|error| RunError::setup(format!("write {}: {error}", path.display())))?;
-        (path, true)
+    // Pin the id generator to the flow's session BEFORE creating the initial graph so the root,
+    // page and every created node match TS (`id_session: 7` -> root `7:1`, page `7:2`, rect `7:3`).
+    pairdraw_desktop::document::set_pen_id_session(u64::from(flow.id_session));
+    let open_result = if flow.fixture == "empty" {
+        // An empty flow starts from a blank graph (`Document::blank`), matching how TS boots
+        // without importing a `.pen` (reading `.empty.pen` consumes an extra id for the page).
+        pairdraw_desktop::open_headless_session(
+            None,
+            flow.viewport.width,
+            flow.viewport.height,
+            ui_theme::theme::AppTheme::Dark,
+            pairdraw_desktop::storage::LocalStorage::memory(),
+        )
+        .and_then(|()| {
+            let shell = headless_shell().ok_or_else(|| "no headless shell".to_owned())?;
+            if !shell.borrow_mut().dispatch("new") {
+                return Err("failed to create blank design tab".to_owned());
+            }
+            Ok(())
+        })
     } else {
         let fixtures = flows_root.join("..").join("fixtures");
-        (fixtures.join(&flow.fixture), false)
+        let fixture_path = fixtures.join(&flow.fixture);
+        open_headless(
+            &fixture_path.to_string_lossy(),
+            flow.viewport.width,
+            flow.viewport.height,
+        )
     };
-    let open_result = open_headless(
-        &fixture_path.to_string_lossy(),
-        flow.viewport.width,
-        flow.viewport.height,
-    );
-    if cleanup_fixture {
-        let _ = fs::remove_file(&fixture_path);
-    }
     open_result.map_err(|error| RunError::setup(format!("open headless: {error}")))?;
     // `chrome: false` boots the TS app with `no-chrome`: no side panels around the canvas.
     if let Some(window) = headless_window() {
@@ -98,10 +107,19 @@ pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSum
 
     let mut counts = Counts::default();
     let mut written: Vec<String> = Vec::new();
+    let mut saved_snapshots: std::collections::HashMap<String, Vec<u8>> =
+        std::collections::HashMap::new();
     for (index, step) in flow.steps.iter().enumerate() {
         let step_index = index + 1;
-        execute_step(flow, out_dir, step, &mut counts, &mut written)
-            .map_err(|message| RunError::at(step_index, message))?;
+        execute_step(
+            flow,
+            out_dir,
+            step,
+            &mut counts,
+            &mut written,
+            &mut saved_snapshots,
+        )
+        .map_err(|message| RunError::at(step_index, message))?;
     }
     Ok(RunSummary {
         docs: counts.doc,
@@ -175,6 +193,7 @@ fn execute_step(
     step: &Step,
     counts: &mut Counts,
     written: &mut Vec<String>,
+    saved_snapshots: &mut std::collections::HashMap<String, Vec<u8>>,
 ) -> Result<(), String> {
     match step {
         Step::Key(spelling) => run_key(spelling),
@@ -216,36 +235,61 @@ fn execute_step(
             save_as,
         } => {
             if let Some(name) = save_as {
-                return Err(format!(
-                    "click saveAs \"{name}\" needs the desktop save dialog in place of a download; no runner for it yet"
-                ));
+                let files_dir = out_dir.join("files");
+                fs::create_dir_all(&files_dir)
+                    .map_err(|error| format!("create {}: {error}", files_dir.display()))?;
+                let target = files_dir.join(name);
+                let shell =
+                    headless_shell().ok_or_else(|| "no headless document is open".to_owned())?;
+                let mut picker = pairdraw_desktop::shell::QueuedFilePicker::default();
+                picker
+                    .save_queue
+                    .push_back(target.to_string_lossy().into_owned());
+                shell.borrow_mut().file_picker = Box::new(picker);
+                run_click(role, label, *nth, region.as_deref(), *double)?;
+                if target.exists() && !written.iter().any(|existing| existing == name) {
+                    written.push(name.clone());
+                }
+                Ok(())
+            } else {
+                run_click(role, label, *nth, region.as_deref(), *double)
             }
-            run_click(role, label, *nth, region.as_deref(), *double)
         }
         Step::Drag { from, to, at } => run_drag(from, to, *at),
         Step::Type(text) => run_type(text),
-        Step::Save { as_name } => run_save(out_dir, as_name, written),
+        Step::Save { as_name } => run_save(out_dir, as_name, written, saved_snapshots),
         Step::Reopen(name) => run_reopen(flow, out_dir, name),
+        Step::Outside { file, from } => run_outside(out_dir, file, from, saved_snapshots),
+        Step::Window(action) => {
+            let shell =
+                headless_shell().ok_or_else(|| "no headless document is open".to_owned())?;
+            match action {
+                WindowAction::Blur => shell.borrow_mut().window_blur(),
+                WindowAction::Hide => shell.borrow_mut().window_hide(),
+            }
+            Ok(())
+        }
         Step::Export { format, .. } => Err(format!(
             "export step (format {}) needs the desktop export service (slice U6); no export runner exists yet",
             format.extension()
         )),
         Step::Wait(wait) => {
-            match wait {
-                Wait::Named(WaitName::Render) | Wait::Named(WaitName::Settle) => {
-                    mock_elapsed_time(Duration::from_millis(16));
-                }
-                Wait::Named(WaitName::Autosave) => {
-                    mock_elapsed_time(Duration::from_millis(3500));
-                }
+            let millis = match wait {
+                Wait::Named(WaitName::Render) | Wait::Named(WaitName::Settle) => 16u64,
+                Wait::Named(WaitName::Autosave) => 3500u64,
                 Wait::Millis(millis) => {
                     #[expect(
                         clippy::cast_possible_truncation,
                         clippy::cast_sign_loss,
                         reason = "validated non-negative finite milliseconds"
                     )]
-                    mock_elapsed_time(Duration::from_millis(millis.round() as u64));
+                    let ms = millis.round() as u64;
+                    ms
                 }
+            };
+            mock_elapsed_time(Duration::from_millis(millis));
+            if let Some(shell) = headless_shell() {
+                shell.borrow_mut().advance_services_clock(millis);
             }
             Ok(())
         }
@@ -623,33 +667,33 @@ fn run_field(region: &str, label: &str, value: String) -> Result<(), String> {
     press_char('\n')
 }
 
-fn run_save(out_dir: &Path, as_name: &str, written: &mut Vec<String>) -> Result<(), String> {
+fn run_save(
+    out_dir: &Path,
+    as_name: &str,
+    written: &mut Vec<String>,
+    saved_snapshots: &mut std::collections::HashMap<String, Vec<u8>>,
+) -> Result<(), String> {
     let extension = Path::new(as_name)
         .extension()
         .and_then(|ext| ext.to_str())
         .unwrap_or_default()
         .to_ascii_lowercase();
-    let format = match extension.as_str() {
-        "fig" => "fig",
-        "pen" => "pen",
-        other => return Err(format!("save: unsupported file extension \".{other}\"")),
-    };
-    let app = headless_app().ok_or_else(|| "no headless document is open".to_owned())?;
-    let bytes = {
-        let mut app = app.borrow_mut();
-        let graph = app.document.graph_mut();
-        let document_name = Path::new(as_name)
-            .file_name()
-            .and_then(|name| name.to_str());
-        let (bytes, _warnings) =
-            core_editor::e9::write_document_bytes(graph, format, document_name)?;
-        bytes
-    };
+    if !matches!(extension.as_str(), "fig" | "pen") {
+        return Err(format!("save: unsupported file extension \".{extension}\""));
+    }
     let files_dir = out_dir.join("files");
     fs::create_dir_all(&files_dir)
         .map_err(|error| format!("create {}: {error}", files_dir.display()))?;
     let path = files_dir.join(as_name);
-    fs::write(&path, bytes).map_err(|error| format!("write {}: {error}", path.display()))?;
+    let path_str = path.to_string_lossy().into_owned();
+    let app = headless_app().ok_or_else(|| "no headless document is open".to_owned())?;
+    app.borrow_mut().save_to(&path_str)?;
+    if let Ok(bytes) = fs::read(&path) {
+        saved_snapshots.insert(as_name.to_owned(), bytes);
+    }
+    if let Some(shell) = headless_shell() {
+        shell.borrow_mut().refresh_workspace();
+    }
     if !written.iter().any(|name| name == as_name) {
         written.push(as_name.to_owned());
     }
@@ -663,7 +707,42 @@ fn run_reopen(flow: &Flow, out_dir: &Path, name: &str) -> Result<(), String> {
         flow.viewport.width,
         flow.viewport.height,
     )?;
+    if let Some(window) = headless_window() {
+        window
+            .global::<pairdraw_desktop::Panels>()
+            .set_open(flow.chrome);
+    }
     set_initial_view(flow);
+    Ok(())
+}
+
+fn run_outside(
+    out_dir: &Path,
+    file: &str,
+    from: &str,
+    saved_snapshots: &std::collections::HashMap<String, Vec<u8>>,
+) -> Result<(), String> {
+    let files_dir = out_dir.join("files");
+    let target = files_dir.join(file);
+    let bytes = match saved_snapshots.get(from) {
+        Some(bytes) => bytes.clone(),
+        None => {
+            let source = files_dir.join(from);
+            fs::read(&source)
+                .map_err(|error| format!("outside read {}: {error}", source.display()))?
+        }
+    };
+    fs::write(&target, &bytes)
+        .map_err(|error| format!("outside write {}: {error}", target.display()))?;
+    let shell = headless_shell().ok_or_else(|| "no headless document is open".to_owned())?;
+    let tab_id = shell
+        .borrow()
+        .workspace
+        .borrow()
+        .registry
+        .active_tab_id()
+        .to_owned();
+    shell.borrow_mut().check_outside_change(&tab_id, true);
     Ok(())
 }
 

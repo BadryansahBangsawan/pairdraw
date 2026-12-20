@@ -18,6 +18,9 @@ path = "src/main.rs"
 pairdraw-desktop = { path = "../../../desktop" }
 core-editor = { path = "../../../shared/core-editor" }
 core-export = { path = "../../../shared/core-export" }
+fig-kiwi = { path = "../../../shared/fig-kiwi" }
+ui-theme = { path = "../../../shared/ui-theme" }
+core-font-host = { path = "../../../shared/core-font-host" }
 js-json = { path = "../../../shared/js-json" }
 pairdraw-scene-graph = { path = "../../../shared/scene-graph" }
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility"] }

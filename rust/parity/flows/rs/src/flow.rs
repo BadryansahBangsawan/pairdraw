@@ -115,6 +115,11 @@ pub enum Step {
         as_name: String,
     },
     Reopen(String),
+    Outside {
+        file: String,
+        from: String,
+    },
+    Window(WindowAction),
     Export {
         format: ExportFormat,
         #[serde(default)]
@@ -141,6 +146,14 @@ pub struct ClickTarget {
 pub enum FieldValue {
     Text(String),
     Number(f64),
+}
+
+/// Window lifecycle events driven by flows (`window: blur` / `window: hide`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum WindowAction {
+    Blur,
+    Hide,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -446,6 +459,11 @@ fn validate_step(step: &Step, path: &str) -> Result<(), String> {
         Step::Type(_) => Ok(()),
         Step::Save { as_name } => validate_non_empty(as_name, &format!("{path}.save.as")),
         Step::Reopen(name) => validate_non_empty(name, &format!("{path}.reopen")),
+        Step::Outside { file, from } => {
+            validate_non_empty(file, &format!("{path}.outside.file"))?;
+            validate_non_empty(from, &format!("{path}.outside.from"))
+        }
+        Step::Window(_) => Ok(()),
         Step::Export { scale, as_name, .. } => {
             if let Some(scale) = scale
                 && (!scale.is_finite() || *scale <= 0.0)

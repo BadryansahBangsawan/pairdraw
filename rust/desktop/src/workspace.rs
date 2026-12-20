@@ -37,6 +37,12 @@ pub struct Workspace {
     pub canvas_size: (f64, f64),
     /// The resolved interface theme new documents start with (`createDocumentGraph(kind, theme)`).
     pub theme: Option<core_editor::e3::InterfaceTheme>,
+    /// Persistent recovery snapshots store (files under app data dir or override).
+    pub recovery_store: crate::services::RecoveryStoreHandle,
+    /// Keychain / memory credential store.
+    pub credential_store: crate::services::SharedCredentialStore,
+    /// MCP client config installer store.
+    pub mcp_client_store: crate::services::SharedMcpClientStore,
 }
 
 /// The current time as the ISO string the recent list stores (`new Date().toISOString()`).
@@ -74,6 +80,11 @@ impl Workspace {
             preferences,
             canvas_size,
             theme: None,
+            recovery_store: crate::services::RecoveryStoreHandle::memory_only(),
+            credential_store: crate::services::memory_credential_store(),
+            mcp_client_store: crate::services::memory_mcp_client_store(
+                crate::services::MemoryMcpClientStore::empty(),
+            ),
         }
     }
 
@@ -86,6 +97,86 @@ impl Workspace {
 
     pub fn app_of(&self, tab_id: &str) -> Option<Rc<RefCell<App>>> {
         self.apps.get(tab_id).cloned()
+    }
+
+    /// All open document tabs in tab-bar order: `(tab_id, name, app)`.
+    pub fn document_tabs(&self) -> Vec<(String, String, Rc<RefCell<App>>)> {
+        self.registry
+            .tabs()
+            .iter()
+            .filter_map(|tab| {
+                let app = self.apps.get(&tab.id)?;
+                Some((tab.id.clone(), tab.name.clone(), Rc::clone(app)))
+            })
+            .collect()
+    }
+
+    /// `preferences.recovery.enabled` (default `true`).
+    pub fn recovery_enabled(&self) -> bool {
+        self.preference(&["recovery", "enabled"])
+            .and_then(Value::as_bool)
+            .unwrap_or(true)
+    }
+
+    /// `preferences.files.autosave` (default `true`).
+    pub fn autosave_enabled(&self) -> bool {
+        self.preference(&["files", "autosave"])
+            .and_then(Value::as_bool)
+            .unwrap_or(true)
+    }
+
+    /// Opens a restored recovery snapshot in a new tab as an unsaved document.
+    pub fn restore_recovery(
+        &mut self,
+        snapshot_id: &str,
+        name: &str,
+        bytes: &[u8],
+    ) -> Result<String, String> {
+        let (width, height) = self.canvas_size;
+        let recovery_enabled = self.recovery_enabled();
+        let autosave_enabled = self.autosave_enabled();
+        let app = App::open_recovery_bytes(
+            snapshot_id,
+            bytes,
+            width,
+            height,
+            self.theme,
+            recovery_enabled,
+            autosave_enabled,
+        )?;
+        let id = self.registry.create_tab(true);
+        if let Some(tab) = self.registry.get_tab_mut(&id) {
+            tab.name = name.to_owned();
+        }
+        self.apps.insert(id.clone(), Rc::new(RefCell::new(app)));
+        self.sync_tabs();
+        self.show_active();
+        Ok(id)
+    }
+
+    /// Propagates the `recovery.enabled` preference to every open editor's `RecoveryMachine`.
+    pub fn sync_recovery_preference(&mut self) {
+        let enabled = self.recovery_enabled();
+        let ids: Vec<String> = self.apps.keys().cloned().collect();
+        for id in ids {
+            if let Some(app) = self.apps.get(&id) {
+                let effect = app.borrow_mut().services.recovery.set_enabled(enabled);
+                if let desktop_services::recovery::RecoveryEffect::RemoveCopy(copy_id) = effect {
+                    let _ = self.recovery_store.remove(&copy_id);
+                }
+            }
+        }
+    }
+
+    /// Propagates the `files.autosave` preference to every open editor's `AutosaveMachine`.
+    pub fn sync_autosave_preference(&mut self) {
+        let enabled = self.autosave_enabled();
+        for app in self.apps.values() {
+            app.borrow_mut()
+                .services
+                .autosave
+                .set_autosave_enabled(enabled);
+        }
     }
 
     /// Brings the front editor to the canvas size and asks for a redraw.
@@ -109,6 +200,7 @@ impl Workspace {
     /// Copies each editor's name, dirty state and pages into its tab.
     pub fn sync_tabs(&mut self) {
         for (id, app) in &self.apps {
+            app.borrow_mut().sync_services();
             let app = app.borrow();
             let pages = app.page_refs();
             let current = app.page_id.spelled();
@@ -143,7 +235,11 @@ impl Workspace {
     /// is in front.
     pub fn new_design(&mut self) -> Result<String, String> {
         let (width, height) = self.canvas_size;
-        let app = App::blank(width, height, self.theme)?;
+        let mut app = App::blank(width, height, self.theme)?;
+        let _ = app.services.recovery.set_enabled(self.recovery_enabled());
+        app.services
+            .autosave
+            .set_autosave_enabled(self.autosave_enabled());
         let id = self.registry.create_document_tab("design");
         self.apps.insert(id.clone(), Rc::new(RefCell::new(app)));
         self.sync_tabs();
@@ -154,7 +250,11 @@ impl Workspace {
     /// a new tab does; the file goes first in the recent list.
     pub fn open_path(&mut self, path: &str) -> Result<String, String> {
         let (width, height) = self.canvas_size;
-        let app = App::open(path, width, height, self.theme)?;
+        let mut app = App::open(path, width, height, self.theme)?;
+        let _ = app.services.recovery.set_enabled(self.recovery_enabled());
+        app.services
+            .autosave
+            .set_autosave_enabled(self.autosave_enabled());
         let reuse = self
             .registry
             .active_tab()

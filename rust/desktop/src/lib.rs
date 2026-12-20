@@ -8,6 +8,7 @@ pub mod document;
 pub mod fuzzy;
 pub mod menu;
 pub mod render;
+pub mod services;
 pub mod shell;
 pub mod storage;
 pub mod workspace;
@@ -24,6 +25,45 @@ use scene_graph::types::{JsString, StyleRun, TextParagraphStyle};
 use viewport::{Viewport, WheelInput, WheelStepper};
 
 slint::include_modules!();
+
+/// Encodes a document for `path` (`.pen` or `.fig`), rendering a real 512×512 `.fig` thumbnail
+/// through `pairdraw_renderer` (`core_export::fig_thumbnail`), matching TS `fig/export/setup.ts`.
+pub fn encode_document_for_path(graph: &mut Graph, path: &str) -> Result<Vec<u8>, String> {
+    let format = if path.to_ascii_lowercase().ends_with(".pen") {
+        "pen"
+    } else {
+        "fig"
+    };
+    let name = app_documents::files::document_name_from_fig_path(path);
+    if format == "pen" {
+        let (bytes, _warnings) = core_editor::e9::write_document_bytes(graph, format, Some(&name))?;
+        return Ok(bytes);
+    }
+    let pages = graph.get_pages(false);
+    let thumbnail = core_export::fig_thumbnail_page(graph, &pages).and_then(|page_id| {
+        let (thumb, warning) = core_export::fig_thumbnail(graph, &page_id);
+        if let Some(warning) = warning {
+            eprintln!("[.fig] Could not draw the file preview: {warning}");
+        }
+        thumb.map(|thumb| core_editor::e9::HeadlessThumbnail {
+            png: thumb.png,
+            size: thumb.size,
+            region: thumb.region,
+        })
+    });
+    let (bytes, _warnings) = core_editor::e9::write_document_bytes_with_thumbnail(
+        graph,
+        format,
+        Some(&name),
+        thumbnail,
+    )?;
+    Ok(bytes)
+}
+
+/// The document's first page populate mode for `.fig` archives.
+pub fn fig_populate_first_page() -> fig_session::Populate {
+    fig_session::Populate::FirstPage
+}
 
 /// The top bar's height (`ShellTopBar`: `h-11`), above the canvas region.
 pub const TOP_BAR_HEIGHT: f64 = 44.0;
@@ -56,6 +96,8 @@ pub struct App {
     /// `createRecentPages`: visited pages, most recent first, the current one leading; at most
     /// eight. May name deleted pages.
     pub recent_pages: Vec<JsString>,
+    /// Per-document desktop services: autosave, recovery, outside-change watch, and save failures.
+    pub services: services::DocumentServices,
 }
 
 /// The text a composition replaces: the text, range and caret when it started.
@@ -170,6 +212,34 @@ impl App {
         let document = Document::open(path)?;
         let mut app = App::with_document(document, width, height, theme)?;
         app.path = Some(path.to_owned());
+        app.services =
+            services::DocumentServices::new_for_path(path, app.saved_changes, true, true);
+        Ok(app)
+    }
+
+    /// Restores a recovery copy from its `.fig` bytes as an unsaved document.
+    pub fn open_recovery_bytes(
+        snapshot_id: &str,
+        bytes: &[u8],
+        width: f64,
+        height: f64,
+        theme: Option<core_editor::e3::InterfaceTheme>,
+        recovery_enabled: bool,
+        autosave_enabled: bool,
+    ) -> Result<App, String> {
+        let document = Document::open_fig(bytes)?;
+        let mut app = App::with_document(document, width, height, theme)?;
+        app.services = services::DocumentServices::new_blank(
+            app.saved_changes,
+            recovery_enabled,
+            autosave_enabled,
+        );
+        let _ = app
+            .services
+            .recovery
+            .adopt_recovery_snapshot(snapshot_id.to_owned());
+        // Force unsaved so closing prompts to save the recovered document.
+        app.saved_changes = app.saved_changes.wrapping_sub(1);
         Ok(app)
     }
 
@@ -224,9 +294,11 @@ impl App {
             frame: std::cell::Cell::new(0),
             ime: None,
             recent_pages: Vec::new(),
+            services: services::DocumentServices::new_blank(0, true, true),
         };
         app.recent_pages.push(app.page_id.clone());
         app.saved_changes = app.editor.undo.changes();
+        app.services = services::DocumentServices::new_blank(app.saved_changes, true, true);
         app.sync_editor_view();
         Ok(app)
     }
@@ -276,24 +348,72 @@ impl App {
         Ok(())
     }
 
+    /// Document display name derived from the file path, or `"Untitled"`.
+    pub fn document_name(&self) -> String {
+        self.path
+            .as_deref()
+            .map(app_documents::files::document_name_from_fig_path)
+            .unwrap_or_else(|| "Untitled".to_owned())
+    }
+
+    /// Exports `.fig` bytes without modifying `path` or `saved_changes` (for recovery snapshots).
+    pub fn export_recovery_fig_bytes(&mut self) -> Result<Vec<u8>, String> {
+        let name = self.document_name();
+        let (bytes, _warnings) = core_editor::e9::write_document_bytes(
+            self.document.graph_mut(),
+            "fig",
+            Some(&format!("{name}.fig")),
+        )?;
+        Ok(bytes)
+    }
+
+    /// Feeds the current undo revision into autosave and recovery state machines.
+    pub fn sync_services(&mut self) {
+        let revision = self.editor.undo.changes();
+        let unsaved = self.has_unsaved_changes();
+        self.services.sync_revision(revision, unsaved);
+    }
+
+    /// Reloads the document from `self.path`, replacing its graph and editor state while
+    /// keeping the canvas size and theme.
+    pub fn reload_from_disk(&mut self) -> Result<(), String> {
+        let Some(path) = self.path.clone() else {
+            return Err("Document has no file path to reload.".to_owned());
+        };
+        let document = Document::open(&path)?;
+        let (width, height) = (self.viewport.width, self.viewport.height);
+        let theme = self.editor.state.theme;
+        let recovery_enabled = true;
+        let autosave_enabled = self.services.autosave.autosave_enabled();
+        let mut reloaded = App::with_document(document, width, height, theme)?;
+        reloaded.path = Some(path.clone());
+        reloaded.services = services::DocumentServices::new_for_path(
+            &path,
+            reloaded.saved_changes,
+            recovery_enabled,
+            autosave_enabled,
+        );
+        *self = reloaded;
+        Ok(())
+    }
+
     /// Writes the document to `path` as a `.fig` (or `.pen` for a `.pen` path) through
     /// `desktop-services`' atomic writer, and marks it saved.
     pub fn save_to(&mut self, path: &str) -> Result<(), String> {
-        let format = if path.to_ascii_lowercase().ends_with(".pen") {
-            "pen"
-        } else {
-            "fig"
-        };
-        let name = app_documents::files::document_name_from_fig_path(path);
-        let (bytes, _warnings) = core_editor::e9::write_document_bytes(
-            self.document.graph_mut(),
-            format,
-            Some(&format!("{name}.{format}")),
-        )?;
-        app_documents::files::write_document_bytes(path, &bytes).map_err(|error| error.message)?;
-        self.path = Some(path.to_owned());
-        self.saved_changes = self.editor.undo.changes();
-        Ok(())
+        let bytes = encode_document_for_path(self.document.graph_mut(), path)?;
+        self.services.note_write_started();
+        match self.services.write_atomic(path, &bytes) {
+            Ok(()) => {
+                self.path = Some(path.to_owned());
+                self.saved_changes = self.editor.undo.changes();
+                let _ = self.services.note_saved(path, self.saved_changes);
+                Ok(())
+            }
+            Err(error) => {
+                self.services.note_save_failed(&error);
+                Err(error.message)
+            }
+        }
     }
 
     /// `state.pageColor`: the colour the shown page draws behind its layers.

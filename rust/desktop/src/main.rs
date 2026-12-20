@@ -564,7 +564,16 @@ fn u3_shot_state(
 fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
     let (width, height) = options.size;
     let theme = options.theme.unwrap_or(AppTheme::Dark);
-    let home_state = matches!(state, "home-recent" | "home-empty" | "settings");
+    let home_state = matches!(
+        state,
+        "home-recent"
+            | "home-empty"
+            | "settings"
+            | "recovery"
+            | "settings-storage"
+            | "settings-storage-edit"
+            | "settings-mcp"
+    );
     let storage = shot_storage(state == "home-recent" || state == "settings");
     let file = if home_state {
         None
@@ -576,6 +585,7 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
                 .ok_or_else(|| "no document given".to_owned())?,
         )
     };
+    core_font_host::set_platform_emoji_enabled(true);
     pairdraw_desktop::open_headless_session(file, width, height, theme, storage)?;
     let shell = pairdraw_desktop::headless_shell().ok_or_else(|| "no shell".to_owned())?;
     match state {
@@ -608,6 +618,112 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
                 .active_tab_id()
                 .to_owned();
             shell.borrow_mut().close_tab(&id);
+        }
+        "disk-change" => {
+            shell.borrow_mut().dispatch("new");
+            let app = pairdraw_desktop::headless_app().ok_or_else(|| "no document".to_owned())?;
+            app.borrow_mut().add_rectangle(200.0, 150.0, 200.0, 150.0)?;
+            app.borrow_mut().path = Some("/tmp/Untitled.fig".to_owned());
+            shell.borrow_mut().refresh_workspace();
+            let id = shell
+                .borrow()
+                .workspace
+                .borrow()
+                .registry
+                .active_tab_id()
+                .to_owned();
+            shell.borrow_mut().check_outside_change(&id, true);
+        }
+        "recovery" => {
+            let preview = vec![
+                desktop_services::recovery::RecoverySnapshotMeta {
+                    id: "rec-preview-1".to_owned(),
+                    document_name: "Landing page".to_owned(),
+                    updated_at: "2026-12-20T09:15:00.000Z".to_owned(),
+                    byte_length: 48_128,
+                    format_version: 1,
+                    source: None,
+                },
+                desktop_services::recovery::RecoverySnapshotMeta {
+                    id: "rec-preview-2".to_owned(),
+                    document_name: "Design tokens".to_owned(),
+                    updated_at: "2026-12-20T08:42:00.000Z".to_owned(),
+                    byte_length: 12_540,
+                    format_version: 1,
+                    source: None,
+                },
+            ];
+            shell.borrow().workspace.borrow_mut().recovery_store =
+                pairdraw_desktop::services::RecoveryStoreHandle::with_preview_snapshots(preview);
+            shell.borrow_mut().check_startup_recovery();
+        }
+        "settings-storage" => {
+            shell.borrow_mut().dispatch("settings");
+            shell.borrow_mut().settings_section_chosen("storage");
+        }
+        "settings-storage-edit" => {
+            {
+                let cred = shell.borrow().workspace.borrow().credential_store.clone();
+                if let Ok(mut guard) = cred.lock() {
+                    let _ = guard.write(
+                        &desktop_services::credentials::CredentialRef {
+                            integration_id: "s3-compatible".to_owned(),
+                            profile_id: "default".to_owned(),
+                            field: "access-key-id".to_owned(),
+                        },
+                        "AKIAEXAMPLE",
+                    );
+                }
+            }
+            shell.borrow_mut().dispatch("settings");
+            shell.borrow_mut().settings_section_chosen("storage");
+            shell.borrow_mut().storage_begin_edit();
+            shell
+                .borrow_mut()
+                .storage_field_edited("endpoint", "https://s3.amazonaws.com");
+            shell
+                .borrow_mut()
+                .storage_field_edited("bucket", "pairdraw-assets");
+            shell
+                .borrow_mut()
+                .storage_field_edited("region", "ap-southeast-1");
+            shell.borrow_mut().settings_section_chosen("storage");
+            shell.borrow_mut().storage_begin_edit();
+            // Restore edited fields after begin_edit re-read storage.
+            shell
+                .borrow_mut()
+                .storage_field_edited("endpoint", "https://s3.amazonaws.com");
+            shell
+                .borrow_mut()
+                .storage_field_edited("bucket", "pairdraw-assets");
+            shell
+                .borrow_mut()
+                .storage_field_edited("region", "ap-southeast-1");
+            if let Some(window) = pairdraw_desktop::headless_window() {
+                window.set_storage_endpoint("https://s3.amazonaws.com".into());
+                window.set_storage_bucket("pairdraw-assets".into());
+                window.set_storage_region("ap-southeast-1".into());
+            }
+        }
+        "settings-mcp" => {
+            shell.borrow().workspace.borrow_mut().mcp_client_store =
+                pairdraw_desktop::services::memory_mcp_client_store(
+                    pairdraw_desktop::services::MemoryMcpClientStore::preview(),
+                );
+            shell.borrow_mut().dispatch("settings");
+            shell.borrow_mut().settings_section_chosen("mcp");
+            shell.borrow_mut().mcp_refresh_sync();
+            shell.borrow_mut().mcp_toggle_sync("claude-desktop", true);
+        }
+        "save-failure" => {
+            shell.borrow_mut().dispatch("new");
+            let app = pairdraw_desktop::headless_app().ok_or_else(|| "no document".to_owned())?;
+            app.borrow_mut().path = Some("/tmp/ReadOnly.fig".to_owned());
+            app.borrow_mut().services.save_failure = Some(desktop_services::save::SaveFailure {
+                code: Some(desktop_services::atomic_write::WriteDocumentErrorCode::ReadOnly),
+                error: "The document is read-only, so it was left unchanged.".to_owned(),
+            });
+            shell.borrow_mut().refresh_workspace();
         }
         // Slice U2: a new design in front, then the canvas interaction the state names.
         "toolbar" | "selection" | "marquee" | "guides" | "caret" | "hover" => {
@@ -757,6 +873,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
         .map_err(|error| format!("winit backend: {error}"))?;
     let ui = MainWindow::new().map_err(|error| format!("window: {error}"))?;
     pairdraw_desktop::install_system_fonts();
+    core_font_host::set_platform_emoji_enabled(true);
     // macOS draws the window's buttons over the top bar (`titleBarStyle: Overlay`), so the bar
     // keeps their room free (`ps-[84px]`).
     ui.set_controls_over_bar(cfg!(target_os = "macos"));
@@ -787,6 +904,14 @@ fn run_gui(options: &Options) -> Result<(), String> {
         ),
         interface_theme,
     )?));
+    if check_dir.is_none() {
+        let mut ws = workspace.borrow_mut();
+        ws.recovery_store = pairdraw_desktop::services::RecoveryStoreHandle::system();
+        ws.credential_store = pairdraw_desktop::services::system_credential_store();
+        if let Ok(mcp) = pairdraw_desktop::services::system_mcp_client_store() {
+            ws.mcp_client_store = mcp;
+        }
+    }
     let shared = Rc::new(RefCell::new(Shared {
         workspace: Rc::clone(&workspace),
         gpu: None,
@@ -829,6 +954,9 @@ fn run_gui(options: &Options) -> Result<(), String> {
         DEFAULT_ACCENT,
         Box::new(shell::SystemFilePicker),
     );
+    if check_dir.is_none() && options.file.is_none() {
+        shell.borrow_mut().check_startup_recovery();
+    }
     {
         // The canvas region changed size: the texture follows (after `connect_canvas` resized
         // the editor in front).
@@ -1199,6 +1327,22 @@ fn run_gui(options: &Options) -> Result<(), String> {
         );
     }
 
+    let services_timer = slint::Timer::default();
+    if check_dir.is_none() {
+        let shell = Rc::downgrade(&shell);
+        services_timer.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_millis(500),
+            move || {
+                if let Some(shell) = shell.upgrade() {
+                    shell
+                        .borrow_mut()
+                        .tick_services(Some(pairdraw_desktop::services::now_epoch_ms()));
+                }
+            },
+        );
+    }
+
     // A display's backing scale can change without a logical resize (moving between monitors):
     // Slint's winit adapter exposes the winit event before it handles it, so the texture is
     // reallocated on that event instead of polling.
@@ -1211,6 +1355,16 @@ fn run_gui(options: &Options) -> Result<(), String> {
                 && let Some(ui) = ui_weak.upgrade()
             {
                 shared.borrow_mut().apply_scale(&ui, *scale_factor);
+            }
+            if let winit::event::WindowEvent::Focused(false) = event
+                && let Some(shell) = shell.upgrade()
+            {
+                shell.borrow_mut().window_blur();
+            }
+            if let winit::event::WindowEvent::Occluded(true) = event
+                && let Some(shell) = shell.upgrade()
+            {
+                shell.borrow_mut().window_hide();
             }
             // An input method composing into a text layer: the canvas shows the composition
             // inline, as TS does, instead of the hidden field.

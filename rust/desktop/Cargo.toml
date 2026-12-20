@@ -31,10 +31,13 @@ js-json = { path = "../shared/js-json" }
 ui-commands = { path = "../shared/ui-commands" }
 ui-theme = { path = "../shared/ui-theme" }
 app-documents = { path = "../shared/app-documents" }
-desktop-services = { path = "../shared/desktop-services" }
+desktop-services = { path = "../shared/desktop-services", features = ["keyring"] }
+pairdraw-mcp-install = { path = "../mcp/install" }
 serde_json = "1"
 rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+notify = "=8.2.0"
+notify-debouncer-full = "=0.6.0"
 
 [build-dependencies]
 slint-build = "=1.19.1"

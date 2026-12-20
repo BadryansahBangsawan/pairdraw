@@ -12,6 +12,26 @@ import { Theme } from "shell-theme.slint";
 import { Panels, LeftPanel, ColorPickerPopover, FontPickerPopover, SelectMenuPopover, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData } from "panels.slint";
 export { MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData }
 
+/// A recovery snapshot row shown in `RecoveryDialog`.
+export struct RecoverySnapshotRowData {
+    id: string,
+    name: string,
+    subtitle: string,
+}
+
+/// An MCP client installer row shown in Settings › MCP (`MCPClientsSection.vue`).
+export struct McpClientRowData {
+    id: string,
+    name: string,
+    path: string,
+    note: string,
+    loaded: bool,
+    on: bool,
+    locked: bool,
+    pending: bool,
+    toggle-label: string,
+}
+
 /// A row of the command palette list: a group label or an item.
 export struct PaletteRow {
     header: bool,
@@ -719,14 +739,18 @@ component AppButton inherits Rectangle {
     in property <string> text;
     in property <image> icon;
     in property <bool> has-icon;
+    in property <bool> icon-trailing: false;
     // 0 ghost, 1 outline, 2 solid.
     in property <int> variant: 0;
+    in property <bool> danger: false;
     in property <bool> medium: true;
     in property <bool> enabled: true;
     in property <length> least-width: 0px;
     in property <string> label: root.text;
     callback clicked();
-    property <color> ink: root.variant == 2 ? Theme.panel : (root.variant == 0 && !touch.has-hover) ? Theme.muted : Theme.surface;
+    property <color> ink: root.variant == 2 ? Theme.panel
+        : root.danger ? Theme.error
+        : (root.variant == 0 && !touch.has-hover) ? Theme.muted : Theme.surface;
     height: root.medium ? Tokens.spacing * 8 : Tokens.spacing * 7;
     width: max(root.least-width, row.preferred-width);
     border-radius: Tokens.radius-lg;
@@ -744,7 +768,7 @@ component AppButton inherits Rectangle {
         padding-right: self.padding-left;
         spacing: Tokens.spacing * 1.5;
         alignment: center;
-        if root.has-icon: VerticalLayout {
+        if root.has-icon && !root.icon-trailing: VerticalLayout {
             alignment: center;
             Image {
                 width: Tokens.spacing * 3.5;
@@ -762,6 +786,16 @@ component AppButton inherits Rectangle {
             font-weight: Tokens.font-weight-medium;
             color: root.ink;
             accessible-role: none;
+        }
+        if root.has-icon && root.icon-trailing: VerticalLayout {
+            alignment: center;
+            Image {
+                width: Tokens.spacing * 3.5;
+                height: Tokens.spacing * 3.5;
+                source: root.icon;
+                colorize: root.ink;
+                accessible-role: none;
+            }
         }
     }
     touch := TouchArea {
@@ -887,19 +921,22 @@ component SelectField inherits Rectangle {
 /// `AppSwitch`: a `h-4 w-7` track, the accent fill when on, a `size-3` thumb.
 component SwitchToggle inherits Rectangle {
     in property <bool> checked;
+    in property <bool> enabled: true;
     in property <string> label;
     callback toggled();
     width: Tokens.spacing * 7;
     height: Tokens.spacing * 4;
     border-radius: self.height / 2;
+    opacity: root.enabled ? 1 : 0.45;
     background: root.checked ? Theme.accent : Theme.hover;
     border-width: root.checked ? 0px : 1px;
     border-color: Theme.border;
     accessible-role: switch;
     accessible-label: root.label;
+    accessible-enabled: root.enabled;
     accessible-checkable: true;
     accessible-checked: root.checked;
-    accessible-action-default => { root.toggled(); }
+    accessible-action-default => { if (root.enabled) { root.toggled(); } }
     Rectangle {
         x: root.checked ? parent.width - self.width - Tokens.spacing * 0.5 : Tokens.spacing * 0.5;
         y: (parent.height - self.height) / 2;
@@ -910,7 +947,8 @@ component SwitchToggle inherits Rectangle {
         animate x { duration: 120ms; }
     }
     TouchArea {
-        mouse-cursor: pointer;
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
         clicked => { root.toggled(); }
     }
 }
@@ -1605,6 +1643,317 @@ component UnsavedDialog inherits DialogFrame {
     }
 }
 
+/// `DiskChangeDialog.vue` (`src/theme/document/close.ts`): `size sm`, Reload (error ghost,
+/// `mr-auto`) and Ignore (primary solid, Return default). Escape answers Ignore.
+component DiskChangeDialog inherits DialogFrame {
+    in property <string> heading;
+    in property <string> description;
+    in property <string> reload-label;
+    in property <string> ignore-label;
+    callback answer(int);
+    public function focus-ignore() { keys.focus(); }
+    box-width: min(Tokens.spacing * 96, self.width * 0.92);
+    box-height: column.preferred-height;
+    label: root.heading;
+    alert: true;
+    dismiss => { root.answer(1); }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape || event.text == Key.Return) { root.answer(1); return accept; }
+            reject
+        }
+        column := VerticalLayout {
+            padding: Tokens.spacing * 5;
+            spacing: 0;
+            Text {
+                text: root.heading;
+                wrap: word-wrap;
+                font-family: Theme.font-ui;
+                font-size: 14px;
+                font-weight: Tokens.font-weight-semibold;
+                color: Theme.surface;
+                accessible-role: text;
+            }
+            Rectangle { height: Tokens.spacing * 1; }
+            Text {
+                text: root.description;
+                wrap: word-wrap;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                min-height: 19.5px;
+                vertical-alignment: center;
+                color: Theme.muted;
+            }
+            Rectangle { height: Tokens.spacing * 5; }
+            HorizontalLayout {
+                spacing: Tokens.spacing * 2;
+                AppButton {
+                    medium: false;
+                    danger: true;
+                    least-width: Tokens.spacing * 18;
+                    text: root.reload-label;
+                    clicked => { root.answer(0); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                AppButton {
+                    medium: false;
+                    variant: 2;
+                    least-width: Tokens.spacing * 18;
+                    text: root.ignore-label;
+                    clicked => { root.answer(1); }
+                }
+            }
+        }
+    }
+}
+
+/// `RecoveryDialog.vue`: `size md`, header title with bottom border, body description and list
+/// of recoverable snapshots with Discard and Restore actions, footer Close button.
+component RecoveryDialog inherits DialogFrame {
+    in property <string> heading;
+    in property <string> description;
+    in property <[RecoverySnapshotRowData]> snapshots;
+    in property <string> discard-label;
+    in property <string> restore-label;
+    in property <string> close-label;
+    callback restore(string);
+    callback discard(string);
+    callback close();
+    public function focus-dialog() { keys.focus(); }
+    box-width: min(Tokens.spacing * 128, self.width * 0.92);
+    box-height: min(column.preferred-height, self.height * 0.85);
+    label: root.heading;
+    alert: true;
+    dismiss => { root.close(); }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { root.close(); return accept; }
+            reject
+        }
+        column := VerticalLayout {
+            HorizontalLayout {
+                padding-left: Tokens.spacing * 4;
+                padding-right: Tokens.spacing * 4;
+                padding-top: Tokens.spacing * 3;
+                padding-bottom: Tokens.spacing * 3;
+                Text {
+                    text: root.heading;
+                    font-family: Theme.font-ui;
+                    font-size: 14px;
+                    font-weight: Tokens.font-weight-semibold;
+                    color: Theme.surface;
+                    accessible-role: text;
+                }
+            }
+            Rectangle { height: 1px; background: Theme.border; }
+            VerticalLayout {
+                padding: Tokens.spacing * 4;
+                spacing: Tokens.spacing * 3;
+                Text {
+                    text: root.description;
+                    wrap: word-wrap;
+                    font-family: Theme.font-ui;
+                    font-size: 12px;
+                    color: Theme.muted;
+                }
+                Rectangle {
+                    border-radius: Tokens.radius-xl;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    background: Theme.panel;
+                    VerticalLayout {
+                        for snapshot[index] in root.snapshots: VerticalLayout {
+                            if index > 0: Rectangle { height: 1px; background: Theme.border; }
+                            HorizontalLayout {
+                                padding: Tokens.spacing * 3;
+                                spacing: Tokens.spacing * 3;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Image {
+                                        width: Tokens.spacing * 4;
+                                        height: Tokens.spacing * 4;
+                                        source: @image-url("icons/file.svg");
+                                        colorize: Theme.muted;
+                                        accessible-role: none;
+                                    }
+                                }
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    spacing: Tokens.spacing * 0.5;
+                                    Text {
+                                        text: snapshot.name;
+                                        overflow: elide;
+                                        font-family: Theme.font-ui;
+                                        font-size: 12px;
+                                        font-weight: Tokens.font-weight-medium;
+                                        color: Theme.surface;
+                                    }
+                                    Text {
+                                        text: snapshot.subtitle;
+                                        font-family: Theme.font-ui;
+                                        font-size: 11px;
+                                        color: Theme.muted;
+                                    }
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    AppButton {
+                                        medium: false;
+                                        danger: true;
+                                        text: root.discard-label;
+                                        clicked => { root.discard(snapshot.id); }
+                                    }
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    AppButton {
+                                        medium: false;
+                                        variant: 2;
+                                        text: root.restore-label;
+                                        clicked => { root.restore(snapshot.id); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.border; }
+            HorizontalLayout {
+                padding-left: Tokens.spacing * 4;
+                padding-right: Tokens.spacing * 4;
+                padding-top: Tokens.spacing * 3;
+                padding-bottom: Tokens.spacing * 3;
+                alignment: end;
+                AppButton {
+                    medium: false;
+                    variant: 1;
+                    text: root.close-label;
+                    clicked => { root.close(); }
+                }
+            }
+        }
+    }
+}
+
+/// `EditorWorkspaceSaveFailure.vue`: persistent error alert above the canvas when a save fails.
+component SaveFailureBanner inherits Rectangle {
+    in property <string> heading;
+    in property <string> detail;
+    in property <string> save-as-label;
+    in property <string> diagnostics-label;
+    callback action(int);
+    border-radius: Tokens.radius-xl;
+    border-width: 1px;
+    border-color: Theme.error.with-alpha(0.45);
+    background: Theme.panel;
+    height: content.preferred-height;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    accessible-role: groupbox;
+    accessible-label: root.heading;
+    content := HorizontalLayout {
+        padding: Tokens.spacing * 3;
+        spacing: Tokens.spacing * 3;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                width: Tokens.spacing * 4;
+                height: Tokens.spacing * 4;
+                source: @image-url("icons/triangle-alert.svg");
+                colorize: Theme.error;
+                accessible-role: none;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Tokens.spacing * 0.5;
+            Text {
+                text: root.heading;
+                wrap: word-wrap;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                font-weight: Tokens.font-weight-medium;
+                color: Theme.error;
+            }
+            if root.detail != "": Text {
+                text: root.detail;
+                wrap: word-wrap;
+                font-family: Theme.font-ui;
+                font-size: 11px;
+                color: Theme.muted;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: Tokens.spacing * 2;
+                AppButton {
+                    medium: false;
+                    variant: 2;
+                    text: root.save-as-label;
+                    clicked => { root.action(0); }
+                }
+                AppButton {
+                    medium: false;
+                    variant: 1;
+                    text: root.diagnostics-label;
+                    clicked => { root.action(1); }
+                }
+            }
+        }
+    }
+}
+
+/// Text input styled like `ProviderSettingsInput.vue`.
+component SettingsInput inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <string> label;
+    in property <bool> password: false;
+    in property <bool> enabled: true;
+    in property <bool> invalid: false;
+    callback edited(string);
+    height: Tokens.spacing * 8;
+    border-radius: Tokens.radius-lg;
+    border-width: 1px;
+    border-color: root.invalid ? Theme.error : field.has-focus ? Theme.accent : Theme.border;
+    background: Theme.well;
+    opacity: root.enabled ? 1 : 0.6;
+    if root.text == "" && root.placeholder != "": Text {
+        x: Tokens.spacing * 2.5;
+        width: parent.width - Tokens.spacing * 5;
+        height: parent.height;
+        text: root.placeholder;
+        vertical-alignment: center;
+        overflow: elide;
+        font-family: Theme.font-ui;
+        font-size: 12px;
+        color: Theme.muted;
+        accessible-role: none;
+    }
+    field := TextInput {
+        x: Tokens.spacing * 2.5;
+        y: 0;
+        width: parent.width - Tokens.spacing * 5;
+        height: parent.height;
+        text <=> root.text;
+        input-type: root.password ? InputType.password : InputType.text;
+        single-line: true;
+        enabled: root.enabled;
+        vertical-alignment: center;
+        font-family: Theme.font-ui;
+        font-size: 12px;
+        color: Theme.surface;
+        selection-background-color: Theme.accent.with-alpha(0.35);
+        accessible-role: text-input;
+        accessible-label: root.label;
+        edited => { root.edited(self.text); }
+    }
+}
+
 /// `SettingsDialog.vue`: `w-[min(52.5rem,96vw)] h-[min(90vh,56rem)]`, the header (title,
 /// description, close), the vertical section list, the open section's groups, and Done.
 component SettingsDialog inherits DialogFrame {
@@ -1616,6 +1965,80 @@ component SettingsDialog inherits DialogFrame {
     in property <string> active-section;
     in property <[SettingsSectionData]> sections;
     in property <string> reset-label;
+    // Storage settings (`StorageSettingsPanel.vue`).
+    in property <bool> storage-editing;
+    in property <bool> storage-configured;
+    in property <bool> storage-busy;
+    in property <bool> storage-testing;
+    in property <bool> storage-access-key-configured;
+    in property <bool> storage-secret-key-configured;
+    in property <bool> storage-credential-paused;
+    in property <int> storage-test-status;
+    in property <string> storage-test-message;
+    in property <string> storage-title;
+    in property <string> storage-description;
+    in property <string> storage-provider-label;
+    in property <string> storage-configured-label;
+    in property <string> storage-not-configured-label;
+    in property <string> storage-edit-label;
+    in property <string> storage-open-workspace-label;
+    in property <string> storage-configure-hint;
+    in property <string> storage-endpoint-label;
+    in property <string> storage-bucket-label;
+    in property <string> storage-region-label;
+    in property <string> storage-access-key-label;
+    in property <string> storage-secret-key-label;
+    in property <string> storage-saved-hint;
+    in property <string> storage-saved-replace;
+    in property <string> storage-clear-label;
+    in property <string> storage-test-label;
+    in property <string> storage-testing-label;
+    in property <string> storage-cancel-label;
+    in property <string> storage-save-label;
+    in property <string> storage-base-url-hint;
+    in-out property <string> storage-endpoint;
+    in-out property <string> storage-bucket;
+    in-out property <string> storage-region;
+    in-out property <string> storage-access-key-draft;
+    in-out property <string> storage-secret-key-draft;
+    in property <string> storage-endpoint-error;
+    in property <string> storage-bucket-error;
+    in property <string> storage-access-key-error;
+    in property <string> storage-secret-key-error;
+    in property <string> storage-error;
+    in property <string> storage-save-feedback;
+    callback storage-edit();
+    callback storage-cancel();
+    callback storage-field-edited(string, string);
+    callback storage-clear-credential(string);
+    callback storage-retry-keychain();
+    callback storage-test();
+    callback storage-save();
+    // MCP settings (`MCPWorkspacePanel.vue`, `MCPClientsSection.vue`).
+    in property <[McpClientRowData]> mcp-clients;
+    in property <bool> mcp-loading;
+    in property <bool> mcp-pending;
+    in property <string> mcp-install-command;
+    in property <bool> mcp-auth-enabled;
+    in property <bool> mcp-selection-only;
+    in property <string> mcp-root-directory;
+    in property <bool> mcp-alert-visible;
+    in property <bool> mcp-alert-error;
+    in property <string> mcp-alert-heading;
+    in property <string> mcp-alert-description;
+    in property <string> mcp-local-title;
+    in property <string> mcp-local-description;
+    in property <string> mcp-status-label;
+    in property <string> mcp-auth-label;
+    in property <string> mcp-auth-description;
+    in property <string> mcp-selection-label;
+    in property <string> mcp-selection-description;
+    in property <string> mcp-clients-title;
+    in property <string> mcp-clients-description;
+    in property <string> mcp-clients-refresh-label;
+    callback mcp-refresh();
+    callback mcp-toggle(string, bool);
+    callback mcp-local-pref(string);
     callback section-chosen(string);
     callback switch-toggled(string);
     callback option-chosen(string, int);
@@ -1641,7 +2064,53 @@ component SettingsDialog inherits DialogFrame {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     spacing: Tokens.spacing * 0.5;
-                    Text {
+                    if root.active-section == "storage" && root.storage-editing: HorizontalLayout {
+                        spacing: Tokens.spacing * 1.5;
+                        alignment: start;
+                        Text {
+                            text: root.heading;
+                            vertical-alignment: center;
+                            font-family: Theme.font-ui;
+                            font-size: 14px;
+                            font-weight: Tokens.font-weight-semibold;
+                            color: Theme.muted;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                width: Tokens.spacing * 3.5;
+                                height: Tokens.spacing * 3.5;
+                                source: @image-url("icons/chevron-right.svg");
+                                colorize: Theme.muted;
+                                accessible-role: none;
+                            }
+                        }
+                        AppButton {
+                            medium: false;
+                            text: root.storage-title;
+                            clicked => { root.storage-cancel(); }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                width: Tokens.spacing * 3.5;
+                                height: Tokens.spacing * 3.5;
+                                source: @image-url("icons/chevron-right.svg");
+                                colorize: Theme.muted;
+                                accessible-role: none;
+                            }
+                        }
+                        Text {
+                            text: root.storage-provider-label;
+                            vertical-alignment: center;
+                            font-family: Theme.font-ui;
+                            font-size: 14px;
+                            font-weight: Tokens.font-weight-semibold;
+                            color: Theme.surface;
+                            accessible-role: text;
+                        }
+                    }
+                    if !(root.active-section == "storage" && root.storage-editing): Text {
                         text: root.heading;
                         font-family: Theme.font-ui;
                         font-size: 14px;
@@ -1743,9 +2212,450 @@ component SettingsDialog inherits DialogFrame {
                     content-height: page.preferred-height;
                     page := VerticalLayout {
                         width: parent.width;
-                        padding: Tokens.spacing * 6;
+                        padding-left: Tokens.spacing * 6;
+                        padding-right: Tokens.spacing * 6;
+                        padding-top: Tokens.spacing * 6;
+                        padding-bottom: Tokens.spacing * 10;
                         spacing: Tokens.spacing * 6;
                         alignment: start;
+                        if root.active-section == "storage" && !root.storage-editing: VerticalLayout {
+                            spacing: Tokens.spacing * 3;
+                            VerticalLayout {
+                                spacing: Tokens.spacing * 1.5;
+                                Text {
+                                    text: root.storage-title;
+                                    font-family: Theme.font-ui;
+                                    font-size: 13px;
+                                    font-weight: Tokens.font-weight-semibold;
+                                    color: Theme.surface;
+                                    accessible-role: text;
+                                }
+                                Text {
+                                    text: root.storage-description;
+                                    wrap: word-wrap;
+                                    font-family: Theme.font-ui;
+                                    font-size: 12px;
+                                    color: Theme.muted;
+                                }
+                            }
+                            Rectangle {
+                                border-radius: Tokens.radius-xl;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                background: Theme.panel;
+                                HorizontalLayout {
+                                    padding: Tokens.spacing * 3;
+                                    spacing: Tokens.spacing * 3;
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        spacing: Tokens.spacing * 0.5;
+                                        Text {
+                                            text: root.storage-provider-label;
+                                            font-family: Theme.font-ui;
+                                            font-size: 12px;
+                                            font-weight: Tokens.font-weight-medium;
+                                            color: Theme.surface;
+                                        }
+                                        Text {
+                                            text: root.storage-configured ? root.storage-configured-label : root.storage-not-configured-label;
+                                            font-family: Theme.font-ui;
+                                            font-size: 11px;
+                                            color: Theme.muted;
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        AppButton {
+                                            medium: false;
+                                            text: root.storage-edit-label;
+                                            icon: @image-url("icons/chevron-right.svg");
+                                            has-icon: true;
+                                            icon-trailing: true;
+                                            clicked => { root.storage-edit(); }
+                                        }
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                AppButton {
+                                    medium: false;
+                                    variant: 1;
+                                    enabled: root.storage-configured;
+                                    text: root.storage-open-workspace-label;
+                                    clicked => { }
+                                }
+                            }
+                            if !root.storage-configured: Text {
+                                text: root.storage-configure-hint;
+                                font-family: Theme.font-ui;
+                                font-size: 11px;
+                                color: Theme.muted;
+                            }
+                            if root.storage-save-feedback == "saved": Rectangle {
+                                border-radius: Tokens.radius-lg;
+                                border-width: 1px;
+                                border-color: Theme.accent.with-alpha(0.5);
+                                background: Theme.accent.with-alpha(0.1);
+                                HorizontalLayout {
+                                    padding: Tokens.spacing * 3;
+                                    Text {
+                                        text: "Settings saved.";
+                                        font-family: Theme.font-ui;
+                                        font-size: 12px;
+                                        color: Theme.surface;
+                                    }
+                                }
+                            }
+                        }
+                        if root.active-section == "storage" && root.storage-editing: VerticalLayout {
+                            spacing: Tokens.spacing * 4;
+                            VerticalLayout {
+                                spacing: Tokens.spacing * 1.5;
+                                Text { text: root.storage-endpoint-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                SettingsInput {
+                                    text <=> root.storage-endpoint;
+                                    placeholder: "https://s3.amazonaws.com";
+                                    label: root.storage-endpoint-label;
+                                    enabled: !root.storage-busy;
+                                    invalid: root.storage-endpoint-error != "";
+                                    edited(v) => { root.storage-field-edited("endpoint", v); }
+                                }
+                                Text {
+                                    text: root.storage-endpoint-error != "" ? root.storage-endpoint-error : root.storage-base-url-hint;
+                                    font-size: 11px;
+                                    color: root.storage-endpoint-error != "" ? Theme.error : Theme.muted;
+                                }
+                            }
+                            VerticalLayout {
+                                spacing: Tokens.spacing * 1.5;
+                                Text { text: root.storage-bucket-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                SettingsInput {
+                                    text <=> root.storage-bucket;
+                                    placeholder: "my-bucket";
+                                    label: root.storage-bucket-label;
+                                    enabled: !root.storage-busy;
+                                    invalid: root.storage-bucket-error != "";
+                                    edited(v) => { root.storage-field-edited("bucket", v); }
+                                }
+                                if root.storage-bucket-error != "": Text { text: root.storage-bucket-error; font-size: 11px; color: Theme.error; }
+                            }
+                            VerticalLayout {
+                                spacing: Tokens.spacing * 1.5;
+                                Text { text: root.storage-region-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                SettingsInput {
+                                    text <=> root.storage-region;
+                                    placeholder: "us-east-1";
+                                    label: root.storage-region-label;
+                                    enabled: !root.storage-busy;
+                                    edited(v) => { root.storage-field-edited("region", v); }
+                                }
+                            }
+                            VerticalLayout {
+                                spacing: Tokens.spacing * 1.5;
+                                HorizontalLayout {
+                                    Text { horizontal-stretch: 1; text: root.storage-access-key-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                    if root.storage-access-key-configured: AppButton {
+                                        medium: false;
+                                        text: root.storage-clear-label;
+                                        clicked => { root.storage-clear-credential("access-key-id"); }
+                                    }
+                                }
+                                SettingsInput {
+                                    text <=> root.storage-access-key-draft;
+                                    password: true;
+                                    placeholder: root.storage-access-key-configured ? root.storage-saved-replace : "";
+                                    label: root.storage-access-key-label;
+                                    enabled: !root.storage-busy;
+                                    invalid: root.storage-access-key-error != "";
+                                    edited(v) => { root.storage-field-edited("access-key-id", v); }
+                                }
+                                if root.storage-access-key-error != "": Text { text: root.storage-access-key-error; font-size: 11px; color: Theme.error; }
+                                if root.storage-access-key-error == "" && root.storage-access-key-configured: Text { text: root.storage-saved-hint; font-size: 11px; color: Theme.muted; }
+                            }
+                            VerticalLayout {
+                                spacing: Tokens.spacing * 1.5;
+                                HorizontalLayout {
+                                    Text { horizontal-stretch: 1; text: root.storage-secret-key-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                    if root.storage-secret-key-configured: AppButton {
+                                        medium: false;
+                                        text: root.storage-clear-label;
+                                        clicked => { root.storage-clear-credential("secret-access-key"); }
+                                    }
+                                }
+                                SettingsInput {
+                                    text <=> root.storage-secret-key-draft;
+                                    password: true;
+                                    placeholder: root.storage-secret-key-configured ? root.storage-saved-replace : "";
+                                    label: root.storage-secret-key-label;
+                                    enabled: !root.storage-busy;
+                                    invalid: root.storage-secret-key-error != "";
+                                    edited(v) => { root.storage-field-edited("secret-access-key", v); }
+                                }
+                                if root.storage-secret-key-error != "": Text { text: root.storage-secret-key-error; font-size: 11px; color: Theme.error; }
+                                if root.storage-secret-key-error == "" && root.storage-secret-key-configured: Text { text: root.storage-saved-hint; font-size: 11px; color: Theme.muted; }
+                            }
+                            HorizontalLayout {
+                                spacing: Tokens.spacing * 2;
+                                alignment: start;
+                                AppButton {
+                                    medium: false;
+                                    variant: 1;
+                                    enabled: !root.storage-busy;
+                                    icon: @image-url("icons/plug.svg");
+                                    has-icon: true;
+                                    text: root.storage-testing ? root.storage-testing-label : root.storage-test-label;
+                                    clicked => { root.storage-test(); }
+                                }
+                                if root.storage-credential-paused: AppButton {
+                                    medium: false;
+                                    variant: 1;
+                                    text: "Retry keychain access";
+                                    clicked => { root.storage-retry-keychain(); }
+                                }
+                            }
+                            if root.storage-test-status != 0: Rectangle {
+                                border-radius: Tokens.radius-lg;
+                                border-width: 1px;
+                                border-color: root.storage-test-status == 1 ? Theme.accent.with-alpha(0.5) : Theme.error.with-alpha(0.5);
+                                background: root.storage-test-status == 1 ? Theme.accent.with-alpha(0.1) : Theme.error.with-alpha(0.08);
+                                HorizontalLayout {
+                                    padding: Tokens.spacing * 3;
+                                    Text {
+                                        text: root.storage-test-message;
+                                        wrap: word-wrap;
+                                        font-size: 12px;
+                                        color: root.storage-test-status == 1 ? Theme.surface : Theme.error;
+                                    }
+                                }
+                            }
+                            if root.storage-error != "": Rectangle {
+                                border-radius: Tokens.radius-lg;
+                                border-width: 1px;
+                                border-color: Theme.error.with-alpha(0.5);
+                                background: Theme.error.with-alpha(0.08);
+                                HorizontalLayout {
+                                    padding: Tokens.spacing * 3;
+                                    Text {
+                                        text: root.storage-error;
+                                        wrap: word-wrap;
+                                        font-size: 12px;
+                                        color: Theme.error;
+                                    }
+                                }
+                            }
+                        }
+                        if root.active-section == "mcp": VerticalLayout {
+                            spacing: Tokens.spacing * 6;
+                            VerticalLayout {
+                                spacing: Tokens.spacing * 3;
+                                VerticalLayout {
+                                    spacing: Tokens.spacing * 1.5;
+                                    Text {
+                                        text: root.mcp-local-title;
+                                        font-family: Theme.font-ui;
+                                        font-size: 13px;
+                                        font-weight: Tokens.font-weight-semibold;
+                                        color: Theme.surface;
+                                        accessible-role: text;
+                                    }
+                                    Text {
+                                        text: root.mcp-local-description;
+                                        wrap: word-wrap;
+                                        font-family: Theme.font-ui;
+                                        font-size: 12px;
+                                        color: Theme.muted;
+                                    }
+                                }
+                                Rectangle {
+                                    border-radius: Tokens.radius-xl;
+                                    border-width: 1px;
+                                    border-color: Theme.border;
+                                    background: Theme.panel;
+                                    VerticalLayout {
+                                        HorizontalLayout {
+                                            padding: Tokens.spacing * 3;
+                                            spacing: Tokens.spacing * 2;
+                                            Text {
+                                                text: root.mcp-status-label;
+                                                font-size: 12px;
+                                                font-weight: Tokens.font-weight-medium;
+                                                color: Theme.muted;
+                                            }
+                                            Rectangle { horizontal-stretch: 1; }
+                                            if root.mcp-install-command != "": Text {
+                                                text: root.mcp-install-command;
+                                                font-family: Theme.font-mono;
+                                                font-size: 11px;
+                                                color: Theme.muted;
+                                            }
+                                        }
+                                        Rectangle { height: 1px; background: Theme.border; }
+                                        HorizontalLayout {
+                                            padding: Tokens.spacing * 3;
+                                            spacing: Tokens.spacing * 4;
+                                            VerticalLayout {
+                                                horizontal-stretch: 1;
+                                                spacing: Tokens.spacing * 0.5;
+                                                Text { text: root.mcp-auth-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                                Text { text: root.mcp-auth-description; wrap: word-wrap; font-size: 11px; color: Theme.muted; }
+                                            }
+                                            VerticalLayout {
+                                                alignment: center;
+                                                SwitchToggle {
+                                                    checked: root.mcp-auth-enabled;
+                                                    label: root.mcp-auth-label;
+                                                    toggled => { root.mcp-local-pref("auth"); }
+                                                }
+                                            }
+                                        }
+                                        Rectangle { height: 1px; background: Theme.border; }
+                                        HorizontalLayout {
+                                            padding: Tokens.spacing * 3;
+                                            spacing: Tokens.spacing * 4;
+                                            VerticalLayout {
+                                                horizontal-stretch: 1;
+                                                spacing: Tokens.spacing * 0.5;
+                                                Text { text: root.mcp-selection-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                                Text { text: root.mcp-selection-description; wrap: word-wrap; font-size: 11px; color: Theme.muted; }
+                                            }
+                                            VerticalLayout {
+                                                alignment: center;
+                                                SwitchToggle {
+                                                    checked: root.mcp-selection-only;
+                                                    label: root.mcp-selection-label;
+                                                    toggled => { root.mcp-local-pref("selection-only"); }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            VerticalLayout {
+                                spacing: Tokens.spacing * 3;
+                                HorizontalLayout {
+                                    spacing: Tokens.spacing * 3;
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        spacing: Tokens.spacing * 1.5;
+                                        Text {
+                                            text: root.mcp-clients-title;
+                                            font-family: Theme.font-ui;
+                                            font-size: 13px;
+                                            font-weight: Tokens.font-weight-semibold;
+                                            color: Theme.surface;
+                                            accessible-role: text;
+                                        }
+                                        Text {
+                                            text: root.mcp-clients-description;
+                                            wrap: word-wrap;
+                                            font-family: Theme.font-ui;
+                                            font-size: 12px;
+                                            color: Theme.muted;
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        alignment: start;
+                                        AppButton {
+                                            medium: false;
+                                            variant: 1;
+                                            icon: @image-url("icons/rotate-cw.svg");
+                                            has-icon: true;
+                                            enabled: !root.mcp-pending && !root.mcp-loading;
+                                            text: root.mcp-clients-refresh-label;
+                                            clicked => { root.mcp-refresh(); }
+                                        }
+                                    }
+                                }
+                                Rectangle {
+                                    border-radius: Tokens.radius-xl;
+                                    border-width: 1px;
+                                    border-color: Theme.border;
+                                    background: Theme.panel;
+                                    VerticalLayout {
+                                        for client[index] in root.mcp-clients: VerticalLayout {
+                                            if index > 0: Rectangle { height: 1px; background: Theme.border; }
+                                            HorizontalLayout {
+                                                padding-left: Tokens.spacing * 3;
+                                                padding-right: Tokens.spacing * 3;
+                                                padding-top: Tokens.spacing * 2.5;
+                                                padding-bottom: Tokens.spacing * 2.5;
+                                                spacing: Tokens.spacing * 4;
+                                                min-height: Tokens.spacing * 12;
+                                                VerticalLayout {
+                                                    horizontal-stretch: 1;
+                                                    alignment: center;
+                                                    spacing: Tokens.spacing * 0.5;
+                                                    Text {
+                                                        text: client.name;
+                                                        font-size: 12px;
+                                                        font-weight: Tokens.font-weight-medium;
+                                                        color: Theme.surface;
+                                                    }
+                                                    if client.loaded && client.path != "": Text {
+                                                        text: client.path;
+                                                        wrap: word-wrap;
+                                                        font-family: Theme.font-mono;
+                                                        font-size: 11px;
+                                                        color: Theme.muted;
+                                                    }
+                                                    if client.loaded && client.note != "": Text {
+                                                        text: client.note;
+                                                        wrap: word-wrap;
+                                                        font-size: 11px;
+                                                        color: Theme.muted;
+                                                    }
+                                                    if !client.loaded: Rectangle {
+                                                        width: Tokens.spacing * 40;
+                                                        height: Tokens.spacing * 3;
+                                                        border-radius: Tokens.radius-sm;
+                                                        background: Theme.hover;
+                                                    }
+                                                }
+                                                VerticalLayout {
+                                                    alignment: center;
+                                                    if client.loaded: SwitchToggle {
+                                                        checked: client.on;
+                                                        enabled: !client.locked;
+                                                        label: client.toggle-label;
+                                                        toggled => { root.mcp-toggle(client.id, !client.on); }
+                                                    }
+                                                    if !client.loaded: Rectangle {
+                                                        width: Tokens.spacing * 7;
+                                                        height: Tokens.spacing * 4;
+                                                        border-radius: self.height / 2;
+                                                        background: Theme.hover;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if root.mcp-alert-visible: Rectangle {
+                                    border-radius: Tokens.radius-lg;
+                                    border-width: 1px;
+                                    border-color: root.mcp-alert-error ? Theme.error.with-alpha(0.5) : Theme.accent.with-alpha(0.5);
+                                    background: root.mcp-alert-error ? Theme.error.with-alpha(0.08) : Theme.accent.with-alpha(0.08);
+                                    VerticalLayout {
+                                        padding: Tokens.spacing * 3;
+                                        spacing: Tokens.spacing * 1;
+                                        Text {
+                                            text: root.mcp-alert-heading;
+                                            wrap: word-wrap;
+                                            font-size: 12px;
+                                            font-weight: Tokens.font-weight-medium;
+                                            color: root.mcp-alert-error ? Theme.error : Theme.surface;
+                                        }
+                                        if root.mcp-alert-description != "": Text {
+                                            text: root.mcp-alert-description;
+                                            wrap: word-wrap;
+                                            font-size: 11px;
+                                            color: Theme.muted;
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         for section in root.sections: VerticalLayout {
                             spacing: Tokens.spacing * 3;
                             VerticalLayout {
@@ -1880,14 +2790,28 @@ component SettingsDialog inherits DialogFrame {
                 }
             }
             Rectangle { height: 1px; background: Theme.border; }
-            // `footer: border-t px-4 py-3 justify-end`, Done (`primary solid`).
+            // `footer: border-t px-4 py-3 justify-end`, Cancel + Save in edit mode, else Done.
             HorizontalLayout {
                 padding-left: Tokens.spacing * 4;
                 padding-right: Tokens.spacing * 4;
                 padding-top: Tokens.spacing * 3;
                 padding-bottom: Tokens.spacing * 3;
+                spacing: Tokens.spacing * 2;
                 alignment: end;
-                AppButton {
+                if root.active-section == "storage" && root.storage-editing: AppButton {
+                    medium: false;
+                    enabled: !root.storage-busy;
+                    text: root.storage-cancel-label;
+                    clicked => { root.storage-cancel(); }
+                }
+                if root.active-section == "storage" && root.storage-editing: AppButton {
+                    medium: false;
+                    variant: 2;
+                    enabled: !root.storage-busy;
+                    text: root.storage-save-label;
+                    clicked => { root.storage-save(); }
+                }
+                if !(root.active-section == "storage" && root.storage-editing): AppButton {
                     medium: false;
                     variant: 2;
                     text: root.done-label;
@@ -2085,7 +3009,8 @@ component ToolFlyoutMenu inherits Rectangle {
 }
 
 export component MainWindow inherits MenuWindow {
-    title: "Pairdraw";
+    in property <string> window-title: "Pairdraw";
+    title: root.window-title;
     preferred-width: 1280px;
     preferred-height: 800px;
     background: Theme.canvas;
@@ -2187,7 +3112,112 @@ export component MainWindow inherits MenuWindow {
     in property <string> unsaved-save-label;
     callback unsaved-answer(int);
 
+    // The outside-change prompt (`DiskChangeDialog.vue`).
+    in property <bool> disk-change-open;
+    in property <string> disk-change-heading;
+    in property <string> disk-change-description;
+    in property <string> disk-change-reload-label;
+    in property <string> disk-change-ignore-label;
+    callback disk-change-answer(int);
+
+    // The recovery offer (`RecoveryDialog.vue`).
+    in property <bool> recovery-open;
+    in property <string> recovery-title;
+    in property <string> recovery-description;
+    in property <[RecoverySnapshotRowData]> recovery-snapshots;
+    in property <string> recovery-restore-label;
+    in property <string> recovery-discard-label;
+    callback recovery-restore(string);
+    callback recovery-discard(string);
+    callback recovery-close();
+
+    // Save failure banner (`EditorWorkspaceSaveFailure.vue`).
+    in property <bool> save-failure-visible;
+    in property <string> save-failure-heading;
+    in property <string> save-failure-detail;
+    in property <string> save-failure-save-as-label;
+    in property <string> save-failure-diagnostics-label;
+    callback save-failure-action(int);
+
+    // Storage settings (`StorageSettingsPanel.vue`).
+    in property <bool> storage-editing;
+    in property <bool> storage-configured;
+    in property <bool> storage-busy;
+    in property <bool> storage-testing;
+    in property <bool> storage-access-key-configured;
+    in property <bool> storage-secret-key-configured;
+    in property <bool> storage-credential-paused;
+    in property <int> storage-test-status;
+    in property <string> storage-test-message;
+    in property <string> storage-title;
+    in property <string> storage-description;
+    in property <string> storage-provider-label;
+    in property <string> storage-configured-label;
+    in property <string> storage-not-configured-label;
+    in property <string> storage-edit-label;
+    in property <string> storage-open-workspace-label;
+    in property <string> storage-configure-hint;
+    in property <string> storage-endpoint-label;
+    in property <string> storage-bucket-label;
+    in property <string> storage-region-label;
+    in property <string> storage-access-key-label;
+    in property <string> storage-secret-key-label;
+    in property <string> storage-saved-hint;
+    in property <string> storage-saved-replace;
+    in property <string> storage-clear-label;
+    in property <string> storage-test-label;
+    in property <string> storage-testing-label;
+    in property <string> storage-cancel-label;
+    in property <string> storage-save-label;
+    in property <string> storage-base-url-hint;
+    in-out property <string> storage-endpoint;
+    in-out property <string> storage-bucket;
+    in-out property <string> storage-region;
+    in-out property <string> storage-access-key-draft;
+    in-out property <string> storage-secret-key-draft;
+    in property <string> storage-endpoint-error;
+    in property <string> storage-bucket-error;
+    in property <string> storage-access-key-error;
+    in property <string> storage-secret-key-error;
+    in property <string> storage-error;
+    in property <string> storage-save-feedback;
+    callback storage-edit();
+    callback storage-cancel();
+    callback storage-field-edited(string, string);
+    callback storage-clear-credential(string);
+    callback storage-retry-keychain();
+    callback storage-test();
+    callback storage-save();
+
+    // MCP settings (`MCPWorkspacePanel.vue`, `MCPClientsSection.vue`).
+    in property <[McpClientRowData]> mcp-clients;
+    in property <bool> mcp-loading;
+    in property <bool> mcp-pending;
+    in property <string> mcp-install-command;
+    in property <bool> mcp-auth-enabled;
+    in property <bool> mcp-selection-only;
+    in property <string> mcp-root-directory;
+    in property <bool> mcp-alert-visible;
+    in property <bool> mcp-alert-error;
+    in property <string> mcp-alert-heading;
+    in property <string> mcp-alert-description;
+    in property <string> mcp-local-title;
+    in property <string> mcp-local-description;
+    in property <string> mcp-status-label;
+    in property <string> mcp-auth-label;
+    in property <string> mcp-auth-description;
+    in property <string> mcp-selection-label;
+    in property <string> mcp-selection-description;
+    in property <string> mcp-clients-title;
+    in property <string> mcp-clients-description;
+    in property <string> mcp-clients-refresh-label;
+    callback mcp-refresh();
+    callback mcp-toggle(string, bool);
+    callback mcp-local-pref(string);
+
     public function focus-unsaved() { unsaved.focus-save(); }
+    public function focus-disk-change() { disk-change.focus-ignore(); }
+    public function focus-recovery() { recovery.focus-dialog(); }
     public function focus-settings() { settings.focus-dialog(); }
     public function focus-home-search() { home.focus-search(); }
 
@@ -2367,6 +3397,16 @@ export component MainWindow inherits MenuWindow {
                     choose(id) => { root.tool-chosen(id); keys.focus(); }
                     open-flyout(id, y) => { root.flyout-requested(id); }
                 }
+                if root.save-failure-visible && !root.show-home: SaveFailureBanner {
+                    x: (parent.width - self.width) / 2;
+                    y: Tokens.spacing * 3;
+                    width: min(parent.width - Tokens.spacing * 20, Tokens.spacing * 140);
+                    heading: root.save-failure-heading;
+                    detail: root.save-failure-detail;
+                    save-as-label: root.save-failure-save-as-label;
+                    diagnostics-label: root.save-failure-diagnostics-label;
+                    action(code) => { root.save-failure-action(code); }
+                }
                 if root.flyout-open: TouchArea {
                     clicked => { root.flyout-closed(); }
                 }
@@ -2487,6 +3527,78 @@ export component MainWindow inherits MenuWindow {
         nav: root.settings-nav;
         active-section: root.settings-section;
         sections: root.settings-sections;
+        storage-editing: root.storage-editing;
+        storage-configured: root.storage-configured;
+        storage-busy: root.storage-busy;
+        storage-testing: root.storage-testing;
+        storage-access-key-configured: root.storage-access-key-configured;
+        storage-secret-key-configured: root.storage-secret-key-configured;
+        storage-credential-paused: root.storage-credential-paused;
+        storage-test-status: root.storage-test-status;
+        storage-test-message: root.storage-test-message;
+        storage-title: root.storage-title;
+        storage-description: root.storage-description;
+        storage-provider-label: root.storage-provider-label;
+        storage-configured-label: root.storage-configured-label;
+        storage-not-configured-label: root.storage-not-configured-label;
+        storage-edit-label: root.storage-edit-label;
+        storage-open-workspace-label: root.storage-open-workspace-label;
+        storage-configure-hint: root.storage-configure-hint;
+        storage-endpoint-label: root.storage-endpoint-label;
+        storage-bucket-label: root.storage-bucket-label;
+        storage-region-label: root.storage-region-label;
+        storage-access-key-label: root.storage-access-key-label;
+        storage-secret-key-label: root.storage-secret-key-label;
+        storage-saved-hint: root.storage-saved-hint;
+        storage-saved-replace: root.storage-saved-replace;
+        storage-clear-label: root.storage-clear-label;
+        storage-test-label: root.storage-test-label;
+        storage-testing-label: root.storage-testing-label;
+        storage-cancel-label: root.storage-cancel-label;
+        storage-save-label: root.storage-save-label;
+        storage-base-url-hint: root.storage-base-url-hint;
+        storage-endpoint <=> root.storage-endpoint;
+        storage-bucket <=> root.storage-bucket;
+        storage-region <=> root.storage-region;
+        storage-access-key-draft <=> root.storage-access-key-draft;
+        storage-secret-key-draft <=> root.storage-secret-key-draft;
+        storage-endpoint-error: root.storage-endpoint-error;
+        storage-bucket-error: root.storage-bucket-error;
+        storage-access-key-error: root.storage-access-key-error;
+        storage-secret-key-error: root.storage-secret-key-error;
+        storage-error: root.storage-error;
+        storage-save-feedback: root.storage-save-feedback;
+        storage-edit => { root.storage-edit(); }
+        storage-cancel => { root.storage-cancel(); }
+        storage-field-edited(field, value) => { root.storage-field-edited(field, value); }
+        storage-clear-credential(field) => { root.storage-clear-credential(field); }
+        storage-retry-keychain => { root.storage-retry-keychain(); }
+        storage-test => { root.storage-test(); }
+        storage-save => { root.storage-save(); }
+        mcp-clients: root.mcp-clients;
+        mcp-loading: root.mcp-loading;
+        mcp-pending: root.mcp-pending;
+        mcp-install-command: root.mcp-install-command;
+        mcp-auth-enabled: root.mcp-auth-enabled;
+        mcp-selection-only: root.mcp-selection-only;
+        mcp-root-directory: root.mcp-root-directory;
+        mcp-alert-visible: root.mcp-alert-visible;
+        mcp-alert-error: root.mcp-alert-error;
+        mcp-alert-heading: root.mcp-alert-heading;
+        mcp-alert-description: root.mcp-alert-description;
+        mcp-local-title: root.mcp-local-title;
+        mcp-local-description: root.mcp-local-description;
+        mcp-status-label: root.mcp-status-label;
+        mcp-auth-label: root.mcp-auth-label;
+        mcp-auth-description: root.mcp-auth-description;
+        mcp-selection-label: root.mcp-selection-label;
+        mcp-selection-description: root.mcp-selection-description;
+        mcp-clients-title: root.mcp-clients-title;
+        mcp-clients-description: root.mcp-clients-description;
+        mcp-clients-refresh-label: root.mcp-clients-refresh-label;
+        mcp-refresh => { root.mcp-refresh(); }
+        mcp-toggle(id, enabled) => { root.mcp-toggle(id, enabled); }
+        mcp-local-pref(id) => { root.mcp-local-pref(id); }
         section-chosen(id) => { root.settings-section-chosen(id); }
         switch-toggled(id) => { root.settings-switch-toggled(id); }
         option-chosen(id, index) => { root.settings-option-chosen(id, index); }
@@ -2506,6 +3618,36 @@ export component MainWindow inherits MenuWindow {
         cancel-label: root.unsaved-cancel-label;
         save-label: root.unsaved-save-label;
         answer(choice) => { root.unsaved-answer(choice); }
+    }
+
+    disk-change := DiskChangeDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        visible: root.disk-change-open;
+        heading: root.disk-change-heading;
+        description: root.disk-change-description;
+        reload-label: root.disk-change-reload-label;
+        ignore-label: root.disk-change-ignore-label;
+        answer(choice) => { root.disk-change-answer(choice); }
+    }
+
+    recovery := RecoveryDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        visible: root.recovery-open;
+        heading: root.recovery-title;
+        description: root.recovery-description;
+        snapshots: root.recovery-snapshots;
+        restore-label: root.recovery-restore-label;
+        discard-label: root.recovery-discard-label;
+        close-label: root.close-label;
+        restore(id) => { root.recovery-restore(id); }
+        discard(id) => { root.recovery-discard(id); }
+        close => { root.recovery-close(); }
     }
 
     palette := CommandPalette {

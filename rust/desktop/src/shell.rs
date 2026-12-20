@@ -29,6 +29,7 @@ include!(concat!(env!("OUT_DIR"), "/menu-ui/menu_checked.rs"));
 mod canvas;
 mod home;
 mod panels;
+mod services;
 mod settings;
 
 // ---------------------------------------------------------------------------------------------
@@ -973,6 +974,8 @@ pub struct Shell {
     nudge_generation: u64,
     /// The left sidebar's own state (`panels.rs`).
     panels: RefCell<panels::PanelState>,
+    /// U5 desktop services UI state (disk change, recovery, quit review, Storage, MCP).
+    pub services_ui: services::DesktopServicesUi,
 }
 
 /// The native open and save dialogs (`openFileDialog`, Save As).
@@ -993,6 +996,23 @@ impl FilePicker for NoFilePicker {
 
     fn pick_save(&mut self, _name: &str) -> Option<String> {
         None
+    }
+}
+
+/// Scripted file picker for tests and the Rust flow runner (`click saveAs`).
+#[derive(Default)]
+pub struct QueuedFilePicker {
+    pub open_queue: std::collections::VecDeque<String>,
+    pub save_queue: std::collections::VecDeque<String>,
+}
+
+impl FilePicker for QueuedFilePicker {
+    fn pick_open(&mut self) -> Option<String> {
+        self.open_queue.pop_front()
+    }
+
+    fn pick_save(&mut self, _name: &str) -> Option<String> {
+        self.save_queue.pop_front()
     }
 }
 
@@ -1179,7 +1199,9 @@ impl Shell {
                 true
             }
             "quit" => {
-                let _ = slint::quit_event_loop();
+                if self.request_quit() {
+                    let _ = slint::quit_event_loop();
+                }
                 true
             }
             _ if WORKSPACE_COMMANDS.contains(&id) => self.run_workspace_command(id),
@@ -1828,6 +1850,7 @@ fn apply_labels(window: &MainWindow) {
     window.set_done_label(text_or("common", "done", "Done").into());
     window.set_reset_label(text_or("settings", "resetToDefault", "Reset to default").into());
     home::apply_home_labels(window);
+    Shell::apply_services_labels(window);
 }
 
 /// Wires the shell into `window` for `app`; `redraw` draws the canvas after a view change.
@@ -1908,6 +1931,7 @@ pub fn install(
             flyout_group: None,
             nudge_generation: 0,
             panels: RefCell::default(),
+            services_ui: services::DesktopServicesUi::default(),
         })
     });
     apply_labels(window);
@@ -2052,6 +2076,84 @@ pub fn install(
     {
         let with = with.clone();
         window.on_unsaved_answer(move |choice| with(&|shell| shell.unsaved_answer(choice)));
+    }
+    {
+        let with = with.clone();
+        window.on_disk_change_answer(move |choice| with(&|shell| shell.disk_change_answer(choice)));
+    }
+    {
+        let with = with.clone();
+        window.on_recovery_restore(move |id| with(&|shell| shell.recovery_restore(&id)));
+    }
+    {
+        let with = with.clone();
+        window.on_recovery_discard(move |id| with(&|shell| shell.recovery_discard(&id)));
+    }
+    {
+        let with = with.clone();
+        window.on_recovery_close(move || with(&|shell| shell.recovery_close()));
+    }
+    {
+        let with = with.clone();
+        window
+            .on_save_failure_action(move |action| with(&|shell| shell.save_failure_action(action)));
+    }
+    {
+        let with = with.clone();
+        window.on_storage_edit(move || with(&|shell| shell.storage_begin_edit()));
+    }
+    {
+        let with = with.clone();
+        window.on_storage_cancel(move || with(&|shell| shell.storage_cancel_edit()));
+    }
+    {
+        let with = with.clone();
+        window.on_storage_field_edited(move |field, value| {
+            with(&|shell| shell.storage_field_edited(&field, &value))
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_storage_clear_credential(move |field| {
+            with(&|shell| shell.storage_clear_credential(&field))
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_storage_retry_keychain(move || with(&|shell| shell.storage_retry_keychain()));
+    }
+    {
+        let with = with.clone();
+        window.on_storage_test(move || with(&|shell| shell.storage_test_connection()));
+    }
+    {
+        let with = with.clone();
+        window.on_storage_save(move || with(&|shell| shell.storage_save()));
+    }
+    {
+        let with = with.clone();
+        window.on_mcp_refresh(move || with(&|shell| shell.mcp_refresh()));
+    }
+    {
+        let with = with.clone();
+        window.on_mcp_toggle(move |id, enabled| with(&|shell| shell.mcp_toggle(&id, enabled)));
+    }
+    {
+        let with = with.clone();
+        window.on_mcp_local_pref(move |id| with(&|shell| shell.mcp_toggle_local_pref(&id)));
+    }
+    {
+        let weak = Rc::downgrade(&shell);
+        window.window().on_close_requested(move || {
+            let can_close = weak
+                .upgrade()
+                .is_none_or(|shell| shell.borrow_mut().request_quit());
+            if can_close {
+                slint::CloseRequestResponse::HideWindow
+            } else {
+                slint::CloseRequestResponse::KeepWindowShown
+            }
+        });
     }
     {
         let weak = Rc::downgrade(&shell);

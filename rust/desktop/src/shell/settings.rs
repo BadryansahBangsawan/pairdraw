@@ -19,7 +19,7 @@ const SECTIONS: [(&str, &str, &str, &str, &str, bool); 8] = [
     ("editor", "groupApp", "editor", "Editor", "pen-tool", true),
     ("fonts", "groupApp", "fonts", "Fonts", "type", false),
     (
-        "storage", "groupApp", "storage", "Storage", "database", false,
+        "storage", "groupApp", "storage", "Storage", "database", true,
     ),
     (
         "notifications",
@@ -37,7 +37,7 @@ const SECTIONS: [(&str, &str, &str, &str, &str, bool); 8] = [
         "image",
         false,
     ),
-    ("mcp", "groupAI", "mcp", "MCP", "plug", false),
+    ("mcp", "groupAI", "mcp", "MCP", "plug", true),
     (
         "diagnostics",
         "groupDataAndPrivacy",
@@ -452,11 +452,14 @@ impl Shell {
         let sections = match self.settings_section.as_str() {
             "editor" => self.editor_sections(),
             "notifications" => self.notification_sections(),
+            "storage" | "mcp" => Vec::new(),
             _ => self.general_sections(),
         };
         window.set_settings_nav(ModelRc::new(VecModel::from(nav)));
         window.set_settings_section(self.settings_section.as_str().into());
         window.set_settings_sections(ModelRc::new(VecModel::from(sections)));
+        self.push_storage_settings_to_window();
+        self.push_mcp_settings_to_window();
     }
 
     /// `openSettingsDialog()` (File › Settings…, ⌘, and the Settings buttons).
@@ -474,6 +477,9 @@ impl Shell {
 
     pub fn close_settings(&mut self) {
         self.settings_open = false;
+        self.services_ui.storage.editing = false;
+        self.services_ui.storage.access_key_draft.clear();
+        self.services_ui.storage.secret_key_draft.clear();
         if let Some(window) = self.window() {
             window.set_settings_open(false);
             window.invoke_focus_canvas();
@@ -490,6 +496,14 @@ impl Shell {
             .any(|(candidate, .., enabled)| *candidate == id && *enabled)
         {
             self.settings_section = id.to_owned();
+            if id == "storage" {
+                self.load_storage_settings();
+            } else if id == "mcp" {
+                self.load_mcp_settings();
+                if self.services_ui.mcp.statuses.is_empty() && !self.services_ui.mcp.loading {
+                    self.mcp_refresh();
+                }
+            }
             self.refresh_settings();
         }
     }
@@ -524,6 +538,11 @@ impl Shell {
         self.workspace
             .borrow_mut()
             .set_preference(&path_of(id), Value::Bool(!checked));
+        if id == "recovery.enabled" {
+            self.workspace.borrow_mut().sync_recovery_preference();
+        } else if id == "files.autosave" {
+            self.workspace.borrow_mut().sync_autosave_preference();
+        }
         self.refresh_settings();
     }
 

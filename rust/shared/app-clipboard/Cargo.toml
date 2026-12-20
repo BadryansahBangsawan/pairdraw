@@ -1,0 +1,27 @@
+[package]
+name = "app-clipboard"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Clipboard copy, paste and Figma/HTML/SVG/code/image resolution logic of the native Pairdraw app (milestone 4, slice U6)"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+js-value = { path = "../js-value" }
+mermaid = { path = "../mermaid" }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+sg-images = { path = "../sg-images" }
+xmldom = { path = "../xmldom" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

@@ -1,0 +1,57 @@
+{
+  "unit": "driver.ts",
+  "files": 40,
+  "fingerprint": "3903a0f123136e8d",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 187,
+  "cases_hash": "1058fc30d546e349",
+  "coverage": {
+    "lines": 186,
+    "reached": 178,
+    "files": [
+      {
+        "file": "code-styler-stub.mjs",
+        "lines": 11,
+        "reached": 9,
+        "missed": "4-5"
+      },
+      {
+        "file": "core-stub.mjs",
+        "lines": 16,
+        "reached": 16,
+        "missed": ""
+      },
+      {
+        "file": "dom-css-stub.mjs",
+        "lines": 6,
+        "reached": 6,
+        "missed": ""
+      },
+      {
+        "file": "tauri-stub.mjs",
+        "lines": 59,
+        "reached": 57,
+        "missed": "8, 11"
+      },
+      {
+        "file": "ui-stub.mjs",
+        "lines": 21,
+        "reached": 21,
+        "missed": ""
+      },
+      {
+        "file": "web-capture-stub.mjs",
+        "lines": 73,
+        "reached": 69,
+        "missed": "42, 45, 83-84"
+      }
+    ]
+  },
+  "generated": 187,
+  "dropped": 0,
+  "inapplicable": 0
+}

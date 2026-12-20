@@ -217,22 +217,31 @@ fn collect_ids(raw: &RawDocument) -> Result<Vec<String>, String> {
         .and_then(Json::as_str)
         .map(str::to_owned)
         .unwrap_or_default();
-    let mut counted: Vec<(&str, f64, &str)> = Vec::new();
+    // Cross-session nodes (pasted from another graph) can share a local counter; tree order breaks
+    // that tie deterministically, matching `ts/dump.ts:124-130`.
+    let tree_rank: BTreeMap<&str, usize> = tree_order
+        .iter()
+        .enumerate()
+        .map(|(index, id)| (id.as_str(), index))
+        .collect();
+    let mut counted: Vec<(&str, f64, usize, &str)> = Vec::new();
     for id in &all {
         if id == &page_seen {
             continue;
         }
         if let Some((session, local)) = parse_creation_id(id) {
-            counted.push((session, local, id.as_str()));
+            let rank = tree_rank.get(id.as_str()).copied().unwrap_or(usize::MAX);
+            counted.push((session, local, rank, id.as_str()));
         }
     }
     counted.sort_by(|a, b| {
         a.1.partial_cmp(&b.1)
             .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a.2.cmp(&b.2))
             .then_with(|| cmp_utf16(a.0, b.0))
-            .then_with(|| cmp_utf16(a.2, b.2))
+            .then_with(|| cmp_utf16(a.3, b.3))
     });
-    for (_, _, id) in counted {
+    for (_, _, _, id) in counted {
         add_id(&mut ordered, &mut seen, id.to_owned());
     }
     for id in &tree_order {

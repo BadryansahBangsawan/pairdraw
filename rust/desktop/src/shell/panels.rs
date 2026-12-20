@@ -50,6 +50,10 @@ pub struct PanelState {
     font_query: String,
     /// The document colours the open picker lists.
     picker_doc_colors: Vec<Color>,
+    /// Active colour model in the picker: `"rgb"`, `"hsl"`, `"hsb"`, or `"okhcl"`.
+    picker_model: String,
+    /// Whether the canvas eyedropper sampling mode is active.
+    picker_eyedropper_active: bool,
     /// The open select menu: its field and the value of each option.
     menu: Option<(String, Vec<String>)>,
 }
@@ -499,7 +503,134 @@ fn effect_label(effect: &Effect) -> (&'static str, bool) {
     }
 }
 
-/// RGB in 0..1 to hue (degrees), saturation and value.
+/// Matches `context.ts`: `FillSection.vue` and `StrokeSection.vue` pass `okhcl` controls;
+/// other pickers (such as page background) do not.
+fn picker_supports_okhcl(target: &str) -> bool {
+    target.starts_with("fill:") || target.starts_with("stroke:")
+}
+
+/// Label for the active colour model in the picker (`RGB`, `HSL`, `HSB`, or `OkHCL`).
+fn color_model_label(model: &str) -> &'static str {
+    match model {
+        "hsl" => "HSL",
+        "hsb" => "HSB",
+        "okhcl" => "OkHCL",
+        _ => "RGB",
+    }
+}
+
+fn color_to_okhcl(c: &Color) -> (f64, f64, f64, f64) {
+    let input = serde_json::json!({ "r": c.r, "g": c.g, "b": c.b, "a": c.a });
+    if let Ok(value) = sg_color::rgba_to_ok_hcl(input, None) {
+        let h = value
+            .get("h")
+            .and_then(serde_json::Value::as_f64)
+            .unwrap_or(0.0);
+        let ch = value
+            .get("c")
+            .and_then(serde_json::Value::as_f64)
+            .unwrap_or(0.0);
+        let l = value
+            .get("l")
+            .and_then(serde_json::Value::as_f64)
+            .unwrap_or(0.0);
+        let a = value
+            .get("a")
+            .and_then(serde_json::Value::as_f64)
+            .unwrap_or(c.a);
+        (h, ch, l, a)
+    } else {
+        (0.0, 0.0, 0.0, c.a)
+    }
+}
+
+fn okhcl_to_color(h: f64, c: f64, l: f64, a: f64) -> Color {
+    let input = serde_json::json!({
+        "h": h.rem_euclid(360.0),
+        "c": c.max(0.0),
+        "l": l.clamp(0.0, 1.0),
+        "a": a.clamp(0.0, 1.0),
+    });
+    if let Ok(value) = sg_color::okhcl_to_rgba(input, None) {
+        Color {
+            r: value
+                .get("r")
+                .and_then(serde_json::Value::as_f64)
+                .unwrap_or(0.0),
+            g: value
+                .get("g")
+                .and_then(serde_json::Value::as_f64)
+                .unwrap_or(0.0),
+            b: value
+                .get("b")
+                .and_then(serde_json::Value::as_f64)
+                .unwrap_or(0.0),
+            a: value
+                .get("a")
+                .and_then(serde_json::Value::as_f64)
+                .unwrap_or(a),
+        }
+    } else {
+        Color {
+            r: 0.0,
+            g: 0.0,
+            b: 0.0,
+            a: a.clamp(0.0, 1.0),
+        }
+    }
+}
+
+fn to_hsl(c: &Color) -> (f64, f64, f64) {
+    let max = c.r.max(c.g).max(c.b);
+    let min = c.r.min(c.g).min(c.b);
+    let l = (max + min) / 2.0;
+    let d = max - min;
+    if d <= 1e-9 {
+        return (0.0, 0.0, l);
+    }
+    let s = if l > 0.5 {
+        d / (2.0 - max - min)
+    } else {
+        d / (max + min)
+    };
+    let h = if (max - c.r).abs() <= 1e-9 {
+        ((c.g - c.b) / d).rem_euclid(6.0)
+    } else if (max - c.g).abs() <= 1e-9 {
+        (c.b - c.r) / d + 2.0
+    } else {
+        (c.r - c.g) / d + 4.0
+    } * 60.0;
+    (h, s, l)
+}
+
+fn from_hsl(h: f64, s: f64, l: f64, a: f64) -> Color {
+    let h = h.rem_euclid(360.0) / 60.0;
+    let s = s.clamp(0.0, 1.0);
+    let l = l.clamp(0.0, 1.0);
+    let c = (1.0 - (2.0 * l - 1.0).abs()) * s;
+    let x = c * (1.0 - (h.rem_euclid(2.0) - 1.0).abs());
+    let m = l - c / 2.0;
+    let (r, g, b) = if h < 1.0 {
+        (c, x, 0.0)
+    } else if h < 2.0 {
+        (x, c, 0.0)
+    } else if h < 3.0 {
+        (0.0, c, x)
+    } else if h < 4.0 {
+        (0.0, x, c)
+    } else if h < 5.0 {
+        (x, 0.0, c)
+    } else {
+        (c, 0.0, x)
+    };
+    Color {
+        r: (r + m).clamp(0.0, 1.0),
+        g: (g + m).clamp(0.0, 1.0),
+        b: (b + m).clamp(0.0, 1.0),
+        a: a.clamp(0.0, 1.0),
+    }
+}
+
 fn to_hsv(c: &Color) -> (f64, f64, f64) {
     let max = c.r.max(c.g).max(c.b);
     let min = c.r.min(c.g).min(c.b);
@@ -583,7 +714,7 @@ impl Shell {
     }
 
     /// Fills the sidebar from the editor, when what it shows may have changed.
-    pub(super) fn refresh_panels(&self, force: bool) {
+    pub fn refresh_panels(&self, force: bool) {
         let Some(window) = self.window() else { return };
         let panels = window.global::<Panels>();
         let Some(app) = self.app() else {
@@ -743,7 +874,7 @@ impl Shell {
 
     /// After an edit from the sidebar: the canvas follows the editor's page, then everything that
     /// shows the document refreshes.
-    fn after_panel_edit(&mut self) {
+    pub(super) fn after_panel_edit(&mut self) {
         if let Some(app) = self.app() {
             let mut app = app.borrow_mut();
             app.follow_page();
@@ -1114,9 +1245,21 @@ impl Shell {
     fn show_picker(&self) {
         let Some(window) = self.window() else { return };
         let panels = window.global::<Panels>();
-        let (target, (h, s, v, a)) = {
+        let (target, (h, s, v, a), model, eyedropper) = {
             let state = self.panels_state();
-            (state.picker.clone(), state.picker_hsv)
+            let supports_okhcl = state.picker.as_deref().is_some_and(picker_supports_okhcl);
+            let raw_model = state.picker_model.as_str();
+            let model = if raw_model.is_empty() || (raw_model == "okhcl" && !supports_okhcl) {
+                "rgb".to_owned()
+            } else {
+                raw_model.to_owned()
+            };
+            (
+                state.picker.clone(),
+                state.picker_hsv,
+                model,
+                state.picker_eyedropper_active,
+            )
         };
         let color = from_hsv(h, s, v, a);
         panels.set_picker_hue(h as f32);
@@ -1128,6 +1271,57 @@ impl Shell {
         panels.set_picker_red(number_text((color.r * 255.0).round()).into());
         panels.set_picker_green(number_text((color.g * 255.0).round()).into());
         panels.set_picker_blue(number_text((color.b * 255.0).round()).into());
+        panels.set_picker_model(model.as_str().into());
+        panels.set_picker_model_label(color_model_label(&model).into());
+        panels.set_picker_eyedropper_active(eyedropper);
+        match model.as_str() {
+            "hsl" => {
+                let (hl, sl, l) = to_hsl(&color);
+                panels.set_picker_ch0_label("Hue".into());
+                panels.set_picker_ch1_label("Saturation".into());
+                panels.set_picker_ch2_label("Lightness".into());
+                panels.set_picker_ch0(number_text(hl.round()).into());
+                panels.set_picker_ch1(number_text((sl * 100.0).round()).into());
+                panels.set_picker_ch2(number_text((l * 100.0).round()).into());
+                panels.set_picker_hint("H hue · S saturation · L lightness".into());
+            }
+            "hsb" => {
+                panels.set_picker_ch0_label("Hue".into());
+                panels.set_picker_ch1_label("Saturation".into());
+                panels.set_picker_ch2_label("Brightness".into());
+                panels.set_picker_ch0(number_text(h.round()).into());
+                panels.set_picker_ch1(number_text((s * 100.0).round()).into());
+                panels.set_picker_ch2(number_text((v * 100.0).round()).into());
+                panels.set_picker_hint("H hue · S saturation · B brightness".into());
+            }
+            "okhcl" => {
+                let (oh, oc, ol, oa) = color_to_okhcl(&color);
+                panels.set_picker_okhcl_h(oh as f32);
+                panels.set_picker_okhcl_c(oc as f32);
+                panels.set_picker_okhcl_l(ol as f32);
+                panels.set_picker_okhcl_a(oa as f32);
+                panels.set_picker_okhcl_h_text(number_text(oh.round()).into());
+                panels.set_picker_okhcl_c_text(number_text((oc * 100.0).round()).into());
+                panels.set_picker_okhcl_l_text(number_text((ol * 100.0).round()).into());
+                panels.set_picker_okhcl_a_text(number_text((oa * 100.0).round()).into());
+                panels.set_picker_ch0_label("Hue".into());
+                panels.set_picker_ch1_label("Chroma".into());
+                panels.set_picker_ch2_label("Lightness".into());
+                panels.set_picker_ch0(number_text(oh.round()).into());
+                panels.set_picker_ch1(number_text((oc * 100.0).round()).into());
+                panels.set_picker_ch2(number_text((ol * 100.0).round()).into());
+                panels.set_picker_hint("H hue · C chroma · L lightness · A alpha".into());
+            }
+            _ => {
+                panels.set_picker_ch0_label("Red".into());
+                panels.set_picker_ch1_label("Green".into());
+                panels.set_picker_ch2_label("Blue".into());
+                panels.set_picker_ch0(number_text((color.r * 255.0).round()).into());
+                panels.set_picker_ch1(number_text((color.g * 255.0).round()).into());
+                panels.set_picker_ch2(number_text((color.b * 255.0).round()).into());
+                panels.set_picker_hint(SharedString::new());
+            }
+        }
         panels.set_picker_color(slint_color(&color, 1.0));
         let doc_colors: Vec<Color> = self
             .app()
@@ -1218,10 +1412,20 @@ impl Shell {
         }
     }
 
-    /// A red, green or blue field (0 to 255) of the RGB inputs.
+    /// A channel field of the active colour model (`RGB`, `HSL`, or `HSB`).
     pub(super) fn picker_set_channel(&mut self, channel: i32, text: &str) {
-        let (h, s, v, a) = self.panels_state().picker_hsv;
-        let Ok(value) = text.trim().parse::<f64>() else {
+        let ((h, s, v, a), model) = {
+            let state = self.panels_state();
+            (
+                state.picker_hsv,
+                if state.picker_model.is_empty() {
+                    "rgb".to_owned()
+                } else {
+                    state.picker_model.clone()
+                },
+            )
+        };
+        let Ok(value) = text.trim().trim_end_matches('%').trim().parse::<f64>() else {
             self.show_picker();
             return;
         };
@@ -1229,15 +1433,157 @@ impl Shell {
             self.show_picker();
             return;
         }
-        let mut color = from_hsv(h, s, v, a);
-        let value = value.clamp(0.0, 255.0) / 255.0;
+        let color = from_hsv(h, s, v, a);
+        let (nh, ns, nv) = match model.as_str() {
+            "hsl" => {
+                let (mut hl, mut sl, mut l) = to_hsl(&color);
+                let prev_s = sl;
+                match channel {
+                    0 => hl = value.clamp(0.0, 360.0),
+                    1 => {
+                        sl = value.clamp(0.0, 100.0) / 100.0;
+                        // Match `withHSLChannel`: raising saturation from 0 on black/white lifts L to 50%.
+                        if prev_s <= 1e-6 && sl > 0.0 && (l >= 1.0 - 1e-6 || l <= 1e-6) {
+                            l = 0.5;
+                        }
+                    }
+                    _ => l = value.clamp(0.0, 100.0) / 100.0,
+                }
+                let updated = from_hsl(hl, sl, l, a);
+                to_hsv(&updated)
+            }
+            "hsb" => match channel {
+                0 => (value.clamp(0.0, 360.0), s, v),
+                1 => (h, value.clamp(0.0, 100.0) / 100.0, v),
+                _ => (h, s, value.clamp(0.0, 100.0) / 100.0),
+            },
+            "okhcl" => {
+                let (mut oh, mut oc, mut ol, mut oa) = color_to_okhcl(&color);
+                match channel {
+                    0 => oh = value.clamp(0.0, 360.0),
+                    1 => oc = (value.max(0.0) / 100.0).min(0.4),
+                    2 => ol = value.clamp(0.0, 100.0) / 100.0,
+                    _ => oa = value.clamp(0.0, 100.0) / 100.0,
+                }
+                let updated = okhcl_to_color(oh, oc, ol, oa);
+                let (nh, ns, nv) = to_hsv(&updated);
+                self.picker_set(nh, ns, nv, updated.a);
+                return;
+            }
+            _ => {
+                let mut rgb = color;
+                let normalized = value.clamp(0.0, 255.0) / 255.0;
+                match channel {
+                    0 => rgb.r = normalized,
+                    1 => rgb.g = normalized,
+                    _ => rgb.b = normalized,
+                }
+                to_hsv(&rgb)
+            }
+        };
+        self.picker_set(nh, ns, nv, a);
+    }
+
+    pub(super) fn picker_set_okhcl_slider(&mut self, channel: i32, raw: f32) {
+        let (h, s, v, a) = self.panels_state().picker_hsv;
+        let color = from_hsv(h, s, v, a);
+        let (mut oh, mut oc, mut ol, mut oa) = color_to_okhcl(&color);
+        let value = f64::from(raw);
         match channel {
-            0 => color.r = value,
-            1 => color.g = value,
-            _ => color.b = value,
+            0 => oh = value.clamp(0.0, 360.0),
+            1 => oc = value.clamp(0.0, 0.4),
+            2 => ol = value.clamp(0.0, 1.0),
+            _ => oa = value.clamp(0.0, 1.0),
         }
-        let (h, s, v) = to_hsv(&color);
-        self.picker_set(h, s, v, a);
+        let updated = okhcl_to_color(oh, oc, ol, oa);
+        let (nh, ns, nv) = to_hsv(&updated);
+        self.picker_set(nh, ns, nv, updated.a);
+    }
+
+    pub(super) fn picker_set_model(&mut self, model: &str) {
+        let supports_okhcl = self
+            .panels_state()
+            .picker
+            .as_deref()
+            .is_some_and(picker_supports_okhcl);
+        let normalized = match model {
+            "hsl" | "hsb" => model,
+            "okhcl" if supports_okhcl => "okhcl",
+            _ => "rgb",
+        };
+        self.panels_state().picker_model = normalized.to_owned();
+        self.show_picker();
+    }
+
+    pub(super) fn picker_toggle_eyedropper(&mut self) {
+        let active = {
+            let mut state = self.panels_state();
+            state.picker_eyedropper_active = !state.picker_eyedropper_active;
+            state.picker_eyedropper_active
+        };
+        if let Some(window) = self.window() {
+            window
+                .global::<Panels>()
+                .set_picker_eyedropper_active(active);
+        }
+        if active {
+            self.toast(
+                "Click the canvas to pick a color (Esc cancels)",
+                super::ToastTone::Default,
+            );
+        }
+    }
+
+    pub(super) fn picker_eyedropper_active(&self) -> bool {
+        self.panels_state().picker_eyedropper_active
+    }
+
+    pub(super) fn picker_cancel_eyedropper(&mut self) {
+        self.panels_state().picker_eyedropper_active = false;
+        if let Some(window) = self.window() {
+            window
+                .global::<Panels>()
+                .set_picker_eyedropper_active(false);
+        }
+    }
+
+    /// Samples the canvas pixel at logical coordinates `(x, y)` (preserving picker alpha, as TS `EyedropperButton.vue` does).
+    pub(super) fn sample_eyedropper_at(&mut self, x: f64, y: f64) {
+        self.picker_cancel_eyedropper();
+        let Some(app_rc) = self.app() else { return };
+        let sampled = {
+            let mut app = app_rc.borrow_mut();
+            let App {
+                document,
+                render,
+                page_id,
+                viewport,
+                ..
+            } = &mut *app;
+            let Ok((rgba, w, h)) =
+                render.raster_rgba(document.graph(), page_id, viewport, 1.0, None)
+            else {
+                return;
+            };
+            let px = (x.round() as i64).clamp(0, i64::from(w.saturating_sub(1))) as usize;
+            let py = (y.round() as i64).clamp(0, i64::from(h.saturating_sub(1))) as usize;
+            let idx = (py * w as usize + px) * 4;
+            if idx + 3 < rgba.len() {
+                Some(Color {
+                    r: f64::from(rgba[idx]) / 255.0,
+                    g: f64::from(rgba[idx + 1]) / 255.0,
+                    b: f64::from(rgba[idx + 2]) / 255.0,
+                    a: 1.0,
+                })
+            } else {
+                None
+            }
+        };
+        if let Some(color) = sampled {
+            let (_, _, _, a) = self.panels_state().picker_hsv;
+            let (h, s, v) = to_hsv(&color);
+            self.picker_set(h, s, v, a);
+        }
     }
 
     /// A document colour: the paint takes it, alpha included.
@@ -1363,6 +1709,37 @@ impl Shell {
         let (menu, rest) = field.split_once(':').unwrap_or((field, ""));
         let index: usize = rest.parse().unwrap_or(0);
         let (label, options, current): (&str, Vec<(String, String)>, Option<String>) = match menu {
+            "color-model" => {
+                let (current, supports_okhcl) = {
+                    let state = self.panels_state();
+                    let supports = state.picker.as_deref().is_some_and(picker_supports_okhcl);
+                    let cur = if state.picker_model.is_empty()
+                        || (state.picker_model == "okhcl" && !supports)
+                    {
+                        "rgb".to_owned()
+                    } else {
+                        state.picker_model.clone()
+                    };
+                    (cur, supports)
+                };
+                let mut options = vec![
+                    ("rgb".to_owned(), "RGB".to_owned()),
+                    ("hsl".to_owned(), "HSL".to_owned()),
+                    ("hsb".to_owned(), "HSB".to_owned()),
+                ];
+                if supports_okhcl {
+                    options.push(("okhcl".to_owned(), "OkHCL".to_owned()));
+                }
+                ("Color model", options, Some(current))
+            }
+            "code-source" => (
+                "Source",
+                vec![
+                    ("design-jsx".to_owned(), "Design JSX".to_owned()),
+                    ("html-css".to_owned(), "HTML + CSS".to_owned()),
+                ],
+                Some(self.u6.code_source.clone()),
+            ),
             "blend" => {
                 let modes: Vec<&str> = nodes
                     .iter()
@@ -1519,6 +1896,14 @@ impl Shell {
         }
         let (kind, rest) = field.split_once(':').unwrap_or((field.as_str(), ""));
         let action = match kind {
+            "color-model" => {
+                self.picker_set_model(&value);
+                return;
+            }
+            "code-source" => {
+                self.set_code_source(&value);
+                return;
+            }
             "blend" => format!("blend:{value}"),
             "effect-type" => format!("effect-type:{rest}:{value}"),
             "export-format" => format!("export-format:{rest}:{value}"),
@@ -1703,6 +2088,9 @@ fn fill_design(panels: &Panels<'_>, app: &App, _state: &PanelState) {
         panels.set_page_opacity(number_text((color.a * 100.0).round()).into());
         panels.set_show_typography(false);
         panels.set_exports(ModelRc::new(VecModel::from(Vec::<ExportRowData>::new())));
+        panels.set_export_target_name(SharedString::new());
+        panels.set_export_srgb_note(false);
+        panels.set_export_pdf_pages_note(false);
         return;
     }
     if let [node] = nodes.as_slice() {
@@ -1943,14 +2331,45 @@ fn fill_design(panels: &Panels<'_>, app: &App, _state: &PanelState) {
             exports
                 .iter()
                 .enumerate()
-                .map(|(index, export)| ExportRowData {
-                    index: index as i32,
-                    scale: format!("{}x", number_text(export.scale)).into(),
-                    format: export.format.as_str().to_uppercase().into(),
+                .map(|(index, export)| {
+                    let fmt = export.format.as_str();
+                    ExportRowData {
+                        index: index as i32,
+                        scale: format!("{}x", number_text(export.scale)).into(),
+                        format: fmt.to_uppercase().into(),
+                        quality: number_text(export.quality.value().copied().unwrap_or(90.0))
+                            .into(),
+                        supports_scale: crate::export::format_supports_scale(fmt),
+                        supports_quality: crate::export::format_supports_quality(fmt),
+                        is_html: fmt.eq_ignore_ascii_case("html"),
+                    }
                 })
                 .collect()
         })
         .unwrap_or_default();
+    let is_p3 = String::from_utf16_lossy(&graph.document_color_space.0) == "display-p3";
+    let maps_srgb = first.export_settings.value().is_some_and(|list| {
+        list.iter()
+            .any(|e| crate::export::format_maps_to_srgb(e.format.as_str()))
+    });
+    let pdf_pages = nodes.len() > 1
+        && first.export_settings.value().is_some_and(|list| {
+            list.iter()
+                .any(|e| e.format.as_str().eq_ignore_ascii_case("pdf"))
+        });
+    let target_name = if nodes.len() == 1 {
+        name_of(nodes[0])
+    } else if nodes.len() > 1 {
+        "Export".to_owned()
+    } else {
+        graph
+            .node(&app.editor.state.current_page_id)
+            .map(name_of)
+            .unwrap_or_else(|| "Page".to_owned())
+    };
+    panels.set_export_target_name(target_name.into());
+    panels.set_export_srgb_note(is_p3 && maps_srgb);
+    panels.set_export_pdf_pages_note(pdf_pages);
     sync_rows(panels.get_exports(), exports, |m| panels.set_exports(m));
 }
 
@@ -2317,6 +2736,31 @@ fn commit_field(app: &mut App, id: &str, text: &str) -> Result<(), String> {
                 edit_exports(editor, g, &targets, "Update export scale", |list| {
                     if let Some(setting) = list.get_mut(index) {
                         setting.scale = clamp_export_scale(value);
+                    }
+                })?;
+            }
+            if let Some(index) = other
+                .strip_prefix("export-quality:")
+                .and_then(|i| i.parse::<usize>().ok())
+            {
+                let Some(value) = typed(text.trim_end_matches('%'), "") else {
+                    return Ok(());
+                };
+                let App {
+                    document, editor, ..
+                } = app;
+                let g = document.graph_mut();
+                let targets: Vec<JsString> = if nodes.is_empty() {
+                    vec![editor.state.current_page_id.clone()]
+                } else {
+                    nodes
+                        .iter()
+                        .map(|n| JsString::from(id_of(n).as_str()))
+                        .collect()
+                };
+                edit_exports(editor, g, &targets, "Update export quality", |list| {
+                    if let Some(setting) = list.get_mut(index) {
+                        setting.quality = Field::Value(value.round().clamp(0.0, 100.0));
                     }
                 })?;
             }
@@ -3397,6 +3841,18 @@ pub(super) fn install(window: &crate::MainWindow, shell: &std::rc::Rc<RefCell<Sh
         let with = with.clone();
         panels.on_picker_set_channel(move |channel, text| {
             with(&|s| s.picker_set_channel(channel, &text));
+        });
+    }
+    {
+        let with = with.clone();
+        panels.on_picker_set_okhcl_slider(move |channel, value| {
+            with(&|s| s.picker_set_okhcl_slider(channel, value));
+        });
+    }
+    {
+        let with = with.clone();
+        panels.on_picker_toggle_eyedropper(move || {
+            with(&|s| s.picker_toggle_eyedropper());
         });
     }
     {

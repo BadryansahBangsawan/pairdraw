@@ -291,6 +291,10 @@ impl Shell {
         mods: Modifiers,
     ) {
         let Some(app) = self.app() else { return };
+        if kind == PointerKind::Down && self.picker_eyedropper_active() {
+            self.sample_eyedropper_at(x, y);
+            return;
+        }
         if kind == PointerKind::Down {
             app.borrow_mut().input.snapping = self.snapping();
         }
@@ -502,6 +506,10 @@ impl Shell {
             return true;
         }
         if event.code == "Escape" {
+            if self.picker_eyedropper_active() {
+                self.picker_cancel_eyedropper();
+                return true;
+            }
             let handled;
             {
                 let mut app = app.borrow_mut();

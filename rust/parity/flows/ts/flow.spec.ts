@@ -41,7 +41,8 @@ if (selected.length === 0) {
 }
 
 for (const { flow } of selected) {
-  test(flow.id, async ({ browser }) => {
+  test(flow.id, async ({ browser, browserName }, testInfo) => {
+    test.skip(testInfo.project.name !== flow.engine, `runs on ${flow.engine}`)
     const origin = flowsOrigin()
     const context = await browser.newContext({
       baseURL: origin,
@@ -49,7 +50,7 @@ for (const { flow } of selected) {
       deviceScaleFactor: flow.viewport.scale,
       colorScheme: 'dark',
       storageState: flowStorageState(origin),
-      permissions: ['clipboard-read', 'clipboard-write'],
+      ...(browserName === 'chromium' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}),
       acceptDownloads: true
     })
     const page = await context.newPage()

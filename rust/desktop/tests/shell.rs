@@ -91,10 +91,18 @@ fn shell_drives_the_editor() {
         .run_menu_path(&["View".into(), "Zoom to 100%".into()])
         .expect("menu");
     assert!((zoom() - 1.0).abs() < 1e-9);
+    // Edit › Copy is enabled in slice U6; a still-unported later-slice item stays disabled.
     assert!(
         shell
             .borrow_mut()
             .run_menu_path(&["Edit".into(), "Copy".into()])
+            .is_ok(),
+        "Edit › Copy runs in slice U6"
+    );
+    assert!(
+        shell
+            .borrow_mut()
+            .run_menu_path(&["Object".into(), "Create Component".into()])
             .is_err(),
         "a later slice's item stays disabled"
     );

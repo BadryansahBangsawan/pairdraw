@@ -152,12 +152,16 @@ export const viewportSchema = z.strictObject({
 })
 export type Viewport = z.infer<typeof viewportSchema>
 
+export const engineSchema = z.enum(['chromium', 'webkit'])
+export type Engine = z.infer<typeof engineSchema>
+
 export const flowSchema = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]+\/[A-Za-z0-9._-]+$/, 'id must be "<area>/<name>"'),
   description: z.string().min(1).optional(),
   fixture: z.string().min(1).default('empty'),
   id_session: z.number().int().min(0).max(0x7fffffff).default(7),
   chrome: z.boolean().default(false),
+  engine: engineSchema.default('chromium'),
   viewport: viewportSchema.prefault({}),
   steps: z.array(stepSchema).min(1)
 })

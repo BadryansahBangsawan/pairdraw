@@ -269,10 +269,84 @@ fn execute_step(
             }
             Ok(())
         }
-        Step::Export { format, .. } => Err(format!(
-            "export step (format {}) needs the desktop export service (slice U6); no export runner exists yet",
-            format.extension()
-        )),
+        Step::Export {
+            format,
+            scale,
+            as_name,
+        } => {
+            let shell =
+                headless_shell().ok_or_else(|| "no headless document is open".to_owned())?;
+            let files_dir = out_dir.join("files");
+            fs::create_dir_all(&files_dir)
+                .map_err(|error| format!("create {}: {error}", files_dir.display()))?;
+            let ext = format.extension();
+            let file_name = as_name.clone().unwrap_or_else(|| format!("export.{ext}"));
+            let output_path = files_dir.join(&file_name);
+            let target = {
+                let app =
+                    headless_app().ok_or_else(|| "no headless document is open".to_owned())?;
+                let app = app.borrow();
+                let selected = app.editor.state.selected_ids.clone();
+                if selected.is_empty() {
+                    pairdraw_desktop::export::ExportTarget::Page {
+                        page_id: app.editor.state.current_page_id.clone(),
+                    }
+                } else {
+                    pairdraw_desktop::export::ExportTarget::Selection { ids: selected }
+                }
+            };
+            let html = pairdraw_desktop::export::HtmlExportSettings {
+                html: "fragment".to_owned(),
+                style: "inline".to_owned(),
+                assets: "inline".to_owned(),
+                layer_names: true,
+                layer_ids: false,
+            };
+            let utc_offset_minutes = Some(pairdraw_desktop::export::local_utc_offset_minutes());
+            let options = pairdraw_desktop::export::ExportRequestOptions {
+                scale: scale.unwrap_or(1.0),
+                quality: None,
+                html,
+                pdf_clock_millis: Some(1_767_225_600_000),
+                pdf_utc_offset_minutes: utc_offset_minutes,
+                pdf_pinned_random: None,
+                pdf_random_seed: None,
+                pdf_random_lcg_seed: Some(1),
+                pdf_include_title: false,
+            };
+            shell
+                .borrow_mut()
+                .export_to_path(&target, ext, &options, &output_path)?;
+            if !written.iter().any(|existing| existing == &file_name) {
+                written.push(file_name);
+            }
+            Ok(())
+        }
+        Step::Place {
+            name,
+            mime,
+            content,
+            base64,
+        } => {
+            let shell =
+                headless_shell().ok_or_else(|| "no headless document is open".to_owned())?;
+            let bytes = if let Some(b64) = base64 {
+                use base64::Engine as _;
+                base64::engine::general_purpose::STANDARD
+                    .decode(b64)
+                    .map_err(|error| format!("place base64 decode: {error}"))?
+            } else {
+                content.as_deref().unwrap_or("").as_bytes().to_vec()
+            };
+            shell.borrow_mut().place_file(name, mime, &bytes)
+        }
+        Step::Paste { text, html, copied } => {
+            let shell =
+                headless_shell().ok_or_else(|| "no headless document is open".to_owned())?;
+            shell
+                .borrow_mut()
+                .paste_synthetic(text.as_deref(), html.as_deref(), *copied)
+        }
         Step::Wait(wait) => {
             let millis = match wait {
                 Wait::Named(WaitName::Render) | Wait::Named(WaitName::Settle) => 16u64,

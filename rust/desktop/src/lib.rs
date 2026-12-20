@@ -3,14 +3,17 @@
 //! `rust/renderer`, pans and zooms with the TS viewport transform, and can run headless on
 //! Slint's testing backend with a CPU raster of the canvas (`render_viewport_png`).
 
+pub mod clipboard;
 mod command_labels;
 pub mod document;
+pub mod export;
 pub mod fuzzy;
 pub mod menu;
 pub mod render;
 pub mod services;
 pub mod shell;
 pub mod storage;
+pub mod styler;
 pub mod workspace;
 pub use core_editor::e3::viewport;
 
@@ -166,6 +169,30 @@ impl core_font_host::LocalFontSource for SystemFonts {
                     .collect()
             })
             .clone()
+    }
+
+    fn load_face(&mut self, family: &str, style: &str) -> Option<Vec<u8>> {
+        if family.starts_with('.') {
+            return None;
+        }
+        let (weight, italic) = sg_font_style::parse(style);
+        let slant = if italic {
+            skia_safe::font_style::Slant::Italic
+        } else {
+            skia_safe::font_style::Slant::Upright
+        };
+        let font_style = skia_safe::FontStyle::new(
+            skia_safe::font_style::Weight::from(weight.round() as i32),
+            skia_safe::font_style::Width::NORMAL,
+            slant,
+        );
+        let mgr = skia_safe::FontMgr::new();
+        let typeface = mgr.match_family_style(family, font_style)?;
+        if !typeface.family_name().eq_ignore_ascii_case(family) {
+            return None;
+        }
+        let (bytes, ttc_index) = typeface.to_font_bytes()?;
+        (ttc_index == 0).then_some(bytes)
     }
 }
 
@@ -1256,6 +1283,8 @@ pub fn open_headless_session(
         ui_theme::accent::DEFAULT_ACCENT,
         Box::new(shell::NoFilePicker),
     );
+    // Headless sessions never touch the user's real OS pasteboard.
+    shell.borrow_mut().u6.os_clipboard = Box::new(clipboard::MemoryOsClipboard::new());
     // The canvas region is what the top bar and the left sidebar leave of the window.
     if let Some(app) = workspace.borrow().active_app() {
         app.borrow_mut().set_size(

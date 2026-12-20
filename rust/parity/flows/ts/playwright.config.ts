@@ -14,6 +14,10 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   reporter: [['list']],
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium' } },
+    { name: 'webkit', use: { browserName: 'webkit' } }
+  ],
   use: {
     baseURL: origin,
     viewport: { width: 1280, height: 800 },

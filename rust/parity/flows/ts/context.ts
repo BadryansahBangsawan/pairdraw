@@ -32,6 +32,12 @@ export function flowStorageState(origin: string) {
               chat: { canvasPrompt: false, animateEdits: false },
               workspace: { layersOpen: true }
             })
+          },
+          // `FileApiBanner` is shown only in plain browsers without File System Access
+          // (`!IS_TAURI && !supportsFileSystemAccess()`); Tauri/WKWebView desktop never shows it.
+          {
+            name: 'safari-banner-dismissed',
+            value: 'true'
           }
         ]
       }

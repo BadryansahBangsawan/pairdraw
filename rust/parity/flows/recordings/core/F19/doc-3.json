@@ -326,7 +326,7 @@
           "visible": true
         }
       ],
-      "fontFamily": "Times",
+      "fontFamily": "-webkit-standard",
       "fontSize": 16,
       "fontWeight": 400,
       "height": 38,
@@ -529,7 +529,7 @@
           "visible": true
         }
       ],
-      "fontFamily": "Times",
+      "fontFamily": "-webkit-standard",
       "fontSize": 16,
       "fontWeight": 700,
       "height": 38,

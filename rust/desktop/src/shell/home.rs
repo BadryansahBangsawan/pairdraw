@@ -44,6 +44,12 @@ impl Shell {
         self.refresh_canvas_ui();
         self.refresh_window_title();
         self.refresh_save_failure_banner();
+        if self.u6.properties_tab == "code" {
+            self.refresh_code_panel();
+        }
+        if self.u6.export_preview_open {
+            self.refresh_export_preview();
+        }
     }
 
     /// A tab came to the front: the canvas shows its editor, or Home shows.

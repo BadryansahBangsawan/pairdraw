@@ -1111,6 +1111,7 @@ impl Shell {
                         }
                     }
                     self.services_ui.quit_pending = false;
+                    crate::styler::shutdown_styler();
                     let _ = slint::quit_event_loop();
                 }
                 // Cancel
@@ -1177,6 +1178,7 @@ impl Shell {
             self.show_unsaved_single(&name);
         } else {
             self.services_ui.quit_pending = false;
+            crate::styler::shutdown_styler();
             let _ = slint::quit_event_loop();
         }
     }

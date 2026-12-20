@@ -9,8 +9,18 @@ import "fonts/InstrumentSans-Variable.ttf";
 import { MenuModel, MenuWindow } from "pairdraw-menu.slint";
 import { Palette } from "std-widgets.slint";
 import { Theme } from "shell-theme.slint";
-import { Panels, LeftPanel, ColorPickerPopover, FontPickerPopover, SelectMenuPopover, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData } from "panels.slint";
+import { Panels, LeftPanel, ColorPickerPopover, FontPickerPopover, SelectMenuPopover, HtmlExportPopover, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData } from "panels.slint";
 export { MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData }
+
+/// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
+export struct ClipboardConflictRowData {
+    id: string,
+    name: string,
+    meta: string,
+    kind: string,
+    add-renamed: bool,
+    choice-label: string,
+}
 
 /// A recovery snapshot row shown in `RecoveryDialog`.
 export struct RecoverySnapshotRowData {
@@ -1707,6 +1717,768 @@ component DiskChangeDialog inherits DialogFrame {
     }
 }
 
+/// Export dialog for the selection or page (PNG, SVG, PDF, JSX, HTML; JPG/WEBP supported too).
+component ExportDialog inherits DialogFrame {
+    in property <string> target-name;
+    in property <string> file-name;
+    in property <string> format;
+    in property <string> format-label;
+    in property <string> scale;
+    in property <string> quality;
+    in property <bool> supports-scale;
+    in property <bool> supports-quality;
+    in property <bool> is-html;
+    in property <bool> srgb-note;
+    in property <bool> pdf-pages-note;
+    in property <string> error;
+    in property <string> cancel-label;
+    callback set-format(string);
+    callback set-scale(string);
+    callback set-quality(string);
+    callback cancel();
+    callback confirm();
+    box-width: min(440px, self.width * 0.92);
+    box-height: min(column.preferred-height, self.height * 0.88);
+    label: "Export " + root.target-name;
+    dismiss => { root.cancel(); }
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { root.cancel(); return accept; }
+            if (event.text == Key.Return) { root.confirm(); return accept; }
+            reject
+        }
+        column := VerticalLayout {
+            Rectangle {
+                height: 48px;
+                Text {
+                    x: 20px;
+                    width: parent.width - 56px;
+                    text: "Export " + root.target-name;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    font-family: Theme.font-ui;
+                    font-size: 14px;
+                    font-weight: Tokens.font-weight-semibold;
+                    color: Theme.surface;
+                    accessible-role: text;
+                }
+                Rectangle {
+                    x: parent.width - 40px;
+                    y: 12px;
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 6px;
+                    background: close-touch.has-hover ? Theme.hover : transparent;
+                    accessible-role: button;
+                    accessible-label: "Close";
+                    accessible-action-default => { root.cancel(); }
+                    Image {
+                        x: 5px;
+                        y: 5px;
+                        width: 14px;
+                        height: 14px;
+                        source: @image-url("icons/x.svg");
+                        colorize: Theme.muted;
+                        accessible-role: none;
+                    }
+                    close-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.cancel(); }
+                    }
+                }
+                Rectangle {
+                    y: parent.height - 1px;
+                    height: 1px;
+                    background: Theme.divider;
+                }
+            }
+            VerticalLayout {
+                padding: 20px;
+                spacing: 14px;
+                // Format pills.
+                VerticalLayout {
+                    spacing: 6px;
+                    Text {
+                        text: "Export format";
+                        font-size: 12px;
+                        font-weight: 500;
+                        color: Theme.muted;
+                        accessible-role: none;
+                    }
+                    HorizontalLayout {
+                        spacing: 4px;
+                        for fmt in [
+                            { id: "png", label: "PNG" },
+                            { id: "jpg", label: "JPG" },
+                            { id: "webp", label: "WEBP" },
+                            { id: "svg", label: "SVG" },
+                            { id: "pdf", label: "PDF" },
+                            { id: "jsx", label: "JSX" },
+                            { id: "html", label: "HTML" },
+                        ]: Rectangle {
+                            horizontal-stretch: 1;
+                            height: 28px;
+                            border-radius: 6px;
+                            border-width: 1px;
+                            border-color: root.format == fmt.id ? Theme.surface : Theme.border;
+                            background: root.format == fmt.id ? Theme.raised : fmt-touch.has-hover ? Theme.hover : Theme.panel-field;
+                            accessible-role: radio-button;
+                            accessible-label: fmt.label;
+                            accessible-checked: root.format == fmt.id;
+                            accessible-action-default => { root.set-format(fmt.id); }
+                            Text {
+                                text: fmt.label;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                font-size: 11px;
+                                font-weight: root.format == fmt.id ? 600 : 500;
+                                color: root.format == fmt.id ? Theme.surface : Theme.muted;
+                                accessible-role: none;
+                            }
+                            fmt-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.set-format(fmt.id); }
+                            }
+                        }
+                    }
+                }
+                if root.supports-scale || root.supports-quality: HorizontalLayout {
+                    spacing: 12px;
+                    if root.supports-scale: VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 6px;
+                        Text {
+                            text: "Export scale";
+                            font-size: 12px;
+                            font-weight: 500;
+                            color: Theme.muted;
+                            accessible-role: none;
+                        }
+                        Rectangle {
+                            height: 30px;
+                            border-radius: 6px;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            background: Theme.panel-field;
+                            TextInput {
+                                x: 10px;
+                                width: parent.width - 20px;
+                                vertical-alignment: center;
+                                single-line: true;
+                                font-size: 12px;
+                                color: Theme.surface;
+                                text: root.scale;
+                                accessible-role: spinbox;
+                                accessible-label: "Export scale";
+                                edited => { root.set-scale(self.text); }
+                            }
+                        }
+                    }
+                    if root.supports-quality: VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 6px;
+                        Text {
+                            text: "Quality";
+                            font-size: 12px;
+                            font-weight: 500;
+                            color: Theme.muted;
+                            accessible-role: none;
+                        }
+                        Rectangle {
+                            height: 30px;
+                            border-radius: 6px;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            background: Theme.panel-field;
+                            TextInput {
+                                x: 10px;
+                                width: parent.width - 20px;
+                                vertical-alignment: center;
+                                single-line: true;
+                                font-size: 12px;
+                                color: Theme.surface;
+                                text: root.quality;
+                                accessible-role: spinbox;
+                                accessible-label: "Quality";
+                                edited => { root.set-quality(self.text); }
+                            }
+                        }
+                    }
+                }
+                if root.is-html: VerticalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: "HTML export options";
+                        font-size: 12px;
+                        font-weight: 500;
+                        color: Theme.muted;
+                        accessible-role: none;
+                    }
+                    HorizontalLayout {
+                        height: 24px;
+                        Text {
+                            horizontal-stretch: 1;
+                            text: "Include HTML scaffold";
+                            vertical-alignment: center;
+                            font-size: 12px;
+                            color: Theme.surface;
+                            accessible-role: none;
+                        }
+                        Rectangle {
+                            width: 34px;
+                            height: 20px;
+                            y: 2px;
+                            border-radius: 10px;
+                            border-width: 1px;
+                            border-color: Panels.html-scaffold ? Theme.accent : Theme.border;
+                            background: Panels.html-scaffold ? Theme.accent : Theme.muted.with-alpha(0.32);
+                            accessible-role: switch;
+                            accessible-label: "Include HTML scaffold";
+                            accessible-checked: Panels.html-scaffold;
+                            accessible-action-default => { Panels.set-html-option("html", Panels.html-scaffold ? "fragment" : "standalone"); }
+                            Rectangle {
+                                x: Panels.html-scaffold ? 16px : 2px;
+                                y: 2px;
+                                width: 16px;
+                                height: 16px;
+                                border-radius: 8px;
+                                background: Theme.white;
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Panels.set-html-option("html", Panels.html-scaffold ? "fragment" : "standalone"); }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        height: 24px;
+                        spacing: 8px;
+                        Text {
+                            horizontal-stretch: 1;
+                            text: "Styling";
+                            vertical-alignment: center;
+                            font-size: 12px;
+                            color: Theme.surface;
+                            accessible-role: none;
+                        }
+                        Rectangle {
+                            width: 140px;
+                            height: 26px;
+                            border-radius: 6px;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            background: Theme.well;
+                            HorizontalLayout {
+                                padding: 2px;
+                                spacing: 2px;
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    border-radius: 4px;
+                                    border-width: !Panels.html-tailwind ? 1px : 0px;
+                                    border-color: Theme.border;
+                                    background: !Panels.html-tailwind ? Theme.raised : transparent;
+                                    accessible-role: radio-button;
+                                    accessible-label: "CSS";
+                                    accessible-checked: !Panels.html-tailwind;
+                                    accessible-action-default => { Panels.set-html-option("style", "inline"); }
+                                    Text {
+                                        text: "CSS";
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        font-size: 11px;
+                                        color: !Panels.html-tailwind ? Theme.surface : Theme.muted;
+                                        accessible-role: none;
+                                    }
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { Panels.set-html-option("style", "inline"); }
+                                    }
+                                }
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    border-radius: 4px;
+                                    border-width: Panels.html-tailwind ? 1px : 0px;
+                                    border-color: Theme.border;
+                                    background: Panels.html-tailwind ? Theme.raised : transparent;
+                                    accessible-role: radio-button;
+                                    accessible-label: "Tailwind";
+                                    accessible-checked: Panels.html-tailwind;
+                                    accessible-action-default => { Panels.set-html-option("style", "tailwind"); }
+                                    Text {
+                                        text: "Tailwind";
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        font-size: 11px;
+                                        color: Panels.html-tailwind ? Theme.surface : Theme.muted;
+                                        accessible-role: none;
+                                    }
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { Panels.set-html-option("style", "tailwind"); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        height: 24px;
+                        spacing: 8px;
+                        Text {
+                            horizontal-stretch: 1;
+                            text: "Images";
+                            vertical-alignment: center;
+                            font-size: 12px;
+                            color: Theme.surface;
+                            accessible-role: none;
+                        }
+                        Rectangle {
+                            width: 176px;
+                            height: 26px;
+                            border-radius: 6px;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            background: Theme.well;
+                            HorizontalLayout {
+                                padding: 2px;
+                                spacing: 2px;
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    border-radius: 4px;
+                                    border-width: !Panels.html-external-assets ? 1px : 0px;
+                                    border-color: Theme.border;
+                                    background: !Panels.html-external-assets ? Theme.raised : transparent;
+                                    accessible-role: radio-button;
+                                    accessible-label: "Embedded";
+                                    accessible-checked: !Panels.html-external-assets;
+                                    accessible-action-default => { Panels.set-html-option("assets", "inline"); }
+                                    Text {
+                                        text: "Embedded";
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        font-size: 11px;
+                                        color: !Panels.html-external-assets ? Theme.surface : Theme.muted;
+                                        accessible-role: none;
+                                    }
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { Panels.set-html-option("assets", "inline"); }
+                                    }
+                                }
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    border-radius: 4px;
+                                    border-width: Panels.html-external-assets ? 1px : 0px;
+                                    border-color: Theme.border;
+                                    background: Panels.html-external-assets ? Theme.raised : transparent;
+                                    accessible-role: radio-button;
+                                    accessible-label: "Separate files";
+                                    accessible-checked: Panels.html-external-assets;
+                                    accessible-action-default => { Panels.set-html-option("assets", "external"); }
+                                    Text {
+                                        text: "Separate files";
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        font-size: 11px;
+                                        color: Panels.html-external-assets ? Theme.surface : Theme.muted;
+                                        accessible-role: none;
+                                    }
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { Panels.set-html-option("assets", "external"); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        height: 24px;
+                        Text {
+                            horizontal-stretch: 1;
+                            text: "Layer names as attributes";
+                            vertical-alignment: center;
+                            font-size: 12px;
+                            color: Theme.surface;
+                            accessible-role: none;
+                        }
+                        Rectangle {
+                            width: 34px;
+                            height: 20px;
+                            y: 2px;
+                            border-radius: 10px;
+                            border-width: 1px;
+                            border-color: Panels.html-layer-names ? Theme.accent : Theme.border;
+                            background: Panels.html-layer-names ? Theme.accent : Theme.muted.with-alpha(0.32);
+                            accessible-role: switch;
+                            accessible-label: "Layer names as attributes";
+                            accessible-checked: Panels.html-layer-names;
+                            accessible-action-default => { Panels.set-html-option("layerNames", Panels.html-layer-names ? "false" : "true"); }
+                            Rectangle {
+                                x: Panels.html-layer-names ? 16px : 2px;
+                                y: 2px;
+                                width: 16px;
+                                height: 16px;
+                                border-radius: 8px;
+                                background: Theme.white;
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Panels.set-html-option("layerNames", Panels.html-layer-names ? "false" : "true"); }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        height: 24px;
+                        Text {
+                            horizontal-stretch: 1;
+                            text: "Layer IDs as attributes";
+                            vertical-alignment: center;
+                            font-size: 12px;
+                            color: Theme.surface;
+                            accessible-role: none;
+                        }
+                        Rectangle {
+                            width: 34px;
+                            height: 20px;
+                            y: 2px;
+                            border-radius: 10px;
+                            border-width: 1px;
+                            border-color: Panels.html-layer-ids ? Theme.accent : Theme.border;
+                            background: Panels.html-layer-ids ? Theme.accent : Theme.muted.with-alpha(0.32);
+                            accessible-role: switch;
+                            accessible-label: "Layer IDs as attributes";
+                            accessible-checked: Panels.html-layer-ids;
+                            accessible-action-default => { Panels.set-html-option("layerIds", Panels.html-layer-ids ? "false" : "true"); }
+                            Rectangle {
+                                x: Panels.html-layer-ids ? 16px : 2px;
+                                y: 2px;
+                                width: 16px;
+                                height: 16px;
+                                border-radius: 8px;
+                                background: Theme.white;
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Panels.set-html-option("layerIds", Panels.html-layer-ids ? "false" : "true"); }
+                            }
+                        }
+                    }
+                }
+                if root.srgb-note: Text {
+                    text: "Exported in sRGB: a Display P3 document's colors are mapped into it.";
+                    wrap: word-wrap;
+                    font-size: 11px;
+                    color: Theme.muted;
+                    accessible-role: text;
+                }
+                if root.pdf-pages-note: Text {
+                    text: "One PDF, a page per layer in selection order";
+                    wrap: word-wrap;
+                    font-size: 11px;
+                    color: Theme.muted;
+                    accessible-role: text;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: "File:";
+                        font-size: 11px;
+                        color: Theme.muted;
+                        accessible-role: none;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.file-name;
+                        overflow: elide;
+                        font-size: 11px;
+                        font-family: "Menlo";
+                        color: Theme.surface;
+                        accessible-role: text;
+                    }
+                }
+                if root.error != "": Rectangle {
+                    height: exp-err.preferred-height + 12px;
+                    border-radius: 6px;
+                    border-width: 1px;
+                    border-color: Theme.error-fill.with-alpha(0.4);
+                    background: Theme.error-fill.with-alpha(0.14);
+                    exp-err := Text {
+                        x: 10px;
+                        y: 6px;
+                        width: parent.width - 20px;
+                        text: root.error;
+                        wrap: word-wrap;
+                        font-size: 11px;
+                        color: Theme.error;
+                        accessible-role: text;
+                    }
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.divider;
+            }
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 8px;
+                Rectangle { horizontal-stretch: 1; }
+                AppButton {
+                    medium: false;
+                    variant: 0;
+                    text: root.cancel-label;
+                    clicked => { root.cancel(); }
+                }
+                AppButton {
+                    medium: false;
+                    variant: 2;
+                    text: "Export " + root.format-label;
+                    clicked => { root.confirm(); }
+                }
+            }
+        }
+    }
+}
+
+/// `ClipboardImportDialog.vue`: asks how layers pasted from another document bring their
+/// variables and styles (`Yes, import`, `Paste as is`, `Cancel`), with per-conflict resolution.
+component ClipboardImportDialog inherits DialogFrame {
+    in property <[ClipboardConflictRowData]> conflicts;
+    callback answer(int);
+    callback set-resolution(string, string);
+    box-width: min(root.conflicts.length == 0 ? 400px : 520px, self.width * 0.92);
+    box-height: min(column.preferred-height, self.height * 0.85);
+    label: "Import variables and styles?";
+    dismiss => { root.answer(0); }
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { root.answer(0); return accept; }
+            if (event.text == Key.Return) { root.answer(2); return accept; }
+            reject
+        }
+        column := VerticalLayout {
+            Rectangle {
+                height: root.conflicts.length == 0 ? 84px : 72px;
+                VerticalLayout {
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    padding-top: 18px;
+                    padding-bottom: 12px;
+                    spacing: 4px;
+                    Text {
+                        text: "Import variables and styles?";
+                        font-family: Theme.font-ui;
+                        font-size: 14px;
+                        font-weight: Tokens.font-weight-semibold;
+                        color: Theme.surface;
+                        accessible-role: text;
+                    }
+                    Text {
+                        text: "These layers use variables or styles from another document. Import them to keep the layers linked to them, or paste the layers as they look.";
+                        wrap: word-wrap;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        color: Theme.muted;
+                        accessible-role: text;
+                    }
+                }
+                if root.conflicts.length > 0: Rectangle {
+                    x: parent.width - 40px;
+                    y: 14px;
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 6px;
+                    background: imp-close-touch.has-hover ? Theme.hover : transparent;
+                    accessible-role: button;
+                    accessible-label: "Close";
+                    accessible-action-default => { root.answer(0); }
+                    Image {
+                        x: 5px;
+                        y: 5px;
+                        width: 14px;
+                        height: 14px;
+                        source: @image-url("icons/x.svg");
+                        colorize: Theme.muted;
+                        accessible-role: none;
+                    }
+                    imp-close-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.answer(0); }
+                    }
+                }
+                if root.conflicts.length > 0: Rectangle {
+                    y: parent.height - 1px;
+                    height: 1px;
+                    background: Theme.divider;
+                }
+            }
+            if root.conflicts.length > 0: VerticalLayout {
+                padding: 20px;
+                spacing: 8px;
+                Text {
+                    text: "Already in this document";
+                    font-size: 12px;
+                    font-weight: Tokens.font-weight-semibold;
+                    color: Theme.surface;
+                    accessible-role: text;
+                }
+                Text {
+                    text: "Use the ones this document has, or add the copied ones under a new name.";
+                    wrap: word-wrap;
+                    font-size: 11px;
+                    color: Theme.muted;
+                    accessible-role: text;
+                }
+                Rectangle {
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    clip: true;
+                    VerticalLayout {
+                        for conflict[i] in root.conflicts: Rectangle {
+                            height: 48px;
+                            background: transparent;
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                padding-right: 12px;
+                                spacing: 10px;
+                                Image {
+                                    y: 16px;
+                                    width: 16px;
+                                    height: 16px;
+                                    source: conflict.kind == "TEXT" ? @image-url("icons/type.svg") :
+                                            conflict.kind == "EFFECT" ? @image-url("icons/sparkles.svg") :
+                                            conflict.kind == "GRID" ? @image-url("icons/layout-grid.svg") :
+                                            @image-url("icons/swatch-book.svg");
+                                    colorize: Theme.muted;
+                                    accessible-role: none;
+                                }
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    alignment: center;
+                                    spacing: 1px;
+                                    Text {
+                                        text: conflict.name;
+                                        overflow: elide;
+                                        font-size: 12px;
+                                        font-weight: 500;
+                                        color: Theme.surface;
+                                        accessible-role: text;
+                                    }
+                                    Text {
+                                        text: conflict.meta;
+                                        overflow: elide;
+                                        font-size: 11px;
+                                        color: Theme.muted;
+                                        accessible-role: text;
+                                    }
+                                }
+                                Rectangle {
+                                    y: 10px;
+                                    width: 184px;
+                                    height: 28px;
+                                    border-radius: 6px;
+                                    border-width: 1px;
+                                    border-color: Theme.border;
+                                    background: Theme.well;
+                                    accessible-role: groupbox;
+                                    accessible-label: conflict.choice-label;
+                                    HorizontalLayout {
+                                        padding: 2px;
+                                        spacing: 2px;
+                                        Rectangle {
+                                            horizontal-stretch: 1;
+                                            border-radius: 4px;
+                                            border-width: !conflict.add-renamed ? 1px : 0px;
+                                            border-color: Theme.border;
+                                            background: !conflict.add-renamed ? Theme.raised : transparent;
+                                            accessible-role: radio-button;
+                                            accessible-label: "Use existing";
+                                            accessible-checked: !conflict.add-renamed;
+                                            accessible-action-default => { root.set-resolution(conflict.id, "use-existing"); }
+                                            Text {
+                                                text: "Use existing";
+                                                horizontal-alignment: center;
+                                                vertical-alignment: center;
+                                                font-size: 11px;
+                                                color: !conflict.add-renamed ? Theme.surface : Theme.muted;
+                                                accessible-role: none;
+                                            }
+                                            TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => { root.set-resolution(conflict.id, "use-existing"); }
+                                            }
+                                        }
+                                        Rectangle {
+                                            horizontal-stretch: 1;
+                                            border-radius: 4px;
+                                            border-width: conflict.add-renamed ? 1px : 0px;
+                                            border-color: Theme.border;
+                                            background: conflict.add-renamed ? Theme.raised : transparent;
+                                            accessible-role: radio-button;
+                                            accessible-label: "Add renamed";
+                                            accessible-checked: conflict.add-renamed;
+                                            accessible-action-default => { root.set-resolution(conflict.id, "add-renamed"); }
+                                            Text {
+                                                text: "Add renamed";
+                                                horizontal-alignment: center;
+                                                vertical-alignment: center;
+                                                font-size: 11px;
+                                                color: conflict.add-renamed ? Theme.surface : Theme.muted;
+                                                accessible-role: none;
+                                            }
+                                            TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => { root.set-resolution(conflict.id, "add-renamed"); }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if i > 0: Rectangle {
+                                y: 0;
+                                height: 1px;
+                                background: Theme.divider;
+                            }
+                        }
+                    }
+                }
+            }
+            if root.conflicts.length > 0: Rectangle {
+                height: 1px;
+                background: Theme.divider;
+            }
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-top: root.conflicts.length == 0 ? 8px : 12px;
+                padding-bottom: root.conflicts.length == 0 ? 18px : 12px;
+                spacing: 8px;
+                AppButton {
+                    medium: false;
+                    variant: 0;
+                    text: "Cancel";
+                    clicked => { root.answer(0); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                AppButton {
+                    medium: false;
+                    variant: 1;
+                    text: "Paste as is";
+                    clicked => { root.answer(1); }
+                }
+                AppButton {
+                    medium: false;
+                    variant: 2;
+                    text: "Yes, import";
+                    clicked => { root.answer(2); }
+                }
+            }
+        }
+    }
+}
+
 /// `RecoveryDialog.vue`: `size md`, header title with bottom border, body description and list
 /// of recoverable snapshots with Discard and Restore actions, footer Close button.
 component RecoveryDialog inherits DialogFrame {
@@ -3131,6 +3903,32 @@ export component MainWindow inherits MenuWindow {
     callback recovery-discard(string);
     callback recovery-close();
 
+    // Export dialog (slice U6).
+    in property <bool> export-open;
+    in property <string> export-target-name;
+    in property <string> export-file-name;
+    in property <string> export-format: "png";
+    in property <string> export-format-label: "PNG";
+    in property <string> export-scale: "2";
+    in property <string> export-quality: "90";
+    in property <bool> export-supports-scale: true;
+    in property <bool> export-supports-quality;
+    in property <bool> export-is-html;
+    in property <bool> export-srgb-note;
+    in property <bool> export-pdf-pages-note;
+    in property <string> export-error;
+    callback export-set-format(string);
+    callback export-set-scale(string);
+    callback export-set-quality(string);
+    callback export-cancel();
+    callback export-confirm();
+
+    // Clipboard import prompt (`ClipboardImportDialog.vue`).
+    in property <bool> import-open;
+    in property <[ClipboardConflictRowData]> import-conflicts;
+    callback import-answer(int);
+    callback import-set-resolution(string, string);
+
     // Save failure banner (`EditorWorkspaceSaveFailure.vue`).
     in property <bool> save-failure-visible;
     in property <string> save-failure-heading;
@@ -3465,18 +4263,17 @@ export component MainWindow inherits MenuWindow {
     }
 
     // The colour and font pickers float beside the sidebar; a click outside closes them.
-    if Panels.picker-open || Panels.fonts-open || Panels.menu-open: TouchArea {
+    if Panels.picker-open || Panels.fonts-open || Panels.menu-open || Panels.html-popover-open: TouchArea {
         clicked => {
             if (Panels.picker-open) { Panels.picker-close(); }
             if (Panels.fonts-open) { Panels.fonts-close(); }
             if (Panels.menu-open) { Panels.menu-close(); }
+            if (Panels.html-popover-open) { Panels.close-html-popover(); }
         }
     }
-    // The chosen option sits over the field (`item-aligned`), kept inside the window.
-    if Panels.menu-open: SelectMenuPopover {
-        x: max(Panels.menu-x - 12px, 4px);
-        width: Panels.menu-width + 18px;
-        y: max(min(Panels.menu-y - max(Panels.menu-current, 0) * 28px - 4px, root.height - self.height - 8px), 52px);
+    if Panels.html-popover-open: HtmlExportPopover {
+        x: 290px;
+        y: min(max(root.height - self.height - 16px, 52px), root.height - self.height - 8px);
     }
     // `side="right" align="center"` beside the swatch, kept inside the window.
     if Panels.picker-open: ColorPickerPopover {
@@ -3487,6 +4284,13 @@ export component MainWindow inherits MenuWindow {
     if Panels.fonts-open: FontPickerPopover {
         x: 22px;
         y: Panels.fonts-y - self.height - 3px >= 52px ? Panels.fonts-y - self.height - 3px : min(Panels.fonts-y + 31px, root.height - self.height - 8px);
+    }
+    // The chosen option sits over the field (`item-aligned`), kept inside the window.
+    // Rendered AFTER ColorPickerPopover/FontPickerPopover so dropdown menus always float above them.
+    if Panels.menu-open: SelectMenuPopover {
+        x: max(Panels.menu-x - 12px, 4px);
+        width: Panels.menu-width + 18px;
+        y: max(min(Panels.menu-y - max(Panels.menu-current, 0) * 28px - 4px, root.height - self.height - 8px), 52px);
     }
 
     // `AppToaster.vue`: the viewport sits below the top bar (`fixed top-13 left-1/2 flex-col
@@ -3648,6 +4452,43 @@ export component MainWindow inherits MenuWindow {
         restore(id) => { root.recovery-restore(id); }
         discard(id) => { root.recovery-discard(id); }
         close => { root.recovery-close(); }
+    }
+
+    export-dialog := ExportDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        visible: root.export-open;
+        target-name: root.export-target-name;
+        file-name: root.export-file-name;
+        format: root.export-format;
+        format-label: root.export-format-label;
+        scale: root.export-scale;
+        quality: root.export-quality;
+        supports-scale: root.export-supports-scale;
+        supports-quality: root.export-supports-quality;
+        is-html: root.export-is-html;
+        srgb-note: root.export-srgb-note;
+        pdf-pages-note: root.export-pdf-pages-note;
+        error: root.export-error;
+        cancel-label: root.unsaved-cancel-label;
+        set-format(fmt) => { root.export-set-format(fmt); }
+        set-scale(scale) => { root.export-set-scale(scale); }
+        set-quality(q) => { root.export-set-quality(q); }
+        cancel => { root.export-cancel(); }
+        confirm => { root.export-confirm(); }
+    }
+
+    clipboard-import := ClipboardImportDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        visible: root.import-open;
+        conflicts: root.import-conflicts;
+        answer(choice) => { root.import-answer(choice); }
+        set-resolution(id, res) => { root.import-set-resolution(id, res); }
     }
 
     palette := CommandPalette {

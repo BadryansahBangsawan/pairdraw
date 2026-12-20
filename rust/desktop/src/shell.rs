@@ -31,6 +31,9 @@ mod home;
 mod panels;
 mod services;
 mod settings;
+mod u6;
+
+pub use u6::{ImportConflict, U6UiState};
 
 // ---------------------------------------------------------------------------------------------
 // Strings
@@ -299,6 +302,13 @@ pub const SUPPORTED_COMMANDS: &[&str] = &[
     "save",
     "save-as",
     "settings",
+    "export-selection-png",
+    "copy",
+    "cut",
+    "paste",
+    "paste-to-replace",
+    "copy-as-png",
+    "place-image",
 ];
 
 /// The commands about tabs and files: the shell runs them, with or without a document in front.
@@ -312,6 +322,13 @@ const WORKSPACE_COMMANDS: &[&str] = &[
     "save",
     "save-as",
     "settings",
+    "export-selection-png",
+    "copy",
+    "cut",
+    "paste",
+    "paste-to-replace",
+    "copy-as-png",
+    "place-image",
 ];
 
 /// The schema items with a native accelerator or palette entry that this build cannot run yet.
@@ -665,6 +682,9 @@ fn shortcut_command(action: &ShortcutAction) -> Option<&'static str> {
         ShortcutAction::OpenSettings => Some("settings"),
         ShortcutAction::Save => Some("save"),
         ShortcutAction::SaveAs => Some("save-as"),
+        ShortcutAction::ExportSelectionPng => Some("export-selection-png"),
+        ShortcutAction::PasteToReplace => Some("paste-to-replace"),
+        ShortcutAction::CopyAsPng => Some("copy-as-png"),
         ShortcutAction::ToggleAutoLayout => Some("toggle-auto-layout"),
         ShortcutAction::RemoveAutoLayout => Some("remove-auto-layout"),
         _ => None,
@@ -976,6 +996,8 @@ pub struct Shell {
     panels: RefCell<panels::PanelState>,
     /// U5 desktop services UI state (disk change, recovery, quit review, Storage, MCP).
     pub services_ui: services::DesktopServicesUi,
+    /// U6 export, clipboard, import prompt, and static Code panel UI state.
+    pub u6: u6::U6UiState,
 }
 
 /// The native open and save dialogs (`openFileDialog`, Save As).
@@ -1094,6 +1116,13 @@ impl Shell {
             "new" | "new-tab" | "open" | "settings" => true,
             "close" => front.is_some_and(|tab| !tab.is_home()),
             "save" | "save-as" => front.is_some_and(|tab| tab.is_document()),
+            "export-selection-png"
+            | "copy"
+            | "cut"
+            | "paste"
+            | "paste-to-replace"
+            | "copy-as-png"
+            | "place-image" => front.is_some_and(|tab| tab.is_document()),
             "next-tab" | "previous-tab" => workspace.registry.tab_count() > 1,
             _ => false,
         }
@@ -1200,6 +1229,7 @@ impl Shell {
             }
             "quit" => {
                 if self.request_quit() {
+                    crate::styler::shutdown_styler();
                     let _ = slint::quit_event_loop();
                 }
                 true
@@ -1251,6 +1281,42 @@ impl Shell {
                 self.save_tab(&id, true);
             }
             "settings" => self.open_settings(),
+            "export-selection-png" => self.open_export_dialog(Some("png")),
+            "copy" => {
+                self.run_clipboard(app_clipboard::ClipboardCommand::Copy, None);
+            }
+            "cut" => {
+                self.run_clipboard(app_clipboard::ClipboardCommand::Cut, None);
+            }
+            "paste" => {
+                self.run_clipboard(app_clipboard::ClipboardCommand::Paste, None);
+            }
+            "paste-to-replace" => {
+                self.run_clipboard(app_clipboard::ClipboardCommand::Paste, None);
+            }
+            "copy-as-png" => {
+                self.copy_as_png();
+            }
+            "place-image" => {
+                if let Some(path) = self.file_picker.pick_open()
+                    && let Ok(bytes) = std::fs::read(&path)
+                {
+                    let name = std::path::Path::new(&path)
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("file");
+                    let mime = if name.to_ascii_lowercase().ends_with(".svg") {
+                        "image/svg+xml"
+                    } else if name.to_ascii_lowercase().ends_with(".png") {
+                        "image/png"
+                    } else {
+                        "application/octet-stream"
+                    };
+                    if let Err(error) = self.place_file(name, mime, &bytes) {
+                        self.toast(&error, ToastTone::Error);
+                    }
+                }
+            }
             _ => return false,
         }
         true
@@ -1337,6 +1403,14 @@ impl Shell {
         if platform_modifier && !event.alt_key && !event.shift_key && event.code == "KeyK" {
             self.open_palette();
             return true;
+        }
+        if platform_modifier && !event.alt_key && !event.shift_key {
+            match event.code.as_str() {
+                "KeyC" => return self.dispatch("copy"),
+                "KeyX" => return self.dispatch("cut"),
+                "KeyV" => return self.dispatch("paste"),
+                _ => {}
+            }
         }
         if self.canvas_key(event) {
             return true;
@@ -1932,11 +2006,13 @@ pub fn install(
             nudge_generation: 0,
             panels: RefCell::default(),
             services_ui: services::DesktopServicesUi::default(),
+            u6: u6::U6UiState::new(cfg!(not(test))),
         })
     });
     apply_labels(window);
     {
         let mut shell = shell.borrow_mut();
+        shell.load_html_export_settings();
         if shell
             .workspace
             .borrow()
@@ -1958,6 +2034,7 @@ pub fn install(
             f(&mut shell.borrow_mut());
         }
     };
+    Shell::bind_u6_callbacks(window, with.clone());
     let model = window.global::<MenuModel>();
     {
         let with = with.clone();

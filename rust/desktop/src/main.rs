@@ -748,11 +748,92 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             println!("shot {state} -> {out}");
             return Ok(());
         }
+        // Slice U6: export dialog, import prompt, code tab, colour picker with model select open.
+        u6 if u6.starts_with("u6-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            u6_shot_state(&shell, &u6[3..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
         other => return Err(format!("unknown shot state {other:?}")),
     }
     let png = pairdraw_desktop::snapshot_headless(2.0)?;
     std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
     println!("shot {state} -> {out}");
+    Ok(())
+}
+
+fn u6_shot_state(
+    shell: &std::rc::Rc<std::cell::RefCell<shell::Shell>>,
+    name: &str,
+) -> Result<(), String> {
+    use pairdraw_desktop::Panels;
+    use slint::ComponentHandle as _;
+    let window = pairdraw_desktop::headless_window().ok_or_else(|| "no window".to_owned())?;
+    let app = pairdraw_desktop::headless_app().ok_or_else(|| "no document".to_owned())?;
+    // Create a clean sample card rectangle so every U6 state has real selection content.
+    {
+        let mut s = shell.borrow_mut();
+        s.choose_tool("RECTANGLE");
+        s.canvas_pointer(
+            pairdraw_desktop::PointerKind::Down,
+            400.0,
+            240.0,
+            0,
+            pairdraw_desktop::Modifiers::default(),
+        );
+        s.canvas_pointer(
+            pairdraw_desktop::PointerKind::Move,
+            620.0,
+            380.0,
+            0,
+            pairdraw_desktop::Modifiers::default(),
+        );
+        s.canvas_pointer(
+            pairdraw_desktop::PointerKind::Up,
+            620.0,
+            380.0,
+            0,
+            pairdraw_desktop::Modifiers::default(),
+        );
+        s.choose_tool("SELECT");
+    }
+    let _ = app;
+    let panels = window.global::<Panels>();
+    match name {
+        "export-dialog" => {
+            shell.borrow_mut().open_export_dialog(Some("html"));
+        }
+        "import-prompt" => {
+            let plan = serde_json::json!({
+                "collections": [
+                    { "id": "col-1", "name": "Brand Colors", "variableCount": 12, "existing": { "id": "c-local", "name": "Brand Colors" } }
+                ],
+                "styles": [
+                    { "id": "sty-1", "name": "Heading / H1", "type": "TEXT", "existing": { "id": "s-local", "name": "Heading / H1" } }
+                ]
+            });
+            shell.borrow_mut().open_import_prompt(1, &plan);
+        }
+        "code-tab" => {
+            panels.invoke_choose_view("design".into());
+            shell.borrow_mut().set_properties_tab("code");
+            shell.borrow_mut().set_code_source("html-css");
+            shell.borrow_mut().refresh_code_panel();
+        }
+        "color-model-menu" => {
+            panels.invoke_choose_view("design".into());
+            shell.borrow_mut().set_properties_tab("design");
+            panels.invoke_open_color("fill:0".into(), 320.0);
+            panels.invoke_open_menu("color-model".into(), 60.0, 432.0, 190.0);
+        }
+        other => return Err(format!("unknown u6 shot state {other:?}")),
+    }
+    shell.borrow().refresh_panels(true);
     Ok(())
 }
 

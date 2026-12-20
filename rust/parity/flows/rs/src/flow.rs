@@ -6,6 +6,14 @@ use serde::Deserialize;
 
 use crate::keys::Modifier;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FlowEngine {
+    #[default]
+    Chromium,
+    Webkit,
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Flow {
@@ -18,6 +26,8 @@ pub struct Flow {
     pub id_session: u32,
     #[serde(default)]
     pub chrome: bool,
+    #[serde(default)]
+    pub engine: FlowEngine,
     #[serde(default)]
     pub viewport: ViewportSpec,
     pub steps: Vec<Step>,
@@ -126,6 +136,22 @@ pub enum Step {
         scale: Option<f64>,
         #[serde(rename = "as", default)]
         as_name: Option<String>,
+    },
+    Place {
+        name: String,
+        mime: String,
+        #[serde(default)]
+        content: Option<String>,
+        #[serde(default)]
+        base64: Option<String>,
+    },
+    Paste {
+        #[serde(default)]
+        text: Option<String>,
+        #[serde(default)]
+        html: Option<String>,
+        #[serde(default)]
+        copied: bool,
     },
     Wait(Wait),
     Expect(Expectation),
@@ -475,6 +501,11 @@ fn validate_step(step: &Step, path: &str) -> Result<(), String> {
             }
             Ok(())
         }
+        Step::Place { name, mime, .. } => {
+            validate_non_empty(name, &format!("{path}.place.name"))?;
+            validate_non_empty(mime, &format!("{path}.place.mime"))
+        }
+        Step::Paste { .. } => Ok(()),
         Step::Wait(wait) => match wait {
             Wait::Millis(millis) if !millis.is_finite() || *millis < 0.0 => Err(format!(
                 "{path}.wait: milliseconds must be non-negative and finite"

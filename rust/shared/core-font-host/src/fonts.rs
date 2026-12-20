@@ -314,6 +314,9 @@ pub struct Faces {
     /// Script fallback families the editor loaded, in renderer order.
     letter_fallbacks: Vec<String>,
     cjk_fallbacks: Vec<String>,
+    /// Faces font resolution tried and failed to load (`fontResolver` state `failed`/`exhausted`),
+    /// which draw and measure in the default family substitute (`canvas/text/index.ts:74-84`).
+    exhausted_faces: Vec<(String, String)>,
     /// Paragraph collections: one per half-leading setting, as TS shares one per provider
     /// (`makeParagraphBuilder`) because a collection's paragraph cache ignores half leading.
     normal: FontCollection,
@@ -337,6 +340,7 @@ impl Faces {
             shard_names: Vec::new(),
             letter_fallbacks: Vec::new(),
             cjk_fallbacks: Vec::new(),
+            exhausted_faces: Vec::new(),
             normal: FontCollection::new(),
             half_leading: FontCollection::new(),
             provider: Rc::new(RefCell::new(provider)),
@@ -617,6 +621,24 @@ impl Faces {
     /// The loaded script fallback families, letter scripts then CJK.
     pub fn fallback_families(&self) -> (&[String], &[String]) {
         (&self.letter_fallbacks, &self.cjk_fallbacks)
+    }
+
+    /// Records the faces font resolution marked exhausted (`prepare.ts:116`).
+    pub fn set_exhausted_faces(&mut self, exhausted: Vec<(String, String)>) {
+        self.exhausted_faces = exhausted;
+    }
+
+    /// Whether font resolution tried and exhausted `family`/`style` with no loaded file.
+    pub fn is_face_exhausted(&self, family: &str, style: &str) -> bool {
+        self.exhausted_faces
+            .iter()
+            .any(|(held_family, held_style)| held_family == family && held_style == style)
+    }
+
+    /// Whether the default substitute face (`DEFAULT_FONT_FAMILY`, `Regular`) is loaded.
+    pub fn has_default_regular(&self) -> bool {
+        self.family(DEFAULT_FONT_FAMILY)
+            .is_some_and(|loaded| loaded.is_style_loaded("Regular"))
     }
 
     /// `renderFamily(family, style)`: the family CanvasKit is asked for.

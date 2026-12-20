@@ -162,8 +162,9 @@ pub fn build_paragraph(
     Ok(layout)
 }
 
-/// `isNodeFontLoaded`: every face the text asks for is loaded, and shaping finds no missing
-/// glyph, as a headless renderer with no font resolution answers.
+/// `isNodeFontLoaded` (`packages/core/src/canvas/text/index.ts:65-88`): every face the text asks
+/// for is loaded, or was exhausted by font resolution and falls back to another loaded face of the
+/// family or to the loaded default regular face (`'substituted'`).
 fn faces_ready(faces: &Faces, node: &SceneNode) -> bool {
     let mut families: Vec<(String, String)> = Vec::new();
     let base = text_font_face(node, None);
@@ -173,11 +174,24 @@ fn faces_ready(faces: &Faces, node: &SceneNode) -> bool {
             families.push(text_font_face(node, Some(&run.style)));
         }
     }
-    families.iter().all(|(family, style)| {
-        faces
+    let mut exhausted = false;
+    for (family, style) in &families {
+        if faces
             .family(family)
             .is_some_and(|loaded| loaded.styles.iter().any(|(key, _)| key == style))
-    })
+        {
+            continue;
+        }
+        if faces.is_face_exhausted(family, style) {
+            if faces.family(family).is_some() {
+                continue;
+            }
+            exhausted = true;
+            continue;
+        }
+        return false;
+    }
+    !exhausted || faces.has_default_regular()
 }
 
 /// Whether a laid-out text shapes any glyph the loaded faces lack, as `missingGlyphOccurrences`

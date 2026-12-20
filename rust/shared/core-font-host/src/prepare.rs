@@ -777,6 +777,12 @@ pub fn resolve_font_readiness(
         .any(|face| !manager.is_style_loaded(&face.family, &face.style))
     {
         manager.load_font(DEFAULT_FONT_FAMILY, "Regular", &characters);
+        for face in faces {
+            if !manager.is_style_loaded(&face.family, &face.style) {
+                manager.mark_face_exhausted(&face.family, &face.style);
+            }
+        }
+        manager.refresh_faces_metadata();
     }
     let emoji = laid_out_emoji_characters(manager, faces, text);
     if !emoji.is_empty() && !can_draw_platform_emoji() {
@@ -824,6 +830,12 @@ impl WebFontManager {
         }
         if unavailable {
             let _ = self.load_font(DEFAULT_FONT_FAMILY, "Regular", &characters);
+            for face in &faces {
+                if !self.is_style_loaded(&face.family, &face.style) {
+                    self.mark_face_exhausted(&face.family, &face.style);
+                }
+            }
+            self.refresh_faces_metadata();
         }
         let emoji = format!(
             "{}{}",

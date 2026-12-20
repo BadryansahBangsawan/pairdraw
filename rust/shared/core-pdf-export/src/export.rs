@@ -75,6 +75,10 @@ pub struct PdfExportOptions {
     pub pinned_random: Option<f64>,
     /// A mulberry32 seed for `Math.random` (`record.ts`'s sequence), resets at the entry point.
     pub random_seed: Option<u32>,
+    /// An optional LCG seed (`seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0`) matching
+    /// `rust/parity/flows/ts/interpreter.ts`'s `withFixedClock`. When `None`, the default
+    /// mulberry32 / `pinned_random` path is unchanged.
+    pub random_lcg_seed: Option<u32>,
     pub timeout: Option<Duration>,
 }
 
@@ -190,6 +194,7 @@ pub fn render_pages_to_pdf(
         "offset": offset,
         "random": random,
         "seed": options.random_seed,
+        "lcgSeed": options.random_lcg_seed,
         "pages": pages
             .iter()
             .map(|page| json!({
@@ -394,6 +399,7 @@ pub fn export_pdf_document(
         "offset": offset,
         "random": random,
         "seed": options.random_seed,
+        "lcgSeed": options.random_lcg_seed,
         "prewarm": prewarm,
         "pages": pages
             .iter()
@@ -450,6 +456,7 @@ pub fn export_pdf_document(
             "offset": offset,
             "random": random,
             "seed": options.random_seed,
+            "lcgSeed": options.random_lcg_seed,
             "prewarm": prewarm,
             "pages": new_pages
                 .iter()

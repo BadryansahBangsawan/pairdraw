@@ -166,9 +166,15 @@ pub trait DownloadedFontCache {
 }
 
 /// Seam for the desktop app (milestone 4) to supply installed system font families
-/// (`localFonts.list()` in TS). Headless hosts install none.
+/// (`localFonts.list()` / `localFonts.read()` in TS). Headless hosts install none.
 pub trait LocalFontSource {
     fn list_families(&mut self) -> Vec<String>;
+
+    /// Loads the font bytes for an installed system face (`localFonts.read(family, style)` in
+    /// TS), or `None` when the host only lists names or lacks the face.
+    fn load_face(&mut self, _family: &str, _style: &str) -> Option<Vec<u8>> {
+        None
+    }
 }
 
 /// Where a listed family comes from (`FontFamilySource` in `text/font/sources.ts`).
@@ -294,12 +300,35 @@ impl LoadedSource {
     }
 }
 
-/// The families a CSS generic keyword draws in a host with no installed fonts.
-fn generic_family_class(keyword: &str) -> Option<&'static str> {
+const SANS_SERIF_CANDIDATES: &[&str] = &[DEFAULT_FONT_FAMILY];
+const SERIF_CANDIDATES: &[&str] = &[
+    "Georgia",
+    "Times New Roman",
+    "Times",
+    "DejaVu Serif",
+    "Liberation Serif",
+    "Noto Serif",
+];
+const MONOSPACE_CANDIDATES: &[&str] = &[
+    "Menlo",
+    "SF Mono",
+    "Consolas",
+    "Courier New",
+    "DejaVu Sans Mono",
+    "Liberation Mono",
+    "Noto Sans Mono",
+    "Ubuntu Mono",
+];
+
+/// `GENERIC_FONT_FAMILY_CLASS` + `GENERIC_FONT_FAMILIES_BY_CLASS`
+/// (`packages/scene-graph/src/css/text.ts:135-162`).
+fn generic_family_candidates(keyword: &str) -> Option<&'static [&'static str]> {
     match keyword.trim().to_lowercase().as_str() {
         "sans-serif" | "ui-sans-serif" | "system-ui" | "-apple-system" | "blinkmacsystemfont" => {
-            Some(DEFAULT_FONT_FAMILY)
+            Some(SANS_SERIF_CANDIDATES)
         }
+        "serif" | "ui-serif" => Some(SERIF_CANDIDATES),
+        "monospace" | "ui-monospace" => Some(MONOSPACE_CANDIDATES),
         _ => None,
     }
 }
@@ -342,6 +371,7 @@ pub(crate) struct ManagerState {
     replaced_families: Vec<String>,
     letter_fallbacks: Vec<String>,
     cjk_fallbacks: Vec<String>,
+    exhausted_faces: HashSet<String>,
     host_families: Vec<String>,
 }
 
@@ -412,6 +442,21 @@ impl ManagerState {
                 self.cjk_fallbacks.push(family.clone());
             }
         }
+        for held in &other.exhausted_faces {
+            if !self
+                .loaded
+                .iter()
+                .any(|(family, style, _, _)| key(family, style) == *held)
+            {
+                self.exhausted_faces.insert(held.clone());
+            }
+        }
+        self.exhausted_faces.retain(|held| {
+            !self
+                .loaded
+                .iter()
+                .any(|(family, style, _, _)| key(family, style) == *held)
+        });
         if !other.host_families.is_empty() {
             self.host_families = other.host_families.clone();
         }
@@ -459,6 +504,7 @@ pub struct WebFontManager {
     file_names: Vec<(FontData, String)>,
     letter_fallbacks: Vec<String>,
     cjk_fallbacks: Vec<String>,
+    exhausted_faces: HashSet<String>,
     pen_demands: Vec<PenDemand>,
     /// Whether a font resolution has run while `pen_demands` was pending, so the demands' fetch
     /// requests are in flight (TS's convert: union loaded, demands settle at the next real await).
@@ -530,6 +576,7 @@ impl WebFontManager {
             file_names: Vec::new(),
             letter_fallbacks: Vec::new(),
             cjk_fallbacks: Vec::new(),
+            exhausted_faces: HashSet::new(),
             pen_demands: Vec::new(),
             pen_demands_armed: false,
             registration_generation: 0,
@@ -587,8 +634,16 @@ impl WebFontManager {
     }
 
     /// Re-records render names and fallbacks on the shared faces after a load.
-    fn refresh_faces_metadata(&mut self) {
+    pub(crate) fn refresh_faces_metadata(&mut self) {
         self.copy_render_metadata();
+    }
+
+    /// Marks a face as tried and exhausted by font resolution (`prepare.ts:116`).
+    pub(crate) fn mark_face_exhausted(&mut self, family: &str, style: &str) {
+        let held = key(family, style);
+        if !self.loaded.contains_key(&held) {
+            self.exhausted_faces.insert(held);
+        }
     }
 
     /// The manager's state for the process-wide store.
@@ -601,6 +656,7 @@ impl WebFontManager {
             replaced_families: self.replaced_families.iter().cloned().collect(),
             letter_fallbacks: self.letter_fallbacks.clone(),
             cjk_fallbacks: self.cjk_fallbacks.clone(),
+            exhausted_faces: self.exhausted_faces.clone(),
             host_families: self.host_families.clone(),
         }
     }
@@ -669,6 +725,11 @@ impl WebFontManager {
                 changed = true;
             }
         }
+        for held in &state.exhausted_faces {
+            if !self.loaded.contains_key(held) && self.exhausted_faces.insert(held.clone()) {
+                changed = true;
+            }
+        }
         if !state.host_families.is_empty() && self.host_families != state.host_families {
             self.host_families = state.host_families.clone();
         }
@@ -724,6 +785,14 @@ impl WebFontManager {
         }
         metadata.letter = self.letter_fallbacks.clone();
         metadata.cjk = self.cjk_fallbacks.clone();
+        metadata.exhausted = self
+            .exhausted_faces
+            .iter()
+            .filter_map(|held| {
+                let (family, style) = held.rsplit_once('|')?;
+                Some((family.to_owned(), style.to_owned()))
+            })
+            .collect();
         metadata
     }
 
@@ -865,6 +934,9 @@ impl WebFontManager {
         let loaded = self.loaded.get(&key(family, style)).cloned();
         if let Some(loaded) = loaded {
             return self.with_remote_coverage(family, style, loaded, characters);
+        }
+        if let Some(installed) = self.load_installed_font(family, style) {
+            return Some(installed);
         }
         if let Some(shared) = self.shared_variable_face(family, style) {
             return self.with_remote_coverage(family, style, shared, characters);
@@ -1273,16 +1345,41 @@ impl WebFontManager {
         Some(registered)
     }
 
-    /// `loadGenericFont`: a CSS keyword draws a bundled face of its class.
+    /// `loadInstalledFont`: asks the desktop local-font source for `family`/`style` and
+    /// registers its bytes under `LoadedSource::Local`.
+    fn load_installed_font(&mut self, family: &str, style: &str) -> Option<FontData> {
+        let bytes = self
+            .local_fonts
+            .borrow_mut()
+            .as_mut()?
+            .load_face(family, style)?;
+        let data = FontData::Owned(Arc::from(bytes));
+        Some(self.register_and_cache(family, style, data, Some(LoadedSource::Local)))
+    }
+
+    /// `loadGenericFont`: a CSS keyword draws the first concrete family of its class the host
+    /// has, else a bundled one (`packages/core/src/text/font/manager.ts:545-555`).
     fn load_generic_font(&mut self, keyword: &str, style: &str) -> Option<FontData> {
-        let candidate = generic_family_class(keyword)?;
-        let data = self.register_and_cache(
-            candidate,
-            style,
-            FontData::Static(bundled_data(candidate, style)?),
-            Some(LoadedSource::Bundled),
-        );
-        Some(self.register_and_cache(keyword, style, data, Some(LoadedSource::Bundled)))
+        let candidates = generic_family_candidates(keyword)?;
+        for candidate in candidates {
+            if let Some(installed) = self.load_installed_font(candidate, style) {
+                return Some(self.register_and_cache(
+                    keyword,
+                    style,
+                    installed,
+                    Some(LoadedSource::Local),
+                ));
+            }
+            if let Some(bundled) = self.load_bundled_font(candidate, style) {
+                return Some(self.register_and_cache(
+                    keyword,
+                    style,
+                    bundled,
+                    Some(LoadedSource::Bundled),
+                ));
+            }
+        }
+        None
     }
 
     /// `loadBundledFont`.
@@ -1323,6 +1420,7 @@ impl WebFontManager {
         }
         self.loaded.insert(held.clone(), data.clone());
         self.loaded_family_names.insert(family.to_owned());
+        self.exhausted_faces.remove(&held);
         self.registration_generation = self.registration_generation.wrapping_add(1);
         if let Some(source) = source {
             self.sources.insert(held, source);
@@ -1400,6 +1498,7 @@ struct RenderMetadata {
     render_names: Vec<(String, String, String, Vec<String>)>,
     letter: Vec<String>,
     cjk: Vec<String>,
+    exhausted: Vec<(String, String)>,
 }
 
 fn apply_render_metadata(target: &mut Faces, metadata: RenderMetadata) {
@@ -1408,6 +1507,7 @@ fn apply_render_metadata(target: &mut Faces, metadata: RenderMetadata) {
         target.set_shard_families(&family, &style, shards);
     }
     target.set_fallback_families(metadata.letter, metadata.cjk);
+    target.set_exhausted_faces(metadata.exhausted);
 }
 
 /// `fontFaceRenderFamily` (`text/font/faces.ts:94`).

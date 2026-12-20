@@ -269,21 +269,30 @@ pub const ADAPTER: &str = r#"(function () {
 /// The entry point `__host_entry`: pinned clock and random, the jsPDF document, the embedded
 /// faces, then one svg2pdf draw per page.
 pub const ENTRY: &str = r#"(function () {
-  function pin(clock, offset, random, seed) {
-    // The random source the recorder pins: its mulberry32 sequence (`record.ts`) when a seed is
-    // given, otherwise a sequence seeded from `random` (`capture.ts`). A constant breaks jsPDF's
-    // `Math.random().toString(35)` PubSub subscriber keys, which drops the `addFont` subscriber,
-    // so embedded fonts silently fall back to a Type1 font. The sequence starts here, where
-    // jsPDF starts reading.
-    var state =
-      seed === null || seed === undefined
-        ? Math.floor((random || 0) * 4294967296) | 0
-        : seed | 0
-    Math.random = function () {
-      state = (state + 0x6d2b79f5) | 0
-      var t = Math.imul(state ^ (state >>> 15), 1 | state)
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  function pin(clock, offset, random, seed, lcgSeed) {
+    // Optional LCG sequence matching `rust/parity/flows/ts/interpreter.ts` (`withFixedClock`).
+    if (lcgSeed !== null && lcgSeed !== undefined) {
+      var lcg = lcgSeed >>> 0
+      Math.random = function () {
+        lcg = (Math.imul(lcg, 1664525) + 1013904223) >>> 0
+        return lcg / 4294967296
+      }
+    } else {
+      // The random source the recorder pins: its mulberry32 sequence (`record.ts`) when a seed is
+      // given, otherwise a sequence seeded from `random` (`capture.ts`). A constant breaks jsPDF's
+      // `Math.random().toString(35)` PubSub subscriber keys, which drops the `addFont` subscriber,
+      // so embedded fonts silently fall back to a Type1 font. The sequence starts here, where
+      // jsPDF starts reading.
+      var state =
+        seed === null || seed === undefined
+          ? Math.floor((random || 0) * 4294967296) | 0
+          : seed | 0
+      Math.random = function () {
+        state = (state + 0x6d2b79f5) | 0
+        var t = Math.imul(state ^ (state >>> 15), 1 | state)
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+      }
     }
     // Local getters read the pinned instant shifted by the recorder's offset, so the PDF date is
     // the recording's date whatever the host's timezone is.
@@ -328,7 +337,7 @@ pub const ENTRY: &str = r#"(function () {
         }
         return JSON.stringify({ ok: true, texts: out })
       }
-      pin(input.clock, input.offset, input.random, input.seed)
+      pin(input.clock, input.offset, input.random, input.seed, input.lcgSeed)
       if (input.prewarm) {
         var warmLibs = globalThis.__pdf_libs
         new warmLibs.jsPDF()

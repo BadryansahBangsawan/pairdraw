@@ -1,15 +1,15 @@
 {
   "unit": "e3.ts",
-  "files": 3789,
-  "fingerprint": "548ff1d57fc01aec",
+  "files": 3792,
+  "fingerprint": "3717c29fab6eb9e1",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
     "messages": true
   },
-  "cases": 1455,
-  "cases_hash": "177e13e9c5ede2c9",
-  "generated": 1455,
+  "cases": 1481,
+  "cases_hash": "eda23f2befae8371",
+  "generated": 1481,
   "dropped": 0,
   "inapplicable": 0
 }

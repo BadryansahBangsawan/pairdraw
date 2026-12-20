@@ -1915,6 +1915,192 @@ component SettingsDialog inherits DialogFrame {
     }
 }
 
+/// A toolbar entry (`DesktopToolbar.vue`): a tool button, or a flyout group shown by its selected
+/// member (`getToolbarToolSelection`).
+export struct ToolButtonData {
+    id: string,
+    label: string,
+    tip: string,
+    icon: image,
+    active: bool,
+    flyout: bool,
+    /// `toolOptions({ tool })`: the chevron's label, after the flyout's first tool.
+    options-label: string,
+}
+
+/// A row of an open tool flyout (`ToolFlyout.vue`).
+export struct FlyoutRow {
+    id: string,
+    label: string,
+    shortcut: string,
+    icon: image,
+    checked: bool,
+}
+
+/// `DesktopToolbar.vue` with `src/theme/toolbar.ts`: the upright pill at the canvas's top left
+/// (`absolute top-3 left-3`), `bar: flex-col gap-0.5 rounded-card bg-panel p-1.5 ring-1
+/// ring-border elevation-card`, buttons `size-[30px] rounded-chip text-muted`, the armed tool
+/// ink-filled (`bg-surface text-panel`), a flyout's chevron under its icon (`h-3 w-8`), and the
+/// layers toggle in a pill of its own above (`start: rounded-card bg-panel p-1`).
+component EditorToolbar inherits VerticalLayout {
+    in property <[ToolButtonData]> tools;
+    in property <string> label;
+    in property <string> layers-label;
+    callback choose(string);
+    callback open-flyout(string, length);
+    width: 30px + Tokens.spacing * 3 + 2px;
+    spacing: Tokens.spacing * 2;
+    alignment: start;
+    HorizontalLayout {
+        alignment: center;
+        // `IconButton` `xs` (`size-6 rounded-md`) in `start: p-1` with `ring-1`.
+        Rectangle {
+            width: Tokens.spacing * 8;
+            height: Tokens.spacing * 8;
+            background: Theme.panel;
+            border-radius: Tokens.radius-card;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-color: Theme.floating-shadow-color;
+            drop-shadow-blur: Theme.floating-shadow-blur;
+            drop-shadow-offset-y: Theme.floating-shadow-y;
+            // The layers panel arrives with slice U3; the toggle is shown, not pressable.
+            Image {
+                source: @image-url("icons/panel-left.svg");
+                width: Tokens.spacing * 4;
+                height: Tokens.spacing * 4;
+                colorize: Theme.muted;
+                accessible-role: none;
+            }
+        }
+    }
+    // 30px buttons in `p-1.5`, with the `ring-1` outside the padding.
+    bar := Rectangle {
+        width: 30px + Tokens.spacing * 3 + 2px;
+        background: Theme.panel;
+        border-radius: Tokens.radius-card;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        accessible-role: groupbox;
+        accessible-label: root.label;
+        VerticalLayout {
+            padding: Tokens.spacing * 1.5 + 1px;
+            spacing: Tokens.spacing * 0.5;
+            for tool in root.tools: VerticalLayout {
+                spacing: 0;
+                Rectangle {
+                    width: 30px;
+                    height: 30px;
+                    border-radius: Tokens.radius-chip;
+                    background: tool.active ? Theme.surface : (tool-touch.has-hover ? Theme.hover : transparent);
+                    accessible-role: button;
+                    accessible-label: tool.label;
+                    accessible-description: tool.tip;
+                    accessible-checked: tool.active;
+                    accessible-action-default => { root.choose(tool.id); }
+                    Image {
+                        source: tool.icon;
+                        width: Tokens.spacing * 4;
+                        height: Tokens.spacing * 4;
+                        colorize: tool.active ? Theme.panel : (tool-touch.has-hover ? Theme.surface : Theme.muted);
+                        accessible-role: none;
+                    }
+                    tool-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.choose(tool.id); }
+                    }
+                }
+                if tool.flyout: Rectangle {
+                    width: 30px;
+                    height: Tokens.spacing * 3;
+                    border-radius: Tokens.radius-chip;
+                    background: chevron-touch.has-hover ? Theme.hover : transparent;
+                    accessible-role: button;
+                    accessible-label: tool.options-label;
+                    accessible-action-default => { root.open-flyout(tool.id, 0); }
+                    Image {
+                        source: @image-url("icons/chevron-down.svg");
+                        width: Tokens.spacing * 2.5;
+                        height: Tokens.spacing * 2.5;
+                        colorize: chevron-touch.has-hover ? Theme.surface : Theme.muted;
+                        accessible-role: none;
+                    }
+                    chevron-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.open-flyout(tool.id, self.absolute-position.y); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The open flyout of a toolbar group: its tools, the active one checked, with their keys.
+component ToolFlyoutMenu inherits Rectangle {
+    in property <[FlyoutRow]> rows;
+    callback chosen(string);
+    width: Tokens.spacing * 48;
+    height: root.rows.length * Tokens.spacing * 7 + Tokens.spacing * 2;
+    background: Theme.panel;
+    border-radius: Tokens.radius-xl;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    accessible-role: list;
+    for row[index] in root.rows: Rectangle {
+        x: Tokens.spacing * 1;
+        y: Tokens.spacing * 1 + index * Tokens.spacing * 7;
+        width: parent.width - Tokens.spacing * 2;
+        height: Tokens.spacing * 7;
+        border-radius: Tokens.radius-lg;
+        background: row-touch.has-hover ? Theme.hover : transparent;
+        accessible-role: list-item;
+        accessible-label: row.label;
+        accessible-item-selected: row.checked;
+        accessible-action-default => { root.chosen(row.id); }
+        if row.checked: Image {
+            x: Tokens.spacing * 2;
+            width: Tokens.spacing * 3.5;
+            height: Tokens.spacing * 3.5;
+            source: @image-url("icons/check.svg");
+            colorize: Theme.surface;
+        }
+        Image {
+            x: Tokens.spacing * 7;
+            width: Tokens.spacing * 3.5;
+            height: Tokens.spacing * 3.5;
+            source: row.icon;
+            colorize: Theme.surface;
+            accessible-role: none;
+        }
+        Text {
+            x: Tokens.spacing * 12;
+            text: row.label;
+            color: Theme.surface;
+            font-size: 12px;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        Text {
+            x: parent.width - self.width - Tokens.spacing * 3;
+            text: row.shortcut;
+            color: Theme.muted;
+            font-size: 12px;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        row-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.chosen(row.id); }
+        }
+    }
+}
+
 export component MainWindow inherits MenuWindow {
     title: "Pairdraw";
     preferred-width: 1280px;
@@ -2022,6 +2208,30 @@ export component MainWindow inherits MenuWindow {
     public function focus-settings() { settings.focus-dialog(); }
     public function focus-home-search() { home.focus-search(); }
 
+
+    // Canvas interaction (slice U2).
+    in property <[ToolButtonData]> tools;
+    in property <string> toolbar-label;
+    in property <[FlyoutRow]> flyout-rows;
+    in property <bool> flyout-open;
+    in property <length> flyout-y;
+    /// 0 default, 1 crosshair, 2 text, 3 grab, 4 grabbing.
+    in property <int> canvas-cursor;
+    in property <bool> text-editing;
+    in-out property <string> edit-text;
+    in property <length> caret-x;
+    in property <length> caret-y;
+    callback tool-chosen(string);
+    callback flyout-requested(string);
+    callback flyout-closed();
+    /// kind: 0 down, 1 move, 2 up, 3 cancel; button: 0 left, 1 middle, 2 right.
+    callback canvas-pointer(kind: int, x: length, y: length, button: int, control: bool, alt: bool, shift: bool, meta: bool);
+    callback text-edited(text: string, cursor: int, anchor: int);
+    public function focus-text() { text-field.focus(); }
+    public function set-text-cursor(cursor: int, anchor: int) {
+        text-field.set-selection-offsets(anchor, cursor);
+    }
+
     in property <[ToastData]> toasts;
     in property <string> toasts-label;
     in property <string> copy-label;
@@ -2104,8 +2314,20 @@ export component MainWindow inherits MenuWindow {
                     image-fit: fill;
                     accessible-role: none;
                 }
-                TouchArea {
-                    clicked => { keys.focus(); }
+                canvas-touch := TouchArea {
+                    mouse-cursor: root.canvas-cursor == 1 ? MouseCursor.crosshair : root.canvas-cursor == 2 ? MouseCursor.text : root.canvas-cursor == 3 ? MouseCursor.grab : root.canvas-cursor == 4 ? MouseCursor.grabbing : MouseCursor.default;
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down) {
+                            keys.focus();
+                            root.canvas-pointer(0, self.mouse-x, self.mouse-y, event.button == PointerEventButton.middle ? 1 : (event.button == PointerEventButton.right ? 2 : 0), event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
+                        } else if (event.kind == PointerEventKind.up) {
+                            root.canvas-pointer(2, self.mouse-x, self.mouse-y, event.button == PointerEventButton.middle ? 1 : (event.button == PointerEventButton.right ? 2 : 0), event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
+                        } else if (event.kind == PointerEventKind.cancel) {
+                            root.canvas-pointer(3, self.mouse-x, self.mouse-y, 0, false, false, false, false);
+                        } else if (event.kind == PointerEventKind.move) {
+                            root.canvas-pointer(1, self.mouse-x, self.mouse-y, 0, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
+                        }
+                    }
                     scroll-event(event) => {
                         root.scroll(self.mouse-x, self.mouse-y, event.delta-x / 1px, event.delta-y / 1px, event.modifiers.control, event.modifiers.meta, event.modifiers.shift);
                         return accept;
@@ -2117,8 +2339,50 @@ export component MainWindow inherits MenuWindow {
                     ended => { root.gesture-ended(); }
                     cancelled => { root.gesture-ended(); }
                 }
+                // The text being typed into a text layer: an invisible field at the caret takes the
+                // keys and the input method's composition (IME), and the canvas draws the text.
+                text-field := TextInput {
+                    x: root.caret-x;
+                    y: root.caret-y;
+                    width: 1px;
+                    height: 16px;
+                    color: transparent;
+                    // The canvas draws the caret (`drawTextEditOverlay`); the field's own stays hidden.
+                    text-cursor-width: 0px;
+                    selection-background-color: transparent;
+                    selection-foreground-color: transparent;
+                    text <=> root.edit-text;
+                    single-line: false;
+                    enabled: root.text-editing;
+                    accessible-role: text-input;
+                    accessible-label: "Text";
+                    edited => { root.text-edited(self.text, self.cursor-position-byte-offset, self.anchor-position-byte-offset); }
+                    cursor-position-changed(position) => { root.text-edited(self.text, self.cursor-position-byte-offset, self.anchor-position-byte-offset); }
+                }
+                toolbar := EditorToolbar {
+                    x: Tokens.spacing * 3;
+                    y: Tokens.spacing * 3;
+                    visible: !root.show-home;
+                    tools: root.tools;
+                    label: root.toolbar-label;
+                    choose(id) => { root.tool-chosen(id); keys.focus(); }
+                    open-flyout(id, y) => { root.flyout-requested(id); }
+                }
+                if root.flyout-open: TouchArea {
+                    clicked => { root.flyout-closed(); }
+                }
+                if root.flyout-open: ToolFlyoutMenu {
+                    x: Tokens.spacing * 3 + 30px + Tokens.spacing * 5;
+                    y: root.flyout-y;
+                    rows: root.flyout-rows;
+                    chosen(id) => { root.tool-chosen(id); root.flyout-closed(); keys.focus(); }
+                }
                 // Home and a New file tab show Home over the canvas region.
                 home := HomeView {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
                     visible: root.show-home;
                     entries: root.home-entries;
                     has-files: root.home-has-files;

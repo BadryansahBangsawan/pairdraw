@@ -26,6 +26,7 @@ use crate::{App, MainWindow, MenuModel, PaletteRow, Theme, ToastData};
 
 include!(concat!(env!("OUT_DIR"), "/menu-ui/menu_checked.rs"));
 
+mod canvas;
 mod home;
 mod settings;
 
@@ -209,6 +210,18 @@ pub fn apply_theme(window: &MainWindow, theme: ResolvedTheme, accent: &AccentPre
             .and_then(parse_css_color)
             .unwrap_or_default()
     };
+    if let Some(palette) = &palette {
+        let color = |c: ui_theme::accent::Color| scene_graph::types::Color {
+            r: c.r,
+            g: c.g,
+            b: c.b,
+            a: c.a,
+        };
+        crate::render::set_selection_theme(pairdraw_renderer::SelectionTheme {
+            color: color(palette.selection.color),
+            foreground: color(palette.selection.foreground),
+        });
+    }
     let global = window.global::<Theme>();
     global.set_canvas(token("--color-canvas"));
     global.set_panel(token("--color-panel"));
@@ -843,6 +856,13 @@ pub struct Shell {
     pending_close: Option<String>,
     /// Picks files for Open and Save As; tests replace it.
     pub file_picker: Box<dyn FilePicker>,
+    /// The tool each toolbar flyout shows when none of its tools is active (`flyoutSelections`),
+    /// by the flyout's first tool.
+    flyout_selected: Vec<(&'static str, &'static str)>,
+    /// The flyout whose menu is open, by its first tool.
+    flyout_group: Option<String>,
+    /// Counts nudges, so only the last one's timer commits the run.
+    nudge_generation: u64,
 }
 
 /// The native open and save dialogs (`openFileDialog`, Save As).
@@ -1185,6 +1205,9 @@ impl Shell {
             self.open_palette();
             return true;
         }
+        if self.canvas_key(event) {
+            return true;
+        }
         let resolution = resolve_shortcuts(event, key_platform(), &self.shortcut_state());
         let mut consumed = resolution.prevented;
         for fired in resolution.fired {
@@ -1192,11 +1215,21 @@ impl Shell {
                 FiredShortcut::Tool { tool, .. } => {
                     let facts = profile_facts("design", "design");
                     if let Some((_, name)) = facts.tool_keys.iter().find(|(_, name)| *name == tool)
-                        && let Some(app) = self.app()
+                        && self.app().is_some()
                     {
-                        app.borrow_mut().editor.set_active_tool(name);
+                        self.choose_tool(name);
                     }
                     consumed = true;
+                }
+                FiredShortcut::Shortcut { def, .. }
+                    if def.action == ShortcutAction::Action("escapeOrDeselect") =>
+                {
+                    consumed |= self.escape_or_deselect();
+                }
+                FiredShortcut::Shortcut { def, .. }
+                    if matches!(def.action, ShortcutAction::SmartDelete(_)) =>
+                {
+                    consumed |= self.delete_selection();
                 }
                 FiredShortcut::Shortcut { def, .. } => {
                     if let Some(id) = shortcut_command(&def.action) {
@@ -1614,6 +1647,20 @@ pub fn interface_theme(theme: ResolvedTheme) -> core_editor::e3::InterfaceTheme 
     }
 }
 
+/// The body of the window's winit `WindowEvent::Ime` filter: a composition or a commit goes to
+/// the canvas text editor. Returns whether a text edit took it (Slint's field then does not).
+pub fn handle_winit_ime(
+    shell: &RefCell<Shell>,
+    event: &slint::winit_030::winit::event::Ime,
+) -> bool {
+    let Some(event) = crate::ime_from_winit(event) else {
+        return false;
+    };
+    shell
+        .try_borrow_mut()
+        .is_ok_and(|mut shell| shell.ime_event(&event))
+}
+
 pub fn install(
     window: &MainWindow,
     workspace: Rc<RefCell<Workspace>>,
@@ -1650,6 +1697,9 @@ pub fn install(
             settings_section: String::new(),
             pending_close: None,
             file_picker,
+            flyout_selected: Vec::new(),
+            flyout_group: None,
+            nudge_generation: 0,
         })
     });
     apply_labels(window);
@@ -1802,7 +1852,62 @@ pub fn install(
                 .is_some_and(|shell| shell.borrow_mut().key_pressed(&event))
         });
     }
-    window.on_key_released(|_, _, _, _, _| false);
+    {
+        let weak = Rc::downgrade(&shell);
+        window.on_key_released(move |text, control, alt, shift, meta| {
+            let event = key_event(&text, control, alt, shift, meta, false);
+            weak.upgrade()
+                .is_some_and(|shell| shell.borrow_mut().key_released(&event))
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_tool_chosen(move |id| with(&|shell| shell.choose_tool(&id)));
+    }
+    {
+        let with = with.clone();
+        window.on_flyout_requested(move |id| with(&|shell| shell.toggle_flyout(&id)));
+    }
+    {
+        let with = with.clone();
+        window.on_flyout_closed(move || with(&|shell| shell.close_flyout()));
+    }
+    {
+        let with = with.clone();
+        window.on_canvas_pointer(move |kind, x, y, button, control, alt, shift, meta| {
+            let kind = match kind {
+                0 => crate::PointerKind::Down,
+                1 => crate::PointerKind::Move,
+                2 => crate::PointerKind::Up,
+                _ => crate::PointerKind::Cancel,
+            };
+            let mods = crate::Modifiers {
+                control,
+                alt,
+                shift,
+                meta,
+            };
+            with(&|shell| {
+                shell.canvas_pointer(kind, f64::from(x), f64::from(y), button as u8, mods)
+            });
+        });
+    }
+    {
+        // The shell moves the field's caret itself (`set-text-cursor`), which reports back here
+        // while the shell is busy: that report carries nothing new and is skipped.
+        let weak = Rc::downgrade(&shell);
+        window.on_text_edited(move |text, cursor, anchor| {
+            if let Some(shell) = weak.upgrade()
+                && let Ok(mut shell) = shell.try_borrow_mut()
+            {
+                shell.text_edited(
+                    &text,
+                    usize::try_from(cursor).unwrap_or(0),
+                    usize::try_from(anchor).unwrap_or(0),
+                );
+            }
+        });
+    }
     {
         let with = with.clone();
         window.on_palette_query_edited(move |query| {

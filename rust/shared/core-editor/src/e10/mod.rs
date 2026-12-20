@@ -47,6 +47,18 @@ mod xpath;
 
 pub use fill::set_image_fill;
 pub use font_state::FontData;
+
+/// `fontManager.offersFace(family, weight, italic)` (`text/font/catalog.ts:83`) for the bundled
+/// families: a family without known faces offers every face (`hasFamilyFace`, faces.ts:47).
+pub fn offers_bundled_face(family: &str, weight: f64, italic: bool) -> bool {
+    font_state::FontManager::default()
+        .family_faces(family)
+        .is_none_or(|faces| {
+            faces
+                .iter()
+                .any(|f| f.weight == weight && f.italic == italic)
+        })
+}
 pub use icons::{
     GlyphCommand, GlyphOutline, RenderArtworkHost, create_artwork, icon,
     set_material_symbols_hooks, svg,

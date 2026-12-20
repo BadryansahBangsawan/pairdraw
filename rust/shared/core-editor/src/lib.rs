@@ -24,6 +24,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod canvas_input;
 mod color_space;
 pub mod driver;
 pub mod e10;

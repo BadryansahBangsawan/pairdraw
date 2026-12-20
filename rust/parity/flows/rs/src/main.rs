@@ -85,7 +85,11 @@ fn parse_args() -> Result<Options, String> {
     Ok(options)
 }
 
-fn discover_flows(flows_root: &Path) -> Result<Vec<(String, PathBuf, Flow)>, String> {
+/// A flow file and its parse: a file that does not parse fails on its own when it is run, and
+/// keeps no other flow from running.
+type Discovered = (String, PathBuf, Result<Flow, String>);
+
+fn discover_flows(flows_root: &Path) -> Result<Vec<Discovered>, String> {
     let entries = fs::read_dir(flows_root)
         .map_err(|error| format!("read {}: {error}", flows_root.display()))?;
     let mut area_dirs = Vec::new();
@@ -122,7 +126,7 @@ fn discover_flows(flows_root: &Path) -> Result<Vec<(String, PathBuf, Flow)>, Str
             let text = fs::read_to_string(&path)
                 .map_err(|error| format!("read {}: {error}", path.display()))?;
             let source = path.to_string_lossy().into_owned();
-            let flow = Flow::parse_yaml_text(&text, &source)?;
+            let flow = Flow::parse_yaml_text(&text, &source);
             flows.push((source, path, flow));
         }
     }
@@ -145,7 +149,7 @@ fn run(options: Options) -> Result<bool, String> {
     }
     let discovered = discover_flows(&options.flows)?;
     let wanted: BTreeSet<&str> = options.wanted.iter().map(String::as_str).collect();
-    let selected: Vec<(String, PathBuf, Flow)> = if wanted.is_empty() {
+    let selected: Vec<Discovered> = if wanted.is_empty() {
         discovered
     } else {
         discovered
@@ -155,8 +159,9 @@ fn run(options: Options) -> Result<bool, String> {
                     .file_stem()
                     .and_then(|stem| stem.to_str())
                     .unwrap_or_default();
-                let short = flow.id.split('/').nth(1).unwrap_or_default();
-                wanted.contains(flow.id.as_str()) || wanted.contains(stem) || wanted.contains(short)
+                let id = flow.as_ref().map_or("", |flow| flow.id.as_str());
+                let short = id.split('/').nth(1).unwrap_or_default();
+                wanted.contains(id) || wanted.contains(stem) || wanted.contains(short)
             })
             .collect()
     };
@@ -164,7 +169,15 @@ fn run(options: Options) -> Result<bool, String> {
         return Err(format!("no flow files match {:?}", options.wanted));
     }
     let mut all_pass = true;
-    for (_, _, flow) in &selected {
+    for (source, _, flow) in &selected {
+        let flow = match flow {
+            Ok(flow) => flow,
+            Err(error) => {
+                all_pass = false;
+                println!("{source}: fail: parse: {error}");
+                continue;
+            }
+        };
         let out_dir = options.out.join(&flow.id);
         let ts_dir = options.recordings.join(&flow.id);
         match run_flow(flow, &options.flows, &out_dir) {

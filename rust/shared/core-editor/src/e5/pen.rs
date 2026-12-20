@@ -208,6 +208,87 @@ impl Editor {
 
     // --- pen.ts -----------------------------------------------------------------------------
 
+    /// Whether the pen is drawing a path (`state.penState`).
+    pub fn pen_active(&self) -> bool {
+        self.e5.pen.is_some()
+    }
+
+    /// The vertices the pen's next point lines up with (`penSnapVertices`): the resumed path's
+    /// and the path's own, or none while the pen is idle.
+    pub fn pen_snap_vertices(&self) -> Vec<(f64, f64)> {
+        let Some(ps) = &self.e5.pen else {
+            return Vec::new();
+        };
+        let mut out: Vec<(f64, f64)> = ps
+            .resumed
+            .as_ref()
+            .and_then(|r| r.path.network.get("vertices"))
+            .and_then(Value::as_array)
+            .map(|vertices| {
+                vertices
+                    .iter()
+                    .filter_map(|v| Some((v.get("x")?.as_f64()?, v.get("y")?.as_f64()?)))
+                    .collect()
+            })
+            .unwrap_or_default();
+        out.extend(ps.vertices.iter().map(|v| (v.x, v.y)));
+        out
+    }
+
+    /// The pen's vertex count, its first vertex and whether it waits to close
+    /// (`penState.vertices`, `penState.pendingClose`).
+    pub fn pen_shape(&self) -> Option<(usize, (f64, f64), bool)> {
+        let ps = self.e5.pen.as_ref()?;
+        let first = ps.vertices.first()?;
+        Some((ps.vertices.len(), (first.x, first.y), ps.pending_close))
+    }
+
+    /// `getPenAnchor(penState)` (`pen/drag.ts:25`): the vertex a drag shapes.
+    pub fn pen_anchor(&self) -> Option<(f64, f64)> {
+        let ps = self.e5.pen.as_ref()?;
+        let closing = ps.pending_close && ps.vertices.len() > 2;
+        let v = if closing {
+            ps.vertices.first()?
+        } else {
+            ps.vertices.last()?
+        };
+        Some((v.x, v.y))
+    }
+
+    /// `getClosingOpposite(penState)` (`pen/drag.ts:61`).
+    pub fn pen_closing_opposite(&self) -> Option<(f64, f64)> {
+        let ps = self.e5.pen.as_ref()?;
+        let first = ps.segments.first()?;
+        if !ps.pending_close {
+            return None;
+        }
+        if first.start == 0 {
+            return Some(first.tangent_start);
+        }
+        if first.end == 0 {
+            return Some(first.tangent_end);
+        }
+        None
+    }
+
+    /// `freezeOppositeTangent(penState, closingOpposite)` (`pen/drag.ts:75`).
+    pub fn pen_frozen_opposite(&self, closing_opposite: Option<(f64, f64)>) -> Option<(f64, f64)> {
+        if closing_opposite.is_some() {
+            return closing_opposite;
+        }
+        let ps = self.e5.pen.as_ref()?;
+        ps.segments.last().map(|s| s.tangent_end)
+    }
+
+    /// The pencil stroke's points (`state.pencilState.points`).
+    pub fn pencil_points(&self) -> Vec<(f64, f64)> {
+        self.e5
+            .pencil
+            .as_ref()
+            .map(|p| p.points.clone())
+            .unwrap_or_default()
+    }
+
     /// `penAddVertex(x, y)`.
     pub fn pen_add_vertex(&mut self, x: f64, y: f64) {
         let Some(ps) = self.e5.pen.as_mut() else {

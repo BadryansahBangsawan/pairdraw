@@ -33,6 +33,13 @@ struct Shared {
     resize_from: Option<(u32, u32)>,
     idle_ticks: u8,
     idle_draws: Option<usize>,
+    /// The draws of the check's drag phase (a press, moves and a release on the canvas).
+    drag_draws: Option<usize>,
+    /// Per drawn frame of the check, in ms: input handling before it, overlay state, page draw,
+    /// overlay draw, Skia flush.
+    spans: Vec<[f64; 5]>,
+    input_ms: f64,
+    screen_ms: f64,
     /// The check's scale change has run, and its texture/viewport/dpr assertions held.
     scale_checked: bool,
     scale_ok: bool,
@@ -56,6 +63,9 @@ impl Shared {
         }
         let start = Instant::now();
         let result = {
+            let (width, height) = gpu.size();
+            let screen = app.screen_state(dpr, width, height);
+            self.screen_ms = start.elapsed().as_secs_f64() * 1000.0;
             let App {
                 document,
                 render,
@@ -63,7 +73,14 @@ impl Shared {
                 viewport,
                 ..
             } = &mut *app;
-            gpu.render(render, document.graph(), page_id, viewport, dpr)
+            gpu.render(
+                render,
+                document.graph(),
+                page_id,
+                viewport,
+                dpr,
+                Some(&screen),
+            )
         };
         match result {
             Ok(()) => {
@@ -72,6 +89,9 @@ impl Shared {
                 drop(app);
                 if self.check_dir.is_some() {
                     self.times.push(elapsed);
+                    let [draw, overlays, flush] = gpu.spans;
+                    self.spans
+                        .push([self.input_ms, self.screen_ms, draw, overlays, flush]);
                 }
                 ui.window().request_redraw();
             }
@@ -330,6 +350,77 @@ fn shot_storage(with_recent: bool) -> LocalStorage {
     storage
 }
 
+/// The pointer steps of a U2 shot, in canvas coordinates (`u2b-scratch/ts-shots.mjs` drives
+/// the TS app through the same ones).
+fn u2_shot_state(
+    shell: &std::rc::Rc<std::cell::RefCell<shell::Shell>>,
+    state: &str,
+) -> Result<(), String> {
+    use pairdraw_desktop::{Modifiers, PointerKind};
+    let pointer = |kind: PointerKind, x: f64, y: f64| {
+        shell
+            .borrow_mut()
+            .canvas_pointer(kind, x, y, 0, Modifiers::default());
+    };
+    let drag = |from: (f64, f64), to: (f64, f64), release: bool| {
+        pointer(PointerKind::Move, from.0, from.1);
+        pointer(PointerKind::Down, from.0, from.1);
+        for step in 1..=10 {
+            let t = f64::from(step) / 10.0;
+            pointer(
+                PointerKind::Move,
+                from.0 + (to.0 - from.0) * t,
+                from.1 + (to.1 - from.1) * t,
+            );
+        }
+        if release {
+            pointer(PointerKind::Up, to.0, to.1);
+        }
+    };
+    let tool = |name: &str| shell.borrow_mut().choose_tool(name);
+    match state {
+        "toolbar" => {}
+        "selection" => {
+            tool("RECTANGLE");
+            drag((400.0, 200.0), (600.0, 350.0), true);
+        }
+        "hover" => {
+            tool("RECTANGLE");
+            drag((400.0, 200.0), (600.0, 350.0), true);
+            tool("ELLIPSE");
+            drag((700.0, 250.0), (820.0, 370.0), true);
+            pointer(PointerKind::Move, 500.0, 280.0);
+        }
+        "marquee" => {
+            tool("RECTANGLE");
+            drag((400.0, 200.0), (600.0, 350.0), true);
+            tool("ELLIPSE");
+            drag((700.0, 250.0), (820.0, 370.0), true);
+            drag((300.0, 450.0), (650.0, 300.0), false);
+        }
+        "guides" => {
+            tool("RECTANGLE");
+            drag((200.0, 200.0), (360.0, 320.0), true);
+            tool("RECTANGLE");
+            drag((500.0, 400.0), (620.0, 500.0), true);
+            drag((560.0, 450.0), (600.0, 253.0), false);
+        }
+        "caret" => {
+            tool("TEXT");
+            pointer(PointerKind::Move, 600.0, 200.0);
+            pointer(PointerKind::Down, 600.0, 200.0);
+            pointer(PointerKind::Up, 600.0, 200.0);
+            let window = pairdraw_desktop::headless_window().ok_or("no window")?;
+            window.set_edit_text("Hello".into());
+            // Typing leaves the field's cursor after the text; the shot places it there.
+            window.invoke_set_text_cursor(5, 5);
+            shell.borrow_mut().text_edited("Hello", 5, 5);
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 /// `--shot`: the headless window in one shell state, at 2x like the TS recordings.
 fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
     let (width, height) = options.size;
@@ -378,6 +469,18 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
                 .active_tab_id()
                 .to_owned();
             shell.borrow_mut().close_tab(&id);
+        }
+        // Slice U2: a new design in front, then the canvas interaction the state names.
+        "toolbar" | "selection" | "marquee" | "guides" | "caret" | "hover" => {
+            shell.borrow_mut().dispatch("new");
+            // The first frame resolves the fonts that text editing measures with, as the
+            // window's first redraw does before any input.
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            u2_shot_state(&shell, state)?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
         }
         other => return Err(format!("unknown shot state {other:?}")),
     }
@@ -487,6 +590,10 @@ fn run_gui(options: &Options) -> Result<(), String> {
         resize_from: None,
         idle_ticks: 0,
         idle_draws: None,
+        drag_draws: None,
+        spans: Vec::new(),
+        input_ms: 0.0,
+        screen_ms: 0.0,
         scale_checked: false,
         scale_ok: false,
     }));
@@ -501,7 +608,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
         })
     };
     pairdraw_desktop::connect_canvas(&ui, &workspace, Rc::clone(&redraw));
-    let _shell = shell::install(
+    let shell = shell::install(
         &ui,
         Rc::clone(&workspace),
         Rc::clone(&redraw),
@@ -705,6 +812,26 @@ fn run_gui(options: &Options) -> Result<(), String> {
                         percentile(&sorted, 0.95),
                         sorted.last().copied().unwrap_or_default()
                     );
+                    let spans: Vec<String> = state
+                        .spans
+                        .iter()
+                        .enumerate()
+                        .map(|(i, [input, screen, draw, overlays, flush])| {
+                            format!("{i} input {input:.3} screen {screen:.3} draw {draw:.3} overlays {overlays:.3} flush {flush:.3} total {:.3}", state.times[i])
+                        })
+                        .collect();
+                    let _ = std::fs::write(dir.join("frame-spans.txt"), spans.join("\n"));
+                    if let Some(drag) = state.drag_draws {
+                        let mut dragged = state.times[..drag.min(state.times.len())].to_vec();
+                        dragged.sort_by(f64::total_cmp);
+                        println!(
+                            "drag frames {}: p50 {:.3} ms, p95 {:.3} ms, max {:.3} ms",
+                            dragged.len(),
+                            percentile(&dragged, 0.5),
+                            percentile(&dragged, 0.95),
+                            dragged.last().copied().unwrap_or_default()
+                        );
+                    }
                     match save_window_snapshot(&ui, &dir) {
                         Ok(line) => println!("{line}"),
                         Err(error) => println!("{error}"),
@@ -774,9 +901,40 @@ fn run_gui(options: &Options) -> Result<(), String> {
                     let _ = slint::quit_event_loop();
                     return;
                 }
-                // Move the viewport a little every frame so each frame draws the page again.
-                front.borrow_mut().pan(1.0, 0.5);
+                // The first third drags from the middle of the canvas (a layer moves, or a
+                // marquee grows), so those frames draw the page and the overlays of a drag;
+                // then the viewport moves a little every frame so each frame draws the page.
+                let drag_end = check_frames / 3 - 1;
+                if state.frames <= drag_end {
+                    let mut app = front.borrow_mut();
+                    let (x, y) = (app.viewport.width / 2.0, app.viewport.height / 2.0);
+                    let step = state.frames as f64;
+                    let kind = match state.frames {
+                        0 => pairdraw_desktop::PointerKind::Down,
+                        f if f == drag_end => pairdraw_desktop::PointerKind::Up,
+                        _ => pairdraw_desktop::PointerKind::Move,
+                    };
+                    let modifiers = pairdraw_desktop::Modifiers::default();
+                    let input_start = Instant::now();
+                    if let Err(error) = app.pointer(kind, x + step * 2.0, y + step, 0, modifiers) {
+                        state.failed = Some(error);
+                    }
+                    state.input_ms = input_start.elapsed().as_secs_f64() * 1000.0;
+                    if kind == pairdraw_desktop::PointerKind::Up {
+                        // The readback compares the page alone: no selection or hover is left; the moved
+                        // layer stays where the drag put it, in both rasters.
+                        app.editor.clear_selection();
+                        app.input.hovered = None;
+                        app.dirty = true;
+                    }
+                } else {
+                    state.input_ms = 0.0;
+                    front.borrow_mut().pan(1.0, 0.5);
+                }
                 state.redraw(&ui);
+                if state.frames == drag_end {
+                    state.drag_draws = Some(state.times.len());
+                }
                 state.frames += 1;
             },
         );
@@ -800,11 +958,20 @@ fn run_gui(options: &Options) -> Result<(), String> {
     {
         let shared = Rc::clone(&shared);
         let ui_weak = ui.as_weak();
+        let shell = Rc::downgrade(&shell);
         ui.window().on_winit_window_event(move |_, event| {
             if let winit::event::WindowEvent::ScaleFactorChanged { scale_factor, .. } = event
                 && let Some(ui) = ui_weak.upgrade()
             {
                 shared.borrow_mut().apply_scale(&ui, *scale_factor);
+            }
+            // An input method composing into a text layer: the canvas shows the composition
+            // inline, as TS does, instead of the hidden field.
+            if let winit::event::WindowEvent::Ime(ime) = event
+                && let Some(shell) = shell.upgrade()
+                && shell::handle_winit_ime(&shell, ime)
+            {
+                return EventResult::PreventDefault;
             }
             EventResult::Propagate
         });

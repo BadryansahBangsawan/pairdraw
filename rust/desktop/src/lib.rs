@@ -19,7 +19,8 @@ use std::rc::Rc;
 use document::Document;
 use render::{CanvasRender, encode_rgba_png};
 use scene_graph::scene::Graph;
-use scene_graph::types::JsString;
+use scene_graph::scene::extra::paragraph_styles_after_text_change;
+use scene_graph::types::{JsString, StyleRun, TextParagraphStyle};
 use viewport::{Viewport, WheelInput, WheelStepper};
 
 slint::include_modules!();
@@ -45,6 +46,85 @@ pub struct App {
     /// `undo.changes()` when the document was opened or last saved: `hasUnsavedChanges()` is a
     /// history change since then.
     saved_changes: u64,
+    /// The canvas pointer input (tools, drags, text typing): `core_editor::canvas_input`.
+    pub input: core_editor::canvas_input::CanvasInput,
+    /// Counts overlay frames: the frame label cache rebuilds each frame (`sceneVersion`).
+    frame: std::cell::Cell<i64>,
+    /// An input method's composition in progress (`CompositionDraft`,
+    /// `canvas/text-edit/editing.ts:174`).
+    ime: Option<ImeDraft>,
+}
+
+/// The text a composition replaces: the text, range and caret when it started.
+#[derive(Clone, Debug)]
+struct ImeDraft {
+    base: Vec<u16>,
+    base_runs: Vec<StyleRun>,
+    base_paragraphs: Vec<TextParagraphStyle>,
+    start: usize,
+    end: usize,
+    cursor: usize,
+    anchor: usize,
+}
+
+/// The canvas's reading of winit's `WindowEvent::Ime`: a composition update or a commit; the
+/// input method turning on or off is left to Slint.
+pub fn ime_from_winit(event: &slint::winit_030::winit::event::Ime) -> Option<ImeEvent> {
+    use slint::winit_030::winit::event::Ime;
+    match event {
+        Ime::Preedit(text, _) => Some(ImeEvent::Preedit(text.clone())),
+        Ime::Commit(text) => Some(ImeEvent::Commit(text.clone())),
+        Ime::Enabled | Ime::Disabled => None,
+    }
+}
+
+/// An input method event on the canvas text editor, as winit's `WindowEvent::Ime` reports it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ImeEvent {
+    /// The text being composed (`compositionupdate`); empty ends it without text.
+    Preedit(String),
+    /// The text the input method settled on (`compositionend` with data).
+    Commit(String),
+}
+
+/// Registers the process font host as the text estimate's face source, as TS's module
+/// `fontManager` serves every estimate (the MCP host's `install_process_font_source`).
+fn install_process_font_source() {
+    core_editor::e10::set_process_face_source(|family, style| {
+        core_font_host::process_loaded_data(family, style).map(|data| match data {
+            core_font_host::FontData::Static(bytes) => core_editor::e10::FontData::Static(bytes),
+            core_font_host::FontData::Owned(bytes) => core_editor::e10::FontData::Owned(bytes),
+        })
+    });
+}
+
+/// A canvas pointer event's kind, as the Slint `TouchArea` reports it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PointerKind {
+    Down,
+    Move,
+    Up,
+    Cancel,
+}
+
+/// The modifier keys of a Slint pointer event (`control` is ⌘ on macOS, `meta` is ⌃).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Modifiers {
+    pub control: bool,
+    pub alt: bool,
+    pub shift: bool,
+    pub meta: bool,
+}
+
+impl Modifiers {
+    /// DOM `(metaKey, ctrlKey)`.
+    fn dom(self) -> (bool, bool) {
+        if cfg!(target_os = "macos") {
+            (self.control, self.meta)
+        } else {
+            (self.meta, self.control)
+        }
+    }
 }
 
 impl App {
@@ -82,6 +162,7 @@ impl App {
         let page_id = document
             .first_page()
             .ok_or_else(|| "Document has no pages.".to_owned())?;
+        install_process_font_source();
         let mut render = CanvasRender::new();
         render.prepare(document.graph(), &page_id)?;
         // `prepareForExport`: layout runs again with the resolved faces' measurer, so the
@@ -110,6 +191,9 @@ impl App {
             pinch_base: None,
             path: None,
             saved_changes: 0,
+            input: core_editor::canvas_input::CanvasInput::default(),
+            frame: std::cell::Cell::new(0),
+            ime: None,
         };
         app.saved_changes = app.editor.undo.changes();
         app.sync_editor_view();
@@ -184,6 +268,412 @@ impl App {
     /// `state.pageColor`: the colour the shown page draws behind its layers.
     pub fn page_color(&self) -> scene_graph::types::Color {
         pairdraw_renderer::export::page_color(self.document.graph(), &self.page_id)
+    }
+
+    /// A pointer event at canvas point `(x, y)` (logical pixels in the canvas region), with the
+    /// DOM button (0 left, 1 middle, 2 right): `useCanvasInput`'s mousedown, mousemove and
+    /// mouseup. Returns whether the canvas needs a redraw.
+    pub fn pointer(
+        &mut self,
+        kind: PointerKind,
+        x: f64,
+        y: f64,
+        button: u8,
+        mods: Modifiers,
+    ) -> Result<bool, String> {
+        let (cx, cy) = self.viewport.screen_to_canvas(x, y);
+        let (meta, ctrl) = mods.dom();
+        let pointer = core_editor::canvas_input::Pointer {
+            cx,
+            cy,
+            sx: x,
+            sy: y,
+            button,
+            shift: mods.shift,
+            alt: mods.alt,
+            meta,
+            ctrl,
+        };
+        self.sync_editor_view();
+        // Text drawn or typed is measured with the canvas's faces, as TS's installed measurer
+        // measures every edit.
+        let measurer = self.render.font_host().map(|host| host.install());
+        let App {
+            document,
+            editor,
+            input,
+            ..
+        } = self;
+        let graph = document.graph_mut();
+        let result = match kind {
+            // A press starts a new gesture: a nudge run still waiting for its 300 ms timer is
+            // committed first, as the timer would have by the time a hand reaches the mouse.
+            PointerKind::Down => editor
+                .flush_nudge(graph)
+                .and_then(|()| input.press(editor, graph, pointer))
+                .map(|_| true),
+            PointerKind::Move => {
+                if input.dragging() {
+                    input.move_to(editor, graph, pointer).map(|()| true)
+                } else if input.pen_hover(editor, &pointer) {
+                    Ok(true)
+                } else {
+                    input.hover(editor, graph, &pointer)
+                }
+            }
+            // After the release the pointer hovers what is under it, as the next mousemove
+            // would show it.
+            PointerKind::Up => {
+                let dragging = input.dragging();
+                input
+                    .release(editor, graph)
+                    .and_then(|()| input.hover(editor, graph, &pointer))
+                    .map(|hovered| dragging || hovered)
+            }
+            PointerKind::Cancel => input.cancel(editor, graph).map(|()| true),
+        };
+        drop(measurer);
+        // A pan drag moves the editor's view; the canvas follows it.
+        let place = self.editor.view.place;
+        if place.pan_x != self.viewport.pan_x || place.pan_y != self.viewport.pan_y {
+            self.viewport.pan_x = place.pan_x;
+            self.viewport.pan_y = place.pan_y;
+        }
+        let redraw = result?;
+        if redraw {
+            self.dirty = true;
+        }
+        Ok(redraw)
+    }
+
+    /// `renderFromEditorState`'s overlay input: the editor state the selection, handles, size
+    /// label, marquee, snap guides, rotation preview and text caret draw from, for a surface of
+    /// `width` × `height` device pixels at `dpr`.
+    pub fn screen_state(
+        &self,
+        dpr: f64,
+        width: u32,
+        height: u32,
+    ) -> pairdraw_renderer::overlays::state::ScreenState {
+        use pairdraw_renderer::overlays::state::{
+            MeasurementMode, RectF, ScreenOverlays, ScreenState, SnapGuide, TextEditorSnapshot,
+        };
+        let graph = self.document.graph();
+        let text_editor = self.input.text.as_ref().and_then(|session| {
+            let node = graph.node(&session.node_id)?;
+            let host = self.render.font_host();
+            let rects = |start: usize, end: usize| {
+                host.as_ref()
+                    .and_then(|host| host.range_rects(node, start, end).ok())
+                    .unwrap_or_default()
+            };
+            let (start, end) = session.range();
+            let selection_rects = if start == end {
+                Vec::new()
+            } else {
+                rects(start, end)
+                    .iter()
+                    .map(|rect| RectF {
+                        x: f64::from(rect.left),
+                        y: f64::from(rect.top),
+                        width: f64::from(rect.width()),
+                        height: f64::from(rect.height()),
+                    })
+                    .collect()
+            };
+            let caret = self.caret_rect(session, node);
+            Some(TextEditorSnapshot {
+                node_id: session.node_id.clone(),
+                text: JsString(session.text.clone()),
+                cursor: session.cursor,
+                selection_anchor: session.anchor,
+                text_direction: "ltr".to_owned(),
+                caret_visible: true,
+                caret_index: Some(session.cursor),
+                has_selection: session.has_selection(),
+                caret_rect: Some(caret),
+                selection_rects,
+                path_text_quads: Vec::new(),
+                path_selection_quads: Vec::new(),
+                path_caret: None,
+            })
+        });
+        let overlays = ScreenOverlays {
+            transforming: self.input.dragging(),
+            measurement_mode: MeasurementMode::Off,
+            editing_text_id: self.input.text.as_ref().map(|s| s.node_id.clone()),
+            text_editor,
+            marquee: self.editor.view.marquee.map(|[x, y, width, height]| RectF {
+                x,
+                y,
+                width,
+                height,
+            }),
+            snap_guides: self
+                .input
+                .snap_guides
+                .iter()
+                .map(|guide| SnapGuide {
+                    axis: guide.axis.to_string(),
+                    position: guide.position,
+                    from: guide.from,
+                    to: guide.to,
+                    marks: Vec::new(),
+                    spacing: false,
+                })
+                .collect(),
+            rotation_preview: self.input.rotation_preview.clone(),
+            hovered_node_id: self.input.hovered.clone(),
+            ..ScreenOverlays::default()
+        };
+        self.frame.set(self.frame.get() + 1);
+        ScreenState {
+            page_id: self.page_id.clone(),
+            width: width as usize,
+            height: height as usize,
+            viewport_width: self.viewport.width,
+            viewport_height: self.viewport.height,
+            dpr,
+            pan_x: self.viewport.pan_x,
+            pan_y: self.viewport.pan_y,
+            zoom: self.viewport.zoom,
+            show_rulers: false,
+            edit_handles: self.editor.profile().edits,
+            page_color: pairdraw_renderer::export::page_color(graph, &self.page_id),
+            ruler_theme: None,
+            selection_theme: render::selection_theme(),
+            playing: false,
+            selected_ids: self.editor.state.selected_ids.iter().cloned().collect(),
+            scene_version: self.frame.get(),
+            overlays,
+        }
+    }
+
+    /// The text typed into the edited text layer changed (the hidden text field's text and its
+    /// caret and anchor as byte offsets).
+    pub fn text_edited(
+        &mut self,
+        text: &str,
+        cursor: usize,
+        anchor: usize,
+    ) -> Result<bool, String> {
+        let Some(session) = self.input.text.as_mut() else {
+            return Ok(false);
+        };
+        let units = |bytes: usize| {
+            text.get(..bytes.min(text.len()))
+                .map_or(0, |p| p.encode_utf16().count())
+        };
+        // The field does not hold a composition: its reports wait until the composition ends.
+        if self.ime.is_some() {
+            return Ok(false);
+        }
+        let typed: Vec<u16> = text.encode_utf16().collect();
+        let (cursor, anchor) = (units(cursor), units(anchor));
+        // The field reports its cursor again on every layout pass; only a change redraws.
+        if session.text == typed && session.cursor == cursor && session.anchor == anchor {
+            return Ok(false);
+        }
+        let _measurer = self.render.font_host().map(|host| host.install());
+        let App {
+            document,
+            editor,
+            input,
+            ..
+        } = self;
+        // The layer's style runs follow what was typed, pasted or deleted.
+        let changed = input.text_typed(editor, document.graph_mut(), typed, cursor, anchor)?;
+        self.dirty |= changed;
+        Ok(changed)
+    }
+
+    /// An input method event while typing (`createTextCompositionHandlers`, editing.ts): the
+    /// composition shows inline in the layer's text, replacing the range it started over, with
+    /// the caret after it; a commit leaves its text there; an empty composition puts the text
+    /// back. Returns whether the text being typed changed.
+    pub fn ime(&mut self, event: &ImeEvent) -> Result<bool, String> {
+        let Some(session) = self.input.text.as_mut() else {
+            self.ime = None;
+            return Ok(false);
+        };
+        let graph = self.document.graph();
+        let draft = self.ime.get_or_insert_with(|| {
+            let (start, end) = session.range();
+            let node = graph.node(&session.node_id);
+            ImeDraft {
+                base: session.text.clone(),
+                base_runs: node
+                    .and_then(|n| n.style_runs.value().cloned())
+                    .unwrap_or_default(),
+                base_paragraphs: node
+                    .and_then(|n| n.text_paragraphs.value().cloned())
+                    .unwrap_or_default(),
+                start,
+                end,
+                cursor: session.cursor,
+                anchor: session.anchor,
+            }
+        });
+        // `replaceComposedText`: the runs and paragraph styles over the composition, each time
+        // from the text it started over.
+        let styles = |draft: &ImeDraft, composed: &[u16], typed: usize| {
+            let runs = core_editor::e6::runs_after_typing(
+                &draft.base_runs,
+                draft.base.len() as f64,
+                draft.start as f64,
+                draft.end as f64,
+                typed as f64,
+            );
+            let paragraphs = (!draft.base_paragraphs.is_empty()).then(|| {
+                paragraph_styles_after_text_change(&draft.base_paragraphs, &draft.base, composed)
+            });
+            (Some(runs), paragraphs)
+        };
+        let compose = |draft: &ImeDraft, text: &str| {
+            let units: Vec<u16> = text.encode_utf16().collect();
+            let mut out = draft.base[..draft.start].to_vec();
+            out.extend_from_slice(&units);
+            out.extend_from_slice(&draft.base[draft.end..]);
+            (out, draft.start + units.len())
+        };
+        let (runs, paragraphs) = match event {
+            // `restoreComposition`: a composition cancelled leaves the text as it was.
+            ImeEvent::Preedit(text) if text.is_empty() => {
+                session.text = draft.base.clone();
+                session.cursor = draft.cursor;
+                session.anchor = draft.anchor;
+                session.preedit.clear();
+                let styles = (
+                    Some(draft.base_runs.clone()),
+                    Some(draft.base_paragraphs.clone()),
+                );
+                self.ime = None;
+                styles
+            }
+            // `replaceComposedText`.
+            ImeEvent::Preedit(text) => {
+                let (composed, caret) = compose(draft, text);
+                let styles = styles(draft, &composed, caret - draft.start);
+                session.text = composed;
+                session.cursor = caret;
+                session.anchor = caret;
+                session.preedit = text.clone();
+                styles
+            }
+            // `finishComposition`: the committed text stays, typed as one change.
+            ImeEvent::Commit(text) => {
+                let (composed, caret) = compose(draft, text);
+                let styles = styles(draft, &composed, caret - draft.start);
+                session.text = composed;
+                session.cursor = caret;
+                session.anchor = caret;
+                session.preedit.clear();
+                self.ime = None;
+                styles
+            }
+        };
+        let _measurer = self.render.font_host().map(|host| host.install());
+        let App {
+            document,
+            editor,
+            input,
+            ..
+        } = self;
+        input.sync_text_with(editor, document.graph_mut(), runs, paragraphs)?;
+        self.dirty = true;
+        Ok(true)
+    }
+
+    /// Whether an input method is composing text.
+    pub fn composing(&self) -> bool {
+        self.ime.is_some()
+    }
+
+    /// The caret of the text being typed, in canvas pixels: its left, top and height, where an
+    /// input method places its candidate window.
+    pub fn caret_screen_rect(&self) -> Option<(f64, f64, f64)> {
+        let session = self.input.text.as_ref()?;
+        let graph = self.document.graph();
+        let node = graph.node(&session.node_id)?;
+        let caret = self.caret_rect(session, node);
+        let world = graph.world_matrix_of(node);
+        let (x, y) = scene_graph::matrix::map_point(&world, caret.x, caret.y0);
+        let (sx, sy) = self.viewport.canvas_to_screen(x, y);
+        Some((sx, sy, (caret.y1 - caret.y0) * self.viewport.zoom))
+    }
+
+    /// The caret in the layer's own space, as the overlay draws it (`drawTextEditOverlay`).
+    fn caret_rect(
+        &self,
+        session: &core_editor::canvas_input::TextSession,
+        node: &scene_graph::types::SceneNode,
+    ) -> pairdraw_renderer::overlays::state::CaretRect {
+        use pairdraw_renderer::overlays::state::CaretRect;
+        let host = self.render.font_host();
+        let rects = |start: usize, end: usize| {
+            host.as_ref()
+                .and_then(|host| host.range_rects(node, start, end).ok())
+                .unwrap_or_default()
+        };
+        let height = node.height.value().copied().unwrap_or(0.0);
+        if session.cursor > 0 {
+            rects(session.cursor - 1, session.cursor)
+                .last()
+                .map(|rect| CaretRect {
+                    x: f64::from(rect.right),
+                    y0: f64::from(rect.top),
+                    y1: f64::from(rect.bottom),
+                })
+        } else {
+            rects(0, 1).first().map(|rect| CaretRect {
+                x: f64::from(rect.left),
+                y0: f64::from(rect.top),
+                y1: f64::from(rect.bottom),
+            })
+        }
+        .unwrap_or(CaretRect {
+            x: 0.0,
+            y0: 0.0,
+            y1: height,
+        })
+    }
+
+    /// ⌘B, ⌘I or ⌘U while typing: the selected range, or the whole layer without one
+    /// (`createTextFormattingActions`). Returns whether a text edit was in progress.
+    pub fn format_text(&mut self, format: core_editor::e6::TextFormat) -> Result<bool, String> {
+        if self.input.text.is_none() {
+            return Ok(false);
+        }
+        let _measurer = self.render.font_host().map(|host| host.install());
+        let App {
+            document,
+            editor,
+            input,
+            ..
+        } = self;
+        let offers = |family: &scene_graph::types::JsString, weight: f64, italic: bool| {
+            core_editor::e10::offers_bundled_face(&family.spelled(), weight, italic)
+        };
+        input.format_text(editor, document.graph_mut(), format, &offers)?;
+        self.dirty = true;
+        Ok(true)
+    }
+
+    /// Ends the text edit in progress (Escape, a press elsewhere): one `Edit text` step.
+    pub fn commit_text(&mut self) -> Result<bool, String> {
+        if self.input.text.is_none() {
+            return Ok(false);
+        }
+        let _measurer = self.render.font_host().map(|host| host.install());
+        let App {
+            document,
+            editor,
+            input,
+            ..
+        } = self;
+        input.commit_text(editor, document.graph_mut())?;
+        self.dirty = true;
+        Ok(true)
     }
 
     /// Copies the viewport into the editor's view after a shell command moved it.
@@ -326,7 +816,7 @@ impl App {
             viewport,
             ..
         } = self;
-        render.raster_rgba(document.graph(), page_id, viewport, pixel_scale)
+        render.raster_rgba(document.graph(), page_id, viewport, pixel_scale, None)
     }
 
     /// The renderer's raster path for the viewport (the headless canvas raster): the canvas's
@@ -637,6 +1127,48 @@ pub fn snapshot_headless(scale: f32) -> Result<Vec<u8>, String> {
         .window()
         .dispatch_event(slint::platform::WindowEvent::Resized { size: logical });
     refresh_headless();
+    let shot = window
+        .window()
+        .take_snapshot()
+        .map_err(|error| format!("snapshot: {error}"))?;
+    encode_rgba_png(shot.as_bytes(), shot.width(), shot.height())
+}
+
+/// The whole headless window at `scale` like `snapshot_headless`, with the canvas drawn at that
+/// scale and the editor overlays (selection, handles, marquee, guides, caret) over it, as the
+/// GPU canvas shows them: the side-by-side shots of slice U2.
+pub fn snapshot_headless_with_overlays(scale: f32) -> Result<Vec<u8>, String> {
+    let window = headless_window().ok_or_else(|| "no headless document is open".to_owned())?;
+    let logical = window
+        .window()
+        .size()
+        .to_logical(window.window().scale_factor());
+    window
+        .window()
+        .dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged {
+            scale_factor: scale,
+        });
+    window.window().set_size(logical.to_physical(scale));
+    window
+        .window()
+        .dispatch_event(slint::platform::WindowEvent::Resized { size: logical });
+    let app = headless_app().ok_or_else(|| "no document is in front".to_owned())?;
+    let (rgba, width, height) = {
+        let mut app = app.borrow_mut();
+        let dpr = f64::from(scale);
+        let width = (app.viewport.width * dpr).round() as u32;
+        let height = (app.viewport.height * dpr).round() as u32;
+        let screen = app.screen_state(dpr, width, height);
+        let App {
+            document,
+            render,
+            page_id,
+            viewport,
+            ..
+        } = &mut *app;
+        render.raster_rgba(document.graph(), page_id, viewport, dpr, Some(&screen))?
+    };
+    window.set_canvas(raster_image(&rgba, width, height));
     let shot = window
         .window()
         .take_snapshot()

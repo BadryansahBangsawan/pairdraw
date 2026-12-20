@@ -254,29 +254,35 @@ pub(super) fn parent_of<'g>(g: &'g Graph, node: &SceneNode) -> Option<&'g SceneN
 // --- axis-sizing.ts -----------------------------------------------------------------------
 
 /// `asLaidOutIn(graph, child, parent)`.
-fn as_laid_out_in(g: &Graph, child: &SceneNode, parent: &SceneNode) -> SceneNode {
-    let mut out = child.clone();
+fn as_laid_out_in<'a>(
+    g: &Graph,
+    child: &'a SceneNode,
+    parent: &SceneNode,
+) -> std::borrow::Cow<'a, SceneNode> {
+    use std::borrow::Cow;
     if grow(child) <= 0.0 {
-        return out;
+        return Cow::Borrowed(child);
     }
     let pm = mode(parent);
     if pm != "HORIZONTAL" && pm != "VERTICAL" {
-        return out;
+        return Cow::Borrowed(child);
     }
     if g.layout_sizing(parent, pm) == "HUG" {
+        let mut out = child.clone();
         out.layout_grow = Field::Value(0.0);
+        return Cow::Owned(out);
     }
-    out
+    Cow::Borrowed(child)
 }
 
 /// `asFlatLeaf(child, parent)`.
-fn as_flat_leaf(child: &SceneNode, parent: &SceneNode) -> SceneNode {
-    let mut out = child.clone();
+fn as_flat_leaf<'a>(child: &'a SceneNode, parent: &SceneNode) -> std::borrow::Cow<'a, SceneNode> {
+    use std::borrow::Cow;
     if kind(child) != "LINE" && kind(child) != "VECTOR" {
-        return out;
+        return Cow::Borrowed(child);
     }
     if num(&child.rotation) != 0.0 {
-        return out;
+        return Cow::Borrowed(child);
     }
     let is_row = mode(parent) == "HORIZONTAL";
     let (main, cross) = if is_row {
@@ -285,8 +291,9 @@ fn as_flat_leaf(child: &SceneNode, parent: &SceneNode) -> SceneNode {
         (height(child), width(child))
     };
     if main != 0.0 && cross != 0.0 {
-        return out;
+        return Cow::Borrowed(child);
     }
+    let mut out = child.clone();
     let align = if counter_align(parent) == "STRETCH" {
         "MIN"
     } else {
@@ -305,10 +312,10 @@ fn as_flat_leaf(child: &SceneNode, parent: &SceneNode) -> SceneNode {
             _ => Field::Undefined,
         };
     }
-    out
+    Cow::Owned(out)
 }
 
-fn flow_children(g: &Graph, frame: &SceneNode) -> Vec<SceneNode> {
+fn flow_children<'g>(g: &'g Graph, frame: &SceneNode) -> Vec<&'g SceneNode> {
     children_of(g, frame)
         .into_iter()
         .filter(|c| visible(c) && kind(c) != "SLICE" && !absolute(c))
@@ -547,7 +554,7 @@ fn apply_stroke_margins(y: &mut YNode, child: &SceneNode, parent: &SceneNode) {
 }
 
 /// `strokeRoom(parent, children, axis)`.
-fn stroke_room(parent: &SceneNode, children: &[SceneNode], axis: Axis) -> f64 {
+fn stroke_room(parent: &SceneNode, children: &[&SceneNode], axis: Axis) -> f64 {
     if !flag(&parent.strokes_included_in_layout) {
         return 0.0;
     }
@@ -813,16 +820,16 @@ fn configure_child_as_grid(
     apply_locked_aspect_ratio(y, child, parent);
     apply_min_max(y, child);
     for gc in children_of(g, child) {
-        if kind(&gc) == "SLICE" {
+        if kind(gc) == "SLICE" {
             continue;
         }
-        if absolute(&gc) {
+        if absolute(gc) {
             let mut ygc = YNode::default();
-            configure_absolute_child(&mut ygc, &gc);
+            configure_absolute_child(&mut ygc, gc);
             y.children.push(ygc);
         } else {
-            let mut ygc = create_grid_child_node(g, &gc);
-            apply_stroke_margins(&mut ygc, &gc, child);
+            let mut ygc = create_grid_child_node(g, gc);
+            apply_stroke_margins(&mut ygc, gc, child);
             y.children.push(ygc);
         }
     }
@@ -830,7 +837,7 @@ fn configure_child_as_grid(
 
 fn sizes_fit_parent(
     parent: &SceneNode,
-    children: &[SceneNode],
+    children: &[&SceneNode],
     sizes: &[Option<f64>],
     axis: Axis,
 ) -> bool {
@@ -920,10 +927,10 @@ fn assert_layout_depth(g: &Graph, frame: &SceneNode, depth: usize) -> R<()> {
         return Err(depth_error());
     }
     for child in children_of(g, frame) {
-        if mode(&child) == "NONE" || !visible(&child) || absolute(&child) {
+        if mode(child) == "NONE" || !visible(child) || absolute(child) {
             continue;
         }
-        assert_layout_depth(g, &child, depth + 1)?;
+        assert_layout_depth(g, child, depth + 1)?;
     }
     Ok(())
 }
@@ -993,7 +1000,7 @@ fn insert_flex_children(
     }
     let mut flow = Vec::new();
     for raw in children_of(g, parent) {
-        let child = as_laid_out_in(g, &raw, parent);
+        let child = as_laid_out_in(g, raw, parent);
         if kind(&child) == "SLICE" {
             continue;
         }
@@ -1328,22 +1335,22 @@ pub(super) fn build_grid_tree(g: &Graph, frame: &SceneNode, inherited_rtl: bool)
     let rtl = resolve_direction(frame, inherited_rtl);
     configure_as_grid(g, &mut root, frame, rtl)?;
     for child in children_of(g, frame) {
-        if kind(&child) == "SLICE" {
+        if kind(child) == "SLICE" {
             continue;
         }
-        if absolute(&child) {
+        if absolute(child) {
             let mut yc = YNode::default();
-            configure_absolute_child(&mut yc, &child);
+            configure_absolute_child(&mut yc, child);
             root.children.push(yc);
             continue;
         }
-        let mut yc = create_grid_child_node(g, &child);
-        if needs_cell_wrapper(&child) {
-            yc = wrap_grid_child(&child, yc);
+        let mut yc = create_grid_child_node(g, child);
+        if needs_cell_wrapper(child) {
+            yc = wrap_grid_child(child, yc);
         }
-        apply_stroke_margins(&mut yc, &child, frame);
-        if matches!(mode(&child), "GRID" | "HORIZONTAL" | "VERTICAL") {
-            yc.rtl = Some(resolve_direction(&child, rtl));
+        apply_stroke_margins(&mut yc, child, frame);
+        if matches!(mode(child), "GRID" | "HORIZONTAL" | "VERTICAL") {
+            yc.rtl = Some(resolve_direction(child, rtl));
         }
         root.children.push(yc);
     }

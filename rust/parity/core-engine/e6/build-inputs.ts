@@ -983,8 +983,166 @@ const W_HAND: Op[][] = [
 ]
 HAND.push(...W_HAND)
 
+/**
+ * Range styles (`text/style-runs.ts`) and the text editor's ⌘B, ⌘I and ⌘U
+ * (`canvas/text-edit/formatting.ts`), appended after the generated scripts so earlier lines keep
+ * their place.
+ */
+const RANGE_STYLE: Op[][] = []
+{
+  const HW = 'Hello world'
+  const layers: Op[] = [
+    textNode(HW),
+    textNode(HW, { styleRuns: RUNS }),
+    textNode(HW, { fontWeight: 700 }),
+    textNode(HW, { italic: true, textDecoration: 'UNDERLINE' }),
+    textNode(HW, {
+      fontWeight: 700,
+      styleRuns: [{ start: 2, length: 4, style: { fontWeight: 400, italic: true } }]
+    }),
+    textNode(HW, { textDecoration: 'STRIKETHROUGH', styleRuns: [{ start: 0, length: 3, style: { textDecoration: 'UNDERLINE' } }] }),
+    textNode('Emoji 👩‍👩‍👧 ok'),
+    textNode(''),
+    // Runs past the end and empty styles.
+    textNode('abc', {
+      styleRuns: [
+        { start: 0, length: 9, style: { fontSize: 30 } },
+        { start: 1, length: 1, style: {} }
+      ]
+    })
+  ]
+  const ranges: [number, number][] = [
+    [0, 5],
+    [0, 11],
+    [3, 8],
+    [6, 11],
+    [4, 4],
+    [5, 2],
+    [0, 3],
+    [10, 11]
+  ]
+  const ids = layers.map((_, i) => `0:${i + 3}`)
+  for (let li = 0; li < layers.length; li++) {
+    const id = ids[li]
+    const ops: Op[] = [{ op: 'editorCreate' }]
+    for (let i = 0; i <= li; i++) ops.push(layers[i])
+    for (const [start, end] of ranges) {
+      ops.push({ op: 'toggleBoldInRange', id, start, end })
+      ops.push({ op: 'toggleItalicInRange', id, start, end })
+      ops.push({ op: 'toggleUnderlineInRange', id, start, end })
+      ops.push({ op: 'applyStyleToRange', id, start, end, patch: { fontSize: 24, fills: [BLUE] } })
+      ops.push({ op: 'applyStyleToRange', id, start, end, patch: { fontWeight: 400 } })
+      ops.push({ op: 'removeStyleFromRange', id, start, end, keys: ['fontWeight', 'italic'] })
+      ops.push({ op: 'removeStyleFromRange', id, start, end, keys: ['fills', 'fontSize', 'nope'] })
+    }
+    // ⌘B, ⌘I, ⌘U on a range and on the whole layer, repeated, with undo and redo.
+    for (const range of [[0, 5], [3, 8], [0, 11], undefined, [6, 11], [2, 2]] as const) {
+      for (const format of ['bold', 'italic', 'underline']) {
+        ops.push(range === undefined ? { op: 'formatText', id, format } : { op: 'formatText', id, format, range })
+        ops.push({ op: 'getNode', id })
+      }
+    }
+    ops.push({ op: 'undoAction' }, { op: 'undoAction' }, { op: 'getNode', id }, { op: 'redoAction' }, { op: 'getNode', id })
+    RANGE_STYLE.push([...ops, ...END])
+  }
+  // Argument errors, a missing layer and a read-only document.
+  RANGE_STYLE.push([
+    { op: 'editorCreate' },
+    textNode(HW),
+    { op: 'toggleBoldInRange', id: T, start: -1, end: 2 },
+    { op: 'toggleBoldInRange', id: T, start: 0, end: 12 },
+    { op: 'toggleBoldInRange', id: T, start: 0.5, end: 2 },
+    { op: 'toggleBoldInRange', id: T, start: 0 },
+    { op: 'toggleBoldInRange', id: '9:9', start: 0, end: 1 },
+    { op: 'applyStyleToRange', id: T, start: 0, end: 2, patch: { fontWeight: 'bold' } },
+    { op: 'applyStyleToRange', id: T, start: 0, end: 2 },
+    { op: 'removeStyleFromRange', id: T, start: 0, end: 2, keys: 'fontWeight' },
+    { op: 'formatText', id: T, format: 'strike' },
+    { op: 'formatText', id: T, format: 'bold', range: [0] },
+    { op: 'formatText', id: T, format: 'bold', range: [0, 12] },
+    { op: 'formatText', id: T, format: 'bold', range: [0.5, 2] },
+    { op: 'formatText', id: T, format: 'bold', range: 'all' },
+    { op: 'formatText', id: '9:9', format: 'bold' },
+    { op: 'formatText', format: 'bold' },
+    { op: 'setReadOnly', readOnly: true },
+    { op: 'formatText', id: T, format: 'bold', range: [0, 2] },
+    { op: 'formatText', id: T, format: 'italic' },
+    { op: 'getNode', id: T },
+    ...END
+  ])
+}
+
+/**
+ * Typing over style runs (`runsAfterTyping` and its parts, `text/style-runs.ts`), appended after
+ * the range styles so earlier lines keep their place.
+ */
+const TYPING: Op[][] = []
+{
+  const HW = 'Hello world'
+  const BOLD = { fontWeight: 700 }
+  const layers: Op[] = [
+    textNode(HW),
+    textNode(HW, { styleRuns: RUNS }),
+    textNode(HW, { styleRuns: [{ start: 3, length: 4, style: BOLD }] }),
+    textNode(HW, {
+      styleRuns: [
+        { start: 0, length: 3, style: BOLD },
+        { start: 3, length: 3, style: BOLD },
+        { start: 6, length: 2, style: {} },
+        { start: 8, length: 3, style: { italic: true, fontWeight: 700 } }
+      ]
+    }),
+    // Overlapping runs, a run past the end, and runs out of order.
+    textNode(HW, {
+      styleRuns: [
+        { start: 6, length: 9, style: { fontSize: 30 } },
+        { start: 0, length: 4, style: BOLD },
+        { start: 2, length: 4, style: { italic: true } }
+      ]
+    }),
+    textNode('Emoji 👩‍👩‍👧 ok', { styleRuns: [{ start: 6, length: 8, style: BOLD }] }),
+    textNode(''),
+    textNode('a', { styleRuns: [{ start: 0, length: 1, style: BOLD }] })
+  ]
+  const positions = [0, 1, 3, 5, 6, 7, 10, 11]
+  for (let li = 0; li < layers.length; li++) {
+    const id = `0:${li + 3}`
+    const ops: Op[] = [{ op: 'editorCreate' }]
+    for (let i = 0; i <= li; i++) ops.push(layers[i])
+    for (const at of positions) {
+      for (const useStyle of ['BEFORE', 'AFTER']) ops.push({ op: 'insertedStyleAt', id, start: at, useStyle })
+      for (const length of [0, 1, 3]) {
+        ops.push({ op: 'insertRunsWithStyle', id, pos: at, length, style: BOLD })
+        ops.push({ op: 'insertRunsWithStyle', id, pos: at, length, style: {} })
+        ops.push({ op: 'adjustRunsForDelete', id, start: at, length })
+      }
+      for (const end of [at, at + 1, at + 4, 11])
+        for (const typedLength of [0, 1, 2]) ops.push({ op: 'runsAfterTyping', id, start: at, end, typedLength })
+    }
+    ops.push({ op: 'adjustRunsForDelete', id, start: 0, length: 1000000 })
+    TYPING.push([...ops, ...END])
+  }
+  TYPING.push([
+    { op: 'editorCreate' },
+    textNode(HW),
+    { op: 'insertedStyleAt', id: T, start: 0, useStyle: 'after' },
+    { op: 'insertedStyleAt', id: T, start: 12, useStyle: 'AFTER' },
+    { op: 'insertRunsWithStyle', id: T, pos: 1, length: -1, style: {} },
+    { op: 'insertRunsWithStyle', id: T, pos: 1, length: 1, style: { fontWeight: 'bold' } },
+    { op: 'adjustRunsForDelete', id: T, start: 1.5, length: 1 },
+    { op: 'adjustRunsForDelete', id: T, start: 1, length: 1000001 },
+    { op: 'runsAfterTyping', id: T, start: 0, end: 2 },
+    { op: 'runsAfterTyping', id: '9:9', start: 0, end: 2, typedLength: 1 },
+    ...END
+  ])
+}
+
 const lines: string[] = []
 for (const ops of HAND) lines.push(JSON.stringify({ fn: 'runEditorE6Script', args: [JSON.stringify(ops)] }))
 for (let i = 0; i < GENERATED; i++)
   lines.push(JSON.stringify({ fn: 'runEditorE6Script', args: [JSON.stringify(generated(i))] }))
+for (const ops of RANGE_STYLE)
+  lines.push(JSON.stringify({ fn: 'runEditorE6Script', args: [JSON.stringify(ops)] }))
+for (const ops of TYPING)
+  lines.push(JSON.stringify({ fn: 'runEditorE6Script', args: [JSON.stringify(ops)] }))
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

@@ -2053,7 +2053,67 @@ const THEMED: Op[][] = [
   [{ op: 'editorCreate', theme: 'dark' }, { op: 'editorCreate', theme: 'dark' }]
 ]
 
-const lines = [...HAND, ...CLIPBOARD, ...styledPastes, ...plainPastes, ...pageBacks, ...pageVars, ...figPastes, ...pairdrawPastes, ...WHEELS, ...THEMED, ...generated(SEED)].map((ops) =>
+// Canvas input geometry the native canvas input ports (`transformZoneAt`, `pressesTinyLayer`,
+// `calculateResizeRect`, `isPastDragThreshold`): every handle and corner, small and tiny boxes,
+// zoom, the aspect lock and the argument errors.
+const zonePoints = [
+  [100, 100], [99, 99], [96, 96], [90, 90], [85, 85], [150, 100], [150, 97], [150, 92],
+  [200, 150], [204, 154], [212, 162], [220, 170], [100, 175], [97, 175], [150, 175],
+  [150, 250], [150, 254], [203, 250], [100, 250], [300, 300], [150, 200], [130, 120]
+]
+const tinyPoints = [[10, 10], [12, 12], [5, 10], [3, 3], [10, 20], [10, 30], [30, 10], [13, 13], [-1, 10]]
+const handles = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
+const CANVAS_INPUT: Op[][] = [
+  zonePoints.map(([x, y]) => ({ op: 'transformZoneAt', x, y, rx: 100, ry: 100, rw: 100, rh: 150, zoom: 1 })),
+  zonePoints.map(([x, y]) => ({ op: 'transformZoneAt', x, y, rx: 100, ry: 100, rw: 100, rh: 150, zoom: 2 })),
+  zonePoints.map(([x, y]) => ({ op: 'transformZoneAt', x: x / 4, y: y / 4, rx: 25, ry: 25, rw: 20, rh: 15, zoom: 1 })),
+  tinyPoints.map(([x, y]) => ({ op: 'transformZoneAt', x, y, rx: 8, ry: 8, rw: 4, rh: 4, zoom: 1 })),
+  tinyPoints.map(([x, y]) => ({ op: 'pressesTinyLayer', x, y, rx: 8, ry: 8, rw: 4, rh: 4, zoom: 1 })),
+  tinyPoints.map(([x, y]) => ({ op: 'pressesTinyLayer', x, y, rx: 8, ry: 8, rw: 4, rh: 4, zoom: 4 })),
+  tinyPoints.map(([x, y]) => ({ op: 'pressesTinyLayer', x, y, rx: 0, ry: 0, rw: 40, rh: 40, zoom: 1 })),
+  [
+    { op: 'transformZoneAt', x: 0, y: 0, rx: 0, ry: 0, rw: 0, rh: 0, zoom: 1 },
+    { op: 'transformZoneAt', x: 0, y: 0, rx: 0, ry: 0, rw: 0, rh: 100, zoom: 1 },
+    { op: 'transformZoneAt', x: 0, y: 50, rx: 0, ry: 0, rw: 0, rh: 100, zoom: 1 },
+    { op: 'transformZoneAt', x: 1, y: 1, rx: 0, ry: 0, rw: 100, rh: 100, zoom: num(NaN) },
+    { op: 'transformZoneAt', x: 1, y: 1, rx: 0, ry: 0, rw: -50, rh: 100, zoom: 1 },
+    { op: 'transformZoneAt', x: 1, y: 1, rx: 0, ry: 0, rw: 100 },
+    { op: 'pressesTinyLayer', x: 'a', y: 1, rx: 0, ry: 0, rw: 1, rh: 1, zoom: 1 }
+  ],
+  ...[null, 1.5, 0.5].map((aspect) =>
+    handles.flatMap((handle) =>
+      [[10, 5], [-30, -20], [-250, 40], [0, 0], [120, -400]].map(([dx, dy]) => ({
+        op: 'calculateResizeRect',
+        handle,
+        x: 10,
+        y: 20,
+        width: 200,
+        height: 100,
+        dx,
+        dy,
+        ...(aspect === null ? {} : { aspect })
+      }))
+    )
+  ),
+  [
+    { op: 'calculateResizeRect', handle: 'se', x: 0, y: 0, width: 0, height: 0, dx: 5, dy: 5, aspect: 1 },
+    { op: 'calculateResizeRect', handle: 'nw', x: 0, y: 0, width: 10, height: 10, dx: 10, dy: 10 },
+    { op: 'calculateResizeRect', handle: 'e', x: 0, y: 0, width: 10, height: 10, dx: num(NaN), dy: 0 },
+    { op: 'calculateResizeRect', handle: 'x', x: 0, y: 0, width: 10, height: 10, dx: 1, dy: 1 },
+    { op: 'calculateResizeRect', handle: 'se', x: 0, y: 0, width: 10, height: 10, dx: 1 }
+  ],
+  [
+    { op: 'isPastDragThreshold', startX: 0, startY: 0, x: 2, y: 2 },
+    { op: 'isPastDragThreshold', startX: 0, startY: 0, x: 3, y: 0 },
+    { op: 'isPastDragThreshold', startX: 0, startY: 0, x: 2.9, y: 0 },
+    { op: 'isPastDragThreshold', startX: 10, startY: 10, x: 8, y: 12.3 },
+    { op: 'isPastDragThreshold', startX: 0, startY: 0, x: num(NaN), y: 0 },
+    { op: 'isPastDragThreshold', startX: 0, startY: 0, x: -3, y: 0 },
+    { op: 'isPastDragThreshold', startX: 0, startY: 0, x: 1 }
+  ]
+]
+
+const lines = [...HAND, ...CLIPBOARD, ...styledPastes, ...plainPastes, ...pageBacks, ...pageVars, ...figPastes, ...pairdrawPastes, ...WHEELS, ...THEMED, ...CANVAS_INPUT, ...generated(SEED)].map((ops) =>
   JSON.stringify({ fn: 'runEditorE3Script', args: [JSON.stringify(ops)] })
 )
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

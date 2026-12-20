@@ -64,10 +64,10 @@ fn write_layout_geometry(
     before: Option<(f64, f64)>,
     constrained: bool,
 ) -> R<()> {
-    let Some(node) = g.node(id).cloned() else {
+    let Some(node) = g.node(id) else {
         return Ok(());
     };
-    let from = before.unwrap_or_else(|| size_of(&node));
+    let from = before.unwrap_or_else(|| size_of(node));
     let mut changes = NodePatch::default();
     type Field = (Option<f64>, f64, fn(f64) -> NodeField);
     let fields: [Field; 4] = [
@@ -98,7 +98,7 @@ fn write_layout_geometry(
     let resized = new_size.0.is_some() || new_size.1.is_some();
     if resized {
         let outlines = shape_geometry_changes(
-            &node,
+            node,
             new_size.0.unwrap_or(num(&node.width)),
             new_size.1.unwrap_or(num(&node.height)),
         )?;
@@ -106,10 +106,11 @@ fn write_layout_geometry(
             changes.put(field);
         }
     }
+    let constraint_parent = is_constraint_parent(node);
     if !changes.0.is_empty() {
         g.update_node(id, changes)?;
     }
-    if !is_constraint_parent(&node) {
+    if !constraint_parent {
         return Ok(());
     }
     if g.flags().derived_layout && !constrained {
@@ -135,18 +136,27 @@ fn constrain_children(
     before: (f64, f64),
 ) -> R<()> {
     let frame_id = crate::node_id(frame);
-    for child in children_of(g, frame) {
-        if kind(&child) == "SLICE" {
+    // The children as they were before any of them moved: id, slice, absolutely positioned.
+    let children: Vec<(JsString, bool, bool)> = children_of(g, frame)
+        .into_iter()
+        .map(|child| {
+            (
+                crate::node_id(child),
+                kind(child) == "SLICE",
+                e(&child.layout_positioning, |p| p.as_str()) == "ABSOLUTE",
+            )
+        })
+        .collect();
+    for (child_id, slice, absolute) in children {
+        if slice {
             continue;
         }
         let Some(live_frame) = g.node(&frame_id) else {
             continue;
         };
-        if mode(live_frame) != "NONE" && e(&child.layout_positioning, |p| p.as_str()) != "ABSOLUTE"
-        {
+        if mode(live_frame) != "NONE" && !absolute {
             continue;
         }
-        let child_id = crate::node_id(&child);
         let Some(child) = g.node(&child_id).cloned() else {
             continue;
         };
@@ -410,11 +420,14 @@ fn update_child_from_yoga(
     st: &mut State,
     g: &mut Graph,
     frame: &SceneNode,
-    child: &SceneNode,
+    child_id: &JsString,
     y: &YNode,
     origin: (f64, f64),
     keeps_saved: bool,
 ) -> R<()> {
+    let Some(child) = g.node(child_id) else {
+        return Ok(());
+    };
     if !flag(&child.visible) || e(&child.layout_positioning, |p| p.as_str()) == "ABSOLUTE" {
         return Ok(());
     }
@@ -453,7 +466,7 @@ fn update_child_from_yoga(
             keeps_saved,
         )),
     };
-    write_layout_geometry(st, g, &crate::node_id(child), geometry, None, false)
+    write_layout_geometry(st, g, child_id, geometry, None, false)
 }
 
 fn sizing_field(primary: bool, value: AxisSizingMode) -> NodeField {
@@ -522,7 +535,7 @@ pub(super) fn apply_yoga_layout(
     let children: Vec<JsString> = children_of(g, &frame)
         .into_iter()
         .filter(|c| kind(c) != "SLICE")
-        .map(|c| crate::node_id(&c))
+        .map(crate::node_id)
         .collect();
     let (flow, origin) = laid_out_flow_box(y, &frame);
     let frame_grid = mode(&frame) == "GRID";
@@ -530,28 +543,42 @@ pub(super) fn apply_yoga_layout(
         let Some(yc) = flow.children.get(at) else {
             continue;
         };
-        let Some(child) = g.node(child_id).cloned() else {
+        if g.node(child_id).is_none() {
             continue;
+        }
+        update_child_from_yoga(st, g, &frame, child_id, yc, origin, keeps_saved)?;
+        /// What the child's own layout takes next.
+        enum Inner {
+            None,
+            Compute,
+            Grid,
+            Yoga,
+        }
+        let inner = {
+            let Some(child) = g.node(child_id) else {
+                continue;
+            };
+            if !flag(&child.visible)
+                || e(&child.layout_positioning, |p| p.as_str()) == "ABSOLUTE"
+                || (kind(child) == "INSTANCE" && from_fig(child))
+            {
+                Inner::None
+            } else if uses_detached_derived_layout(g, child)? {
+                Inner::Compute
+            } else {
+                match mode(child) {
+                    "NONE" => Inner::None,
+                    "GRID" => Inner::Compute,
+                    _ if frame_grid => Inner::Grid,
+                    _ => Inner::Yoga,
+                }
+            }
         };
-        update_child_from_yoga(st, g, &frame, &child, yc, origin, keeps_saved)?;
-        let Some(child) = g.node(child_id).cloned() else {
-            continue;
-        };
-        if !flag(&child.visible) || e(&child.layout_positioning, |p| p.as_str()) == "ABSOLUTE" {
-            continue;
-        }
-        if kind(&child) == "INSTANCE" && from_fig(&child) {
-            continue;
-        }
-        if uses_detached_derived_layout(g, &child)? {
-            compute_layout(st, g, child_id)?;
-            continue;
-        }
-        match mode(&child) {
-            "NONE" => {}
-            "GRID" => compute_layout(st, g, child_id)?,
-            _ if frame_grid => recompute_grid_child(st, g, child_id)?,
-            _ => apply_yoga_layout(st, g, child_id, yc)?,
+        match inner {
+            Inner::None => {}
+            Inner::Compute => compute_layout(st, g, child_id)?,
+            Inner::Grid => recompute_grid_child(st, g, child_id)?,
+            Inner::Yoga => apply_yoga_layout(st, g, child_id, yc)?,
         }
     }
     Ok(())

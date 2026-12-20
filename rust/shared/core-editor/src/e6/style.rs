@@ -410,7 +410,7 @@ fn copy_key(to: &mut CharacterStyleOverride, from: &CharacterStyleOverride, key:
 }
 
 /// `delete style[key]`.
-fn remove_key(style: &mut CharacterStyleOverride, key: &str) {
+pub(super) fn remove_key(style: &mut CharacterStyleOverride, key: &str) {
     fn clear<T>(f: &mut Field<T>) {
         *f = Field::Absent;
     }
@@ -774,7 +774,7 @@ fn detached_styles(
 
 /// Integer indexes `i` with `from <= i < to` and `0 <= i < length`, as a loop
 /// `for (i = from; i < to; i++)` reaches array elements: other numbers name no element.
-fn element_indexes(from: f64, to: f64, length: usize) -> Vec<usize> {
+pub(super) fn element_indexes(from: f64, to: f64, length: usize) -> Vec<usize> {
     let mut out = Vec::new();
     let mut at = from;
     while at < to {

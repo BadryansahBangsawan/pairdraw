@@ -21,6 +21,14 @@ use scene_graph::types::{
 };
 
 use super::State;
+
+/// The text editor's ⌘B, ⌘I and ⌘U (`createTextFormattingActions`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextFormat {
+    Bold,
+    Italic,
+    Underline,
+}
 use super::measure::{path_text_edit_changes, spread, text_auto_resize_changes};
 use super::style::{
     RangeLink, hyperlink_in_range, layer_text_style_changes, mixed_text_style_keys,
@@ -318,6 +326,96 @@ impl Editor {
                 Ok(())
             }
         }
+    }
+
+    // --- formatting (canvas/text-edit/formatting.ts) ----------------------------------------------
+
+    /// `createTextFormattingActions(store).toggleBold/Italic/Underline(node)` (formatting.ts:35)
+    /// on the text layer `id`, with `range` the editor's selected range or `None` for the whole
+    /// layer. `offers_face(family, weight, italic)` is `fontManager.offersFace`: a family the
+    /// fonts were not looked up for offers every face. A change the family has no face for is
+    /// left out, as in Figma. The change is one undo step (`runTextEditStep` with no text editor:
+    /// the caller records the typed text first).
+    pub fn toggle_text_format(
+        &mut self,
+        g: &mut scene_graph::scene::Graph,
+        id: &JsString,
+        format: TextFormat,
+        range: Option<(f64, f64)>,
+        offers_face: &dyn Fn(&JsString, f64, bool) -> bool,
+    ) -> R<()> {
+        use super::runs::{
+            range_faces, toggle_bold_in_range, toggle_decoration_in_range, toggle_italic_in_range,
+        };
+        use scene_graph::types::TextDecoration;
+        let Some(node) = g.node(id).cloned() else {
+            return Ok(());
+        };
+        let family = node.font_family.value().cloned().unwrap_or_default();
+        let weight = node.font_weight.value().copied().unwrap_or(f64::NAN);
+        let italic = node.italic.value().copied().unwrap_or(false);
+        let decoration = node.text_decoration.value().copied();
+        let runs: &[StyleRun] = node.style_runs.value().map_or(&[], Vec::as_slice);
+        let length = node.text.value().map_or(0, |t| t.0.len());
+        let offers_range = |runs: &[StyleRun], (start, end): (f64, f64)| {
+            range_faces(runs, start, end, weight, italic)
+                .into_iter()
+                .all(|(w, i)| offers_face(&family, w, i))
+        };
+        let (changes, label) = match (format, range) {
+            (TextFormat::Bold, Some((start, end))) => {
+                let runs = toggle_bold_in_range(runs, start, end, weight, length);
+                if !offers_range(&runs, (start, end)) {
+                    return Ok(());
+                }
+                (NodeField::Styleruns(Slot::Value(runs)), "Toggle bold")
+            }
+            (TextFormat::Bold, None) => {
+                let next = if weight >= 700.0 { 400.0 } else { 700.0 };
+                if !offers_face(&family, next, italic) {
+                    return Ok(());
+                }
+                (NodeField::Fontweight(Slot::Value(next)), "Toggle bold")
+            }
+            (TextFormat::Italic, Some((start, end))) => {
+                let runs = toggle_italic_in_range(runs, start, end, italic, length);
+                if !offers_range(&runs, (start, end)) {
+                    return Ok(());
+                }
+                (NodeField::Styleruns(Slot::Value(runs)), "Toggle italic")
+            }
+            (TextFormat::Italic, None) => {
+                if !offers_face(&family, weight, !italic) {
+                    return Ok(());
+                }
+                (NodeField::Italic(Slot::Value(!italic)), "Toggle italic")
+            }
+            (TextFormat::Underline, Some((start, end))) => {
+                let runs = toggle_decoration_in_range(
+                    runs,
+                    start,
+                    end,
+                    TextDecoration::Underline,
+                    decoration,
+                    length,
+                );
+                (NodeField::Styleruns(Slot::Value(runs)), "Toggle underline")
+            }
+            (TextFormat::Underline, None) => {
+                let next = if decoration == Some(TextDecoration::Underline) {
+                    TextDecoration::None
+                } else {
+                    TextDecoration::Underline
+                };
+                (
+                    NodeField::Textdecoration(Slot::Value(next)),
+                    "Toggle underline",
+                )
+            }
+        };
+        self.update_node_with_undo(g, id, &NodePatch(vec![changes]), JsString::from(label))?;
+        self.request_render();
+        Ok(())
     }
 
     // --- text edits (text.ts) -------------------------------------------------------------------

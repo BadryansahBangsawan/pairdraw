@@ -6,6 +6,9 @@
 use core_export::RasterFormat;
 use pairdraw_renderer::SkiaState;
 use pairdraw_renderer::export::{page_color, render_to_surface};
+use pairdraw_renderer::labels::cache::LabelCache;
+use pairdraw_renderer::overlays::render_overlays_layer;
+use pairdraw_renderer::overlays::state::ScreenState;
 use pairdraw_renderer::scene::render_scene_to_canvas;
 use scene_graph::scene::Graph;
 use scene_graph::types::JsString;
@@ -16,12 +19,17 @@ use core_editor::e3::viewport::Viewport;
 /// The Skia state one document's canvas draws with.
 pub struct CanvasRender {
     state: SkiaState,
+    /// The overlay pass's own Skia state (`r` of the overlays layer) and frame label cache.
+    overlay_state: SkiaState,
+    labels: LabelCache,
 }
 
 impl CanvasRender {
     pub fn new() -> Self {
         CanvasRender {
             state: SkiaState::new(),
+            overlay_state: SkiaState::new(),
+            labels: LabelCache::new(),
         }
     }
 
@@ -61,6 +69,37 @@ impl CanvasRender {
         canvas.restore();
     }
 
+    /// `render(..., 'overlays')`: the selection, handles, size label, marquee, snap guides and
+    /// text caret drawn on their own transparent layer, then laid over the scene the canvas
+    /// holds (the TS canvas stacks the overlay canvas above the scene canvas).
+    pub fn draw_overlays(&mut self, canvas: &Canvas, graph: &Graph, screen: &ScreenState) {
+        let info = canvas.image_info();
+        let info = ImageInfo::new(
+            info.dimensions(),
+            info.color_type(),
+            AlphaType::Premul,
+            info.color_space(),
+        );
+        let Some(mut layer) = canvas.new_surface(&info, None) else {
+            return;
+        };
+        if let Some(host) = self.state.font_host.clone() {
+            self.overlay_state.font_host = Some(host);
+        }
+        render_overlays_layer(
+            &mut self.overlay_state,
+            layer.canvas(),
+            graph,
+            screen,
+            &mut self.labels,
+        );
+        let image = layer.image_snapshot();
+        canvas.save();
+        canvas.reset_matrix();
+        canvas.draw_image(&image, (0, 0), None);
+        canvas.restore();
+    }
+
     /// The CPU raster path of the headless mode: draws the viewport at `pixel_scale` (1 for the
     /// tests) into a raster surface and returns its pixels (RGBA8888 premultiplied, opaque where
     /// the page background is) and its size.
@@ -70,6 +109,7 @@ impl CanvasRender {
         page_id: &JsString,
         viewport: &Viewport,
         pixel_scale: f64,
+        overlays: Option<&ScreenState>,
     ) -> Result<(Vec<u8>, u32, u32), String> {
         let width = (viewport.width * pixel_scale).round().max(1.0);
         let height = (viewport.height * pixel_scale).round().max(1.0);
@@ -90,6 +130,9 @@ impl CanvasRender {
         {
             let canvas = surface.canvas();
             self.draw(canvas, graph, page_id, viewport, pixel_scale);
+            if let Some(screen) = overlays {
+                self.draw_overlays(canvas, graph, screen);
+            }
         }
         let pixmap = surface
             .canvas()
@@ -200,6 +243,8 @@ pub struct GpuCanvas {
     device: slint::wgpu_30::wgpu::Device,
     width: u32,
     height: u32,
+    /// The last frame's CPU time in ms: page draw, overlay draw, Skia flush and submit.
+    pub spans: [f64; 3],
 }
 
 impl GpuCanvas {
@@ -284,6 +329,7 @@ impl GpuCanvas {
                 device,
                 width,
                 height,
+                spans: [0.0; 3],
             })
         }
         #[cfg(not(target_os = "macos"))]
@@ -316,15 +362,27 @@ impl GpuCanvas {
         page_id: &JsString,
         viewport: &Viewport,
         dpr: f64,
+        overlays: Option<&ScreenState>,
     ) -> Result<(), String> {
+        let start = std::time::Instant::now();
         {
             let canvas = self.surface.canvas();
             render.draw(canvas, graph, page_id, viewport, dpr);
+            let drawn = start.elapsed();
+            if let Some(screen) = overlays {
+                render.draw_overlays(canvas, graph, screen);
+            }
+            self.spans[0] = drawn.as_secs_f64() * 1000.0;
+            self.spans[1] = (start.elapsed() - drawn).as_secs_f64() * 1000.0;
         }
-        self.skia
+        let before_flush = start.elapsed();
+        let result = self
+            .skia
             .flush_and_submit()
             .map(|_| ())
-            .map_err(|error| format!("Skia flush failed: {error:?}"))
+            .map_err(|error| format!("Skia flush failed: {error:?}"));
+        self.spans[2] = (start.elapsed() - before_flush).as_secs_f64() * 1000.0;
+        result
     }
 
     /// Slint's image for the texture, so the `Image` element shows the canvas.
@@ -422,4 +480,21 @@ impl GpuCanvas {
             None => Err("mapped readback buffer unavailable".to_owned()),
         }
     }
+}
+
+thread_local! {
+    /// The canvas selection colours of the app's accent (`store.state.selectionTheme`), set when
+    /// the theme or accent changes.
+    static SELECTION_THEME: std::cell::RefCell<pairdraw_renderer::SelectionTheme> =
+        std::cell::RefCell::new(pairdraw_renderer::SelectionTheme::default());
+}
+
+/// Sets the selection colours the overlays draw with.
+pub fn set_selection_theme(theme: pairdraw_renderer::SelectionTheme) {
+    SELECTION_THEME.with(|slot| *slot.borrow_mut() = theme);
+}
+
+/// The selection colours the overlays draw with.
+pub fn selection_theme() -> pairdraw_renderer::SelectionTheme {
+    SELECTION_THEME.with(|slot| slot.borrow().clone())
 }

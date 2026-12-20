@@ -34,6 +34,11 @@
  *   `y` for the cursor, optional `replaceSelection` and `replaceInInstance`) pastes it. The paste is async only to load fonts after its undo step, so
  *   the op starts it and returns; an error it rejects with surfaces after the script, as in an app
  *   that does not await it, so the op reports none.
+ * - Canvas input geometry (`transform-zones.ts`, `shared/input/resize/rect.ts`,
+ *   `shared/input/drag-threshold.ts`), as the native canvas input ports it: `transformZoneAt` and
+ *   `pressesTinyLayer` (`x`, `y`, the layer box `rx`, `ry`, `rw`, `rh`, `zoom`),
+ *   `calculateResizeRect` (`handle`, `x`, `y`, `width`, `height`, `dx`, `dy`, optional `aspect`),
+ *   `isPastDragThreshold` (`startX`, `startY`, `x`, `y`).
  * - Readout: `e3State` (`pageColor`, `pageSwitchCount`, `figCompression`).
  *
  * `pasteFromHTML` (`html`, optional `x` and `y`, optional `replaceSelection` and
@@ -71,6 +76,13 @@ import {
   type WheelPlatform,
   type WheelZoomOptions
 } from '../../../packages/vue/src/shared/input/wheel.ts'
+import {
+  pressesTinyLayer,
+  transformZoneAt,
+  type HandlePosition
+} from '../../../packages/core/src/geometry/transform-zones.ts'
+import { calculateResizeRect } from '../../../packages/vue/src/shared/input/resize/rect.ts'
+import { isPastPointerDragThreshold } from '../../../packages/vue/src/shared/input/drag-threshold.ts'
 import { editorOf, runEditorScriptWith, type SliceOps } from './editor/ops.ts'
 
 /** The events `e3Events` reports. */
@@ -84,6 +96,13 @@ const WATCHED = [
 const COMPRESSIONS = ['fast', 'smaller', 'smallest'] as const
 
 const WHEEL_PLATFORMS = ['mac', 'windows', 'other'] as const
+
+const HANDLES: readonly HandlePosition[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
+
+/** The layer box the transform-zone ops test against (`rx`, `ry`, `rw`, `rh`). */
+function zoneRect(op: Op) {
+  return { x: num(op, 'rx'), y: num(op, 'ry'), width: num(op, 'rw'), height: num(op, 'rh') }
+}
 
 /** One wheel event of `wheelSteps`/`wheelApply` (`WheelInput`), with its pointer for `wheelApply`. */
 interface WheelCase {
@@ -394,6 +413,32 @@ const e3Ops = (state: PasteState): SliceOps => (name, op, run) => {
       )
       return encode(undefined)
     }
+    case 'transformZoneAt':
+      return encode(transformZoneAt({ x: num(op, 'x'), y: num(op, 'y') }, zoneRect(op), num(op, 'zoom')))
+    case 'pressesTinyLayer':
+      return encode(
+        pressesTinyLayer({ x: num(op, 'x'), y: num(op, 'y') }, zoneRect(op), num(op, 'zoom'))
+      )
+    case 'calculateResizeRect': {
+      const handle = text(op, 'handle')
+      if (!HANDLES.includes(handle as HandlePosition)) {
+        throw new InvalidOpError(`"handle" must be one of ${HANDLES.join(', ')}`)
+      }
+      const orig = { x: num(op, 'x'), y: num(op, 'y'), width: num(op, 'width'), height: num(op, 'height') }
+      return encode(
+        calculateResizeRect(
+          handle as HandlePosition,
+          orig,
+          num(op, 'dx'),
+          num(op, 'dy'),
+          optionalNum(op, 'aspect') ?? null
+        )
+      )
+    }
+    case 'isPastDragThreshold':
+      return encode(
+        isPastPointerDragThreshold(num(op, 'startX'), num(op, 'startY'), num(op, 'x'), num(op, 'y'))
+      )
     case 'figCompression':
       return encode(editorOf(graph).editor.figCompression())
     case 'setFigCompression': {

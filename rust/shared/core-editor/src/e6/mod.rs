@@ -10,6 +10,7 @@ mod engine;
 mod fonts;
 mod lists;
 mod measure;
+mod runs;
 mod style;
 
 use std::rc::Rc;
@@ -27,7 +28,13 @@ use crate::R;
 use crate::driver::with_editor;
 
 pub(crate) use edit::Snapshot;
+pub use edit::TextFormat;
 pub(crate) use fonts::load_bound_fonts;
+pub use runs::{
+    InsertStyleSource, adjust_runs_for_delete, apply_style_to_range, insert_runs_with_style,
+    inserted_style_at, remove_style_from_range, runs_after_typing, toggle_bold_in_range,
+    toggle_decoration_in_range, toggle_italic_in_range,
+};
 
 /// The headless estimate of a text node's size (`measureTextForLayout` on the estimate path).
 pub fn text_size(node: &SceneNode, max_width: Option<f64>) -> (f64, f64) {
@@ -106,6 +113,33 @@ fn link_range(op: Op<'_>) -> R<Option<(f64, f64)>> {
             _ => Err(invalid("\"range\" must be a list of two numbers")),
         },
         _ => Err(invalid("\"range\" must be a list of two numbers")),
+    }
+}
+
+/// `range` of `formatText`: missing, or two whole numbers from 0 to `length`.
+fn format_range(op: Op<'_>, length: f64) -> R<Option<(f64, f64)>> {
+    let Some(json) = field(op, "range") else {
+        return Ok(None);
+    };
+    let whole = |v: &Val| match v {
+        Val::Num(n) if n.fract() == 0.0 && *n >= 0.0 && *n <= length => Some(*n),
+        _ => None,
+    };
+    let error = || {
+        invalid(format!(
+            "\"range\" must be two whole numbers from 0 to {}",
+            enc_num(length)
+        ))
+    };
+    match Val::revive(json.clone()) {
+        Val::Arr(items) => match items.as_slice() {
+            [a, b] => Ok(Some((
+                whole(a).ok_or_else(error)?,
+                whole(b).ok_or_else(error)?,
+            ))),
+            _ => Err(error()),
+        },
+        _ => Err(error()),
     }
 }
 
@@ -245,6 +279,31 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
                 })?;
                 return Ok(bool_text(set));
             }
+            "formatText" => {
+                let id = text(op, "id")?;
+                let format = match String::from_utf16_lossy(&text(op, "format")?.0).as_str() {
+                    "bold" => TextFormat::Bold,
+                    "italic" => TextFormat::Italic,
+                    "underline" => TextFormat::Underline,
+                    _ => {
+                        return Err(invalid("\"format\" must be one of bold, italic, underline"));
+                    }
+                };
+                // The driver reads the editor before the layer and the range.
+                with_editor(script, |_| Ok(()))?;
+                let length = g
+                    .node(&id)
+                    .ok_or_else(|| invalid("no node"))?
+                    .text
+                    .value()
+                    .map_or(0.0, |t| t.0.len() as f64);
+                let range = format_range(op, length)?;
+                // A headless editor looks no fonts up: every family offers every face.
+                with_editor(script, |e| {
+                    e.guard("updateNodeWithUndo")?;
+                    e.toggle_text_format(g, &id, format, range, &|_, _, _| true)
+                })?;
+            }
             "hyperlinkAtPoint" => {
                 num(op, "x")?;
                 num(op, "y")?;
@@ -256,8 +315,9 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
         }
         Ok(UNDEFINED.to_owned())
     };
-    const OPS: [&str; 16] = [
+    const OPS: [&str; 17] = [
         "editorUpdateNode",
+        "formatText",
         "editorUpdateNodeWithUndo",
         "startTextEditing",
         "commitTextEdit",

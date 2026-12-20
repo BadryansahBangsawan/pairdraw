@@ -177,7 +177,7 @@ fn has_edited_layout(node: &SceneNode) -> bool {
 }
 
 /// `flowOf(graph, node)`.
-fn flow_of(g: &Graph, node: &SceneNode) -> Vec<SceneNode> {
+fn flow_of<'g>(g: &'g Graph, node: &SceneNode) -> Vec<&'g SceneNode> {
     children_of(g, node)
         .into_iter()
         .filter(|child| {
@@ -188,7 +188,7 @@ fn flow_of(g: &Graph, node: &SceneNode) -> Vec<SceneNode> {
 }
 
 /// `flowChanged(graph, node, flow)`.
-fn flow_changed(flows: &mut Flows, node: &SceneNode, flow: &[SceneNode]) -> bool {
+fn flow_changed(flows: &mut Flows, node: &SceneNode, flow: &[&SceneNode]) -> bool {
     let mut ids: Vec<u16> = Vec::new();
     for (at, child) in flow.iter().enumerate() {
         if at > 0 {
@@ -209,7 +209,7 @@ fn flow_changed(flows: &mut Flows, node: &SceneNode, flow: &[SceneNode]) -> bool
 /// `keepsSavedLayout(graph, frame)`.
 pub(super) fn keeps_saved_layout(g: &Graph, frame: &SceneNode) -> R<bool> {
     let flow = flow_of(g, frame);
-    if !from_fig(frame) && !has_derived(frame) && !flow.iter().any(has_derived) {
+    if !from_fig(frame) && !has_derived(frame) && !flow.iter().copied().any(has_derived) {
         return Ok(true);
     }
     let id = crate::node_id(frame);

@@ -93,10 +93,10 @@ pub(crate) fn mode(node: &SceneNode) -> &'static str {
 }
 
 /// `graph.getChildren(node.id)`: copies of the children that exist, in order.
-pub(crate) fn children_of(g: &Graph, node: &SceneNode) -> Vec<SceneNode> {
+pub(crate) fn children_of<'g>(g: &'g Graph, node: &SceneNode) -> Vec<&'g SceneNode> {
     crate::child_ids(node)
         .iter()
-        .filter_map(|id| g.node(id).cloned())
+        .filter_map(|id| g.node(id))
         .collect()
 }
 
@@ -156,14 +156,15 @@ pub fn compute_all_layouts(st: &mut State, g: &mut Graph, scope: Option<&JsStrin
 }
 
 fn bottom_up(st: &mut State, g: &mut Graph, id: &JsString, visited: &mut Vec<JsString>) -> R<()> {
-    let Some(node) = g.node(id).cloned() else {
+    let Some(node) = g.node(id) else {
         return Ok(());
     };
     if visited.contains(id) {
         return Ok(());
     }
+    let children = crate::child_ids(node).to_vec();
     visited.push(id.clone());
-    for child in crate::child_ids(&node) {
+    for child in &children {
         bottom_up(st, g, child, visited)?;
     }
     let Some(node) = g.node(id) else {

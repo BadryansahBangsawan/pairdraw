@@ -170,7 +170,7 @@ fn execute_step(
 ) -> Result<(), String> {
     match step {
         Step::Key(spelling) => run_key(spelling),
-        Step::Pointer(action) => run_pointer(action),
+        Step::Pointer(action) => run_pointer(action, flow.viewport.scale),
         Step::Command(command) => {
             let shell =
                 headless_shell().ok_or_else(|| "no headless document is open".to_owned())?;
@@ -326,7 +326,7 @@ fn pointer_button(button: Button) -> PointerEventButton {
     }
 }
 
-fn run_pointer(action: &PointerAction) -> Result<(), String> {
+fn run_pointer(action: &PointerAction, scale: f64) -> Result<(), String> {
     match action {
         PointerAction::Click(click) => {
             let position = scene_to_screen(click.click)?;
@@ -397,15 +397,22 @@ fn run_pointer(action: &PointerAction) -> Result<(), String> {
             dispatch(WindowEvent::PointerMoved { position })
         }
         PointerAction::Wheel(wheel) => {
+            // `scroll_headless` takes the point in the canvas region, not in the window.
             let position = scene_to_screen(wheel.wheel.at)?;
+            let (origin_x, origin_y, _, _) = headless_canvas_region().unwrap_or_default();
             let (control, meta, shift) = wheel_flags(&wheel.wheel.mods);
             // `scroll_headless` takes Slint's delta sign convention; the flow and the DOM use the
             // opposite sign (`App::scroll_event` negates them back).
+            // The TS recorder's `page.mouse.wheel(dx, dy)` reaches the page as `deltaX/Y`
+            // divided by the device scale (Chromium at deviceScaleFactor 2 reports -60 for -120,
+            // probed in rust/target/lanes/u2b-scratch/wheel-probe.mjs), so the step delivers the
+            // DOM delta the recording saw.
+            let dom_scale = if scale > 0.0 { scale } else { 1.0 };
             scroll_headless(
-                f64::from(position.x),
-                f64::from(position.y),
-                -wheel.wheel.dx,
-                -wheel.wheel.dy,
+                f64::from(position.x) - origin_x,
+                f64::from(position.y) - origin_y,
+                -wheel.wheel.dx / dom_scale,
+                -wheel.wheel.dy / dom_scale,
                 control,
                 meta,
                 shift,
@@ -429,7 +436,7 @@ fn accessible_role(name: &str) -> Result<AccessibleRole, String> {
         "group" => AccessibleRole::Groupbox,
         "image" => AccessibleRole::Image,
         "list" => AccessibleRole::List,
-        "option" | "menuitem" => AccessibleRole::ListItem,
+        "option" | "menuitem" | "menuitemradio" => AccessibleRole::ListItem,
         "radio" => AccessibleRole::RadioButton,
         "slider" => AccessibleRole::Slider,
         "spinbutton" => AccessibleRole::Spinbox,
@@ -546,6 +553,41 @@ fn render_canvas_png(scale: f64) -> Result<Vec<u8>, String> {
 
 /// `tree --json` and `node --json` for every tree id, through the same `core_editor::e11::rpc`
 /// commands the Rust CLI runs (`rust/app/src/rpc.rs`), plus the live editor selection.
+/// The layer's style runs as the TS dump writes them, or `None` without any.
+fn style_runs_json(
+    graph: &scene_graph::scene::Graph,
+    id: &JsString,
+) -> Result<Option<Json>, String> {
+    use scene_graph::types::{NodeField, NodePatch, Slot, encode_node_patch};
+    let Some(runs) = graph
+        .node(id)
+        .and_then(|node| node.style_runs.value())
+        .filter(|runs| !runs.is_empty())
+    else {
+        return Ok(None);
+    };
+    let text = encode_node_patch(&NodePatch(vec![NodeField::Styleruns(Slot::Value(
+        runs.clone(),
+    ))]));
+    let value: serde_json::Value =
+        serde_json::from_str(&text).map_err(|error| format!("style runs of {id:?}: {error}"))?;
+    fn convert(value: &serde_json::Value) -> Json {
+        match value {
+            serde_json::Value::Null => Json::Null,
+            serde_json::Value::Bool(flag) => Json::Bool(*flag),
+            serde_json::Value::Number(number) => number.as_f64().map_or(Json::Null, Json::Num),
+            serde_json::Value::String(text) => Json::Str(text.clone()),
+            serde_json::Value::Array(items) => Json::Arr(items.iter().map(convert).collect()),
+            serde_json::Value::Object(map) => Json::Obj(
+                map.iter()
+                    .map(|(key, item)| (key.clone(), convert(item)))
+                    .collect(),
+            ),
+        }
+    }
+    Ok(value.get("styleRuns").map(convert))
+}
+
 pub fn document_snapshot(app: &App) -> Result<RawDocument, String> {
     let graph = app.document.graph();
     let tree = rpc::execute(graph, "tree", &Args::default())?;
@@ -573,10 +615,16 @@ pub fn document_snapshot(app: &App) -> Result<RawDocument, String> {
         let mut args = Args::default();
         args.text
             .push(("id", JsString(id.encode_utf16().collect())));
+        let id_units = args.text[0].1.clone();
         let value = rpc::execute(graph, "node", &args)?;
-        let json = json_from_v(&value);
+        let mut json = json_from_v(&value);
         if let Some(error) = json.get("error").and_then(Json::as_str) {
             return Err(format!("node {id}: {error}"));
+        }
+        // `node --json` omits character style runs; the TS flow dump adds them when there are
+        // any (`rust/parity/flows/ts/interpreter.ts`), for range edits.
+        if let (Some(runs), Json::Obj(entries)) = (style_runs_json(graph, &id_units)?, &mut json) {
+            entries.push(("styleRuns".to_owned(), runs));
         }
         nodes.push(json);
     }

@@ -38,6 +38,16 @@
  *   the layer's text and paragraphs, with an indent above 100000 read as 100000: the TS counts
  *   levels in an array as long as the indent, which takes seconds from 1e9 on. `formatListNumber` (`ordinal`, `format`: any string) refuses an ordinal above
  *   100000, which would write a roman numeral of that many thousands.
+ * - Range styles of `text/style-runs.ts` on the layer's runs (`id`, `start`, `end`: whole numbers
+ *   from 0 to the length): `applyStyleToRange` (`patch`), `removeStyleFromRange` (`keys`),
+ *   `toggleBoldInRange`, `toggleItalicInRange`, `toggleUnderlineInRange` (the runs they return).
+ * - Typing over the layer's runs (`id`; positions are whole numbers from 0 to the length, counts
+ *   from 0 to 1000000): `insertedStyleAt` (`start`, `useStyle`: BEFORE or AFTER; the style is
+ *   returned as the `style` of one run), `insertRunsWithStyle` (`pos`, `length`, `style`),
+ *   `adjustRunsForDelete` (`start`, `length`), `runsAfterTyping` (`start`, `end`, `typedLength`).
+ * - `formatText` (`id`, `format`: bold, italic or underline, optional `range`: two whole numbers):
+ *   the text editor's ⌘B, ⌘I and ⌘U (`canvas/text-edit/formatting.ts`) with that range selected,
+ *   or on the whole layer without one.
  * - `collectNodeFontFaces` (`id`) and `collectGraphFontKeys` (`ids`) of
  *   `text/requirements/collect.ts`: the faces a text draws in, as they load.
  */
@@ -84,6 +94,19 @@ import {
   textList,
   textOrNull
 } from '../scene-graph/core.ts'
+import {
+  adjustRunsForDelete,
+  applyStyleToRange,
+  insertedStyleAt,
+  insertRunsWithStyle,
+  removeStyleFromRange,
+  runsAfterTyping,
+  toggleBoldInRange,
+  toggleDecorationInRange,
+  toggleItalicInRange
+} from '../../../packages/core/src/text/style-runs.ts'
+import { createTextFormattingActions } from '../../../packages/vue/src/canvas/text-edit/formatting.ts'
+import type { Editor } from '../../../packages/core/src/editor/create.ts'
 import { canonicalNodeFields, checkNodeFields } from '../scene-graph/types/check.ts'
 import { editorOf, runEditorScriptWith, type SliceOps } from './editor/ops.ts'
 
@@ -147,6 +170,27 @@ function runsOut(styleRuns: StyleRun[]): string {
 
 function spanOut(span: HyperlinkSpan): unknown {
   return { start: span.start, end: span.end, link: linkOut(span.link) }
+}
+
+/** `start` and `end` of a range op: whole numbers from 0 to the text's length. */
+function rangeOf(op: Op, length: number): [number, number] {
+  return [index(op, 'start', length), index(op, 'end', length)]
+}
+
+const FORMATS = ['bold', 'italic', 'underline'] as const
+
+/** The largest inserted or deleted length the typing ops take. */
+const COUNT_LIMIT = 1000000
+
+/** `range` of `formatText`: missing, or two whole numbers from 0 to the text's length. */
+function formatRange(op: Op, length: number): [number, number] | null {
+  if (op.range === undefined) return null
+  const value = decode(op.range)
+  const whole = (item: unknown): item is number =>
+    typeof item === 'number' && Number.isInteger(item) && item >= 0 && item <= length
+  if (!Array.isArray(value) || value.length !== 2 || !value.every(whole))
+    throw new InvalidOpError(`"range" must be two whole numbers from 0 to ${length}`)
+  return [value[0], value[1]]
 }
 
 /** Above this, the TS list numbering takes seconds; the driver refuses it. */
@@ -224,6 +268,90 @@ const e6Ops: SliceOps = (name, op, run) => {
       const start = num(op, 'start')
       const end = num(op, 'end')
       return encode(linkOut(hyperlinkInRange(node, start, end)))
+    }
+    case 'applyStyleToRange': {
+      const node = nodeOf(run.graph, op)
+      const [start, end] = rangeOf(op, node.text.length)
+      const patch = stylePatch(op, 'patch')
+      return runsOut(applyStyleToRange(node.styleRuns, start, end, patch, node.text.length))
+    }
+    case 'removeStyleFromRange': {
+      const node = nodeOf(run.graph, op)
+      const [start, end] = rangeOf(op, node.text.length)
+      const keys = textList(op, 'keys') as (keyof CharacterStyleOverride)[]
+      return runsOut(removeStyleFromRange(node.styleRuns, start, end, keys, node.text.length))
+    }
+    case 'insertedStyleAt': {
+      const node = nodeOf(run.graph, op)
+      const start = index(op, 'start', node.text.length)
+      const source = text(op, 'useStyle')
+      if (source !== 'BEFORE' && source !== 'AFTER')
+        throw new InvalidOpError('"useStyle" must be BEFORE or AFTER')
+      const style = insertedStyleAt(node.styleRuns, node.text.length, start, source)
+      return runsOut([{ start: 0, length: 0, style }])
+    }
+    case 'insertRunsWithStyle': {
+      const node = nodeOf(run.graph, op)
+      const pos = index(op, 'pos', node.text.length)
+      const length = index(op, 'length', COUNT_LIMIT)
+      const style = stylePatch(op, 'style')
+      return runsOut(insertRunsWithStyle(node.styleRuns, pos, length, style))
+    }
+    case 'adjustRunsForDelete': {
+      const node = nodeOf(run.graph, op)
+      const start = index(op, 'start', node.text.length)
+      const length = index(op, 'length', COUNT_LIMIT)
+      return runsOut(adjustRunsForDelete(node.styleRuns, start, length))
+    }
+    case 'runsAfterTyping': {
+      const node = nodeOf(run.graph, op)
+      const [start, end] = rangeOf(op, node.text.length)
+      const typed = index(op, 'typedLength', COUNT_LIMIT)
+      return runsOut(runsAfterTyping(node.styleRuns, node.text.length, start, end, typed))
+    }
+    case 'toggleBoldInRange': {
+      const node = nodeOf(run.graph, op)
+      const [start, end] = rangeOf(op, node.text.length)
+      return runsOut(toggleBoldInRange(node.styleRuns, start, end, node.fontWeight, node.text.length).runs)
+    }
+    case 'toggleItalicInRange': {
+      const node = nodeOf(run.graph, op)
+      const [start, end] = rangeOf(op, node.text.length)
+      return runsOut(toggleItalicInRange(node.styleRuns, start, end, node.italic, node.text.length).runs)
+    }
+    case 'toggleUnderlineInRange': {
+      const node = nodeOf(run.graph, op)
+      const [start, end] = rangeOf(op, node.text.length)
+      return runsOut(
+        toggleDecorationInRange(
+          node.styleRuns,
+          start,
+          end,
+          'UNDERLINE',
+          node.textDecoration,
+          node.text.length
+        ).runs
+      )
+    }
+    case 'formatText': {
+      const id = text(op, 'id')
+      const format = text(op, 'format')
+      if (!FORMATS.some((name) => name === format))
+        throw new InvalidOpError(`"format" must be one of ${FORMATS.join(', ')}`)
+      const editor = editorOf(run.graph).editor
+      const node = run.graph.getNode(id)
+      if (!node) throw new InvalidOpError('no node')
+      const range = formatRange(op, node.text.length)
+      // The text editor the actions read: a selected range, or none for the whole layer.
+      const textEditor = range && { getSelectionRange: () => range, rebuildParagraph: () => {} }
+      const store = new Proxy(editor, {
+        get: (target, key) => (key === 'textEditor' ? textEditor : Reflect.get(target, key))
+      }) as Editor
+      const actions = createTextFormattingActions(store)
+      if (format === 'bold') actions.toggleBold(node)
+      else if (format === 'italic') actions.toggleItalic(node)
+      else actions.toggleUnderline(node)
+      return encode(undefined)
     }
     case 'editorUpdateNode': {
       const id = text(op, 'id')

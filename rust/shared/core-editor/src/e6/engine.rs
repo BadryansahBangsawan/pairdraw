@@ -22,8 +22,17 @@ use super::style::{
 use crate::R;
 
 /// The operations this module answers.
-pub(super) const OPS: [&str; 12] = [
+pub(super) const OPS: [&str; 21] = [
     "characterStyles",
+    "insertedStyleAt",
+    "insertRunsWithStyle",
+    "adjustRunsForDelete",
+    "runsAfterTyping",
+    "applyStyleToRange",
+    "removeStyleFromRange",
+    "toggleBoldInRange",
+    "toggleItalicInRange",
+    "toggleUnderlineInRange",
     "mixedTextStyleKeys",
     "textStyleChanges",
     "styleRunsWithPatch",
@@ -40,6 +49,9 @@ pub(super) const OPS: [&str; 12] = [
 /// Above this, the TS list numbering takes seconds: the driver reads a deeper indent as this,
 /// and refuses a larger ordinal.
 const LIST_LIMIT: f64 = 100000.0;
+
+/// The largest inserted or deleted length the typing ops take.
+const COUNT_LIMIT: f64 = 1_000_000.0;
 
 /// The text layer `id` names.
 fn node_of(g: &Graph, op: Op<'_>) -> R<SceneNode> {
@@ -168,6 +180,80 @@ pub(super) fn op(g: &Graph, name: &str, op: Op<'_>) -> R<String> {
                     })
                     .collect(),
             )
+        }
+        "insertedStyleAt" => {
+            let start = index(op, "start", length)?;
+            let source = match String::from_utf16_lossy(&text(op, "useStyle")?.0).as_str() {
+                "BEFORE" => super::InsertStyleSource::Before,
+                "AFTER" => super::InsertStyleSource::After,
+                _ => return Err(invalid("\"useStyle\" must be BEFORE or AFTER")),
+            };
+            let runs: &[StyleRun] = node.style_runs.value().map_or(&[], Vec::as_slice);
+            let style = super::inserted_style_at(runs, length, start, source);
+            runs_out(vec![StyleRun {
+                start: 0.0,
+                length: 0.0,
+                style,
+            }])
+        }
+        "insertRunsWithStyle" => {
+            let pos = index(op, "pos", length)?;
+            let count = index(op, "length", COUNT_LIMIT)?;
+            let style = style_patch(op, "style")?;
+            let runs: &[StyleRun] = node.style_runs.value().map_or(&[], Vec::as_slice);
+            runs_out(super::insert_runs_with_style(runs, pos, count, &style))
+        }
+        "adjustRunsForDelete" => {
+            let start = index(op, "start", length)?;
+            let count = index(op, "length", COUNT_LIMIT)?;
+            let runs: &[StyleRun] = node.style_runs.value().map_or(&[], Vec::as_slice);
+            runs_out(super::adjust_runs_for_delete(runs, start, count))
+        }
+        "runsAfterTyping" => {
+            let start = index(op, "start", length)?;
+            let end = index(op, "end", length)?;
+            let typed = index(op, "typedLength", COUNT_LIMIT)?;
+            let runs: &[StyleRun] = node.style_runs.value().map_or(&[], Vec::as_slice);
+            runs_out(super::runs_after_typing(runs, length, start, end, typed))
+        }
+        "applyStyleToRange"
+        | "removeStyleFromRange"
+        | "toggleBoldInRange"
+        | "toggleItalicInRange"
+        | "toggleUnderlineInRange" => {
+            use super::runs;
+            let start = index(op, "start", length)?;
+            let end = index(op, "end", length)?;
+            let runs_now: &[StyleRun] = node.style_runs.value().map_or(&[], Vec::as_slice);
+            let units = length as usize;
+            let weight = node.font_weight.value().copied().unwrap_or(f64::NAN);
+            let italic = node.italic.value().copied().unwrap_or(false);
+            runs_out(match name {
+                "applyStyleToRange" => {
+                    let patch = style_patch(op, "patch")?;
+                    runs::apply_style_to_range(runs_now, start, end, &patch, units)
+                }
+                "removeStyleFromRange" => {
+                    let keys: Vec<String> =
+                        text_list(op, "keys")?.iter().map(String::clone).collect();
+                    let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
+                    runs::remove_style_from_range(runs_now, start, end, &keys, units)
+                }
+                "toggleBoldInRange" => {
+                    runs::toggle_bold_in_range(runs_now, start, end, weight, units)
+                }
+                "toggleItalicInRange" => {
+                    runs::toggle_italic_in_range(runs_now, start, end, italic, units)
+                }
+                _ => runs::toggle_decoration_in_range(
+                    runs_now,
+                    start,
+                    end,
+                    scene_graph::types::TextDecoration::Underline,
+                    node.text_decoration.value().copied(),
+                    units,
+                ),
+            })
         }
         "mixedTextStyleKeys" => {
             let start = optional_num(op, "start")?.unwrap_or(0.0);

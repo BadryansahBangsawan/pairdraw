@@ -172,6 +172,10 @@ const OPS: &[&str] = &[
     "wheelSteps",
     "wheelApply",
     "gestureZoom",
+    "transformZoneAt",
+    "pressesTinyLayer",
+    "calculateResizeRect",
+    "isPastDragThreshold",
     "figCompression",
     "setFigCompression",
     "snapshotPage",
@@ -228,6 +232,16 @@ fn id_list(op: Op<'_>, key: &str) -> R<Vec<JsString>> {
             .collect(),
         Some(_) => Err(bad()),
     }
+}
+
+/// The layer box the transform-zone ops test against (`rx`, `ry`, `rw`, `rh`).
+fn zone_rect(op: Op<'_>) -> R<crate::canvas_input::Rect> {
+    Ok(crate::canvas_input::Rect {
+        x: num(op, "rx")?,
+        y: num(op, "ry")?,
+        width: num(op, "rw")?,
+        height: num(op, "rh")?,
+    })
 }
 
 fn point(x: f64, y: f64) -> String {
@@ -623,6 +637,65 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
                 undefined()
             })
         }
+        "transformZoneAt" => {
+            use crate::canvas_input::{Zone, transform_zone_at};
+            // Read in the TS order: the point, the box, then the zoom.
+            let (x, y) = (num(op, "x")?, num(op, "y")?);
+            let rect = zone_rect(op)?;
+            Ok(match transform_zone_at((x, y), rect, num(op, "zoom")?) {
+                None => "null".to_owned(),
+                Some(Zone::Resize(handle)) => {
+                    format!(r#"{{"kind":"resize","handle":"{}"}}"#, handle.name())
+                }
+                Some(Zone::Rotate(corner)) => {
+                    format!(r#"{{"kind":"rotate","corner":"{corner}"}}"#)
+                }
+            })
+        }
+        "pressesTinyLayer" => {
+            let (x, y) = (num(op, "x")?, num(op, "y")?);
+            let rect = zone_rect(op)?;
+            bool_text(crate::canvas_input::presses_tiny_layer(
+                (x, y),
+                rect,
+                num(op, "zoom")?,
+            ))
+        }
+        "calculateResizeRect" => {
+            use crate::canvas_input::{Handle, Rect, calculate_resize_rect};
+            let name = text(op, "handle")?;
+            let Some(handle) = Handle::ALL
+                .into_iter()
+                .find(|h| name.0.iter().copied().eq(h.name().encode_utf16()))
+            else {
+                let names: Vec<&str> = Handle::ALL.iter().map(|h| h.name()).collect();
+                return Err(invalid(format!(
+                    "\"handle\" must be one of {}",
+                    names.join(", ")
+                )));
+            };
+            let orig = Rect {
+                x: num(op, "x")?,
+                y: num(op, "y")?,
+                width: num(op, "width")?,
+                height: num(op, "height")?,
+            };
+            let (dx, dy) = (num(op, "dx")?, num(op, "dy")?);
+            let r = calculate_resize_rect(handle, orig, dx, dy, optional_num(op, "aspect")?);
+            Ok(format!(
+                r#"{{"x":{},"y":{},"width":{},"height":{}}}"#,
+                enc_num(r.x),
+                enc_num(r.y),
+                enc_num(r.width),
+                enc_num(r.height)
+            ))
+        }
+        "isPastDragThreshold" => bool_text(crate::canvas_input::is_past_drag_threshold(
+            num(op, "startX")?,
+            num(op, "startY")?,
+            num(op, "x")?,
+            num(op, "y")?,
+        )),
         "figCompression" => with_editor(script, |_| {
             Ok(sg_script::encode::enc_str(pages::fig_compression(g)))
         }),

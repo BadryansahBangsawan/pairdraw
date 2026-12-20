@@ -9,7 +9,7 @@
     {
       "name": "runEditorE6Script",
       "file": "e6.ts",
-      "line": 158,
+      "line": 449,
       "params": [
         {
           "name": "script",

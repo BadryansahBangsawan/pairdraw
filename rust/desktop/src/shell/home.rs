@@ -41,6 +41,7 @@ impl Shell {
         self.refresh_tabs();
         self.refresh_home();
         self.refresh_menu();
+        self.refresh_canvas_ui();
     }
 
     /// A tab came to the front: the canvas shows its editor, or Home shows.
@@ -52,7 +53,7 @@ impl Shell {
         }
     }
 
-    fn refresh_tabs(&self) {
+    pub(super) fn refresh_tabs(&self) {
         let Some(window) = self.window() else { return };
         let workspace = self.workspace.borrow();
         let new_file = text_or("files", "newFile", "New file");

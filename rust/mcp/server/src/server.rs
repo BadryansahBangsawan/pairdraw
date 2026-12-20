@@ -173,7 +173,7 @@ async fn handle_health(State(state): State<AppState>, headers: HeaderMap) -> Res
     obj.insert("version".to_owned(), Value::String(state.version.clone()));
     obj.insert(
         "installCommand".to_owned(),
-        Value::String(format!("npm install -g @pairdraw/mcp@{}", state.version)),
+        Value::String(pairdraw_mcp_install::install_command(&state.version)),
     );
     obj.insert(
         "authRequired".to_owned(),

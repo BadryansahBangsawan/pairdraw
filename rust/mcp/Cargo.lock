@@ -1873,11 +1873,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "pairdraw-mcp-install"
+version = "0.22.5"
+dependencies = [
+ "js-json",
+ "serde",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
 name = "pairdraw-mcp-manifest"
 version = "0.22.5"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "pairdraw-mcp-npm-install"
+version = "0.22.5"
+dependencies = [
+ "pairdraw-mcp-install",
+]
+
+[[package]]
+name = "pairdraw-mcp-npm-runner"
+version = "0.22.5"
+dependencies = [
+ "pairdraw-mcp-npm-install",
 ]
 
 [[package]]
@@ -1892,6 +1916,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "js-json",
+ "pairdraw-mcp-install",
  "pairdraw-mcp-manifest",
  "rmcp",
  "rustix",

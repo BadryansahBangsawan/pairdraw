@@ -1,0 +1,13 @@
+[package]
+name = "pairdraw-mcp-npm-install"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Installs an agent adapter package globally with npm for the MCP companion"
+
+[dependencies]
+pairdraw-mcp-install = { path = "../install" }
+
+[lints]
+workspace = true

@@ -1,0 +1,15 @@
+{
+  "unit": "driver.ts",
+  "files": 11,
+  "fingerprint": "d2f94b1b70d1d30d",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 731,
+  "cases_hash": "4c3f5c31b69d411b",
+  "generated": 731,
+  "dropped": 0,
+  "inapplicable": 0
+}

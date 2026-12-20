@@ -1,0 +1,13 @@
+[package]
+name = "pairdraw-mcp-npm-runner"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Thin std::process::Command runner for pairdraw-mcp-npm-install"
+
+[dependencies]
+pairdraw-mcp-npm-install = { path = "../npm-install" }
+
+[lints]
+workspace = true

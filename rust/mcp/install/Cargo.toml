@@ -1,0 +1,16 @@
+[package]
+name = "pairdraw-mcp-install"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Installs Pairdraw's MCP server into agent config files and prints its install command"
+
+[dependencies]
+js-json = { path = "../../shared/js-json" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+toml = "1.1"
+
+[lints]
+workspace = true

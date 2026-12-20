@@ -161,6 +161,7 @@ fn add_snapshot_node(
             node.plugin_data.value().map(Vec::as_slice).unwrap_or(&[]),
         ));
     }
+    crate::revision::copy_raw_node(source, source_id, target, &created);
     mapped.insert(source_id.clone(), created.clone());
     for child in node.child_ids.value().map(Vec::as_slice).unwrap_or(&[]) {
         add_snapshot_node(source, target, source_values, child, &created, mapped)?;
@@ -336,20 +337,27 @@ fn check_clone_fields(value: &Value) -> R<()> {
     Ok(())
 }
 
-/// `createLibraryRevision(input)`: the revision's manifest and its snapshot graph.
+/// `createLibraryRevision(input)`: the revision's manifest and its snapshot graph, with the
+/// current clock for an absent `publishedAt`.
 pub fn create_revision(input: &JsValue) -> R<(JsValue, Graph)> {
-    create_revision_inner(input, 1).map(|(manifest, graph, _)| (manifest, graph))
+    create_revision_with_now(input, &crate::util::now_iso())
+}
+
+/// `createLibraryRevision(input)` with `now` as the clock when `publishedAt` is absent.
+pub fn create_revision_with_now(input: &JsValue, now: &str) -> R<(JsValue, Graph)> {
+    create_revision_inner(input, 1, now).map(|(manifest, graph, _)| (manifest, graph))
 }
 
 /// `createRevision` after `start - 1` ids were already handed out: the app's seed builds its
 /// source graph with the same counter the snapshot continues.
 pub fn create_revision_after(input: &JsValue, start: u64) -> R<(JsValue, Graph)> {
-    create_revision_inner(input, start).map(|(manifest, graph, _)| (manifest, graph))
+    create_revision_inner(input, start, &crate::util::now_iso())
+        .map(|(manifest, graph, _)| (manifest, graph))
 }
 
 /// The canonical node of every asset root, for comparing hashes field by field.
 pub fn create_canonicals(input: &JsValue) -> R<JsValue> {
-    let (_, _, canonicals) = create_revision_inner(input, 1)?;
+    let (_, _, canonicals) = create_revision_inner(input, 1, &crate::util::now_iso())?;
     let mut out = Vec::new();
     for canonical in canonicals {
         out.push(
@@ -360,7 +368,11 @@ pub fn create_canonicals(input: &JsValue) -> R<JsValue> {
     Ok(JsValue::Array(out))
 }
 
-fn create_revision_inner(input: &JsValue, start: u64) -> R<(JsValue, Graph, Vec<Value>)> {
+fn create_revision_inner(
+    input: &JsValue,
+    start: u64,
+    now: &str,
+) -> R<(JsValue, Graph, Vec<Value>)> {
     let library_id = own(input, "libraryId").unwrap_or(JsValue::Undefined);
     assert_library_id(&js_display(&library_id))?;
     let graph_value = own(input, "graph").unwrap_or(JsValue::Undefined);
@@ -561,7 +573,7 @@ fn create_revision_inner(input: &JsValue, start: u64) -> R<(JsValue, Graph, Vec<
         Some(value) => marker_value(&value)?,
     };
     let published_at = match own(input, "publishedAt") {
-        Some(JsValue::Undefined) | Some(JsValue::Null) | None => json!(js_now()),
+        Some(JsValue::Undefined) | Some(JsValue::Null) | None => json!(now),
         Some(value) => marker_value(&value)?,
     };
     let description = match own(input, "description") {
@@ -917,11 +929,6 @@ fn snapshot_values(
         values.insert(id, value);
     }
     values
-}
-
-/// A clock every driver case pins; the TS side passes `publishedAt` explicitly.
-fn js_now() -> String {
-    "2026-01-01T00:00:00.000Z".to_owned()
 }
 
 /// The manifest and graph facts a create case compares, with snapshot ids normalized out.

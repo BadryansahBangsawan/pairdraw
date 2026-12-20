@@ -14,8 +14,126 @@ use crate::stored::{encode_stored_value, own};
 type R<T> = Result<T, String>;
 
 pub const MAX_LIBRARY_REVISION_BYTES: usize = 50 * 1024 * 1024;
+pub const MAX_LIBRARY_IMAGE_BYTES: usize = MAX_LIBRARY_REVISION_BYTES;
 pub const MAX_LIBRARY_NODES: usize = 50_000;
 pub const MAX_LIBRARY_IMAGES: usize = 500;
+
+/// The class names of the validation errors (`validation.ts:13,27`).
+pub const INTEGRITY_ERROR_CLASS: &str = "LibraryRevisionIntegrityError";
+pub const NOT_FOUND_ERROR_CLASS: &str = "LibraryRevisionNotFoundError";
+
+/// The library errors the TS library throws, carrying the class and message so predicates
+/// match the same variant rather than the message text. Convert to a string only at a boundary.
+#[derive(Clone, Debug, PartialEq)]
+pub enum LibraryError {
+    Integrity(String),
+    NotFound {
+        library_id: String,
+        revision_id: Option<String>,
+    },
+    /// A plain `Error`, whose message is kept as given.
+    Message(String),
+    /// A JavaScript built-in error (`TypeError` and the like) carried with its class.
+    Builtin {
+        class: &'static str,
+        message: String,
+    },
+}
+
+impl LibraryError {
+    /// A `LibraryRevisionIntegrityError`.
+    pub fn integrity(message: impl Into<String>) -> Self {
+        Self::Integrity(message.into())
+    }
+
+    /// A `LibraryRevisionNotFoundError`: `libraryId/revisionId`, `latest` when absent.
+    pub fn not_found(library_id: impl Into<String>, revision_id: Option<String>) -> Self {
+        Self::NotFound {
+            library_id: library_id.into(),
+            revision_id,
+        }
+    }
+
+    /// A plain `Error`.
+    pub fn plain(message: impl Into<String>) -> Self {
+        Self::Message(message.into())
+    }
+
+    /// An error string produced by the port (`TypeError: ...` is a built-in class, else plain).
+    pub fn from_js_error(error: String) -> Self {
+        for class in ["TypeError", "RangeError", "SyntaxError"] {
+            let prefix = format!("{class}: ");
+            if let Some(rest) = error.strip_prefix(&prefix) {
+                return Self::Builtin {
+                    class,
+                    message: rest.to_owned(),
+                };
+            }
+        }
+        Self::Message(error)
+    }
+
+    /// The JavaScript error class name (`Error` for a plain error).
+    pub fn class_name(&self) -> &'static str {
+        match self {
+            Self::Integrity(_) => INTEGRITY_ERROR_CLASS,
+            Self::NotFound { .. } => NOT_FOUND_ERROR_CLASS,
+            Self::Message(_) => "Error",
+            Self::Builtin { class, .. } => class,
+        }
+    }
+
+    /// The JavaScript error message.
+    pub fn message(&self) -> String {
+        match self {
+            Self::Integrity(message) => message.clone(),
+            Self::NotFound {
+                library_id,
+                revision_id,
+            } => format!(
+                "Library revision not found: {library_id}/{}",
+                revision_id.as_deref().unwrap_or("latest")
+            ),
+            Self::Message(message) => message.clone(),
+            Self::Builtin { message, .. } => message.clone(),
+        }
+    }
+
+    /// The `Class: message` string a NAPI boundary raises (`Error` carries no prefix).
+    pub fn to_wire(&self) -> String {
+        let class = self.class_name();
+        if class == "Error" {
+            self.message()
+        } else {
+            format!("{class}: {}", self.message())
+        }
+    }
+
+    /// `isLibraryRevisionIntegrityError`.
+    pub fn is_integrity(&self) -> bool {
+        matches!(self, Self::Integrity(_))
+    }
+
+    /// `isLibraryRevisionNotFoundError`.
+    pub fn is_not_found(&self) -> bool {
+        matches!(self, Self::NotFound { .. })
+    }
+}
+
+/// `isLibraryRevisionIntegrityError(error)`.
+pub fn is_library_revision_integrity_error(error: &LibraryError) -> bool {
+    error.is_integrity()
+}
+
+/// `isLibraryRevisionNotFoundError(error)`.
+pub fn is_library_revision_not_found_error(error: &LibraryError) -> bool {
+    error.is_not_found()
+}
+
+/// `validateLibraryRevision(revision)` with typed errors.
+pub fn validate_library_revision(revision: &JsValue, graph: &Graph) -> Result<(), LibraryError> {
+    validate_revision(revision, graph).map_err(LibraryError::Integrity)
+}
 
 fn text(value: Option<JsValue>) -> String {
     match value {

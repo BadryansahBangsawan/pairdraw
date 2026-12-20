@@ -1,15 +1,159 @@
 {
   "unit": "library.ts",
-  "files": 14,
-  "fingerprint": "9f2861b8d94a573d",
+  "files": 23,
+  "fingerprint": "74275eafa5e538f2",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
     "messages": true
   },
-  "cases": 641,
-  "cases_hash": "8ca02c94ec9e2e7c",
-  "generated": 641,
+  "cases": 711,
+  "cases_hash": "407697898078c87f",
+  "coverage": {
+    "lines": 2645,
+    "reached": 2357,
+    "files": [
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/asset-keys.ts",
+        "lines": 85,
+        "reached": 85,
+        "missed": ""
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/builtin/basics.ts",
+        "lines": 136,
+        "reached": 136,
+        "missed": ""
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/copied-references.ts",
+        "lines": 81,
+        "reached": 80,
+        "missed": "32"
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/definitions.ts",
+        "lines": 19,
+        "reached": 19,
+        "missed": ""
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/diff.ts",
+        "lines": 26,
+        "reached": 26,
+        "missed": ""
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/hash.ts",
+        "lines": 34,
+        "reached": 31,
+        "missed": "13, 31-32"
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/identity.ts",
+        "lines": 19,
+        "reached": 19,
+        "missed": ""
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/instance-updates.ts",
+        "lines": 74,
+        "reached": 73,
+        "missed": "12"
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/materialize.ts",
+        "lines": 158,
+        "reached": 158,
+        "missed": ""
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/registry.ts",
+        "lines": 55,
+        "reached": 52,
+        "missed": "32, 53-54"
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/revision.ts",
+        "lines": 34,
+        "reached": 34,
+        "missed": ""
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/schema.ts",
+        "lines": 84,
+        "reached": 84,
+        "missed": ""
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/selective.ts",
+        "lines": 94,
+        "reached": 94,
+        "missed": ""
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/serialization.ts",
+        "lines": 116,
+        "reached": 115,
+        "missed": "90"
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/snapshot.ts",
+        "lines": 210,
+        "reached": 199,
+        "missed": "37-40, 112, 152-155, 193, 197"
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/source-publication.ts",
+        "lines": 24,
+        "reached": 24,
+        "missed": ""
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/types.ts",
+        "lines": 63,
+        "reached": 63,
+        "missed": ""
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/update.ts",
+        "lines": 92,
+        "reached": 92,
+        "missed": ""
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/packages/core/src/library/validation.ts",
+        "lines": 81,
+        "reached": 78,
+        "missed": "52, 58, 60"
+      },
+      {
+        "file": "library.ts",
+        "lines": 616,
+        "reached": 579,
+        "missed": "76-77, 194-195, 241-270, 556-557, 608"
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/rust/parity/scene-graph/core/codec.ts",
+        "lines": 102,
+        "reached": 96,
+        "missed": "48, 62-64, 79, 83"
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/rust/parity/scene-graph/types/check.ts",
+        "lines": 322,
+        "reached": 132,
+        "missed": "61-63, 67-69, 72-79, 81-93, 125-136, 149-150, 161-168, 172-174, 181-184, 192-202, 212-222, 224-230, 232-236, 238-240, 243-246, 250-265, 267-275, 277-334, 338-340, 344-350"
+      },
+      {
+        "file": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/rust/parity/scene-graph/types/table.ts",
+        "lines": 120,
+        "reached": 88,
+        "missed": "91-92, 94-116, 120-124, 136-137"
+      }
+    ]
+  },
+  "generated": 711,
   "dropped": 0,
   "inapplicable": 0
 }

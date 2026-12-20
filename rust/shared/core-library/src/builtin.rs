@@ -3,6 +3,8 @@
 //! authored content, so it is built through the scene graph directly, never through a script.
 
 use std::cell::RefCell;
+
+use js_value::JsValue;
 use std::rc::Rc;
 
 use scene_graph::scene::{Graph, IdGen};
@@ -65,6 +67,50 @@ fn label(
             ("fills", fills),
         ],
     )
+}
+
+/// `publishBasicsLibrary(catalog, publishedAt)` (`basics.ts:139`).
+pub fn publish_basics_library(
+    catalog: &mut crate::registry::MemoryLibraryCatalog,
+    published_at: Option<&str>,
+) -> Result<(JsValue, Graph), String> {
+    let (graph, roots) = build_basics_graph()?;
+    let serialized = crate::stored::serialize_typed_revision(&JsValue::Null, &graph)?;
+    let graph_value = crate::stored::own(&serialized, "graph").unwrap_or(JsValue::Undefined);
+    let asset_node_ids = JsValue::Array(
+        roots
+            .iter()
+            .map(|root| JsValue::String(root.0.clone()))
+            .collect(),
+    );
+    let input = crate::util::object(vec![
+        (
+            "libraryId",
+            JsValue::String(BUILTIN_LIBRARY_ID.encode_utf16().collect()),
+        ),
+        (
+            "name",
+            JsValue::String(BUILTIN_LIBRARY_NAME.encode_utf16().collect()),
+        ),
+        (
+            "description",
+            JsValue::String(BUILTIN_LIBRARY_DESCRIPTION.encode_utf16().collect()),
+        ),
+        ("graph", graph_value),
+        ("assetNodeIds", asset_node_ids),
+        (
+            "publishedAt",
+            JsValue::String(
+                published_at
+                    .unwrap_or(BUILTIN_LIBRARY_PUBLISHED_AT)
+                    .encode_utf16()
+                    .collect(),
+            ),
+        ),
+    ]);
+    catalog
+        .publish_revision(&input)
+        .map_err(|error| error.to_wire())
 }
 
 /// Builds the basics set on the graph's first page and returns the asset roots in publish order.

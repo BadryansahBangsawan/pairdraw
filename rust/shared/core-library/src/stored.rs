@@ -4,7 +4,7 @@
 use js_value::{JsObject, JsValue, ops, units};
 use scene_graph::scene::Graph;
 use scene_graph::scene::variables::model::{enc_collection, enc_variable};
-use scene_graph::types::encode_node;
+use scene_graph::types::{JsString, encode_node};
 
 pub const MAP_TAG: &str = "pairdraw/map";
 pub const OBJECT_TAG: &str = "pairdraw/object";
@@ -521,7 +521,13 @@ const STROKE_KEYS: [&str; 8] = [
 
 const COLOR_KEYS: [&str; 4] = ["r", "g", "b", "a"];
 
-const TS_SHAPES: [&[&str]; 8] = [
+const PLUGIN_DATA_KEYS: [&str; 3] = ["pluginId", "key", "value"];
+
+const LIBRARY_SOURCE_KEYS: [&str; 3] = ["identity", "sourceNodeId", "readOnly"];
+
+const LIBRARY_IDENTITY_KEYS: [&str; 3] = ["libraryId", "assetKey", "revisionId"];
+
+const TS_SHAPES: [&[&str]; 11] = [
     &NODE_KEYS,
     &SOURCE_KEYS,
     &FIG_KEYS,
@@ -530,34 +536,53 @@ const TS_SHAPES: [&[&str]; 8] = [
     &FILL_KEYS,
     &STROKE_KEYS,
     &COLOR_KEYS,
+    &PLUGIN_DATA_KEYS,
+    &LIBRARY_SOURCE_KEYS,
+    &LIBRARY_IDENTITY_KEYS,
 ];
 
 /// Reorders an object whose key set matches one `createDefaultNode` builds into its construction
-/// order; other objects keep their order, with nested values reordered the same way.
-fn order_ts_shape(value: JsValue) -> JsValue {
+/// order; other objects keep their order, with nested values reordered the same way. With
+/// `keep_undefined`, an undefined-valued member stays (the parity marker encodes it), and the
+/// node shape admits the template's trailing `booleanOperation`.
+fn order_ts_shape(value: JsValue, keep_undefined: bool) -> JsValue {
     match value {
-        JsValue::Array(items) => JsValue::Array(items.into_iter().map(order_ts_shape).collect()),
+        JsValue::Array(items) => JsValue::Array(
+            items
+                .into_iter()
+                .map(|item| order_ts_shape(item, keep_undefined))
+                .collect(),
+        ),
         JsValue::Object(_) => {
-            // `JSON.stringify` drops an undefined object value, so the shape matches only without it.
+            // `JSON.stringify` drops an undefined object value, so the shape matches only without
+            // it; the marker encoder keeps it.
             let entries = own_entries(&value);
             let mut by_key: indexmap::IndexMap<String, JsValue> = entries
                 .into_iter()
-                .filter(|(_, item)| !matches!(item, JsValue::Undefined))
+                .filter(|(_, item)| keep_undefined || !matches!(item, JsValue::Undefined))
                 .map(|(key, item)| (String::from_utf16_lossy(&key), item))
                 .collect();
             let shape = TS_SHAPES.iter().find(|shape| {
-                shape.len() == by_key.len() && shape.iter().all(|key| by_key.contains_key(*key))
+                if shape.len() == by_key.len() && shape.iter().all(|key| by_key.contains_key(*key))
+                {
+                    return true;
+                }
+                keep_undefined
+                    && shape.len() == NODE_KEYS.len()
+                    && by_key.len() == shape.len() + 1
+                    && by_key.contains_key("booleanOperation")
+                    && shape.iter().all(|key| by_key.contains_key(*key))
             });
             let mut ordered = JsObject::new();
             if let Some(shape) = shape {
                 for key in shape.iter() {
                     if let Some(item) = by_key.shift_remove(*key) {
-                        ordered.insert(*key, order_ts_shape(item));
+                        ordered.insert(*key, order_ts_shape(item, keep_undefined));
                     }
                 }
             }
             for (key, item) in by_key {
-                ordered.insert(&key, order_ts_shape(item));
+                ordered.insert(&key, order_ts_shape(item, keep_undefined));
             }
             JsValue::Object(ordered)
         }
@@ -570,6 +595,15 @@ fn order_ts_shape(value: JsValue) -> JsValue {
 /// through unchanged, so a graph built by `createNode` keeps that order while a decoded one keeps
 /// its own.
 pub fn nodes_in_construction_order(revision: &JsValue) -> JsValue {
+    order_nodes_in_construction_order(revision, false)
+}
+
+/// [`nodes_in_construction_order`] retaining undefined-valued members, for the parity markers.
+pub fn nodes_in_construction_order_keep_undefined(revision: &JsValue) -> JsValue {
+    order_nodes_in_construction_order(revision, true)
+}
+
+fn order_nodes_in_construction_order(revision: &JsValue, keep_undefined: bool) -> JsValue {
     let JsValue::Object(_) = revision else {
         return revision.clone();
     };
@@ -589,7 +623,7 @@ pub fn nodes_in_construction_order(revision: &JsValue) -> JsValue {
                         .into_iter()
                         .map(|pair| match pair {
                             JsValue::Array(mut parts) if parts.len() == 2 => {
-                                parts[1] = order_ts_shape(parts[1].clone());
+                                parts[1] = order_ts_shape(parts[1].clone(), keep_undefined);
                                 JsValue::Array(parts)
                             }
                             other => other,
@@ -605,6 +639,41 @@ pub fn nodes_in_construction_order(revision: &JsValue) -> JsValue {
         out.insert(&key, JsValue::Object(graph));
     }
     JsValue::Object(out)
+}
+
+/// `serializeLibraryRevision({manifest, graph})` from the typed graph with the input revision's
+/// raw node values, refused fields and `rootId` restored, as TS keeps the raw node objects.
+pub fn serialize_typed_revision_with_raw(
+    manifest: &JsValue,
+    graph: &Graph,
+) -> Result<JsValue, String> {
+    let typed = serialize_typed_revision(manifest, graph)?;
+    let ordered = nodes_in_construction_order_keep_undefined(&typed);
+    let raw = crate::revision::graph_raw(graph);
+    let JsValue::Object(mut revision) = ordered else {
+        return Ok(ordered);
+    };
+    if let Some(JsValue::Object(graph_object)) = revision.get_mut("graph") {
+        if let Some(root_id) = raw.root_id.clone() {
+            graph_object.insert("rootId", root_id);
+        }
+        if let Some(JsValue::Array(nodes)) = graph_object.get_mut("nodes") {
+            for pair in nodes.iter_mut() {
+                let JsValue::Array(parts) = pair else {
+                    continue;
+                };
+                if parts.len() != 2 {
+                    continue;
+                }
+                let Some(JsValue::String(id)) = parts.first().cloned() else {
+                    continue;
+                };
+                let typed_node = parts[1].clone();
+                parts[1] = crate::revision::merge_node_with_raw(&JsString(id), &typed_node, &raw);
+            }
+        }
+    }
+    Ok(JsValue::Object(revision))
 }
 
 /// `serializeLibraryRevision({manifest, graph})` from the typed graph: the portable revision a

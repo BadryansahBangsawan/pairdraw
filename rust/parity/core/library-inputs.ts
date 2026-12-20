@@ -8,6 +8,7 @@ import { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
 import { encode } from '../scene-graph/core/codec.ts'
 import { serializeLibraryRevision } from '../../../packages/core/src/library/serialization.ts'
 import { createLibraryRevision } from '../../../packages/core/src/library/revision.ts'
+import type { ComponentLibraryManifest } from '../../../packages/core/src/library/types.ts'
 
 const rows: string[] = []
 const script = (ops: unknown[]) =>
@@ -655,6 +656,963 @@ function richGraph(kind: 'image' | 'instance' | 'variant') {
 }
 for (const kind of ['image', 'instance', 'variant'] as const) {
   script([{ op: 'createRevision', input: publishInput(richGraph(kind)) }])
+}
+
+// --- graph-taking library operations --------------------------------------------------------
+
+function graphRevision(graph: SceneGraph, manifest: Record<string, unknown> = {}) {
+  return { manifest, graph: portableGraph(graph) }
+}
+
+function sourceWithComponents(
+  keys: Array<{ key: string; width?: number; name?: string }>,
+  extra?: (graph: SceneGraph, page: string, nodes: Record<string, string>) => void
+) {
+  const graph = new SceneGraph()
+  const page = graph.getPages()[0]!.id
+  const nodes: Record<string, string> = {}
+  for (const item of keys) {
+    const node = graph.createNode('COMPONENT', page, {
+      name: item.name ?? item.key,
+      componentKey: item.key,
+      width: item.width ?? 40,
+      height: 20
+    })
+    nodes[item.key] = node.id
+  }
+  extra?.(graph, page, nodes)
+  return graph
+}
+
+async function realRevisionFor(
+  graph: SceneGraph,
+  opts: Record<string, unknown> = {}
+): Promise<{ manifest: ComponentLibraryManifest; graph: unknown }> {
+  const revision = await createLibraryRevision({
+    graph,
+    libraryId: 'lib.one',
+    name: 'Library One',
+    previousRevisionId: null,
+    publishedAt: '2026-01-01T00:00:00.000Z',
+    description: '',
+    ...opts
+  } as never)
+  return portable(revision as never) as unknown as {
+    manifest: ComponentLibraryManifest
+    graph: unknown
+  }
+}
+
+function libraryManifest(
+  libraryId: string,
+  revisionId: string,
+  assets: Record<string, unknown>[]
+) {
+  return {
+    schemaVersion: 1,
+    libraryId,
+    name: 'Library One',
+    revisionId,
+    previousRevisionId: null,
+    publishedAt: '2026-01-01T00:00:00.000Z',
+    description: '',
+    assets
+  }
+}
+
+function descriptor(
+  key: string,
+  sourceNodeId: string,
+  extra: Record<string, unknown> = {}
+) {
+  return {
+    key,
+    type: 'COMPONENT',
+    name: key,
+    description: '',
+    sourceNodeId,
+    contentHash: 'hash',
+    ...extra
+  }
+}
+
+// diffLibraryManifests
+{
+  const base = libraryManifest('lib.one', 'rev-1', [
+    descriptor('Same', 's1'),
+    descriptor('Modified', 's2', { contentHash: 'h1' }),
+    descriptor('Renamed', 's3', { name: 'Old' }),
+    descriptor('Removed', 's4')
+  ])
+  const next = libraryManifest('lib.one', 'rev-2', [
+    descriptor('Same', 't1'),
+    descriptor('Modified', 't2', { contentHash: 'h2' }),
+    descriptor('Renamed', 't3', { name: 'New' }),
+    descriptor('Added', 't5')
+  ])
+  script([{ op: 'diffLibraryManifests', previous: base, next }])
+  script([{ op: 'diffLibraryManifests', previous: base, next: base }])
+  script([
+    {
+      op: 'diffLibraryManifests',
+      previous: base,
+      next: libraryManifest('lib.two', 'rev-2', [])
+    }
+  ])
+  script([
+    {
+      op: 'diffLibraryManifests',
+      previous: libraryManifest('lib.one', 'r', []),
+      next: libraryManifest('lib.one', 'r', [descriptor('A', 's')])
+    }
+  ])
+}
+
+// summarizeLibraryUpdate
+{
+  const current = { manifest: libraryManifest('lib.one', 'rev-1', [descriptor('A', 's1')]) }
+  const latest = {
+    manifest: libraryManifest('lib.one', 'rev-2', [
+      descriptor('A', 's1', { contentHash: 'h2' })
+    ])
+  }
+  script([{ op: 'summarizeLibraryUpdate', current, latest }])
+  script([{ op: 'summarizeLibraryUpdate', current, latest: current }])
+  script([
+    {
+      op: 'summarizeLibraryUpdate',
+      current,
+      latest: { manifest: libraryManifest('lib.two', 'rev-2', []) }
+    }
+  ])
+}
+
+// libraryUpdateImpact
+script([{ op: 'libraryUpdateImpact', updates: [] }])
+script([
+  {
+    op: 'libraryUpdateImpact',
+    updates: [
+      { instanceId: 'i1', previousComponentId: 'c1', componentId: 'c2', fallback: false },
+      { instanceId: 'i2', previousComponentId: 'c1', componentId: 'c2', fallback: true },
+      { instanceId: 'i3', previousComponentId: 'c1', componentId: 'c2', fallback: true }
+    ]
+  }
+])
+
+// Graphs with library definitions for lookups, update plans and reference remapping
+function libraryDefinitionsGraph() {
+  const graph = new SceneGraph()
+  const page = graph.getPages()[0]!.id
+  const source = (libraryId: string, assetKey: string, revisionId: string) => ({
+    identity: { libraryId, assetKey, revisionId },
+    sourceNodeId: `${assetKey}-source`,
+    readOnly: true
+  })
+  const oldButton = graph.createNode('COMPONENT', page, {
+    name: 'Button old',
+    componentKey: 'Button',
+    librarySource: source('lib.one', 'Button', 'rev-1'),
+    componentPropertyValues: { kind: 'primary' },
+    width: 40,
+    height: 20
+  })
+  const newButton = graph.createNode('COMPONENT', page, {
+    name: 'Button new',
+    componentKey: 'Button',
+    x: 200,
+    librarySource: source('lib.one', 'Button', 'rev-2'),
+    componentPropertyValues: { kind: 'primary' },
+    width: 42,
+    height: 20
+  })
+  const oldCard = graph.createNode('COMPONENT', page, {
+    name: 'Card old',
+    componentKey: 'Card',
+    librarySource: source('lib.one', 'Card', 'rev-1'),
+    componentPropertyValues: { kind: 'small' },
+    width: 40,
+    height: 20
+  })
+  const newCard = graph.createNode('COMPONENT', page, {
+    name: 'Card new',
+    componentKey: 'Card',
+    x: 200,
+    librarySource: source('lib.one', 'Card', 'rev-2'),
+    componentPropertyValues: { kind: 'large' },
+    width: 42,
+    height: 20
+  })
+  const oldSet = graph.createNode('COMPONENT_SET', page, {
+    name: 'Sizes',
+    componentKey: 'Sizes',
+    librarySource: source('lib.one', 'Sizes', 'rev-1'),
+    width: 80,
+    height: 60
+  })
+  const oldSmall = graph.createNode('COMPONENT', oldSet.id, {
+    name: 'Small',
+    componentPropertyValues: { size: 's' },
+    librarySource: source('lib.one', 'Sizes', 'rev-1'),
+    x: 0,
+    y: 0,
+    width: 20,
+    height: 20
+  })
+  const oldLarge = graph.createNode('COMPONENT', oldSet.id, {
+    name: 'Large',
+    componentPropertyValues: { size: 'l' },
+    librarySource: source('lib.one', 'Sizes', 'rev-1'),
+    x: 30,
+    y: 0,
+    width: 20,
+    height: 20
+  })
+  const newSet = graph.createNode('COMPONENT_SET', page, {
+    name: 'Sizes',
+    componentKey: 'Sizes',
+    x: 300,
+    librarySource: source('lib.one', 'Sizes', 'rev-2'),
+    width: 80,
+    height: 60
+  })
+  const newMicro = graph.createNode('COMPONENT', newSet.id, {
+    name: 'Micro',
+    componentPropertyValues: { size: 'm' },
+    librarySource: source('lib.one', 'Sizes', 'rev-2'),
+    x: 0,
+    y: 0,
+    width: 20,
+    height: 20
+  })
+  const newSmall = graph.createNode('COMPONENT', newSet.id, {
+    name: 'Small',
+    componentPropertyValues: { size: 's' },
+    librarySource: source('lib.one', 'Sizes', 'rev-2'),
+    x: 0,
+    y: 10,
+    width: 20,
+    height: 20
+  })
+  const newLarge = graph.createNode('COMPONENT', newSet.id, {
+    name: 'Large',
+    componentPropertyValues: { size: 'l' },
+    librarySource: source('lib.one', 'Sizes', 'rev-2'),
+    x: 0,
+    y: 5,
+    width: 20,
+    height: 20
+  })
+  const instanceButton = graph.createNode('INSTANCE', page, {
+    name: 'Button instance',
+    componentId: oldButton.id,
+    x: 0,
+    y: 100,
+    width: 40,
+    height: 20
+  })
+  const instanceCard = graph.createNode('INSTANCE', page, {
+    name: 'Card instance',
+    componentId: oldCard.id,
+    x: 50,
+    y: 100,
+    width: 40,
+    height: 20
+  })
+  const instanceSmall = graph.createNode('INSTANCE', page, {
+    name: 'Small instance',
+    componentId: oldSmall.id,
+    x: 100,
+    y: 100,
+    width: 20,
+    height: 20
+  })
+  const instanceLarge = graph.createNode('INSTANCE', page, {
+    name: 'Large instance',
+    componentId: oldLarge.id,
+    x: 130,
+    y: 100,
+    width: 20,
+    height: 20
+  })
+  const updateInstance = graph.createNode('INSTANCE', page, {
+    name: 'Current instance',
+    componentId: newButton.id,
+    x: 160,
+    y: 100,
+    width: 40,
+    height: 20
+  })
+  const plain = graph.createNode('FRAME', page, {
+    name: 'Plain',
+    x: 0,
+    y: 200,
+    width: 30,
+    height: 30
+  })
+  return {
+    graph,
+    page,
+    oldButton,
+    newButton,
+    oldCard,
+    newCard,
+    oldSet,
+    oldSmall,
+    oldLarge,
+    newSet,
+    newMicro,
+    newSmall,
+    newLarge,
+    instanceButton,
+    instanceCard,
+    instanceSmall,
+    instanceLarge,
+    updateInstance,
+    plain
+  }
+}
+const defGraph = libraryDefinitionsGraph()
+const defRevision = graphRevision(defGraph.graph)
+const defLatestManifest = libraryManifest('lib.one', 'rev-2', [
+  descriptor('Button', 'b2'),
+  descriptor('Card', 'c2'),
+  descriptor('Sizes', 's2', { type: 'COMPONENT_SET' })
+])
+const defCurrentManifest = libraryManifest('lib.one', 'rev-1', [
+  descriptor('Button', 'b1'),
+  descriptor('Card', 'c1'),
+  descriptor('Sizes', 's1', { type: 'COMPONENT_SET' })
+])
+
+// findLibraryDefinition
+script([
+  {
+    op: 'findLibraryDefinition',
+    graph: defRevision,
+    libraryId: 'lib.one',
+    assetKey: 'Button',
+    revisionId: 'rev-1'
+  }
+])
+script([
+  {
+    op: 'findLibraryDefinition',
+    graph: defRevision,
+    libraryId: 'lib.one',
+    assetKey: 'Button',
+    revisionId: 'rev-9'
+  }
+])
+script([
+  {
+    op: 'findLibraryDefinition',
+    graph: defRevision,
+    libraryId: 'lib.two',
+    assetKey: 'Button',
+    revisionId: 'rev-1'
+  }
+])
+
+// libraryAssetKeyForComponent
+script([
+  {
+    op: 'libraryAssetKeyForComponent',
+    graph: defRevision,
+    componentId: defGraph.oldButton
+  }
+])
+script([
+  {
+    op: 'libraryAssetKeyForComponent',
+    graph: defRevision,
+    componentId: defGraph.plain
+  }
+])
+
+// planOutdatedLibraryInstances
+const latestRevision = { manifest: defLatestManifest, graph: defRevision.graph }
+script([
+  {
+    op: 'planOutdatedLibraryInstances',
+    graph: defRevision,
+    revision: latestRevision
+  }
+])
+script([
+  {
+    op: 'planOutdatedLibraryInstances',
+    graph: defRevision,
+    revision: latestRevision,
+    assetKeys: ['Button']
+  }
+])
+script([
+  {
+    op: 'planOutdatedLibraryInstances',
+    graph: defRevision,
+    revision: latestRevision,
+    instanceIds: [defGraph.instanceSmall, defGraph.instanceLarge]
+  }
+])
+script([
+  {
+    op: 'planOutdatedLibraryInstances',
+    graph: defRevision,
+    revision: { manifest: defCurrentManifest, graph: defRevision.graph }
+  }
+])
+
+// planLibraryInstanceUpdates
+script([
+  {
+    op: 'planLibraryInstanceUpdates',
+    graph: defRevision,
+    libraryId: 'lib.one',
+    previousRevisionId: 'rev-1',
+    nextRevisionId: 'rev-2',
+    descriptors: defLatestManifest.assets
+  }
+])
+script([
+  {
+    op: 'planLibraryInstanceUpdates',
+    graph: defRevision,
+    libraryId: 'lib.one',
+    previousRevisionId: 'rev-1',
+    nextRevisionId: 'rev-2',
+    descriptors: [descriptor('Button', 'b2'), descriptor('Missing', 'm')]
+  }
+])
+script([
+  {
+    op: 'planLibraryInstanceUpdates',
+    graph: defRevision,
+    libraryId: 'lib.one',
+    previousRevisionId: 'rev-1',
+    nextRevisionId: 'rev-9',
+    descriptors: defLatestManifest.assets
+  }
+])
+
+// remapCopiedReferences
+{
+  const graph = new SceneGraph()
+  const page = graph.getPages()[0]!.id
+  const master = graph.createNode('COMPONENT', page, {
+    name: 'Master',
+    componentKey: 'Master',
+    width: 20,
+    height: 20
+  })
+  const slave = graph.createNode('COMPONENT', page, {
+    name: 'Slave',
+    componentKey: 'Slave',
+    x: 40,
+    width: 20,
+    height: 20
+  })
+  const copy = graph.createNode('INSTANCE', page, {
+    name: 'Copy',
+    componentId: master.id,
+    x: 80,
+    width: 20,
+    height: 20,
+    instanceOverrides: {
+      self: new Map<unknown, unknown>([['x', 5]]),
+      descendants: new Map<unknown, unknown>([[slave.id, new Map<unknown, unknown>([['y', 7]])]])
+    },
+    componentPropertyDefinitions: [
+      {
+        id: 'swap',
+        name: 'Swap',
+        type: 'INSTANCE_SWAP',
+        defaultValue: master.id,
+        description: ''
+      }
+    ],
+    componentPropertyAssignments: { swap: slave.id, label: 'hello' }
+  })
+  const mapped = [
+    [master.id, copy.id],
+    [slave.id, copy.id]
+  ]
+  const graphRev = graphRevision(graph)
+  script([
+    { op: 'remapCopiedReferences', graph: graphRev, mapped, followTextLinks: false }
+  ])
+  script([
+    { op: 'remapCopiedReferences', graph: graphRev, mapped, followTextLinks: true }
+  ])
+  script([{ op: 'remapCopiedReferences', graph: graphRev, mapped: [] }])
+  script([
+    {
+      op: 'remapCopiedReferences',
+      graph: graphRev,
+      mapped: [[slave.id, master.id]]
+    }
+  ])
+}
+
+// copyLibraryTree
+{
+  const source = sourceWithComponents([{ key: 'Root' }], (graph, page, nodes) => {
+    const root = graph.getNode(nodes.Root)!
+    graph.createNode('FRAME', root.id, { name: 'Child', width: 10, height: 10 })
+  })
+  const target = new SceneGraph()
+  const targetPage = target.getPages()[0]!.id
+  script([
+    {
+      op: 'copyLibraryTree',
+      source: graphRevision(source),
+      target: graphRevision(target),
+      sourceId: source.getPages()[0]!.childIds[0],
+      parentId: targetPage,
+      mapped: []
+    }
+  ])
+  script([
+    {
+      op: 'copyLibraryTree',
+      source: graphRevision(source),
+      target: graphRevision(target),
+      sourceId: source.getPages()[0]!.childIds[0],
+      parentId: targetPage,
+      mapped: []
+    }
+  ])
+}
+
+// libraryDependencyRoots and materializeLibraryAsset
+const richSource = sourceWithComponents(
+  [
+    { key: 'Button', width: 40 },
+    { key: 'Card', width: 100 }
+  ],
+  (graph, page, nodes) => {
+    graph.images.set('img-1', new Uint8Array([1, 2, 3, 4]))
+    graph.updateNode(nodes.Button, {
+      fills: [{ type: 'IMAGE', imageHash: 'img-1', opacity: 1, visible: true, color: { r: 0, g: 0, b: 0, a: 0 } }]
+    })
+    const card = graph.getNode(nodes.Card)!
+    graph.createNode('INSTANCE', card.id, {
+      name: 'Button copy',
+      componentId: nodes.Button,
+      width: 40,
+      height: 20
+    })
+    const set = graph.createNode('COMPONENT_SET', page, {
+      name: 'Sizes',
+      componentKey: 'Sizes',
+      width: 80,
+      height: 40
+    })
+    graph.createNode('COMPONENT', set.id, {
+      name: 'Small',
+      componentKey: 'Sizes/Small',
+      componentPropertyValues: { size: 's' },
+      x: 0,
+      y: 0,
+      width: 20,
+      height: 20
+    })
+    graph.createNode('COMPONENT', set.id, {
+      name: 'Large',
+      componentKey: 'Sizes/Large',
+      componentPropertyValues: { size: 'l' },
+      x: 30,
+      y: 0,
+      width: 20,
+      height: 20
+    })
+  }
+)
+const richRevision = await realRevisionFor(richSource)
+const buttonDescriptor = richRevision.manifest.assets.find((asset) => asset.key === 'Button')
+const sizesDescriptor = richRevision.manifest.assets.find((asset) => asset.key === 'Sizes')
+script([
+  {
+    op: 'libraryDependencyRoots',
+    revision: richRevision,
+    descriptor: buttonDescriptor
+  }
+])
+script([
+  {
+    op: 'libraryDependencyRoots',
+    revision: richRevision,
+    descriptor: descriptor('Missing', 'not-there')
+  }
+])
+script([
+  {
+    op: 'libraryDependencyRoots',
+    revision: richRevision,
+    descriptor: descriptor('Card', 'missing-node')
+  }
+])
+const emptyConsumer = new SceneGraph()
+script([
+  {
+    op: 'materializeLibraryAsset',
+    consumer: graphRevision(emptyConsumer),
+    revision: richRevision,
+    assetKey: 'Button'
+  }
+])
+script([
+  {
+    op: 'materializeLibraryAsset',
+    consumer: graphRevision(emptyConsumer),
+    revision: richRevision,
+    assetKey: 'Sizes'
+  }
+])
+script([
+  {
+    op: 'materializeLibraryAsset',
+    consumer: graphRevision(emptyConsumer),
+    revision: richRevision,
+    assetKey: 'Card'
+  }
+])
+script([
+  {
+    op: 'materializeLibraryAsset',
+    consumer: graphRevision(emptyConsumer),
+    revision: richRevision,
+    assetKey: 'Nope'
+  }
+])
+script([
+  {
+    op: 'materializeLibraryAsset',
+    consumer: graphRevision(emptyConsumer),
+    revision: richRevision,
+    assetKey: '!bad'
+  }
+])
+{
+  const badLibrary = {
+    manifest: { ...richRevision.manifest, libraryId: '!bad' },
+    graph: richRevision.graph
+  }
+  script([
+    {
+      op: 'materializeLibraryAsset',
+      consumer: graphRevision(emptyConsumer),
+      revision: badLibrary,
+      assetKey: 'Button'
+    }
+  ])
+}
+{
+  const consumer = new SceneGraph()
+  const page = consumer.getPages()[0]!.id
+  consumer.createNode('COMPONENT', page, {
+    name: 'Existing Button',
+    componentKey: 'Button',
+    librarySource: {
+      identity: {
+        libraryId: 'lib.one',
+        assetKey: 'Button',
+        revisionId: richRevision.manifest.revisionId
+      },
+      sourceNodeId: buttonDescriptor.sourceNodeId,
+      readOnly: true
+    },
+    width: 40,
+    height: 20
+  })
+  script([
+    {
+      op: 'materializeLibraryAsset',
+      consumer: graphRevision(consumer),
+      revision: richRevision,
+      assetKey: 'Button'
+    }
+  ])
+}
+
+// publishableLibraryRoots, existingAssetKey, ensureLibraryAssetKeys, duplicateLibraryAssetKeys
+{
+  const graph = new SceneGraph()
+  const page = graph.getPages()[0]!.id
+  graph.createNode('FRAME', page, { name: 'Frame', width: 10, height: 10 })
+  graph.createNode('COMPONENT', page, {
+    name: 'Button',
+    componentKey: 'Button',
+    width: 10,
+    height: 10
+  })
+  const set = graph.createNode('COMPONENT_SET', page, {
+    name: 'Sizes',
+    componentKey: 'Sizes',
+    width: 20,
+    height: 20
+  })
+  graph.createNode('COMPONENT', set.id, {
+    name: 'Small',
+    componentKey: 'Sizes/Small',
+    width: 10,
+    height: 10
+  })
+  graph.createNode('COMPONENT', page, {
+    name: 'Read only',
+    componentKey: 'Locked',
+    librarySource: {
+      identity: { libraryId: 'lib.one', assetKey: 'Locked', revisionId: 'rev-1' },
+      sourceNodeId: 'src',
+      readOnly: true
+    },
+    width: 10,
+    height: 10
+  })
+  const rev = graphRevision(graph)
+  script([{ op: 'publishableLibraryRoots', graph: rev }])
+  script([
+    { op: 'existingAssetKey', node: { componentKey: 'Button' } }
+  ])
+  script([
+    { op: 'existingAssetKey', node: { componentKey: null, sourceLibraryKey: 'LibKey' } }
+  ])
+  script([{ op: 'existingAssetKey', node: { publishId: 'Pub' } }])
+  script([{ op: 'existingAssetKey', node: { componentKey: null, publishId: null } }])
+  script([{ op: 'existingAssetKey', node: {} }])
+  script([{ op: 'existingAssetKey', node: { componentKey: '' } }])
+}
+{
+  const graph = new SceneGraph()
+  const page = graph.getPages()[0]!.id
+  graph.createNode('COMPONENT', page, { name: '  My Button!  ', width: 10, height: 10 })
+  graph.createNode('COMPONENT', page, { name: 'My Button', width: 10, height: 10 })
+  graph.createNode('COMPONENT', page, { name: 'Existing', componentKey: 'Existing', width: 10, height: 10 })
+  const graph2 = graph
+  const rev = graphRevision(graph)
+  script([{ op: 'ensureLibraryAssetKeys', graph: rev }])
+  script([
+    {
+      op: 'ensureLibraryAssetKeys',
+      graph: rev,
+      assetNodeIds: [graph2.getPages()[0]!.childIds[0]]
+    }
+  ])
+}
+{
+  const graph = sourceWithComponents([{ key: 'Dup' }, { key: 'Dup' }])
+  script([{ op: 'duplicateLibraryAssetKeys', graph: graphRevision(graph) }])
+  script([{ op: 'duplicateLibraryAssetKeys', graph: defRevision }])
+  script([
+    { op: 'duplicateLibraryAssetKeys', graph: graphRevision(new SceneGraph()) }
+  ])
+}
+
+// readSourceLibraryPublication / writeSourceLibraryPublication
+{
+  const graph = new SceneGraph()
+  script([
+    { op: 'readSourceLibraryPublication', graph: graphRevision(graph) }
+  ])
+  const publication = {
+    libraryId: 'lib.one',
+    revisionId: 'rev-1',
+    name: 'Library One',
+    catalogSource: 'local'
+  }
+  script([
+    {
+      op: 'writeSourceLibraryPublication',
+      graph: graphRevision(graph),
+      publication
+    }
+  ])
+  const graphWithPublication = new SceneGraph()
+  const root = graphWithPublication.getNode(graphWithPublication.rootId)!
+  graphWithPublication.updateNode(root.id, {
+    pluginData: [
+      {
+        pluginId: 'pairdraw',
+        key: 'sourceLibraryPublication',
+        value: JSON.stringify(publication)
+      }
+    ]
+  })
+  script([
+    { op: 'readSourceLibraryPublication', graph: graphRevision(graphWithPublication) }
+  ])
+  const graphWithInvalid = new SceneGraph()
+  graphWithInvalid.updateNode(graphWithInvalid.rootId, {
+    pluginData: [
+      {
+        pluginId: 'pairdraw',
+        key: 'sourceLibraryPublication',
+        value: JSON.stringify({ libraryId: 'lib.one' })
+      }
+    ]
+  })
+  script([
+    { op: 'readSourceLibraryPublication', graph: graphRevision(graphWithInvalid) }
+  ])
+  script([
+    {
+      op: 'writeSourceLibraryPublication',
+      graph: graphRevision(graphWithPublication),
+      publication: { libraryId: 'lib.two', revisionId: 'rev-9', name: 'Two' }
+    }
+  ])
+}
+
+// discoverPublishableLibraryChanges / createSelectiveLibraryRevision
+const previousSelective = await realRevisionFor(
+  sourceWithComponents([{ key: 'A', width: 40 }, { key: 'B', width: 40 }, { key: 'C', width: 40 }])
+)
+const currentSelective = sourceWithComponents([
+  { key: 'A', width: 60 },
+  { key: 'B', width: 40 },
+  { key: 'D', width: 80 }
+])
+script([
+  {
+    op: 'discoverPublishableLibraryChanges',
+    previous: previousSelective,
+    sourceGraph: graphRevision(currentSelective)
+  }
+])
+script([
+  {
+    op: 'discoverPublishableLibraryChanges',
+    previous: previousSelective,
+    sourceGraph: graphRevision(currentSelective)
+  }
+])
+script([
+  {
+    op: 'discoverPublishableLibraryChanges',
+    previous: {
+      manifest: { ...previousSelective.manifest, libraryId: '!bad' },
+      graph: previousSelective.graph
+    },
+    sourceGraph: graphRevision(currentSelective)
+  }
+])
+script([
+  {
+    op: 'createSelectiveLibraryRevision',
+    previous: previousSelective,
+    sourceGraph: graphRevision(currentSelective),
+    selectedAssetKeys: ['A'],
+    name: 'Library One'
+  }
+])
+script([
+  {
+    op: 'createSelectiveLibraryRevision',
+    previous: previousSelective,
+    sourceGraph: graphRevision(currentSelective),
+    selectedAssetKeys: ['A', 'C'],
+    name: 'Selective Library',
+    description: '  About  ',
+    publishedAt: '2026-02-02T00:00:00.000Z'
+  }
+])
+script([
+  {
+    op: 'createSelectiveLibraryRevision',
+    previous: previousSelective,
+    sourceGraph: graphRevision(currentSelective),
+    selectedAssetKeys: ['D'],
+    name: 'Added Only',
+    now: '2030-05-06T07:08:09.123Z'
+  }
+])
+script([
+  {
+    op: 'createSelectiveLibraryRevision',
+    previous: previousSelective,
+    sourceGraph: graphRevision(currentSelective),
+    selectedAssetKeys: ['B'],
+    name: 'No Changes'
+  }
+])
+script([
+  {
+    op: 'createSelectiveLibraryRevision',
+    previous: previousSelective,
+    sourceGraph: graphRevision(currentSelective),
+    selectedAssetKeys: [],
+    name: 'Nothing'
+  }
+])
+
+// MemoryLibraryCatalog and publishBasicsLibrary
+const catalogSourceGraph = sourceWithComponents([{ key: 'A' }, { key: 'B' }])
+const catalogInput = publishInput(portableGraph(catalogSourceGraph))
+const catalogRevisionId = (
+  await createLibraryRevision({
+    graph: catalogSourceGraph,
+    libraryId: 'lib.one',
+    name: 'Library One',
+    previousRevisionId: null,
+    publishedAt: '2026-01-01T00:00:00.000Z',
+    description: ''
+  } as never)
+).manifest.revisionId
+script([
+  {
+    op: 'memoryCatalog',
+    actions: [{ action: 'list' }, { action: 'get', libraryId: 'none' }]
+  }
+])
+script([
+  {
+    op: 'memoryCatalog',
+    actions: [
+      { action: 'publish', input: catalogInput },
+      { action: 'list' },
+      { action: 'get', libraryId: 'lib.one' },
+      { action: 'get', libraryId: 'lib.one', revisionId: catalogRevisionId },
+      { action: 'get', libraryId: 'lib.one', revisionId: 'nope' },
+      { action: 'get', libraryId: 'missing' },
+      { action: 'publish', input: catalogInput }
+    ]
+  }
+])
+script([
+  {
+    op: 'memoryCatalog',
+    actions: [
+      { action: 'publish', input: catalogInput },
+      {
+        action: 'publish',
+        input: { ...catalogInput, previousRevisionId: catalogRevisionId, publishedAt: '2026-02-01T00:00:00.000Z', name: 'Library Two' }
+      },
+      { action: 'list' },
+      { action: 'get', libraryId: 'lib.one' },
+      { action: 'get', libraryId: 'lib.one', revisionId: catalogRevisionId }
+    ]
+  }
+])
+script([
+  {
+    op: 'memoryCatalog',
+    actions: [
+      { action: 'publish', input: { ...catalogInput, libraryId: '!bad' } },
+      { action: 'publish', input: { ...catalogInput, previousRevisionId: 'stale' } }
+    ]
+  }
+])
+script([{ op: 'publishBasicsLibrary' }])
+script([{ op: 'publishBasicsLibrary', publishedAt: '2026-03-03T00:00:00.000Z' }])
+
+// errorPredicates
+{
+  const validRevision = await publish(['Button', 'Card'])
+  script([{ op: 'errorPredicates', revision: validRevision }])
+  const brokenRevision = structuredClone(validRevision)
+  const brokenManifest = brokenRevision.manifest as ComponentLibraryManifest
+  brokenManifest.revisionId = 'bad'
+  script([{ op: 'errorPredicates', revision: brokenRevision }])
 }
 
 process.stdout.write(`${rows.join('\n')}\n`)

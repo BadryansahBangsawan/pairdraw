@@ -19,6 +19,149 @@ type R<T> = Result<T, String>;
 /// The input fields the typed decoder refused, by serialized node id.
 pub type NodeOverlays = std::collections::HashMap<String, Vec<(String, Value)>>;
 
+/// Per-graph memory of the input revision: each node's original JSON value, the fields the
+/// typed decoder refused, and the original `rootId`. A port keeps what the typed graph cannot
+/// hold and restores it when serializing, as TS keeps the raw node objects.
+#[derive(Clone, Default)]
+pub struct GraphRaw {
+    pub nodes: std::collections::HashMap<JsString, JsValue>,
+    pub overlays: NodeOverlays,
+    pub root_id: Option<JsValue>,
+}
+
+fn with_graph_raw<R>(graph: &Graph, f: impl FnOnce(&mut GraphRaw) -> R) -> R {
+    graph.extension::<GraphRaw, R>(f)
+}
+
+/// The original node values and refused fields stored for `graph`.
+pub fn graph_raw(graph: &Graph) -> GraphRaw {
+    with_graph_raw(graph, |raw| raw.clone())
+}
+
+/// Copies a node's original value and refused fields when a copy creates a new node.
+pub fn copy_raw_node(source: &Graph, source_id: &JsString, target: &Graph, target_id: &JsString) {
+    let raw = with_graph_raw(source, |raw| {
+        (
+            raw.nodes.get(source_id).cloned(),
+            raw.overlays
+                .get(&String::from_utf16_lossy(&source_id.0))
+                .cloned(),
+        )
+    });
+    with_graph_raw(target, |target_raw| {
+        if let Some(node) = raw.0 {
+            target_raw.nodes.insert(target_id.clone(), node);
+        }
+        if let Some(overlays) = raw.1 {
+            target_raw
+                .overlays
+                .insert(String::from_utf16_lossy(&target_id.0), overlays);
+        }
+    });
+}
+
+fn top_level_path(path: &str) -> String {
+    if let Some(inner) = path
+        .strip_prefix("[\"")
+        .and_then(|rest| rest.strip_suffix("\"]"))
+    {
+        return inner.replace("\\\"", "\"");
+    }
+    let end = path.find(['.', '[']).unwrap_or(path.len());
+    path[..end].to_owned()
+}
+
+/// `updateNode` marks the node's source metadata edited; a raw node whose `source` object is
+/// missing throws as TS's `markSourceFieldsEdited` does.
+pub fn assert_raw_source_editable(graph: &Graph, id: &JsString) -> R<()> {
+    let raw = with_graph_raw(graph, |raw| raw.nodes.get(id).cloned());
+    let Some(JsValue::Object(object)) = raw else {
+        return Ok(());
+    };
+    match object.get("source") {
+        None | Some(JsValue::Undefined) => Err(
+            "TypeError: Cannot read properties of undefined (reading 'editedFields')".into(),
+        ),
+        Some(JsValue::Null) => {
+            Err("TypeError: Cannot read properties of null (reading 'editedFields')".into())
+        }
+        Some(JsValue::Object(source)) => match source.get("editedFields") {
+            None | Some(JsValue::Undefined) => Err(
+                "TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))"
+                    .into(),
+            ),
+            _ => Ok(()),
+        },
+        Some(_) => Err(
+            "TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))"
+                .into(),
+        ),
+    }
+}
+
+/// Drops the refused-field records of fields an update rewrote (the new typed value wins).
+pub fn clear_raw_overlays(graph: &Graph, id: &JsString, patch: &NodePatch) {
+    let names: Vec<&str> = patch.0.iter().map(|field| field.name()).collect();
+    with_graph_raw(graph, |raw| {
+        let key = String::from_utf16_lossy(&id.0);
+        if let Some(list) = raw.overlays.get_mut(&key) {
+            list.retain(|(path, _)| !names.contains(&top_level_path(path).as_str()));
+            if list.is_empty() {
+                raw.overlays.remove(&key);
+            }
+        }
+    });
+}
+
+fn merge_ts_value(
+    raw: &JsValue,
+    typed: &JsValue,
+    overrides: &std::collections::HashSet<String>,
+) -> JsValue {
+    match (raw, typed) {
+        (JsValue::Object(raw_object), JsValue::Object(typed_object)) => {
+            let mut out = JsObject::new();
+            for (key, raw_value) in raw_object.iter() {
+                let name = String::from_utf16_lossy(key);
+                if overrides.contains(&name) {
+                    out.insert(key, raw_value.clone());
+                } else if let Some(typed_value) = typed_object.get(key) {
+                    out.insert(key, merge_ts_value(raw_value, typed_value, overrides));
+                } else {
+                    out.insert(key, raw_value.clone());
+                }
+            }
+            JsValue::Object(out)
+        }
+        (JsValue::Array(raw_items), JsValue::Array(typed_items))
+            if raw_items.len() == typed_items.len() =>
+        {
+            JsValue::Array(
+                raw_items
+                    .iter()
+                    .zip(typed_items)
+                    .map(|(raw, typed)| merge_ts_value(raw, typed, overrides))
+                    .collect(),
+            )
+        }
+        (_, typed) => typed.clone(),
+    }
+}
+
+/// Merges a node's original value order with the typed graph's values, keeping a refused field's
+/// original value whole.
+pub fn merge_node_with_raw(id: &JsString, typed: &JsValue, raw: &GraphRaw) -> JsValue {
+    let Some(raw_node) = raw.nodes.get(id) else {
+        return typed.clone();
+    };
+    let overrides: std::collections::HashSet<String> = raw
+        .overlays
+        .get(&String::from_utf16_lossy(&id.0))
+        .map(|list| list.iter().map(|(path, _)| top_level_path(path)).collect())
+        .unwrap_or_default();
+    merge_ts_value(raw_node, typed, &overrides)
+}
+
 fn list_field(graph: &JsValue, key: &str) -> R<Vec<JsValue>> {
     match own(graph, key) {
         Some(JsValue::Array(items)) => Ok(items),
@@ -100,45 +243,39 @@ fn fill_undefined(value: &mut Value, path: &str) -> bool {
 /// canonical node spells `undefined`.
 fn node_patch(node: &JsValue) -> Option<(NodePatch, Vec<(String, Value)>)> {
     let mut value: Value = serde_json::from_str(&js_value::to_marker_json(node)).ok()?;
-    if let Value::Object(entries) = &mut value {
-        if let Some(Value::Array(fills)) = entries.get_mut("fills") {
-            for fill in fills {
-                if let Value::Object(fill) = fill {
-                    if !fill.contains_key("color") {
-                        fill.insert("color".to_owned(), json!({"r": 0, "g": 0, "b": 0, "a": 0}));
-                    }
-                    if !fill.contains_key("visible") {
-                        fill.insert("visible".to_owned(), json!(true));
-                    }
-                    if !fill.contains_key("opacity") {
-                        fill.insert("opacity".to_owned(), json!(1));
-                    }
+    if let Value::Object(entries) = &mut value
+        && let Some(Value::Array(fills)) = entries.get_mut("fills")
+    {
+        for fill in fills {
+            if let Value::Object(fill) = fill {
+                if !fill.contains_key("color") {
+                    fill.insert("color".to_owned(), json!({"r": 0, "g": 0, "b": 0, "a": 0}));
+                }
+                if !fill.contains_key("visible") {
+                    fill.insert("visible".to_owned(), json!(true));
+                }
+                if !fill.contains_key("opacity") {
+                    fill.insert("opacity".to_owned(), json!(1));
                 }
             }
         }
-        for key in [
-            "instanceOverrides",
-            "overrides",
-            "textPicture",
-            "source",
-            "componentPropertyAssignments",
-            "derivedTextGlyphs",
-            "derivedLayout",
-            "derivedTextHeight",
-            "librarySource",
-        ] {
-            entries.remove(key);
-        }
     }
     let mut overlays = Vec::new();
+    let mut filled: std::collections::HashSet<String> = std::collections::HashSet::new();
     for _ in 0..1000 {
         match decode_node_patch(&serde_json::to_string(&value).ok()?) {
             Ok(patch) => return Some((patch, overlays)),
             Err(error) => {
                 let rest = error.strip_prefix("InvalidField: ")?;
                 if let Some(path) = rest.strip_suffix(": missing") {
-                    if !fill_undefined(&mut value, path) {
-                        return None;
+                    if filled.insert(path.to_owned()) {
+                        if !fill_undefined(&mut value, path) {
+                            return None;
+                        }
+                    } else {
+                        let parent = path.rsplit_once('.').map_or(path, |(parent, _)| parent);
+                        let (path, removed) = remove_field(&mut value, parent)?;
+                        overlays.push((path, removed));
                     }
                 } else {
                     let path = rest.rsplit_once(": ").map_or(rest, |(path, _)| path);
@@ -251,6 +388,8 @@ pub fn deserialize_revision_with_overlays(revision: &JsValue) -> R<(Graph, NodeO
         JsString(text(&v).encode_utf16().collect())
     });
     let mut nodes: indexmap::IndexMap<JsString, SceneNode> = indexmap::IndexMap::new();
+    let mut raw_nodes: std::collections::HashMap<JsString, JsValue> =
+        std::collections::HashMap::new();
     let mut overlays: NodeOverlays = std::collections::HashMap::new();
     let node_values = list_field(&graph_value, "nodes")?;
     let image_values = list_field(&graph_value, "images")?;
@@ -260,6 +399,7 @@ pub fn deserialize_revision_with_overlays(revision: &JsValue) -> R<(Graph, NodeO
             continue;
         };
         let id_text = JsString::from(text(id).as_str());
+        raw_nodes.insert(id_text.clone(), node.clone());
         let kind = own(node, "type").map_or_else(|| "RECTANGLE".to_owned(), |v| text(&v));
         let decoded = node_patch(node)
             .and_then(|(mut patch, dropped)| {
@@ -335,6 +475,12 @@ pub fn deserialize_revision_with_overlays(revision: &JsValue) -> R<(Graph, NodeO
     if let Some(color) = own(&graph_value, "documentColorSpace") {
         scratch.document_color_space = JsString::from(text(&color).as_str());
     }
+    let raw_root = own(&graph_value, "rootId").unwrap_or(JsValue::Undefined);
+    with_graph_raw(&scratch, |raw| {
+        raw.nodes = raw_nodes;
+        raw.overlays = overlays.clone();
+        raw.root_id = Some(raw_root);
+    });
     Ok((scratch, overlays))
 }
 

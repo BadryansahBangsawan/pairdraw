@@ -67,11 +67,13 @@ version = "0.1.0"
 dependencies = [
  "core-library",
  "futures",
+ "indexmap",
  "js-json",
  "js-value",
  "napi",
  "napi-build",
  "napi-derive",
+ "pairdraw-scene-graph",
  "serde",
  "serde_json",
 ]

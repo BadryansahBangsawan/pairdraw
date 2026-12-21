@@ -30,6 +30,7 @@ core-export = { path = "../shared/core-export" }
 core-svg-export = { path = "../shared/core-svg-export" }
 core-svg-layout = { path = "../shared/core-svg-layout" }
 core-pdf-export = { path = "../shared/core-pdf-export" }
+core-design-tokens-css = { path = "../shared/core-design-tokens-css" }
 core-prototype = { path = "../shared/core-prototype" }
 core-token-stylesheet = { path = "../shared/core-token-stylesheet" }
 core-html-import = { path = "../shared/core-html-import" }

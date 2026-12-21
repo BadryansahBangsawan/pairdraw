@@ -128,28 +128,12 @@ fn generate_guest_identity() -> (String, Color) {
     (name, color)
 }
 
-fn var_css_slug(v: &Variable) -> String {
-    if let Some((_, JsValue::Object(cs))) = v.rest.iter().find(|(k, _)| s_of(k) == "codeSyntax")
-        && let Some(JsValue::String(web)) = cs.get("WEB")
-    {
-        let raw = String::from_utf16_lossy(web);
-        let stripped = raw
-            .trim()
-            .strip_prefix("var(--")
-            .and_then(|s| s.strip_suffix(')'))
-            .or_else(|| raw.trim().strip_prefix("--"))
-            .unwrap_or(raw.trim());
-        if !stripped.is_empty() {
-            return stripped.to_owned();
-        }
-    }
-    let name = s_of(&v.name);
-    core_token_stylesheet::token_slug(&name).unwrap_or_else(|_| {
-        name.to_lowercase()
-            .chars()
-            .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-            .collect()
-    })
+fn var_css_name_of(css_names: &BTreeMap<String, String>, v: &Variable) -> String {
+    let id = s_of(&v.id);
+    css_names
+        .get(&id)
+        .cloned()
+        .unwrap_or_else(|| core_design_tokens_css::names::derive_css_name(v))
 }
 
 fn var_scopes_of(v: &Variable) -> Vec<String> {
@@ -323,6 +307,12 @@ fn author_color_for(name: &str) -> Color {
 }
 
 fn short_time_label(iso: &str) -> String {
+    if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(iso) {
+        let secs = (chrono::Utc::now() - dt.with_timezone(&chrono::Utc)).num_seconds();
+        if (-60..120).contains(&secs) {
+            return "now".to_owned();
+        }
+    }
     if iso.len() >= 16 {
         iso[11..16].to_owned()
     } else {
@@ -1259,15 +1249,31 @@ impl Shell {
             .map(|c| {
                 c.modes
                     .iter()
-                    .map(|m| VarModeColData {
-                        id: s_of(&m.mode_id).into(),
-                        name: s_of(&m.name).into(),
-                        is_default: m.mode_id == c.default_mode_id,
+                    .map(|m| {
+                        let condition = if m.mode_id == c.default_mode_id {
+                            String::new()
+                        } else if let Some(cond) = m.condition.value() {
+                            s_of(cond)
+                        } else {
+                            core_design_tokens_css::default_mode_condition(c, m)
+                        };
+                        VarModeColData {
+                            id: s_of(&m.mode_id).into(),
+                            name: s_of(&m.name).into(),
+                            condition: condition.into(),
+                            is_default: m.mode_id == c.default_mode_id,
+                        }
                     })
                     .collect()
             })
             .unwrap_or_default();
         u4.set_var_modes(ModelRc::new(VecModel::from(mode_cols)));
+
+        // Document-wide CSS variable names (`variableCSSNames`, packages/dom-css/src/tokens/names.ts).
+        let css_names: BTreeMap<String, String> =
+            core_design_tokens_css::variable_css_names(&all_vars)
+                .into_iter()
+                .collect();
 
         let q = u4_state.var_search.trim().to_lowercase();
         let tf = u4_state.var_type_filter.as_str();
@@ -1301,6 +1307,7 @@ impl Shell {
                                     (VarType::Color, Some(VarValue::Color(col))) => {
                                         VarValueCellData {
                                             mode_id: s_of(&m.mode_id).into(),
+                                            mode_name: s_of(&m.name).into(),
                                             text: color_to_hex(col).into(),
                                             swatch: slint_color(col),
                                             is_color: true,
@@ -1311,6 +1318,7 @@ impl Shell {
                                     (VarType::Boolean, Some(VarValue::Bool(b))) => {
                                         VarValueCellData {
                                             mode_id: s_of(&m.mode_id).into(),
+                                            mode_name: s_of(&m.name).into(),
                                             text: if *b { "true" } else { "false" }.into(),
                                             swatch: slint::Color::default(),
                                             is_color: false,
@@ -1320,6 +1328,7 @@ impl Shell {
                                     }
                                     (VarType::Float, Some(VarValue::Num(n))) => VarValueCellData {
                                         mode_id: s_of(&m.mode_id).into(),
+                                        mode_name: s_of(&m.name).into(),
                                         text: format!("{n}").into(),
                                         swatch: slint::Color::default(),
                                         is_color: false,
@@ -1328,6 +1337,7 @@ impl Shell {
                                     },
                                     (VarType::String, Some(VarValue::Str(s))) => VarValueCellData {
                                         mode_id: s_of(&m.mode_id).into(),
+                                        mode_name: s_of(&m.name).into(),
                                         text: s_of(s).into(),
                                         swatch: slint::Color::default(),
                                         is_color: false,
@@ -1336,6 +1346,7 @@ impl Shell {
                                     },
                                     _ => VarValueCellData {
                                         mode_id: s_of(&m.mode_id).into(),
+                                        mode_name: s_of(&m.name).into(),
                                         text: String::new().into(),
                                         swatch: slint::Color::from_rgb_u8(0, 0, 0),
                                         is_color: v.type_ == VarType::Color,
@@ -1354,7 +1365,7 @@ impl Shell {
                         VarRowData {
                             id: s_of(&v.id).into(),
                             name: s_of(&v.name).into(),
-                            css_name: var_css_slug(v).into(),
+                            css_name: var_css_name_of(&css_names, v).into(),
                             var_type: vtype.into(),
                             cells: ModelRc::new(VecModel::from(cells)),
                         }
@@ -1364,12 +1375,13 @@ impl Shell {
             .unwrap_or_default();
         u4.set_var_rows(ModelRc::new(VecModel::from(var_rows)));
 
-        // Auto-select the first visible variable for the Inspector when none is selected.
-        if !active_vars
-            .iter()
-            .any(|v| s_of(&v.id) == u4_state.var_selected_id)
+        // Keep selection empty when inspecting a collection (`CollectionInspector` holds `Add mode`).
+        if !u4_state.var_selected_id.is_empty()
+            && !active_vars
+                .iter()
+                .any(|v| s_of(&v.id) == u4_state.var_selected_id)
         {
-            u4_state.var_selected_id = active_vars.first().map(|v| s_of(&v.id)).unwrap_or_default();
+            u4_state.var_selected_id.clear();
         }
         let sel_var = active_vars
             .iter()
@@ -1378,7 +1390,7 @@ impl Shell {
         u4.set_var_selected_id(u4_state.var_selected_id.as_str().into());
         if let (Some(c), Some(sv)) = (active_col, sel_var) {
             u4.set_var_sel_name(s_of(&sv.name).into());
-            u4.set_var_sel_css_name(var_css_slug(sv).into());
+            u4.set_var_sel_css_name(var_css_name_of(&css_names, sv).into());
             u4.set_var_sel_type(sv.type_.as_str().into());
             u4.set_var_sel_description(s_of(&sv.description).into());
             let sel_cells: Vec<VarValueCellData> = c
@@ -1394,6 +1406,7 @@ impl Shell {
                     match (sv.type_, raw) {
                         (VarType::Color, Some(VarValue::Color(col))) => VarValueCellData {
                             mode_id: s_of(&m.mode_id).into(),
+                            mode_name: s_of(&m.name).into(),
                             text: color_to_hex(col).into(),
                             swatch: slint_color(col),
                             is_color: true,
@@ -1402,6 +1415,7 @@ impl Shell {
                         },
                         (VarType::Boolean, Some(VarValue::Bool(b))) => VarValueCellData {
                             mode_id: s_of(&m.mode_id).into(),
+                            mode_name: s_of(&m.name).into(),
                             text: if *b { "true" } else { "false" }.into(),
                             swatch: slint::Color::default(),
                             is_color: false,
@@ -1410,6 +1424,7 @@ impl Shell {
                         },
                         (VarType::Float, Some(VarValue::Num(n))) => VarValueCellData {
                             mode_id: s_of(&m.mode_id).into(),
+                            mode_name: s_of(&m.name).into(),
                             text: format!("{n}").into(),
                             swatch: slint::Color::default(),
                             is_color: false,
@@ -1418,6 +1433,7 @@ impl Shell {
                         },
                         (VarType::String, Some(VarValue::Str(s))) => VarValueCellData {
                             mode_id: s_of(&m.mode_id).into(),
+                            mode_name: s_of(&m.name).into(),
                             text: s_of(s).into(),
                             swatch: slint::Color::default(),
                             is_color: false,
@@ -1426,6 +1442,7 @@ impl Shell {
                         },
                         _ => VarValueCellData {
                             mode_id: s_of(&m.mode_id).into(),
+                            mode_name: s_of(&m.name).into(),
                             text: String::new().into(),
                             swatch: slint::Color::from_rgb_u8(0, 0, 0),
                             is_color: sv.type_ == VarType::Color,
@@ -2918,7 +2935,10 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         let with = with.clone();
         u4.on_variables_select_collection(move |id| {
             with(&|s| {
-                s.u4.borrow_mut().var_active_collection_id = id.to_string();
+                let mut st = s.u4.borrow_mut();
+                st.var_active_collection_id = id.to_string();
+                st.var_selected_id.clear();
+                drop(st);
                 s.refresh_u4();
             });
         });
@@ -3086,6 +3106,7 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                 drop(app);
                 {
                     let mut st = s.u4.borrow_mut();
+                    st.var_selected_id = s_of(&vid);
                     st.var_focus_id = s_of(&vid);
                     st.var_focus_seq += 1;
                 }
@@ -4251,12 +4272,8 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                         v.rest.retain(|(k, _)| s_of(k) != "codeSyntax");
                         if !cleaned.is_empty() {
                             let mut obj = JsObject::new();
-                            obj.insert(
-                                "WEB",
-                                JsValue::String(
-                                    format!("var(--{cleaned})").encode_utf16().collect(),
-                                ),
-                            );
+                            let syntax = core_design_tokens_css::css_name_code_syntax(&cleaned);
+                            obj.insert("WEB", JsValue::String(syntax.encode_utf16().collect()));
                             v.rest.push((js_str("codeSyntax"), JsValue::Object(obj)));
                         }
                         let _ = g.add_variable(v);

@@ -31,19 +31,58 @@ fn u4_pass2_behaviors_end_to_end() {
         s.choose_tool("SELECT");
     };
 
-    // 1. Variables: collection, variable, CSS name, scope, description, filter, stylesheet.
+    // 1. Variables: collection, modes (via CollectionInspector), variable, CSS name (--color-...), scope, description, filter, stylesheet.
     drag("RECTANGLE", 200.0, 200.0, 320.0, 280.0);
     shell.borrow_mut().dispatch("variables");
     assert!(u4.get_variables_open());
     u4.invoke_variables_create_collection();
+    assert_eq!(
+        u4.get_var_selected_id().as_str(),
+        "",
+        "collection inspector shows when no variable selected"
+    );
     u4.invoke_variables_add_mode();
+    assert_eq!(
+        u4.get_var_modes()
+            .row_data(1)
+            .expect("mode 2")
+            .condition
+            .as_str(),
+        "[data-new-collection=\"mode-2\"]"
+    );
     u4.invoke_variables_create_variable("COLOR".into());
     let vid = u4.get_var_selected_id();
     assert!(
         !vid.is_empty(),
         "created variable auto-selected for Inspector"
     );
-    u4.invoke_variables_rename_variable(vid.clone(), "Brand Primary".into());
+    u4.invoke_variables_rename_variable(vid.clone(), "brand-primary".into());
+    // Regression guard: TS derives `--color-brand-primary` for COLOR variables (not `--brand-primary`).
+    assert_eq!(
+        u4.get_var_rows()
+            .row_data(0)
+            .expect("row")
+            .css_name
+            .as_str(),
+        "color-brand-primary"
+    );
+    assert_eq!(u4.get_var_sel_css_name().as_str(), "color-brand-primary");
+    assert_eq!(
+        u4.get_var_sel_cells()
+            .row_data(0)
+            .expect("mode 1")
+            .mode_name
+            .as_str(),
+        "Mode 1"
+    );
+    assert_eq!(
+        u4.get_var_sel_cells()
+            .row_data(1)
+            .expect("mode 2")
+            .mode_name
+            .as_str(),
+        "Mode 2"
+    );
     u4.invoke_variables_set_css_name(vid.clone(), "--brand-accent".into());
     assert_eq!(u4.get_var_sel_css_name().as_str(), "brand-accent");
     u4.invoke_variables_toggle_scope(vid.clone(), "ALL_FILLS".into());

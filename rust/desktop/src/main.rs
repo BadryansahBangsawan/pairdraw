@@ -838,11 +838,8 @@ fn u4_shot_state(
             click(270.0, 230.0, false);
             u4.invoke_comp_set_description("Primary action button.".into());
             u4.invoke_comp_set_doc_link("https://example.com/docs/button".into());
-            u4.invoke_comp_add_property("TEXT".into());
-            u4.invoke_comp_add_property("BOOLEAN".into());
-            u4.invoke_comp_set_behaviour("switch".into());
             panels.invoke_choose_view("design".into());
-            panels.set_design_scroll(-110.0);
+            panels.set_design_scroll(0.0);
         }
         "variables" => {
             drag("RECTANGLE", 240.0, 200.0, 400.0, 320.0);
@@ -850,35 +847,14 @@ fn u4_shot_state(
             u4.invoke_variables_create_collection();
             u4.invoke_variables_add_mode();
             u4.invoke_variables_create_variable("COLOR".into());
-            let first_vid = u4
+            let vid = u4
                 .get_var_rows()
                 .iter()
                 .next()
                 .map(|r| r.id)
                 .unwrap_or_default();
-            let first_mid = u4
-                .get_var_modes()
-                .iter()
-                .next()
-                .map(|m| m.id)
-                .unwrap_or_default();
-            let second_mid = u4
-                .get_var_modes()
-                .iter()
-                .nth(1)
-                .map(|m| m.id)
-                .unwrap_or_default();
-            u4.invoke_variables_rename_variable(first_vid.clone(), "brand-primary".into());
-            u4.invoke_variables_set_value(first_vid.clone(), first_mid, "#3B82F6".into());
-            u4.invoke_variables_set_value(first_vid, second_mid, "#60A5FA".into());
-            u4.invoke_variables_create_variable("FLOAT".into());
-            let num_vid = u4
-                .get_var_rows()
-                .iter()
-                .nth(1)
-                .map(|r| r.id)
-                .unwrap_or_default();
-            u4.invoke_variables_rename_variable(num_vid, "spacing-md".into());
+            u4.invoke_variables_rename_variable(vid.clone(), "brand-primary".into());
+            u4.invoke_variables_select_variable(vid);
             u4.set_var_create_menu_open(false);
         }
         "prototype" => {

@@ -772,6 +772,7 @@ interface StepContext {
   scale: number
   counts: Record<Checkpoint, number>
   written: Set<string>
+  pageUrl?: string
 }
 
 async function expectCheckpoints(context: StepContext, checkpoints: Checkpoint[]): Promise<void> {
@@ -804,7 +805,11 @@ async function executeStep(context: StepContext, step: Step): Promise<void> {
   } else if ('menu' in step) {
     await runMenu(page, step.menu)
   } else if ('field' in step) {
-    await runField(page, step.field)
+    const val =
+      typeof step.field.value === 'string' && context.pageUrl
+        ? step.field.value.replaceAll('$PAGE_URL', context.pageUrl)
+        : step.field.value
+    await runField(page, { ...step.field, value: val })
   } else if ('click' in step) {
     const scope = step.click.region
       ? page.getByRole('region', { name: step.click.region, exact: true })
@@ -845,7 +850,8 @@ async function executeStep(context: StepContext, step: Step): Promise<void> {
   } else if ('route' in step) {
     await runRoute(page, step.route)
   } else if ('type' in step) {
-    await page.keyboard.type(step.type)
+    const text = context.pageUrl ? step.type.replaceAll('$PAGE_URL', context.pageUrl) : step.type
+    await page.keyboard.type(text)
   } else if ('save' in step) {
     await runSave(context, step.save.as)
   } else if ('reopen' in step) {
@@ -900,7 +906,12 @@ async function executeStep(context: StepContext, step: Step): Promise<void> {
 }
 
 /** Boots the flow's page, runs its steps and writes its checkpoints into `outDir`. */
-export async function runFlow(page: Page, flow: Flow, outDir: string): Promise<void> {
+export async function runFlow(
+  page: Page,
+  flow: Flow,
+  outDir: string,
+  pageUrl?: string
+): Promise<void> {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
@@ -929,7 +940,8 @@ export async function runFlow(page: Page, flow: Flow, outDir: string): Promise<v
     outDir,
     scale: flow.viewport.scale,
     counts: { doc: 0, canvas: 0, file: 0 },
-    written: new Set<string>()
+    written: new Set<string>(),
+    pageUrl
   }
 
   for (const [index, step] of flow.steps.entries()) {

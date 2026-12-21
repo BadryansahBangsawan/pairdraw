@@ -230,6 +230,8 @@ pub struct DesktopMcpBridge {
     next_display: usize,
     /// Per-tab `HostCallSession` (reuses `pairdraw-mcp-host`'s `run_actor_request` -> `handle_request`).
     sessions: HashMap<String, HostCallSession>,
+    /// Shared clipboard state for browser element capture imports over MCP.
+    browser_clipboard: std::rc::Rc<std::cell::RefCell<crate::clipboard::DesktopClipboard>>,
 }
 
 impl Default for DesktopMcpBridge {
@@ -239,6 +241,9 @@ impl Default for DesktopMcpBridge {
             display_reverse: HashMap::new(),
             next_display: 1,
             sessions: HashMap::new(),
+            browser_clipboard: std::rc::Rc::new(std::cell::RefCell::new(
+                crate::clipboard::DesktopClipboard::new(),
+            )),
         }
     }
 }
@@ -996,7 +1001,43 @@ impl DesktopMcpBridge {
         let Ok(placeholder_editor) = core_editor::Editor::new(&placeholder_graph) else {
             return ToolCallReply::err("Could not allocate MCP placeholder editor");
         };
-        let call_result = {
+        let is_browser_tool = req.command == "tool"
+            && req.args.get("name").and_then(Value::as_str) == Some("browser");
+        let call_result = if is_browser_tool {
+            let edited_flag = Arc::new(AtomicBool::new(false));
+            let mut target_json = self.target_json(shell, &target_tab_id);
+            if !target_page_id.is_empty() && !target_page_id.starts_with("pending:") {
+                target_json["pageId"] = Value::String(target_page_id.clone());
+                target_json["pageName"] = Value::String(target_page_name.clone());
+            }
+            let session = self.sessions.entry(target_tab_id.clone()).or_default();
+            session.set_browser_app(Some(Box::new(crate::browser::DesktopBrowserApp)));
+            let _guard = crate::browser::BrowserDispatchGuard::enter(
+                crate::browser::ActiveBrowserDispatch {
+                    app: std::rc::Rc::clone(&app_rc),
+                    browser: shell.browser_hub(),
+                    clipboard: std::rc::Rc::clone(&self.browser_clipboard),
+                    target_json,
+                    edited: Arc::clone(&edited_flag),
+                },
+            );
+            let (_placeholder_editor, _placeholder_graph, mut res) =
+                session.execute_owned(placeholder_editor, placeholder_graph, &req, None);
+            if edited_flag.load(Ordering::Acquire) {
+                res.edited = true;
+                let mut app = app_rc.borrow_mut();
+                app.mcp_edits = app.mcp_edits.saturating_add(1);
+                app.dirty = true;
+                let crate::App {
+                    render,
+                    document,
+                    page_id,
+                    ..
+                } = &mut *app;
+                let _ = render.prepare(document.graph(), page_id);
+            }
+            res
+        } else {
             let mut app = app_rc.borrow_mut();
             let real_graph = app.document.swap_graph(placeholder_graph);
             let real_editor = std::mem::replace(&mut app.editor, placeholder_editor);

@@ -792,12 +792,112 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             println!("shot {state} -> {out}");
             return Ok(());
         }
+        // Slice U7: built-in browser popover open on local page, and after screenshot to canvas.
+        u7 if u7.starts_with("u7-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            u7_shot_state(&shell, &u7[3..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
         other => return Err(format!("unknown shot state {other:?}")),
     }
     let png = pairdraw_desktop::snapshot_headless(2.0)?;
     std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
     println!("shot {state} -> {out}");
     Ok(())
+}
+
+fn u7_shot_state(
+    shell: &std::rc::Rc<std::cell::RefCell<shell::Shell>>,
+    name: &str,
+) -> Result<(), String> {
+    use app_browser::webview::{ScriptRequest, Webview, WebviewChannel};
+    use base64::Engine as _;
+    use serde_json::{Value, json};
+    const SHOT_PNG: &[u8] = include_bytes!("../../parity/flows/browser-shot.png");
+
+    type PageListener = Box<dyn FnMut(Value)>;
+    struct ShotWebview {
+        url: std::cell::RefCell<Option<String>>,
+        page_cb: std::cell::RefCell<Vec<PageListener>>,
+    }
+    impl Webview for ShotWebview {
+        fn open(&self, url: &str) -> Result<(), String> {
+            *self.url.borrow_mut() = Some(url.to_owned());
+            let payload = json!({ "url": url, "title": "Local Browser Test" });
+            for cb in self.page_cb.borrow_mut().iter_mut() {
+                cb(payload.clone());
+            }
+            Ok(())
+        }
+        fn navigate(&self, url: &str) -> Result<(), String> {
+            self.open(url)
+        }
+        fn back(&self) -> Result<(), String> {
+            Ok(())
+        }
+        fn forward(&self) -> Result<(), String> {
+            Ok(())
+        }
+        fn reload(&self) -> Result<(), String> {
+            Ok(())
+        }
+        fn set_zoom(&self, _percent: f64) -> Result<(), String> {
+            Ok(())
+        }
+        fn set_device(&self, _width: f64, _height: f64) -> Result<(), String> {
+            Ok(())
+        }
+        fn close(&self) -> Result<(), String> {
+            *self.url.borrow_mut() = None;
+            Ok(())
+        }
+        fn evaluate(&self, _req: &ScriptRequest) -> Result<Value, String> {
+            Ok(Value::String(String::new()))
+        }
+        fn screenshot(&self, _kind: &str) -> Result<Value, String> {
+            Ok(Value::String(
+                base64::engine::general_purpose::STANDARD.encode(SHOT_PNG),
+            ))
+        }
+        fn listen(
+            &self,
+            channel: WebviewChannel,
+            handler: Box<dyn FnMut(Value) + 'static>,
+        ) -> Result<Box<dyn FnOnce()>, String> {
+            if channel == WebviewChannel::Page {
+                self.page_cb.borrow_mut().push(handler);
+            }
+            Ok(Box::new(|| {}))
+        }
+        fn schedule(&self, _ms: f64, _on_time: Box<dyn FnOnce() + 'static>) -> Box<dyn FnOnce()> {
+            Box::new(|| {})
+        }
+    }
+
+    let wv = std::rc::Rc::new(ShotWebview {
+        url: std::cell::RefCell::new(None),
+        page_cb: std::cell::RefCell::new(Vec::new()),
+    });
+    if let Some(window) = pairdraw_desktop::headless_window() {
+        window.set_show_actions(true);
+    }
+    shell.borrow().browser_hub().set_webview(wv);
+    let mut s = shell.borrow_mut();
+    s.browser_toggle_toolbar();
+    s.browser_submit_address("http://127.0.0.1:41234/");
+    match name {
+        "browser-open" => Ok(()),
+        "browser-shot" => {
+            s.browser_place_shot("visible");
+            Ok(())
+        }
+        other => Err(format!("unknown u7 shot state {other:?}")),
+    }
 }
 
 fn u4_shot_state(
@@ -1568,9 +1668,11 @@ fn run_gui(options: &Options) -> Result<(), String> {
             std::time::Duration::from_millis(500),
             move || {
                 if let Some(shell) = shell.upgrade() {
-                    shell
-                        .borrow_mut()
-                        .tick_services(Some(pairdraw_desktop::services::now_epoch_ms()));
+                    let mut shell = shell.borrow_mut();
+                    shell.tick_services(Some(pairdraw_desktop::services::now_epoch_ms()));
+                    if shell.browser_hub().state.borrow().open {
+                        shell.browser_pump();
+                    }
                 }
             },
         );

@@ -522,6 +522,124 @@ fn settings_and_app_only_commands_act_on_real_window() {
         "expected root escape refusal: {body}"
     );
 
+    // Built-in browser MCP flow against a real local HTTP server (`load` + `read_outline` +
+    // `screenshot_to_canvas` + closed-window refusal).
+    let (page_url, page_stop, page_thread) = start_local_test_page();
+    // Closed window must refuse before reaching the webview.
+    let (st, _, body) = run_mcp_http(
+        Some(&session_id),
+        &format!(
+            r#"{{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{{"name":"browser","arguments":{{"action":"load","url":"{page_url}"}}}}}}"#
+        ),
+    );
+    assert_eq!(st, 200);
+    let closed_resp = parse_mcp_json(&body);
+    assert_eq!(
+        closed_resp["result"]["isError"], true,
+        "expected closed window refusal: {body}"
+    );
+
+    // Attach an HTTP-backed webview on this worker thread (the real wry WKWebView runs on the
+    // macOS main thread in `tests/browser_wry.rs`).
+    let test_webview = std::rc::Rc::new(LocalHttpWebview::new());
+    shell
+        .borrow()
+        .browser_hub()
+        .set_webview(test_webview.clone());
+    shell.borrow_mut().browser_submit_address(&page_url);
+    assert!(shell.borrow().browser_hub().state.borrow().open);
+
+    // `browser` action=load navigates the open browser window to `/page2`.
+    let page2_url = format!("{page_url}page2");
+    let (st, _, body) = run_mcp_http(
+        Some(&session_id),
+        &format!(
+            r#"{{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{{"name":"browser","arguments":{{"action":"load","url":"{page2_url}"}}}}}}"#
+        ),
+    );
+    assert_eq!(st, 200, "browser load HTTP failed: {body}");
+    let load_json = parse_mcp_json(&body);
+    assert_ne!(
+        load_json["result"]["isError"], true,
+        "browser load failed: {body}"
+    );
+    assert!(
+        body.contains("page2"),
+        "expected loaded url in reply: {body}"
+    );
+    assert_eq!(test_webview.last_url().as_deref(), Some(page2_url.as_str()));
+
+    // `browser` action=read_outline returns the page's untrusted outline reading.
+    let (st, _, body) = run_mcp_http(
+        Some(&session_id),
+        r#"{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"browser","arguments":{"action":"read_outline"}}}"#,
+    );
+    assert_eq!(st, 200, "browser read_outline HTTP failed: {body}");
+    let outline_json = parse_mcp_json(&body);
+    assert_ne!(
+        outline_json["result"]["isError"], true,
+        "read_outline failed: {body}"
+    );
+    assert!(
+        body.contains("Local Page Two"),
+        "outline missing heading: {body}"
+    );
+
+    // `browser` action=screenshot_to_canvas places a real View image node on the canvas.
+    let (st, _, body) = run_mcp_http(
+        Some(&session_id),
+        r#"{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"browser","arguments":{"action":"screenshot_to_canvas","kind":"visible"}}}"#,
+    );
+    assert_eq!(st, 200, "browser screenshot_to_canvas HTTP failed: {body}");
+    let shot_json = parse_mcp_json(&body);
+    assert_ne!(
+        shot_json["result"]["isError"], true,
+        "screenshot_to_canvas failed: {body}"
+    );
+    let shot_text = shot_json["result"]["content"][0]["text"]
+        .as_str()
+        .expect("screenshot_to_canvas content text");
+    let shot_payload: Value = serde_json::from_str(shot_text).expect("shot payload json");
+    assert_eq!(
+        shot_payload["placed"], true,
+        "expected placed:true: {shot_text}"
+    );
+
+    let (st, _, body) = run_mcp_http(
+        Some(&session_id),
+        r#"{"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"get_page_tree","arguments":{}}}"#,
+    );
+    assert_eq!(st, 200);
+    assert!(
+        body.contains("View"),
+        "expected placed browser View screenshot layer in page tree: {body}"
+    );
+    // Verify the image bytes were actually stored in the graph.
+    {
+        let app_rc = shell
+            .borrow()
+            .workspace
+            .borrow()
+            .active_app()
+            .expect("active app");
+        let app = app_rc.borrow();
+        let has_image = app.document.graph().nodes().any(|n| {
+            n.name.value().is_some_and(|name| name.spelled() == "View")
+                && n.fills.value().is_some_and(|fills| {
+                    fills.iter().any(|f| {
+                        f.type_.as_str() == "IMAGE"
+                            && f.image_hash
+                                .value()
+                                .is_some_and(|h| app.document.graph().images.contains_key(h))
+                    })
+                })
+        });
+        assert!(has_image, "View node missing stored IMAGE fill");
+    }
+
+    page_stop.store(true, std::sync::atomic::Ordering::Release);
+    let _ = page_thread.join();
+
     srv.stop();
     let _ = std::fs::remove_dir_all(&sock_dir);
     let _ = std::fs::remove_dir_all(&dir);
@@ -633,4 +751,207 @@ fn server_enforces_auth_selection_scope_disabled_tools_and_cleans_up() {
 
     srv.stop();
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn start_local_test_page() -> (
+    String,
+    Arc<std::sync::atomic::AtomicBool>,
+    std::thread::JoinHandle<()>,
+) {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind local page server");
+    let addr = listener.local_addr().expect("local addr");
+    listener.set_nonblocking(true).expect("nonblocking");
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop_flag = Arc::clone(&stop);
+    let handle = std::thread::spawn(move || {
+        while !stop_flag.load(std::sync::atomic::Ordering::Acquire) {
+            match listener.accept() {
+                Ok((mut stream, _)) => {
+                    let mut buf = [0u8; 1024];
+                    let n = stream.read(&mut buf).unwrap_or(0);
+                    let req = String::from_utf8_lossy(&buf[..n]);
+                    let first = req.lines().next().unwrap_or("");
+                    let body = if first.contains(" /page2 ") {
+                        "<!doctype html><html><head><title>Local Page Two</title></head><body><h1>Local Page Two</h1></body></html>"
+                    } else {
+                        "<!doctype html><html><head><title>Local Page One</title></head><body><h1>Local Page One</h1></body></html>"
+                    };
+                    let resp = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                    let _ = stream.write_all(resp.as_bytes());
+                }
+                Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                Err(_) => break,
+            }
+        }
+    });
+    (format!("http://127.0.0.1:{}/", addr.port()), stop, handle)
+}
+
+/// Worker-thread HTTP-backed `app_browser::webview::Webview` used by `tests/mcp.rs`
+/// (the real macOS main-thread `wry` WKWebView test lives in `tests/browser_wry.rs`).
+struct LocalHttpWebview {
+    inner: std::cell::RefCell<LocalHttpState>,
+}
+
+#[derive(Default)]
+struct LocalHttpState {
+    url: Option<String>,
+    title: String,
+    page_listeners: Vec<Box<dyn FnMut(Value)>>,
+    closed_listeners: Vec<Box<dyn FnMut(Value)>>,
+}
+
+impl LocalHttpWebview {
+    fn new() -> Self {
+        Self {
+            inner: std::cell::RefCell::new(LocalHttpState::default()),
+        }
+    }
+
+    fn last_url(&self) -> Option<String> {
+        self.inner.borrow().url.clone()
+    }
+
+    fn fetch_title(&self, raw_url: &str) -> Result<String, String> {
+        let parsed = pairdraw_desktop::browser::browser_url(raw_url)?;
+        let host = parsed.host_str().unwrap_or("127.0.0.1");
+        let port = parsed.port_or_known_default().unwrap_or(80);
+        let path = parsed.path();
+        let mut stream = TcpStream::connect((host, port)).map_err(|e| e.to_string())?;
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .map_err(|e| e.to_string())?;
+        let req =
+            format!("GET {path} HTTP/1.1\r\nHost: {host}:{port}\r\nConnection: close\r\n\r\n");
+        stream
+            .write_all(req.as_bytes())
+            .map_err(|e| e.to_string())?;
+        let mut body = String::new();
+        stream
+            .read_to_string(&mut body)
+            .map_err(|e| e.to_string())?;
+        let title = body
+            .split_once("<title>")
+            .and_then(|(_, rest)| rest.split_once("</title>"))
+            .map(|(t, _)| t.to_owned())
+            .unwrap_or_default();
+        Ok(title)
+    }
+
+    fn emit_page(&self, url: String, title: String) {
+        let payload = json!({ "url": url, "title": title });
+        let mut listeners = std::mem::take(&mut self.inner.borrow_mut().page_listeners);
+        for cb in &mut listeners {
+            cb(payload.clone());
+        }
+        self.inner.borrow_mut().page_listeners = listeners;
+    }
+}
+
+impl app_browser::webview::Webview for LocalHttpWebview {
+    fn open(&self, url: &str) -> Result<(), String> {
+        let title = self.fetch_title(url)?;
+        {
+            let mut st = self.inner.borrow_mut();
+            st.url = Some(url.to_owned());
+            st.title = title.clone();
+        }
+        self.emit_page(url.to_owned(), title);
+        Ok(())
+    }
+
+    fn navigate(&self, url: &str) -> Result<(), String> {
+        self.open(url)
+    }
+
+    fn back(&self) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn forward(&self) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn reload(&self) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn set_zoom(&self, _percent: f64) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn set_device(&self, _width: f64, _height: f64) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn close(&self) -> Result<(), String> {
+        self.inner.borrow_mut().url = None;
+        let mut listeners = std::mem::take(&mut self.inner.borrow_mut().closed_listeners);
+        for cb in &mut listeners {
+            cb(Value::Null);
+        }
+        self.inner.borrow_mut().closed_listeners = listeners;
+        Ok(())
+    }
+
+    fn evaluate(&self, request: &app_browser::webview::ScriptRequest) -> Result<Value, String> {
+        let st = self.inner.borrow();
+        let url = st.url.clone().unwrap_or_default();
+        let title = st.title.clone();
+        match request {
+            app_browser::webview::ScriptRequest::ReadOutline => Ok(Value::String(
+                json!({
+                    "headings": [{ "level": 1, "text": title, "selector": "h1" }],
+                    "links": [],
+                    "buttons": [],
+                    "inputs": []
+                })
+                .to_string(),
+            )),
+            app_browser::webview::ScriptRequest::ReadElement { selector } => Ok(Value::String(
+                json!({
+                    "tag": "h1",
+                    "role": "heading",
+                    "text": title,
+                    "box": { "x": 8, "y": 8, "width": 200, "height": 32 },
+                    "selector": selector
+                })
+                .to_string(),
+            )),
+            app_browser::webview::ScriptRequest::PageText => Ok(Value::String(
+                json!({ "url": url, "title": title, "text": title }).to_string(),
+            )),
+            _ => Err("unsupported in LocalHttpWebview".to_owned()),
+        }
+    }
+
+    fn screenshot(&self, _kind: &str) -> Result<Value, String> {
+        // Valid 1x1 PNG (base64).
+        Ok(Value::String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+                .to_owned(),
+        ))
+    }
+
+    fn listen(
+        &self,
+        channel: app_browser::webview::WebviewChannel,
+        handler: Box<dyn FnMut(Value) + 'static>,
+    ) -> Result<Box<dyn FnOnce()>, String> {
+        let mut st = self.inner.borrow_mut();
+        match channel {
+            app_browser::webview::WebviewChannel::Page => st.page_listeners.push(handler),
+            app_browser::webview::WebviewChannel::Closed => st.closed_listeners.push(handler),
+        }
+        Ok(Box::new(|| {}))
+    }
+
+    fn schedule(&self, _ms: f64, _on_time: Box<dyn FnOnce() + 'static>) -> Box<dyn FnOnce()> {
+        Box::new(|| {})
+    }
 }

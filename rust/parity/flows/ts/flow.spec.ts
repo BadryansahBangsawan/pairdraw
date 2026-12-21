@@ -3,6 +3,7 @@ import { basename, join, resolve } from 'node:path'
 import { test, selectors } from '@playwright/test'
 import { flowStorageState, flowsOrigin } from './context'
 import { runFlow } from './interpreter'
+import { startLocalPageServer } from './page-server'
 import { parseFlow, type Flow } from './schema'
 
 selectors.setTestIdAttribute('data-test-id')
@@ -54,9 +55,117 @@ for (const { flow } of selected) {
       acceptDownloads: true
     })
     const page = await context.newPage()
+    const pageServer = flow.browser ? await startLocalPageServer() : null
     try {
-      await runFlow(page, flow, join(outRoot, flow.id))
+      if (pageServer) {
+        await page.exposeFunction('__pairdrawFlowBrowserFetch', async (rawUrl: string) => {
+          const parsed = new URL(rawUrl)
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+            throw new Error('The browser opens http and https addresses only')
+          }
+          const res = await fetch(parsed.href)
+          const html = await res.text()
+          const match = /<title>([^<]*)<\/title>/i.exec(html)
+          return { url: res.url || parsed.href, title: match?.[1] ?? '' }
+        })
+        await page.exposeFunction('__pairdrawFlowBrowserShot', async (baseUrl: string) => {
+          const shotUrl = new URL('/shot.png', baseUrl).href
+          const res = await fetch(shotUrl)
+          const buf = Buffer.from(await res.arrayBuffer())
+          return buf.toString('base64')
+        })
+        await page.addInitScript(() => {
+          type Listener = { event: string; handler: number }
+          const callbacks = new Map<number, (payload: unknown) => void>()
+          const listeners = new Map<number, Listener>()
+          let nextCb = 1
+          let nextEv = 1
+          let currentUrl = ''
+          const emit = (eventName: string, payload: unknown) => {
+            for (const [id, entry] of listeners.entries()) {
+              if (entry.event === eventName) {
+                callbacks.get(entry.handler)?.({ event: eventName, id, payload })
+              }
+            }
+          }
+          const win = window as unknown as Record<string, unknown>
+          win.__TAURI_EVENT_PLUGIN_INTERNALS__ = {
+            unregisterListener: (eventName: string, eventId: number) => {
+              const entry = listeners.get(eventId)
+              if (entry && entry.event === eventName) listeners.delete(eventId)
+            }
+          }
+          win.__TAURI_INTERNALS__ = {
+            metadata: {
+              currentWindow: { label: 'main' },
+              currentWebview: { label: 'main', windowLabel: 'main' }
+            },
+            transformCallback: (cb: (payload: unknown) => void, once = false) => {
+              const id = nextCb++
+              callbacks.set(id, (payload) => {
+                if (once) callbacks.delete(id)
+                cb(payload)
+              })
+              return id
+            },
+            unregisterCallback: (id: number) => {
+              callbacks.delete(id)
+            },
+            invoke: async (cmd: string, args: Record<string, unknown> = {}) => {
+              if (cmd === 'plugin:event|listen') {
+                const id = nextEv++
+                listeners.set(id, { event: String(args.event), handler: Number(args.handler) })
+                return id
+              }
+              if (cmd === 'plugin:event|unlisten') {
+                listeners.delete(Number(args.eventId))
+                return null
+              }
+              if (cmd === 'browser_open' || cmd === 'browser_navigate') {
+                const fetcher = win.__pairdrawFlowBrowserFetch as (
+                  url: string
+                ) => Promise<{ url: string; title: string }>
+                const report = await fetcher(String(args.url ?? ''))
+                currentUrl = report.url
+                emit('browser:page', report)
+                return null
+              }
+              if (cmd === 'browser_close') {
+                currentUrl = ''
+                emit('browser:closed', null)
+                return null
+              }
+              if (cmd === 'browser_screenshot') {
+                const shotFn = win.__pairdrawFlowBrowserShot as (url: string) => Promise<string>
+                return shotFn(currentUrl)
+              }
+              if (
+                cmd === 'browser_back' ||
+                cmd === 'browser_forward' ||
+                cmd === 'browser_reload' ||
+                cmd === 'browser_set_zoom' ||
+                cmd === 'browser_set_device'
+              ) {
+                return null
+              }
+              if (
+                cmd === 'list_recovery_snapshots' ||
+                cmd === 'list_recent_files' ||
+                cmd.startsWith('take_pending_')
+              ) {
+                return []
+              }
+              if (cmd === 'get_media_credentials_status' || cmd === 'read_credentials_status') {
+                return {}
+              }
+              return null
+            }
+          }
+        })
+      }
+      await runFlow(page, flow, join(outRoot, flow.id), pageServer?.url)
     } finally {
+      if (pageServer) await pageServer.close()
       await context.close()
     }
   })

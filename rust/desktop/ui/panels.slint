@@ -9,6 +9,7 @@
 
 import { Theme } from "shell-theme.slint";
 import { U4, CommentsPanel, DesignCheckPanel } from "u4.slint";
+import { BrowserNodeSection } from "u7.slint";
 
 /// A page row (`PagesPanel.vue`).
 export struct PageRowData {
@@ -2535,6 +2536,7 @@ component DesignPanel inherits Rectangle {
                     }
                 }
             }
+            BrowserNodeSection {}
         }
     }
 }

@@ -19,6 +19,11 @@ name = "u6"
 path = "tests/u6.rs"
 harness = false
 
+[[test]]
+name = "browser_wry"
+path = "tests/browser_wry.rs"
+harness = false
+
 [dependencies]
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility", "backend-winit", "renderer-femtovg-wgpu", "unstable-wgpu-30", "unstable-winit-030"] }
 i-slint-backend-testing = { version = "=1.19.1", features = ["renderer-software"] }
@@ -41,6 +46,7 @@ dom-css-project = { path = "../shared/dom-css-project" }
 dom-css-bundle = { path = "../shared/dom-css-bundle" }
 dom-css-import = { path = "../shared/dom-css-import" }
 dom-css-code-import = { path = "../shared/dom-css-code-import" }
+app-browser = { path = "../shared/app-browser" }
 app-clipboard = { path = "../shared/app-clipboard" }
 app-collab-extras = { path = "../shared/app-collab-extras" }
 app-design-extras = { path = "../shared/app-design-extras" }
@@ -51,6 +57,7 @@ pairdraw-pen = { path = "../shared/pen" }
 pairdraw-renderer = { path = "../renderer" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
 sg-color = { path = "../shared/sg-color" }
+sg-images = { path = "../shared/sg-images" }
 sg-font-style = { path = "../shared/sg-font-style" }
 sg-script = { path = "../shared/sg-script" }
 js-json = { path = "../shared/js-json" }
@@ -66,6 +73,9 @@ pairdraw-mcp-host = { path = "../mcp/host" }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+base64 = "0.23"
+url = "2"
+getrandom = "0.3"
 rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 notify = "=8.2.0"
@@ -75,9 +85,11 @@ raw-window-handle = "0.6"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.4"
-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSGraphics", "NSResponder", "NSView", "NSWindow", "objc2-core-foundation"] }
+block2 = "0.6"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSBitmapImageRep", "NSGraphics", "NSImage", "NSImageRep", "NSResponder", "NSView", "NSWindow", "objc2-core-foundation"] }
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes", "CFDate", "CFRunLoop", "CFString"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSObjCRuntime", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSData", "NSDictionary", "NSError", "NSObjCRuntime", "NSString", "objc2-core-foundation"] }
+objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "WKSnapshotConfiguration", "WKWebView", "block2", "objc2-app-kit", "objc2-core-foundation"] }
 
 [build-dependencies]
 slint-build = "=1.19.1"

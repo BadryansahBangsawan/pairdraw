@@ -1,0 +1,16 @@
+id: core/F22
+description: "Built-in browser: open URL, screenshot to canvas (ADR-006, ADR-018)."
+fixture: empty
+id_session: 7
+chrome: true
+browser: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - click: { role: button, label: "Open the browser" }
+  - click: { role: textbox, label: "Address" }
+  - type: "$PAGE_URL"
+  - click: { role: button, label: "Open" }
+  - wait: 300
+  - click: { role: button, label: "Screenshot of the view" }
+  - wait: 300
+  - expect: doc

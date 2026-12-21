@@ -11,7 +11,8 @@ import { Palette } from "std-widgets.slint";
 import { Theme } from "shell-theme.slint";
 import { Panels, LeftPanel, ColorPickerPopover, FontPickerPopover, SelectMenuPopover, HtmlExportPopover, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData } from "panels.slint";
 import { U4, VariablesDialog, VariableBindingPopover, VariableModeMenuPopover, CommentPinsOverlay, CommentDeleteDialog, DesignMemoryDialog, PrototypePreviewOverlay, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData } from "u4.slint";
-export { MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData, U4, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
+import { U7, BrowserToolbarPopover } from "u7.slint";
+export { MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData, U4, U7, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
 
 /// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
 export struct ClipboardConflictRowData {
@@ -397,6 +398,11 @@ component ShellTopBar inherits Rectangle {
             // Preview and Settings (AI chat, Goodies and Present are dropped, ADR-002/006/007).
             HorizontalLayout {
                 spacing: Tokens.spacing * 1;
+                IconButton {
+                    icon: @image-url("icons/globe.svg");
+                    label: "Open the browser";
+                    clicked => { U7.toggle-toolbar(); }
+                }
                 IconButton {
                     icon: @image-url("icons/play.svg");
                     label: root.preview-label;
@@ -5343,6 +5349,13 @@ export component MainWindow inherits MenuWindow {
     }
 
     PrototypePreviewOverlay {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    BrowserToolbarPopover {
         x: 0;
         y: 0;
         width: root.width;

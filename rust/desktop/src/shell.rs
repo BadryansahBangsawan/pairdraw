@@ -33,9 +33,11 @@ pub mod services;
 mod settings;
 mod u4;
 mod u6;
+mod u7;
 
 pub use u4::comments_for_dump;
 pub use u6::{ImportConflict, U6UiState};
+pub use u7::U7UiState;
 
 // ---------------------------------------------------------------------------------------------
 // Strings
@@ -1032,6 +1034,9 @@ pub struct Shell {
     pub u4: RefCell<u4::U4UiState>,
     /// U6 export, clipboard, import prompt, and static Code panel UI state.
     pub u6: u6::U6UiState,
+    /// U7 built-in browser window hub and UI state.
+    pub browser: Rc<crate::browser::BrowserHub>,
+    pub u7: RefCell<u7::U7UiState>,
 }
 
 /// The native open and save dialogs (`openFileDialog`, Save As).
@@ -2158,6 +2163,8 @@ pub fn install(
             services_ui: services::DesktopServicesUi::default(),
             u4: RefCell::default(),
             u6: u6::U6UiState::new(cfg!(not(test))),
+            browser: Rc::new(crate::browser::BrowserHub::new()),
+            u7: RefCell::default(),
         })
     });
     apply_labels(window);
@@ -2180,6 +2187,7 @@ pub fn install(
     }
     panels::install(window, &shell);
     u4::install(window, &shell);
+    u7::install(window, &shell);
     let weak = Rc::downgrade(&shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
         if let Some(shell) = weak.upgrade() {

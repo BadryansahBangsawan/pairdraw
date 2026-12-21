@@ -161,6 +161,7 @@ export const flowSchema = z.strictObject({
   fixture: z.string().min(1).default('empty'),
   id_session: z.number().int().min(0).max(0x7fffffff).default(7),
   chrome: z.boolean().default(false),
+  browser: z.boolean().default(false),
   engine: engineSchema.default('chromium'),
   viewport: viewportSchema.prefault({}),
   steps: z.array(stepSchema).min(1)

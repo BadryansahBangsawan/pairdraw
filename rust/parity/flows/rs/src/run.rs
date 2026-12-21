@@ -101,9 +101,26 @@ pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSum
         window
             .global::<pairdraw_desktop::Panels>()
             .set_open(flow.chrome);
+        if flow.chrome {
+            window.set_show_actions(true);
+        }
     }
     use_light_page();
     set_initial_view(flow);
+
+    let page_server = if flow.browser {
+        let server = crate::page_server::LocalPageServer::start().map_err(RunError::setup)?;
+        if let Some(shell) = headless_shell() {
+            shell
+                .borrow()
+                .browser_hub()
+                .set_webview(std::rc::Rc::new(crate::page_server::FlowLocalWebview::new()));
+        }
+        Some(server)
+    } else {
+        None
+    };
+    let page_url = page_server.as_ref().map(|s| s.url.as_str());
 
     let mut counts = Counts::default();
     let mut written: Vec<String> = Vec::new();
@@ -118,9 +135,11 @@ pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSum
             &mut counts,
             &mut written,
             &mut saved_snapshots,
+            page_url,
         )
         .map_err(|message| RunError::at(step_index, message))?;
     }
+    drop(page_server);
     Ok(RunSummary {
         docs: counts.doc,
         canvases: counts.canvas,
@@ -194,6 +213,7 @@ fn execute_step(
     counts: &mut Counts,
     written: &mut Vec<String>,
     saved_snapshots: &mut std::collections::HashMap<String, Vec<u8>>,
+    page_url: Option<&str>,
 ) -> Result<(), String> {
     match step {
         Step::Key(spelling) => run_key(spelling),
@@ -222,7 +242,10 @@ fn execute_step(
             region,
             label,
             match value {
-                FieldValue::Text(text) => text.clone(),
+                FieldValue::Text(text) => match page_url {
+                    Some(url) => text.replace("$PAGE_URL", url),
+                    None => text.clone(),
+                },
                 FieldValue::Number(number) => js_json::number_to_string(*number),
             },
         ),
@@ -256,7 +279,10 @@ fn execute_step(
             }
         }
         Step::Drag { from, to, at } => run_drag(from, to, *at),
-        Step::Type(text) => run_type(text),
+        Step::Type(text) => match page_url {
+            Some(url) => run_type(&text.replace("$PAGE_URL", url)),
+            None => run_type(text),
+        },
         Step::Save { as_name } => run_save(out_dir, as_name, written, saved_snapshots),
         Step::Reopen(name) => run_reopen(flow, out_dir, name),
         Step::Outside { file, from } => run_outside(out_dir, file, from, saved_snapshots),

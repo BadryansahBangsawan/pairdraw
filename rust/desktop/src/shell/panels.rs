@@ -872,6 +872,7 @@ impl Shell {
         }
         drop(app);
         self.refresh_u4();
+        self.refresh_u7();
     }
 
     /// After an edit from the sidebar: the canvas follows the editor's page, then everything that

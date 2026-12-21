@@ -3,6 +3,7 @@
 //! `rust/renderer`, pans and zooms with the TS viewport transform, and can run headless on
 //! Slint's testing backend with a CPU raster of the canvas (`render_viewport_png`).
 
+pub mod browser;
 pub mod clipboard;
 mod command_labels;
 pub mod document;

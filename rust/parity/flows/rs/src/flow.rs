@@ -27,6 +27,8 @@ pub struct Flow {
     #[serde(default)]
     pub chrome: bool,
     #[serde(default)]
+    pub browser: bool,
+    #[serde(default)]
     pub engine: FlowEngine,
     #[serde(default)]
     pub viewport: ViewportSpec,

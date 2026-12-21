@@ -12,7 +12,7 @@ use js_value::JsValue;
 use scene_graph::matrix::{IDENTITY, Mat3, multiply};
 use scene_graph::scene::Graph;
 use scene_graph::scene::coordinate::node_local_matrix;
-use scene_graph::scene::fields::{FIELD_NAMES, PatchExt};
+use scene_graph::scene::fields::{self, FIELD_NAMES, PatchExt};
 use scene_graph::types::{JsMap, JsString, Unknown};
 use serde_json::{Map, Value, json};
 
@@ -611,8 +611,10 @@ fn fill_undefined(value: &mut Value, path: &str) -> bool {
 }
 
 /// `restoreNodeData`: one serialized node with the fields the graph reads, its children restored.
-/// The node is made in a scratch graph so `createNode`'s defaults apply exactly as in TS.
-fn restore_node(scratch: &mut Graph, page: &JsString, node: &Value) -> Option<Tree> {
+/// The node is made in a scratch graph so `createNode`'s defaults apply exactly as in TS. With
+/// `sparse`, only the members the payload carries stay present (TS's sparse restored object,
+/// which a properties paste reads before any graph fills defaults).
+fn restore_node(scratch: &mut Graph, page: &JsString, node: &Value, sparse: bool) -> Option<Tree> {
     let entries = node.as_object()?;
     let id = entries.get("id")?.as_str()?;
     let kind = entries.get("type")?.as_str()?;
@@ -621,12 +623,19 @@ fn restore_node(scratch: &mut Graph, page: &JsString, node: &Value) -> Option<Tr
     fields.remove("instanceOverrides");
     fields.remove("overrides");
     fields.remove("textPicture");
+    with_stroke_types(&mut fields);
+    drop_malformed(&mut fields);
+    let mut present: std::collections::HashSet<String> = fields.keys().cloned().collect();
+    if entries.contains_key("x") {
+        present.insert("x".to_owned());
+    }
+    if entries.contains_key("y") {
+        present.insert("y".to_owned());
+    }
     let x = entries.get("x").and_then(finite_number).unwrap_or(0.0);
     let y = entries.get("y").and_then(finite_number).unwrap_or(0.0);
     fields.insert("x".to_owned(), json!(x));
     fields.insert("y".to_owned(), json!(y));
-    with_stroke_types(&mut fields);
-    drop_malformed(&mut fields);
     fields.insert("id".to_owned(), json!(id));
     fields.insert("type".to_owned(), json!(kind));
     let state = if truthy(entries.get("instanceOverrides")) {
@@ -681,7 +690,7 @@ fn restore_node(scratch: &mut Graph, page: &JsString, node: &Value) -> Option<Tr
         None => Vec::new(),
         Some(Value::Array(children)) => children
             .iter()
-            .map(|child| restore_node(scratch, &made, child))
+            .map(|child| restore_node(scratch, &made, child, sparse))
             .collect::<Option<Vec<_>>>()?,
         Some(_) => return None,
     };
@@ -691,6 +700,23 @@ fn restore_node(scratch: &mut Graph, page: &JsString, node: &Value) -> Option<Tr
     // it was `undefined`, which the created node must carry rather than a default list.
     if !entries.contains_key("pluginData") {
         restored.plugin_data = scene_graph::types::Field::Undefined;
+    }
+    if sparse {
+        for name in [
+            "id",
+            "type",
+            "instanceOverrides",
+            "fillGeometry",
+            "strokeGeometry",
+            "textPicture",
+        ] {
+            present.insert(name.to_owned());
+        }
+        for name in FIELD_NAMES {
+            if !present.contains(*name) {
+                fields::remove(&mut restored, name);
+            }
+        }
     }
     Some(Tree::new(restored, children))
 }
@@ -757,12 +783,34 @@ pub(crate) fn check_pairdraw_payload_keys(html: &[u16]) {
     }
 }
 
+/// `sourceFromHTML`'s Pairdraw half:
+/// - `None`: no valid Pairdraw payload, so the Figma parse is tried;
+/// - `Some(None)`: a valid payload with not exactly one root (TS returns `null` without
+///   trying Figma);
+/// - `Some(Some((node, images)))`: the one copied layer and its image bytes.
+#[expect(
+    clippy::type_complexity,
+    reason = "the parse result and its copied layer and image bytes"
+)]
+pub(super) fn source_from_pairdraw_html(
+    html: &[u16],
+) -> Option<Option<(scene_graph::types::SceneNode, Vec<(JsString, Vec<u8>)>)>> {
+    let (trees, images) = parse_pairdraw_clipboard(html, true)?;
+    if trees.len() != 1 {
+        return Some(None);
+    }
+    Some(Some((trees[0].node.clone(), images)))
+}
+
 /// The payload's nodes and images, or `None` for anything `parsePairdrawClipboard` refuses.
 #[expect(
     clippy::type_complexity,
     reason = "the payload's two parts, as the parse returns them"
 )]
-fn parse_pairdraw_clipboard(html: &[u16]) -> Option<(Vec<Tree>, Vec<(JsString, Vec<u8>)>)> {
+fn parse_pairdraw_clipboard(
+    html: &[u16],
+    sparse: bool,
+) -> Option<(Vec<Tree>, Vec<(JsString, Vec<u8>)>)> {
     let raw = pairdraw_payload(html)?;
     let mut next = 0u64;
     let ids: scene_graph::scene::IdGen =
@@ -783,7 +831,7 @@ fn parse_pairdraw_clipboard(html: &[u16]) -> Option<(Vec<Tree>, Vec<(JsString, V
     };
     let trees = nodes
         .iter()
-        .map(|node| restore_node(&mut scratch, &page, node))
+        .map(|node| restore_node(&mut scratch, &page, node, sparse))
         .collect::<Option<Vec<_>>>()?;
     let mut images = Vec::new();
     if let Some(Value::Object(pictures)) = entries.get("images") {
@@ -837,7 +885,7 @@ impl crate::Editor {
         cursor: Option<(f64, f64)>,
         options: PasteOptions,
     ) -> R<Option<Vec<JsString>>> {
-        let Some((trees, images)) = parse_pairdraw_clipboard(html) else {
+        let Some((trees, images)) = parse_pairdraw_clipboard(html, false) else {
             return Ok(None);
         };
         let (transforms, sources) = clipboard_placement(g, &trees);

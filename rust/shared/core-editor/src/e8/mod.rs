@@ -15,7 +15,7 @@ mod methods;
 mod node;
 mod overrides;
 mod paints;
-mod range;
+pub(crate) mod range;
 mod text;
 thread_local! {
     /// Whether the graph is the MCP host's own graph, which has no script sink to deliver the

@@ -228,6 +228,20 @@ interface PasteState {
   pastes: Array<Promise<string>>
   /** The script's own result writer, so a paste's writes land in the state it reports. */
   listeners: { output?: () => string } | undefined
+  /** Editors whose `dispose` waits until a deferred paste settles. */
+  deferDispose: Array<{ host: { dispose: () => void }; dispose: () => void }>
+}
+
+/**
+ * Holds `editor.dispose` back: `runEditorScriptWith` disposes the script's editors as soon as
+ * its operations return, before a deferred paste runs. The real dispose runs once the paste has
+ * settled, so the paste acts on the live editor its callers see.
+ */
+function keepEditorAlive(state: PasteState, editor: { dispose: () => void }): void {
+  if (state.deferDispose.some((entry) => entry.host === editor)) return
+  const dispose = editor.dispose.bind(editor)
+  state.deferDispose.push({ host: editor, dispose })
+  editor.dispose = () => {}
 }
 
 // eslint-disable-next-line complexity -- one case per operation
@@ -464,8 +478,11 @@ const e3Ops = (state: PasteState): SliceOps => (name, op, run) => {
     }
     case 'captureClipboardSnapshot': {
       const as = text(op, 'as')
+      const foreign = optionalBool(op, 'foreign') ?? false
       const e = editorOf(graph).editor
-      sliceOf(graph).clipboard.set(as, captureClipboardSnapshot(graph, e.getSelectedNodes()))
+      const snapshot = captureClipboardSnapshot(graph, e.getSelectedNodes())
+      if (foreign) snapshot.sourceRootId = 'foreign-document'
+      sliceOf(graph).clipboard.set(as, snapshot)
       return encode(undefined)
     }
     case 'pasteSnapshot': {
@@ -479,6 +496,26 @@ const e3Ops = (state: PasteState): SliceOps => (name, op, run) => {
       const cursor = x !== undefined && y !== undefined ? { x, y } : undefined
       e.pasteSnapshot(snapshot, cursor, { replaceSelection, replaceInInstance }).catch(() => undefined)
       return encode(undefined)
+    }
+    case 'pastePropertiesSnapshot': {
+      const snapshotName = text(op, 'name')
+      const then = optionalText(op, 'then')
+      if (then !== undefined && then !== 'undo' && then !== 'redo')
+        throw new InvalidOpError('"then" must be "undo" or "redo"')
+      const e = editorOf(graph).editor
+      const snapshot = named(sliceOf(graph).clipboard, snapshotName, 'clipboard snapshot')
+      keepEditorAlive(state, e)
+      state.listeners = run as unknown as { output?: () => string }
+      return deferPaste(state, async () => {
+        try {
+          const count = await e.pastePropertiesFromSnapshot(snapshot)
+          if (then === 'undo') e.undoAction()
+          else if (then === 'redo') e.redoAction()
+          return encode(count)
+        } catch (error) {
+          return `{"error":${encode(String(error))}}`
+        }
+      })
     }
     case 'pasteStyledHTML': {
       if (typeof op.styled !== 'object' || op.styled === null)
@@ -540,6 +577,25 @@ const e3Ops = (state: PasteState): SliceOps => (name, op, run) => {
         // here, as the op runs last and no later `e3Events` could read them.
         const events = sliceOf(graph).log.splice(0)
         return `{"roots":${encode(roots)},"after":{"selected":${encode(selected)},"children":${encode(children)},"events":[${events.join(',')}]}}`
+      })
+    }
+    case 'pastePropertiesFromHTML': {
+      const html = text(op, 'html')
+      const then = optionalText(op, 'then')
+      if (then !== undefined && then !== 'undo' && then !== 'redo')
+        throw new InvalidOpError('"then" must be "undo" or "redo"')
+      const e = editorOf(graph).editor
+      keepEditorAlive(state, e)
+      state.listeners = run as unknown as { output?: () => string }
+      return deferPaste(state, async () => {
+        try {
+          const count = await e.pastePropertiesFromHTML(html)
+          if (then === 'undo') e.undoAction()
+          else if (then === 'redo') e.redoAction()
+          return encode(count)
+        } catch (error) {
+          return `{"error":${encode(String(error))}}`
+        }
       })
     }
     case 'pastePlainText': {
@@ -636,9 +692,11 @@ export async function runEditorE3Script(script: string): Promise<string> {
   // (`ids.ts`); start it again as `runEditorE9Script` does, so both sides mint the same ids.
   const reset: unknown = Reflect.get(globalThis, Symbol.for('pairdraw.ids.reset'))
   if (typeof reset === 'function') reset(2)
-  const state: PasteState = { pastes: [], listeners: undefined }
+  const state: PasteState = { pastes: [], listeners: undefined, deferDispose: [] }
   return withCountedUuidsAsync(async () => {
     const out = runEditorScriptWith(script, e3Ops(state))
-    return settlePastes(state, out)
+    return await settlePastes(state, out)
+  }).finally(() => {
+    for (const entry of state.deferDispose) entry.dispose()
   })
 }

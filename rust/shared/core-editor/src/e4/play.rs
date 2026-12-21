@@ -205,7 +205,7 @@ fn variant_for(
 }
 
 /// `reflow(graph, nodeId)` (states.ts:58): no ancestor keeps a `.fig` file's laid-out geometry.
-fn reflow(g: &mut Graph, id: &JsString) -> R<()> {
+pub fn reflow(g: &mut Graph, id: &JsString) -> R<()> {
     let mut current = g.node(id).cloned();
     while let Some(node) = current {
         if matches!(node.derived_layout, Field::Value(Some(_))) {

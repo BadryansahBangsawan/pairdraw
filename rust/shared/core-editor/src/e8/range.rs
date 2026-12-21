@@ -1843,7 +1843,11 @@ pub(super) fn apply_text_binding(
 }
 
 /// `rangeSharedStylePatch(graph, kind, styleId)` (`text/bindings.ts`).
-fn range_shared_style_patch(g: &Graph, kind: &str, style_id: &JsString) -> CharacterStyleOverride {
+pub(crate) fn range_shared_style_patch(
+    g: &Graph,
+    kind: &str,
+    style_id: &JsString,
+) -> CharacterStyleOverride {
     let mut style = CharacterStyleOverride::default();
     let key = if kind == "text" {
         style.text_style_id = Field::Value(None);

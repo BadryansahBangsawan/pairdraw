@@ -230,7 +230,7 @@ pub(crate) const TEXT_STYLE_KEYS: [&str; 18] = [
 const RANGE_STYLE_KEYS: [&str; 4] = ["hyperlink", "textStyleId", "fillStyleId", "boundVariables"];
 
 /// Every key `CharacterStyleOverride` has, in its own order, for spreads.
-const ALL_KEYS: [&str; 24] = [
+pub(crate) const ALL_KEYS: [&str; 24] = [
     "fontFamily",
     "fontWeight",
     "italic",
@@ -302,7 +302,7 @@ fn from_slot<T>(slot: Slot<T>) -> Field<T> {
 }
 
 /// Whether the style has `key` as an own property (`Object.hasOwn`).
-fn own(style: &CharacterStyleOverride, key: &str) -> bool {
+pub(crate) fn own(style: &CharacterStyleOverride, key: &str) -> bool {
     fn present<T>(f: &mut Field<T>) -> bool {
         !matches!(f, Field::Absent)
     }
@@ -410,7 +410,7 @@ fn copy_key(to: &mut CharacterStyleOverride, from: &CharacterStyleOverride, key:
 }
 
 /// `delete style[key]`.
-pub(super) fn remove_key(style: &mut CharacterStyleOverride, key: &str) {
+pub(crate) fn remove_key(style: &mut CharacterStyleOverride, key: &str) {
     fn clear<T>(f: &mut Field<T>) {
         *f = Field::Absent;
     }

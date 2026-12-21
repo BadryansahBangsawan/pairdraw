@@ -9,7 +9,7 @@ mod components;
 mod figma;
 mod focus;
 mod overrides;
-mod play;
+pub mod play;
 mod properties;
 mod property_authoring;
 mod push;
@@ -519,17 +519,15 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
             e.guard("canCreateVariations")?;
             Ok(bool_text(e.can_create_variations(g, &id)?))
         })),
-        "editorCreateVariations" => Some((|| {
+        "editorCreateVariations" => Some(with_editor(script, |e| {
             let id = text(op, "nodeId")?;
             let count = optional_num(op, "count")?.unwrap_or(f64::NAN);
             let labels = text_list(op, "labels")?;
-            with_editor(script, |e| {
-                e.guard("createVariations")?;
-                Ok(variations::created_text(
-                    &e.create_variations_of(g, &id, count, &labels)?,
-                ))
-            })
-        })()),
+            e.guard("createVariations")?;
+            Ok(variations::created_text(
+                &e.create_variations_of(g, &id, count, &labels)?,
+            ))
+        })),
         "editorDuplicateAsVariation" => Some(with_editor(script, |e| {
             let id = text(op, "nodeId")?;
             e.guard("duplicateAsVariation")?;

@@ -2110,6 +2110,13 @@ hand(
   { op: 'editorSetEnabledLibrary', libraryId: 'lib-c', revisionId: 'r3', enabled: 'yes' }
 )
 
+// --- Lane CE2: editorCreateVariations reports a missing editor before reading its fields -------
+// `e4.ts:408` takes `editorOf(run.graph).editor` before `text(op, 'nodeId')`, `optionalNum` and
+// `textList`, so a script without an editor reports `InvalidOp: no editor` even when the fields
+// are malformed.
+HAND.push([{ op: 'editorCreateVariations', nodeId: 5, count: 1, labels: [] }])
+HAND.push([{ op: 'editorCreateVariations', nodeId: '0:3', count: 'x', labels: 'y' }])
+
 const EXTRA = HAND.splice(BEFORE_EXTRA)
 const lines = [...HAND, ...generated(SEED), ...EXTRA].map((ops) =>
   JSON.stringify({ fn: 'runEditorE4Script', args: [JSON.stringify(ops)] })

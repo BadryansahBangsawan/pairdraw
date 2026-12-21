@@ -11,10 +11,12 @@
 //! here is its commit ([`Editor::show_page`]).
 
 pub mod clipboard;
+mod clipboard_variables;
 mod delete;
 pub mod fig_paste;
 mod pages;
 pub mod pairdraw;
+pub mod properties;
 mod snapshot;
 pub mod viewport;
 
@@ -33,6 +35,7 @@ use crate::view::Place;
 use crate::{Editor, R};
 
 pub use clipboard::{ClipboardSnapshot, CreatedStep, PasteOptions, ReplaceStep};
+pub use clipboard_variables::ClipboardVariables;
 
 /// Whether the script pasted a clipboard record the canonical node check refuses.
 pub fn take_canonical_unknown_key() -> bool {
@@ -182,8 +185,10 @@ const OPS: &[&str] = &[
     "restorePageFromSnapshot",
     "captureClipboardSnapshot",
     "pasteSnapshot",
+    "pastePropertiesSnapshot",
     "pasteStyledHTML",
     "pasteFromHTML",
+    "pastePropertiesFromHTML",
     "pastePlainText",
     "e3State",
 ];
@@ -736,8 +741,12 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
         }
         "captureClipboardSnapshot" => {
             let key = text(op, "as")?;
+            let foreign = optional_bool(op, "foreign")?.unwrap_or(false);
             with_editor(script, |e| {
-                let snapshot = clipboard::capture_snapshot(g, &e.selected_nodes(g))?;
+                let mut snapshot = clipboard::capture_snapshot(g, &e.selected_nodes(g))?;
+                if foreign {
+                    snapshot.source_root_id = JsString::from("foreign-document");
+                }
                 e.e3.clipboard.insert(key.spelled(), Rc::new(snapshot));
                 undefined()
             })
@@ -761,6 +770,67 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
                     Err(error) if !error.starts_with("Unported") => undefined(),
                     result => result.and_then(|()| undefined()),
                 }
+            })
+        }
+        "pastePropertiesSnapshot" => {
+            let key = text(op, "name")?;
+            let then = optional_text(op, "then")?.map(|text| text.spelled());
+            if let Some(then) = &then
+                && then != "undo"
+                && then != "redo"
+            {
+                return Err(invalid("\"then\" must be \"undo\" or \"redo\""));
+            }
+            with_editor(script, |e| {
+                let Some(snapshot) = e.e3.clipboard.get(&key.spelled()).cloned() else {
+                    return Err(invalid(format!("no clipboard snapshot {}", key.spelled())));
+                };
+                // The TS method is async and the driver defers it; its rejection is reported as
+                // an error object at its placeholder.
+                match e.paste_properties_from_snapshot(g, &snapshot) {
+                    Ok(count) => {
+                        if let Some(then) = &then
+                            && let Err(error) = e.undo_or_redo(g, then == "redo")
+                        {
+                            return Ok(format!(
+                                r#"{{"error":{}}}"#,
+                                sg_script::encode::enc_str(&error)
+                            ));
+                        }
+                        Ok(count.to_string())
+                    }
+                    Err(error) => Ok(format!(
+                        r#"{{"error":{}}}"#,
+                        sg_script::encode::enc_str(&error)
+                    )),
+                }
+            })
+        }
+        "pastePropertiesFromHTML" => {
+            let html = text(op, "html")?;
+            let then = optional_text(op, "then")?.map(|text| text.spelled());
+            if let Some(then) = &then
+                && then != "undo"
+                && then != "redo"
+            {
+                return Err(invalid("\"then\" must be \"undo\" or \"redo\""));
+            }
+            with_editor(script, |e| match e.paste_properties_from_html(g, &html.0) {
+                Ok(count) => {
+                    if let Some(then) = &then
+                        && let Err(error) = e.undo_or_redo(g, then == "redo")
+                    {
+                        return Ok(format!(
+                            r#"{{"error":{}}}"#,
+                            sg_script::encode::enc_str(&error)
+                        ));
+                    }
+                    Ok(count.to_string())
+                }
+                Err(error) => Ok(format!(
+                    r#"{{"error":{}}}"#,
+                    sg_script::encode::enc_str(&error)
+                )),
             })
         }
         "pasteStyledHTML" => {

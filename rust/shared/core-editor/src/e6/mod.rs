@@ -11,7 +11,7 @@ mod fonts;
 mod lists;
 mod measure;
 mod runs;
-mod style;
+pub(crate) mod style;
 
 use std::rc::Rc;
 

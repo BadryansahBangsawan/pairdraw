@@ -34,6 +34,7 @@ pub mod icons;
 pub mod instances;
 pub mod layout;
 pub mod mutation_impact;
+pub mod node_events;
 pub mod plugin_data;
 pub mod polygon;
 pub mod preview_capture;
@@ -53,6 +54,8 @@ pub mod undo;
 pub mod values;
 pub mod variables;
 pub mod variations;
+
+pub use node_events::{NodeEventHandlers, NodeEventSubscription};
 
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
@@ -256,6 +259,10 @@ pub struct Graph {
     pub images: IndexMap<JsString, Vec<u8>>,
     /// `graph.enabledLibraries`: the `EnabledLibraryBinding` values by library id.
     pub enabled_libraries: IndexMap<JsString, js_value::JsValue>,
+    /// `onNodeEvents` subscriptions for plain Rust callers, in registration order.
+    node_subscribers: node_events::Registry,
+    /// The id of the next `onNodeEvents` subscription.
+    next_subscriber: u64,
     /// `graph.annotationCategories`: the `AnnotationCategory` values by category id.
     pub annotation_categories: IndexMap<JsString, js_value::JsValue>,
     /// `graph.documentKind` (`graph.ts:78`).
@@ -403,6 +410,8 @@ impl Graph {
             sync: instances::SyncState::default(),
             images: IndexMap::new(),
             enabled_libraries: IndexMap::new(),
+            node_subscribers: Rc::new(RefCell::new(Vec::new())),
+            next_subscriber: 0,
             annotation_categories: IndexMap::new(),
             document_kind: JsString::from("design"),
             document_color_space: JsString::from("srgb"),
@@ -674,7 +683,23 @@ impl Graph {
 
     fn deliver(&mut self, delivery: &Delivery) -> GraphResult<()> {
         let flags = self.flags();
-        (self.sink)(delivery, flags)
+        (self.sink)(delivery, flags)?;
+        if let Delivery::Node(event) = delivery
+            && !self.node_subscribers.borrow().is_empty()
+        {
+            let subscribers: Vec<_> = self
+                .node_subscribers
+                .borrow()
+                .iter()
+                .map(|(_, handlers)| Rc::clone(handlers))
+                .collect();
+            for subscriber in subscribers {
+                if let Some(handlers) = subscriber.borrow_mut().as_mut() {
+                    handlers.dispatch(event);
+                }
+            }
+        }
+        Ok(())
     }
 
     /// `emitter.emit(event)`: now, or held by the innermost `withBufferedEvents`.
@@ -737,6 +762,18 @@ impl Graph {
             self.deliver(&Delivery::BeforeVariables { observer })?;
         }
         Ok(())
+    }
+
+    /// `onNodeEvents(handlers)` (graph.ts:134): the subscription's handle, whose `unsubscribe`
+    /// removes the handlers, as the closure TS returns does.
+    pub fn on_node_events(&mut self, handlers: NodeEventHandlers) -> NodeEventSubscription {
+        self.next_subscriber += 1;
+        let id = self.next_subscriber;
+        let handlers = Rc::new(RefCell::new(Some(handlers)));
+        self.node_subscribers
+            .borrow_mut()
+            .push((id, Rc::clone(&handlers)));
+        NodeEventSubscription::new(Rc::clone(&self.node_subscribers), handlers, id)
     }
 
     /// `observeNodeChanges(observer)`: the observer's id, for its deliveries and unbinding.

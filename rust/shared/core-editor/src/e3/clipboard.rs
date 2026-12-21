@@ -13,14 +13,19 @@ use indexmap::{IndexMap, IndexSet};
 use scene_graph::matrix::{Mat3, invert, map_point, multiply};
 use scene_graph::scene::Graph;
 use scene_graph::scene::coordinate::{Bounds, local_transform_from_world, node_local_matrix};
+use scene_graph::scene::extra::STYLE_LINK_FIELDS;
 use scene_graph::scene::fields::{PatchExt, to_patch};
 use scene_graph::scene::icons::accepts_content;
 use scene_graph::scene::slots::SlotScope;
+use scene_graph::scene::transfer::style_run_references;
 use scene_graph::scene::undo::Program;
 use scene_graph::scene::variables::AppliedBoundPaints;
 use scene_graph::types::{InstanceOverrideState, JsString, NodeField, NodePatch, SceneNode, Slot};
 
 use super::Act as E3Act;
+use super::clipboard_variables::{
+    ClipboardVariables, capture_clipboard_variables, style_link_value,
+};
 use super::delete::{DeletedEntry, restore_deleted_entries, snapshot_subtree};
 use crate::{Act, Editor, R, child_ids, kind, node_id, parent_or, truthy_parent};
 
@@ -67,7 +72,13 @@ impl Tree {
 /// `ClipboardSnapshot` of layers that bring no styles, variables, images or fonts.
 #[derive(Clone, Debug)]
 pub struct ClipboardSnapshot {
+    /// `sourceRootId`: the document the snapshot was copied from.
+    pub source_root_id: JsString,
     pub component_dependencies: Vec<Tree>,
+    /// `styleDefinitions`: the shared style layers the copied layers link.
+    pub style_definitions: Vec<SceneNode>,
+    /// `variableDependencies`: the variables, collections and active modes the layers bind.
+    pub variable_dependencies: ClipboardVariables,
     pub nodes: Vec<Tree>,
     /// `placement.transforms`.
     pub transforms: Vec<Mat3>,
@@ -75,6 +86,8 @@ pub struct ClipboardSnapshot {
     pub sources: Vec<Option<Source>>,
     /// `appliedBoundPaints`: the colours the copied layers' bindings last applied.
     pub applied_bound_paints: AppliedBoundPaints,
+    /// `images`: the bytes of the image paints the copied layers name.
+    pub images: IndexMap<JsString, Vec<u8>>,
 }
 
 /// The undo step of layers a paste created (`pushCreatedNodesUndo`, clipboard.ts:186) or of the
@@ -299,12 +312,60 @@ pub fn capture_snapshot(g: &Graph, selected: &[SceneNode]) -> R<ClipboardSnapsho
     for tree in nodes.iter().chain(deps.values()) {
         ids_of(tree, &mut captured);
     }
+    let mut images: IndexMap<JsString, Vec<u8>> = IndexMap::new();
+    for id in &captured {
+        let Some(node) = g.node(id) else { continue };
+        let Some(fills) = node.fills.value() else {
+            continue;
+        };
+        for fill in fills {
+            let Some(hash) = fill.image_hash.value().filter(|hash| !hash.0.is_empty()) else {
+                continue;
+            };
+            if !images.contains_key(hash)
+                && let Some(bytes) = g.images.get(hash)
+            {
+                images.insert(hash.clone(), bytes.clone());
+            }
+        }
+    }
+    let mut style_ids: IndexSet<JsString> = IndexSet::new();
+    for id in &captured {
+        let Some(node) = g.node(id) else { continue };
+        for field in STYLE_LINK_FIELDS {
+            if let Some(Some(style_id)) = style_link_value(node, field)
+                && !style_id.0.is_empty()
+            {
+                style_ids.insert(style_id);
+            }
+        }
+        if let Some(runs) = node.style_runs.value() {
+            for style_id in style_run_references(runs).styles {
+                style_ids.insert(style_id);
+            }
+        }
+    }
+    let style_definitions: Vec<SceneNode> = g
+        .nodes()
+        .filter(|node| {
+            node.source
+                .value()
+                .and_then(|source| source.id.as_ref())
+                .is_some_and(|id| style_ids.contains(id))
+        })
+        .cloned()
+        .collect();
+    let variable_dependencies = capture_clipboard_variables(g, &captured);
     Ok(ClipboardSnapshot {
+        source_root_id: g.root_id().clone(),
         component_dependencies: deps.into_values().collect(),
+        style_definitions,
+        variable_dependencies,
         nodes,
         transforms,
         sources,
         applied_bound_paints: g.capture_applied_bound_paints(&captured),
+        images,
     })
 }
 
@@ -531,11 +592,15 @@ impl Editor {
             g.images.insert(hash.clone(), bytes.clone());
         }
         let snapshot = ClipboardSnapshot {
+            source_root_id: g.root_id().clone(),
             component_dependencies: Vec::new(),
+            style_definitions: Vec::new(),
+            variable_dependencies: ClipboardVariables::default(),
             nodes: nodes.to_vec(),
             transforms: transforms.to_vec(),
             sources: sources.to_vec(),
             applied_bound_paints: AppliedBoundPaints::default(),
+            images: images.iter().cloned().collect(),
         };
         self.paste_pairdraw_nodes(g, &snapshot, &[], cursor, options)
     }

@@ -12,13 +12,14 @@ use std::rc::Rc;
 
 use fig_kiwi::container::{FIG_DATA_LIMITS, decompress_data, inflate_chunk, parse_chunks};
 use fig_session::{Archive, Populate, Session};
+use indexmap::IndexMap;
 use js_value::{JsValue, to_marker_json};
 use kiwi::{Compiled, Headers, decode_binary_schema};
 use scene_graph::scene::Graph;
 use scene_graph::scene::transfer::{
     GraphTransferInput, apply_graph_transfer, prepare_graph_transfer,
 };
-use scene_graph::types::{Field, GeometryPath, JsString, NodeField, NodePatch, Slot};
+use scene_graph::types::{Field, GeometryPath, JsString, NodeField, NodePatch, SceneNode, Slot};
 use serde_json::{Value, json};
 
 use super::clipboard::{CreatedStep, PasteOptions, TransferStep};
@@ -526,6 +527,26 @@ fn materialize_fragment(payload: &Payload) -> Result<Fragment, String> {
         root_ids,
         dependency_page_ids,
     })
+}
+
+/// `sourceFromHTML`'s Figma half: the one copied layer and its document's images, or `None`.
+#[expect(
+    clippy::type_complexity,
+    reason = "the copied layer and its image bytes, as the source is"
+)]
+pub(super) fn source_from_figma_html(
+    html: &[u16],
+) -> R<Option<(SceneNode, IndexMap<JsString, Vec<u8>>)>> {
+    let Some(payload) = parse_figma_clipboard(html)? else {
+        return Ok(None);
+    };
+    let fragment = materialize_fragment(&payload)?;
+    let node = if fragment.root_ids.len() == 1 {
+        fragment.session.graph.node(&fragment.root_ids[0]).cloned()
+    } else {
+        None
+    };
+    Ok(node.map(|node| (node, fragment.session.graph.images.clone())))
 }
 
 /// A geometry path's `fills` or `fillStyleId` the reader stored as `undefined` reads as absent

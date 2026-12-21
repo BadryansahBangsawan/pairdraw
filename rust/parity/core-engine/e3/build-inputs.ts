@@ -2113,7 +2113,738 @@ const CANVAS_INPUT: Op[][] = [
   ]
 ]
 
-const lines = [...HAND, ...CLIPBOARD, ...styledPastes, ...plainPastes, ...pageBacks, ...pageVars, ...figPastes, ...pairdrawPastes, ...WHEELS, ...THEMED, ...CANVAS_INPUT, ...generated(SEED)].map((ops) =>
+// ── Paste properties (`clipboard/paste/properties.ts`) ───────────────────────────────────────
+// The paste ops are async in TS and the driver defers them, so each script puts its paste op
+// last; the paste's `then` option runs undo/redo inside the deferred task.
+const propsSnapshotOp = (name: string, extra: Op = {}): Op => ({
+  op: 'pastePropertiesSnapshot',
+  name,
+  ...extra
+})
+const propsHTMLOp = (html: string, extra: Op = {}): Op => ({
+  op: 'pastePropertiesFromHTML',
+  html,
+  ...extra
+})
+const textNode = (parent: string, x: number, y: number, value: string, extra: Op = {}): Op =>
+  node('TEXT', parent, { x, y, width: 60, height: 14, text: value, ...extra })
+const LOOK_FILL = { type: 'SOLID', color: { r: 0.2, g: 0.4, b: 0.6, a: 1 }, opacity: 1, visible: true }
+const OTHER_FILL = { type: 'SOLID', color: { r: 0.9, g: 0.1, b: 0.1, a: 1 }, opacity: 0.5, visible: true }
+const LOOK_STROKE = {
+  type: 'SOLID',
+  align: 'CENTER',
+  color: { r: 0, g: 0, b: 0, a: 1 },
+  opacity: 1,
+  visible: true,
+  weight: 3
+}
+const LOOK_EFFECT = {
+  type: 'DROP_SHADOW',
+  color: { r: 0, g: 0, b: 0, a: 0.25 },
+  offset: { x: 0, y: 4 },
+  radius: 8,
+  spread: 1,
+  visible: true
+}
+const STYLE_SOURCE = (id: string): Op => ({
+  drawio: null,
+  editedFields: [],
+  fig: {
+    componentPropAssignments: [],
+    derivedSymbolData: [],
+    derivedSymbolDataLayoutVersion: null,
+    layout: null,
+    rawNodeFields: {},
+    rawSize: null,
+    rawTransform: null,
+    symbolOverrides: [],
+    uniformScaleFactor: null
+  },
+  format: null,
+  id,
+  orderKey: null
+})
+const LOOK_GRIDS = [
+  {
+    pattern: 'COLUMNS',
+    sectionSize: 10,
+    visible: true,
+    color: { r: 1, g: 0, b: 0, a: 0.1 },
+    alignment: 'STRETCH',
+    gutterSize: 4,
+    count: 3,
+    offset: 0
+  }
+]
+setIdSession(2)
+const lookDeck = new SceneGraph()
+const lookPage = lookDeck.getPages()[0].id
+const lookFrameSrc = lookDeck.createNode('FRAME', lookPage, {
+  x: 5,
+  y: 6,
+  width: 120,
+  height: 70,
+  name: 'Look',
+  fills: [LOOK_FILL],
+  strokes: [LOOK_STROKE],
+  effects: [LOOK_EFFECT],
+  opacity: 0.75,
+  blendMode: 'OVERLAY',
+  strokeWeight: 4,
+  strokeAlign: 'OUTSIDE',
+  strokeCap: 'ROUND',
+  dashPattern: [4, 2],
+  independentStrokeWeights: true,
+  cornerRadius: 9,
+  topLeftRadius: 12,
+  bottomRightRadius: 3,
+  independentCorners: true,
+  cornerSmoothing: 0.4,
+  layoutMode: 'VERTICAL',
+  itemSpacing: 6,
+  paddingTop: 5,
+  primaryAxisAlign: 'CENTER',
+  counterAxisSizing: 'HUG',
+  itemReverseZIndex: true,
+  layoutGrids: LOOK_GRIDS,
+  fillStyleId: '0:3',
+  strokeStyleId: 'S:missing',
+  effectStyleId: null,
+  gridStyleId: '0:3',
+  boundVariables: { opacity: '0:6', layoutMode: 'gone', width: '0:6' }
+})
+const lookTextSrc = lookDeck.createNode('TEXT', lookPage, {
+  x: 200,
+  y: 6,
+  width: 100,
+  height: 30,
+  name: 'LookText',
+  text: 'Hello',
+  fontSize: 18,
+  fontFamily: 'Inter',
+  fontWeight: 600,
+  textAlignHorizontal: 'CENTER',
+  fills: [OTHER_FILL],
+  styleRuns: [
+    {
+      start: 0,
+      length: 2,
+      style: {
+        fontSize: 22,
+        fills: [LOOK_FILL],
+        fillStyleId: '0:3',
+        boundVariables: { fontSize: '0:5' },
+        variableBindingScales: { fontSize: 2 }
+      }
+    }
+  ],
+  textStyleId: '0:3',
+  boundVariables: { fontFamily: '0:5', fills: 'gone' }
+})
+const lookFrameHTML = buildPairdrawClipboardHTML([lookFrameSrc], lookDeck)
+const lookTextHTML = buildPairdrawClipboardHTML([lookTextSrc], lookDeck)
+const lookManyHTML = buildPairdrawClipboardHTML([lookFrameSrc, lookTextSrc], lookDeck)
+const lookImageHTML = deflated(
+  handPayload(
+    [
+      handNode({
+        name: 'Pic',
+        fills: [
+          {
+            type: 'IMAGE',
+            color: { r: 0, g: 0, b: 0, a: 0 },
+            opacity: 1,
+            visible: true,
+            imageHash: 'i1'
+          }
+        ],
+        cornerRadius: 5,
+        strokeWeight: 2
+      })
+    ],
+    { i1: 'iVBORw0KGgo=' }
+  )
+)
+const lookSectionHTML = deflated(
+  handPayload([handNode({ type: 'SECTION', name: 'Section', fills: [LOOK_FILL] })])
+)
+const lookTwoHTML = deflated(handPayload([handNode(), handNode({ id: '9:2', name: 'Two' })]))
+
+const PROPERTY_PASTES: Op[][] = [
+  // Snapshot: a rich frame's look onto a rectangle, a text, a frame, a locked layer and a
+  // section (which takes none).
+  [
+    ...START,
+    frame(0, 0, 200, 100, {
+      name: 'Source',
+      fills: [LOOK_FILL],
+      strokes: [LOOK_STROKE],
+      effects: [LOOK_EFFECT],
+      opacity: 0.5,
+      blendMode: 'MULTIPLY',
+      strokeWeight: 3,
+      strokeAlign: 'INSIDE',
+      strokeCap: 'ROUND',
+      dashPattern: [2, 3],
+      independentStrokeWeights: true,
+      cornerRadius: 12,
+      topLeftRadius: 3,
+      independentCorners: true,
+      cornerSmoothing: 0.2,
+      layoutMode: 'VERTICAL',
+      itemSpacing: 5,
+      paddingTop: 7,
+      primaryAxisAlign: 'CENTER',
+      itemReverseZIndex: true,
+      layoutGrids: LOOK_GRIDS,
+      fillStyleId: 'S:fill',
+      strokeStyleId: 'S:stroke',
+      effectStyleId: 'S:effect',
+      gridStyleId: 'S:grid',
+      boundVariables: { opacity: 'v-op', width: 'v-w' }
+    }),
+    rect(P, 300, 0, { name: 'R' }),
+    textNode(P, 300, 100, 'T', { name: 'T' }),
+    frame(400, 0, 80, 80, { name: 'F', layoutMode: 'NONE' }),
+    rect(P, 500, 0, { name: 'Locked', locked: true }),
+    node('SECTION', P, { x: 0, y: 200, width: 100, height: 60, name: 'Sec' }),
+    select('0:3'),
+    COPY('look'),
+    select('0:4', '0:5', '0:6', '0:7', '0:8'),
+    propsSnapshotOp('look')
+  ],
+  // Snapshot: a text's look onto another text: mixed style-run fields stay, the rest replace
+  // the target's runs and bindings.
+  [
+    ...START,
+    node('TEXT', P, {
+      x: 0,
+      y: 0,
+      width: 120,
+      height: 40,
+      name: 'SrcT',
+      text: 'Hello world',
+      fontSize: 16,
+      fontFamily: 'Inter',
+      textAlignHorizontal: 'CENTER',
+      styleRuns: [
+        {
+          start: 0,
+          length: 5,
+          style: {
+            fontSize: 20,
+            fills: [LOOK_FILL],
+            fillStyleId: 'S:run',
+            boundVariables: { fontSize: 'v-f', fontFamily: 'v-ff' },
+            variableBindingScales: { fontSize: 2 }
+          }
+        }
+      ],
+      fillStyleId: 'S:src',
+      textStyleId: 'S:srcT',
+      boundVariables: { fontFamily: 'v-ff', fills: 'v-fill' }
+    }),
+    node('TEXT', P, {
+      x: 200,
+      y: 0,
+      width: 120,
+      height: 40,
+      name: 'DstT',
+      text: 'Target',
+      fontSize: 10,
+      fontFamily: 'Roboto',
+      styleRuns: [
+        {
+          start: 0,
+          length: 6,
+          style: {
+            fills: [OTHER_FILL],
+            fillStyleId: 'S:dst',
+            fontFamily: 'Mono',
+            fontWeight: 500,
+            textStyleId: 'S:dstT',
+            boundVariables: { fontWeight: 'v-w', fontFamily: 'v-ff' },
+            variableBindingScales: { fontWeight: 3, fontFamily: 2 }
+          }
+        }
+      ],
+      textStyleId: 'S:dstT',
+      boundVariables: { fontWeight: 'v-w', textCase: 'v-case' }
+    }),
+    select('0:3'),
+    COPY('look'),
+    select('0:4'),
+    propsSnapshotOp('look')
+  ],
+  // Snapshot: a frame onto a frame takes auto layout and grids, onto a rectangle it does not;
+  // bindings keep the target's fields not replaced and bring the source's replaced ones.
+  [
+    ...START,
+    rect(P, 0, 0),
+    { op: 'createCollection', name: 'C' },
+    { op: 'createVariable', name: 'w', type: 'FLOAT', collectionId: '0:4', value: 30 },
+    frame(0, 100, 80, 60, {
+      name: 'LayoutSrc',
+      layoutMode: 'HORIZONTAL',
+      itemSpacing: 8,
+      paddingLeft: 3,
+      layoutGrids: LOOK_GRIDS,
+      itemReverseZIndex: true,
+      gridStyleId: 'S:grid',
+      boundVariables: { opacity: '0:6', layoutMode: '0:6' }
+    }),
+    frame(200, 100, 80, 60, { name: 'FrameDst', layoutMode: 'NONE' }),
+    rect(P, 400, 0, {
+      name: 'BoundDst',
+      boundVariables: { width: '0:6', cornerRadius: '0:6', opacity: '0:6', 'fills/0/color': '0:6' }
+    }),
+    select('0:7'),
+    COPY('look'),
+    select('0:8', '0:9'),
+    propsSnapshotOp('look')
+  ],
+  // Snapshot: image paint bytes named by the snapshot (already in this graph), onto a target.
+  [
+    ...START,
+    rect(P, 0, 0, {
+      name: 'PicSrc',
+      fills: [
+        { type: 'IMAGE', imageHash: 'pic1', imageScaleMode: 'FILL', color: BLACK, opacity: 1, visible: true }
+      ]
+    }),
+    rect(P, 100, 0, { name: 'PicDst' }),
+    select('0:3'),
+    COPY('look'),
+    select('0:4'),
+    propsSnapshotOp('look')
+  ],
+  // Snapshot: no targets, a section source (no pastable look), two copied layers, a missing
+  // snapshot, argument errors, no editor.
+  [
+    COPY(),
+    propsSnapshotOp('look'),
+    ...START,
+    node('SECTION', P, { x: 0, y: 0, width: 60, height: 40, name: 'Sec' }),
+    rect(P, 100, 0),
+    select('0:3'),
+    COPY('sec'),
+    select('0:4'),
+    propsSnapshotOp('sec'),
+    select(),
+    propsSnapshotOp('sec'),
+    select('0:3', '0:4'),
+    COPY('two'),
+    select('0:4'),
+    propsSnapshotOp('two'),
+    propsSnapshotOp('missing'),
+    { op: 'pastePropertiesSnapshot' },
+    { op: 'pastePropertiesSnapshot', name: 1 },
+    { op: 'pastePropertiesSnapshot', name: 'sec', then: 'later' }
+  ],
+  // Snapshot: `then` undo restores the targets; redo with an emptied redo stack changes nothing.
+  [
+    ...START,
+    frame(0, 0, 100, 50, { name: 'Src', fills: [LOOK_FILL], cornerRadius: 8 }),
+    rect(P, 200, 0, { name: 'Dst', fills: [OTHER_FILL] }),
+    select('0:3'),
+    COPY('look'),
+    select('0:4'),
+    propsSnapshotOp('look', { then: 'undo' })
+  ],
+  [
+    ...START,
+    frame(0, 0, 100, 50, { name: 'Src', fills: [LOOK_FILL], cornerRadius: 8 }),
+    rect(P, 200, 0, { name: 'Dst' }),
+    select('0:3'),
+    COPY('look'),
+    select('0:4'),
+    { op: 'duplicateNode', id: '0:4', parentId: P, x: 300, y: 0 },
+    UNDO,
+    propsSnapshotOp('look', { then: 'redo' })
+  ],
+  // HTML Pairdraw: a frame's look onto a rectangle, a text and a frame, with links that resolve
+  // (0:3 is a layer here) and links and variables that drop; a collection variable survives.
+  [
+    ...START,
+    rect(P, 0, 0, { name: 'Existing' }),
+    { op: 'createCollection', name: 'C' },
+    { op: 'createVariable', name: 'w', type: 'FLOAT', collectionId: '0:4', value: 12 },
+    rect(P, 100, 0, { name: 'R' }),
+    textNode(P, 100, 100, 'T', { name: 'T' }),
+    frame(300, 0, 80, 80, { name: 'F' }),
+    select('0:7', '0:8', '0:9'),
+    propsHTMLOp(lookFrameHTML)
+  ],
+  // HTML Pairdraw: a text's look onto a text, style runs and bindings included.
+  [
+    ...START,
+    { op: 'createCollection', name: 'C' },
+    { op: 'createVariable', name: 'v', type: 'FLOAT', collectionId: '0:3', value: 2 },
+    node('TEXT', P, {
+      x: 0,
+      y: 0,
+      width: 120,
+      height: 40,
+      name: 'DstT',
+      text: 'Target',
+      fontSize: 10,
+      fontFamily: 'Roboto',
+      styleRuns: [
+        {
+          start: 0,
+          length: 6,
+          style: {
+            fills: [OTHER_FILL],
+            fillStyleId: 'S:dst',
+            fontFamily: 'Mono',
+            fontWeight: 500,
+            boundVariables: { fontWeight: 'v-w', fontFamily: '0:5' },
+            variableBindingScales: { fontWeight: 3, fontFamily: 2 }
+          }
+        }
+      ],
+      boundVariables: { fontWeight: 'v-w', opacity: '0:5' }
+    }),
+    select('0:6'),
+    propsHTMLOp(lookTextHTML)
+  ],
+  // HTML Pairdraw: an image paint copies its payload bytes into the document; a section source
+  // and a two-layer payload paste nothing; malformed payloads paste nothing.
+  [
+    ...START,
+    rect(P, 0, 0, { name: 'Target' }),
+    select('0:3'),
+    propsHTMLOp(lookImageHTML)
+  ],
+  [...START, rect(P, 0, 0), select('0:3'), propsHTMLOp(lookSectionHTML)],
+  [...START, rect(P, 0, 0), select('0:3'), propsHTMLOp(lookManyHTML)],
+  [...START, rect(P, 0, 0), select('0:3'), propsHTMLOp(lookTwoHTML)],
+  // A multi-root Pairdraw payload is refused without trying a Figma payload beside it; an
+  // unrecognized Pairdraw marker falls through to the Figma payload.
+  [
+    ...START,
+    rect(P, 0, 0),
+    select('0:3'),
+    propsHTMLOp(lookManyHTML + clipboardHTML([DOC, PAGE, frameChange(2, 1, { cornerRadius: 3 })], []))
+  ],
+  [
+    ...START,
+    rect(P, 0, 0),
+    select('0:3'),
+    propsHTMLOp('<!--(pairdraw)!!!(/pairdraw)-->' + clipboardHTML([DOC, PAGE, frameChange(2, 1, { cornerRadius: 3 })], []))
+  ],
+  [...START, rect(P, 0, 0), select('0:3'), propsHTMLOp('<!--(pairdraw)!!!(/pairdraw)-->')],
+  [...START, rect(P, 0, 0), select('0:3'), propsHTMLOp(rawPairdraw('not json'))],
+  [
+    ...START,
+    rect(P, 0, 0),
+    select('0:3'),
+    propsHTMLOp(deflated({ format: 'pairdraw/v2', nodes: [] }))
+  ],
+  [
+    ...START,
+    rect(P, 0, 0),
+    select('0:3'),
+    propsHTMLOp(deflated(handPayload([handNode({ type: 'NOPE' })])))
+  ],
+  // HTML Figma: a frame's and a text's look onto targets, a STYLE_PROPERTIES payload (properties
+  // paste it), a multi-root fragment (nothing), invalid base64 (a TypeError), and invalid
+  // containers (nothing).
+  [
+    ...START,
+    rect(P, 0, 0, { name: 'R' }),
+    textNode(P, 100, 0, 'T', { name: 'T' }),
+    frame(200, 0, 80, 80, { name: 'F' }),
+    select('0:3', '0:4', '0:5'),
+    propsHTMLOp(
+      clipboardHTML(
+        [
+          DOC,
+          PAGE,
+          frameChange(2, 1, {
+            cornerRadius: 7,
+            strokeWeight: 2,
+            strokeAlign: 'INSIDE',
+            opacity: 0.4,
+            fillPaints: [
+              {
+                type: 'SOLID',
+                color: { r: 0.1, g: 0.8, b: 0.3, a: 1 },
+                opacity: 1,
+                visible: true
+              }
+            ],
+            strokePaints: [
+              {
+                type: 'SOLID',
+                color: { r: 0.9, g: 0.2, b: 0.1, a: 1 },
+                opacity: 1,
+                visible: true
+              }
+            ]
+          })
+        ],
+        []
+      )
+    )
+  ],
+  [
+    ...START,
+    textNode(P, 0, 0, 'Target'),
+    select('0:3'),
+    propsHTMLOp(
+      clipboardHTML(
+        [
+          DOC,
+          PAGE,
+          frameChange(2, 1, {
+            type: 'TEXT',
+            name: 'FigText',
+            fontSize: 19,
+            fontName: { family: 'Inter', style: 'Bold', postscript: '' },
+            textData: {
+              characters: 'Hi',
+              lines: [
+                {
+                  lineType: 'PLAIN',
+                  styleId: 0,
+                  indentationLevel: 0,
+                  sourceDirectionality: 'AUTO',
+                  listStartOffset: 0,
+                  isFirstLineOfList: false
+                }
+              ]
+            },
+            textAlignHorizontal: 'CENTER',
+            textAlignVertical: 'CENTER',
+            fillPaints: [
+              {
+                type: 'SOLID',
+                color: { r: 0.3, g: 0.1, b: 0.8, a: 1 },
+                opacity: 1,
+                visible: true
+              }
+            ]
+          })
+        ],
+        []
+      )
+    )
+  ],
+  [
+    ...START,
+    rect(P, 0, 0),
+    select('0:3'),
+    propsHTMLOp(clipboardHTML([DOC, PAGE, frameChange(2, 1, { cornerRadius: 4 })], [], 'STYLE_PROPERTIES'))
+  ],
+  [
+    ...START,
+    rect(P, 0, 0),
+    select('0:3'),
+    propsHTMLOp(clipboardHTML([DOC, PAGE, frameChange(2, 1), frameChange(3, 1)], []))
+  ],
+  [...START, rect(P, 0, 0), select('0:3'), propsHTMLOp(rawFigmaHTML('!!', '!!'))],
+  [
+    ...START,
+    rect(P, 0, 0),
+    select('0:3'),
+    propsHTMLOp(rawFigmaHTML(b64('not json'), b64('x')))
+  ],
+  [
+    ...START,
+    rect(P, 0, 0),
+    select('0:3'),
+    propsHTMLOp(rawFigmaHTML(b64('{"fileKey":"k","pasteID":0,"dataType":"scene"}'), b64('fig-kiwi')))
+  ],
+  // HTML: argument errors, no editor, no targets (invalid HTML is not read), undo after a paste.
+  [
+    { op: 'pastePropertiesFromHTML', html: lookFrameHTML },
+    ...START,
+    { op: 'pastePropertiesFromHTML' },
+    { op: 'pastePropertiesFromHTML', html: 5 },
+    { op: 'pastePropertiesFromHTML', html: lookFrameHTML, then: 'later' },
+    propsHTMLOp(rawFigmaHTML('!!', '!!')),
+    ...END
+  ],
+  [
+    ...START,
+    frame(0, 0, 100, 50, { name: 'Src', fills: [LOOK_FILL], cornerRadius: 8 }),
+    rect(P, 200, 0, { name: 'Dst', fills: [OTHER_FILL] }),
+    select('0:4'),
+    propsHTMLOp(lookFrameHTML, { then: 'undo' })
+  ],
+  [
+    ...START,
+    frame(0, 0, 100, 50, { name: 'Src', fills: [LOOK_FILL], cornerRadius: 8 }),
+    rect(P, 200, 0, { name: 'Dst' }),
+    select('0:4'),
+    propsHTMLOp(lookFrameHTML)
+  ],
+  // Cross-document snapshot: existing style and collection match by name, the variable is
+  // reused, the source takes the existing style's fills and its binding resolves.
+  [
+    ...START,
+    node('RECTANGLE', P, {
+      name: 'Style Fill',
+      sharedStyleType: 'FILL',
+      source: STYLE_SOURCE('S:fill'),
+      fills: [LOOK_FILL]
+    }),
+    { op: 'createCollection', name: 'Brand' },
+    { op: 'createVariable', name: 'w', type: 'FLOAT', collectionId: '0:4', value: 12 },
+    node('RECTANGLE', P, {
+      x: 0,
+      y: 0,
+      width: 20,
+      height: 10,
+      name: 'ForeignSrc',
+      fills: [OTHER_FILL],
+      fillStyleId: 'S:fill',
+      opacity: 0.5,
+      boundVariables: { opacity: '0:6' }
+    }),
+    rect(P, 100, 0, { name: 'Dst' }),
+    select('0:7'),
+    { op: 'captureClipboardSnapshot', as: 'look', foreign: true },
+    select('0:8'),
+    propsSnapshotOp('look')
+  ],
+  // Cross-document snapshot of a text: its node and run style links match existing styles, its
+  // bound variable merges into the existing collection.
+  [
+    ...START,
+    node('RECTANGLE', P, {
+      name: 'Style Fill',
+      sharedStyleType: 'FILL',
+      source: STYLE_SOURCE('S:fill'),
+      fills: [LOOK_FILL]
+    }),
+    node('TEXT', P, {
+      name: 'Style Text',
+      sharedStyleType: 'TEXT',
+      source: STYLE_SOURCE('S:text'),
+      fontFamily: 'Georgia',
+      fontWeight: 700,
+      italic: true,
+      fontSize: 22
+    }),
+    { op: 'createCollection', name: 'Brand' },
+    { op: 'createVariable', name: 'w', type: 'FLOAT', collectionId: '0:5', value: 12 },
+    node('TEXT', P, {
+      x: 0,
+      y: 0,
+      width: 120,
+      height: 40,
+      name: 'ForeignText',
+      text: 'Hello',
+      fontSize: 16,
+      fontFamily: 'Inter',
+      fills: [OTHER_FILL],
+      fillStyleId: 'S:fill',
+      styleRuns: [
+        {
+          start: 0,
+          length: 5,
+          style: {
+            textStyleId: 'S:text',
+            fontSize: 18,
+            boundVariables: { fontSize: '0:7' },
+            variableBindingScales: { fontSize: 2 }
+          }
+        }
+      ],
+      boundVariables: { fontFamily: '0:7' }
+    }),
+    node('TEXT', P, {
+      x: 200,
+      y: 0,
+      width: 120,
+      height: 40,
+      name: 'DstText',
+      text: 'Target',
+      fontSize: 10,
+      fontFamily: 'Roboto',
+      styleRuns: [
+        {
+          start: 0,
+          length: 6,
+          style: {
+            fills: [OTHER_FILL],
+            fillStyleId: 'S:other',
+            fontWeight: 500,
+            textStyleId: 'S:otherT'
+          }
+        }
+      ]
+    }),
+    select('0:8'),
+    { op: 'captureClipboardSnapshot', as: 'look', foreign: true },
+    select('0:9'),
+    propsSnapshotOp('look')
+  ],
+  // Cross-document snapshot after its collection is removed: the existing style still matches,
+  // and the collection, mode and variable are added with fresh ids and their bindings remapped.
+  [
+    ...START,
+    node('RECTANGLE', P, {
+      name: 'Style Fill',
+      sharedStyleType: 'FILL',
+      source: STYLE_SOURCE('S:fill'),
+      fills: [LOOK_FILL]
+    }),
+    { op: 'createCollection', name: 'Brand' },
+    { op: 'createVariable', name: 'w', type: 'FLOAT', collectionId: '0:4', value: 12 },
+    node('RECTANGLE', P, {
+      x: 0,
+      y: 0,
+      width: 20,
+      height: 10,
+      name: 'ForeignSrc',
+      fills: [OTHER_FILL],
+      fillStyleId: 'S:fill',
+      opacity: 0.5,
+      boundVariables: { opacity: '0:6' }
+    }),
+    rect(P, 100, 0, { name: 'Dst' }),
+    select('0:7'),
+    { op: 'captureClipboardSnapshot', as: 'look', foreign: true },
+    { op: 'removeCollection', id: '0:4' },
+    select('0:8'),
+    propsSnapshotOp('look')
+  ],
+  // Cross-document snapshot into a collection that exists by name with a different variable of
+  // the same name and type mismatch: the copied variable joins numbered as "w 2".
+  [
+    ...START,
+    node('RECTANGLE', P, {
+      name: 'Style Fill',
+      sharedStyleType: 'FILL',
+      source: STYLE_SOURCE('S:fill'),
+      fills: [LOOK_FILL]
+    }),
+    { op: 'createCollection', name: 'Brand' },
+    { op: 'createVariable', name: 'w', type: 'STRING', collectionId: '0:4', value: 'x' },
+    { op: 'createVariable', name: 'w', type: 'FLOAT', collectionId: '0:4', value: 12 },
+    node('RECTANGLE', P, {
+      x: 0,
+      y: 0,
+      width: 20,
+      height: 10,
+      name: 'ForeignSrc',
+      fills: [OTHER_FILL],
+      fillStyleId: 'S:fill',
+      opacity: 0.5,
+      boundVariables: { opacity: '0:7' }
+    }),
+    rect(P, 100, 0, { name: 'Dst' }),
+    select('0:8'),
+    { op: 'captureClipboardSnapshot', as: 'look', foreign: true },
+    select('0:9'),
+    propsSnapshotOp('look')
+  ]
+]
+
+const lines = [...HAND, ...CLIPBOARD, ...styledPastes, ...plainPastes, ...pageBacks, ...pageVars, ...figPastes, ...pairdrawPastes, ...WHEELS, ...THEMED, ...CANVAS_INPUT, ...generated(SEED), ...PROPERTY_PASTES].map((ops) =>
   JSON.stringify({ fn: 'runEditorE3Script', args: [JSON.stringify(ops)] })
 )
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

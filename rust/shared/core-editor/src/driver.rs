@@ -29,6 +29,12 @@ struct Slot {
     recorder: Option<usize>,
 }
 
+/// Swaps the script's editor slot with `editor`: a host lends the editor it owns to a script for
+/// one operation without cloning it, and calls this again with an empty `Option` to take it back.
+pub fn swap_editor(script: &mut Script, editor: &mut Option<Editor>) {
+    script.with_slice_state(|_, s: &mut Slot| std::mem::swap(&mut s.editor, editor));
+}
+
 /// Runs `f` with the script's editor; `InvalidOp: no editor` before `editorCreate`.
 pub fn with_editor<T>(script: &mut Script, f: impl FnOnce(&mut Editor) -> R<T>) -> R<T> {
     let Some(mut editor) = script.with_slice_state(|_, s: &mut Slot| s.editor.take()) else {
@@ -886,6 +892,40 @@ mod tests {
 
     fn chained(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
         editor_ops(script, g, name, op, Some(slice_ops))
+    }
+
+    #[test]
+    fn swap_editor_lends_and_takes_back_the_editor() {
+        fn lending(
+            script: &mut Script,
+            g: &mut Graph,
+            name: &str,
+            _op: Op<'_>,
+        ) -> Option<R<String>> {
+            match name {
+                "lendEditor" => match Editor::new(g) {
+                    Ok(editor) => {
+                        let mut slot: Option<Editor> = Some(editor);
+                        swap_editor(script, &mut slot);
+                        Some(Ok(UNDEFINED.to_owned()))
+                    }
+                    Err(error) => Some(Err(error)),
+                },
+                "takeEditor" => {
+                    let mut slot: Option<Editor> = None;
+                    swap_editor(script, &mut slot);
+                    let tool = slot.map_or("none", |e| e.view.active_tool);
+                    Some(Ok(sg_script::encode::enc_str(tool)))
+                }
+                _ => editor_ops(script, g, name, _op, None),
+            }
+        }
+        let script = r#"[{"op":"lendEditor"},{"op":"setTool","tool":"PEN"},{"op":"takeEditor"},{"op":"setTool","tool":"HAND"}]"#;
+        let out = sg_script::run_graph_script_with(script, lending).unwrap_or_default();
+        assert!(
+            out.starts_with(r#"{"results":[{"ok":{"$undefined":true}},{"ok":{"$undefined":true}},{"ok":"PEN"},{"error":"InvalidOp: no editor"}]"#),
+            "{out}"
+        );
     }
 
     #[test]

@@ -42,7 +42,7 @@ pub struct PanelState {
     seen_selection: Vec<String>,
     signature: Option<Signature>,
     /// The paint the colour picker edits: `fill:<i>`, `stroke:<i>` or `page`.
-    picker: Option<String>,
+    pub(super) picker: Option<String>,
     /// A picker drag in progress previews until the picker closes.
     picker_preview: bool,
     picker_hsv: (f64, f64, f64, f64),
@@ -709,7 +709,7 @@ fn sync_rows<T: Clone + PartialEq + 'static>(
 }
 
 impl Shell {
-    fn panels_state(&self) -> std::cell::RefMut<'_, PanelState> {
+    pub(super) fn panels_state(&self) -> std::cell::RefMut<'_, PanelState> {
         self.panels.borrow_mut()
     }
 
@@ -1351,6 +1351,15 @@ impl Shell {
         let swatches: Vec<slint::Color> = doc_colors.iter().map(|c| slint_color(c, 1.0)).collect();
         panels.set_picker_doc_colors(ModelRc::new(VecModel::from(swatches)));
         self.panels_state().picker_doc_colors = doc_colors;
+        let is_image = target
+            .as_deref()
+            .and_then(|target| self.with_app(|app| is_image_fill(app, target)))
+            .unwrap_or(false);
+        if is_image {
+            panels.set_picker_kind(3);
+            self.refresh_image_fill_picker();
+            return;
+        }
         let gradient = target
             .as_deref()
             .and_then(|target| self.with_app(|app| gradient_of(app, target)).flatten());
@@ -1608,14 +1617,14 @@ impl Shell {
         self.picker_set(h, s, v, color.a);
     }
 
-    /// The picker's Solid and Gradient tabs (`useFill().toSolid`, `toGradient`).
+    /// The picker's Solid, Gradient and Image tabs (`useFill().toSolid`, `toGradient`, `toImage`).
     pub(super) fn picker_set_kind(&mut self, kind: i32) {
         let Some(target) = self.panels_state().picker.clone() else {
             return;
         };
         self.close_picker_preview();
         self.with_app(|app| {
-            let _ = set_paint_kind(app, &target, kind == 1);
+            let _ = set_paint_kind(app, &target, kind);
         });
         self.show_picker();
         self.after_panel_edit();
@@ -2965,6 +2974,23 @@ fn paint_color(app: &App, target: &str) -> Option<Color> {
     }
 }
 
+fn is_image_fill(app: &App, target: &str) -> bool {
+    let Some(node) = selected_nodes(app).into_iter().next() else {
+        return false;
+    };
+    let Some((fills, index)) = parse_target(target) else {
+        return false;
+    };
+    if fills {
+        node.fills
+            .value()
+            .and_then(|list| list.get(index))
+            .is_some_and(|fill| fill.type_.as_str() == "IMAGE")
+    } else {
+        false
+    }
+}
+
 fn gradient_of(app: &App, target: &str) -> Option<Vec<(Color, f64)>> {
     let node = selected_nodes(app).into_iter().next()?;
     let (fills, index) = parse_target(target)?;
@@ -3051,8 +3077,8 @@ fn set_paint_color(app: &mut App, target: &str, color: &Color, begin: bool) -> R
     Ok(())
 }
 
-/// `useFill().toSolid()` / `toGradient()` on fill `target`.
-fn set_paint_kind(app: &mut App, target: &str, gradient: bool) -> Result<(), String> {
+/// `useFill().toSolid()` / `toGradient()` / `toImage()` on fill `target`.
+fn set_paint_kind(app: &mut App, target: &str, kind: i32) -> Result<(), String> {
     let Some((true, index)) = parse_target(target) else {
         return Ok(());
     };
@@ -3071,11 +3097,33 @@ fn set_paint_kind(app: &mut App, target: &str, gradient: bool) -> Result<(), Str
             let Some(fill) = list.get_mut(index) else {
                 continue;
             };
-            let is_gradient = fill.type_.as_str().starts_with("GRADIENT");
-            if gradient == is_gradient {
-                continue;
-            }
-            if gradient {
+            let cur_type = fill.type_.as_str();
+            if kind == 3 {
+                if cur_type == "IMAGE" {
+                    continue;
+                }
+                let c = &fill.color;
+                let json = format!(
+                    r#"{{"fills":[{{"type":"IMAGE","imageHash":"","imageScaleMode":"FILL","color":{{"r":{r},"g":{g},"b":{b},"a":{a}}},"opacity":{o},"visible":{v}}}]}}"#,
+                    r = c.r,
+                    g = c.g,
+                    b = c.b,
+                    a = c.a,
+                    o = fill.opacity,
+                    v = fill.visible
+                );
+                let Some(NodeField::Fills(Slot::Value(mut made))) =
+                    patch_from_json(&json).and_then(|p| p.0.into_iter().next())
+                else {
+                    continue;
+                };
+                if !made.is_empty() {
+                    *fill = made.remove(0);
+                }
+            } else if kind == 1 {
+                if cur_type.starts_with("GRADIENT") {
+                    continue;
+                }
                 let c = &fill.color;
                 let json = format!(
                     r#"{{"fills":[{{"type":"GRADIENT_LINEAR","color":{{"r":{r},"g":{g},"b":{b},"a":{a}}},"opacity":{o},"visible":{v},"gradientStops":[{{"color":{{"r":{r},"g":{g},"b":{b},"a":{a}}},"position":0}},{{"color":{{"r":{r6},"g":{g6},"b":{b6},"a":{a}}},"position":1}}],"gradientTransform":{{"m00":0,"m01":1,"m02":0,"m10":-1,"m11":0,"m12":1}}}}]}}"#,
@@ -3098,6 +3146,9 @@ fn set_paint_kind(app: &mut App, target: &str, gradient: bool) -> Result<(), Str
                     *fill = made.remove(0);
                 }
             } else {
+                if cur_type == "SOLID" {
+                    continue;
+                }
                 let color = fill
                     .gradient_stops
                     .value()

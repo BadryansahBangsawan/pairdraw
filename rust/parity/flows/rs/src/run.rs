@@ -122,6 +122,23 @@ pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSum
     };
     let page_url = page_server.as_ref().map(|s| s.url.as_str());
 
+    let has_routes = flow.steps.iter().any(|s| matches!(s, Step::Route { .. }));
+    let media_server = if has_routes {
+        let server = crate::media_server::LocalMediaServer::start().map_err(RunError::setup)?;
+        if let Some(shell) = headless_shell() {
+            let mut s = shell.borrow_mut();
+            s.set_media_sync(true);
+            s.set_media_http(server.http_source());
+        }
+        Some(server)
+    } else {
+        None
+    };
+
+    let servers = FlowServers {
+        page_url,
+        media_server: media_server.as_ref(),
+    };
     let mut counts = Counts::default();
     let mut written: Vec<String> = Vec::new();
     let mut saved_snapshots: std::collections::HashMap<String, Vec<u8>> =
@@ -135,10 +152,11 @@ pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSum
             &mut counts,
             &mut written,
             &mut saved_snapshots,
-            page_url,
+            &servers,
         )
         .map_err(|message| RunError::at(step_index, message))?;
     }
+    drop(media_server);
     drop(page_server);
     Ok(RunSummary {
         docs: counts.doc,
@@ -206,6 +224,11 @@ struct Counts {
     canvas: usize,
 }
 
+struct FlowServers<'a> {
+    page_url: Option<&'a str>,
+    media_server: Option<&'a crate::media_server::LocalMediaServer>,
+}
+
 fn execute_step(
     flow: &Flow,
     out_dir: &Path,
@@ -213,8 +236,10 @@ fn execute_step(
     counts: &mut Counts,
     written: &mut Vec<String>,
     saved_snapshots: &mut std::collections::HashMap<String, Vec<u8>>,
-    page_url: Option<&str>,
+    servers: &FlowServers<'_>,
 ) -> Result<(), String> {
+    let page_url = servers.page_url;
+    let media_server = servers.media_server;
     match step {
         Step::Key(spelling) => run_key(spelling),
         Step::Pointer(action) => run_pointer(action, flow.viewport.scale),
@@ -392,6 +417,22 @@ fn execute_step(
                 shell.borrow_mut().advance_services_clock(millis);
             }
             Ok(())
+        }
+        Step::Route {
+            url,
+            status,
+            content_type,
+            body,
+            body_base64,
+        } => {
+            let server = media_server.ok_or_else(|| "no local media stub server".to_owned())?;
+            server.add_route(
+                url,
+                status.unwrap_or(200),
+                content_type.as_deref().unwrap_or("application/json"),
+                body.as_deref(),
+                body_base64.as_deref(),
+            )
         }
         Step::Expect(expectation) => {
             for checkpoint in expectation.checkpoints() {

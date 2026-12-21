@@ -16,6 +16,8 @@ path = "src/main.rs"
 
 [dependencies]
 pairdraw-desktop = { path = "../../../desktop" }
+desktop-media = { path = "../../../shared/desktop-media" }
+pairdraw-mcp-host = { path = "../../../mcp/host" }
 app-browser = { path = "../../../shared/app-browser" }
 core-editor = { path = "../../../shared/core-editor" }
 core-export = { path = "../../../shared/core-export" }

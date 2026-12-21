@@ -640,6 +640,59 @@ fn settings_and_app_only_commands_act_on_real_window() {
     page_stop.store(true, std::sync::atomic::Ordering::Release);
     let _ = page_thread.join();
 
+    // `image_ai` action=generate over the real `LiveHttpClients` (`UreqHttp`) -> local stub HTTP
+    // server using the openai-compatible localhost URL and an in-memory fake key.
+    let (ai_url, ai_seen, ai_stop, ai_thread) = start_local_image_ai_stub();
+    {
+        let s = shell.borrow();
+        let mut ws = s.workspace.borrow_mut();
+        ws.storage.set(
+            pairdraw_desktop::media::IMAGE_AI_PROVIDER_KEY,
+            "openai-compatible",
+        );
+        ws.storage
+            .set(pairdraw_desktop::media::IMAGE_AI_BASE_URL_KEY, &ai_url);
+        ws.storage
+            .set(pairdraw_desktop::media::IMAGE_AI_MODEL_KEY, "stub-image-1");
+        pairdraw_desktop::media::set_image_ai_key(
+            &ws.credential_store,
+            "openai-compatible",
+            "sk-fake-local-test",
+        )
+        .expect("store fake key");
+    }
+    let (st, _, body) = run_mcp_http(
+        Some(&session_id),
+        r#"{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"image_ai","arguments":{"action":"generate","prompt":"Stub red dot","width":64}}}"#,
+    );
+    assert_eq!(st, 200, "image_ai generate HTTP failed: {body}");
+    let ai_json = parse_mcp_json(&body);
+    assert_ne!(
+        ai_json["result"]["isError"], true,
+        "image_ai generate returned error: {body}"
+    );
+    let ai_text = ai_json["result"]["content"][0]["text"]
+        .as_str()
+        .expect("image_ai content text");
+    assert!(
+        ai_text.contains("Stub red dot"),
+        "expected created layer named from prompt: {ai_text}"
+    );
+    {
+        let seen = ai_seen.lock().expect("ai_seen lock");
+        assert!(
+            seen.iter()
+                .any(|req| req.contains("POST /v1/images/generations")
+                    && req
+                        .to_ascii_lowercase()
+                        .contains("authorization: bearer sk-fake-local-test")
+                    && req.contains("Stub red dot")),
+            "stub server did not see expected image_ai request: {seen:?}"
+        );
+    }
+    ai_stop.store(true, std::sync::atomic::Ordering::Release);
+    let _ = ai_thread.join();
+
     srv.stop();
     let _ = std::fs::remove_dir_all(&sock_dir);
     let _ = std::fs::remove_dir_all(&dir);
@@ -790,6 +843,85 @@ fn start_local_test_page() -> (
         }
     });
     (format!("http://127.0.0.1:{}/", addr.port()), stop, handle)
+}
+
+type ImageAiStub = (
+    String,
+    Arc<Mutex<Vec<String>>>,
+    Arc<std::sync::atomic::AtomicBool>,
+    std::thread::JoinHandle<()>,
+);
+
+fn start_local_image_ai_stub() -> ImageAiStub {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind image ai stub");
+    let addr = listener.local_addr().expect("image ai stub addr");
+    listener
+        .set_nonblocking(true)
+        .expect("nonblocking image ai stub");
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let stop_flag = Arc::clone(&stop);
+    let seen_flag = Arc::clone(&seen);
+    let handle = std::thread::spawn(move || {
+        let resp_body = r#"{"data":[{"b64_json":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="}]}"#;
+        while !stop_flag.load(std::sync::atomic::Ordering::Acquire) {
+            match listener.accept() {
+                Ok((mut stream, _)) => {
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+                    let mut raw = Vec::new();
+                    let mut buf = [0u8; 4096];
+                    loop {
+                        match stream.read(&mut buf) {
+                            Ok(0) => break,
+                            Ok(n) => {
+                                raw.extend_from_slice(&buf[..n]);
+                                if let Some(pos) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
+                                    let head = String::from_utf8_lossy(&raw[..pos]);
+                                    let content_len = head
+                                        .lines()
+                                        .find_map(|l| {
+                                            let (k, v) = l.split_once(':')?;
+                                            if k.trim().eq_ignore_ascii_case("content-length") {
+                                                v.trim().parse::<usize>().ok()
+                                            } else {
+                                                None
+                                            }
+                                        })
+                                        .unwrap_or(0);
+                                    if raw.len() >= pos + 4 + content_len {
+                                        break;
+                                    }
+                                }
+                            }
+                            Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                                std::thread::sleep(Duration::from_millis(5));
+                            }
+                            Err(_) => break,
+                        }
+                    }
+                    let req_text = String::from_utf8_lossy(&raw).into_owned();
+                    if let Ok(mut guard) = seen_flag.lock() {
+                        guard.push(req_text);
+                    }
+                    let resp = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{resp_body}",
+                        resp_body.len()
+                    );
+                    let _ = stream.write_all(resp.as_bytes());
+                }
+                Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                Err(_) => break,
+            }
+        }
+    });
+    (
+        format!("http://127.0.0.1:{}/v1", addr.port()),
+        seen,
+        stop,
+        handle,
+    )
 }
 
 /// Worker-thread HTTP-backed `app_browser::webview::Webview` used by `tests/mcp.rs`

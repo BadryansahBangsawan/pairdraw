@@ -1042,6 +1042,17 @@ impl DesktopMcpBridge {
             let real_graph = app.document.swap_graph(placeholder_graph);
             let real_editor = std::mem::replace(&mut app.editor, placeholder_editor);
             let session = self.sessions.entry(target_tab_id.clone()).or_default();
+            let runtime = {
+                let ws = shell.workspace.borrow();
+                crate::media::build_image_ai_runtime(
+                    &ws.storage,
+                    &ws.credential_store,
+                    std::sync::Arc::clone(&shell.media_http),
+                )
+            };
+            session.set_image_ai_app(Some(Box::new(crate::media::DesktopImageAiApp::new(
+                runtime,
+            ))));
             let page_opt = if target_page_id.is_empty() || target_page_id.starts_with("pending:") {
                 None
             } else {

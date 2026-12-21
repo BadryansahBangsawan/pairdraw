@@ -2831,7 +2831,7 @@ export component DesignCheckPanel inherits Rectangle {
                         background: U4.lint-scope == sc.id ? Theme.raised : transparent;
                         accessible-role: button;
                         accessible-label: sc.label;
-                        accessible-checked: U4.lint-scope == sc.id; // gitleaks:allow: Slint binding, not a secret
+                        accessible-checked: U4.lint-scope == sc.id;
                         accessible-action-default => { U4.lint-set-scope(sc.id); }
                         Text {
                             text: sc.label;

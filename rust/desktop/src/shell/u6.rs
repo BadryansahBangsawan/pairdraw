@@ -629,7 +629,7 @@ impl Shell {
     /// Matches `viewportCanvasCenter` (`packages/core/src/editor/viewport.ts:208-211`) and
     /// `canvasChromeInsets` (`DesktopToolbar.vue:61` `left`, `EditorWorkspace.vue:160`
     /// `bottom right` `ZoomDropdown`) when floating chrome is shown (`Panels.open`).
-    fn viewport_canvas_center(&self, app: &crate::App) -> (f64, f64) {
+    pub(super) fn viewport_canvas_center(&self, app: &crate::App) -> (f64, f64) {
         let chrome_open = self
             .window()
             .map(|window| window.global::<Panels>().get_open())
@@ -775,6 +775,39 @@ impl Shell {
                 );
                 editor.set_selected_ids(vec![id]);
                 app.dirty = true;
+            }
+            self.after_panel_edit();
+            return Ok(());
+        }
+        if matches!(
+            mime,
+            "image/png" | "image/jpeg" | "image/webp" | "image/gif"
+        ) || lower_name.ends_with(".png")
+            || lower_name.ends_with(".jpg")
+            || lower_name.ends_with(".jpeg")
+            || lower_name.ends_with(".webp")
+            || lower_name.ends_with(".gif")
+        {
+            let Some(app_rc) = self.app() else {
+                return Err("no active document".to_owned());
+            };
+            {
+                let mut app = app_rc.borrow_mut();
+                let (cx, cy) = self.viewport_canvas_center(&app);
+                let mut canvas = crate::browser::AppBrowserCanvas {
+                    app: &mut app,
+                    clipboard: &mut self.u6.clipboard,
+                };
+                app_browser::shot::BrowserCanvas::place_image_files(
+                    &mut canvas,
+                    &[app_browser::shot::BrowserImageFile {
+                        name: name.to_owned(),
+                        mime_type: mime.to_owned(),
+                        bytes: bytes.to_vec(),
+                    }],
+                    cx,
+                    cy,
+                )?;
             }
             self.after_panel_edit();
             return Ok(());

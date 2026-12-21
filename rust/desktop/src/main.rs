@@ -803,11 +803,149 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             println!("shot {state} -> {out}");
             return Ok(());
         }
+        // Slice U8: Settings > Image services, Image AI prompt dialog, Stock photo picker.
+        u8 if u8.starts_with("u8-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            u8_shot_state(&shell, &u8[3..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
         other => return Err(format!("unknown shot state {other:?}")),
     }
     let png = pairdraw_desktop::snapshot_headless(2.0)?;
     std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
     println!("shot {state} -> {out}");
+    Ok(())
+}
+
+fn u8_shot_state(
+    shell: &std::rc::Rc<std::cell::RefCell<shell::Shell>>,
+    name: &str,
+) -> Result<(), String> {
+    use desktop_media::stock_photo::StockPhotoService;
+    use pairdraw_desktop::{Panels, PointerKind, U8};
+    use slint::ComponentHandle as _;
+    let window = pairdraw_desktop::headless_window().ok_or_else(|| "no window".to_owned())?;
+    window.set_show_actions(true);
+    let panels = window.global::<Panels>();
+    let u8_g = window.global::<U8>();
+    panels.set_open(true);
+    match name {
+        "settings" => {
+            {
+                let s = shell.borrow();
+                let creds = std::sync::Arc::clone(&s.workspace.borrow().credential_store);
+                pairdraw_desktop::media::set_stock_credential(
+                    &creds,
+                    StockPhotoService::Pexels,
+                    "fake-pexels-key",
+                )?;
+            }
+            shell.borrow_mut().dispatch("settings");
+            shell.borrow_mut().settings_section_chosen("services");
+        }
+        "prompt" => {
+            shell
+                .borrow_mut()
+                .open_image_ai_prompt("generate-image", None);
+            u8_g.invoke_prompt_edited("A ceramic coffee cup on a wooden table".into());
+        }
+        "photos" => {
+            use base64::Engine as _;
+            let png_bytes = base64::engine::general_purpose::STANDARD
+                .decode("iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAYAAAChS3wfAAAAeklEQVR4nO3QMREAIBDAsBeHOMThCWRkoEP2Xmftc382OkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAO0BM7kV0hk5lhAAAAAASUVORK5CYII=")
+                .map_err(|e| e.to_string())?;
+            {
+                let mut s = shell.borrow_mut();
+                s.choose_tool("RECTANGLE");
+                let mods = pairdraw_desktop::Modifiers::default();
+                s.canvas_pointer(PointerKind::Down, 120.0, 120.0, 0, mods);
+                s.canvas_pointer(PointerKind::Move, 320.0, 260.0, 0, mods);
+                s.canvas_pointer(PointerKind::Up, 320.0, 260.0, 0, mods);
+                s.choose_tool("SELECT");
+                {
+                    let creds = std::sync::Arc::clone(&s.workspace.borrow().credential_store);
+                    pairdraw_desktop::media::set_stock_credential(
+                        &creds,
+                        StockPhotoService::Pexels,
+                        "fake-pexels-key",
+                    )?;
+                }
+                s.set_media_sync(true);
+                struct ShotPhotoHttp {
+                    png: Vec<u8>,
+                }
+                struct ShotPhotoClient {
+                    png: Vec<u8>,
+                }
+                struct VecBody(Vec<u8>);
+                impl desktop_media::http::ResponseBody for VecBody {
+                    fn read_bounded(
+                        &mut self,
+                        max_bytes: usize,
+                    ) -> Result<Vec<u8>, desktop_media::http::BodyError> {
+                        if self.0.len() > max_bytes {
+                            Err(desktop_media::http::BodyError::TooLarge)
+                        } else {
+                            Ok(std::mem::take(&mut self.0))
+                        }
+                    }
+                }
+                impl desktop_media::http::HttpClient for ShotPhotoClient {
+                    fn fetch(
+                        &mut self,
+                        req: &desktop_media::http::HttpRequest,
+                    ) -> Result<desktop_media::http::RawResponse, desktop_media::http::HttpError>
+                    {
+                        if req.url.contains("api.pexels.com") {
+                            let json = r#"{"photos":[
+                                {"id":1,"width":900,"height":600,"url":"https://www.pexels.com/photo/1/","photographer":"Jonas Berg","photographer_url":"https://www.pexels.com/@jonas","src":{"original":"https://images.pexels.test/1.png","large2x":"https://images.pexels.test/1.png","large":"https://images.pexels.test/1.png","medium":"https://images.pexels.test/1.png","small":"https://images.pexels.test/1.png"}},
+                                {"id":2,"width":900,"height":600,"url":"https://www.pexels.com/photo/2/","photographer":"Mira Lind","photographer_url":"https://www.pexels.com/@mira","src":{"original":"https://images.pexels.test/2.png","large2x":"https://images.pexels.test/2.png","large":"https://images.pexels.test/2.png","medium":"https://images.pexels.test/2.png","small":"https://images.pexels.test/2.png"}},
+                                {"id":3,"width":900,"height":600,"url":"https://www.pexels.com/photo/3/","photographer":"Tomasz K.","photographer_url":"https://www.pexels.com/@tomasz","src":{"original":"https://images.pexels.test/3.png","large2x":"https://images.pexels.test/3.png","large":"https://images.pexels.test/3.png","medium":"https://images.pexels.test/3.png","small":"https://images.pexels.test/3.png"}}
+                            ]}"#;
+                            Ok(desktop_media::http::RawResponse {
+                                status: 200,
+                                status_text: "OK".to_owned(),
+                                url: req.url.clone(),
+                                headers: vec![(
+                                    "content-type".to_owned(),
+                                    "application/json".to_owned(),
+                                )],
+                                body: Box::new(VecBody(json.as_bytes().to_vec())),
+                            })
+                        } else {
+                            Ok(desktop_media::http::RawResponse {
+                                status: 200,
+                                status_text: "OK".to_owned(),
+                                url: req.url.clone(),
+                                headers: vec![("content-type".to_owned(), "image/png".to_owned())],
+                                body: Box::new(VecBody(self.png.clone())),
+                            })
+                        }
+                    }
+                }
+                impl pairdraw_mcp_host::HttpClientSource for ShotPhotoHttp {
+                    fn client(&self) -> Box<dyn desktop_media::http::HttpClient + Send> {
+                        Box::new(ShotPhotoClient {
+                            png: self.png.clone(),
+                        })
+                    }
+                }
+                s.set_media_http(std::sync::Arc::new(ShotPhotoHttp {
+                    png: png_bytes.to_vec(),
+                }));
+            }
+            panels.invoke_choose_view("design".into());
+            panels.invoke_open_color("fill:0".into(), 220.0);
+            panels.invoke_picker_set_kind(3);
+            shell.borrow_mut().open_photo_picker(292.0, 120.0);
+        }
+        other => return Err(format!("unknown u8 shot state {other:?}")),
+    }
     Ok(())
 }
 

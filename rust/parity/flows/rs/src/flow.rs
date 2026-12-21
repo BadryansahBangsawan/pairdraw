@@ -132,6 +132,17 @@ pub enum Step {
         from: String,
     },
     Window(WindowAction),
+    Route {
+        url: String,
+        #[serde(default)]
+        status: Option<u16>,
+        #[serde(rename = "contentType", default)]
+        content_type: Option<String>,
+        #[serde(default)]
+        body: Option<String>,
+        #[serde(rename = "bodyBase64", default)]
+        body_base64: Option<String>,
+    },
     Export {
         format: ExportFormat,
         #[serde(default)]
@@ -492,6 +503,23 @@ fn validate_step(step: &Step, path: &str) -> Result<(), String> {
             validate_non_empty(from, &format!("{path}.outside.from"))
         }
         Step::Window(_) => Ok(()),
+        Step::Route {
+            url,
+            status,
+            content_type,
+            ..
+        } => {
+            validate_non_empty(url, &format!("{path}.route.url"))?;
+            if let Some(code) = status
+                && !(100..=599).contains(code)
+            {
+                return Err(format!("{path}.route.status: must be 100..=599"));
+            }
+            if let Some(ct) = content_type {
+                validate_non_empty(ct, &format!("{path}.route.contentType"))?;
+            }
+            Ok(())
+        }
         Step::Export { scale, as_name, .. } => {
             if let Some(scale) = scale
                 && (!scale.is_finite() || *scale <= 0.0)

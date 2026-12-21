@@ -72,3 +72,9 @@ description = "Component keys (SHA-1 hex) that the .fig writer derives, in decod
 regexTarget = "line"
 paths = ['''^rust/app-cases/[^/]+\.out/.*\.fig$''']
 regexes = ['''"key":\s*"[0-9a-f]{40}"''']
+
+[[allowlists]]
+description = "Slint accessibility bindings (accessible-checked: <expr>) in the desktop UI are not secrets"
+regexTarget = "line"
+paths = ['''^rust/desktop/ui/[^/]+\.slint$''']
+regexes = ['''^\s*accessible-checked:\s*[A-Za-z0-9_.\- =!<>&|()]+;''']

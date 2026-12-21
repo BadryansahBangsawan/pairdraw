@@ -40,7 +40,6 @@ pub const BROWSER_DATA_STORE: [u8; 16] = *b"pairdraw-browser";
 pub const DEFAULT_BROWSER_WIDTH: f64 = 1024.0;
 pub const DEFAULT_BROWSER_HEIGHT: f64 = 768.0;
 
-const IMAGE_MAX_DIMENSION: f64 = 4096.0;
 const CAPTURE_RUNTIME: &str = include_str!("../../../desktop/src/system/browser-capture.js");
 const PICK_ELEMENT: &str = include_str!("../../../desktop/src/system/browser-pick.js");
 const READ_PAGE: &str = include_str!("../../../desktop/src/system/browser-read.js");
@@ -557,36 +556,6 @@ fn fills_to_json(fills: &[Fill]) -> Vec<Value> {
         .unwrap_or_default()
 }
 
-fn decode_raster_dimensions(bytes: &[u8]) -> Option<(f64, f64)> {
-    let header = sg_images::image_header(bytes);
-    let (mut width, mut height) = if let Some((_, w, h)) = header {
-        // Verify the image body actually decodes (a valid header on corrupt bytes is refused).
-        let _img = skia_safe::Image::from_encoded(skia_safe::Data::new_copy(bytes))?;
-        (w, h)
-    } else {
-        let img = skia_safe::Image::from_encoded(skia_safe::Data::new_copy(bytes))?;
-        (f64::from(img.width()), f64::from(img.height()))
-    };
-    if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
-        return None;
-    }
-    if width > IMAGE_MAX_DIMENSION || height > IMAGE_MAX_DIMENSION {
-        let ratio = (IMAGE_MAX_DIMENSION / width).min(IMAGE_MAX_DIMENSION / height);
-        width = (width * ratio).round();
-        height = (height * ratio).round();
-    }
-    Some((width, height))
-}
-
-fn node_stem(name: &str) -> String {
-    std::path::Path::new(name)
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .filter(|s| !s.is_empty())
-        .unwrap_or(name)
-        .to_owned()
-}
-
 fn image_fills_patch(hash: &str) -> Result<Vec<NodeField>, String> {
     let payload = json!({
         "fills": [{
@@ -656,8 +625,13 @@ impl BrowserCanvas for AppBrowserCanvas<'_> {
             if !is_importable_raster(&file.mime_type) {
                 continue;
             }
-            if let Some((w, h)) = decode_raster_dimensions(&file.bytes) {
-                prepared.push((node_stem(&file.name), file.bytes.clone(), w, h));
+            if let Some((w, h)) = crate::media::decode_raster_dimensions(&file.bytes) {
+                prepared.push((
+                    crate::media::node_stem(&file.name),
+                    file.bytes.clone(),
+                    w,
+                    h,
+                ));
             }
         }
         if prepared.is_empty() {

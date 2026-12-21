@@ -5,5 +5,6 @@ pub mod compare;
 pub mod dump;
 pub mod flow;
 pub mod keys;
+pub mod media_server;
 pub mod page_server;
 pub mod run;

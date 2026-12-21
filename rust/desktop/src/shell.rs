@@ -34,10 +34,12 @@ mod settings;
 mod u4;
 mod u6;
 mod u7;
+mod u8;
 
 pub use u4::comments_for_dump;
 pub use u6::{ImportConflict, U6UiState};
 pub use u7::U7UiState;
+pub use u8::U8UiState;
 
 // ---------------------------------------------------------------------------------------------
 // Strings
@@ -1037,6 +1039,9 @@ pub struct Shell {
     /// U7 built-in browser window hub and UI state.
     pub browser: Rc<crate::browser::BrowserHub>,
     pub u7: RefCell<u7::U7UiState>,
+    /// U8 image AI, stock photo, vectorize, and context menu state + HTTP source seam.
+    pub u8: RefCell<u8::U8UiState>,
+    pub media_http: std::sync::Arc<dyn pairdraw_mcp_host::HttpClientSource>,
 }
 
 /// The native open and save dialogs (`openFileDialog`, Save As).
@@ -1296,6 +1301,7 @@ impl Shell {
                 true
             }
             _ if WORKSPACE_COMMANDS.contains(&id) => self.run_workspace_command(id),
+            _ if self.run_image_ai_palette_item(id) => true,
             _ => {
                 let ran = self
                     .app()
@@ -1646,6 +1652,9 @@ impl Shell {
         if let Some(pages) = self.page_palette_group() {
             groups.insert(0, pages);
         }
+        if let Some(ai_images) = self.image_ai_palette_group() {
+            groups.push(ai_images);
+        }
         self.palette_groups = groups;
     }
 
@@ -1898,6 +1907,9 @@ impl Shell {
         self.close_palette();
         if let Some(page) = item.id.strip_prefix("page:") {
             self.page_click(page);
+            return;
+        }
+        if self.run_image_ai_palette_item(&item.id) {
             return;
         }
         self.dispatch(&item.id);
@@ -2165,6 +2177,8 @@ pub fn install(
             u6: u6::U6UiState::new(cfg!(not(test))),
             browser: Rc::new(crate::browser::BrowserHub::new()),
             u7: RefCell::default(),
+            u8: RefCell::default(),
+            media_http: crate::media::live_http_source(),
         })
     });
     apply_labels(window);
@@ -2188,6 +2202,7 @@ pub fn install(
     panels::install(window, &shell);
     u4::install(window, &shell);
     u7::install(window, &shell);
+    u8::install(window, &shell);
     let weak = Rc::downgrade(&shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
         if let Some(shell) = weak.upgrade() {

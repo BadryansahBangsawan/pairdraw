@@ -119,6 +119,7 @@ pub fn describe_step(step: &Step) -> String {
                 crate::flow::WindowAction::Hide => "hide",
             }
         ),
+        Step::Route { url, .. } => format!("route {url}"),
         Step::Export { format, .. } => format!("export {}", format.extension()),
         Step::Place { name, .. } => format!("place {name}"),
         Step::Paste { .. } => "paste".to_owned(),

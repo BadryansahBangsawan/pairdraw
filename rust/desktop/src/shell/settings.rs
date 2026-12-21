@@ -35,7 +35,7 @@ const SECTIONS: [(&str, &str, &str, &str, &str, bool); 8] = [
         "imageServices",
         "Image services",
         "image",
-        false,
+        true,
     ),
     ("mcp", "groupAI", "mcp", "MCP", "plug", true),
     (
@@ -452,7 +452,7 @@ impl Shell {
         let sections = match self.settings_section.as_str() {
             "editor" => self.editor_sections(),
             "notifications" => self.notification_sections(),
-            "storage" | "mcp" => Vec::new(),
+            "storage" | "mcp" | "services" => Vec::new(),
             _ => self.general_sections(),
         };
         window.set_settings_nav(ModelRc::new(VecModel::from(nav)));
@@ -460,6 +460,9 @@ impl Shell {
         window.set_settings_sections(ModelRc::new(VecModel::from(sections)));
         self.push_storage_settings_to_window();
         self.push_mcp_settings_to_window();
+        if self.settings_section == "services" {
+            self.refresh_media_settings();
+        }
     }
 
     /// `openSettingsDialog()` (File › Settings…, ⌘, and the Settings buttons).
@@ -481,6 +484,7 @@ impl Shell {
         self.services_ui.storage.access_key_draft.clear();
         self.services_ui.storage.secret_key_draft.clear();
         self.services_ui.mcp.tool_access_open = false;
+        self.media_settings_cancel();
         if let Some(window) = self.window() {
             window.set_settings_open(false);
             window.invoke_focus_canvas();
@@ -508,6 +512,9 @@ impl Shell {
                 }
             } else {
                 self.services_ui.mcp.tool_access_open = false;
+            }
+            if id != "services" {
+                self.media_settings_cancel();
             }
             self.refresh_settings();
         }

@@ -307,7 +307,22 @@ impl Shell {
                 return;
             }
         }
+        if kind == PointerKind::Down && button == 2 {
+            let (sx, sy) = app.borrow().viewport.screen_to_canvas(x, y);
+            let _ = app.borrow_mut().pointer(PointerKind::Down, x, y, 0, mods);
+            let _ = app.borrow_mut().pointer(PointerKind::Up, x, y, 0, mods);
+            self.refresh_canvas_ui();
+            self.refresh_menu();
+            (self.redraw)();
+            let _ = (sx, sy);
+            self.open_canvas_context_menu(x, y);
+            return;
+        }
+        if kind == PointerKind::Up && button == 2 {
+            return;
+        }
         if kind == PointerKind::Down {
+            self.close_canvas_context_menu();
             app.borrow_mut().input.snapping = self.snapping();
         }
         let was_text = app.borrow().input.text.is_some();
@@ -591,6 +606,9 @@ impl Shell {
     /// `escapeOrDeselect` (`src/app/shell/keyboard/actions.ts:82`): the rotation preview goes,
     /// else the entered containers are left, the selection cleared and the tool set to Move.
     pub fn escape_or_deselect(&mut self) -> bool {
+        if self.escape_u8_overlay() {
+            return true;
+        }
         if self.escape_u7_overlay() {
             return true;
         }

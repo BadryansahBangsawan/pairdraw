@@ -10,6 +10,7 @@
 import { Theme } from "shell-theme.slint";
 import { U4, CommentsPanel, DesignCheckPanel } from "u4.slint";
 import { BrowserNodeSection } from "u7.slint";
+import { U8, ImageFillPickerBody } from "u8.slint";
 
 /// A page row (`PagesPanel.vue`).
 export struct PageRowData {
@@ -3143,7 +3144,7 @@ component PickerNumber inherits Rectangle {
 export component ColorPickerPopover inherits Rectangle {
     // `FillPicker.vue`: `w-60 p-2` beside the swatch.
     width: 242px;
-    height: Panels.picker-model == "okhcl" ? 500px : Panels.picker-kind == 1 ? 416px : 384px;
+    height: Panels.picker-kind == 3 ? (body.preferred-height + 20px) : Panels.picker-model == "okhcl" ? 500px : Panels.picker-kind == 1 ? 416px : 384px;
     background: Theme.panel;
     border-radius: 12px;
     border-width: 1px;
@@ -3154,12 +3155,11 @@ export component ColorPickerPopover inherits Rectangle {
     accessible-role: groupbox;
     accessible-label: "Color picker";
     TouchArea {}
-    VerticalLayout {
+    body := VerticalLayout {
         padding: 9px;
         padding-top: 9.5px;
         spacing: 0px;
-        // The paint kinds (`mb-2 flex gap-0.5`): solid and linear gradient; mesh, image and
-        // shader paints are not ported.
+        // The paint kinds (`mb-2 flex gap-0.5`): solid, linear gradient, and image.
         HorizontalLayout {
             height: 24px;
             spacing: 2px;
@@ -3168,16 +3168,15 @@ export component ColorPickerPopover inherits Rectangle {
                 { label: "Solid", icon: @image-url("icons/square.svg"), enabled: true },
                 { label: "Linear", icon: @image-url("icons/blend.svg"), enabled: true },
                 { label: "Mesh", icon: @image-url("icons/grid-2x2.svg"), enabled: false },
-                { label: "Image", icon: @image-url("icons/image.svg"), enabled: false },
+                { label: "Image", icon: @image-url("icons/image.svg"), enabled: true },
                 { label: "Shader", icon: @image-url("icons/sparkles.svg"), enabled: false },
             ]: Rectangle {
                 width: 24px;
                 border-radius: 4px;
                 background: Panels.picker-kind == i ? Theme.white.with-alpha(0.055) : kind-touch.has-hover && kind.enabled ? Theme.hover : transparent;
                 opacity: kind.enabled ? 1 : 0.5;
-                accessible-role: tab;
+                accessible-role: button;
                 accessible-label: kind.label;
-                accessible-item-selected: Panels.picker-kind == i;
                 accessible-enabled: kind.enabled;
                 accessible-action-default => { if (kind.enabled) { Panels.picker-set-kind(i); } }
                 Image {
@@ -3194,6 +3193,9 @@ export component ColorPickerPopover inherits Rectangle {
             }
         }
         Rectangle { height: 8px; }
+        if Panels.picker-kind == 3: ImageFillPickerBody {}
+        if Panels.picker-kind != 3: VerticalLayout {
+            spacing: 0px;
         if Panels.picker-kind == 1: Rectangle {
             height: 24px;
             border-radius: 6px;
@@ -3656,6 +3658,7 @@ export component ColorPickerPopover inherits Rectangle {
             color: Theme.muted;
             wrap: word-wrap;
             accessible-role: text;
+        }
         }
     }
 }

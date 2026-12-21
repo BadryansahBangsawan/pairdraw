@@ -12,7 +12,8 @@ import { Theme } from "shell-theme.slint";
 import { Panels, LeftPanel, ColorPickerPopover, FontPickerPopover, SelectMenuPopover, HtmlExportPopover, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData } from "panels.slint";
 import { U4, VariablesDialog, VariableBindingPopover, VariableModeMenuPopover, CommentPinsOverlay, CommentDeleteDialog, DesignMemoryDialog, PrototypePreviewOverlay, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData } from "u4.slint";
 import { U7, BrowserToolbarPopover } from "u7.slint";
-export { MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData, U4, U7, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
+import { U8, StockPhotoRowData, MediaSettingsContent, ImageAIPromptDialog, PhotoPickerPopover, CanvasContextMenu } from "u8.slint";
+export { MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData, U4, U7, U8, StockPhotoRowData, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
 
 /// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
 export struct ClipboardConflictRowData {
@@ -3009,7 +3010,53 @@ component SettingsDialog inherits DialogFrame {
                             accessible-role: text;
                         }
                     }
-                    if !(root.active-section == "storage" && root.storage-editing) && !(root.active-section == "mcp" && root.mcp-tool-access-open): Text {
+                    if root.active-section == "services" && U8.settings-editing != "": HorizontalLayout {
+                        spacing: Tokens.spacing * 1.5;
+                        alignment: start;
+                        Text {
+                            text: root.heading;
+                            vertical-alignment: center;
+                            font-family: Theme.font-ui;
+                            font-size: 14px;
+                            font-weight: Tokens.font-weight-semibold;
+                            color: Theme.muted;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                width: Tokens.spacing * 3;
+                                height: Tokens.spacing * 3;
+                                source: @image-url("icons/chevron-right.svg");
+                                colorize: Theme.muted.with-alpha(0.7);
+                                accessible-role: none;
+                            }
+                        }
+                        AppButton {
+                            medium: false;
+                            text: "Image services";
+                            clicked => { U8.settings-cancel(); }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                width: Tokens.spacing * 3;
+                                height: Tokens.spacing * 3;
+                                source: @image-url("icons/chevron-right.svg");
+                                colorize: Theme.muted.with-alpha(0.7);
+                                accessible-role: none;
+                            }
+                        }
+                        Text {
+                            text: U8.editor-title;
+                            vertical-alignment: center;
+                            font-family: Theme.font-ui;
+                            font-size: 14px;
+                            font-weight: Tokens.font-weight-semibold;
+                            color: Theme.surface;
+                            accessible-role: text;
+                        }
+                    }
+                    if !(root.active-section == "storage" && root.storage-editing) && !(root.active-section == "services" && U8.settings-editing != "") && !(root.active-section == "mcp" && root.mcp-tool-access-open): Text {
                         text: root.heading;
                         font-family: Theme.font-ui;
                         font-size: 14px;
@@ -3487,6 +3534,7 @@ component SettingsDialog inherits DialogFrame {
                         padding-bottom: Tokens.spacing * 10;
                         spacing: Tokens.spacing * 6;
                         alignment: start;
+                        if root.active-section == "services": MediaSettingsContent {}
                         if root.active-section == "storage" && !root.storage-editing: VerticalLayout {
                             spacing: Tokens.spacing * 3;
                             VerticalLayout {
@@ -4293,7 +4341,20 @@ component SettingsDialog inherits DialogFrame {
                     text: root.storage-save-label;
                     clicked => { root.storage-save(); }
                 }
-                if !(root.active-section == "storage" && root.storage-editing): AppButton {
+                if root.active-section == "services" && U8.settings-editing != "": AppButton {
+                    medium: false;
+                    enabled: !U8.settings-busy;
+                    text: "Cancel";
+                    clicked => { U8.settings-cancel(); }
+                }
+                if root.active-section == "services" && U8.settings-editing != "": AppButton {
+                    medium: false;
+                    variant: 2;
+                    enabled: !U8.settings-busy;
+                    text: "Save";
+                    clicked => { U8.settings-save(); }
+                }
+                if !(root.active-section == "storage" && root.storage-editing) && !(root.active-section == "services" && U8.settings-editing != ""): AppButton {
                     medium: false;
                     variant: 2;
                     text: root.done-label;
@@ -5356,6 +5417,27 @@ export component MainWindow inherits MenuWindow {
     }
 
     BrowserToolbarPopover {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    PhotoPickerPopover {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    CanvasContextMenu {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    ImageAIPromptDialog {
         x: 0;
         y: 0;
         width: root.width;

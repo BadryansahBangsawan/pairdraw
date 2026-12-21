@@ -10,6 +10,7 @@ pub mod document;
 pub mod export;
 pub mod fuzzy;
 pub mod mcp;
+pub mod media;
 pub mod menu;
 pub mod render;
 pub mod services;

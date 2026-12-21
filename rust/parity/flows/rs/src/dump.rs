@@ -100,6 +100,7 @@ pub struct RawDocument {
     pub tree: Json,
     pub nodes: Vec<Json>,
     pub selection: Vec<String>,
+    pub comments: Vec<Json>,
 }
 
 const TIMESTAMP_KEYS: &[&str] = &[
@@ -118,7 +119,7 @@ const TIMESTAMP_KEYS: &[&str] = &[
     "timestamp",
 ];
 
-const ID_KEYS: &[&str] = &["id", "parentId", "nodeId"];
+const ID_KEYS: &[&str] = &["id", "parentId", "nodeId", "pageId"];
 
 fn is_timestamp(key: &str) -> bool {
     TIMESTAMP_KEYS.contains(&key)
@@ -387,12 +388,17 @@ pub fn canonical_dump(raw: &RawDocument) -> Result<String, String> {
         }
     });
     let selection = Json::Arr(selection_ids.into_iter().map(Json::Str).collect());
-    let canonical = Json::obj(vec![
+    let mut top = vec![
         ("page".to_owned(), page),
         ("tree".to_owned(), tree),
         ("nodes".to_owned(), Json::Arr(nodes)),
         ("selection".to_owned(), selection),
-    ]);
+    ];
+    if !raw.comments.is_empty() {
+        let comments = normalize(&Json::Arr(raw.comments.clone()), &ids, None);
+        top.push(("comments".to_owned(), comments));
+    }
+    let canonical = Json::obj(top);
     let mut out = String::new();
     write_json(&canonical, 0, &mut out);
     out.push('\n');
@@ -517,6 +523,7 @@ mod tests {
             tree,
             nodes,
             selection: vec!["13:5".to_owned()],
+            comments: Vec::new(),
         };
         let dump = canonical_dump(&raw).expect("dump");
         let value: serde_json::Value = serde_json::from_str(&dump).expect("json");
@@ -545,6 +552,7 @@ mod tests {
             ])]),
             nodes: vec![],
             selection: vec![],
+            comments: Vec::new(),
         };
         let dump = canonical_dump(&raw).expect("dump");
         assert!(dump.contains("\"x\": 1.2346"), "{dump}");

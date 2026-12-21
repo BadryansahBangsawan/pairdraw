@@ -343,6 +343,7 @@ pub struct InAppSnapshot {
     pub root_ids: Vec<JsString>,
     pub properties_only: bool,
     pub plain_text: String,
+    pub core_snapshot: Option<core_editor::e3::ClipboardSnapshot>,
 }
 
 /// Holds built code graphs referenced by opaque handle IDs inside `CodeBuilder` / `ClipboardHost`.
@@ -505,12 +506,22 @@ impl DesktopClipboard {
             "<meta charset=\"utf-8\"><!--(pairdraw)in-app:{}(/pairdraw)-->{}",
             self.uuid_seq, plain_text
         );
+        let selected_nodes: Vec<SceneNode> = selected
+            .iter()
+            .filter_map(|id| graph.node(id).cloned())
+            .collect();
+        let core_snapshot = if selected_nodes.len() == 1 {
+            core_editor::e3::clipboard::capture_snapshot(graph, &selected_nodes).ok()
+        } else {
+            None
+        };
         self.last_snapshot = Some(InAppSnapshot {
             source_root_id: graph.root_id().clone(),
             graph: target,
             root_ids: plan.root_ids,
             properties_only,
             plain_text: plain_text.clone(),
+            core_snapshot,
         });
         Ok(json!({
             "html": marker_html,
@@ -1105,15 +1116,28 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
     }
 
     fn paste_properties_from_snapshot(&mut self, _snapshot: &Json) -> Result<(), Thrown> {
-        Err(Thrown::error(
-            "Paste properties requires core-editor property copy/paste API (lane U9L2).",
-        ))
+        let Some(core_snapshot) = self
+            .clipboard
+            .last_snapshot
+            .as_ref()
+            .and_then(|snap| snap.core_snapshot.clone())
+        else {
+            return Ok(());
+        };
+        self.app
+            .editor
+            .paste_properties_from_snapshot(self.app.document.graph_mut(), &core_snapshot)
+            .map(|_| ())
+            .map_err(Thrown::error)
     }
 
-    fn paste_properties_from_html(&mut self, _html: &str) -> Result<(), Thrown> {
-        Err(Thrown::error(
-            "Paste properties requires core-editor property copy/paste API (lane U9L2).",
-        ))
+    fn paste_properties_from_html(&mut self, html: &str) -> Result<(), Thrown> {
+        let units: Vec<u16> = html.encode_utf16().collect();
+        self.app
+            .editor
+            .paste_properties_from_html(self.app.document.graph_mut(), &units)
+            .map(|_| ())
+            .map_err(Thrown::error)
     }
 
     fn prepare_copy(&mut self, options: Option<&Json>) -> Result<Json, Thrown> {

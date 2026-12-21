@@ -870,6 +870,8 @@ impl Shell {
         if state.view == "design" {
             fill_design(&panels, &app, &state);
         }
+        drop(app);
+        self.refresh_u4();
     }
 
     /// After an edit from the sidebar: the canvas follows the editor's page, then everything that
@@ -881,6 +883,7 @@ impl Shell {
             app.dirty = true;
         }
         self.refresh_workspace();
+        self.refresh_u4();
         (self.redraw)();
     }
 
@@ -1171,6 +1174,9 @@ impl Shell {
 
     /// A design field committed with `text` (`NumberField`'s `commitEdit`).
     pub(super) fn design_field(&mut self, id: &str, text: &str) {
+        if self.commit_u4_field(id, text) {
+            return;
+        }
         let id = id.to_owned();
         let text = text.to_owned();
         self.with_app(|app| {
@@ -1865,7 +1871,27 @@ impl Shell {
                 let options = faces.into_iter().map(|(s, _)| (s.clone(), s)).collect();
                 ("Font weight", options, Some(current))
             }
-            _ => return,
+            _ => {
+                drop(app);
+                let Some((label, options, current)) = self.open_u4_menu(field) else {
+                    return;
+                };
+                let current_index = current
+                    .and_then(|c| options.iter().position(|(v, l)| *v == c || *l == c))
+                    .map_or(-1, |i| i as i32);
+                let labels: Vec<SharedString> =
+                    options.iter().map(|(_, l)| l.as_str().into()).collect();
+                let values = options.into_iter().map(|(v, _)| v).collect();
+                self.panels_state().menu = Some((field.to_owned(), values));
+                panels.set_menu_label(label.into());
+                panels.set_menu_items(ModelRc::new(VecModel::from(labels)));
+                panels.set_menu_current(current_index);
+                panels.set_menu_x(x);
+                panels.set_menu_y(y);
+                panels.set_menu_width(width);
+                panels.set_menu_open(true);
+                return;
+            }
         };
         let current_index = current
             .and_then(|c| options.iter().position(|(v, l)| *v == c || *l == c))
@@ -1920,7 +1946,10 @@ impl Shell {
                 self.after_panel_edit();
                 return;
             }
-            _ => return,
+            _ => {
+                let _ = self.pick_u4_menu(kind, rest, &value);
+                return;
+            }
         };
         self.design_action(&action);
     }

@@ -31,8 +31,10 @@ mod home;
 mod panels;
 pub mod services;
 mod settings;
+mod u4;
 mod u6;
 
+pub use u4::comments_for_dump;
 pub use u6::{ImportConflict, U6UiState};
 
 // ---------------------------------------------------------------------------------------------
@@ -310,8 +312,23 @@ pub const SUPPORTED_COMMANDS: &[&str] = &[
     "cut",
     "paste",
     "paste-to-replace",
+    "copy-properties",
+    "paste-properties",
     "copy-as-png",
     "place-image",
+    "selection.createComponent",
+    "selection.createInstance",
+    "selection.detachInstance",
+    "selection.createComponentSet",
+    "selection.goToMainComponent",
+    "selection.pushInstanceOverrides",
+    "selection.resetInstanceOverrides",
+    "selection.convertToFrame",
+    "variables",
+    "view-comments",
+    "toggle-comments",
+    "toggle-preview",
+    "present",
 ];
 
 /// The commands about tabs and files: the shell runs them, with or without a document in front.
@@ -330,8 +347,15 @@ const WORKSPACE_COMMANDS: &[&str] = &[
     "cut",
     "paste",
     "paste-to-replace",
+    "copy-properties",
+    "paste-properties",
     "copy-as-png",
     "place-image",
+    "variables",
+    "view-comments",
+    "toggle-comments",
+    "toggle-preview",
+    "present",
 ];
 
 /// The schema items with a native accelerator or palette entry that this build cannot run yet.
@@ -400,6 +424,7 @@ fn command_enabled(app: Option<&App>, id: &str) -> bool {
         | "selection.wrapInAutoLayout"
         | "toggle-auto-layout"
         | "remove-auto-layout" => !app.editor.state.selected_ids.is_empty(),
+        other if u4::u4_command_enabled(Some(app), other) => true,
         _ => true,
     }
 }
@@ -527,7 +552,11 @@ fn run_on_app(app: &mut App, id: &str) -> bool {
                 return false;
             }
         }
-        _ => return false,
+        other => {
+            if !u4::u4_run_on_app(app, other) {
+                return false;
+            }
+        }
     }
     // An undo or redo may have put another page in front.
     app.follow_page();
@@ -999,6 +1028,8 @@ pub struct Shell {
     panels: RefCell<panels::PanelState>,
     /// U5 desktop services UI state (disk change, recovery, quit review, Storage, MCP).
     pub services_ui: services::DesktopServicesUi,
+    /// U4 components, variables, prototype, comments, design memory, and design check state.
+    pub u4: RefCell<u4::U4UiState>,
     /// U6 export, clipboard, import prompt, and static Code panel UI state.
     pub u6: u6::U6UiState,
 }
@@ -1139,8 +1170,15 @@ impl Shell {
             | "cut"
             | "paste"
             | "paste-to-replace"
+            | "copy-properties"
+            | "paste-properties"
             | "copy-as-png"
-            | "place-image" => front.is_some_and(|tab| tab.is_document()),
+            | "place-image"
+            | "variables"
+            | "view-comments"
+            | "toggle-comments"
+            | "toggle-preview"
+            | "present" => front.is_some_and(|tab| tab.is_document()),
             "next-tab" | "previous-tab" => workspace.registry.tab_count() > 1,
             _ => false,
         }
@@ -1312,6 +1350,81 @@ impl Shell {
             "paste-to-replace" => {
                 self.run_clipboard(app_clipboard::ClipboardCommand::Paste, None);
             }
+            "copy-properties" => {
+                if let Some(app_rc) = self.app() {
+                    let app = app_rc.borrow();
+                    match self.u6.clipboard.capture_selection(&app, true) {
+                        Ok(res) => {
+                            if let (Some(html), Some(plain)) = (
+                                res.get("html").and_then(serde_json::Value::as_str),
+                                res.get("plainText").and_then(serde_json::Value::as_str),
+                            ) && !html.is_empty()
+                            {
+                                let _ = self.u6.os_clipboard.write_html(html, plain);
+                            }
+                        }
+                        Err(err) => self.toast(&err, ToastTone::Error),
+                    }
+                }
+            }
+            "paste-properties" => {
+                let mut pasted = false;
+                if let Some(app_rc) = self.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let crate::App {
+                        document, editor, ..
+                    } = &mut *app;
+                    if let Some(core_snap) = self
+                        .u6
+                        .clipboard
+                        .last_snapshot
+                        .as_ref()
+                        .and_then(|s| s.core_snapshot.clone())
+                    {
+                        match editor
+                            .paste_properties_from_snapshot(document.graph_mut(), &core_snap)
+                        {
+                            Ok(n) => {
+                                pasted = n > 0;
+                                app.dirty = true;
+                            }
+                            Err(err) => {
+                                drop(app);
+                                self.toast(&err, ToastTone::Error);
+                                return true;
+                            }
+                        }
+                    } else if let Ok(Some(html)) = self.u6.os_clipboard.read_text() {
+                        let units: Vec<u16> = html.encode_utf16().collect();
+                        match editor.paste_properties_from_html(document.graph_mut(), &units) {
+                            Ok(n) => {
+                                pasted = n > 0;
+                                app.dirty = true;
+                            }
+                            Err(err) => {
+                                drop(app);
+                                self.toast(&err, ToastTone::Error);
+                                return true;
+                            }
+                        }
+                    }
+                }
+                if pasted {
+                    self.after_panel_edit();
+                }
+            }
+            "variables" => {
+                self.open_variables_dialog();
+            }
+            "view-comments" | "toggle-comments" => {
+                let is_comment = self
+                    .app()
+                    .is_some_and(|a| a.borrow().editor.view.active_tool == "COMMENT");
+                self.set_tool(if is_comment { "SELECT" } else { "COMMENT" });
+            }
+            "toggle-preview" | "present" => {
+                self.toggle_prototype_preview();
+            }
             "copy-as-png" => {
                 self.copy_as_png();
             }
@@ -1343,9 +1456,20 @@ impl Shell {
     /// A flow's `menu` step: the top menu and item titles (schema or translated, any case) of a
     /// native menu item, which then runs as if chosen.
     pub fn run_menu_path(&mut self, path: &[String]) -> Result<(), String> {
+        fn strip_shortcut(s: &str) -> &str {
+            let trimmed = s.trim_end();
+            if let Some((head, tail)) = trimmed.rsplit_once(' ')
+                && tail.chars().any(|c| matches!(c, '⌥' | '⌘' | '⇧' | '⌃'))
+            {
+                head.trim_end()
+            } else {
+                trimmed
+            }
+        }
         let same = |a: &str, b: &str| {
-            a.trim_end_matches('…')
-                .eq_ignore_ascii_case(b.trim_end_matches('…'))
+            let a = a.trim_end_matches('…');
+            let b = strip_shortcut(b).trim_end_matches('…');
+            a.eq_ignore_ascii_case(b)
         };
         let mut level: Vec<usize> = self
             .entries
@@ -1427,6 +1551,14 @@ impl Shell {
                 "KeyC" => return self.dispatch("copy"),
                 "KeyX" => return self.dispatch("cut"),
                 "KeyV" => return self.dispatch("paste"),
+                _ => {}
+            }
+        }
+        if platform_modifier && event.alt_key && !event.shift_key {
+            match event.code.as_str() {
+                "KeyC" => return self.dispatch("copy-properties"),
+                "KeyV" => return self.dispatch("paste-properties"),
+                "Enter" => return self.dispatch("toggle-preview"),
                 _ => {}
             }
         }
@@ -2024,6 +2156,7 @@ pub fn install(
             nudge_generation: 0,
             panels: RefCell::default(),
             services_ui: services::DesktopServicesUi::default(),
+            u4: RefCell::default(),
             u6: u6::U6UiState::new(cfg!(not(test))),
         })
     });
@@ -2046,6 +2179,7 @@ pub fn install(
         shell.refresh_workspace();
     }
     panels::install(window, &shell);
+    u4::install(window, &shell);
     let weak = Rc::downgrade(&shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
         if let Some(shell) = weak.upgrade() {

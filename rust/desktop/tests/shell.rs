@@ -99,10 +99,22 @@ fn shell_drives_the_editor() {
             .is_ok(),
         "Edit › Copy runs in slice U6"
     );
+    // Object › Create Component is enabled in slice U4; a still-unported later-slice item stays disabled.
     assert!(
         shell
             .borrow_mut()
             .run_menu_path(&["Object".into(), "Create Component".into()])
+            .is_ok(),
+        "Object › Create Component runs in slice U4"
+    );
+    shell
+        .borrow_mut()
+        .run_menu_path(&["Edit".into(), "Undo".into()])
+        .expect("undo create component");
+    assert!(
+        shell
+            .borrow_mut()
+            .run_menu_path(&["File".into(), "Export Prototype as Video…".into()])
             .is_err(),
         "a later slice's item stays disabled"
     );

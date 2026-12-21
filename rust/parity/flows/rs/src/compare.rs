@@ -465,6 +465,7 @@ fn dump_fig_bytes(bytes: &[u8]) -> Result<String, String> {
         tree: tree_json,
         nodes,
         selection: Vec::new(),
+        comments: Vec::new(),
     })
 }
 

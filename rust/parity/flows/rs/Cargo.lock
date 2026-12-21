@@ -246,6 +246,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "app-collab-extras"
+version = "0.1.0"
+dependencies = [
+ "core-editor",
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde",
+ "serde_json",
+ "sg-color",
+]
+
+[[package]]
+name = "app-design-extras"
+version = "0.1.0"
+dependencies = [
+ "core-design-tokens-css",
+ "core-editor",
+ "core-token-stylesheet",
+ "design-tokens",
+ "dom-css-tokens",
+ "fflate",
+ "indexmap",
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "regex",
+ "serde",
+ "serde_json",
+ "sg-color",
+ "ui-theme",
+]
+
+[[package]]
 name = "app-documents"
 version = "0.1.0"
 dependencies = [
@@ -1400,6 +1434,19 @@ dependencies = [
  "serde_json",
  "sg-font-style",
  "xmldom",
+]
+
+[[package]]
+name = "core-prototype"
+version = "0.1.0"
+dependencies = [
+ "core-editor",
+ "ferrigura-jsmath",
+ "indexmap",
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde_json",
 ]
 
 [[package]]
@@ -5355,6 +5402,8 @@ name = "pairdraw-desktop"
 version = "0.1.0"
 dependencies = [
  "app-clipboard",
+ "app-collab-extras",
+ "app-design-extras",
  "app-documents",
  "chrono",
  "clipboard-rs",
@@ -5364,6 +5413,7 @@ dependencies = [
  "core-html-import",
  "core-mermaid-layers",
  "core-pdf-export",
+ "core-prototype",
  "core-svg-export",
  "core-svg-layout",
  "core-token-stylesheet",
@@ -5375,6 +5425,7 @@ dependencies = [
  "fig-session",
  "i-slint-backend-testing",
  "js-json",
+ "js-value",
  "mermaid",
  "notify",
  "notify-debouncer-full",

@@ -862,10 +862,10 @@ impl Shell {
     // -- Static Code panel (ADR-008) ---------------------------------------------------------
 
     pub fn set_properties_tab(&mut self, tab: &str) {
-        self.u6.properties_tab = if tab == "code" {
-            "code".to_owned()
-        } else {
-            "design".to_owned()
+        self.u6.properties_tab = match tab {
+            "code" => "code".to_owned(),
+            "lint" => "lint".to_owned(),
+            _ => "design".to_owned(),
         };
         if let Some(window) = self.window() {
             window
@@ -874,6 +874,8 @@ impl Shell {
         }
         if self.u6.properties_tab == "code" {
             self.refresh_code_panel();
+        } else if self.u6.properties_tab == "lint" {
+            self.refresh_u4();
         }
     }
 

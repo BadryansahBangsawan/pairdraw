@@ -770,6 +770,17 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             println!("shot {state} -> {out}");
             return Ok(());
         }
+        // Slice U4: component/variants, variables dialog, prototype + connector, comment thread, lint.
+        u4 if u4.starts_with("u4-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            u4_shot_state(&shell, &u4[3..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
         // Slice U6: export dialog, import prompt, code tab, colour picker with model select open.
         u6 if u6.starts_with("u6-") => {
             shell.borrow_mut().dispatch("new");
@@ -786,6 +797,118 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
     let png = pairdraw_desktop::snapshot_headless(2.0)?;
     std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
     println!("shot {state} -> {out}");
+    Ok(())
+}
+
+fn u4_shot_state(
+    shell: &std::rc::Rc<std::cell::RefCell<shell::Shell>>,
+    name: &str,
+) -> Result<(), String> {
+    use pairdraw_desktop::{Panels, PointerKind, U4};
+    use slint::{ComponentHandle as _, Model as _};
+    let window = pairdraw_desktop::headless_window().ok_or_else(|| "no window".to_owned())?;
+    let panels = window.global::<Panels>();
+    let u4 = window.global::<U4>();
+    let drag = |tool: &str, x1: f64, y1: f64, x2: f64, y2: f64| {
+        let mut s = shell.borrow_mut();
+        s.choose_tool(tool);
+        let mods = pairdraw_desktop::Modifiers::default();
+        s.canvas_pointer(PointerKind::Down, x1, y1, 0, mods);
+        s.canvas_pointer(PointerKind::Move, x2, y2, 0, mods);
+        s.canvas_pointer(PointerKind::Up, x2, y2, 0, mods);
+        s.choose_tool("SELECT");
+    };
+    let click = |x: f64, y: f64, shift: bool| {
+        let mut s = shell.borrow_mut();
+        let mods = pairdraw_desktop::Modifiers {
+            shift,
+            ..Default::default()
+        };
+        s.canvas_pointer(PointerKind::Down, x, y, 0, mods);
+        s.canvas_pointer(PointerKind::Up, x, y, 0, mods);
+    };
+    match name {
+        "component" => {
+            drag("RECTANGLE", 220.0, 200.0, 320.0, 260.0);
+            shell.borrow_mut().dispatch("selection.createComponent");
+            drag("RECTANGLE", 360.0, 200.0, 460.0, 260.0);
+            shell.borrow_mut().dispatch("selection.createComponent");
+            click(270.0, 230.0, true);
+            shell.borrow_mut().dispatch("selection.createComponentSet");
+            click(270.0, 230.0, false);
+            panels.invoke_choose_view("design".into());
+            panels.set_design_scroll(0.0);
+        }
+        "variables" => {
+            drag("RECTANGLE", 240.0, 200.0, 400.0, 320.0);
+            shell.borrow_mut().dispatch("variables");
+            u4.invoke_variables_create_collection();
+            u4.invoke_variables_add_mode();
+            u4.invoke_variables_create_variable("COLOR".into());
+            let first_vid = u4
+                .get_var_rows()
+                .iter()
+                .next()
+                .map(|r| r.id)
+                .unwrap_or_default();
+            let first_mid = u4
+                .get_var_modes()
+                .iter()
+                .next()
+                .map(|m| m.id)
+                .unwrap_or_default();
+            let second_mid = u4
+                .get_var_modes()
+                .iter()
+                .nth(1)
+                .map(|m| m.id)
+                .unwrap_or_default();
+            u4.invoke_variables_rename_variable(first_vid.clone(), "brand-primary".into());
+            u4.invoke_variables_set_value(first_vid.clone(), first_mid, "#3B82F6".into());
+            u4.invoke_variables_set_value(first_vid, second_mid, "#60A5FA".into());
+            u4.invoke_variables_create_variable("FLOAT".into());
+            let num_vid = u4
+                .get_var_rows()
+                .iter()
+                .nth(1)
+                .map(|r| r.id)
+                .unwrap_or_default();
+            u4.invoke_variables_rename_variable(num_vid, "spacing-md".into());
+            u4.set_var_create_menu_open(false);
+        }
+        "prototype" => {
+            drag("FRAME", 160.0, 180.0, 380.0, 380.0);
+            drag("FRAME", 480.0, 180.0, 700.0, 380.0);
+            click(270.0, 280.0, false);
+            panels.invoke_choose_view("design".into());
+            u4.invoke_prototype_add();
+            let rx_id = u4
+                .get_prototype_reactions()
+                .iter()
+                .next()
+                .map(|r| r.id)
+                .unwrap_or_default();
+            panels.invoke_open_menu(format!("proto-dest:{rx_id}").into(), 100.0, 600.0, 160.0);
+            panels.invoke_menu_pick(0);
+            panels.set_design_scroll(-420.0);
+        }
+        "comment" => {
+            drag("FRAME", 220.0, 160.0, 560.0, 420.0);
+            shell.borrow_mut().choose_tool("COMMENT");
+            click(380.0, 270.0, false);
+            u4.invoke_comment_submit_draft("Let's tighten the padding on this card.".into());
+            let tid = u4.get_comment_card_id();
+            u4.invoke_comment_submit_reply(tid, "Agreed, moving to 16px.".into());
+        }
+        "lint" => {
+            drag("RECTANGLE", 200.0, 180.0, 420.0, 320.0);
+            drag("FRAME", 460.0, 180.0, 640.0, 320.0);
+            panels.invoke_choose_view("design".into());
+            panels.invoke_choose_properties_tab("lint".into());
+        }
+        other => return Err(format!("unknown u4 shot state {other:?}")),
+    }
+    shell.borrow_mut().refresh_workspace();
     Ok(())
 }
 

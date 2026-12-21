@@ -593,6 +593,7 @@ fn accessible_role(name: &str) -> Result<AccessibleRole, String> {
         // Slint has no tree item role: a layer row is a list item of the `tree`.
         "treeitem" => AccessibleRole::ListItem,
         "region" => AccessibleRole::Region,
+        "dialog" => AccessibleRole::Groupbox,
         other => return Err(format!("unknown accessible role \"{other}\"")),
     };
     Ok(role)
@@ -679,8 +680,25 @@ fn run_click(
     region: Option<&str>,
     double: bool,
 ) -> Result<(), String> {
-    let element =
-        find_target(role, label, nth, region).map_err(|error| format!("click: {error}"))?;
+    let element = match find_target(role, label, nth, region) {
+        Ok(element) => element,
+        Err(first_err) if region.is_some() => {
+            // Match Playwright's scroll-into-view inside the scrollable Design panel.
+            let mut found = None;
+            if let Some(win) = headless_window() {
+                let panels = win.global::<pairdraw_desktop::Panels>();
+                for offset in [-160.0_f32, -320.0, -480.0, -640.0] {
+                    panels.set_design_scroll(offset);
+                    if let Ok(el) = find_target(role, label, nth, region) {
+                        found = Some(el);
+                        break;
+                    }
+                }
+            }
+            found.ok_or_else(|| format!("click: {first_err}"))?
+        }
+        Err(error) => return Err(format!("click: {error}")),
+    };
     click_at(center_of(&element), double)
 }
 
@@ -877,6 +895,75 @@ fn style_runs_json(
     Ok(value.get("styleRuns").map(convert))
 }
 
+fn serde_to_json(value: &serde_json::Value) -> Json {
+    match value {
+        serde_json::Value::Null => Json::Null,
+        serde_json::Value::Bool(flag) => Json::Bool(*flag),
+        serde_json::Value::Number(number) => number.as_f64().map_or(Json::Null, Json::Num),
+        serde_json::Value::String(text) => Json::Str(text.clone()),
+        serde_json::Value::Array(items) => Json::Arr(items.iter().map(serde_to_json).collect()),
+        serde_json::Value::Object(map) => Json::Obj(
+            map.iter()
+                .map(|(key, item)| (key.clone(), serde_to_json(item)))
+                .collect(),
+        ),
+    }
+}
+
+fn strip_ids_serde(value: &serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::Array(items) => {
+            serde_json::Value::Array(items.iter().map(strip_ids_serde).collect())
+        }
+        serde_json::Value::Object(map) => {
+            let mut out = serde_json::Map::new();
+            for (k, v) in map {
+                if k == "id" {
+                    continue;
+                }
+                out.insert(k.clone(), strip_ids_serde(v));
+            }
+            serde_json::Value::Object(out)
+        }
+        other => other.clone(),
+    }
+}
+
+fn variable_modes_json(graph: &scene_graph::scene::Graph, id: &JsString) -> Option<Json> {
+    let modes = graph.node(id)?.variable_modes.value()?;
+    if modes.0.is_empty() {
+        return None;
+    }
+    let collections = graph.vars().collections();
+    let mut entries = Vec::with_capacity(modes.0.len());
+    for (col_id, mode_id) in &modes.0 {
+        let col = collections.get(col_id);
+        let col_name = col
+            .map(|c| String::from_utf16_lossy(&c.name.0))
+            .unwrap_or_else(|| String::from_utf16_lossy(&col_id.0));
+        let mode_name = col
+            .and_then(|c| c.modes.iter().find(|m| m.mode_id == *mode_id))
+            .map(|m| String::from_utf16_lossy(&m.name.0))
+            .unwrap_or_else(|| String::from_utf16_lossy(&mode_id.0));
+        entries.push((col_name, Json::Str(mode_name)));
+    }
+    Some(Json::Obj(entries))
+}
+
+fn prototype_reactions_json(graph: &scene_graph::scene::Graph, id: &JsString) -> Option<Json> {
+    use scene_graph::types::{NodeField, NodePatch, Slot, encode_node_patch};
+    let reactions = graph.node(id)?.prototype_reactions.value()?;
+    if reactions.is_empty() {
+        return None;
+    }
+    let encoded = encode_node_patch(&NodePatch(vec![NodeField::Prototypereactions(
+        Slot::Value(reactions.clone()),
+    )]));
+    let value: serde_json::Value = serde_json::from_str(&encoded).ok()?;
+    let stripped = strip_ids_serde(value.get("prototypeReactions")?);
+    Some(serde_to_json(&stripped))
+}
+
 pub fn document_snapshot(app: &App) -> Result<RawDocument, String> {
     let graph = app.document.graph();
     // The page in front, as the TS dump asks for `page_id: store.state.currentPageId`.
@@ -920,6 +1007,16 @@ pub fn document_snapshot(app: &App) -> Result<RawDocument, String> {
         if let (Some(runs), Json::Obj(entries)) = (style_runs_json(graph, &id_units)?, &mut json) {
             entries.push(("styleRuns".to_owned(), runs));
         }
+        if let (Some(modes), Json::Obj(entries)) =
+            (variable_modes_json(graph, &id_units), &mut json)
+        {
+            entries.push(("variableModes".to_owned(), modes));
+        }
+        if let (Some(reactions), Json::Obj(entries)) =
+            (prototype_reactions_json(graph, &id_units), &mut json)
+        {
+            entries.push(("prototypeReactions".to_owned(), reactions));
+        }
         nodes.push(json);
     }
     let selection = app
@@ -929,11 +1026,16 @@ pub fn document_snapshot(app: &App) -> Result<RawDocument, String> {
         .iter()
         .map(|id| String::from_utf16_lossy(&id.0))
         .collect();
+    let comments: Vec<Json> = pairdraw_desktop::shell::comments_for_dump(graph)
+        .iter()
+        .map(serde_to_json)
+        .collect();
     Ok(RawDocument {
         page,
         tree: tree_json,
         nodes,
         selection,
+        comments,
     })
 }
 

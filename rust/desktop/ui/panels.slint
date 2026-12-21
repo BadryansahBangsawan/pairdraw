@@ -8,6 +8,7 @@
 // `rust/desktop/src/shell/panels.rs` fills and answers.
 
 import { Theme } from "shell-theme.slint";
+import { U4, CommentsPanel, DesignCheckPanel } from "u4.slint";
 
 /// A page row (`PagesPanel.vue`).
 export struct PageRowData {
@@ -1032,6 +1033,8 @@ component PaintRow inherits HorizontalLayout {
                 height: 14px;
                 border-radius: 3px;
                 background: root.paint.kind == 1 ? @linear-gradient(90deg, root.paint.swatch 0%, root.paint.swatch-end 100%) : root.paint.swatch;
+                border-width: 1px;
+                border-color: Theme.border;
                 accessible-role: image;
                 accessible-label: root.paint.kind-label;
             }
@@ -1083,6 +1086,12 @@ component PaintRow inherits HorizontalLayout {
         label: "Toggle visibility";
         clicked => { Panels.action(root.kind + "-visible:" + root.paint.index); }
     }
+    if (root.kind == "fill" || root.kind == "stroke") && U4.has-variables: PanelIconButton {
+        y: 2px;
+        icon: @image-url("icons/variables.svg");
+        label: "Apply variable";
+        clicked => { U4.var-bind-open-for(root.kind + ":" + root.paint.index, self.absolute-position.y + 14px); }
+    }
     PanelIconButton {
         y: 2px;
         icon: @image-url("icons/minus.svg");
@@ -1111,13 +1120,14 @@ component DesignPanel inherits Rectangle {
                 padding-top: 8px;
                 padding-bottom: 8px;
                 spacing: 8px;
+                property <bool> is-component-header: Panels.header-type == "COMPONENT" || Panels.header-type == "COMPONENT_SET" || Panels.header-type == "INSTANCE";
                 VerticalLayout {
                     alignment: center;
                     Image {
                         width: 14px;
                         height: 14px;
                         source: Panels.header-icon;
-                        colorize: Theme.surface;
+                        colorize: is-component-header ? #9747ff : Theme.surface;
                         accessible-role: image;
                         accessible-label: Panels.header-type;
                     }
@@ -1129,7 +1139,7 @@ component DesignPanel inherits Rectangle {
                     overflow: elide;
                     font-size: 12px;
                     font-weight: 600;
-                    color: Theme.surface;
+                    color: is-component-header ? #9747ff : Theme.surface;
                     accessible-role: text;
                     accessible-label: Panels.header-name;
                 }
@@ -1137,6 +1147,43 @@ component DesignPanel inherits Rectangle {
                     icon: @image-url("icons/shapes.svg");
                     label: Panels.mask-label;
                     clicked => { Panels.action("mask"); }
+                }
+                if U4.show-add-variant: PanelIconButton {
+                    icon: @image-url("icons/diamond-plus.svg");
+                    label: "Add variant";
+                    clicked => { U4.component-action("add-variant"); }
+                }
+                if U4.show-combine-variants: PanelIconButton {
+                    icon: @image-url("icons/component.svg");
+                    label: "Combine as variants";
+                    clicked => { U4.component-action("combine-as-variants"); }
+                }
+                if U4.can-reset-layer-overrides: PanelIconButton {
+                    icon: @image-url("icons/rotate-ccw.svg");
+                    label: "Reset layer changes";
+                    clicked => { U4.component-action("reset-layer-overrides"); }
+                }
+                if U4.is-instance: PanelIconButton {
+                    icon: @image-url("icons/upload.svg");
+                    label: "Push overrides to main";
+                    enabled: U4.can-push-overrides;
+                    clicked => { U4.component-action("push-overrides"); }
+                }
+                if U4.is-instance: PanelIconButton {
+                    icon: @image-url("icons/rotate-ccw.svg");
+                    label: "Reset all instance overrides";
+                    enabled: U4.can-reset-overrides;
+                    clicked => { U4.component-action("reset-overrides"); }
+                }
+                if U4.is-instance: PanelIconButton {
+                    icon: @image-url("icons/crosshair.svg");
+                    label: "Go to main component";
+                    clicked => { U4.component-action("go-to-main"); }
+                }
+                if U4.is-instance: PanelIconButton {
+                    icon: @image-url("icons/unlink.svg");
+                    label: "Detach instance";
+                    clicked => { U4.component-action("detach-instance"); }
                 }
             }
             if Panels.design-mode != 0: Rectangle {
@@ -1165,6 +1212,148 @@ component DesignPanel inherits Rectangle {
                         section-label: "Background";
                         remove-label: "";
                         open(y) => { root.open-color("page", self.absolute-position.y + 14px); }
+                    }
+                }
+            }
+            if Panels.design-mode == 0: Section {
+                title: "Variables";
+                SectionHeading {
+                    title: "Variables";
+                    PanelIconButton {
+                        icon: @image-url("icons/variables.svg");
+                        label: "Open variables";
+                        clicked => { U4.variables-open-dialog(); }
+                    }
+                }
+                if U4.has-variable-collections: Text {
+                    text: U4.var-collection-count + (U4.var-collection-count == 1 ? " collection · " : " collections · ") + U4.var-count + (U4.var-count == 1 ? " variable" : " variables");
+                    font-size: 11px;
+                    color: Theme.muted;
+                    accessible-role: text;
+                }
+            }
+            if Panels.design-mode == 0: Section {
+                title: "Design memory";
+                SectionHeading {
+                    title: "Design memory";
+                    if U4.dm-exists: PanelIconButton {
+                        icon: @image-url("icons/square-arrow-out-up-right.svg");
+                        label: "Edit design memory";
+                        clicked => { U4.dm-open-dialog(); }
+                    }
+                }
+                if U4.dm-exists: VerticalLayout {
+                    spacing: 2px;
+                    Text {
+                        text: U4.dm-summary-colors + " · " + U4.dm-summary-fonts + " · " + U4.dm-summary-sizes;
+                        font-size: 11px;
+                        color: Theme.muted;
+                        wrap: word-wrap;
+                        accessible-role: text;
+                    }
+                    Text {
+                        text: U4.dm-summary-decisions + " · " + U4.dm-summary-examples;
+                        font-size: 11px;
+                        color: Theme.muted;
+                        accessible-role: text;
+                    }
+                }
+                if !U4.dm-exists: VerticalLayout {
+                    spacing: 6px;
+                    Text {
+                        text: "Record colors, fonts, sizes, decisions, and examples for this document.";
+                        font-size: 11px;
+                        color: Theme.muted;
+                        wrap: word-wrap;
+                        accessible-role: text;
+                    }
+                    Rectangle {
+                        height: 24px;
+                        border-radius: 6px;
+                        background: dm-create-t.has-hover ? Theme.hover : Theme.panel-field;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        accessible-role: button;
+                        accessible-label: "Create from document";
+                        accessible-action-default => { U4.dm-create-from-doc(); }
+                        Text {
+                            text: "Create from document";
+                            font-size: 11px;
+                            font-weight: 500;
+                            color: Theme.surface;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            accessible-role: none;
+                        }
+                        dm-create-t := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { U4.dm-create-from-doc(); }
+                        }
+                    }
+                }
+            }
+            if U4.show-variants-section: Section {
+                title: "Variants";
+                SectionHeading {
+                    title: "Variants";
+                }
+                for prop in U4.variant-props: VerticalLayout {
+                    spacing: 3px;
+                    FieldLabel {
+                        text: prop.name;
+                    }
+                    Rectangle {
+                        height: 24px;
+                        border-radius: 6px;
+                        background: Theme.panel-field;
+                        border-width: 1px;
+                        border-color: U4.variant-conflict ? Theme.error : (vp-ti.has-focus ? Theme.accent : transparent);
+                        vp-ti := TextInput {
+                            x: 8px;
+                            y: 0px;
+                            width: max(0px, parent.width - 16px);
+                            height: parent.height;
+                            text: prop.value;
+                            font-size: 11.5px;
+                            color: Theme.surface;
+                            vertical-alignment: center;
+                            single-line: true;
+                            accessible-role: text-input;
+                            accessible-label: prop.name;
+                            accepted => { U4.set-variant-value(prop.id, self.text); }
+                        }
+                    }
+                }
+                if U4.variant-conflict: Text {
+                    text: "Duplicate variant values. Each variant in a set needs a unique combination.";
+                    wrap: word-wrap;
+                    font-size: 10.5px;
+                    color: Theme.error;
+                    accessible-role: text;
+                }
+            }
+            if U4.is-instance && U4.instance-variants.length > 0: Section {
+                title: "Properties";
+                SectionHeading {
+                    title: "Properties";
+                }
+                for prop in U4.instance-variants: HorizontalLayout {
+                    height: 26px;
+                    spacing: 8px;
+                    Text {
+                        width: 84px;
+                        text: prop.name;
+                        font-size: 11px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+                    SelectBox {
+                        horizontal-stretch: 1;
+                        label: prop.name;
+                        value: prop.value;
+                        menu: "instance-variant:" + prop.name;
                     }
                 }
             }
@@ -1453,6 +1642,11 @@ component DesignPanel inherits Rectangle {
                 title: "Appearance";
                 SectionHeading {
                     title: "Appearance";
+                    if U4.has-variable-collections: PanelIconButton {
+                        icon: @image-url("icons/swatch-book.svg");
+                        label: "Apply variable mode";
+                        clicked => { U4.var-mode-menu-toggle(self.absolute-position.y + 14px); }
+                    }
                     PanelIconButton {
                         icon: Panels.layer-visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
                         label: "Toggle visibility";
@@ -1678,6 +1872,187 @@ component DesignPanel inherits Rectangle {
                     font-size: 11px;
                     color: Theme.muted;
                     accessible-role: text;
+                }
+            }
+            if U4.show-prototype: Section {
+                title: "Prototype";
+                SectionHeading {
+                    title: "Prototype";
+                    PanelIconButton {
+                        icon: @image-url("icons/play.svg");
+                        label: "Preview";
+                        clicked => { U4.preview-open-requested(); }
+                    }
+                    PanelIconButton {
+                        icon: @image-url("icons/plus.svg");
+                        label: "Add interaction";
+                        clicked => { U4.prototype-add(); }
+                    }
+                }
+                if U4.prototype-inherited-count > 0: Text {
+                    text: U4.prototype-inherited-count + " inherited from main component";
+                    font-size: 11px;
+                    color: Theme.muted;
+                    accessible-role: text;
+                }
+                for rx in U4.prototype-reactions: Rectangle {
+                    property <length> y-delay: 34px;
+                    property <length> y-action: rx.has-delay ? 68px : 34px;
+                    property <length> y-dest: y-action + 34px;
+                    property <length> y-anim: y-dest + 34px;
+                    property <length> y-dur: y-anim + 34px;
+                    height: (rx.show-dest ? (rx.animates ? y-dur + 34px : y-anim + 34px) : y-action + 34px) + 7px;
+
+                    SelectBox {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width - 28px;
+                        height: 28px;
+                        label: "Trigger";
+                        value: rx.trigger-label;
+                        menu: "proto-trigger:" + rx.id;
+                    }
+                    PanelIconButton {
+                        x: parent.width - 24px;
+                        y: 2px;
+                        icon: @image-url("icons/minus.svg");
+                        label: "Remove interaction";
+                        clicked => { U4.prototype-remove(rx.id); }
+                    }
+                    Text {
+                        x: 0px;
+                        y: parent.y-delay;
+                        width: 68px;
+                        height: 28px;
+                        visible: rx.has-delay;
+                        text: "Delay";
+                        font-size: 11px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                    NumberField {
+                        x: 74px;
+                        y: parent.y-delay;
+                        width: parent.width - 74px;
+                        height: 28px;
+                        visible: rx.has-delay;
+                        label: "Delay";
+                        value: rx.delay-ms;
+                        suffix: "ms";
+                        field-id: "proto-delay:" + rx.id;
+                    }
+                    Text {
+                        x: 0px;
+                        y: parent.y-action;
+                        width: 68px;
+                        height: 28px;
+                        text: "Action";
+                        font-size: 11px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                    SelectBox {
+                        x: 74px;
+                        y: parent.y-action;
+                        width: parent.width - 74px;
+                        height: 28px;
+                        label: "Action";
+                        value: rx.action-label;
+                        menu: "proto-action:" + rx.id;
+                    }
+                    Text {
+                        x: 0px;
+                        y: parent.y-dest;
+                        width: 68px;
+                        height: 28px;
+                        visible: rx.show-dest;
+                        text: "Destination";
+                        font-size: 11px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                    SelectBox {
+                        x: 74px;
+                        y: parent.y-dest;
+                        width: parent.width - 74px;
+                        height: 28px;
+                        visible: rx.show-dest;
+                        label: "Destination";
+                        value: rx.dest-label;
+                        menu: "proto-dest:" + rx.id;
+                    }
+                    Text {
+                        x: 0px;
+                        y: parent.y-anim;
+                        width: 68px;
+                        height: 28px;
+                        visible: rx.show-dest;
+                        text: "Animation";
+                        font-size: 11px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                    SelectBox {
+                        x: 74px;
+                        y: parent.y-anim;
+                        width: parent.width - 74px;
+                        height: 28px;
+                        visible: rx.show-dest;
+                        label: "Animation";
+                        value: rx.transition-label;
+                        menu: "proto-transition:" + rx.id;
+                    }
+                    Text {
+                        x: 0px;
+                        y: parent.y-dur;
+                        width: 68px;
+                        height: 28px;
+                        visible: rx.show-dest && rx.animates;
+                        text: "Duration";
+                        font-size: 11px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                    NumberField {
+                        x: 74px;
+                        y: parent.y-dur;
+                        width: parent.width - 74px;
+                        height: 28px;
+                        visible: rx.show-dest && rx.animates;
+                        label: "Duration";
+                        value: rx.duration-ms;
+                        suffix: "ms";
+                        field-id: "proto-duration:" + rx.id;
+                    }
+                    Rectangle {
+                        x: 0px;
+                        y: parent.height - 1px;
+                        width: parent.width;
+                        height: 1px;
+                        background: Theme.divider;
+                    }
+                }
+            }
+            if U4.dm-show-selection: Section {
+                title: "Design memory";
+                SectionHeading {
+                    title: "Design memory";
+                    if U4.dm-exists: PanelIconButton {
+                        icon: U4.dm-selection-pinned ? @image-url("icons/pin-off.svg") : @image-url("icons/pin.svg");
+                        label: U4.dm-selection-pinned ? "Unpin example" : "Pin example";
+                        active: U4.dm-selection-pinned;
+                        clicked => { U4.dm-pin-toggle(); }
+                    }
+                    PanelIconButton {
+                        icon: @image-url("icons/wand-sparkles.svg");
+                        label: "Learn from selection";
+                        clicked => { U4.dm-learn-selection(); }
+                    }
                 }
             }
             Section {
@@ -2258,7 +2633,7 @@ export component LeftPanel inherits Rectangle {
                     spacing: 2px;
                     Segment {
                         text: Panels.layers-label;
-                        active: Panels.view == "file";
+                        active: !U4.comment-mode && Panels.view == "file";
                         clicked => { Panels.choose-view("file"); }
                     }
                     Segment {
@@ -2273,13 +2648,13 @@ export component LeftPanel inherits Rectangle {
                     }
                     Segment {
                         text: Panels.design-label;
-                        active: Panels.view == "design";
+                        active: U4.comment-mode || Panels.view == "design";
                         clicked => { Panels.choose-view("design"); }
                     }
                 }
             }
         }
-        if Panels.view == "file": file-view := Rectangle {
+        if !U4.comment-mode && Panels.view == "file": file-view := Rectangle {
             vertical-stretch: 1;
             property <length> pages-height: max(56px, (self.height - 8px) * 0.3);
             PagesList {
@@ -2314,7 +2689,10 @@ export component LeftPanel inherits Rectangle {
                 height: max(0px, parent.height - self.y);
             }
         }
-        if Panels.view == "design": VerticalLayout {
+        if U4.comment-mode: CommentsPanel {
+            vertical-stretch: 1;
+        }
+        if !U4.comment-mode && Panels.view == "design": VerticalLayout {
             vertical-stretch: 1;
             HorizontalLayout {
                 padding-left: 12px;
@@ -2330,7 +2708,7 @@ export component LeftPanel inherits Rectangle {
                         spacing: 2px;
                         TabSegment {
                             text: Panels.design-label;
-                            active: Panels.properties-tab != "code";
+                            active: Panels.properties-tab != "code" && Panels.properties-tab != "lint";
                             clicked => { Panels.choose-properties-tab("design"); }
                         }
                         TabSegment {
@@ -2362,20 +2740,21 @@ export component LeftPanel inherits Rectangle {
                         TabSegment {
                             width: 30px;
                             text: "";
-                            accessible-label: Panels.lint-label;
-                            enabled: false;
+                            accessible-label: U4.lint-count > 0 ? Panels.lint-label + " (" + U4.lint-count + ")" : Panels.lint-label;
+                            active: Panels.properties-tab == "lint";
+                            clicked => { Panels.choose-properties-tab("lint"); }
                             Image {
                                 width: 14px;
                                 height: 14px;
                                 source: @image-url("icons/list-checks.svg");
-                                colorize: Theme.muted;
+                                colorize: Panels.properties-tab == "lint" ? Theme.surface : Theme.muted;
                                 accessible-role: none;
                             }
                         }
                     }
                 }
             }
-            if Panels.properties-tab != "code": DesignPanel {
+            if Panels.properties-tab != "code" && Panels.properties-tab != "lint": DesignPanel {
                 vertical-stretch: 1;
                 accessible-role: tab-panel;
                 accessible-label: Panels.design-label;
@@ -2383,6 +2762,9 @@ export component LeftPanel inherits Rectangle {
                 open-fonts(y) => { root.open-fonts(y); }
             }
             if Panels.properties-tab == "code": CodePanel {
+                vertical-stretch: 1;
+            }
+            if Panels.properties-tab == "lint": DesignCheckPanel {
                 vertical-stretch: 1;
             }
         }

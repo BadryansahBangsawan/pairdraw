@@ -19,6 +19,7 @@ const TOOL_GROUPS: &[&[&str]] = &[
     &["SLICE"],
     &["TEXT"],
     &["HAND"],
+    &["COMMENT"],
 ];
 
 /// The tools the canvas input runs.
@@ -37,6 +38,7 @@ pub const RUNNABLE_TOOLS: &[&str] = &[
     "PENCIL",
     "TEXT",
     "HAND",
+    "COMMENT",
 ];
 
 /// `toolLabels` (`src/components/toolbar/labels.ts`, English).
@@ -56,6 +58,7 @@ fn tool_label(tool: &str) -> &'static str {
         "PENCIL" => "Pencil",
         "TEXT" => "Text",
         "HAND" => "Hand",
+        "COMMENT" => "Comment",
         "ZOOM" => "Zoom",
         _ => "",
     }
@@ -77,6 +80,7 @@ fn tool_shortcut(tool: &str) -> &'static str {
         "PENCIL" => "⇧P",
         "TEXT" => "T",
         "HAND" => "H",
+        "COMMENT" => "C",
         _ => "",
     }
 }
@@ -98,6 +102,7 @@ fn tool_icon(tool: &str) -> slint::Image {
         "PENCIL" => include_bytes!("../../ui/icons/pencil.svg"),
         "TEXT" => include_bytes!("../../ui/icons/type.svg"),
         "HAND" => include_bytes!("../../ui/icons/hand.svg"),
+        "COMMENT" => include_bytes!("../../ui/icons/message-circle.svg"),
         _ => include_bytes!("../../ui/icons/mouse-pointer.svg"),
     };
     slint::Image::load_from_svg_data(svg).unwrap_or_default()
@@ -245,6 +250,7 @@ impl Shell {
             app.dirty = true;
         }
         self.refresh_canvas_ui();
+        self.refresh_u4();
         (self.redraw)();
     }
 
@@ -294,6 +300,12 @@ impl Shell {
         if kind == PointerKind::Down && self.picker_eyedropper_active() {
             self.sample_eyedropper_at(x, y);
             return;
+        }
+        if kind == PointerKind::Down && button == 0 {
+            let (sx, sy) = app.borrow().viewport.screen_to_canvas(x, y);
+            if self.handle_comment_canvas_click(sx, sy) {
+                return;
+            }
         }
         if kind == PointerKind::Down {
             app.borrow_mut().input.snapping = self.snapping();
@@ -579,6 +591,9 @@ impl Shell {
     /// `escapeOrDeselect` (`src/app/shell/keyboard/actions.ts:82`): the rotation preview goes,
     /// else the entered containers are left, the selection cleared and the tool set to Move.
     pub fn escape_or_deselect(&mut self) -> bool {
+        if self.escape_u4_overlay() {
+            return true;
+        }
         let Some(app) = self.app() else { return false };
         {
             let mut app = app.borrow_mut();

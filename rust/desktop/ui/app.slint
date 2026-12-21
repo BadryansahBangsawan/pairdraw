@@ -10,7 +10,8 @@ import { MenuModel, MenuWindow } from "pairdraw-menu.slint";
 import { Palette } from "std-widgets.slint";
 import { Theme } from "shell-theme.slint";
 import { Panels, LeftPanel, ColorPickerPopover, FontPickerPopover, SelectMenuPopover, HtmlExportPopover, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData } from "panels.slint";
-export { MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData }
+import { U4, VariablesDialog, VariableBindingPopover, VariableModeMenuPopover, CommentPinsOverlay, CommentDeleteDialog, DesignMemoryDialog, PrototypePreviewOverlay, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData } from "u4.slint";
+export { MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData, U4, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
 
 /// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
 export struct ClipboardConflictRowData {
@@ -4956,6 +4957,12 @@ export component MainWindow inherits MenuWindow {
                     choose(id) => { root.tool-chosen(id); keys.focus(); }
                     open-flyout(id, y) => { root.flyout-requested(id); }
                 }
+                if !root.show-home && (U4.comment-mode || U4.comment-pins.length > 0): CommentPinsOverlay {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                }
                 if root.save-failure-visible && !root.show-home: SaveFailureBanner {
                     x: (parent.width - self.width) / 2;
                     y: Tokens.spacing * 3;
@@ -5024,18 +5031,22 @@ export component MainWindow inherits MenuWindow {
     }
 
     // The colour and font pickers float beside the sidebar; a click outside closes them.
-    if Panels.picker-open || Panels.fonts-open || Panels.menu-open || Panels.html-popover-open: TouchArea {
+    if Panels.picker-open || Panels.fonts-open || Panels.menu-open || Panels.html-popover-open || U4.var-bind-open || U4.var-mode-menu-open: TouchArea {
         clicked => {
             if (Panels.picker-open) { Panels.picker-close(); }
             if (Panels.fonts-open) { Panels.fonts-close(); }
             if (Panels.menu-open) { Panels.menu-close(); }
             if (Panels.html-popover-open) { Panels.close-html-popover(); }
+            if (U4.var-bind-open) { U4.var-bind-close(); }
+            if (U4.var-mode-menu-open) { U4.var-mode-menu-close(); }
         }
     }
     if Panels.html-popover-open: HtmlExportPopover {
         x: 290px;
         y: min(max(root.height - self.height - 16px, 52px), root.height - self.height - 8px);
     }
+    if U4.var-bind-open: VariableBindingPopover {}
+    if U4.var-mode-menu-open: VariableModeMenuPopover {}
     // `side="right" align="center"` beside the swatch, kept inside the window.
     if Panels.picker-open: ColorPickerPopover {
         x: 48px;
@@ -5308,6 +5319,34 @@ export component MainWindow inherits MenuWindow {
         conflicts: root.import-conflicts;
         answer(choice) => { root.import-answer(choice); }
         set-resolution(id, res) => { root.import-set-resolution(id, res); }
+    }
+
+    VariablesDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    DesignMemoryDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    CommentDeleteDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    PrototypePreviewOverlay {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
     }
 
     palette := CommandPalette {

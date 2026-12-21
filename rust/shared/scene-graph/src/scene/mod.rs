@@ -286,6 +286,14 @@ pub struct Graph {
     value_identities: HashMap<JsString, u64>,
     /// Per-graph scratch memory owned by another crate, dropped with the graph.
     extensions: RefCell<HashMap<TypeId, Box<dyn Any>>>,
+    /// Layers whose layout inputs changed since a layout pass last applied them, or whose flow
+    /// changed (created, deleted, reparented or reordered). Layout clears them as it lays out.
+    layout_dirty: IndexSet<JsString>,
+    /// Layers with a grid layout mode, scanned on first use and kept current from node events.
+    grid_frames: RefCell<Option<IndexSet<JsString>>>,
+    /// Whether a full-document layout pass has completed on this graph: its laid-out frames are
+    /// stable, so a clean layout pass over them publishes nothing.
+    layout_settled: bool,
 }
 
 fn kind_of(node: &SceneNode) -> &'static str {
@@ -424,12 +432,162 @@ impl Graph {
             before_hooks: HashMap::new(),
             value_identities: HashMap::new(),
             extensions: RefCell::new(HashMap::new()),
+            layout_dirty: IndexSet::new(),
+            grid_frames: RefCell::new(None),
+            layout_settled: false,
         }
     }
 
     /// The deliveries the journal sink collected since the last call.
     pub fn drain(&mut self) -> Vec<(Delivery, Flags)> {
         std::mem::take(&mut *self.journal.borrow_mut())
+    }
+
+    /// Records a node event that may make layout inputs stale, unless layout itself wrote it.
+    fn mark_layout_dirty(&mut self, event: &NodeEvent) {
+        let mut ids: Vec<JsString> = Vec::new();
+        match event {
+            NodeEvent::Created(node) => {
+                if let Some(id) = node.id.value() {
+                    ids.push(id.clone());
+                }
+                if let Some(parent) = node.parent_id.value().and_then(|p| p.as_ref()) {
+                    ids.push(parent.clone());
+                }
+            }
+            NodeEvent::Updated(id, _) | NodeEvent::PreviewUpdated(id, _) => ids.push(id.clone()),
+            NodeEvent::Deleted(_, parent) => {
+                if let Some(parent) = parent.value().and_then(|p| p.as_ref()) {
+                    ids.push(parent.clone());
+                }
+            }
+            NodeEvent::Reparented(id, old, new) => {
+                ids.push(id.clone());
+                if let Some(old) = old.value().and_then(|p| p.as_ref()) {
+                    ids.push(old.clone());
+                }
+                ids.push(new.clone());
+            }
+            NodeEvent::Reordered(_, parent, _, previous) => {
+                ids.push(parent.clone());
+                if let Some(previous) = previous.value().and_then(|p| p.as_ref()) {
+                    ids.push(previous.clone());
+                }
+            }
+        }
+        for id in ids {
+            if !id.0.is_empty() {
+                self.layout_dirty.insert(id);
+            }
+        }
+    }
+
+    /// Updates the cached set of grid layout frames when it has been scanned.
+    fn note_grid_event(&self, event: &NodeEvent) {
+        let mut cache = self.grid_frames.borrow_mut();
+        let Some(set) = cache.as_mut() else {
+            return;
+        };
+        let mut sync = |id: &JsString| {
+            let is_grid = self
+                .nodes
+                .get(id)
+                .is_some_and(|n| n.layout_mode.value().map(|m| m.as_str()) == Some("GRID"));
+            if is_grid {
+                set.insert(id.clone());
+            } else {
+                set.shift_remove(id);
+            }
+        };
+        match event {
+            NodeEvent::Created(node) => {
+                if let Some(id) = node.id.value() {
+                    sync(id);
+                }
+            }
+            NodeEvent::Updated(id, _) | NodeEvent::PreviewUpdated(id, _) => sync(id),
+            NodeEvent::Deleted(id, _) => {
+                set.shift_remove(id);
+            }
+            NodeEvent::Reparented(..) | NodeEvent::Reordered(..) => {}
+        }
+    }
+
+    /// Whether any layer uses a grid layout, scanned once per graph and kept current by events.
+    pub fn has_grid_frames(&self) -> bool {
+        let mut cache = self.grid_frames.borrow_mut();
+        if cache.is_none() {
+            let set: IndexSet<JsString> = self
+                .nodes
+                .values()
+                .filter(|n| n.layout_mode.value().map(|m| m.as_str()) == Some("GRID"))
+                .filter_map(|n| n.id.value().cloned())
+                .collect();
+            *cache = Some(set);
+        }
+        cache.as_ref().is_some_and(|set| !set.is_empty())
+    }
+
+    /// The layers with pending layout work (for diagnostics).
+    pub fn layout_dirty_list(&self) -> Vec<JsString> {
+        self.layout_dirty.iter().cloned().collect()
+    }
+
+    /// Whether a full-document layout pass has completed on this graph.
+    pub fn layout_is_settled(&self) -> bool {
+        self.layout_settled
+    }
+
+    /// Records that a full-document layout pass completed.
+    pub fn layout_note_settled(&mut self) {
+        self.layout_settled = true;
+    }
+
+    /// Whether any live layer whose layout can change has layout work pending since the last
+    /// layout pass: a layer that lays nothing out inside a parent that lays nothing out changes
+    /// no layout result.
+    pub fn layout_dirty_is_empty(&self) -> bool {
+        self.layout_dirty.iter().all(|id| {
+            let Some(node) = self.nodes.get(id) else {
+                return true;
+            };
+            let own_layout = node.layout_mode.value().map(|m| m.as_str()) != Some("NONE");
+            let parent_layouts = node
+                .parent_id
+                .value()
+                .and_then(|p| p.as_ref())
+                .and_then(|pid| self.nodes.get(pid))
+                .is_some_and(|parent| {
+                    parent.layout_mode.value().map(|m| m.as_str()) != Some("NONE")
+                });
+            !own_layout && !parent_layouts
+        })
+    }
+
+    /// Drops `id`'s pending mark, when an edit that cannot affect layout left it.
+    pub fn layout_clear_dirty_node(&mut self, id: &JsString) {
+        self.layout_dirty.swap_remove(id);
+    }
+
+    /// Drops pending marks of layers that are gone or whose layout cannot change: a layer that
+    /// lays nothing out inside a parent that lays nothing out.
+    pub fn layout_prune_dirty(&mut self) {
+        let relevant = |id: &JsString| {
+            let Some(node) = self.nodes.get(id) else {
+                return false;
+            };
+            let own_layout = node.layout_mode.value().map(|m| m.as_str()) != Some("NONE");
+            let parent_layouts = node
+                .parent_id
+                .value()
+                .and_then(|p| p.as_ref())
+                .and_then(|pid| self.nodes.get(pid))
+                .is_some_and(|parent| {
+                    parent.layout_mode.value().map(|m| m.as_str()) != Some("NONE")
+                });
+            own_layout || parent_layouts
+        };
+        self.layout_dirty.retain(relevant);
     }
 
     // --- Readers -------------------------------------------------------------------------------
@@ -684,6 +842,14 @@ impl Graph {
     fn deliver(&mut self, delivery: &Delivery) -> GraphResult<()> {
         let flags = self.flags();
         (self.sink)(delivery, flags)?;
+        if !flags.layout
+            && let Delivery::Node(event) = delivery
+        {
+            self.mark_layout_dirty(event);
+        }
+        if let Delivery::Node(event) = delivery {
+            self.note_grid_event(event);
+        }
         if let Delivery::Node(event) = delivery
             && !self.node_subscribers.borrow().is_empty()
         {

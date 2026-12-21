@@ -119,6 +119,22 @@ impl Editor {
         if self.open_preview().is_none() || g.node(id).is_none() {
             return Ok(());
         }
+        if self.preview_geometry_noop(g, id, &changes) {
+            let mut begin_interaction = false;
+            if let Some(p) = self.layout.preview.as_mut() {
+                p.targets.insert(id.clone());
+                begin_interaction = !std::mem::replace(&mut p.interacting, true);
+            }
+            if begin_interaction {
+                self.request_repaint();
+            }
+            if let Err(error) = assert_node_editable(g, id) {
+                self.cancel_preview(g)?;
+                return Err(error);
+            }
+            self.request_repaint();
+            return Ok(());
+        }
         let mut capture = PreviewCapture::default();
         let mut begin_interaction = false;
         if let Some(p) = self.layout.preview.as_mut() {
@@ -131,7 +147,7 @@ impl Editor {
         }
         let result = assert_node_editable(g, id).and_then(|()| {
             g.run_preview_updates_capturing(&mut capture, |g| {
-                self.update_node_with_layout(g, id, changes)
+                self.update_node_in_preview(g, id, &changes)
             })
         });
         if let Some(p) = self.layout.preview.as_mut() {
@@ -218,6 +234,10 @@ impl Editor {
         for fit in &step.fits {
             g.redo_group_fit(fit)?;
         }
+        // The commit's writes repeat values layout already applied during the preview.
+        for edit in &step.edits {
+            g.layout_clear_dirty_node(&edit.id);
+        }
         let step = Rc::new(step);
         self.push(
             g,
@@ -237,6 +257,7 @@ impl Editor {
         self.close_preview();
         for (id, previous) in &capture.originals {
             g.update_node_preview(id, previous.clone())?;
+            g.layout_clear_dirty_node(id);
         }
         capture.restore_sources_silently(g);
         if !capture.originals.is_empty() {

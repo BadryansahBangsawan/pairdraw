@@ -10,8 +10,7 @@
 use std::rc::Rc;
 
 use scene_graph::scene::fields::{self, PatchExt};
-use scene_graph::scene::instances::instance_override_fields;
-use scene_graph::scene::rules::stroke_line_changes;
+use scene_graph::scene::rules::{changes_more_than_stroke_lines, stroke_line_changes};
 use scene_graph::scene::shared_styles::style_detachment_changes;
 use scene_graph::scene::undo::Program;
 use scene_graph::scene::values::deep_eq;
@@ -73,16 +72,179 @@ fn differs(a: &Field<f64>, b: &Field<f64>) -> bool {
     }
 }
 
+/// Whether a change field already holds the value `node` has, without cloning its value.
+fn field_matches_node(node: &SceneNode, field: &NodeField) -> bool {
+    let number = |current: &Field<f64>, value: &f64| {
+        current
+            .value()
+            .is_some_and(|c| *c == *value || (c.is_nan() && value.is_nan()))
+    };
+    let boolean = |current: &Field<bool>, value: &bool| current.value() == Some(value);
+    match field {
+        NodeField::X(Slot::Value(v)) => number(&node.x, v),
+        NodeField::Y(Slot::Value(v)) => number(&node.y, v),
+        NodeField::Width(Slot::Value(v)) => number(&node.width, v),
+        NodeField::Height(Slot::Value(v)) => number(&node.height, v),
+        NodeField::Rotation(Slot::Value(v)) => number(&node.rotation, v),
+        NodeField::Flipx(Slot::Value(v)) => boolean(&node.flip_x, v),
+        NodeField::Flipy(Slot::Value(v)) => boolean(&node.flip_y, v),
+        NodeField::Opacity(Slot::Value(v)) => number(&node.opacity, v),
+        NodeField::Cornerradius(Slot::Value(v)) => number(&node.corner_radius, v),
+        NodeField::Topleftradius(Slot::Value(v)) => number(&node.top_left_radius, v),
+        NodeField::Toprightradius(Slot::Value(v)) => number(&node.top_right_radius, v),
+        NodeField::Bottomleftradius(Slot::Value(v)) => number(&node.bottom_left_radius, v),
+        NodeField::Bottomrightradius(Slot::Value(v)) => number(&node.bottom_right_radius, v),
+        NodeField::Independentcorners(Slot::Value(v)) => boolean(&node.independent_corners, v),
+        NodeField::Cornersmoothing(Slot::Value(v)) => number(&node.corner_smoothing, v),
+        NodeField::Visible(Slot::Value(v)) => boolean(&node.visible, v),
+        _ => deep_eq(fields::get(node, field.name()).as_ref(), Some(field)),
+    }
+}
+
 /// `changedOverrideFields(node, changes)` (nodes.ts:54): the override fields whose value the
-/// edit really changes.
+/// edit really changes. `strokes` that change only line fields are not overrides.
 fn changed_override_fields(node: &SceneNode, changes: &NodePatch) -> Vec<JsString> {
-    instance_override_fields(node, changes)
-        .into_iter()
-        .filter(|f| {
-            let name = String::from_utf16_lossy(&f.0);
-            !deep_eq(fields::get(node, &name).as_ref(), changes.field(&name))
-        })
+    let excluded_strokes = matches!(
+        changes.field("strokes"),
+        Some(NodeField::Strokes(Slot::Value(_)))
+    ) && !changes_more_than_stroke_lines(node, changes);
+    changes
+        .0
+        .iter()
+        .filter(|field| !(excluded_strokes && field.name() == "strokes"))
+        .filter(|field| !field_matches_node(node, field))
+        .map(|field| JsString::from(field.name()))
         .collect()
+}
+
+/// Fields no layout reads or writes, so an edit touching only these leaves every layout result
+/// as it was. Anything not listed is treated as layout-affecting.
+const LAYOUT_NEUTRAL_KEYS: [&str; 14] = [
+    "fills",
+    "opacity",
+    "blendMode",
+    "effects",
+    "cornerRadius",
+    "independentCorners",
+    "topLeftRadius",
+    "topRightRadius",
+    "bottomLeftRadius",
+    "bottomRightRadius",
+    "cornerSmoothing",
+    "fillStyleId",
+    "strokeStyleId",
+    "effectStyleId",
+];
+
+/// Whether a grid frame is laid out in the scopes `runLayoutForNode(id)` reaches: `id`'s own
+/// subtree and each auto layout ancestor's subtree. A grid layout pass writes and restores its
+/// children's sizing, so it publishes events even when the geometry stays as it was.
+fn grid_in_layout_scope(g: &scene_graph::scene::Graph, id: &JsString) -> bool {
+    if !g.has_grid_frames() {
+        return false;
+    }
+    fn subtree_has_grid(g: &scene_graph::scene::Graph, root: &JsString) -> bool {
+        let mut stack = vec![root.clone()];
+        while let Some(id) = stack.pop() {
+            let Some(node) = g.node(&id) else {
+                continue;
+            };
+            if node.layout_mode.value().map(|m| m.as_str()) == Some("GRID") {
+                return true;
+            }
+            if let Some(children) = node.child_ids.value() {
+                stack.extend(children.iter().cloned());
+            }
+        }
+        false
+    }
+    if subtree_has_grid(g, id) {
+        return true;
+    }
+    let mut parent = g
+        .node(id)
+        .and_then(|n| n.parent_id.value().cloned().flatten());
+    while let Some(parent_id) = parent {
+        let Some(ancestor) = g.node(&parent_id) else {
+            break;
+        };
+        if ancestor.layout_mode.value().map(|m| m.as_str()) != Some("NONE")
+            && subtree_has_grid(g, &parent_id)
+        {
+            return true;
+        }
+        parent = ancestor.parent_id.value().cloned().flatten();
+    }
+    false
+}
+
+/// Whether an edit on `id` writing `changes` can change any layout result: only then does the
+/// `runLayoutForNode` pass need to run. Placement or size changes on a layer no auto layout
+/// ancestor places (and, for a size, that lays nothing out itself) leave layout as it was.
+fn change_affects_layout(
+    g: &scene_graph::scene::Graph,
+    id: &JsString,
+    changes: &NodePatch,
+) -> bool {
+    let mut placement_only = true;
+    let mut size_only = true;
+    let mut any = false;
+    for field in &changes.0 {
+        let name = field.name();
+        if LAYOUT_NEUTRAL_KEYS.contains(&name) {
+            continue;
+        }
+        any = true;
+        if !matches!(name, "x" | "y") {
+            placement_only = false;
+        }
+        if !matches!(name, "width" | "height") {
+            size_only = false;
+        }
+    }
+    if !any {
+        return grid_in_layout_scope(g, id);
+    }
+    let Some(node) = g.node(id) else {
+        return false;
+    };
+    let own_layout = node.layout_mode.value().map(|m| m.as_str()) != Some("NONE");
+    let parent_layouts = node
+        .parent_id
+        .value()
+        .and_then(|p| p.as_ref())
+        .and_then(|pid| g.node(pid))
+        .is_some_and(|parent| parent.layout_mode.value().map(|m| m.as_str()) != Some("NONE"));
+    // Nothing reads the fields of a layer that lays nothing out inside a parent that lays nothing
+    // out: its own layout frames below it lay themselves out independently.
+    if !own_layout && !parent_layouts {
+        return grid_in_layout_scope(g, id);
+    }
+    if !placement_only && !size_only {
+        return true;
+    }
+    if size_only && own_layout {
+        return true;
+    }
+    if placement_only && !parent_layouts {
+        return grid_in_layout_scope(g, id);
+    }
+    if (placement_only || size_only) && parent_layouts {
+        // Auto layout does not place an absolute layer, and a layer that lays nothing out has no
+        // child layout of its own that its size moves.
+        let absolute = crate::layout::e(&node.layout_positioning, |p| p.as_str()) == "ABSOLUTE";
+        let parent_grid = node
+            .parent_id
+            .value()
+            .and_then(|p| p.as_ref())
+            .and_then(|pid| g.node(pid))
+            .is_some_and(|parent| parent.layout_mode.value().map(|m| m.as_str()) == Some("GRID"));
+        if !own_layout && absolute && !parent_grid {
+            return grid_in_layout_scope(g, id);
+        }
+        return true;
+    }
+    grid_in_layout_scope(g, id)
 }
 
 /// Whether a component property shows or hides the layer (visibility-edit.ts:19).
@@ -112,6 +274,7 @@ impl Editor {
         g: &mut scene_graph::scene::Graph,
         id: &JsString,
         changes: &NodePatch,
+        layout_was_clean: bool,
     ) -> R<()> {
         // A layer's modes reach the layers inside it.
         if matches!(
@@ -135,7 +298,13 @@ impl Editor {
             let mut fits = 0.0;
             g.fit_enclosing_groups(&parents, &mut fits)?;
         }
-        self.run_layout_for_node(g, id)
+        if !layout_was_clean || !g.layout_is_settled() || change_affects_layout(g, id, changes) {
+            self.run_layout_for_node(g, id)?;
+        } else {
+            // The write marked the layer; nothing layout reads changed, so it stays laid out.
+            g.layout_clear_dirty_node(id);
+        }
+        Ok(())
     }
 
     /// The editor's `updateNode(id, changes)` (nodes.ts:86).
@@ -145,18 +314,84 @@ impl Editor {
         id: &JsString,
         changes: &NodePatch,
     ) -> R<()> {
-        let Some(node) = g.node(id).cloned() else {
+        self.update_node_with(g, id, changes, false)
+    }
+
+    /// `updateNode` as a node preview calls it: a write that repeats the values already there
+    /// publishes nothing in a preview, so it is left out when layout is up to date.
+    pub(crate) fn update_node_in_preview(
+        &mut self,
+        g: &mut scene_graph::scene::Graph,
+        id: &JsString,
+        changes: &NodePatch,
+    ) -> R<()> {
+        self.update_node_with(g, id, changes, true)
+    }
+
+    /// Whether a preview write of `changes` repeats the plain geometry `id` already holds on a
+    /// laid-out document, with no layout derived change and no grid layout to publish again.
+    pub(crate) fn preview_geometry_noop(
+        &self,
+        g: &scene_graph::scene::Graph,
+        id: &JsString,
+        changes: &NodePatch,
+    ) -> bool {
+        if !g.layout_dirty_is_empty() || !g.layout_is_settled() {
+            return false;
+        }
+        let Some(node) = g.node(id) else {
+            return false;
+        };
+        if matches!(
+            kind(node),
+            "TEXT" | "SHAPE_WITH_TEXT" | "STICKY" | "CONNECTOR"
+        ) {
+            return false;
+        }
+        changes.0.iter().all(|field| {
+            matches!(
+                field.name(),
+                "x" | "y" | "width" | "height" | "rotation" | "flipX" | "flipY"
+            ) && field_matches_node(node, field)
+        }) && !grid_in_layout_scope(g, id)
+    }
+
+    fn update_node_with(
+        &mut self,
+        g: &mut scene_graph::scene::Graph,
+        id: &JsString,
+        changes: &NodePatch,
+        in_preview: bool,
+    ) -> R<()> {
+        let layout_was_clean = g.layout_dirty_is_empty();
+        // A preview write that repeats the plain geometry a layer already holds makes the
+        // graph's preview write skip the layer and leaves nothing for update to derive.
+        if in_preview && self.preview_geometry_noop(g, id, changes) {
+            return Ok(());
+        }
+        let Some(node) = g.node(id) else {
             return Ok(());
         };
-        let next = self.update_changes(&node, changes)?;
-        let overridden = changed_override_fields(&node, &next);
+        let next = self.update_changes(node, changes)?;
+        let overridden = changed_override_fields(node, &next);
+        // A preview write whose resulting fields all hold what the layer already has makes the
+        // graph skip the write and publishes nothing, so no layout work is asked of it either.
+        if in_preview
+            && layout_was_clean
+            && g.layout_is_settled()
+            && overridden.is_empty()
+            && next.0.iter().all(|field| field_matches_node(node, field))
+            && !grid_in_layout_scope(g, id)
+        {
+            return Ok(());
+        }
         g.update_node(id, next.clone())?;
         if !overridden.is_empty() {
             g.record_instance_override(id, &overridden)?;
         }
         // A connector that moved takes its free ends along (slice E5).
         self.carry_moved_connector(g, id, &next)?;
-        self.run_changed_layout(g, id, &next)
+        self.run_changed_layout(g, id, &next, layout_was_clean)
     }
 
     /// The editor's `updateNodeWithUndo(id, changes, label)` (nodes.ts:106).
@@ -225,11 +460,12 @@ impl Editor {
             None => None,
         };
         let overridden = changed_override_fields(node, &next);
+        let layout_was_clean = g.layout_dirty_is_empty();
         g.update_node(id, next.clone())?;
         if !overridden.is_empty() {
             g.record_instance_override(id, &overridden)?;
         }
-        self.run_changed_layout(g, id, &next)?;
+        self.run_changed_layout(g, id, &next, layout_was_clean)?;
         let laid_out = g
             .node(id)
             .and_then(|n| match &n.parent_id {
@@ -294,7 +530,7 @@ impl Editor {
                 if !overridden.is_empty() {
                     g.record_instance_override(id, overridden)?;
                 }
-                self.run_changed_layout(g, id, changed)
+                self.run_changed_layout(g, id, changed, false)
             }
             super::Act::Restore {
                 id,
@@ -315,7 +551,7 @@ impl Editor {
                 if let Some(slot) = slot {
                     g.restore_slot_claim(slot)?;
                 }
-                self.run_changed_layout(g, id, changed)
+                self.run_changed_layout(g, id, changed, false)
             }
             super::Act::Fit(fit, redo) => {
                 if *redo {

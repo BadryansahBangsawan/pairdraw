@@ -118,43 +118,171 @@ pub fn compute_layout(st: &mut State, g: &mut Graph, frame_id: &JsString) -> R<(
 }
 
 fn compute_layout_internal(st: &mut State, g: &mut Graph, frame_id: &JsString) -> R<()> {
-    let Some(frame) = g.node(frame_id).cloned() else {
+    let fits_label = g
+        .node(frame_id)
+        .is_some_and(|frame| mode(frame) != "NONE" && kind(frame) == "SHAPE_WITH_TEXT");
+    if fits_label {
+        crate::e5::shape_text::fit_frame(g, frame_id)?;
+    }
+    let Some(frame) = g.node(frame_id) else {
         return Ok(());
     };
-    if mode(&frame) == "NONE" {
+    if mode(frame) == "NONE" {
         return Ok(());
     }
-    // A shape with text takes its size from its label before laying the label out in it.
-    let frame = if kind(&frame) == "SHAPE_WITH_TEXT" {
-        crate::e5::shape_text::fit_frame(g, frame_id)?;
-        let Some(fitted) = g.node(frame_id).cloned() else {
-            return Ok(());
-        };
-        fitted
+    let rtl = computed_direction(g, frame);
+    let mut root = if mode(frame) == "GRID" {
+        build::build_grid_tree(g, frame, rtl)?
     } else {
-        frame
-    };
-    let rtl = computed_direction(g, &frame);
-    let mut root = if mode(&frame) == "GRID" {
-        build::build_grid_tree(g, &frame, rtl)?
-    } else {
-        build::build_yoga_tree(g, &frame, rtl)?
+        build::build_yoga_tree(g, frame, rtl)?
     };
     yoga::calculate(&mut root, rtl)?;
-    apply::apply_yoga_layout(st, g, frame_id, &root)
+    apply::apply_yoga_layout(st, g, frame_id, &root)?;
+    clear_laid_out(g, frame_id)?;
+    Ok(())
+}
+
+/// Drops the pending marks of `frame` and the layers its apply pass lays out. A layer the pass
+/// skips (hidden, absolute, an imported instance, or inside a layout `NONE` child) keeps its own
+/// mark for the pass that reaches it.
+fn clear_laid_out(g: &mut Graph, frame_id: &JsString) -> R<()> {
+    let Some(frame) = g.node(frame_id) else {
+        return Ok(());
+    };
+    let frame_grid = mode(frame) == "GRID";
+    let children: Vec<JsString> = crate::child_ids(frame).to_vec();
+    g.layout_clear_dirty_node(frame_id);
+    for child_id in &children {
+        let Some(child) = g.node(child_id) else {
+            continue;
+        };
+        if kind(child) == "SLICE" {
+            continue;
+        }
+        let visible = flag(&child.visible);
+        let absolute = e(&child.layout_positioning, |p| p.as_str()) == "ABSOLUTE";
+        let imported_instance = kind(child) == "INSTANCE" && derived::from_fig(child);
+        let child_mode = mode(child);
+        if !visible || absolute || imported_instance {
+            // The pass leaves this child as it is; a leaf that lays nothing out has no pending
+            // layout of its own, while a layout frame keeps its mark for its own pass.
+            if child_mode == "NONE" {
+                g.layout_clear_dirty_node(child_id);
+            }
+            continue;
+        }
+        if child_mode == "NONE" {
+            g.layout_clear_dirty_node(child_id);
+            continue;
+        }
+        if frame_grid || child_mode == "GRID" {
+            // The grid child's own `compute_layout` clears it.
+            continue;
+        }
+        if derived::uses_detached_derived_layout(g, child)? {
+            // Its own `compute_layout` clears it.
+            continue;
+        }
+        clear_laid_out(g, child_id)?;
+    }
+    Ok(())
 }
 
 /// `computeAllLayouts(graph, scopeId)`.
 pub fn compute_all_layouts(st: &mut State, g: &mut Graph, scope: Option<&JsString>) -> R<()> {
-    derived::scoped(st, g, |st, g| {
+    let root_id = scope.cloned().unwrap_or_else(|| g.root_id().clone());
+    // A text measurer measures text as it lays out, so a pass with one installed can change
+    // text-driven geometry even when no layer's stored fields changed; only a pass without one
+    // skips clean frames.
+    let settled = g.layout_is_settled() && core_text::measure::current().is_none();
+    let result = derived::scoped(st, g, |st, g| {
         g.with_layout_mutations(|g| {
-            let root = scope.cloned().unwrap_or_else(|| g.root_id().clone());
+            let root = root_id.clone();
             let mut visited = Vec::new();
-            bottom_up(st, g, &root, &mut visited)?;
+            if settled {
+                // The edit's pending marks: only the frames whose subtree holds one can lay out
+                // differently (a grid layout pass publishes its children's sizing every time).
+                let mut subtree_dirty: std::collections::HashSet<JsString> =
+                    std::collections::HashSet::new();
+                for dirty in g.layout_dirty_list() {
+                    let mut cur = Some(dirty);
+                    while let Some(id) = cur {
+                        if !subtree_dirty.insert(id.clone()) {
+                            break;
+                        }
+                        cur = g
+                            .node(&id)
+                            .and_then(|n| n.parent_id.value().cloned().flatten());
+                    }
+                }
+                let layout_all = g.has_grid_frames();
+                state_bottom_up(g, &root)?;
+                bottom_up_dirty(st, g, &root, &mut visited, &subtree_dirty, layout_all)?;
+            } else {
+                bottom_up(st, g, &root, &mut visited)?;
+            }
             // `applyEffectiveGeneratedTextLayout` measures nothing without a text measurer.
             crate::e5::connectors::route_unrouted_connectors(g, &root)
         })
-    })
+    });
+    if result.is_ok() {
+        g.layout_prune_dirty();
+        // A document read runs its first full pass under `applyDerivedLayoutDuring`; only such a
+        // pass marks the graph settled, so explicit `computeAllLayouts` calls keep the reference
+        // pass's every write and event.
+        if scope.is_none() && g.flags().derived_layout {
+            g.layout_note_settled();
+        }
+    }
+    result
+}
+
+/// The flow memory updates of a bottom-up pass, without laying any frame out.
+fn state_bottom_up(g: &Graph, id: &JsString) -> R<()> {
+    let Some(node) = g.node(id) else {
+        return Ok(());
+    };
+    let children: Vec<JsString> = crate::child_ids(node).to_vec();
+    let imported_instance = kind(node) == "INSTANCE" && derived::from_fig(node);
+    let is_layout = mode(node) != "NONE" && !imported_instance;
+    for child in &children {
+        state_bottom_up(g, child)?;
+    }
+    if is_layout && let Some(node) = g.node(id) {
+        let _ = derived::keeps_saved_layout(g, node)?;
+    }
+    Ok(())
+}
+
+/// `bottom_up` computing only the frames whose subtree holds a pending change (all of them for a
+/// grid layout pass, whose children's sizing it publishes and restores).
+fn bottom_up_dirty(
+    st: &mut State,
+    g: &mut Graph,
+    id: &JsString,
+    visited: &mut Vec<JsString>,
+    subtree_dirty: &std::collections::HashSet<JsString>,
+    layout_all: bool,
+) -> R<()> {
+    let Some(node) = g.node(id) else {
+        return Ok(());
+    };
+    if visited.contains(id) {
+        return Ok(());
+    }
+    let children = crate::child_ids(node).to_vec();
+    visited.push(id.clone());
+    for child in &children {
+        bottom_up_dirty(st, g, child, visited, subtree_dirty, layout_all)?;
+    }
+    let Some(node) = g.node(id) else {
+        return Ok(());
+    };
+    let imported_instance = kind(node) == "INSTANCE" && derived::from_fig(node);
+    if mode(node) != "NONE" && !imported_instance && (layout_all || subtree_dirty.contains(id)) {
+        compute_layout(st, g, id)?;
+    }
+    Ok(())
 }
 
 fn bottom_up(st: &mut State, g: &mut Graph, id: &JsString, visited: &mut Vec<JsString>) -> R<()> {

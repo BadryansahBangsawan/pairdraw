@@ -731,6 +731,37 @@ pub fn comments_for_dump(graph: &Graph) -> Vec<Value> {
     out
 }
 
+fn var_bind_field_key(target: &str) -> (String, VarType, &'static str) {
+    if let Some(path) = target.strip_prefix("num:") {
+        return (path.to_owned(), VarType::Float, "number");
+    }
+    if let Some(path) = target.strip_prefix("bool:") {
+        return (path.to_owned(), VarType::Boolean, "boolean");
+    }
+    if let Some(path) = target.strip_prefix("str:") {
+        return (path.to_owned(), VarType::String, "string");
+    }
+    if let Some(idx_str) = target.strip_prefix("effect-color:") {
+        let idx: usize = idx_str.parse().unwrap_or(0);
+        return (
+            format!("effects/{idx}/color"),
+            VarType::Color,
+            "shadow color",
+        );
+    }
+    let (kind, idx_str) = target.split_once(':').unwrap_or((target, "0"));
+    let idx: usize = idx_str.parse().unwrap_or(0);
+    if kind == "stroke" {
+        (
+            format!("strokes/{idx}/color"),
+            VarType::Color,
+            "solid stroke",
+        )
+    } else {
+        (format!("fills/{idx}/color"), VarType::Color, "solid fill")
+    }
+}
+
 fn build_var_bind_options(
     app: &App,
     target: &str,
@@ -743,29 +774,18 @@ fn build_var_bind_options(
     let Some(node) = graph.node(first_id) else {
         return (String::new(), Vec::new());
     };
-    let (kind, idx_str) = target.split_once(':').unwrap_or((target, "0"));
-    let idx: usize = idx_str.parse().unwrap_or(0);
-    let field_key = if kind == "stroke" {
-        format!("strokes/{idx}/color")
-    } else {
-        format!("fills/{idx}/color")
-    };
+    let (field_key, want_type, kind_label) = var_bind_field_key(target);
     let current_var = node
         .bound_variables
         .value()
         .and_then(|r| r.0.iter().find(|(k, _)| s_of(k) == field_key))
         .map(|(_, v)| s_of(v))
         .unwrap_or_default();
-    let kind_label = if kind == "stroke" {
-        "solid stroke"
-    } else {
-        "solid fill"
-    };
     let q = search.trim().to_lowercase();
     let collections = graph.vars().collections();
     let mut options = Vec::new();
     for var in graph.vars().variables().values() {
-        if var.is_deleted() || var.type_ != VarType::Color {
+        if var.is_deleted() || var.type_ != want_type {
             continue;
         }
         let name = s_of(&var.name);
@@ -801,7 +821,7 @@ fn build_var_bind_options(
             name: name.into(),
             label: label.into(),
             collection: col_name.into(),
-            is_color: true,
+            is_color: want_type == VarType::Color,
             swatch: slint_color(&resolved_color),
         });
     }
@@ -1103,8 +1123,7 @@ impl Shell {
                 u4.set_comp_doc_link_invalid(false);
             }
 
-            let show_ann = matches!(first_type, "COMPONENT" | "COMPONENT_SET" | "INSTANCE")
-                || node.annotations.value().is_some_and(|a| !a.is_empty());
+            let show_ann = true;
             u4.set_comp_show_annotations(show_ann);
             if show_ann {
                 let ann = node.annotations.value().and_then(|a| a.first());
@@ -3314,13 +3333,7 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         u4.on_var_bind_select(move |var_id| {
             with(&|s| {
                 let target = s.u4.borrow().var_bind_target.clone();
-                let (kind, idx_str) = target.split_once(':').unwrap_or((&target, "0"));
-                let idx: usize = idx_str.parse().unwrap_or(0);
-                let field_key = if kind == "stroke" {
-                    format!("strokes/{idx}/color")
-                } else {
-                    format!("fills/{idx}/color")
-                };
+                let (field_key, _, _) = var_bind_field_key(&target);
                 if let Some(app_rc) = s.app() {
                     let mut app = app_rc.borrow_mut();
                     let App {
@@ -3338,6 +3351,7 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                 }
                 s.u4.borrow_mut().var_bind_open = false;
                 s.after_panel_edit();
+                s.refresh_panels(true);
             });
         });
     }
@@ -3346,13 +3360,7 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         u4.on_var_bind_detach(move || {
             with(&|s| {
                 let target = s.u4.borrow().var_bind_target.clone();
-                let (kind, idx_str) = target.split_once(':').unwrap_or((&target, "0"));
-                let idx: usize = idx_str.parse().unwrap_or(0);
-                let field_key = if kind == "stroke" {
-                    format!("strokes/{idx}/color")
-                } else {
-                    format!("fills/{idx}/color")
-                };
+                let (field_key, _, _) = var_bind_field_key(&target);
                 if let Some(app_rc) = s.app() {
                     let mut app = app_rc.borrow_mut();
                     let ids = app.editor.state.selected_ids.clone();
@@ -3363,6 +3371,7 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                 }
                 s.u4.borrow_mut().var_bind_open = false;
                 s.after_panel_edit();
+                s.refresh_panels(true);
             });
         });
     }

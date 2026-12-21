@@ -802,20 +802,73 @@ fn run_drag(from: &ClickTarget, to: &ClickTarget, at: Option<[f64; 2]>) -> Resul
     })
 }
 
+fn find_field_control(
+    window: &pairdraw_desktop::MainWindow,
+    region: &str,
+    label: &str,
+) -> Result<ElementHandle, String> {
+    let region_element = ElementHandle::find_by_accessible_label(window, region)
+        .find(|element| element.accessible_role() == Some(AccessibleRole::Region))
+        .ok_or_else(|| format!("field: no region with accessible label \"{region}\""))?;
+    region_element
+        .query_descendants()
+        .match_accessible_label(label)
+        .find_all()
+        .into_iter()
+        .find(|element| {
+            let size = element.size();
+            size.width > 0.0
+                && size.height > 0.0
+                && matches!(
+                    element.accessible_role(),
+                    Some(
+                        AccessibleRole::Spinbox
+                            | AccessibleRole::TextInput
+                            | AccessibleRole::Combobox
+                    )
+                )
+        })
+        .ok_or_else(|| format!("field: no element labeled \"{label}\" inside region \"{region}\""))
+}
+
 /// `runField`: a text input is filled and confirmed; a composite number field (role spinbutton)
 /// is clicked, its text selected and typed over, then confirmed with Enter.
 fn run_field(region: &str, label: &str, value: String) -> Result<(), String> {
     let window = window()?;
-    let region_element = ElementHandle::find_by_accessible_label(&*window, region)
-        .find(|element| element.accessible_role() == Some(AccessibleRole::Region))
-        .ok_or_else(|| format!("field: no region with accessible label \"{region}\""))?;
-    let control = region_element
-        .query_descendants()
-        .match_accessible_label(label)
-        .find_first()
-        .ok_or_else(|| {
-            format!("field: no element labeled \"{label}\" inside region \"{region}\"")
-        })?;
+    let panels = window.global::<pairdraw_desktop::Panels>();
+    let control = match find_field_control(&window, region, label) {
+        Ok(el)
+            if {
+                let cy = center_of(&el).y;
+                (150.0..=760.0).contains(&cy)
+            } =>
+        {
+            el
+        }
+        first => {
+            // Match Playwright's scroll-into-view inside the scrollable Design panel.
+            let mut found = None;
+            for offset in [
+                0.0_f32, -120.0, -240.0, -360.0, -480.0, -600.0, -720.0, -840.0,
+            ] {
+                panels.set_design_scroll(offset);
+                if let Ok(el) = find_field_control(&window, region, label) {
+                    let cy = center_of(&el).y;
+                    if (150.0..=760.0).contains(&cy) {
+                        found = Some(el);
+                        break;
+                    }
+                    if found.is_none() {
+                        found = Some(el);
+                    }
+                }
+            }
+            match found {
+                Some(el) => el,
+                None => first?,
+            }
+        }
+    };
     if control.accessible_role() == Some(AccessibleRole::TextInput) {
         control.set_accessible_value(value);
         return press_char('\n');

@@ -60,6 +60,18 @@ pub struct PanelState {
     menu: Option<(String, Vec<String>)>,
     /// Which layout guide row is expanded in `LayoutGridSection`.
     grid_expanded: Option<usize>,
+    /// Which effect row is expanded in `EffectsSection`.
+    pub(super) effect_expanded: Option<usize>,
+    /// Whether `Individual padding` is toggled on in `PaddingControls`.
+    pub(super) individual_padding: bool,
+    /// Whether `Stroke sides` (`T`/`R`/`B`/`L`) is open in `StrokeSection`.
+    pub(super) stroke_sides_open: bool,
+    /// Whether `Stroke settings` popover/section is open in `StrokeSection`.
+    pub(super) stroke_settings_open: bool,
+    /// Active inline style creation kind (`fill`, `stroke`, `effect`, `text`, `grid`).
+    pub(super) creating_style: Option<String>,
+    /// Cached selection colors for row-indexed edits.
+    pub(super) selection_colors: Vec<super::dp::SelColor>,
 }
 
 /// What the panels show depends on; a refresh with the same one changes nothing.
@@ -178,7 +190,7 @@ fn id_of(node: &SceneNode) -> String {
     node.id.value().map(JsString::spelled).unwrap_or_default()
 }
 
-fn num(field: &Field<f64>) -> f64 {
+pub(super) fn num(field: &Field<f64>) -> f64 {
     field.value().copied().unwrap_or(f64::NAN)
 }
 
@@ -197,7 +209,7 @@ fn is_generated_frame(node: &SceneNode) -> bool {
 }
 
 /// A number as a panel field writes it (`String(number)` for the usual values).
-fn number_text(value: f64) -> String {
+pub(super) fn number_text(value: f64) -> String {
     if value.is_nan() {
         return "NaN".to_owned();
     }
@@ -206,7 +218,7 @@ fn number_text(value: f64) -> String {
 }
 
 /// The shared value of every node, or `Mixed`.
-fn shared(values: impl IntoIterator<Item = String>) -> String {
+pub(super) fn shared(values: impl IntoIterator<Item = String>) -> String {
     let mut iter = values.into_iter();
     let Some(first) = iter.next() else {
         return String::new();
@@ -218,7 +230,7 @@ fn shared(values: impl IntoIterator<Item = String>) -> String {
     }
 }
 
-fn hex(color: &Color) -> String {
+pub(super) fn hex(color: &Color) -> String {
     let byte = |c: f64| (c.clamp(0.0, 1.0) * 255.0).round() as u8;
     format!(
         "{:02X}{:02X}{:02X}",
@@ -228,7 +240,7 @@ fn hex(color: &Color) -> String {
     )
 }
 
-fn slint_color(color: &Color, opacity: f64) -> slint::Color {
+pub(super) fn slint_color(color: &Color, opacity: f64) -> slint::Color {
     let byte = |c: f64| (c.clamp(0.0, 1.0) * 255.0).round() as u8;
     slint::Color::from_argb_u8(
         byte(color.a * opacity),
@@ -271,7 +283,7 @@ fn weight_name(weight: f64) -> &'static str {
 }
 
 /// `useBlendModeGroups(true)` (`src/components/properties/blend-mode/use.ts`), in menu order.
-const BLEND_MODES: [(&str, &str); 19] = [
+pub(super) const BLEND_MODES: [(&str, &str); 19] = [
     ("PASS_THROUGH", "Pass through"),
     ("NORMAL", "Normal"),
     ("DARKEN", "Darken"),
@@ -293,7 +305,7 @@ const BLEND_MODES: [(&str, &str); 19] = [
     ("LUMINOSITY", "Luminosity"),
 ];
 
-fn blend_label(mode: &str) -> &str {
+pub(super) fn blend_label(mode: &str) -> &str {
     BLEND_MODES
         .iter()
         .find(|(value, _)| *value == mode)
@@ -672,7 +684,7 @@ fn from_hsv(h: f64, s: f64, v: f64, a: f64) -> Color {
     }
 }
 
-fn parse_hex(text: &str) -> Option<Color> {
+pub(super) fn parse_hex(text: &str) -> Option<Color> {
     let digits = text.trim().trim_start_matches('#');
     let value = |s: &str| u8::from_str_radix(s, 16).ok().map(|v| f64::from(v) / 255.0);
     let (r, g, b) = match digits.len() {
@@ -872,7 +884,7 @@ impl Shell {
         sync_rows(panels.get_layers(), rows, |m| panels.set_layers(m));
 
         if state.view == "design" {
-            fill_design(&panels, &app, &state);
+            fill_design(&panels, &app, &mut state);
         }
         drop(app);
         self.refresh_u4();
@@ -1189,8 +1201,15 @@ impl Shell {
         }
         let id = id.to_owned();
         let text = text.to_owned();
+        let mut handled = false;
         self.with_app(|app| {
-            let _ = commit_field(app, &id, &text);
+            let mut state = self.panels_state();
+            if let Ok(done) = super::dp::commit_dp_field(app, &mut state, &id, &text) {
+                handled = done;
+            }
+            if !handled {
+                let _ = commit_field(app, &id, &text);
+            }
         });
         self.after_panel_edit();
     }
@@ -1210,7 +1229,26 @@ impl Shell {
                 self.dispatch("selection.toggleVisibility");
                 return;
             }
+            "font-settings" => {
+                self.settings_section = "fonts".to_owned();
+                self.open_settings();
+                return;
+            }
             _ => {}
+        }
+        if action.starts_with("effect-expand:")
+            || action == "individual-padding"
+            || action == "stroke-settings-toggle"
+            || action.starts_with("style-create-start:")
+            || action == "style-create-cancel"
+        {
+            let action = action.to_owned();
+            self.with_app(|app| {
+                let mut state = self.panels_state();
+                let _ = super::dp::run_dp_action(app, &mut state, &action);
+            });
+            self.refresh_panels(true);
+            return;
         }
         if let Some(rest) = action.strip_prefix("grid-expand:") {
             if let Ok(index) = rest.parse::<usize>() {
@@ -1229,7 +1267,10 @@ impl Shell {
         }
         let action = action.to_owned();
         self.with_app(|app| {
-            let _ = run_action(app, &action);
+            let mut state = self.panels_state();
+            if !super::dp::run_dp_action(app, &mut state, &action).unwrap_or(false) {
+                let _ = run_action(app, &action);
+            }
         });
         self.after_panel_edit();
     }
@@ -1880,7 +1921,7 @@ impl Shell {
                     .collect();
                 ("Export format", options, current)
             }
-            // `sizingOptionsForNode`: the sizings the layer can take, a fixed size at least.
+            // `sizingOptionsForNode`: the sizings the layer can take, plus Add/Remove min/max.
             "sizing" => {
                 let Some(node) = nodes.first() else { return };
                 let graph = app.document.graph();
@@ -1894,7 +1935,7 @@ impl Shell {
                     "VERTICAL"
                 };
                 let current = graph.layout_sizing(node, axis).to_owned();
-                let options = allowed
+                let mut options: Vec<(String, String)> = allowed
                     .into_iter()
                     .map(|v| {
                         let label = match v {
@@ -1905,6 +1946,69 @@ impl Shell {
                         (v.to_owned(), label.to_owned())
                     })
                     .collect();
+                if rest == "width" {
+                    let has_min = node.min_width.value().and_then(|o| *o).is_some();
+                    let has_max = node.max_width.value().and_then(|o| *o).is_some();
+                    options.push((
+                        if has_min {
+                            "remove:minWidth"
+                        } else {
+                            "add:minWidth"
+                        }
+                        .to_owned(),
+                        if has_min {
+                            "Remove min width"
+                        } else {
+                            "Add min width"
+                        }
+                        .to_owned(),
+                    ));
+                    options.push((
+                        if has_max {
+                            "remove:maxWidth"
+                        } else {
+                            "add:maxWidth"
+                        }
+                        .to_owned(),
+                        if has_max {
+                            "Remove max width"
+                        } else {
+                            "Add max width"
+                        }
+                        .to_owned(),
+                    ));
+                } else {
+                    let has_min = node.min_height.value().and_then(|o| *o).is_some();
+                    let has_max = node.max_height.value().and_then(|o| *o).is_some();
+                    options.push((
+                        if has_min {
+                            "remove:minHeight"
+                        } else {
+                            "add:minHeight"
+                        }
+                        .to_owned(),
+                        if has_min {
+                            "Remove min height"
+                        } else {
+                            "Add min height"
+                        }
+                        .to_owned(),
+                    ));
+                    options.push((
+                        if has_max {
+                            "remove:maxHeight"
+                        } else {
+                            "add:maxHeight"
+                        }
+                        .to_owned(),
+                        if has_max {
+                            "Remove max height"
+                        } else {
+                            "Add max height"
+                        }
+                        .to_owned(),
+                    ));
+                }
                 (
                     if rest == "width" { "Width" } else { "Height" },
                     options,
@@ -1951,25 +2055,31 @@ impl Shell {
                 ("Font weight", options, Some(current))
             }
             _ => {
-                drop(app);
-                let Some((label, options, current)) = self.open_u4_menu(field) else {
+                if let Some((label, options, current)) =
+                    super::dp::open_dp_menu(menu, rest, index, &app, &nodes)
+                {
+                    (label, options, current)
+                } else {
+                    drop(app);
+                    let Some((label, options, current)) = self.open_u4_menu(field) else {
+                        return;
+                    };
+                    let current_index = current
+                        .and_then(|c| options.iter().position(|(v, l)| *v == c || *l == c))
+                        .map_or(-1, |i| i as i32);
+                    let labels: Vec<SharedString> =
+                        options.iter().map(|(_, l)| l.as_str().into()).collect();
+                    let values = options.into_iter().map(|(v, _)| v).collect();
+                    self.panels_state().menu = Some((field.to_owned(), values));
+                    panels.set_menu_label(label.into());
+                    panels.set_menu_items(ModelRc::new(VecModel::from(labels)));
+                    panels.set_menu_current(current_index);
+                    panels.set_menu_x(x);
+                    panels.set_menu_y(y);
+                    panels.set_menu_width(width);
+                    panels.set_menu_open(true);
                     return;
-                };
-                let current_index = current
-                    .and_then(|c| options.iter().position(|(v, l)| *v == c || *l == c))
-                    .map_or(-1, |i| i as i32);
-                let labels: Vec<SharedString> =
-                    options.iter().map(|(_, l)| l.as_str().into()).collect();
-                let values = options.into_iter().map(|(v, _)| v).collect();
-                self.panels_state().menu = Some((field.to_owned(), values));
-                panels.set_menu_label(label.into());
-                panels.set_menu_items(ModelRc::new(VecModel::from(labels)));
-                panels.set_menu_current(current_index);
-                panels.set_menu_x(x);
-                panels.set_menu_y(y);
-                panels.set_menu_width(width);
-                panels.set_menu_open(true);
-                return;
+                }
             }
         };
         let current_index = current
@@ -2014,7 +2124,28 @@ impl Shell {
             "grid-pattern" => format!("grid-pattern:{rest}:{value}"),
             "grid-type" => format!("grid-type:{rest}:{value}"),
             "export-format" => format!("export-format:{rest}:{value}"),
-            "sizing" => format!("sizing:{rest}:{value}"),
+            "sizing" => {
+                if let Some(prop) = value.strip_prefix("add:") {
+                    self.with_app(|app| {
+                        let _ = super::dp::pick_dp_menu(app, "size-limit-add", "", prop);
+                    });
+                    self.after_panel_edit();
+                    return;
+                }
+                if let Some(prop) = value.strip_prefix("remove:") {
+                    self.with_app(|app| {
+                        let _ = super::dp::pick_dp_menu(
+                            app,
+                            "size-limit-menu",
+                            "",
+                            &format!("REMOVE:{prop}"),
+                        );
+                    });
+                    self.after_panel_edit();
+                    return;
+                }
+                format!("sizing:{rest}:{value}")
+            }
             "font-weight" => {
                 let (weight, italic) = face_of_style(&value);
                 let json = format!(
@@ -2028,6 +2159,14 @@ impl Shell {
                 return;
             }
             _ => {
+                let mut handled = false;
+                self.with_app(|app| {
+                    handled = super::dp::pick_dp_menu(app, kind, rest, &value).unwrap_or(false);
+                });
+                if handled {
+                    self.after_panel_edit();
+                    return;
+                }
                 let _ = self.pick_u4_menu(kind, rest, &value);
                 return;
             }
@@ -2153,7 +2292,7 @@ fn layer_drop_on(
 }
 
 /// Fills the Design panel from the selection (`DesignPanel.vue`).
-fn fill_design(panels: &Panels<'_>, app: &App, _state: &PanelState) {
+fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
     let graph = app.document.graph();
     let nodes: Vec<&SceneNode> = app
         .editor
@@ -2201,6 +2340,7 @@ fn fill_design(panels: &Panels<'_>, app: &App, _state: &PanelState) {
         panels.set_export_target_name(SharedString::new());
         panels.set_export_srgb_note(false);
         panels.set_export_pdf_pages_note(false);
+        super::dp::fill_dp(panels, app, state);
         return;
     }
     if let [node] = nodes.as_slice() {
@@ -2274,7 +2414,14 @@ fn fill_design(panels: &Panels<'_>, app: &App, _state: &PanelState) {
     let radius = nodes.iter().all(|n| {
         matches!(
             kind(n),
-            "RECTANGLE" | "FRAME" | "COMPONENT" | "INSTANCE" | "COMPONENT_SET" | "SECTION"
+            "RECTANGLE"
+                | "FRAME"
+                | "COMPONENT"
+                | "INSTANCE"
+                | "COMPONENT_SET"
+                | "SECTION"
+                | "POLYGON"
+                | "STAR"
         )
     });
     panels.set_show_radius(radius);
@@ -2343,7 +2490,7 @@ fn fill_design(panels: &Panels<'_>, app: &App, _state: &PanelState) {
                                 pattern: pattern_code,
                                 summary: grid_summary(grid).into(),
                                 visible: grid.visible.value() != Some(&false),
-                                expanded: _state.grid_expanded == Some(index),
+                                expanded: state.grid_expanded == Some(index),
                                 count: if count_val == -1.0 {
                                     "Auto".into()
                                 } else {
@@ -2521,10 +2668,33 @@ fn fill_design(panels: &Panels<'_>, app: &App, _state: &PanelState) {
                 .enumerate()
                 .map(|(index, effect)| {
                     let (label, visible) = effect_label(effect);
+                    let (
+                        is_shadow,
+                        is_shader,
+                        blend_label,
+                        offset_x,
+                        offset_y,
+                        radius,
+                        spread,
+                        swatch,
+                        hex,
+                        opacity,
+                    ) = super::dp::effect_detail_fields(effect);
                     EffectRowData {
                         index: index as i32,
                         label: label.into(),
                         visible,
+                        expanded: state.effect_expanded == Some(index),
+                        is_shadow,
+                        is_shader,
+                        blend_label: blend_label.into(),
+                        offset_x: offset_x.into(),
+                        offset_y: offset_y.into(),
+                        radius: radius.into(),
+                        spread: spread.into(),
+                        swatch,
+                        hex: hex.into(),
+                        opacity: opacity.into(),
                     }
                 })
                 .collect()
@@ -2579,6 +2749,7 @@ fn fill_design(panels: &Panels<'_>, app: &App, _state: &PanelState) {
     panels.set_export_srgb_note(is_p3 && maps_srgb);
     panels.set_export_pdf_pages_note(pdf_pages);
     sync_rows(panels.get_exports(), exports, |m| panels.set_exports(m));
+    super::dp::fill_dp(panels, app, state);
 }
 
 fn paint_row(
@@ -2646,7 +2817,7 @@ fn selected_nodes(app: &App) -> Vec<SceneNode> {
 }
 
 /// A typed value read as a number field reads it (`commitEdit`): `None` leaves the field alone.
-fn typed(text: &str, current: &str) -> Option<f64> {
+pub(super) fn typed(text: &str, current: &str) -> Option<f64> {
     let mixed = current == "Mixed";
     let current = current
         .trim_end_matches(['%', '°'])

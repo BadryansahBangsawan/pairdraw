@@ -60,6 +60,41 @@ export struct EffectRowData {
     index: int,
     label: string,
     visible: bool,
+    expanded: bool,
+    is-shadow: bool,
+    is-shader: bool,
+    blend-label: string,
+    offset-x: string,
+    offset-y: string,
+    radius: string,
+    spread: string,
+    swatch: color,
+    hex: string,
+    opacity: string,
+}
+
+export struct GridTrackRowData {
+    axis: string,
+    index: int,
+    prefix: string,
+    value: string,
+    suffix: string,
+    /// 0 FR, 1 FIXED, 2 AUTO.
+    sizing: int,
+    sizing-label: string,
+}
+
+export struct SelectionColorRowData {
+    index: int,
+    swatch: color,
+    hex: string,
+    opacity: string,
+}
+
+export struct VarModeAppliedRowData {
+    col-id: string,
+    col-name: string,
+    mode-name: string,
 }
 
 export struct LayoutGridRowData {
@@ -192,6 +227,147 @@ export global Panels {
     in-out property <string> page-hex;
     in-out property <string> page-opacity;
     in-out property <length> design-scroll;
+
+    // Lane DP parity properties (frame preset, constraints, full auto layout, grid, size limits,
+    // selection layout, alignment/boolean actions, polygon/star/arc, mask, selection colors,
+    // shared styles, stroke/effect/typography extensions, variable binding states, document).
+    in-out property <string> doc-compression: "Fast";
+    in-out property <[VarModeAppliedRowData]> applied-var-modes;
+    in-out property <bool> show-frame-preset;
+    in-out property <string> frame-preset: "Custom";
+    in-out property <bool> show-bool-ops;
+    in-out property <bool> in-auto-layout;
+    in-out property <bool> ignores-auto-layout;
+    in-out property <bool> can-tidy;
+    in-out property <bool> show-constraints;
+    in-out property <int> constraint-h;
+    in-out property <int> constraint-v;
+    in-out property <string> constraint-h-label: "Left";
+    in-out property <string> constraint-v-label: "Top";
+    in-out property <bool> show-flow;
+    in-out property <bool> show-clip;
+    in-out property <bool> is-flex-layout;
+    in-out property <bool> is-grid-layout;
+    in-out property <bool> layout-wrap;
+    in-out property <string> layout-dir-label: "Auto";
+    in-out property <int> layout-align-cell;
+    in-out property <int> gap-mode;
+    in-out property <string> cross-gap;
+    in-out property <bool> first-on-top;
+    in-out property <string> wrap-align-label: "Auto";
+    in-out property <bool> individual-padding;
+    in-out property <string> pad-t;
+    in-out property <string> pad-r;
+    in-out property <string> pad-b;
+    in-out property <string> pad-l;
+    in-out property <bool> strokes-in-layout;
+    in-out property <[GridTrackRowData]> grid-cols;
+    in-out property <[GridTrackRowData]> grid-rows;
+    in-out property <string> grid-col-gap;
+    in-out property <string> grid-row-gap;
+    in-out property <bool> is-grid-child;
+    in-out property <string> grid-col-start;
+    in-out property <string> grid-row-start;
+    in-out property <string> grid-col-span;
+    in-out property <string> grid-row-span;
+    in-out property <string> grid-child-align-h: "Auto";
+    in-out property <string> grid-child-align-v: "Auto";
+    in-out property <bool> has-min-w;
+    in-out property <bool> has-max-w;
+    in-out property <bool> has-min-h;
+    in-out property <bool> has-max-h;
+    in-out property <string> min-w;
+    in-out property <string> max-w;
+    in-out property <string> min-h;
+    in-out property <string> max-h;
+    in-out property <bool> has-missing-limit;
+    in-out property <bool> sel-show-flow;
+    in-out property <bool> sel-show-clip;
+    in-out property <int> sel-clip-state;
+    in-out property <bool> sel-show-spacing;
+    in-out property <bool> sel-spacing-h;
+    in-out property <string> sel-spacing;
+    in-out property <bool> show-point-count;
+    in-out property <bool> show-star-ratio;
+    in-out property <string> point-count;
+    in-out property <string> star-ratio;
+    in-out property <bool> show-arc;
+    in-out property <string> arc-start;
+    in-out property <string> arc-sweep;
+    in-out property <string> arc-ratio;
+    in-out property <bool> show-mask;
+    in-out property <string> mask-type-label: "Alpha";
+    in-out property <string> stroke-align-label: "Center";
+    in-out property <bool> stroke-sides-offered;
+    in-out property <bool> stroke-sides-open;
+    in-out property <string> stroke-top;
+    in-out property <string> stroke-right;
+    in-out property <string> stroke-bottom;
+    in-out property <string> stroke-left;
+    in-out property <string> stroke-dash;
+    in-out property <string> stroke-gap;
+    in-out property <string> stroke-cap-label: "Butt cap";
+    in-out property <string> stroke-join-label: "Miter join";
+    in-out property <string> stroke-miter-limit: "4";
+    in-out property <bool> stroke-settings-open;
+    in-out property <bool> show-text-content;
+    in-out property <string> text-content;
+    in-out property <string> text-dir-label: "Auto";
+    in-out property <int> text-valign;
+    in-out property <bool> text-bold;
+    in-out property <bool> text-italic;
+    in-out property <bool> text-underline;
+    in-out property <bool> text-strikethrough;
+    in-out property <string> text-case-label: "Original";
+    in-out property <string> text-trunc-label: "Disabled";
+    in-out property <bool> text-trunc-ending;
+    in-out property <string> text-max-lines: "1";
+    in-out property <bool> text-hanging-list;
+    in-out property <string> text-list-spacing: "0";
+    in-out property <string> text-paragraph-spacing: "0";
+    in-out property <string> text-paragraph-indent: "0";
+    in-out property <bool> fill-style-visible;
+    in-out property <bool> fill-style-has;
+    in-out property <string> fill-style-label: "None";
+    in-out property <bool> fill-style-can-create;
+    in-out property <bool> stroke-style-visible;
+    in-out property <bool> stroke-style-has;
+    in-out property <string> stroke-style-label: "None";
+    in-out property <bool> stroke-style-can-create;
+    in-out property <bool> effect-style-visible;
+    in-out property <bool> effect-style-has;
+    in-out property <string> effect-style-label: "None";
+    in-out property <bool> effect-style-can-create;
+    in-out property <bool> text-style-visible;
+    in-out property <bool> text-style-has;
+    in-out property <string> text-style-label: "None";
+    in-out property <bool> grid-style-visible;
+    in-out property <bool> grid-style-has;
+    in-out property <string> grid-style-label: "None";
+    in-out property <string> creating-style-kind;
+    in-out property <bool> show-selection-colors;
+    in-out property <[SelectionColorRowData]> selection-colors;
+    in-out property <bool> bound-opacity;
+    in-out property <bool> bound-width;
+    in-out property <bool> bound-height;
+    in-out property <bool> bound-radius;
+    in-out property <bool> bound-radius-tl;
+    in-out property <bool> bound-radius-tr;
+    in-out property <bool> bound-radius-bl;
+    in-out property <bool> bound-radius-br;
+    in-out property <bool> bound-gap;
+    in-out property <bool> bound-cross-gap;
+    in-out property <bool> bound-pad-h;
+    in-out property <bool> bound-pad-v;
+    in-out property <bool> bound-pad-t;
+    in-out property <bool> bound-pad-r;
+    in-out property <bool> bound-pad-b;
+    in-out property <bool> bound-pad-l;
+    in-out property <bool> bound-font-size;
+    in-out property <bool> bound-min-w;
+    in-out property <bool> bound-max-w;
+    in-out property <bool> bound-min-h;
+    in-out property <bool> bound-max-h;
 
     // Colour picker (`FillPicker`).
     in-out property <bool> picker-open;
@@ -333,9 +509,10 @@ export component PanelIconButton inherits Rectangle {
     in property <bool> active;
     in property <bool> enabled: true;
     in property <length> icon-size: 14px;
+    in property <length> size: 24px;
     callback clicked();
-    width: 24px;
-    height: 24px;
+    width: root.size;
+    height: root.size;
     border-radius: 6px;
     background: root.active ? Theme.accent.with-alpha(0.15) : touch.has-hover && root.enabled ? Theme.hover : transparent;
     opacity: root.enabled ? 1 : 0.5;
@@ -370,13 +547,17 @@ export component NumberField inherits Rectangle {
     /// A trailing select (`SizeAxisField`'s sizing): the menu it opens and its short label.
     in property <string> menu;
     in property <string> menu-label;
+    /// Variable binding target (e.g. "num:opacity"); empty hides the bind diamond.
+    in property <string> bind-target;
+    in property <bool> is-bound;
+    in property <bool> show-border: true;
     property <bool> editing;
     property <bool> committed;
     height: 28px;
     border-radius: 8px;
-    background: Theme.panel-field;
-    border-width: 1px;
-    border-color: root.editing ? Theme.panel-focus : touch.has-hover ? Theme.border : transparent;
+    background: root.is-bound ? Theme.accent.with-alpha(0.1) : Theme.panel-field;
+    border-width: root.show-border ? 1px : 0px;
+    border-color: root.editing ? Theme.panel-focus : root.is-bound ? Theme.accent.with-alpha(0.45) : touch.has-hover ? Theme.border : Theme.border.with-alpha(0.7);
     accessible-role: spinbox;
     accessible-label: root.label;
     accessible-value: root.value;
@@ -387,6 +568,14 @@ export component NumberField inherits Rectangle {
             root.editing = false;
             Panels.field(root.field-id, text);
             Panels.focus-canvas();
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled && !root.editing;
+        mouse-cursor: text;
+        clicked => {
+            root.committed = false;
+            root.editing = true;
         }
     }
     HorizontalLayout {
@@ -459,25 +648,40 @@ export component NumberField inherits Rectangle {
         if root.suffix != "": Text {
             text: root.suffix;
             vertical-alignment: center;
-            font-size: 12px;
+            font-size: 11px;
             color: Theme.muted;
             accessible-role: none;
         }
         if root.menu != "": Rectangle {
-            width: menu-button.width - 6px;
+            width: menu-button.width - 4px;
         }
-    }
-    touch := TouchArea {
-        enabled: root.enabled && !root.editing;
-        mouse-cursor: text;
-        clicked => {
-            root.committed = false;
-            root.editing = true;
+        if root.bind-target != "": VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 16px;
+                height: 16px;
+                border-radius: 4px;
+                background: bind-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                accessible-label: "Apply variable";
+                accessible-action-default => { U4.var-bind-open-for(root.bind-target, self.absolute-position.y + 14px); }
+                Image {
+                    width: 12px;
+                    height: 12px;
+                    source: @image-url("icons/diamond-plus.svg");
+                    colorize: root.is-bound ? Theme.accent : bind-touch.has-hover ? Theme.surface : Theme.muted;
+                    accessible-role: none;
+                }
+                bind-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { U4.var-bind-open-for(root.bind-target, self.absolute-position.y + 14px); }
+                }
+            }
         }
     }
     menu-button := Rectangle {
         visible: root.menu != "";
-        x: parent.width - self.width - 1px;
+        x: parent.width - self.width - (root.bind-target != "" ? 22px : 1px);
         y: 1px;
         width: root.menu-label != "" ? menu-text.preferred-width + 30px : 24px;
         height: parent.height - 2px;
@@ -559,6 +763,8 @@ component SelectBox inherits Rectangle {
     height: 28px;
     border-radius: 8px;
     background: Theme.panel-field;
+    border-width: 1px;
+    border-color: Theme.border.with-alpha(0.7);
     accessible-role: combobox;
     accessible-label: root.label;
     accessible-value: root.value;
@@ -1047,6 +1253,8 @@ component PaintRow inherits HorizontalLayout {
         horizontal-stretch: 1;
         border-radius: 8px;
         background: Theme.panel-field;
+        border-width: 1px;
+        border-color: Theme.border.with-alpha(0.7);
         Rectangle {
             x: 7px;
             width: 16px;
@@ -1076,6 +1284,7 @@ component PaintRow inherits HorizontalLayout {
             width: 66px;
             height: parent.height;
             background: transparent;
+            show-border: false;
             label: root.section-label;
             value: root.paint.hex;
             field-id: root.kind + "-hex:" + root.paint.index;
@@ -1100,28 +1309,45 @@ component PaintRow inherits HorizontalLayout {
         }
         NumberField {
             x: 93px;
-            width: parent.width - 93px;
+            width: parent.width - 93px - ((root.kind == "fill" || root.kind == "stroke") && root.paint.kind == 0 ? 22px : 0px);
             height: parent.height;
             background: transparent;
+            show-border: false;
             label: "Opacity";
             value: root.paint.opacity;
             suffix: "%";
             field-id: root.kind + "-opacity:" + root.paint.index;
         }
+        if (root.kind == "fill" || root.kind == "stroke") && root.paint.kind == 0: Rectangle {
+            x: parent.width - 21px;
+            y: 6px;
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            background: pr-bind-t.has-hover ? Theme.hover : transparent;
+            accessible-role: button;
+            accessible-label: "Apply variable";
+            accessible-action-default => { U4.var-bind-open-for(root.kind + ":" + root.paint.index, self.absolute-position.y + 14px); }
+            Image {
+                width: 12px;
+                height: 12px;
+                source: @image-url("icons/diamond-plus.svg");
+                colorize: pr-bind-t.has-hover ? Theme.surface : Theme.muted;
+                accessible-role: none;
+            }
+            pr-bind-t := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { U4.var-bind-open-for(root.kind + ":" + root.paint.index, self.absolute-position.y + 14px); }
+            }
+        }
     }
-    PanelIconButton {
+    if root.kind != "page": PanelIconButton {
         y: 2px;
         icon: root.paint.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
         label: "Toggle visibility";
         clicked => { Panels.action(root.kind + "-visible:" + root.paint.index); }
     }
-    if (root.kind == "fill" || root.kind == "stroke") && U4.has-variables: PanelIconButton {
-        y: 2px;
-        icon: @image-url("icons/variables.svg");
-        label: "Apply variable";
-        clicked => { U4.var-bind-open-for(root.kind + ":" + root.paint.index, self.absolute-position.y + 14px); }
-    }
-    PanelIconButton {
+    if root.kind != "page": PanelIconButton {
         y: 2px;
         icon: @image-url("icons/minus.svg");
         label: root.remove-label;
@@ -1182,6 +1408,11 @@ component DesignPanel inherits Rectangle {
                     label: Panels.mask-label;
                     clicked => { Panels.action("mask"); }
                 }
+                if Panels.show-bool-ops: PanelIconButton {
+                    icon: @image-url("icons/combine.svg");
+                    label: "Boolean operations";
+                    clicked => { Panels.open-menu("bool-ops", self.absolute-position.x, self.absolute-position.y, 180px); }
+                }
                 if U4.show-combine-variants: PanelIconButton {
                     icon: @image-url("icons/component.svg");
                     label: "Combine as variants";
@@ -1223,6 +1454,11 @@ component DesignPanel inherits Rectangle {
                 title: "Page";
                 SectionHeading {
                     title: "Page";
+                    if U4.has-variable-collections: PanelIconButton {
+                        icon: @image-url("icons/swatch-book.svg");
+                        label: "Apply variable mode";
+                        clicked => { U4.var-mode-menu-toggle(self.absolute-position.y + 14px); }
+                    }
                 }
                 HorizontalLayout {
                     height: 28px;
@@ -1243,6 +1479,33 @@ component DesignPanel inherits Rectangle {
                         open(y) => { root.open-color("page", self.absolute-position.y + 14px); }
                     }
                 }
+                for vm in Panels.applied-var-modes: HorizontalLayout {
+                    height: 22px;
+                    spacing: 4px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: vm.col-name;
+                        font-size: 11px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+                    Text {
+                        text: vm.mode-name;
+                        font-size: 11px;
+                        color: Theme.surface;
+                        vertical-alignment: center;
+                        accessible-role: text;
+                    }
+                    PanelIconButton {
+                        size: 20px;
+                        icon-size: 12px;
+                        icon: @image-url("icons/minus.svg");
+                        label: "Remove " + vm.col-name + " mode";
+                        clicked => { Panels.action("var-mode-remove:" + vm.col-id); }
+                    }
+                }
             }
             if Panels.design-mode == 0: Section {
                 title: "Variables";
@@ -1253,6 +1516,12 @@ component DesignPanel inherits Rectangle {
                         label: "Open variables";
                         clicked => { U4.variables-open-dialog(); }
                     }
+                }
+                if !U4.has-variable-collections: Text {
+                    text: "No local variables";
+                    font-size: 11px;
+                    color: Theme.muted;
+                    accessible-role: text;
                 }
                 if U4.has-variable-collections: Text {
                     text: U4.var-collection-count + (U4.var-collection-count == 1 ? " collection · " : " collections · ") + U4.var-count + (U4.var-count == 1 ? " variable" : " variables");
@@ -1740,10 +2009,56 @@ component DesignPanel inherits Rectangle {
                     }
                 }
             }
+            if Panels.show-text-content: Section {
+                title: "Content";
+                SectionHeading { title: "Content"; }
+                Rectangle {
+                    height: 56px;
+                    border-radius: 8px;
+                    background: Theme.panel-field;
+                    border-width: 1px;
+                    border-color: tcnt-ti.has-focus ? Theme.panel-focus : transparent;
+                    tcnt-ti := TextInput {
+                        x: 8px;
+                        y: 6px;
+                        width: max(0px, parent.width - 16px);
+                        height: max(0px, parent.height - 12px);
+                        text: Panels.text-content;
+                        font-size: 11px;
+                        color: Theme.surface;
+                        wrap: word-wrap;
+                        accessible-role: text-input;
+                        accessible-label: "Text content";
+                        accepted => { Panels.field("text-content", self.text); }
+                        changed has-focus => {
+                            if (!self.has-focus && self.text != Panels.text-content) {
+                                Panels.field("text-content", self.text);
+                            }
+                        }
+                    }
+                }
+            }
+            if Panels.show-frame-preset: Section {
+                title: "Frame";
+                SectionHeading {
+                    title: "Frame";
+                }
+                SelectBox {
+                    label: "Frame preset";
+                    value: Panels.frame-preset;
+                    menu: "frame-preset";
+                }
+            }
             if Panels.show-position: Section {
                 title: "Position";
                 SectionHeading {
                     title: "Position";
+                    if Panels.in-auto-layout: PanelIconButton {
+                        icon: @image-url("icons/scan.svg");
+                        label: "Ignore auto layout";
+                        active: Panels.ignores-auto-layout;
+                        clicked => { Panels.action("ignore-al"); }
+                    }
                 }
                 HorizontalLayout {
                     height: 24px;
@@ -1782,6 +2097,11 @@ component DesignPanel inherits Rectangle {
                         icon: @image-url("icons/align-end-horizontal.svg");
                         label: "Align bottom";
                         clicked => { Panels.action("align-bottom"); }
+                    }
+                    if Panels.can-tidy: PanelIconButton {
+                        icon: @image-url("icons/ellipsis.svg");
+                        label: "More actions";
+                        clicked => { Panels.open-menu("align-more", self.absolute-position.x - 140px, self.absolute-position.y, 190px); }
                     }
                 }
                 HorizontalLayout {
@@ -1834,6 +2154,98 @@ component DesignPanel inherits Rectangle {
                     }
                 }
             }
+            if Panels.show-constraints: Section {
+                title: "Constraints";
+                SectionHeading { title: "Constraints"; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    // Interactive pin box matching `ConstraintsPinControl.vue`.
+                    Rectangle {
+                        width: 64px;
+                        height: 64px;
+                        border-radius: 8px;
+                        background: Theme.well;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        // Inner frame box.
+                        Rectangle {
+                            x: 18px; y: 18px; width: 28px; height: 28px;
+                            border-radius: 4px;
+                            border-width: 1px;
+                            border-color: Theme.muted;
+                            background: transparent;
+                        }
+                        // Left pin.
+                        Rectangle {
+                            x: 4px; y: 31px; width: 14px; height: 2px;
+                            background: (Panels.constraint-h == 0 || Panels.constraint-h == 3) ? Theme.accent : Theme.muted.with-alpha(0.35);
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Panels.action("constraint-pin:h:min"); }
+                            }
+                        }
+                        // Right pin.
+                        Rectangle {
+                            x: 46px; y: 31px; width: 14px; height: 2px;
+                            background: (Panels.constraint-h == 2 || Panels.constraint-h == 3) ? Theme.accent : Theme.muted.with-alpha(0.35);
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Panels.action("constraint-pin:h:max"); }
+                            }
+                        }
+                        // Center H bar.
+                        Rectangle {
+                            x: 24px; y: 31px; width: 16px; height: 2px;
+                            background: (Panels.constraint-h == 1 || Panels.constraint-h == 4) ? Theme.accent : Theme.muted.with-alpha(0.35);
+                        }
+                        // Top pin.
+                        Rectangle {
+                            x: 31px; y: 4px; width: 2px; height: 14px;
+                            background: (Panels.constraint-v == 0 || Panels.constraint-v == 3) ? Theme.accent : Theme.muted.with-alpha(0.35);
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Panels.action("constraint-pin:v:min"); }
+                            }
+                        }
+                        // Bottom pin.
+                        Rectangle {
+                            x: 31px; y: 46px; width: 2px; height: 14px;
+                            background: (Panels.constraint-v == 2 || Panels.constraint-v == 3) ? Theme.accent : Theme.muted.with-alpha(0.35);
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Panels.action("constraint-pin:v:max"); }
+                            }
+                        }
+                        // Center V bar.
+                        Rectangle {
+                            x: 31px; y: 24px; width: 2px; height: 16px;
+                            background: (Panels.constraint-v == 1 || Panels.constraint-v == 4) ? Theme.accent : Theme.muted.with-alpha(0.35);
+                        }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 6px;
+                        VerticalLayout {
+                            spacing: 2px;
+                            FieldLabel { text: "Horizontal constraint"; }
+                            SelectBox {
+                                label: "Horizontal constraint";
+                                value: Panels.constraint-h-label;
+                                menu: "constraint-h";
+                            }
+                        }
+                        VerticalLayout {
+                            spacing: 2px;
+                            FieldLabel { text: "Vertical constraint"; }
+                            SelectBox {
+                                label: "Vertical constraint";
+                                value: Panels.constraint-v-label;
+                                menu: "constraint-v";
+                            }
+                        }
+                    }
+                }
+            }
             if Panels.show-layout: Section {
                 title: Panels.auto-layout ? "Auto layout" : "Layout";
                 SectionHeading {
@@ -1845,17 +2257,17 @@ component DesignPanel inherits Rectangle {
                         clicked => { Panels.action(Panels.auto-layout ? "remove-auto-layout" : "add-auto-layout"); }
                     }
                 }
-                if Panels.auto-layout: Text {
+                if Panels.show-flow || Panels.sel-show-flow: Text {
                     text: "Flow";
                     font-size: 11px;
                     color: Theme.muted;
                     accessible-role: none;
                 }
-                if Panels.auto-layout: HorizontalLayout {
+                if Panels.show-flow || Panels.sel-show-flow: HorizontalLayout {
                     height: 28px;
                     spacing: 6px;
                     Rectangle {
-                        width: 202px;
+                        horizontal-stretch: 1;
                         border-radius: 8px;
                         background: Theme.well;
                         accessible-role: groupbox;
@@ -1887,6 +2299,13 @@ component DesignPanel inherits Rectangle {
                                 }
                             }
                         }
+                    }
+                    if Panels.is-flex-layout: PanelIconButton {
+                        y: 2px;
+                        icon: @image-url("icons/wrap-text.svg");
+                        label: "Wrap layout";
+                        active: Panels.layout-wrap;
+                        clicked => { Panels.action("al-wrap"); }
                     }
                 }
                 if Panels.show-text-resize && Panels.multi-layout: Text {
@@ -1934,6 +2353,8 @@ component DesignPanel inherits Rectangle {
                     field-id: "width";
                     menu: "sizing:width";
                     menu-label: Panels.width-sizing;
+                    bind-target: "num:width";
+                    is-bound: Panels.bound-width;
                 }
                 if !Panels.multi-layout: HorizontalLayout {
                     spacing: 8px;
@@ -1945,6 +2366,8 @@ component DesignPanel inherits Rectangle {
                         field-id: "height";
                         menu: "sizing:height";
                         menu-label: Panels.height-sizing;
+                        bind-target: "num:height";
+                        is-bound: Panels.bound-height;
                     }
                     PanelIconButton {
                         y: 2px;
@@ -1954,59 +2377,386 @@ component DesignPanel inherits Rectangle {
                         clicked => { Panels.action("lock-ratio"); }
                     }
                 }
-                if Panels.auto-layout: HorizontalLayout {
+                if !Panels.multi-layout && (Panels.has-min-w || Panels.has-max-w): HorizontalLayout {
                     spacing: 6px;
-                    NumberField {
-                        label: Panels.gap-label;
-                        has-icon: true;
-                        icon: Panels.layout-flow == 2 ? @image-url("icons/separator-vertical.svg") : @image-url("icons/separator-horizontal.svg");
-                        value: Panels.gap;
-                        field-id: "gap";
+                    if Panels.has-min-w: NumberField {
+                        horizontal-stretch: 1;
+                        label: "Min W";
+                        prefix: "Min W";
+                        value: Panels.min-w;
+                        field-id: "min-w";
+                        menu: "size-limit-menu:minWidth";
+                        bind-target: "num:minWidth";
+                        is-bound: Panels.bound-min-w;
+                    }
+                    if Panels.has-max-w: NumberField {
+                        horizontal-stretch: 1;
+                        label: "Max W";
+                        prefix: "Max W";
+                        value: Panels.max-w;
+                        field-id: "max-w";
+                        menu: "size-limit-menu:maxWidth";
+                        bind-target: "num:maxWidth";
+                        is-bound: Panels.bound-max-w;
                     }
                 }
-                if Panels.auto-layout: HorizontalLayout {
+                if !Panels.multi-layout && (Panels.has-min-h || Panels.has-max-h): HorizontalLayout {
+                    spacing: 6px;
+                    if Panels.has-min-h: NumberField {
+                        horizontal-stretch: 1;
+                        label: "Min H";
+                        prefix: "Min H";
+                        value: Panels.min-h;
+                        field-id: "min-h";
+                        menu: "size-limit-menu:minHeight";
+                        bind-target: "num:minHeight";
+                        is-bound: Panels.bound-min-h;
+                    }
+                    if Panels.has-max-h: NumberField {
+                        horizontal-stretch: 1;
+                        label: "Max H";
+                        prefix: "Max H";
+                        value: Panels.max-h;
+                        field-id: "max-h";
+                        menu: "size-limit-menu:maxHeight";
+                        bind-target: "num:maxHeight";
+                        is-bound: Panels.bound-max-h;
+                    }
+                }
+                if !Panels.multi-layout && Panels.has-missing-limit: HorizontalLayout {
+                    alignment: start;
+                    Rectangle {
+                        height: 24px;
+                        width: asl-lbl.preferred-width + 26px;
+                        border-radius: 6px;
+                        background: asl-t.has-hover ? Theme.hover : Theme.well;
+                        border-width: 1px;
+                        border-color: Theme.divider;
+                        accessible-role: combobox;
+                        accessible-label: "Add size limit";
+                        accessible-action-default => { Panels.open-menu("size-limit-add", self.absolute-position.x, self.absolute-position.y, 130px); }
+                        HorizontalLayout {
+                            padding-left: 6px;
+                            padding-right: 8px;
+                            spacing: 4px;
+                            VerticalLayout {
+                                alignment: center;
+                                Image {
+                                    width: 12px; height: 12px;
+                                    source: @image-url("icons/plus.svg");
+                                    colorize: Theme.muted;
+                                    accessible-role: none;
+                                }
+                            }
+                            asl-lbl := Text {
+                                text: "Add size limit";
+                                font-size: 11px;
+                                color: Theme.muted;
+                                vertical-alignment: center;
+                                accessible-role: none;
+                            }
+                        }
+                        asl-t := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { Panels.open-menu("size-limit-add", self.absolute-position.x, self.absolute-position.y, 130px); }
+                        }
+                    }
+                }
+                if !Panels.multi-layout && Panels.in-auto-layout: HorizontalLayout {
+                    height: 18px;
+                    spacing: 8px;
+                    Rectangle {
+                        width: 16px;
+                        height: 16px;
+                        y: 1px;
+                        border-radius: 4px;
+                        background: Panels.ignores-auto-layout ? Theme.accent : Theme.panel-field;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        accessible-role: checkbox;
+                        accessible-label: "Absolute position";
+                        accessible-checkable: true;
+                        accessible-checked: Panels.ignores-auto-layout;
+                        accessible-action-default => { Panels.action("abs-pos"); }
+                        if Panels.ignores-auto-layout: Image {
+                            width: 12px; height: 12px;
+                            source: @image-url("icons/check.svg");
+                            colorize: Theme.white;
+                            accessible-role: none;
+                        }
+                        TouchArea { clicked => { Panels.action("abs-pos"); } }
+                    }
+                    Text {
+                        text: "Absolute position";
+                        vertical-alignment: center;
+                        font-size: 12px;
+                        color: Theme.surface;
+                        accessible-role: none;
+                    }
+                }
+                if Panels.is-grid-child: VerticalLayout {
+                    spacing: 6px;
+                    FieldLabel { text: "Grid placement"; }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        NumberField { horizontal-stretch: 1; label: "Column start"; prefix: "C"; value: Panels.grid-col-start; field-id: "grid-col-start"; }
+                        NumberField { horizontal-stretch: 1; label: "Row start"; prefix: "R"; value: Panels.grid-row-start; field-id: "grid-row-start"; }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        NumberField { horizontal-stretch: 1; label: "Column span"; prefix: "CS"; value: Panels.grid-col-span; field-id: "grid-col-span"; }
+                        NumberField { horizontal-stretch: 1; label: "Row span"; prefix: "RS"; value: Panels.grid-row-span; field-id: "grid-row-span"; }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+                            FieldLabel { text: "Horizontal alignment"; }
+                            SelectBox { label: "Horizontal alignment"; value: Panels.grid-child-align-h; menu: "grid-child-align-h"; }
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+                            FieldLabel { text: "Vertical alignment"; }
+                            SelectBox { label: "Vertical alignment"; value: Panels.grid-child-align-v; menu: "grid-child-align-v"; }
+                        }
+                    }
+                }
+                if Panels.sel-show-spacing: VerticalLayout {
+                    spacing: 4px;
+                    FieldLabel { text: "Spacing"; }
+                    NumberField {
+                        width: 113px;
+                        label: "Spacing";
+                        has-icon: true;
+                        icon: Panels.sel-spacing-h ? @image-url("icons/move-horizontal.svg") : @image-url("icons/move-vertical.svg");
+                        value: Panels.sel-spacing;
+                        field-id: "sel-spacing";
+                    }
+                }
+                if Panels.is-flex-layout: VerticalLayout {
+                    spacing: 6px;
+                    VerticalLayout {
+                        spacing: 2px;
+                        FieldLabel { text: "Direction"; }
+                        SelectBox { label: "Direction"; value: Panels.layout-dir-label; menu: "layout-dir"; }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        // 3x3 alignment grid (`LayoutAlignmentControl.vue`).
+                        Rectangle {
+                            width: 78px;
+                            height: 62px;
+                            border-radius: 8px;
+                            background: Theme.well;
+                            accessible-role: groupbox;
+                            accessible-label: "Alignment";
+                            for cell in [0, 1, 2, 3, 4, 5, 6, 7, 8]: Rectangle {
+                                property <int> cell-col: mod(cell, 3);
+                                property <int> cell-row: Math.floor(cell / 3);
+                                x: 6px + cell-col * 24px;
+                                y: 5px + cell-row * 19px;
+                                width: 18px;
+                                height: 14px;
+                                border-radius: 3px;
+                                background: Panels.layout-align-cell == cell ? Theme.accent.with-alpha(0.22) : alct.has-hover ? Theme.hover : transparent;
+                                Rectangle {
+                                    width: Panels.layout-align-cell == cell ? 6px : 4px;
+                                    height: Panels.layout-align-cell == cell ? 6px : 4px;
+                                    border-radius: 3px;
+                                    background: Panels.layout-align-cell == cell ? Theme.accent : Theme.muted.with-alpha(0.5);
+                                }
+                                alct := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { Panels.action("al-align:" + cell); }
+                                }
+                            }
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 6px;
+                            NumberField {
+                                label: Panels.gap-label;
+                                has-icon: true;
+                                icon: Panels.layout-flow == 2 ? @image-url("icons/align-horizontal-space-between.svg") : @image-url("icons/align-vertical-space-between.svg");
+                                value: Panels.gap-mode == 1 ? "Auto" : Panels.gap;
+                                field-id: "gap";
+                                menu: "gap-mode";
+                                bind-target: "num:itemSpacing";
+                                is-bound: Panels.bound-gap;
+                            }
+                            if Panels.layout-wrap: NumberField {
+                                label: "Cross gap";
+                                has-icon: true;
+                                icon: Panels.layout-flow == 2 ? @image-url("icons/align-vertical-space-between.svg") : @image-url("icons/align-horizontal-space-between.svg");
+                                value: Panels.cross-gap;
+                                field-id: "cross-gap";
+                                bind-target: "num:counterAxisSpacing";
+                                is-bound: Panels.bound-cross-gap;
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        height: 18px;
+                        spacing: 8px;
+                        Rectangle {
+                            width: 16px; height: 16px; y: 1px;
+                            border-radius: 4px;
+                            background: Panels.first-on-top ? Theme.accent : Theme.panel-field;
+                            border-width: 1px; border-color: Theme.border;
+                            accessible-role: checkbox;
+                            accessible-label: "First on top";
+                            accessible-checkable: true;
+                            accessible-checked: Panels.first-on-top;
+                            accessible-action-default => { Panels.action("first-on-top"); }
+                            if Panels.first-on-top: Image { width: 12px; height: 12px; source: @image-url("icons/check.svg"); colorize: Theme.white; accessible-role: none; }
+                            TouchArea { clicked => { Panels.action("first-on-top"); } }
+                        }
+                        Text { text: "First on top"; vertical-alignment: center; font-size: 12px; color: Theme.surface; accessible-role: none; }
+                    }
+                    if Panels.layout-wrap: HorizontalLayout {
+                        spacing: 8px;
+                        Text { width: 78px; text: "Wrap alignment"; font-size: 11px; color: Theme.muted; vertical-alignment: center; accessible-role: none; }
+                        SelectBox { horizontal-stretch: 1; label: "Wrap alignment"; value: Panels.wrap-align-label; menu: "wrap-align"; }
+                    }
+                }
+                if Panels.is-grid-layout: VerticalLayout {
+                    spacing: 6px;
+                    HorizontalLayout {
+                        SectionHeading {
+                            title: "Columns";
+                            PanelIconButton { icon: @image-url("icons/plus.svg"); label: "Add column"; clicked => { Panels.action("grid-track-add:col"); } }
+                        }
+                    }
+                    for tr in Panels.grid-cols: HorizontalLayout {
+                        spacing: 4px;
+                        if tr.sizing != 2: NumberField {
+                            horizontal-stretch: 1;
+                            label: tr.prefix;
+                            prefix: tr.prefix;
+                            value: tr.value;
+                            suffix: tr.suffix;
+                            field-id: "grid-track:col:" + tr.index;
+                        }
+                        if tr.sizing == 2: Text {
+                            horizontal-stretch: 1;
+                            text: tr.prefix + " Auto";
+                            font-size: 11px;
+                            color: Theme.muted;
+                            vertical-alignment: center;
+                            accessible-role: none;
+                        }
+                        SelectBox { width: 82px; label: "Track sizing"; value: tr.sizing-label; menu: "grid-track-sizing:col:" + tr.index; }
+                        if Panels.grid-cols.length > 1: PanelIconButton { y: 2px; icon: @image-url("icons/minus.svg"); label: "Remove column"; clicked => { Panels.action("grid-track-remove:col:" + tr.index); } }
+                    }
+                    HorizontalLayout {
+                        SectionHeading {
+                            title: "Rows";
+                            PanelIconButton { icon: @image-url("icons/plus.svg"); label: "Add row"; clicked => { Panels.action("grid-track-add:row"); } }
+                        }
+                    }
+                    for tr in Panels.grid-rows: HorizontalLayout {
+                        spacing: 4px;
+                        if tr.sizing != 2: NumberField {
+                            horizontal-stretch: 1;
+                            label: tr.prefix;
+                            prefix: tr.prefix;
+                            value: tr.value;
+                            suffix: tr.suffix;
+                            field-id: "grid-track:row:" + tr.index;
+                        }
+                        if tr.sizing == 2: Text {
+                            horizontal-stretch: 1;
+                            text: tr.prefix + " Auto";
+                            font-size: 11px;
+                            color: Theme.muted;
+                            vertical-alignment: center;
+                            accessible-role: none;
+                        }
+                        SelectBox { width: 82px; label: "Track sizing"; value: tr.sizing-label; menu: "grid-track-sizing:row:" + tr.index; }
+                        if Panels.grid-rows.length > 1: PanelIconButton { y: 2px; icon: @image-url("icons/minus.svg"); label: "Remove row"; clicked => { Panels.action("grid-track-remove:row:" + tr.index); } }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        NumberField { horizontal-stretch: 1; label: "Column gap"; has-icon: true; icon: @image-url("icons/move-horizontal.svg"); value: Panels.grid-col-gap; field-id: "grid-col-gap"; bind-target: "num:gridColumnGap"; }
+                        NumberField { horizontal-stretch: 1; label: "Row gap"; has-icon: true; icon: @image-url("icons/move-vertical.svg"); value: Panels.grid-row-gap; field-id: "grid-row-gap"; bind-target: "num:gridRowGap"; }
+                    }
+                }
+                if (Panels.is-flex-layout || Panels.is-grid-layout) && !Panels.individual-padding: HorizontalLayout {
                     spacing: 6px;
                     NumberField {
+                        horizontal-stretch: 1;
                         label: "paddingLeft";
                         has-icon: true;
                         icon: @image-url("icons/separator-vertical.svg");
                         value: Panels.pad-h;
                         field-id: "pad-h";
+                        bind-target: "num:paddingLeft";
+                        is-bound: Panels.bound-pad-h;
                     }
                     NumberField {
+                        horizontal-stretch: 1;
                         label: "paddingTop";
                         has-icon: true;
                         icon: @image-url("icons/separator-horizontal.svg");
                         value: Panels.pad-v;
                         field-id: "pad-v";
+                        bind-target: "num:paddingTop";
+                        is-bound: Panels.bound-pad-v;
                     }
                     PanelIconButton {
                         y: 2px;
                         icon: @image-url("icons/scan.svg");
                         label: "Individual padding";
-                        enabled: false;
+                        active: Panels.individual-padding;
+                        clicked => { Panels.action("individual-padding"); }
                     }
                 }
-                if Panels.auto-layout: HorizontalLayout {
+                if (Panels.is-flex-layout || Panels.is-grid-layout) && Panels.individual-padding: VerticalLayout {
+                    spacing: 6px;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        NumberField { horizontal-stretch: 1; label: "paddingTop"; has-icon: true; icon: @image-url("icons/panel-top.svg"); value: Panels.pad-t; field-id: "pad-t"; bind-target: "num:paddingTop"; is-bound: Panels.bound-pad-t; }
+                        NumberField { horizontal-stretch: 1; label: "paddingRight"; has-icon: true; icon: @image-url("icons/panel-right.svg"); value: Panels.pad-r; field-id: "pad-r"; bind-target: "num:paddingRight"; is-bound: Panels.bound-pad-r; }
+                        PanelIconButton {
+                            y: 2px;
+                            icon: @image-url("icons/scan.svg");
+                            label: "Individual padding";
+                            active: Panels.individual-padding;
+                            clicked => { Panels.action("individual-padding"); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        NumberField { horizontal-stretch: 1; label: "paddingBottom"; has-icon: true; icon: @image-url("icons/panel-bottom.svg"); value: Panels.pad-b; field-id: "pad-b"; bind-target: "num:paddingBottom"; is-bound: Panels.bound-pad-b; }
+                        NumberField { horizontal-stretch: 1; label: "paddingLeft"; has-icon: true; icon: @image-url("icons/panel-left.svg"); value: Panels.pad-l; field-id: "pad-l"; bind-target: "num:paddingLeft"; is-bound: Panels.bound-pad-l; }
+                        Rectangle { width: 24px; }
+                    }
+                }
+                if Panels.show-clip || Panels.sel-show-clip: HorizontalLayout {
                     height: 16px;
                     spacing: 8px;
                     Rectangle {
                         width: 16px;
                         border-radius: 4px;
-                        background: Panels.clip ? Theme.accent : Theme.panel-field;
+                        background: (Panels.show-clip ? Panels.clip : Panels.sel-clip-state == 1) ? Theme.accent : Theme.panel-field;
                         border-width: 1px;
                         border-color: Theme.border;
                         accessible-role: checkbox;
                         accessible-label: "Clip content";
                         accessible-checkable: true;
-                        accessible-checked: Panels.clip;
+                        accessible-checked: Panels.show-clip ? Panels.clip : Panels.sel-clip-state == 1;
                         accessible-action-default => { Panels.action("clip"); }
-                        if Panels.clip: Image {
+                        if (Panels.show-clip ? Panels.clip : Panels.sel-clip-state == 1): Image {
                             width: 12px;
                             height: 12px;
                             source: @image-url("icons/check.svg");
                             colorize: Theme.white;
                             accessible-role: none;
+                        }
+                        if !Panels.show-clip && Panels.sel-clip-state == 2: Rectangle {
+                            width: 8px; height: 2px; background: Theme.surface;
                         }
                         TouchArea {
                             clicked => { Panels.action("clip"); }
@@ -2019,6 +2769,24 @@ component DesignPanel inherits Rectangle {
                         color: Theme.surface;
                         accessible-role: none;
                     }
+                }
+                if Panels.is-flex-layout || Panels.is-grid-layout: HorizontalLayout {
+                    height: 18px;
+                    spacing: 8px;
+                    Rectangle {
+                        width: 16px; height: 16px; y: 1px;
+                        border-radius: 4px;
+                        background: Panels.strokes-in-layout ? Theme.accent : Theme.panel-field;
+                        border-width: 1px; border-color: Theme.border;
+                        accessible-role: checkbox;
+                        accessible-label: "Include strokes in layout";
+                        accessible-checkable: true;
+                        accessible-checked: Panels.strokes-in-layout;
+                        accessible-action-default => { Panels.action("strokes-in-layout"); }
+                        if Panels.strokes-in-layout: Image { width: 12px; height: 12px; source: @image-url("icons/check.svg"); colorize: Theme.white; accessible-role: none; }
+                        TouchArea { clicked => { Panels.action("strokes-in-layout"); } }
+                    }
+                    Text { text: "Include strokes in layout"; vertical-alignment: center; font-size: 12px; color: Theme.surface; accessible-role: none; }
                 }
             }
             if Panels.show-appearance: Section {
@@ -2062,6 +2830,8 @@ component DesignPanel inherits Rectangle {
                             value: Panels.opacity;
                             suffix: "%";
                             field-id: "opacity";
+                            bind-target: Panels.multi-layout ? "" : "num:opacity";
+                            is-bound: Panels.bound-opacity;
                         }
                     }
                 }
@@ -2081,6 +2851,8 @@ component DesignPanel inherits Rectangle {
                                 icon: @image-url("icons/square-round-corner.svg");
                                 value: Panels.radius;
                                 field-id: "radius";
+                                bind-target: "num:cornerRadius";
+                                is-bound: Panels.bound-radius;
                             }
                             Rectangle { horizontal-stretch: 1; }
                             PanelIconButton {
@@ -2100,12 +2872,16 @@ component DesignPanel inherits Rectangle {
                                 label: "TL";
                                 value: Panels.radius-tl;
                                 field-id: "radius-tl";
+                                bind-target: "num:topLeftRadius";
+                                is-bound: Panels.bound-radius-tl;
                             }
                             NumberField {
                                 horizontal-stretch: 1;
                                 label: "TR";
                                 value: Panels.radius-tr;
                                 field-id: "radius-tr";
+                                bind-target: "num:topRightRadius";
+                                is-bound: Panels.bound-radius-tr;
                             }
                             PanelIconButton {
                                 y: 2px;
@@ -2121,12 +2897,16 @@ component DesignPanel inherits Rectangle {
                                 label: "BL";
                                 value: Panels.radius-bl;
                                 field-id: "radius-bl";
+                                bind-target: "num:bottomLeftRadius";
+                                is-bound: Panels.bound-radius-bl;
                             }
                             NumberField {
                                 horizontal-stretch: 1;
                                 label: "BR";
                                 value: Panels.radius-br;
                                 field-id: "radius-br";
+                                bind-target: "num:bottomRightRadius";
+                                is-bound: Panels.bound-radius-br;
                             }
                             Rectangle { width: 24px; }
                         }
@@ -2150,79 +2930,304 @@ component DesignPanel inherits Rectangle {
                         }
                     }
                 }
+                if Panels.show-point-count: HorizontalLayout {
+                    spacing: 6px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        FieldLabel { text: "Count"; }
+                        NumberField {
+                            label: "Count";
+                            has-icon: true;
+                            icon: @image-url("icons/asterisk.svg");
+                            value: Panels.point-count;
+                            field-id: "point-count";
+                        }
+                    }
+                    if !Panels.show-star-ratio: Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                    if Panels.show-star-ratio: VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        FieldLabel { text: "Ratio"; }
+                        NumberField {
+                            label: "Ratio";
+                            has-icon: true;
+                            icon: @image-url("icons/star.svg");
+                            value: Panels.star-ratio;
+                            suffix: "%";
+                            field-id: "star-ratio";
+                        }
+                    }
+                }
+                if Panels.show-arc: HorizontalLayout {
+                    spacing: 6px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        FieldLabel { text: "Start"; }
+                        NumberField { label: "Start"; value: Panels.arc-start; suffix: "°"; field-id: "arc-start"; }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        FieldLabel { text: "Sweep"; }
+                        NumberField { label: "Sweep"; value: Panels.arc-sweep; suffix: "%"; field-id: "arc-sweep"; }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        FieldLabel { text: "Ratio"; }
+                        NumberField { label: "Ratio"; value: Panels.arc-ratio; suffix: "%"; field-id: "arc-ratio"; }
+                    }
+                }
+                for vm in Panels.applied-var-modes: HorizontalLayout {
+                    height: 22px;
+                    spacing: 4px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: vm.col-name;
+                        font-size: 11px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+                    Text {
+                        text: vm.mode-name;
+                        font-size: 11px;
+                        color: Theme.surface;
+                        vertical-alignment: center;
+                        accessible-role: text;
+                    }
+                    PanelIconButton {
+                        size: 20px;
+                        icon-size: 12px;
+                        icon: @image-url("icons/minus.svg");
+                        label: "Remove " + vm.col-name + " mode";
+                        clicked => { Panels.action("var-mode-remove:" + vm.col-id); }
+                    }
+                }
+            }
+            if Panels.show-mask: Section {
+                title: "Mask";
+                SectionHeading { title: "Mask"; }
+                VerticalLayout {
+                    spacing: 4px;
+                    FieldLabel { text: "Mask type"; }
+                    SelectBox {
+                        label: "Mask type";
+                        value: Panels.mask-type-label;
+                        menu: "mask-type";
+                    }
+                }
             }
             if Panels.show-typography: Section {
                 title: "Typography";
                 SectionHeading {
                     title: "Typography";
                 }
-                font-box := SelectBox {
-                    label: "Font family";
-                    value: Panels.font-family;
-                    clicked => { root.open-fonts(self.absolute-position.y); }
+                if Panels.text-style-visible: SelectBox {
+                    label: "Text style";
+                    value: Panels.text-style-label;
+                    menu: "style:text";
                 }
                 HorizontalLayout {
                     spacing: 6px;
+                    font-box := SelectBox {
+                        horizontal-stretch: 1;
+                        label: "Font family";
+                        value: Panels.font-family;
+                        clicked => { root.open-fonts(self.absolute-position.y); }
+                    }
+                    PanelIconButton {
+                        y: 2px;
+                        icon: @image-url("icons/settings.svg");
+                        label: "Font settings";
+                        clicked => { Panels.action("font-settings"); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        FieldLabel { text: "Font weight"; }
+                        SelectBox {
+                            label: "Font weight";
+                            value: Panels.font-weight;
+                            menu: "font-weight";
+                        }
+                    }
+                    VerticalLayout {
+                        width: 88px;
+                        spacing: 4px;
+                        FieldLabel { text: "Font size"; }
+                        NumberField {
+                            label: "Font size";
+                            value: Panels.font-size;
+                            field-id: "font-size";
+                            bind-target: "num:fontSize";
+                            is-bound: Panels.bound-font-size;
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        FieldLabel { text: "Line height"; }
+                        NumberField {
+                            label: "Line height";
+                            has-icon: true;
+                            icon: @image-url("icons/baseline.svg");
+                            value: Panels.line-height;
+                            field-id: "line-height";
+                        }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        FieldLabel { text: "Letter spacing"; }
+                        NumberField {
+                            label: "Letter spacing";
+                            prefix: "|A|";
+                            value: Panels.letter-spacing;
+                            field-id: "letter-spacing";
+                        }
+                    }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    FieldLabel { text: "Direction"; }
                     SelectBox {
-                        label: "Font weight";
-                        value: Panels.font-weight;
-                        menu: "font-weight";
-                    }
-                    NumberField {
-                        width: 80px;
-                        label: "Font size";
-                        value: Panels.font-size;
-                        field-id: "font-size";
+                        label: "Direction";
+                        value: Panels.text-dir-label;
+                        menu: "text-direction";
                     }
                 }
                 HorizontalLayout {
                     spacing: 6px;
-                    NumberField {
-                        label: "Line height";
-                        has-icon: true;
-                        icon: @image-url("icons/baseline.svg");
-                        value: Panels.line-height;
-                        field-id: "line-height";
+                    Rectangle {
+                        height: 28px;
+                        width: 104px;
+                        border-radius: 8px;
+                        background: Theme.well;
+                        accessible-role: groupbox;
+                        accessible-label: "Text alignment";
+                        HorizontalLayout {
+                            padding: 2px;
+                            spacing: 2px;
+                            for align[i] in [
+                                { label: "Align left", icon: @image-url("icons/align-left.svg") },
+                                { label: "Align center", icon: @image-url("icons/align-center.svg") },
+                                { label: "Align right", icon: @image-url("icons/align-right.svg") },
+                                { label: "Justify", icon: @image-url("icons/align-justify.svg") },
+                            ]: Rectangle {
+                                border-radius: 6px;
+                                background: Panels.text-align == i ? Theme.raised : transparent;
+                                accessible-role: button;
+                                accessible-label: align.label;
+                                accessible-checked: Panels.text-align == i;
+                                accessible-action-default => { Panels.action("text-align:" + i); }
+                                Image {
+                                    width: 14px;
+                                    height: 14px;
+                                    source: align.icon;
+                                    colorize: Panels.text-align == i ? Theme.surface : Theme.muted;
+                                    accessible-role: none;
+                                }
+                                TouchArea {
+                                    clicked => { Panels.action("text-align:" + i); }
+                                }
+                            }
+                        }
                     }
-                    NumberField {
-                        label: "Letter spacing";
-                        prefix: "|A|";
-                        value: Panels.letter-spacing;
-                        field-id: "letter-spacing";
+                    Rectangle {
+                        height: 28px;
+                        width: 78px;
+                        border-radius: 8px;
+                        background: Theme.well;
+                        accessible-role: groupbox;
+                        accessible-label: "Vertical text alignment";
+                        HorizontalLayout {
+                            padding: 2px;
+                            spacing: 2px;
+                            for va[i] in [
+                                { label: "Align top", icon: @image-url("icons/align-vertical-justify-start.svg") },
+                                { label: "Align center vertically", icon: @image-url("icons/align-vertical-justify-center.svg") },
+                                { label: "Align bottom", icon: @image-url("icons/align-vertical-justify-end.svg") },
+                            ]: Rectangle {
+                                border-radius: 6px;
+                                background: Panels.text-valign == i ? Theme.raised : transparent;
+                                accessible-role: button;
+                                accessible-label: va.label;
+                                accessible-checked: Panels.text-valign == i;
+                                accessible-action-default => { Panels.action("text-valign:" + i); }
+                                Image {
+                                    width: 14px;
+                                    height: 14px;
+                                    source: va.icon;
+                                    colorize: Panels.text-valign == i ? Theme.surface : Theme.muted;
+                                    accessible-role: none;
+                                }
+                                TouchArea { clicked => { Panels.action("text-valign:" + i); } }
+                            }
+                        }
                     }
                 }
                 Rectangle {
                     height: 28px;
-                    width: 104px;
+                    width: 108px;
                     border-radius: 8px;
                     background: Theme.well;
                     accessible-role: groupbox;
-                    accessible-label: "Text alignment";
+                    accessible-label: "Text formatting";
                     HorizontalLayout {
                         padding: 2px;
                         spacing: 2px;
-                        for align[i] in [
-                            { label: "Align left", icon: @image-url("icons/align-left.svg") },
-                            { label: "Align center", icon: @image-url("icons/align-center.svg") },
-                            { label: "Align right", icon: @image-url("icons/align-right.svg") },
-                            { label: "Justify", icon: @image-url("icons/list.svg") },
-                        ]: Rectangle {
-                            border-radius: 6px;
-                            background: Panels.text-align == i ? Theme.raised : transparent;
-                            accessible-role: button;
-                            accessible-label: align.label;
-                            accessible-checked: Panels.text-align == i;
-                            accessible-action-default => { Panels.action("text-align:" + i); }
-                            Image {
-                                width: 14px;
-                                height: 14px;
-                                source: align.icon;
-                                colorize: Panels.text-align == i ? Theme.surface : Theme.muted;
-                                accessible-role: none;
-                            }
-                            TouchArea {
-                                clicked => { Panels.action("text-align:" + i); }
-                            }
+                        PanelIconButton { size: 24px; icon: @image-url("icons/bold.svg"); label: "Bold"; active: Panels.text-bold; clicked => { Panels.action("text-bold"); } }
+                        PanelIconButton { size: 24px; icon: @image-url("icons/italic.svg"); label: "Italic"; active: Panels.text-italic; clicked => { Panels.action("text-italic"); } }
+                        PanelIconButton { size: 24px; icon: @image-url("icons/underline.svg"); label: "Underline"; active: Panels.text-underline; clicked => { Panels.action("text-underline"); } }
+                        PanelIconButton { size: 24px; icon: @image-url("icons/strikethrough.svg"); label: "Strikethrough"; active: Panels.text-strikethrough; clicked => { Panels.action("text-strikethrough"); } }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        FieldLabel { text: "Text case"; }
+                        SelectBox { label: "Text case"; value: Panels.text-case-label; menu: "text-case"; }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        FieldLabel { text: "Truncation"; }
+                        SelectBox { label: "Truncation"; value: Panels.text-trunc-label; menu: "text-truncation"; }
+                    }
+                }
+                if Panels.text-trunc-ending: VerticalLayout {
+                    spacing: 4px;
+                    FieldLabel { text: "Maximum lines"; }
+                    NumberField { width: 113px; label: "Maximum lines"; value: Panels.text-max-lines; field-id: "text-max-lines"; }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    FieldLabel { text: "Lists and paragraphs"; }
+                    HorizontalLayout {
+                        spacing: 4px;
+                        NumberField { horizontal-stretch: 1; label: "List spacing"; has-icon: true; icon: @image-url("icons/between-vertical-start.svg"); value: Panels.text-list-spacing; field-id: "text-list-spacing"; }
+                        NumberField { horizontal-stretch: 1; label: "Paragraph spacing"; has-icon: true; icon: @image-url("icons/pilcrow.svg"); value: Panels.text-paragraph-spacing; field-id: "text-paragraph-spacing"; bind-target: "num:paragraphSpacing"; }
+                        NumberField { horizontal-stretch: 1; label: "Paragraph indent"; has-icon: true; icon: @image-url("icons/arrow-right-to-line.svg"); value: Panels.text-paragraph-indent; field-id: "text-paragraph-indent"; bind-target: "num:paragraphIndent"; }
+                        PanelIconButton {
+                            y: 2px;
+                            icon: @image-url("icons/list-indent-decrease.svg");
+                            label: "Hanging lists";
+                            active: Panels.text-hanging-list;
+                            clicked => { Panels.action("text-hanging-list"); }
                         }
                     }
                 }
@@ -2231,11 +3236,46 @@ component DesignPanel inherits Rectangle {
                 title: "Fill";
                 SectionHeading {
                     title: "Fill";
+                    if Panels.fill-style-visible && !Panels.fill-style-has: PanelIconButton {
+                        icon: @image-url("icons/layout-grid.svg");
+                        label: "Fill style";
+                        clicked => { Panels.open-menu("style:fill", self.absolute-position.x - 140px, self.absolute-position.y, 180px); }
+                    }
+                    PanelIconButton {
+                        icon: @image-url("icons/bookmark-plus.svg");
+                        label: "Create style";
+                        enabled: Panels.fill-style-can-create;
+                        clicked => { Panels.action("style-create-start:fill"); }
+                    }
                     PanelIconButton {
                         icon: @image-url("icons/plus.svg");
                         label: "Add fill";
                         clicked => { Panels.action("fill-add"); }
                     }
+                }
+                if Panels.creating-style-kind == "fill": HorizontalLayout {
+                    height: 26px;
+                    spacing: 4px;
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        border-radius: 6px;
+                        background: Theme.panel-field;
+                        border-width: 1px;
+                        border-color: Theme.panel-focus;
+                        fsn-ti := TextInput {
+                            x: 6px; width: max(0px, parent.width - 12px); height: parent.height;
+                            font-size: 11px; color: Theme.surface; vertical-alignment: center; single-line: true;
+                            accessible-role: text-input; accessible-label: "Style name";
+                            init => { self.focus(); }
+                            accepted => { Panels.field("style-create-name", self.text); }
+                        }
+                    }
+                    PanelIconButton { icon: @image-url("icons/x.svg"); label: "Cancel"; clicked => { Panels.action("style-create-cancel"); } }
+                }
+                if Panels.fill-style-visible && Panels.fill-style-has: SelectBox {
+                    label: "Fill style";
+                    value: Panels.fill-style-label;
+                    menu: "style:fill";
                 }
                 for paint in Panels.fills: PaintRow {
                     paint: paint;
@@ -2255,11 +3295,46 @@ component DesignPanel inherits Rectangle {
                 title: "Stroke";
                 SectionHeading {
                     title: "Stroke";
+                    if Panels.stroke-style-visible && !Panels.stroke-style-has: PanelIconButton {
+                        icon: @image-url("icons/layout-grid.svg");
+                        label: "Stroke style";
+                        clicked => { Panels.open-menu("style:stroke", self.absolute-position.x - 140px, self.absolute-position.y, 180px); }
+                    }
+                    PanelIconButton {
+                        icon: @image-url("icons/bookmark-plus.svg");
+                        label: "Create style";
+                        enabled: Panels.stroke-style-can-create;
+                        clicked => { Panels.action("style-create-start:stroke"); }
+                    }
                     PanelIconButton {
                         icon: @image-url("icons/plus.svg");
                         label: "Add stroke";
                         clicked => { Panels.action("stroke-add"); }
                     }
+                }
+                if Panels.creating-style-kind == "stroke": HorizontalLayout {
+                    height: 26px;
+                    spacing: 4px;
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        border-radius: 6px;
+                        background: Theme.panel-field;
+                        border-width: 1px;
+                        border-color: Theme.panel-focus;
+                        ssn-ti := TextInput {
+                            x: 6px; width: max(0px, parent.width - 12px); height: parent.height;
+                            font-size: 11px; color: Theme.surface; vertical-alignment: center; single-line: true;
+                            accessible-role: text-input; accessible-label: "Style name";
+                            init => { self.focus(); }
+                            accepted => { Panels.field("style-create-name", self.text); }
+                        }
+                    }
+                    PanelIconButton { icon: @image-url("icons/x.svg"); label: "Cancel"; clicked => { Panels.action("style-create-cancel"); } }
+                }
+                if Panels.stroke-style-visible && Panels.stroke-style-has: SelectBox {
+                    label: "Stroke style";
+                    value: Panels.stroke-style-label;
+                    menu: "style:stroke";
                 }
                 for paint in Panels.strokes: PaintRow {
                     paint: paint;
@@ -2275,14 +3350,85 @@ component DesignPanel inherits Rectangle {
                     accessible-role: text;
                 }
                 if Panels.strokes.length > 0: HorizontalLayout {
-                    spacing: 6px;
-                    NumberField {
-                        width: 113px;
+                    spacing: 4px;
+                    SelectBox {
+                        width: 88px;
+                        label: "Stroke type";
+                        value: Panels.stroke-align-label;
+                        menu: "stroke-align";
+                    }
+                    if !Panels.stroke-sides-open: NumberField {
+                        horizontal-stretch: 1;
                         label: "Stroke weight";
-                        has-icon: true;
-                        icon: @image-url("icons/minus.svg");
+                        prefix: "W";
                         value: Panels.stroke-weight;
                         field-id: "stroke-weight";
+                    }
+                    if Panels.stroke-sides-open: Rectangle { horizontal-stretch: 1; }
+                    PanelIconButton {
+                        y: 2px;
+                        icon: @image-url("icons/sliders-horizontal.svg");
+                        label: "Stroke settings";
+                        active: Panels.stroke-settings-open;
+                        clicked => { Panels.action("stroke-settings-toggle"); }
+                    }
+                    if Panels.stroke-sides-offered: PanelIconButton {
+                        y: 2px;
+                        icon: @image-url("icons/layout-grid.svg");
+                        label: "Stroke sides";
+                        active: Panels.stroke-sides-open;
+                        clicked => { Panels.action("stroke-sides-toggle"); }
+                    }
+                }
+                if Panels.strokes.length > 0 && Panels.stroke-sides-open: VerticalLayout {
+                    spacing: 6px;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        NumberField { horizontal-stretch: 1; label: "Top stroke weight"; prefix: "T"; value: Panels.stroke-top; field-id: "stroke-top"; }
+                        NumberField { horizontal-stretch: 1; label: "Right stroke weight"; prefix: "R"; value: Panels.stroke-right; field-id: "stroke-right"; }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        NumberField { horizontal-stretch: 1; label: "Bottom stroke weight"; prefix: "B"; value: Panels.stroke-bottom; field-id: "stroke-bottom"; }
+                        NumberField { horizontal-stretch: 1; label: "Left stroke weight"; prefix: "L"; value: Panels.stroke-left; field-id: "stroke-left"; }
+                    }
+                }
+                if Panels.strokes.length > 0 && Panels.stroke-settings-open: VerticalLayout {
+                    spacing: 6px;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+                            FieldLabel { text: "Dash"; }
+                            NumberField { label: "Dash"; value: Panels.stroke-dash; field-id: "stroke-dash"; }
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+                            FieldLabel { text: "Gap"; }
+                            NumberField { label: "Gap"; value: Panels.stroke-gap; field-id: "stroke-gap"; }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+                            FieldLabel { text: "Stroke cap"; }
+                            SelectBox { label: "Stroke cap"; value: Panels.stroke-cap-label; menu: "stroke-cap"; }
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+                            FieldLabel { text: "Stroke join"; }
+                            SelectBox { label: "Stroke join"; value: Panels.stroke-join-label; menu: "stroke-join"; }
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 2px;
+                        FieldLabel { text: "Miter limit"; }
+                        NumberField { width: 113px; label: "Miter limit"; value: Panels.stroke-miter-limit; field-id: "stroke-miter"; }
                     }
                 }
             }
@@ -2290,32 +3436,150 @@ component DesignPanel inherits Rectangle {
                 title: "Effects";
                 SectionHeading {
                     title: "Effects";
+                    if Panels.effect-style-visible && !Panels.effect-style-has: PanelIconButton {
+                        icon: @image-url("icons/layout-grid.svg");
+                        label: "Effect style";
+                        clicked => { Panels.open-menu("style:effect", self.absolute-position.x - 140px, self.absolute-position.y, 180px); }
+                    }
+                    PanelIconButton {
+                        icon: @image-url("icons/bookmark-plus.svg");
+                        label: "Create style";
+                        enabled: Panels.effect-style-can-create;
+                        clicked => { Panels.action("style-create-start:effect"); }
+                    }
                     PanelIconButton {
                         icon: @image-url("icons/plus.svg");
                         label: "Add effect";
                         clicked => { Panels.action("effect-add"); }
                     }
                 }
-                for effect in Panels.effects: HorizontalLayout {
-                    height: 28px;
+                if Panels.creating-style-kind == "effect": HorizontalLayout {
+                    height: 26px;
                     spacing: 4px;
-                    SelectBox {
+                    Rectangle {
                         horizontal-stretch: 1;
-                        label: "Effect type";
-                        value: effect.label;
-                        menu: "effect-type:" + effect.index;
+                        border-radius: 6px;
+                        background: Theme.panel-field;
+                        border-width: 1px;
+                        border-color: Theme.panel-focus;
+                        esn-ti := TextInput {
+                            x: 6px; width: max(0px, parent.width - 12px); height: parent.height;
+                            font-size: 11px; color: Theme.surface; vertical-alignment: center; single-line: true;
+                            accessible-role: text-input; accessible-label: "Style name";
+                            init => { self.focus(); }
+                            accepted => { Panels.field("style-create-name", self.text); }
+                        }
                     }
-                    PanelIconButton {
-                        y: 2px;
-                        icon: effect.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
-                        label: "Toggle visibility";
-                        clicked => { Panels.action("effect-visible:" + effect.index); }
+                    PanelIconButton { icon: @image-url("icons/x.svg"); label: "Cancel"; clicked => { Panels.action("style-create-cancel"); } }
+                }
+                if Panels.effect-style-visible && Panels.effect-style-has: SelectBox {
+                    label: "Effect style";
+                    value: Panels.effect-style-label;
+                    menu: "style:effect";
+                }
+                for effect in Panels.effects: VerticalLayout {
+                    spacing: 6px;
+                    HorizontalLayout {
+                        height: 28px;
+                        spacing: 4px;
+                        Rectangle {
+                            y: 4px;
+                            width: 20px;
+                            height: 20px;
+                            border-radius: 4px;
+                            background: effect.is-shadow ? effect.swatch : Theme.panel-field;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            accessible-role: button;
+                            accessible-label: effect.expanded ? "Collapse effect settings" : "Expand effect settings";
+                            accessible-action-default => { Panels.action("effect-expand:" + effect.index); }
+                            if !effect.is-shadow: Image {
+                                width: 12px; height: 12px;
+                                source: @image-url("icons/blend.svg");
+                                colorize: Theme.muted;
+                                accessible-role: none;
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Panels.action("effect-expand:" + effect.index); }
+                            }
+                        }
+                        SelectBox {
+                            horizontal-stretch: 1;
+                            label: "Effect type";
+                            value: effect.label;
+                            menu: "effect-type:" + effect.index;
+                        }
+                        PanelIconButton {
+                            y: 2px;
+                            icon: effect.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
+                            label: "Toggle visibility";
+                            clicked => { Panels.action("effect-visible:" + effect.index); }
+                        }
+                        PanelIconButton {
+                            y: 2px;
+                            icon: @image-url("icons/minus.svg");
+                            label: "Remove effect";
+                            clicked => { Panels.action("effect-remove:" + effect.index); }
+                        }
                     }
-                    PanelIconButton {
-                        y: 2px;
-                        icon: @image-url("icons/minus.svg");
-                        label: "Remove effect";
-                        clicked => { Panels.action("effect-remove:" + effect.index); }
+                    if effect.expanded: VerticalLayout {
+                        spacing: 6px;
+                        padding-bottom: 4px;
+                        VerticalLayout {
+                            spacing: 2px;
+                            FieldLabel { text: "Blend mode"; }
+                            SelectBox { label: "Blend mode"; value: effect.blend-label; menu: "effect-blend:" + effect.index; }
+                        }
+                        if effect.is-shadow: VerticalLayout {
+                            spacing: 6px;
+                            HorizontalLayout {
+                                spacing: 6px;
+                                NumberField { horizontal-stretch: 1; label: "X Axis"; prefix: "X"; value: effect.offset-x; field-id: "eff-x:" + effect.index; bind-target: "num:effects/" + effect.index + "/offsetX"; }
+                                NumberField { horizontal-stretch: 1; label: "Y Axis"; prefix: "Y"; value: effect.offset-y; field-id: "eff-y:" + effect.index; bind-target: "num:effects/" + effect.index + "/offsetY"; }
+                            }
+                            HorizontalLayout {
+                                spacing: 6px;
+                                NumberField { horizontal-stretch: 1; label: "Radius"; prefix: "B"; value: effect.radius; field-id: "eff-radius:" + effect.index; bind-target: "num:effects/" + effect.index + "/radius"; }
+                                NumberField { horizontal-stretch: 1; label: "Spread"; prefix: "S"; value: effect.spread; field-id: "eff-spread:" + effect.index; bind-target: "num:effects/" + effect.index + "/spread"; }
+                            }
+                            HorizontalLayout {
+                                spacing: 6px;
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    height: 28px;
+                                    border-radius: 8px;
+                                    background: Theme.panel-field;
+                                    HorizontalLayout {
+                                        padding-left: 6px;
+                                        padding-right: 4px;
+                                        spacing: 4px;
+                                        Rectangle {
+                                            y: 6px; width: 16px; height: 16px; border-radius: 4px;
+                                            border-width: 1px; border-color: Theme.border;
+                                            background: effect.swatch;
+                                        }
+                                        NumberField { horizontal-stretch: 1; background: transparent; label: "Shadow color"; value: effect.hex; field-id: "eff-hex:" + effect.index; accessible-role: text-input; }
+                                        PanelIconButton {
+                                            y: 2px;
+                                            size: 20px; icon-size: 12px;
+                                            icon: @image-url("icons/diamond-plus.svg");
+                                            label: "Apply variable";
+                                            clicked => { U4.var-bind-open-for("effect-color:" + effect.index, self.absolute-position.y + 14px); }
+                                        }
+                                    }
+                                }
+                                NumberField { width: 62px; label: "Opacity"; value: effect.opacity; suffix: "%"; field-id: "eff-opacity:" + effect.index; }
+                            }
+                        }
+                        if !effect.is-shadow && !effect.is-shader: NumberField {
+                            width: 113px;
+                            label: "Radius";
+                            prefix: "B";
+                            value: effect.radius;
+                            field-id: "eff-radius:" + effect.index;
+                            bind-target: "num:effects/" + effect.index + "/radius";
+                        }
                     }
                 }
                 if Panels.effects-mixed: Text {
@@ -2323,6 +3587,32 @@ component DesignPanel inherits Rectangle {
                     font-size: 11px;
                     color: Theme.muted;
                     accessible-role: text;
+                }
+            }
+            if Panels.show-selection-colors: Section {
+                title: "Selection colors";
+                SectionHeading { title: "Selection colors"; }
+                for sc in Panels.selection-colors: HorizontalLayout {
+                    height: 28px;
+                    spacing: 4px;
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        border-radius: 8px;
+                        background: Theme.panel-field;
+                        HorizontalLayout {
+                            padding-left: 7px;
+                            padding-right: 4px;
+                            spacing: 6px;
+                            Rectangle {
+                                y: 6px; width: 16px; height: 16px; border-radius: 4px;
+                                border-width: 1px; border-color: Theme.border;
+                                background: sc.swatch;
+                            }
+                            NumberField { horizontal-stretch: 1; background: transparent; label: "Selection colors"; value: sc.hex; field-id: "sel-color-hex:" + sc.index; accessible-role: text-input; }
+                            Rectangle { y: 6px; width: 1px; height: 16px; background: Theme.divider; }
+                            NumberField { width: 56px; background: transparent; label: "Opacity"; value: sc.opacity; suffix: "%"; field-id: "sel-color-opacity:" + sc.index; }
+                        }
+                    }
                 }
             }
             if Panels.show-layout-grids: Section {
@@ -2663,6 +3953,21 @@ component DesignPanel inherits Rectangle {
                         icon: @image-url("icons/wand-sparkles.svg");
                         label: "Learn from selection";
                         clicked => { U4.dm-learn-selection(); }
+                    }
+                }
+            }
+            if Panels.design-mode == 0: Section {
+                title: "Document";
+                SectionHeading {
+                    title: "Document";
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    FieldLabel { text: "Compression"; }
+                    SelectBox {
+                        label: "Compression";
+                        value: Panels.doc-compression;
+                        menu: "doc-compression";
                     }
                 }
             }

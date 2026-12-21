@@ -824,11 +824,263 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             println!("shot {state} -> {out}");
             return Ok(());
         }
+        // Lane DP: Design panel parity shots across every selection kind.
+        dp if dp.starts_with("dp-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            dp_shot_state(&shell, &dp[3..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
         other => return Err(format!("unknown shot state {other:?}")),
     }
     let png = pairdraw_desktop::snapshot_headless(2.0)?;
     std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
     println!("shot {state} -> {out}");
+    Ok(())
+}
+
+fn dp_shot_state(
+    shell: &std::rc::Rc<std::cell::RefCell<shell::Shell>>,
+    name: &str,
+) -> Result<(), String> {
+    use pairdraw_desktop::{Modifiers, Panels, PointerKind};
+    use slint::ComponentHandle as _;
+    let window = pairdraw_desktop::headless_window().ok_or_else(|| "no window".to_owned())?;
+    window.set_show_actions(true);
+    let panels = window.global::<Panels>();
+    panels.set_open(true);
+    let drag = |tool: &str, x0: f64, y0: f64, x1: f64, y1: f64| {
+        shell.borrow_mut().choose_tool(tool);
+        shell
+            .borrow_mut()
+            .canvas_pointer(PointerKind::Down, x0, y0, 0, Modifiers::default());
+        shell
+            .borrow_mut()
+            .canvas_pointer(PointerKind::Move, x1, y1, 0, Modifiers::default());
+        shell
+            .borrow_mut()
+            .canvas_pointer(PointerKind::Up, x1, y1, 0, Modifiers::default());
+        shell.borrow_mut().choose_tool("SELECT");
+    };
+    let app = pairdraw_desktop::headless_app().ok_or_else(|| "no app".to_owned())?;
+    match name {
+        "empty" => {
+            panels.invoke_choose_view("design".into());
+        }
+        "frame" => {
+            drag("FRAME", 220.0, 140.0, 520.0, 380.0);
+            panels.invoke_choose_view("design".into());
+            panels.set_design_scroll(0.0);
+        }
+        "autolayout" => {
+            drag("FRAME", 220.0, 140.0, 520.0, 380.0);
+            drag("RECTANGLE", 250.0, 170.0, 350.0, 230.0);
+            drag("RECTANGLE", 250.0, 250.0, 350.0, 310.0);
+            let frame_id = {
+                let a = app.borrow();
+                let g = a.document.graph();
+                let page = &a.editor.state.current_page_id;
+                g.get_children(page).into_iter().next()
+            };
+            if let Some(fid) = frame_id {
+                app.borrow_mut().editor.set_selected_ids(vec![fid]);
+                shell.borrow_mut().refresh_panels(true);
+            }
+            panels.invoke_choose_view("design".into());
+            panels.invoke_action("flow:1".into());
+            panels.invoke_field("gap".into(), "12".into());
+            panels.invoke_field("pad-h".into(), "16".into());
+            panels.invoke_field("pad-v".into(), "16".into());
+            panels.set_design_scroll(-180.0);
+        }
+        "al-child" => {
+            drag("FRAME", 220.0, 140.0, 520.0, 380.0);
+            drag("RECTANGLE", 250.0, 170.0, 350.0, 230.0);
+            let child_id = app.borrow().editor.state.selected_ids.first().cloned();
+            let frame_id = {
+                let a = app.borrow();
+                let g = a.document.graph();
+                let page = &a.editor.state.current_page_id;
+                g.get_children(page).into_iter().next()
+            };
+            if let Some(fid) = frame_id {
+                app.borrow_mut().editor.set_selected_ids(vec![fid]);
+                shell.borrow_mut().refresh_panels(true);
+                panels.invoke_action("flow:1".into());
+            }
+            if let Some(cid) = child_id {
+                app.borrow_mut().editor.set_selected_ids(vec![cid]);
+                shell.borrow_mut().refresh_panels(true);
+            }
+            panels.invoke_choose_view("design".into());
+            panels.set_design_scroll(-100.0);
+        }
+        "rect" => {
+            drag("RECTANGLE", 220.0, 160.0, 420.0, 300.0);
+            panels.invoke_choose_view("design".into());
+            panels.invoke_field("radius".into(), "12".into());
+            panels.set_design_scroll(-100.0);
+        }
+        "ellipse" => {
+            drag("ELLIPSE", 220.0, 160.0, 380.0, 320.0);
+            panels.invoke_choose_view("design".into());
+            panels.set_design_scroll(-200.0);
+        }
+        "polygon" => {
+            drag("POLYGON", 220.0, 160.0, 380.0, 320.0);
+            panels.invoke_choose_view("design".into());
+            panels.set_design_scroll(-200.0);
+        }
+        "star" => {
+            drag("STAR", 220.0, 160.0, 380.0, 320.0);
+            panels.invoke_choose_view("design".into());
+            panels.set_design_scroll(-200.0);
+        }
+        "line" => {
+            drag("LINE", 220.0, 220.0, 420.0, 220.0);
+            panels.invoke_choose_view("design".into());
+            panels.set_design_scroll(-100.0);
+        }
+        "vector" => {
+            shell.borrow_mut().choose_tool("PEN");
+            shell.borrow_mut().canvas_pointer(
+                PointerKind::Down,
+                220.0,
+                240.0,
+                0,
+                Modifiers::default(),
+            );
+            shell.borrow_mut().canvas_pointer(
+                PointerKind::Up,
+                220.0,
+                240.0,
+                0,
+                Modifiers::default(),
+            );
+            shell.borrow_mut().canvas_pointer(
+                PointerKind::Down,
+                320.0,
+                160.0,
+                0,
+                Modifiers::default(),
+            );
+            shell.borrow_mut().canvas_pointer(
+                PointerKind::Up,
+                320.0,
+                160.0,
+                0,
+                Modifiers::default(),
+            );
+            shell.borrow_mut().canvas_pointer(
+                PointerKind::Down,
+                420.0,
+                260.0,
+                0,
+                Modifiers::default(),
+            );
+            shell.borrow_mut().canvas_pointer(
+                PointerKind::Up,
+                420.0,
+                260.0,
+                0,
+                Modifiers::default(),
+            );
+            shell.borrow_mut().canvas_key(&ui_commands::KeyEvent {
+                key: "Enter".to_owned(),
+                code: "Enter".to_owned(),
+                meta_key: false,
+                ctrl_key: false,
+                alt_key: false,
+                shift_key: false,
+                repeat: false,
+            });
+            shell.borrow_mut().choose_tool("SELECT");
+            panels.invoke_choose_view("design".into());
+            panels.set_design_scroll(0.0);
+        }
+        "text" => {
+            shell.borrow_mut().choose_tool("TEXT");
+            shell.borrow_mut().canvas_pointer(
+                PointerKind::Down,
+                220.0,
+                200.0,
+                0,
+                Modifiers::default(),
+            );
+            shell.borrow_mut().canvas_pointer(
+                PointerKind::Up,
+                220.0,
+                200.0,
+                0,
+                Modifiers::default(),
+            );
+            shell.borrow_mut().choose_tool("SELECT");
+            panels.invoke_choose_view("design".into());
+            panels.invoke_field("text-content".into(), "Heading".into());
+            panels.set_design_scroll(-320.0);
+        }
+        "group" => {
+            drag("RECTANGLE", 200.0, 160.0, 300.0, 240.0);
+            drag("RECTANGLE", 340.0, 160.0, 440.0, 240.0);
+            shell.borrow_mut().dispatch("selection.selectAll");
+            shell.borrow_mut().dispatch("selection.group");
+            panels.invoke_choose_view("design".into());
+            panels.set_design_scroll(0.0);
+        }
+        "section" => {
+            drag("SECTION", 180.0, 120.0, 520.0, 360.0);
+            panels.invoke_choose_view("design".into());
+            panels.set_design_scroll(0.0);
+        }
+        "image" => {
+            drag("RECTANGLE", 220.0, 160.0, 420.0, 300.0);
+            let id = app.borrow().editor.state.selected_ids.first().cloned();
+            if let Some(nid) = id {
+                let mut a = app.borrow_mut();
+                let mut fill = a
+                    .document
+                    .graph()
+                    .node(&nid)
+                    .and_then(|n| n.fills.value().and_then(|f| f.first()).cloned())
+                    .ok_or_else(|| "missing fill".to_owned())?;
+                fill.type_ = scene_graph::types::FillType::Image;
+                fill.image_scale_mode =
+                    scene_graph::types::Field::Value(scene_graph::types::ImageScaleMode::Fill);
+                let _ = a.document.graph_mut().update_node(
+                    &nid,
+                    scene_graph::types::NodePatch(vec![scene_graph::types::NodeField::Fills(
+                        scene_graph::types::Slot::Value(vec![fill]),
+                    )]),
+                );
+            }
+            shell.borrow_mut().refresh_panels(true);
+            panels.invoke_choose_view("design".into());
+            panels.set_design_scroll(0.0);
+        }
+        "component" => {
+            drag("RECTANGLE", 220.0, 160.0, 340.0, 220.0);
+            shell.borrow_mut().dispatch("selection.createComponent");
+            panels.invoke_choose_view("design".into());
+            panels.set_design_scroll(0.0);
+        }
+        "slice" => {
+            drag("SLICE", 220.0, 160.0, 420.0, 300.0);
+            panels.invoke_choose_view("design".into());
+            panels.set_design_scroll(0.0);
+        }
+        "multi" => {
+            drag("RECTANGLE", 200.0, 160.0, 300.0, 240.0);
+            drag("ELLIPSE", 340.0, 160.0, 440.0, 240.0);
+            shell.borrow_mut().dispatch("selection.selectAll");
+            panels.invoke_choose_view("design".into());
+            panels.set_design_scroll(0.0);
+        }
+        other => return Err(format!("unknown dp shot state {other:?}")),
+    }
     Ok(())
 }
 

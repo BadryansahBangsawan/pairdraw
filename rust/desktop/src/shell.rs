@@ -27,6 +27,7 @@ use crate::{App, MainWindow, MenuModel, PaletteRow, Theme, ToastData};
 include!(concat!(env!("OUT_DIR"), "/menu-ui/menu_checked.rs"));
 
 mod canvas;
+mod dp;
 mod home;
 mod panels;
 pub mod services;

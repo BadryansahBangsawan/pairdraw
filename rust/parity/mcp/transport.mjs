@@ -490,7 +490,8 @@ try {
       ]
     })
   const version = consolidated.initialize.serverInfo.version
-  const installCommand = `npm install -g @pairdraw/mcp@${version}`
+  const { mcpInstallCommand } = await import('../../../packages/mcp/src/server/install-command.ts')
+  const installCommand = await mcpInstallCommand(version)
   const healthBase = {
     status: 'no_app',
     version,

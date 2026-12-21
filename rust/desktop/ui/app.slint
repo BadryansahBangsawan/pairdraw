@@ -42,6 +42,14 @@ export struct McpClientRowData {
     toggle-label: string,
 }
 
+/// One tool row shown in Settings › MCP › Tool access (`CapabilityList.vue`).
+export struct McpToolRowData {
+    name: string,
+    description: string,
+    enabled: bool,
+    is-read: bool,
+}
+
 /// A row of the command palette list: a group label or an item.
 export struct PaletteRow {
     header: bool,
@@ -931,6 +939,7 @@ component SelectField inherits Rectangle {
 /// `AppSwitch`: a `h-4 w-7` track, the accent fill when on, a `size-3` thumb.
 component SwitchToggle inherits Rectangle {
     in property <bool> checked;
+    in property <bool> mixed: false;
     in property <bool> enabled: true;
     in property <string> label;
     callback toggled();
@@ -938,9 +947,9 @@ component SwitchToggle inherits Rectangle {
     height: Tokens.spacing * 4;
     border-radius: self.height / 2;
     opacity: root.enabled ? 1 : 0.45;
-    background: root.checked ? Theme.accent : Theme.hover;
-    border-width: root.checked ? 0px : 1px;
-    border-color: Theme.border;
+    background: root.checked || root.mixed ? Theme.accent : Theme.muted.with-alpha(0.35);
+    border-width: root.checked || root.mixed ? 0px : 1px;
+    border-color: Theme.muted.with-alpha(0.45);
     accessible-role: switch;
     accessible-label: root.label;
     accessible-enabled: root.enabled;
@@ -948,11 +957,11 @@ component SwitchToggle inherits Rectangle {
     accessible-checked: root.checked;
     accessible-action-default => { if (root.enabled) { root.toggled(); } }
     Rectangle {
-        x: root.checked ? parent.width - self.width - Tokens.spacing * 0.5 : Tokens.spacing * 0.5;
+        x: root.mixed ? (parent.width - self.width) / 2 : (root.checked ? parent.width - self.width - Tokens.spacing * 0.5 : Tokens.spacing * 0.5);
         y: (parent.height - self.height) / 2;
         width: Tokens.spacing * 3;
-        height: Tokens.spacing * 3;
-        border-radius: self.width / 2;
+        height: root.mixed ? Tokens.spacing * 1.25 : Tokens.spacing * 3;
+        border-radius: self.height / 2;
         background: Theme.white;
         animate x { duration: 120ms; }
     }
@@ -2786,31 +2795,89 @@ component SettingsDialog inherits DialogFrame {
     callback storage-retry-keychain();
     callback storage-test();
     callback storage-save();
-    // MCP settings (`MCPWorkspacePanel.vue`, `MCPClientsSection.vue`).
+    // MCP settings (`MCPWorkspacePanel.vue`, `MCPSettingsPanel.vue`, `MCPClientsSection.vue`, `ToolAccessSettingsPanel.vue`).
     in property <[McpClientRowData]> mcp-clients;
     in property <bool> mcp-loading;
     in property <bool> mcp-pending;
     in property <string> mcp-install-command;
+    in property <int> mcp-status;
+    in property <string> mcp-version;
+    in property <string> mcp-endpoint;
+    in property <bool> mcp-endpoint-copied;
+    in property <bool> mcp-restarting;
+    in property <bool> mcp-failure-visible;
+    in property <string> mcp-failure-heading;
+    in property <string> mcp-failure-description;
+    in property <string> mcp-failure-detail;
+    in property <bool> mcp-failure-details-open;
+    in property <bool> mcp-failure-copied;
     in property <bool> mcp-auth-enabled;
     in property <bool> mcp-selection-only;
     in property <string> mcp-root-directory;
+    in property <string> mcp-root-display;
+    in property <bool> mcp-root-custom;
+    in property <string> mcp-tools-summary;
+    in property <bool> mcp-tool-access-open;
+    in-out property <string> mcp-tool-search;
+    in property <int> mcp-tool-filter;
+    in property <[McpToolRowData]> mcp-read-tools;
+    in property <[McpToolRowData]> mcp-write-tools;
+    in property <string> mcp-read-count;
+    in property <string> mcp-write-count;
+    in property <int> mcp-read-state;
+    in property <int> mcp-write-state;
+    in property <bool> mcp-read-expanded;
+    in property <bool> mcp-write-expanded;
+    in property <bool> mcp-has-matching-tools;
     in property <bool> mcp-alert-visible;
     in property <bool> mcp-alert-error;
     in property <string> mcp-alert-heading;
     in property <string> mcp-alert-description;
+    in property <string> mcp-section-title;
     in property <string> mcp-local-title;
     in property <string> mcp-local-description;
     in property <string> mcp-status-label;
+    in property <string> mcp-version-label;
+    in property <string> mcp-restart-label;
+    in property <string> mcp-copy-label;
+    in property <string> mcp-copied-label;
     in property <string> mcp-auth-label;
     in property <string> mcp-auth-description;
     in property <string> mcp-selection-label;
     in property <string> mcp-selection-description;
+    in property <string> mcp-root-label;
+    in property <string> mcp-root-description;
+    in property <string> mcp-root-choose-label;
+    in property <string> mcp-root-default-label;
+    in property <string> mcp-tool-access-label;
+    in property <string> mcp-edit-label;
+    in property <string> mcp-tool-access-description;
+    in property <string> mcp-tool-search-placeholder;
+    in property <string> mcp-tool-restore-label;
+    in property <string> mcp-read-tools-label;
+    in property <string> mcp-write-tools-label;
+    in property <string> mcp-no-matching-tools-label;
+    in property <string> mcp-tools-restart-notice;
+    in property <string> mcp-failure-details-label;
+    in property <string> mcp-failure-copy-label;
     in property <string> mcp-clients-title;
     in property <string> mcp-clients-description;
     in property <string> mcp-clients-refresh-label;
     callback mcp-refresh();
     callback mcp-toggle(string, bool);
     callback mcp-local-pref(string);
+    callback mcp-restart();
+    callback mcp-copy-endpoint();
+    callback mcp-copy-failure();
+    callback mcp-toggle-failure-details();
+    callback mcp-choose-root();
+    callback mcp-tool-access-open-changed(bool);
+    callback mcp-tool-search-changed(string);
+    callback mcp-tool-filter-chosen(int);
+    callback mcp-tool-reset();
+    callback mcp-tool-toggle(string, bool);
+    callback mcp-tool-group-toggle(bool, bool);
+    callback mcp-tool-group-expand(bool);
     callback section-chosen(string);
     callback switch-toggled(string);
     callback option-chosen(string, int);
@@ -2823,7 +2890,14 @@ component SettingsDialog inherits DialogFrame {
     dismiss => { root.done(); }
     keys := FocusScope {
         key-pressed(event) => {
-            if (event.text == Key.Escape) { root.done(); return accept; }
+            if (event.text == Key.Escape) {
+                if (root.active-section == "mcp" && root.mcp-tool-access-open) {
+                    root.mcp-tool-access-open-changed(false);
+                    return accept;
+                }
+                root.done();
+                return accept;
+            }
             reject
         }
         VerticalLayout {
@@ -2882,7 +2956,53 @@ component SettingsDialog inherits DialogFrame {
                             accessible-role: text;
                         }
                     }
-                    if !(root.active-section == "storage" && root.storage-editing): Text {
+                    if root.active-section == "mcp" && root.mcp-tool-access-open: HorizontalLayout {
+                        spacing: Tokens.spacing * 1.5;
+                        alignment: start;
+                        Text {
+                            text: root.heading;
+                            vertical-alignment: center;
+                            font-family: Theme.font-ui;
+                            font-size: 14px;
+                            font-weight: Tokens.font-weight-semibold;
+                            color: Theme.muted;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                width: Tokens.spacing * 3;
+                                height: Tokens.spacing * 3;
+                                source: @image-url("icons/chevron-right.svg");
+                                colorize: Theme.muted.with-alpha(0.7);
+                                accessible-role: none;
+                            }
+                        }
+                        AppButton {
+                            medium: false;
+                            text: root.mcp-section-title;
+                            clicked => { root.mcp-tool-access-open-changed(false); }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                width: Tokens.spacing * 3;
+                                height: Tokens.spacing * 3;
+                                source: @image-url("icons/chevron-right.svg");
+                                colorize: Theme.muted.with-alpha(0.7);
+                                accessible-role: none;
+                            }
+                        }
+                        Text {
+                            text: root.mcp-tool-access-label;
+                            vertical-alignment: center;
+                            font-family: Theme.font-ui;
+                            font-size: 14px;
+                            font-weight: Tokens.font-weight-semibold;
+                            color: Theme.surface;
+                            accessible-role: text;
+                        }
+                    }
+                    if !(root.active-section == "storage" && root.storage-editing) && !(root.active-section == "mcp" && root.mcp-tool-access-open): Text {
                         text: root.heading;
                         font-family: Theme.font-ui;
                         font-size: 14px;
@@ -2978,8 +3098,378 @@ component SettingsDialog inherits DialogFrame {
                     }
                 }
                 Rectangle { width: 1px; background: Theme.border; }
+                // Tool access drill-in (`CapabilityPage.vue` + `ToolAccessSettingsPanel.vue`).
+                if root.active-section == "mcp" && root.mcp-tool-access-open: VerticalLayout {
+                    horizontal-stretch: 1;
+                    VerticalLayout {
+                        padding-left: Tokens.spacing * 6;
+                        padding-right: Tokens.spacing * 6;
+                        padding-top: Tokens.spacing * 4;
+                        padding-bottom: Tokens.spacing * 3;
+                        spacing: Tokens.spacing * 3;
+                        Text {
+                            text: root.mcp-tool-access-description;
+                            wrap: word-wrap;
+                            font-family: Theme.font-ui;
+                            font-size: 12px;
+                            color: Theme.muted;
+                        }
+                        HorizontalLayout {
+                            spacing: Tokens.spacing * 2;
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                height: Tokens.spacing * 8;
+                                border-radius: Tokens.radius-field;
+                                border-width: 1px;
+                                border-color: search-field.has-focus ? Theme.accent : Theme.border;
+                                background: Theme.input;
+                                HorizontalLayout {
+                                    padding-left: Tokens.spacing * 2.5;
+                                    padding-right: Tokens.spacing * 2.5;
+                                    search-field := TextInput {
+                                        horizontal-stretch: 1;
+                                        vertical-alignment: center;
+                                        font-family: Theme.font-ui;
+                                        font-size: 12px;
+                                        color: Theme.surface;
+                                        text <=> root.mcp-tool-search;
+                                        accessible-role: text-input;
+                                        accessible-label: root.mcp-tool-search-placeholder;
+                                        edited => { root.mcp-tool-search-changed(self.text); }
+                                    }
+                                }
+                                if root.mcp-tool-search == "": Text {
+                                    x: Tokens.spacing * 2.5;
+                                    y: 0;
+                                    height: parent.height;
+                                    vertical-alignment: center;
+                                    text: root.mcp-tool-search-placeholder;
+                                    font-family: Theme.font-ui;
+                                    font-size: 12px;
+                                    color: Theme.muted;
+                                    accessible-role: none;
+                                }
+                            }
+                            Rectangle {
+                                height: Tokens.spacing * 8;
+                                border-radius: Tokens.radius-field;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                background: Theme.input;
+                                HorizontalLayout {
+                                    padding-left: Tokens.spacing * 2.5;
+                                    padding-right: Tokens.spacing * 2;
+                                    spacing: Tokens.spacing * 1.5;
+                                    Text {
+                                        text: root.mcp-tool-filter == 1 ? "Enabled" : (root.mcp-tool-filter == 2 ? "Disabled" : "All");
+                                        vertical-alignment: center;
+                                        font-family: Theme.font-ui;
+                                        font-size: 12px;
+                                        color: Theme.surface;
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Image {
+                                            width: Tokens.spacing * 3;
+                                            height: Tokens.spacing * 3;
+                                            source: @image-url("icons/chevron-down.svg");
+                                            colorize: Theme.muted;
+                                            accessible-role: none;
+                                        }
+                                    }
+                                }
+                                filter-menu := PopupWindow {
+                                    x: 0;
+                                    y: parent.height + 4px;
+                                    width: 120px;
+                                    Rectangle {
+                                        border-radius: Tokens.radius-lg;
+                                        border-width: 1px;
+                                        border-color: Theme.border;
+                                        background: Theme.raised;
+                                        VerticalLayout {
+                                            padding: Tokens.spacing * 1;
+                                            spacing: Tokens.spacing * 0.5;
+                                            for opt[idx] in ["All", "Enabled", "Disabled"]: Rectangle {
+                                                height: Tokens.spacing * 7;
+                                                border-radius: Tokens.radius-field;
+                                                background: root.mcp-tool-filter == idx ? Theme.hover : transparent;
+                                                HorizontalLayout {
+                                                    padding-left: Tokens.spacing * 2;
+                                                    padding-right: Tokens.spacing * 2;
+                                                    Text {
+                                                        text: opt;
+                                                        vertical-alignment: center;
+                                                        font-family: Theme.font-ui;
+                                                        font-size: 12px;
+                                                        color: Theme.surface;
+                                                    }
+                                                }
+                                                TouchArea {
+                                                    mouse-cursor: pointer;
+                                                    clicked => {
+                                                        root.mcp-tool-filter-chosen(idx);
+                                                        filter-menu.close();
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { filter-menu.show(); }
+                                }
+                            }
+                            AppButton {
+                                medium: true;
+                                variant: 1;
+                                text: root.mcp-tool-restore-label;
+                                clicked => { root.mcp-tool-reset(); }
+                            }
+                        }
+                    }
+                    Rectangle { height: 1px; background: Theme.border; }
+                    Flickable {
+                        vertical-stretch: 1;
+                        content-height: tools-body.preferred-height;
+                        tools-body := VerticalLayout {
+                            width: parent.width;
+                            padding-left: Tokens.spacing * 6;
+                            padding-right: Tokens.spacing * 6;
+                            padding-top: Tokens.spacing * 4;
+                            padding-bottom: Tokens.spacing * 6;
+                            spacing: Tokens.spacing * 3;
+                            alignment: start;
+                            if !root.mcp-has-matching-tools: Text {
+                                text: root.mcp-no-matching-tools-label;
+                                font-size: 12px;
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                            }
+                            if root.mcp-has-matching-tools: Rectangle {
+                                border-radius: Tokens.radius-xl;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                background: Theme.panel;
+                                clip: true;
+                                VerticalLayout {
+                                    if root.mcp-read-tools.length > 0: VerticalLayout {
+                                        Rectangle {
+                                            background: Theme.panel-field;
+                                            min-height: Tokens.spacing * 8;
+                                            HorizontalLayout {
+                                                padding-left: Tokens.spacing * 3;
+                                                padding-right: Tokens.spacing * 3;
+                                                padding-top: Tokens.spacing * 1;
+                                                padding-bottom: Tokens.spacing * 1;
+                                                spacing: Tokens.spacing * 3;
+                                                VerticalLayout {
+                                                    alignment: center;
+                                                    SwitchToggle {
+                                                        checked: root.mcp-read-state == 2;
+                                                        mixed: root.mcp-read-state == 1;
+                                                        label: root.mcp-read-tools-label;
+                                                        toggled => { root.mcp-tool-group-toggle(true, root.mcp-read-state == 0); }
+                                                    }
+                                                }
+                                                Rectangle {
+                                                    horizontal-stretch: 1;
+                                                    HorizontalLayout {
+                                                        spacing: Tokens.spacing * 1.5;
+                                                        alignment: start;
+                                                        VerticalLayout {
+                                                            alignment: center;
+                                                            Image {
+                                                                width: Tokens.spacing * 3;
+                                                                height: Tokens.spacing * 3;
+                                                                source: root.mcp-read-expanded ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
+                                                                colorize: Theme.muted;
+                                                                accessible-role: none;
+                                                            }
+                                                        }
+                                                        Text {
+                                                            text: root.mcp-read-tools-label;
+                                                            vertical-alignment: center;
+                                                            font-size: 12px;
+                                                            font-weight: Tokens.font-weight-semibold;
+                                                            color: Theme.surface;
+                                                        }
+                                                    }
+                                                    TouchArea {
+                                                        mouse-cursor: pointer;
+                                                        clicked => { root.mcp-tool-group-expand(true); }
+                                                    }
+                                                }
+                                                Text {
+                                                    text: root.mcp-read-count;
+                                                    vertical-alignment: center;
+                                                    font-size: 11px;
+                                                    color: Theme.muted;
+                                                }
+                                            }
+                                        }
+                                        if root.mcp-read-expanded: VerticalLayout {
+                                            for tool in root.mcp-read-tools: VerticalLayout {
+                                                Rectangle { height: 1px; background: Theme.border; }
+                                                HorizontalLayout {
+                                                    min-height: Tokens.spacing * 8;
+                                                    padding-left: Tokens.spacing * 3;
+                                                    padding-right: Tokens.spacing * 3;
+                                                    padding-top: Tokens.spacing * 1.5;
+                                                    padding-bottom: Tokens.spacing * 1.5;
+                                                    spacing: Tokens.spacing * 3;
+                                                    VerticalLayout {
+                                                        alignment: center;
+                                                        SwitchToggle {
+                                                            checked: tool.enabled;
+                                                            label: tool.name;
+                                                            toggled => { root.mcp-tool-toggle(tool.name, !tool.enabled); }
+                                                        }
+                                                    }
+                                                    Text {
+                                                        width: 160px;
+                                                        text: tool.name;
+                                                        vertical-alignment: center;
+                                                        font-family: Theme.font-mono;
+                                                        font-size: 11px;
+                                                        font-weight: Tokens.font-weight-medium;
+                                                        color: Theme.surface;
+                                                        overflow: elide;
+                                                    }
+                                                    Text {
+                                                        horizontal-stretch: 1;
+                                                        text: tool.description;
+                                                        vertical-alignment: center;
+                                                        font-size: 12px;
+                                                        color: Theme.muted;
+                                                        overflow: elide;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if root.mcp-read-tools.length > 0 && root.mcp-write-tools.length > 0: Rectangle { height: 1px; background: Theme.border; }
+                                    if root.mcp-write-tools.length > 0: VerticalLayout {
+                                        Rectangle {
+                                            background: Theme.panel-field;
+                                            min-height: Tokens.spacing * 8;
+                                            HorizontalLayout {
+                                                padding-left: Tokens.spacing * 3;
+                                                padding-right: Tokens.spacing * 3;
+                                                padding-top: Tokens.spacing * 1;
+                                                padding-bottom: Tokens.spacing * 1;
+                                                spacing: Tokens.spacing * 3;
+                                                VerticalLayout {
+                                                    alignment: center;
+                                                    SwitchToggle {
+                                                        checked: root.mcp-write-state == 2;
+                                                        mixed: root.mcp-write-state == 1;
+                                                        label: root.mcp-write-tools-label;
+                                                        toggled => { root.mcp-tool-group-toggle(false, root.mcp-write-state == 0); }
+                                                    }
+                                                }
+                                                Rectangle {
+                                                    horizontal-stretch: 1;
+                                                    HorizontalLayout {
+                                                        spacing: Tokens.spacing * 1.5;
+                                                        alignment: start;
+                                                        VerticalLayout {
+                                                            alignment: center;
+                                                            Image {
+                                                                width: Tokens.spacing * 3;
+                                                                height: Tokens.spacing * 3;
+                                                                source: root.mcp-write-expanded ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
+                                                                colorize: Theme.muted;
+                                                                accessible-role: none;
+                                                            }
+                                                        }
+                                                        Text {
+                                                            text: root.mcp-write-tools-label;
+                                                            vertical-alignment: center;
+                                                            font-size: 12px;
+                                                            font-weight: Tokens.font-weight-semibold;
+                                                            color: Theme.surface;
+                                                        }
+                                                    }
+                                                    TouchArea {
+                                                        mouse-cursor: pointer;
+                                                        clicked => { root.mcp-tool-group-expand(false); }
+                                                    }
+                                                }
+                                                Text {
+                                                    text: root.mcp-write-count;
+                                                    vertical-alignment: center;
+                                                    font-size: 11px;
+                                                    color: Theme.muted;
+                                                }
+                                            }
+                                        }
+                                        if root.mcp-write-expanded: VerticalLayout {
+                                            for tool in root.mcp-write-tools: VerticalLayout {
+                                                Rectangle { height: 1px; background: Theme.border; }
+                                                HorizontalLayout {
+                                                    min-height: Tokens.spacing * 8;
+                                                    padding-left: Tokens.spacing * 3;
+                                                    padding-right: Tokens.spacing * 3;
+                                                    padding-top: Tokens.spacing * 1.5;
+                                                    padding-bottom: Tokens.spacing * 1.5;
+                                                    spacing: Tokens.spacing * 3;
+                                                    VerticalLayout {
+                                                        alignment: center;
+                                                        SwitchToggle {
+                                                            checked: tool.enabled;
+                                                            label: tool.name;
+                                                            toggled => { root.mcp-tool-toggle(tool.name, !tool.enabled); }
+                                                        }
+                                                    }
+                                                    Text {
+                                                        width: 160px;
+                                                        text: tool.name;
+                                                        vertical-alignment: center;
+                                                        font-family: Theme.font-mono;
+                                                        font-size: 11px;
+                                                        font-weight: Tokens.font-weight-medium;
+                                                        color: Theme.surface;
+                                                        overflow: elide;
+                                                    }
+                                                    Text {
+                                                        horizontal-stretch: 1;
+                                                        text: tool.description;
+                                                        vertical-alignment: center;
+                                                        font-size: 12px;
+                                                        color: Theme.muted;
+                                                        overflow: elide;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: Tokens.spacing * 3;
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: root.mcp-tools-restart-notice;
+                                    wrap: word-wrap;
+                                    font-size: 11px;
+                                    color: Theme.muted;
+                                    vertical-alignment: center;
+                                }
+                                AppButton {
+                                    medium: false;
+                                    variant: 1;
+                                    enabled: !root.mcp-restarting;
+                                    text: root.mcp-restart-label;
+                                    clicked => { root.mcp-restart(); }
+                                }
+                            }
+                        }
+                    }
+                }
                 // `SettingsPage`: `p-6`, sections `gap-6`.
-                Flickable {
+                if !(root.active-section == "mcp" && root.mcp-tool-access-open): Flickable {
                     horizontal-stretch: 1;
                     content-height: page.preferred-height;
                     page := VerticalLayout {
@@ -3221,22 +3711,112 @@ component SettingsDialog inherits DialogFrame {
                             spacing: Tokens.spacing * 6;
                             VerticalLayout {
                                 spacing: Tokens.spacing * 3;
-                                VerticalLayout {
-                                    spacing: Tokens.spacing * 1.5;
-                                    Text {
-                                        text: root.mcp-local-title;
-                                        font-family: Theme.font-ui;
-                                        font-size: 13px;
-                                        font-weight: Tokens.font-weight-semibold;
-                                        color: Theme.surface;
-                                        accessible-role: text;
+                                HorizontalLayout {
+                                    spacing: Tokens.spacing * 3;
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        spacing: Tokens.spacing * 1.5;
+                                        Text {
+                                            text: root.mcp-local-title;
+                                            font-family: Theme.font-ui;
+                                            font-size: 13px;
+                                            font-weight: Tokens.font-weight-semibold;
+                                            color: Theme.surface;
+                                            accessible-role: text;
+                                        }
+                                        Text {
+                                            text: root.mcp-local-description;
+                                            wrap: word-wrap;
+                                            font-family: Theme.font-ui;
+                                            font-size: 12px;
+                                            color: Theme.muted;
+                                        }
                                     }
-                                    Text {
-                                        text: root.mcp-local-description;
-                                        wrap: word-wrap;
-                                        font-family: Theme.font-ui;
-                                        font-size: 12px;
-                                        color: Theme.muted;
+                                    if !root.mcp-failure-visible: VerticalLayout {
+                                        alignment: start;
+                                        AppButton {
+                                            medium: false;
+                                            variant: 1;
+                                            enabled: !root.mcp-restarting;
+                                            text: root.mcp-restart-label;
+                                            clicked => { root.mcp-restart(); }
+                                        }
+                                    }
+                                }
+                                Rectangle {
+                                    border-radius: Tokens.radius-xl;
+                                    border-width: 1px;
+                                    border-color: Theme.border;
+                                    background: Theme.panel;
+                                    clip: true;
+                                    VerticalLayout {
+                                        VerticalLayout {
+                                            padding: Tokens.spacing * 3;
+                                            spacing: Tokens.spacing * 1;
+                                            HorizontalLayout {
+                                                spacing: Tokens.spacing * 1.5;
+                                                alignment: start;
+                                                VerticalLayout {
+                                                    alignment: center;
+                                                    Rectangle {
+                                                        width: 8px;
+                                                        height: 8px;
+                                                        border-radius: 4px;
+                                                        background: root.mcp-status == 2 ? Theme.success : (root.mcp-status == 4 ? Theme.error : Theme.muted);
+                                                    }
+                                                }
+                                                Text {
+                                                    text: root.mcp-status-label;
+                                                    font-size: 12px;
+                                                    font-weight: Tokens.font-weight-medium;
+                                                    color: root.mcp-status == 4 ? Theme.error : Theme.surface;
+                                                    accessible-role: text;
+                                                }
+                                            }
+                                            if root.mcp-version != "": HorizontalLayout {
+                                                spacing: Tokens.spacing * 1;
+                                                alignment: start;
+                                                Text {
+                                                    text: root.mcp-version-label;
+                                                    font-size: 11px;
+                                                    color: Theme.muted;
+                                                }
+                                                Text {
+                                                    text: root.mcp-version;
+                                                    font-family: Theme.font-mono;
+                                                    font-size: 11px;
+                                                    color: Theme.muted;
+                                                }
+                                            }
+                                        }
+                                        Rectangle { height: 1px; background: Theme.border; }
+                                        Rectangle {
+                                            background: Theme.input;
+                                            HorizontalLayout {
+                                                padding-left: Tokens.spacing * 3;
+                                                padding-right: Tokens.spacing * 2;
+                                                padding-top: Tokens.spacing * 2;
+                                                padding-bottom: Tokens.spacing * 2;
+                                                spacing: Tokens.spacing * 2;
+                                                Text {
+                                                    horizontal-stretch: 1;
+                                                    vertical-alignment: center;
+                                                    text: root.mcp-endpoint;
+                                                    font-family: Theme.font-mono;
+                                                    font-size: 11px;
+                                                    color: Theme.surface;
+                                                    overflow: elide;
+                                                }
+                                                AppButton {
+                                                    medium: false;
+                                                    variant: 0;
+                                                    icon: root.mcp-endpoint-copied ? @image-url("icons/check.svg") : @image-url("icons/copy.svg");
+                                                    has-icon: true;
+                                                    text: root.mcp-endpoint-copied ? root.mcp-copied-label : root.mcp-copy-label;
+                                                    clicked => { root.mcp-copy-endpoint(); }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                                 Rectangle {
@@ -3245,24 +3825,6 @@ component SettingsDialog inherits DialogFrame {
                                     border-color: Theme.border;
                                     background: Theme.panel;
                                     VerticalLayout {
-                                        HorizontalLayout {
-                                            padding: Tokens.spacing * 3;
-                                            spacing: Tokens.spacing * 2;
-                                            Text {
-                                                text: root.mcp-status-label;
-                                                font-size: 12px;
-                                                font-weight: Tokens.font-weight-medium;
-                                                color: Theme.muted;
-                                            }
-                                            Rectangle { horizontal-stretch: 1; }
-                                            if root.mcp-install-command != "": Text {
-                                                text: root.mcp-install-command;
-                                                font-family: Theme.font-mono;
-                                                font-size: 11px;
-                                                color: Theme.muted;
-                                            }
-                                        }
-                                        Rectangle { height: 1px; background: Theme.border; }
                                         HorizontalLayout {
                                             padding: Tokens.spacing * 3;
                                             spacing: Tokens.spacing * 4;
@@ -3298,6 +3860,147 @@ component SettingsDialog inherits DialogFrame {
                                                     label: root.mcp-selection-label;
                                                     toggled => { root.mcp-local-pref("selection-only"); }
                                                 }
+                                            }
+                                        }
+                                        Rectangle { height: 1px; background: Theme.border; }
+                                        HorizontalLayout {
+                                            padding: Tokens.spacing * 3;
+                                            spacing: Tokens.spacing * 4;
+                                            VerticalLayout {
+                                                horizontal-stretch: 1;
+                                                spacing: Tokens.spacing * 1;
+                                                Text { text: root.mcp-root-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                                Text { text: root.mcp-root-display; wrap: word-wrap; font-family: Theme.font-mono; font-size: 11px; color: Theme.surface; }
+                                                Text { text: root.mcp-root-description; wrap: word-wrap; font-size: 11px; color: Theme.muted; }
+                                            }
+                                            VerticalLayout {
+                                                alignment: center;
+                                                HorizontalLayout {
+                                                    spacing: Tokens.spacing * 2;
+                                                    if root.mcp-root-custom: AppButton {
+                                                        medium: false;
+                                                        variant: 1;
+                                                        text: root.mcp-root-default-label;
+                                                        clicked => { root.mcp-local-pref("reset-root"); }
+                                                    }
+                                                    AppButton {
+                                                        medium: false;
+                                                        variant: 1;
+                                                        text: root.mcp-root-choose-label;
+                                                        clicked => { root.mcp-choose-root(); }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        Rectangle { height: 1px; background: Theme.border; }
+                                        HorizontalLayout {
+                                            padding: Tokens.spacing * 3;
+                                            spacing: Tokens.spacing * 4;
+                                            VerticalLayout {
+                                                horizontal-stretch: 1;
+                                                spacing: Tokens.spacing * 0.5;
+                                                Text { text: root.mcp-tool-access-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                                Text { text: root.mcp-tools-summary; wrap: word-wrap; font-size: 11px; color: Theme.muted; }
+                                            }
+                                            VerticalLayout {
+                                                alignment: center;
+                                                AppButton {
+                                                    medium: false;
+                                                    variant: 1;
+                                                    text: root.mcp-edit-label;
+                                                    clicked => { root.mcp-tool-access-open-changed(true); }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if root.mcp-failure-visible: Rectangle {
+                                    border-radius: Tokens.radius-lg;
+                                    border-width: 1px;
+                                    border-color: Theme.error-border;
+                                    background: Theme.error-bg;
+                                    VerticalLayout {
+                                        padding: Tokens.spacing * 3;
+                                        spacing: Tokens.spacing * 2;
+                                        VerticalLayout {
+                                            spacing: Tokens.spacing * 1;
+                                            Text {
+                                                text: root.mcp-failure-heading;
+                                                wrap: word-wrap;
+                                                font-size: 12px;
+                                                font-weight: Tokens.font-weight-medium;
+                                                color: Theme.error;
+                                            }
+                                            Text {
+                                                text: root.mcp-failure-description;
+                                                wrap: word-wrap;
+                                                font-size: 12px;
+                                                color: Theme.surface;
+                                            }
+                                        }
+                                        if root.mcp-failure-detail != "": VerticalLayout {
+                                            spacing: Tokens.spacing * 1;
+                                            Rectangle {
+                                                height: Tokens.spacing * 5;
+                                                HorizontalLayout {
+                                                    spacing: Tokens.spacing * 1;
+                                                    alignment: start;
+                                                    VerticalLayout {
+                                                        alignment: center;
+                                                        Image {
+                                                            width: Tokens.spacing * 3;
+                                                            height: Tokens.spacing * 3;
+                                                            source: root.mcp-failure-details-open ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
+                                                            colorize: Theme.muted;
+                                                            accessible-role: none;
+                                                        }
+                                                    }
+                                                    Text {
+                                                        text: root.mcp-failure-details-label;
+                                                        vertical-alignment: center;
+                                                        font-size: 11px;
+                                                        color: Theme.muted;
+                                                    }
+                                                }
+                                                TouchArea {
+                                                    mouse-cursor: pointer;
+                                                    clicked => { root.mcp-toggle-failure-details(); }
+                                                }
+                                            }
+                                            if root.mcp-failure-details-open: Rectangle {
+                                                border-radius: Tokens.radius-lg;
+                                                border-width: 1px;
+                                                border-color: Theme.border;
+                                                background: Theme.input;
+                                                VerticalLayout {
+                                                    padding: Tokens.spacing * 2;
+                                                    Text {
+                                                        text: root.mcp-failure-detail;
+                                                        wrap: word-wrap;
+                                                        font-family: Theme.font-mono;
+                                                        font-size: 11px;
+                                                        color: Theme.muted;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        HorizontalLayout {
+                                            spacing: Tokens.spacing * 2;
+                                            alignment: start;
+                                            AppButton {
+                                                medium: false;
+                                                variant: 2;
+                                                enabled: !root.mcp-restarting;
+                                                text: root.mcp-restart-label;
+                                                clicked => { root.mcp-restart(); }
+                                            }
+                                            AppButton {
+                                                medium: false;
+                                                variant: 1;
+                                                icon: root.mcp-failure-copied ? @image-url("icons/check.svg") : @image-url("icons/copy.svg");
+                                                has-icon: true;
+                                                text: root.mcp-failure-copied ? root.mcp-copied-label : root.mcp-failure-copy-label;
+                                                clicked => { root.mcp-copy-failure(); }
                                             }
                                         }
                                     }
@@ -3561,9 +4264,9 @@ component SettingsDialog inherits DialogFrame {
                     }
                 }
             }
-            Rectangle { height: 1px; background: Theme.border; }
+            if !(root.active-section == "mcp" && root.mcp-tool-access-open): Rectangle { height: 1px; background: Theme.border; }
             // `footer: border-t px-4 py-3 justify-end`, Cancel + Save in edit mode, else Done.
-            HorizontalLayout {
+            if !(root.active-section == "mcp" && root.mcp-tool-access-open): HorizontalLayout {
                 padding-left: Tokens.spacing * 4;
                 padding-right: Tokens.spacing * 4;
                 padding-top: Tokens.spacing * 3;
@@ -3987,31 +4690,89 @@ export component MainWindow inherits MenuWindow {
     callback storage-test();
     callback storage-save();
 
-    // MCP settings (`MCPWorkspacePanel.vue`, `MCPClientsSection.vue`).
+    // MCP settings (`MCPWorkspacePanel.vue`, `MCPSettingsPanel.vue`, `MCPClientsSection.vue`, `ToolAccessSettingsPanel.vue`).
     in property <[McpClientRowData]> mcp-clients;
     in property <bool> mcp-loading;
     in property <bool> mcp-pending;
     in property <string> mcp-install-command;
+    in property <int> mcp-status;
+    in property <string> mcp-version;
+    in property <string> mcp-endpoint;
+    in property <bool> mcp-endpoint-copied;
+    in property <bool> mcp-restarting;
+    in property <bool> mcp-failure-visible;
+    in property <string> mcp-failure-heading;
+    in property <string> mcp-failure-description;
+    in property <string> mcp-failure-detail;
+    in property <bool> mcp-failure-details-open;
+    in property <bool> mcp-failure-copied;
     in property <bool> mcp-auth-enabled;
     in property <bool> mcp-selection-only;
     in property <string> mcp-root-directory;
+    in property <string> mcp-root-display;
+    in property <bool> mcp-root-custom;
+    in property <string> mcp-tools-summary;
+    in property <bool> mcp-tool-access-open;
+    in-out property <string> mcp-tool-search;
+    in property <int> mcp-tool-filter;
+    in property <[McpToolRowData]> mcp-read-tools;
+    in property <[McpToolRowData]> mcp-write-tools;
+    in property <string> mcp-read-count;
+    in property <string> mcp-write-count;
+    in property <int> mcp-read-state;
+    in property <int> mcp-write-state;
+    in property <bool> mcp-read-expanded;
+    in property <bool> mcp-write-expanded;
+    in property <bool> mcp-has-matching-tools;
     in property <bool> mcp-alert-visible;
     in property <bool> mcp-alert-error;
     in property <string> mcp-alert-heading;
     in property <string> mcp-alert-description;
+    in property <string> mcp-section-title;
     in property <string> mcp-local-title;
     in property <string> mcp-local-description;
     in property <string> mcp-status-label;
+    in property <string> mcp-version-label;
+    in property <string> mcp-restart-label;
+    in property <string> mcp-copy-label;
+    in property <string> mcp-copied-label;
     in property <string> mcp-auth-label;
     in property <string> mcp-auth-description;
     in property <string> mcp-selection-label;
     in property <string> mcp-selection-description;
+    in property <string> mcp-root-label;
+    in property <string> mcp-root-description;
+    in property <string> mcp-root-choose-label;
+    in property <string> mcp-root-default-label;
+    in property <string> mcp-tool-access-label;
+    in property <string> mcp-edit-label;
+    in property <string> mcp-tool-access-description;
+    in property <string> mcp-tool-search-placeholder;
+    in property <string> mcp-tool-restore-label;
+    in property <string> mcp-read-tools-label;
+    in property <string> mcp-write-tools-label;
+    in property <string> mcp-no-matching-tools-label;
+    in property <string> mcp-tools-restart-notice;
+    in property <string> mcp-failure-details-label;
+    in property <string> mcp-failure-copy-label;
     in property <string> mcp-clients-title;
     in property <string> mcp-clients-description;
     in property <string> mcp-clients-refresh-label;
     callback mcp-refresh();
     callback mcp-toggle(string, bool);
     callback mcp-local-pref(string);
+    callback mcp-restart();
+    callback mcp-copy-endpoint();
+    callback mcp-copy-failure();
+    callback mcp-toggle-failure-details();
+    callback mcp-choose-root();
+    callback mcp-tool-access-open-changed(bool);
+    callback mcp-tool-search-changed(string);
+    callback mcp-tool-filter-chosen(int);
+    callback mcp-tool-reset();
+    callback mcp-tool-toggle(string, bool);
+    callback mcp-tool-group-toggle(bool, bool);
+    callback mcp-tool-group-expand(bool);
 
     public function focus-unsaved() { unsaved.focus-save(); }
     public function focus-disk-change() { disk-change.focus-ignore(); }
@@ -4383,26 +5144,84 @@ export component MainWindow inherits MenuWindow {
         mcp-loading: root.mcp-loading;
         mcp-pending: root.mcp-pending;
         mcp-install-command: root.mcp-install-command;
+        mcp-status: root.mcp-status;
+        mcp-version: root.mcp-version;
+        mcp-endpoint: root.mcp-endpoint;
+        mcp-endpoint-copied: root.mcp-endpoint-copied;
+        mcp-restarting: root.mcp-restarting;
+        mcp-failure-visible: root.mcp-failure-visible;
+        mcp-failure-heading: root.mcp-failure-heading;
+        mcp-failure-description: root.mcp-failure-description;
+        mcp-failure-detail: root.mcp-failure-detail;
+        mcp-failure-details-open: root.mcp-failure-details-open;
+        mcp-failure-copied: root.mcp-failure-copied;
         mcp-auth-enabled: root.mcp-auth-enabled;
         mcp-selection-only: root.mcp-selection-only;
         mcp-root-directory: root.mcp-root-directory;
+        mcp-root-display: root.mcp-root-display;
+        mcp-root-custom: root.mcp-root-custom;
+        mcp-tools-summary: root.mcp-tools-summary;
+        mcp-tool-access-open: root.mcp-tool-access-open;
+        mcp-tool-search <=> root.mcp-tool-search;
+        mcp-tool-filter: root.mcp-tool-filter;
+        mcp-read-tools: root.mcp-read-tools;
+        mcp-write-tools: root.mcp-write-tools;
+        mcp-read-count: root.mcp-read-count;
+        mcp-write-count: root.mcp-write-count;
+        mcp-read-state: root.mcp-read-state;
+        mcp-write-state: root.mcp-write-state;
+        mcp-read-expanded: root.mcp-read-expanded;
+        mcp-write-expanded: root.mcp-write-expanded;
+        mcp-has-matching-tools: root.mcp-has-matching-tools;
         mcp-alert-visible: root.mcp-alert-visible;
         mcp-alert-error: root.mcp-alert-error;
         mcp-alert-heading: root.mcp-alert-heading;
         mcp-alert-description: root.mcp-alert-description;
+        mcp-section-title: root.mcp-section-title;
         mcp-local-title: root.mcp-local-title;
         mcp-local-description: root.mcp-local-description;
         mcp-status-label: root.mcp-status-label;
+        mcp-version-label: root.mcp-version-label;
+        mcp-restart-label: root.mcp-restart-label;
+        mcp-copy-label: root.mcp-copy-label;
+        mcp-copied-label: root.mcp-copied-label;
         mcp-auth-label: root.mcp-auth-label;
         mcp-auth-description: root.mcp-auth-description;
         mcp-selection-label: root.mcp-selection-label;
         mcp-selection-description: root.mcp-selection-description;
+        mcp-root-label: root.mcp-root-label;
+        mcp-root-description: root.mcp-root-description;
+        mcp-root-choose-label: root.mcp-root-choose-label;
+        mcp-root-default-label: root.mcp-root-default-label;
+        mcp-tool-access-label: root.mcp-tool-access-label;
+        mcp-edit-label: root.mcp-edit-label;
+        mcp-tool-access-description: root.mcp-tool-access-description;
+        mcp-tool-search-placeholder: root.mcp-tool-search-placeholder;
+        mcp-tool-restore-label: root.mcp-tool-restore-label;
+        mcp-read-tools-label: root.mcp-read-tools-label;
+        mcp-write-tools-label: root.mcp-write-tools-label;
+        mcp-no-matching-tools-label: root.mcp-no-matching-tools-label;
+        mcp-tools-restart-notice: root.mcp-tools-restart-notice;
+        mcp-failure-details-label: root.mcp-failure-details-label;
+        mcp-failure-copy-label: root.mcp-failure-copy-label;
         mcp-clients-title: root.mcp-clients-title;
         mcp-clients-description: root.mcp-clients-description;
         mcp-clients-refresh-label: root.mcp-clients-refresh-label;
         mcp-refresh => { root.mcp-refresh(); }
         mcp-toggle(id, enabled) => { root.mcp-toggle(id, enabled); }
         mcp-local-pref(id) => { root.mcp-local-pref(id); }
+        mcp-restart => { root.mcp-restart(); }
+        mcp-copy-endpoint => { root.mcp-copy-endpoint(); }
+        mcp-copy-failure => { root.mcp-copy-failure(); }
+        mcp-toggle-failure-details => { root.mcp-toggle-failure-details(); }
+        mcp-choose-root => { root.mcp-choose-root(); }
+        mcp-tool-access-open-changed(open) => { root.mcp-tool-access-open-changed(open); }
+        mcp-tool-search-changed(text) => { root.mcp-tool-search-changed(text); }
+        mcp-tool-filter-chosen(filter) => { root.mcp-tool-filter-chosen(filter); }
+        mcp-tool-reset => { root.mcp-tool-reset(); }
+        mcp-tool-toggle(name, enabled) => { root.mcp-tool-toggle(name, enabled); }
+        mcp-tool-group-toggle(is-read, enabled) => { root.mcp-tool-group-toggle(is-read, enabled); }
+        mcp-tool-group-expand(is-read) => { root.mcp-tool-group-expand(is-read); }
         section-chosen(id) => { root.settings-section-chosen(id); }
         switch-toggled(id) => { root.settings-switch-toggled(id); }
         option-chosen(id, index) => { root.settings-option-chosen(id, index); }

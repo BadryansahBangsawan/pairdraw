@@ -29,7 +29,7 @@ include!(concat!(env!("OUT_DIR"), "/menu-ui/menu_checked.rs"));
 mod canvas;
 mod home;
 mod panels;
-mod services;
+pub mod services;
 mod settings;
 mod u6;
 
@@ -234,6 +234,9 @@ pub fn apply_theme(window: &MainWindow, theme: ResolvedTheme, accent: &AccentPre
     global.set_well(token("--color-well"));
     global.set_faint(token("--color-faint"));
     global.set_error(token("--color-error"));
+    global.set_error_bg(token("--color-error-bg"));
+    global.set_error_border(token("--color-error-border"));
+    global.set_success(token("--color-success"));
     global.set_raised(token("--color-raised"));
     global.set_surface(token("--color-surface"));
     global.set_muted(token("--color-muted"));
@@ -1006,6 +1009,10 @@ pub trait FilePicker {
     fn pick_open(&mut self) -> Option<String>;
     /// Where to save `name`, or `None` when cancelled.
     fn pick_save(&mut self, name: &str) -> Option<String>;
+    /// A directory to select (e.g. MCP root directory), or `None` when cancelled.
+    fn pick_folder(&mut self) -> Option<String> {
+        None
+    }
 }
 
 /// No dialogs: the headless window (tests, flows, shots) answers every pick with Cancel.
@@ -1026,6 +1033,7 @@ impl FilePicker for NoFilePicker {
 pub struct QueuedFilePicker {
     pub open_queue: std::collections::VecDeque<String>,
     pub save_queue: std::collections::VecDeque<String>,
+    pub folder_queue: std::collections::VecDeque<String>,
 }
 
 impl FilePicker for QueuedFilePicker {
@@ -1035,6 +1043,10 @@ impl FilePicker for QueuedFilePicker {
 
     fn pick_save(&mut self, _name: &str) -> Option<String> {
         self.save_queue.pop_front()
+    }
+
+    fn pick_folder(&mut self) -> Option<String> {
+        self.folder_queue.pop_front()
     }
 }
 
@@ -1054,6 +1066,12 @@ impl FilePicker for SystemFilePicker {
             .add_filter("Figma design", &["fig"])
             .set_file_name(name)
             .save_file()
+            .map(|path| path.to_string_lossy().into_owned())
+    }
+
+    fn pick_folder(&mut self) -> Option<String> {
+        rfd::FileDialog::new()
+            .pick_folder()
             .map(|path| path.to_string_lossy().into_owned())
     }
 }
@@ -1858,7 +1876,7 @@ impl Shell {
 }
 
 /// `navigator.clipboard.writeText`: the macOS pasteboard through `pbcopy`.
-fn copy_to_clipboard(text: &str) -> bool {
+pub(super) fn copy_to_clipboard(text: &str) -> bool {
     use std::io::Write as _;
     if !cfg!(target_os = "macos") {
         return false;
@@ -2218,6 +2236,68 @@ pub fn install(
     {
         let with = with.clone();
         window.on_mcp_local_pref(move |id| with(&|shell| shell.mcp_toggle_local_pref(&id)));
+    }
+    {
+        let with = with.clone();
+        window.on_mcp_restart(move || with(&|shell| shell.mcp_restart_server()));
+    }
+    {
+        let with = with.clone();
+        window.on_mcp_copy_endpoint(move || with(&|shell| shell.mcp_copy_endpoint()));
+    }
+    {
+        let with = with.clone();
+        window.on_mcp_copy_failure(move || with(&|shell| shell.mcp_copy_failure()));
+    }
+    {
+        let with = with.clone();
+        window.on_mcp_toggle_failure_details(move || {
+            with(&|shell| shell.mcp_toggle_failure_details())
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_mcp_choose_root(move || with(&|shell| shell.mcp_choose_root_directory()));
+    }
+    {
+        let with = with.clone();
+        window.on_mcp_tool_access_open_changed(move |open| {
+            with(&|shell| shell.mcp_set_tool_access_open(open))
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_mcp_tool_search_changed(move |text| {
+            with(&|shell| shell.mcp_set_tool_search(&text))
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_mcp_tool_filter_chosen(move |filter| {
+            with(&|shell| shell.mcp_set_tool_filter(filter))
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_mcp_tool_reset(move || with(&|shell| shell.mcp_reset_tool_access()));
+    }
+    {
+        let with = with.clone();
+        window.on_mcp_tool_toggle(move |name, enabled| {
+            with(&|shell| shell.mcp_set_tool_enabled(&name, enabled))
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_mcp_tool_group_toggle(move |is_read, enabled| {
+            with(&|shell| shell.mcp_set_tool_group_enabled(is_read, enabled))
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_mcp_tool_group_expand(move |is_read| {
+            with(&|shell| shell.mcp_toggle_tool_group_expanded(is_read))
+        });
     }
     {
         let weak = Rc::downgrade(&shell);

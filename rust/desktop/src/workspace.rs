@@ -99,6 +99,11 @@ impl Workspace {
         self.apps.get(tab_id).cloned()
     }
 
+    /// Attaches an `App` to a registry document tab created provisionally for an MCP edit.
+    pub fn attach_app(&mut self, tab_id: &str, app: Rc<RefCell<App>>) {
+        self.apps.insert(tab_id.to_owned(), app);
+    }
+
     /// All open document tabs in tab-bar order: `(tab_id, name, app)`.
     pub fn document_tabs(&self) -> Vec<(String, String, Rc<RefCell<App>>)> {
         self.registry

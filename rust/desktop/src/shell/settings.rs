@@ -428,7 +428,7 @@ impl Shell {
     }
 
     /// Writes the dialog's section list and the open section's rows.
-    pub(super) fn refresh_settings(&self) {
+    pub fn refresh_settings(&self) {
         let Some(window) = self.window() else { return };
         let mut nav: Vec<SettingsNavItem> = Vec::new();
         let mut group = "";
@@ -480,6 +480,7 @@ impl Shell {
         self.services_ui.storage.editing = false;
         self.services_ui.storage.access_key_draft.clear();
         self.services_ui.storage.secret_key_draft.clear();
+        self.services_ui.mcp.tool_access_open = false;
         if let Some(window) = self.window() {
             window.set_settings_open(false);
             window.invoke_focus_canvas();
@@ -498,11 +499,15 @@ impl Shell {
             self.settings_section = id.to_owned();
             if id == "storage" {
                 self.load_storage_settings();
+                self.services_ui.mcp.tool_access_open = false;
             } else if id == "mcp" {
                 self.load_mcp_settings();
+                self.services_ui.mcp.tool_access_open = false;
                 if self.services_ui.mcp.statuses.is_empty() && !self.services_ui.mcp.loading {
                     self.mcp_refresh();
                 }
+            } else {
+                self.services_ui.mcp.tool_access_open = false;
             }
             self.refresh_settings();
         }

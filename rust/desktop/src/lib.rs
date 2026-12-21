@@ -8,6 +8,7 @@ mod command_labels;
 pub mod document;
 pub mod export;
 pub mod fuzzy;
+pub mod mcp;
 pub mod menu;
 pub mod render;
 pub mod services;
@@ -89,6 +90,9 @@ pub struct App {
     /// `undo.changes()` when the document was opened or last saved: `hasUnsavedChanges()` is a
     /// history change since then.
     saved_changes: u64,
+    /// Automation edits applied through the in-app MCP server (separate from `editor.undo`).
+    pub mcp_edits: u64,
+    saved_mcp_edits: u64,
     /// The canvas pointer input (tools, drags, text typing): `core_editor::canvas_input`.
     pub input: core_editor::canvas_input::CanvasInput,
     /// Counts overlay frames: the frame label cache rebuilds each frame (`sceneVersion`).
@@ -317,6 +321,8 @@ impl App {
             pinch_base: None,
             path: None,
             saved_changes: 0,
+            mcp_edits: 0,
+            saved_mcp_edits: 0,
             input: core_editor::canvas_input::CanvasInput::default(),
             frame: std::cell::Cell::new(0),
             ime: None,
@@ -332,12 +338,15 @@ impl App {
 
     /// `hasUnsavedChanges()`: the history changed since the document was opened or saved.
     pub fn has_unsaved_changes(&self) -> bool {
-        self.editor.undo.changes() != self.saved_changes
+        self.editor.undo.changes() != self.saved_changes || self.mcp_edits != self.saved_mcp_edits
     }
 
     /// `isBlankDocument()`: a new design nobody has edited or saved.
     pub fn is_blank(&self) -> bool {
-        self.path.is_none() && self.editor.undo.changes() == 0 && !self.has_unsaved_changes()
+        self.path.is_none()
+            && self.editor.undo.changes() == 0
+            && self.mcp_edits == 0
+            && !self.has_unsaved_changes()
     }
 
     /// The document's pages as the tab registry keeps them, and the page in front.
@@ -433,6 +442,7 @@ impl App {
             Ok(()) => {
                 self.path = Some(path.to_owned());
                 self.saved_changes = self.editor.undo.changes();
+                self.saved_mcp_edits = self.mcp_edits;
                 let _ = self.services.note_saved(path, self.saved_changes);
                 Ok(())
             }

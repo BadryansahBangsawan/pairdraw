@@ -200,6 +200,17 @@ impl Document {
         }
     }
 
+    /// Replaces the document's graph with `placeholder` and returns the live graph without
+    /// cloning, so an MCP call can borrow ownership for the duration of `execute_owned`.
+    pub fn swap_graph(&mut self, replacement: Graph) -> Graph {
+        match (&mut self.session, &mut self.read) {
+            (Some(session), _) => std::mem::replace(&mut session.graph, replacement),
+            (None, Some(graph)) => std::mem::replace(graph, replacement),
+            // INFALLIBLE: every constructor sets one of the two.
+            (None, None) => unreachable!("a document without a graph"),
+        }
+    }
+
     /// The first page of the document, as the app's `currentPageId` starts.
     pub fn first_page(&self) -> Option<JsString> {
         self.graph().get_pages(false).into_iter().next()

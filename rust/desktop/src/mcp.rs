@@ -1,0 +1,1069 @@
+//! In-app local MCP server (`pairdraw-mcp-server`) running over the desktop window's open
+//! documents (`Workspace`) and reusing `pairdraw-mcp-host` for tool execution and app-command
+//! classification.
+
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+use app_documents::agents::read_agent_session;
+use app_documents::files::{
+    assert_automation_save_destination, assert_automation_source_save_destination,
+    document_name_from_fig_path, unsaved_close_error, unsaved_document_error,
+};
+use app_documents::recent::RecentDocument;
+use app_documents::registry::{DocumentCommand, ResolveOptions, SessionDocumentState};
+use pairdraw_mcp_host::{
+    HostCallSession, call_names_node, host_app_command_name, request_edits_document,
+};
+use pairdraw_mcp_manifest::MCP_VERSION;
+use pairdraw_mcp_manifest::policy::{ToolPolicy, ToolScope};
+use pairdraw_mcp_server::{
+    ServerConfig, ServerHandle, ToolCallReply, ToolCallRequest, ToolHost, start_server,
+};
+use serde_json::{Map, Value, json};
+use tokio::sync::oneshot;
+
+use crate::shell::Shell;
+
+/// Default local MCP HTTP port matching `AUTOMATION_HTTP_PORT` (`packages/core/src/constants.ts`).
+pub const DEFAULT_MCP_HTTP_PORT: u16 = 7600;
+
+/// Status of the local MCP server (`MCPRuntimeStatus` in `src/app/automation/mcp/runtime.ts`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum McpRuntimeStatus {
+    #[default]
+    Idle,
+    Starting,
+    Running,
+    Stopped,
+    Error,
+}
+
+impl McpRuntimeStatus {
+    pub const fn code(self) -> i32 {
+        match self {
+            Self::Idle => 0,
+            Self::Starting => 1,
+            Self::Running => 2,
+            Self::Stopped => 3,
+            Self::Error => 4,
+        }
+    }
+}
+
+/// Configuration snapshot sent when starting or restarting the local MCP server.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LocalMcpLaunchConfig {
+    pub with_tcp: bool,
+    pub http_port: u16,
+    pub socket_path: Option<PathBuf>,
+    pub discovery_path: Option<PathBuf>,
+    pub auth_enabled: bool,
+    pub selection_only: bool,
+    pub root_directory: String,
+    pub disabled_tools: Vec<String>,
+}
+
+impl LocalMcpLaunchConfig {
+    pub fn endpoint_url(&self) -> String {
+        format!("http://127.0.0.1:{}/mcp", self.http_port)
+    }
+}
+
+/// User home directory for defaulting `PAIRDRAW_MCP_ROOT` (`src/app/automation/mcp/spawn.ts:530`).
+pub fn default_mcp_root() -> String {
+    #[cfg(windows)]
+    {
+        if let Some(profile) = std::env::var_os("USERPROFILE") {
+            return PathBuf::from(profile).to_string_lossy().into_owned();
+        }
+    }
+    std::env::var_os("HOME")
+        .map(|home| PathBuf::from(home).to_string_lossy().into_owned())
+        .unwrap_or_else(|| ".".to_owned())
+}
+
+/// Callback invoked on the Slint UI thread to handle one MCP/RPC request against `Shell`.
+type UiDispatcher =
+    Arc<dyn Fn(ToolCallRequest, oneshot::Sender<ToolCallReply>) + Send + Sync + 'static>;
+
+/// `ToolHost` implementation that forwards incoming `/rpc` and `/mcp` calls onto the Slint UI
+/// thread where `Workspace` and every open `App` live.
+pub struct DesktopToolHost {
+    connected: Arc<AtomicBool>,
+    dispatch_fn: UiDispatcher,
+}
+
+impl DesktopToolHost {
+    pub fn new(connected: Arc<AtomicBool>, dispatch_fn: UiDispatcher) -> Self {
+        Self {
+            connected,
+            dispatch_fn,
+        }
+    }
+}
+
+impl ToolHost for DesktopToolHost {
+    fn dispatch(&self, request: ToolCallRequest, reply: oneshot::Sender<ToolCallReply>) {
+        if !self.connected.load(Ordering::Acquire) {
+            let _ = reply.send(ToolCallReply::err(
+                pairdraw_mcp_server::DISCONNECTED_MESSAGE,
+            ));
+            return;
+        }
+        (self.dispatch_fn)(request, reply);
+    }
+
+    fn is_connected(&self) -> bool {
+        self.connected.load(Ordering::Acquire)
+    }
+}
+
+/// Owns the running `pairdraw-mcp-server` handle and its Tokio runtime.
+pub struct LocalMcpServer {
+    runtime: Option<tokio::runtime::Runtime>,
+    handle: Option<ServerHandle>,
+    connected: Arc<AtomicBool>,
+    pub endpoint: String,
+    pub version: String,
+    pub http_port: u16,
+    pub auth_token: Option<String>,
+    pub socket_path: Option<PathBuf>,
+    pub discovery_path: Option<PathBuf>,
+}
+
+impl LocalMcpServer {
+    pub fn start(config: &LocalMcpLaunchConfig, dispatch_fn: UiDispatcher) -> Result<Self, String> {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .thread_name("pairdraw-mcp")
+            .enable_all()
+            .build()
+            .map_err(|error| format!("Could not start MCP runtime: {error}"))?;
+        let connected = Arc::new(AtomicBool::new(true));
+        let host: Arc<dyn ToolHost> =
+            Arc::new(DesktopToolHost::new(Arc::clone(&connected), dispatch_fn));
+
+        let trimmed_root = config.root_directory.trim();
+        let mcp_root = if trimmed_root.is_empty() {
+            default_mcp_root()
+        } else {
+            trimmed_root.to_owned()
+        };
+
+        let policy = ToolPolicy {
+            allow_eval: false,
+            disabled_tools: config.disabled_tools.clone(),
+            scope: if config.selection_only {
+                ToolScope::Selection
+            } else {
+                ToolScope::Document
+            },
+        };
+
+        let auth_token = if config.auth_enabled {
+            None
+        } else {
+            Some(None)
+        };
+
+        let server_cfg = ServerConfig {
+            socket_path: config.socket_path.clone(),
+            discovery_path: config.discovery_path.clone(),
+            with_tcp: config.with_tcp,
+            http_port: config.http_port,
+            auth_token,
+            mcp_root: Some(mcp_root),
+            policy,
+            cors_origins: None,
+            rpc_timeout: pairdraw_mcp_server::BRIDGE_RPC_TIMEOUT,
+            version: MCP_VERSION.to_owned(),
+            host,
+        };
+
+        let handle = runtime.block_on(start_server(server_cfg))?;
+        let http_port = handle.http_port;
+        let auth_token = handle.auth_token.clone();
+        let socket_path = handle.socket_path.clone();
+        let discovery_path = handle.discovery_path.clone();
+        let endpoint = format!("http://127.0.0.1:{http_port}/mcp");
+
+        Ok(Self {
+            runtime: Some(runtime),
+            handle: Some(handle),
+            connected,
+            endpoint,
+            version: MCP_VERSION.to_owned(),
+            http_port,
+            auth_token,
+            socket_path,
+            discovery_path,
+        })
+    }
+
+    pub fn stop(&mut self) {
+        self.connected.store(false, Ordering::Release);
+        if let (Some(runtime), Some(handle)) = (self.runtime.take(), self.handle.take()) {
+            runtime.block_on(async move {
+                let _ = tokio::time::timeout(Duration::from_secs(3), handle.close()).await;
+            });
+            runtime.shutdown_timeout(Duration::from_millis(500));
+        }
+    }
+}
+
+impl Drop for LocalMcpServer {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+/// Per-window document IDs and `HostCallSession` state backing MCP calls on the real `Workspace`.
+pub struct DesktopMcpBridge {
+    /// Registry tab id -> automation-visible `doc-N`.
+    display_ids: HashMap<String, String>,
+    /// Automation-visible `doc-N` -> registry tab id.
+    display_reverse: HashMap<String, String>,
+    next_display: usize,
+    /// Per-tab `HostCallSession` (reuses `pairdraw-mcp-host`'s `run_actor_request` -> `handle_request`).
+    sessions: HashMap<String, HostCallSession>,
+}
+
+impl Default for DesktopMcpBridge {
+    fn default() -> Self {
+        Self {
+            display_ids: HashMap::new(),
+            display_reverse: HashMap::new(),
+            next_display: 1,
+            sessions: HashMap::new(),
+        }
+    }
+}
+
+impl DesktopMcpBridge {
+    pub fn display_of(&mut self, tab_id: &str) -> String {
+        if let Some(existing) = self.display_ids.get(tab_id) {
+            return existing.clone();
+        }
+        let display = format!("doc-{}", self.next_display);
+        self.next_display += 1;
+        self.display_ids.insert(tab_id.to_owned(), display.clone());
+        self.display_reverse
+            .insert(display.clone(), tab_id.to_owned());
+        display
+    }
+
+    fn map_document_id(&self, shell: &Shell, id: Option<&str>) -> Option<String> {
+        let id = id.filter(|value| !value.is_empty())?;
+        let stripped = id.strip_prefix("main:").unwrap_or(id);
+        if let Some(tab) = self.display_reverse.get(stripped) {
+            return Some(tab.clone());
+        }
+        let ws = shell.workspace.borrow();
+        if ws.app_of(id).is_some() {
+            return Some(id.to_owned());
+        }
+        if let Some(local) = ws.registry.local_document_id(id)
+            && ws.registry.get_tab(&local).is_some()
+        {
+            return Some(local);
+        }
+        Some(id.to_owned())
+    }
+
+    fn tab_for_display(&self, shell: &Shell, id: &str) -> Option<String> {
+        let stripped = id.strip_prefix("main:").unwrap_or(id);
+        if let Some(tab) = self.display_reverse.get(stripped) {
+            return Some(tab.clone());
+        }
+        shell.workspace.borrow().app_of(id).map(|_| id.to_owned())
+    }
+
+    fn prune_closed(&mut self, shell: &Shell) {
+        let ws = shell.workspace.borrow();
+        let open: HashSet<String> = ws
+            .document_tabs()
+            .into_iter()
+            .map(|(id, _, _)| id)
+            .collect();
+        self.sessions.retain(|id, _| open.contains(id));
+        self.display_ids.retain(|id, display| {
+            if open.contains(id) {
+                true
+            } else {
+                self.display_reverse.remove(display);
+                false
+            }
+        });
+    }
+
+    fn target_json(&mut self, shell: &Shell, tab_id: &str) -> Value {
+        let display = self.display_of(tab_id);
+        let ws = shell.workspace.borrow();
+        let tab = ws.registry.get_tab(tab_id);
+        let mut target = Map::new();
+        target.insert("documentId".to_owned(), Value::String(display));
+        target.insert(
+            "documentName".to_owned(),
+            Value::String(
+                tab.map(|tab| tab.name.clone())
+                    .unwrap_or_else(|| "Untitled".to_owned()),
+            ),
+        );
+        if let Some(path) = tab
+            .and_then(|tab| tab.path.as_deref())
+            .filter(|path| !path.is_empty())
+        {
+            target.insert("path".to_owned(), Value::String(path.to_owned()));
+        }
+        let page_id = tab
+            .map(|tab| tab.current_page_id.clone())
+            .filter(|id| !id.is_empty())
+            .unwrap_or_default();
+        let page_name = tab
+            .map(|tab| tab.current_page_name().to_owned())
+            .unwrap_or_default();
+        target.insert("pageId".to_owned(), Value::String(page_id));
+        target.insert("pageName".to_owned(), Value::String(page_name));
+        Value::Object(target)
+    }
+
+    fn target_reply(
+        &mut self,
+        shell: &Shell,
+        tab_id: &str,
+        page: Option<(&str, &str)>,
+        entries: Vec<(&str, Value)>,
+    ) -> ToolCallReply {
+        let mut map = Map::new();
+        for (key, value) in entries {
+            map.insert(key.to_owned(), value);
+        }
+        let mut target = self.target_json(shell, tab_id);
+        if let Some((page_id, page_name)) = page
+            && !page_id.is_empty()
+        {
+            target["pageId"] = Value::String(page_id.to_owned());
+            target["pageName"] = Value::String(page_name.to_owned());
+        }
+        map.insert("target".to_owned(), target);
+        ToolCallReply::ok(Value::Object(map))
+    }
+
+    fn list_documents_reply(&mut self, shell: &mut Shell) -> ToolCallReply {
+        shell.workspace.borrow_mut().sync_tabs();
+        self.prune_closed(shell);
+        let (active, tabs) = {
+            let ws = shell.workspace.borrow();
+            let active = ws.registry.active_tab_id().to_owned();
+            let tabs = ws.document_tabs();
+            (active, tabs)
+        };
+        let mut documents = Vec::new();
+        for (tab_id, tab_name, app) in tabs {
+            let display_id = self.display_of(&tab_id);
+            let app = app.borrow();
+            let pages_refs = app.page_refs();
+            let current_page_id = app.page_id.spelled();
+            let current_page_name = pages_refs
+                .iter()
+                .find(|p| p.id == current_page_id)
+                .map(|p| p.name.clone())
+                .unwrap_or_default();
+            let pages: Vec<Value> = pages_refs
+                .iter()
+                .map(|p| json!({"id": p.id, "name": p.name}))
+                .collect();
+            let mut document = Map::new();
+            document.insert("id".to_owned(), Value::String(display_id));
+            document.insert("name".to_owned(), Value::String(tab_name));
+            if let Some(path) = app.path.as_deref().filter(|p| !p.is_empty()) {
+                document.insert("path".to_owned(), Value::String(path.to_owned()));
+            }
+            document.insert("active".to_owned(), Value::Bool(tab_id == active));
+            document.insert("current_page_id".to_owned(), Value::String(current_page_id));
+            document.insert(
+                "current_page_name".to_owned(),
+                Value::String(current_page_name),
+            );
+            document.insert("pages".to_owned(), Value::Array(pages));
+            documents.push(Value::Object(document));
+        }
+        let mut out = Map::new();
+        out.insert("documents".to_owned(), Value::Array(documents));
+        ToolCallReply::ok(Value::Object(out))
+    }
+
+    fn recent_files_json(shell: &Shell) -> Vec<Value> {
+        shell
+            .workspace
+            .borrow()
+            .recent_documents()
+            .into_iter()
+            .filter_map(|doc| match doc {
+                RecentDocument::Local {
+                    path,
+                    name,
+                    updated_at,
+                    ..
+                } => Some(json!({"path": path, "name": name, "updated_at": updated_at})),
+                RecentDocument::Storage { .. } => None,
+            })
+            .collect()
+    }
+
+    fn remember_opened(shell: &Shell, tab_id: &str, session_id: Option<&str>, owns: bool) {
+        if let Some(session) = session_id {
+            shell
+                .workspace
+                .borrow_mut()
+                .registry
+                .remember_session_document(session, tab_id, owns);
+        }
+    }
+
+    fn open_document(
+        &mut self,
+        shell: &mut Shell,
+        path: &str,
+        session_id: Option<&str>,
+    ) -> Result<String, String> {
+        let existing = shell
+            .workspace
+            .borrow()
+            .registry
+            .tabs()
+            .iter()
+            .find(|tab| tab.is_document() && tab.path.as_deref() == Some(path))
+            .map(|tab| tab.id.clone());
+        if let Some(tab_id) = existing {
+            shell.workspace.borrow_mut().switch_tab(&tab_id);
+            Self::remember_opened(shell, &tab_id, session_id, false);
+            shell.refresh_after_mcp_change();
+            return Ok(tab_id);
+        }
+        let tab_id = shell.workspace.borrow_mut().open_path(path)?;
+        self.display_of(&tab_id);
+        Self::remember_opened(shell, &tab_id, session_id, false);
+        shell.refresh_after_mcp_change();
+        Ok(tab_id)
+    }
+
+    fn new_document(
+        &mut self,
+        shell: &mut Shell,
+        path: Option<&str>,
+        session_id: Option<&str>,
+    ) -> Result<String, String> {
+        let tab_id = shell.workspace.borrow_mut().new_design()?;
+        if let Some(path) = path {
+            let app = shell
+                .workspace
+                .borrow()
+                .app_of(&tab_id)
+                .ok_or_else(|| "New document missing".to_owned())?;
+            app.borrow_mut().save_to(path)?;
+            shell.workspace.borrow_mut().remember_recent(path);
+            shell.workspace.borrow_mut().sync_tabs();
+        }
+        self.display_of(&tab_id);
+        Self::remember_opened(shell, &tab_id, session_id, true);
+        shell.refresh_after_mcp_change();
+        Ok(tab_id)
+    }
+
+    fn save_document(
+        &mut self,
+        shell: &mut Shell,
+        args: &Map<String, Value>,
+        session_id: Option<&str>,
+        cli_facing: bool,
+    ) -> Result<(String, String, String), String> {
+        shell.workspace.borrow_mut().sync_tabs();
+        let document_id =
+            self.map_document_id(shell, args.get("document_id").and_then(Value::as_str));
+        let page_id = args.get("page_id").and_then(Value::as_str);
+        let options = ResolveOptions {
+            edit: false,
+            front_tab_id: None,
+            session_id: session_id.map(str::to_owned),
+            document_command: Some(DocumentCommand::Save),
+            names_node: false,
+            cli_facing,
+            selection_only: false,
+        };
+        let target = shell
+            .workspace
+            .borrow_mut()
+            .registry
+            .resolve_automation_target(document_id.as_deref(), page_id, &options)?;
+        let tab = shell
+            .workspace
+            .borrow()
+            .registry
+            .get_tab(&target.tab_id)
+            .cloned()
+            .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
+        let kind = tab.document_kind.clone();
+        let requested = args
+            .get("path")
+            .and_then(Value::as_str)
+            .filter(|p| !p.is_empty())
+            .map(str::to_owned);
+        let path = match requested {
+            Some(path) => {
+                assert_automation_save_destination(&path, &kind, tab.path.as_deref())?;
+                path
+            }
+            None => {
+                let Some(current) = tab.path.clone().filter(|p| !p.is_empty()) else {
+                    return Err(unsaved_document_error(
+                        &tab.name,
+                        &kind,
+                        tab.path.as_deref(),
+                    ));
+                };
+                assert_automation_source_save_destination(&tab.name, &current, &kind)?;
+                current
+            }
+        };
+        let app = shell
+            .workspace
+            .borrow()
+            .app_of(&target.tab_id)
+            .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
+        app.borrow_mut().save_to(&path)?;
+        shell.workspace.borrow_mut().remember_recent(&path);
+        shell.workspace.borrow_mut().sync_tabs();
+        if let Some(tab) = shell
+            .workspace
+            .borrow_mut()
+            .registry
+            .get_tab_mut(&target.tab_id)
+        {
+            tab.name = document_name_from_fig_path(&path);
+            tab.path = Some(path);
+            tab.blank = false;
+            tab.dirty = false;
+        }
+        shell.refresh_after_mcp_change();
+        Ok((target.tab_id, target.page_id, target.page_name))
+    }
+
+    fn close_document(
+        &mut self,
+        shell: &mut Shell,
+        args: &Map<String, Value>,
+        session_id: Option<&str>,
+        cli_facing: bool,
+    ) -> Result<(), String> {
+        shell.workspace.borrow_mut().sync_tabs();
+        let document_id =
+            self.map_document_id(shell, args.get("document_id").and_then(Value::as_str));
+        let page_id = args.get("page_id").and_then(Value::as_str);
+        let options = ResolveOptions {
+            edit: false,
+            front_tab_id: None,
+            session_id: session_id.map(str::to_owned),
+            document_command: Some(DocumentCommand::Close),
+            names_node: false,
+            cli_facing,
+            selection_only: false,
+        };
+        let target = shell
+            .workspace
+            .borrow_mut()
+            .registry
+            .resolve_automation_target(document_id.as_deref(), page_id, &options)?;
+        let (dirty, name) = {
+            let ws = shell.workspace.borrow();
+            let app = ws
+                .app_of(&target.tab_id)
+                .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
+            let tab = ws
+                .registry
+                .get_tab(&target.tab_id)
+                .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
+            (app.borrow().has_unsaved_changes(), tab.name.clone())
+        };
+        let unsaved = args
+            .get("unsaved")
+            .and_then(Value::as_str)
+            .unwrap_or("error");
+        if dirty {
+            if unsaved == "error" {
+                return Err(unsaved_close_error(&name));
+            }
+            if unsaved == "save" {
+                self.save_document(shell, args, session_id, cli_facing)?;
+            }
+        }
+        let known = session_id.map(|s| shell.workspace.borrow_mut().registry.session_document(s));
+        shell.workspace.borrow_mut().remove_tab(&target.tab_id);
+        self.prune_closed(shell);
+        if let (Some(session), Some(SessionDocumentState::Open { tab_id, .. })) =
+            (session_id, known)
+            && tab_id == target.tab_id
+        {
+            shell
+                .workspace
+                .borrow_mut()
+                .registry
+                .mark_session_document_closed(session);
+        }
+        shell.refresh_after_mcp_change();
+        Ok(())
+    }
+
+    fn activate_document(
+        &mut self,
+        shell: &mut Shell,
+        args: &Map<String, Value>,
+    ) -> Result<String, String> {
+        let document_id = args
+            .get("document_id")
+            .and_then(Value::as_str)
+            .filter(|id| !id.is_empty())
+            .ok_or_else(|| {
+                "Invalid arguments for document:\n× Missing required argument \"document_id\"\n  → at document_id".to_owned()
+            })?;
+        let tab_id = self
+            .tab_for_display(shell, document_id)
+            .ok_or_else(|| format!("Document \"{document_id}\" not found"))?;
+        shell.workspace.borrow_mut().sync_tabs();
+        if let Some(page_id) = args.get("page_id").and_then(Value::as_str) {
+            let app = shell
+                .workspace
+                .borrow()
+                .app_of(&tab_id)
+                .ok_or_else(|| format!("Document \"{document_id}\" not found"))?;
+            let valid = app.borrow().page_refs().iter().any(|p| p.id == page_id);
+            if !valid {
+                return Err(format!(
+                    "Page \"{page_id}\" not found in document \"{tab_id}\""
+                ));
+            }
+            app.borrow_mut()
+                .switch_page(&scene_graph::types::JsString::from(page_id))?;
+        }
+        shell.workspace.borrow_mut().switch_tab(&tab_id);
+        shell.refresh_after_mcp_change();
+        Ok(tab_id)
+    }
+
+    fn handle_app_command(
+        &mut self,
+        shell: &mut Shell,
+        name: &str,
+        raw_args: &Map<String, Value>,
+    ) -> ToolCallReply {
+        let mut args = raw_args.clone();
+        let updated = shell
+            .workspace
+            .borrow_mut()
+            .registry
+            .attach_caller_value(&Value::Object(args.clone()));
+        if let Value::Object(map) = updated.0 {
+            args = map;
+        }
+        let (session_id, cli_facing) = match args.get("agent").and_then(read_agent_session) {
+            Some(agent) => (Some(agent.session), agent.client.as_deref() == Some("CLI")),
+            None => (None, false),
+        };
+        let session_ref = session_id.as_deref();
+        match name {
+            "document" => {
+                let action = args
+                    .get("action")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                match action {
+                    "open" => {
+                        let Some(path) = args
+                            .get("path")
+                            .and_then(Value::as_str)
+                            .filter(|p| !p.is_empty())
+                        else {
+                            return ToolCallReply::err(
+                                "Invalid arguments for document:\n× Missing required argument \"path\"\n  → at path",
+                            );
+                        };
+                        match self.open_document(shell, path, session_ref) {
+                            Ok(tab_id) => ToolCallReply::ok(json!({
+                                "opened": true,
+                                "target": self.target_json(shell, &tab_id),
+                                "diagnostics": [],
+                            })),
+                            Err(message) => ToolCallReply::err(message),
+                        }
+                    }
+                    "new" => {
+                        let path = args
+                            .get("path")
+                            .and_then(Value::as_str)
+                            .filter(|p| !p.is_empty());
+                        match self.new_document(shell, path, session_ref) {
+                            Ok(tab_id) => self.target_reply(
+                                shell,
+                                &tab_id,
+                                None,
+                                vec![("created", Value::Bool(true))],
+                            ),
+                            Err(message) => ToolCallReply::err(message),
+                        }
+                    }
+                    "save" => match self.save_document(shell, &args, session_ref, cli_facing) {
+                        Ok((tab_id, page_id, page_name)) => {
+                            let mut entries = vec![("saved", Value::Bool(true))];
+                            if let Some(path) = args
+                                .get("path")
+                                .and_then(Value::as_str)
+                                .filter(|p| !p.is_empty())
+                            {
+                                entries.push(("path", Value::String(path.to_owned())));
+                            }
+                            self.target_reply(shell, &tab_id, Some((&page_id, &page_name)), entries)
+                        }
+                        Err(message) => ToolCallReply::err(message),
+                    },
+                    "close" => match self.close_document(shell, &args, session_ref, cli_facing) {
+                        Ok(()) => ToolCallReply::ok(json!({"closed": true})),
+                        Err(message) => ToolCallReply::err(message),
+                    },
+                    "activate" => {
+                        if args.get("document_id").and_then(Value::as_str).is_none() {
+                            return ToolCallReply::err(
+                                "Invalid arguments for document:\n× Missing required argument \"document_id\"\n  → at document_id",
+                            );
+                        }
+                        match self.activate_document(shell, &args) {
+                            Ok(tab_id) => self.target_reply(
+                                shell,
+                                &tab_id,
+                                None,
+                                vec![("activated", Value::Bool(true))],
+                            ),
+                            Err(message) => ToolCallReply::err(message),
+                        }
+                    }
+                    "recent" => ToolCallReply::ok(json!({
+                        "files": Self::recent_files_json(shell),
+                    })),
+                    other => ToolCallReply::err(format!("Unknown document action: {other}")),
+                }
+            }
+            "open_file" => {
+                let Some(path) = args
+                    .get("path")
+                    .and_then(Value::as_str)
+                    .filter(|p| !p.is_empty())
+                else {
+                    return ToolCallReply::err("Missing \"path\" in args");
+                };
+                match self.open_document(shell, path, session_ref) {
+                    Ok(tab_id) => ToolCallReply::ok(json!({
+                        "opened": true,
+                        "target": self.target_json(shell, &tab_id),
+                        "diagnostics": [],
+                    })),
+                    Err(message) => ToolCallReply::err(message),
+                }
+            }
+            "new_document" => {
+                let path = args
+                    .get("path")
+                    .and_then(Value::as_str)
+                    .filter(|p| !p.is_empty());
+                match self.new_document(shell, path, session_ref) {
+                    Ok(tab_id) => self.target_reply(
+                        shell,
+                        &tab_id,
+                        None,
+                        vec![("created", Value::Bool(true))],
+                    ),
+                    Err(message) => ToolCallReply::err(message),
+                }
+            }
+            "save_file" => match self.save_document(shell, &args, session_ref, cli_facing) {
+                Ok((tab_id, page_id, page_name)) => {
+                    let mut entries = vec![("saved", Value::Bool(true))];
+                    if let Some(path) = args
+                        .get("path")
+                        .and_then(Value::as_str)
+                        .filter(|p| !p.is_empty())
+                    {
+                        entries.push(("path", Value::String(path.to_owned())));
+                    }
+                    self.target_reply(shell, &tab_id, Some((&page_id, &page_name)), entries)
+                }
+                Err(message) => ToolCallReply::err(message),
+            },
+            "close_file" => match self.close_document(shell, &args, session_ref, cli_facing) {
+                Ok(()) => ToolCallReply::ok(json!({"closed": true})),
+                Err(message) => ToolCallReply::err(message),
+            },
+            "activate_document" => match self.activate_document(shell, &args) {
+                Ok(tab_id) => {
+                    self.target_reply(shell, &tab_id, None, vec![("activated", Value::Bool(true))])
+                }
+                Err(message) => ToolCallReply::err(message),
+            },
+            "list_recent_files" => ToolCallReply::ok(json!({
+                "files": Self::recent_files_json(shell),
+            })),
+            "get_settings" => ToolCallReply::ok(json!({
+                "settings": shell.workspace.borrow().preferences.read_automation_settings(),
+            })),
+            "update_settings" => {
+                let settings = match args.get("settings") {
+                    None | Some(Value::Null) => Value::Object(Map::new()),
+                    Some(value) => value.clone(),
+                };
+                let result = shell
+                    .workspace
+                    .borrow_mut()
+                    .preferences
+                    .update_automation_settings(&settings);
+                match result {
+                    Ok(_) => {
+                        shell.workspace.borrow_mut().store_preferences();
+                        shell.refresh_settings();
+                        ToolCallReply::ok(json!({ "updated": settings }))
+                    }
+                    Err(message) => ToolCallReply::err(message),
+                }
+            }
+            "agent_session_opened" => {
+                if let Some(session) = read_agent_session(&Value::Object(args)) {
+                    shell
+                        .workspace
+                        .borrow_mut()
+                        .registry
+                        .agent_session_opened(&session);
+                }
+                ToolCallReply::ok(Value::Null)
+            }
+            "agent_session_closed" => {
+                if let Some(session) = args.get("session").and_then(Value::as_str) {
+                    shell
+                        .workspace
+                        .borrow_mut()
+                        .registry
+                        .end_agent_session(session);
+                }
+                ToolCallReply::ok(Value::Null)
+            }
+            other => ToolCallReply::err(format!("Unported: {other}")),
+        }
+    }
+
+    /// Executes one RPC/MCP request against the real window's `Shell` and open `App`s.
+    pub fn handle_request(&mut self, shell: &mut Shell, req: ToolCallRequest) -> ToolCallReply {
+        let command = req.command.clone();
+        if command == "list_documents" {
+            return self.list_documents_reply(shell);
+        }
+        if host_app_command_name(&command) {
+            let args = req.args.as_object().cloned().unwrap_or_default();
+            return self.handle_app_command(shell, &command, &args);
+        }
+        if command == "tool"
+            && let Some(tool_name) = req.args.get("name").and_then(Value::as_str)
+            && host_app_command_name(tool_name)
+        {
+            let mut raw_args = req
+                .args
+                .get("args")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            for key in ["document_id", "page_id", "agent"] {
+                if let Some(val) = req.args.get(key) {
+                    raw_args.insert(key.to_owned(), val.clone());
+                }
+            }
+            return self.handle_app_command(shell, tool_name, &raw_args);
+        }
+
+        // Resolve the target document tab against the real Workspace registry.
+        let mut route_args = req.args.as_object().cloned().unwrap_or_default();
+        let updated = shell
+            .workspace
+            .borrow_mut()
+            .registry
+            .attach_caller_value(&Value::Object(route_args.clone()));
+        if let Value::Object(map) = updated.0 {
+            route_args = map;
+        }
+        let (session_id, cli_facing) = match route_args.get("agent").and_then(read_agent_session) {
+            Some(agent) => (Some(agent.session), agent.client.as_deref() == Some("CLI")),
+            None => (None, false),
+        };
+        let document_id =
+            self.map_document_id(shell, route_args.get("document_id").and_then(Value::as_str));
+        let page_id = route_args.get("page_id").and_then(Value::as_str);
+
+        shell.workspace.borrow_mut().sync_tabs();
+        let edits_document = request_edits_document(&req);
+        let options = ResolveOptions {
+            edit: edits_document,
+            front_tab_id: None,
+            session_id: session_id.clone(),
+            document_command: None,
+            names_node: call_names_node(&req),
+            cli_facing,
+            selection_only: false,
+        };
+        let before_tabs: HashSet<String> = shell
+            .workspace
+            .borrow()
+            .registry
+            .tabs()
+            .iter()
+            .map(|tab| tab.id.clone())
+            .collect();
+        let resolved = match shell
+            .workspace
+            .borrow_mut()
+            .registry
+            .resolve_automation_target(document_id.as_deref(), page_id, &options)
+        {
+            Ok(target) => target,
+            Err(message) => {
+                let created: Vec<String> = shell
+                    .workspace
+                    .borrow()
+                    .registry
+                    .tabs()
+                    .iter()
+                    .filter(|tab| !before_tabs.contains(&tab.id))
+                    .map(|tab| tab.id.clone())
+                    .collect();
+                for tab_id in created {
+                    shell.workspace.borrow_mut().remove_tab(&tab_id);
+                }
+                return ToolCallReply::err(message);
+            }
+        };
+
+        let target_tab_id = resolved.tab_id;
+        let target_page_id = resolved.page_id;
+        let target_page_name = resolved.page_name;
+        let opened_for_call = resolved.opened_for_call;
+        let mut provisional_app = None;
+        if opened_for_call {
+            let mut ws = shell.workspace.borrow_mut();
+            if ws.app_of(&target_tab_id).is_none() {
+                match crate::App::blank(ws.canvas_size.0, ws.canvas_size.1, ws.theme) {
+                    Ok(app) => {
+                        provisional_app = Some(std::rc::Rc::new(std::cell::RefCell::new(app)));
+                    }
+                    Err(message) => {
+                        ws.remove_tab(&target_tab_id);
+                        return ToolCallReply::err(message);
+                    }
+                }
+            }
+        }
+        let app_rc = match provisional_app
+            .clone()
+            .or_else(|| shell.workspace.borrow().app_of(&target_tab_id))
+        {
+            Some(app) => app,
+            None => {
+                if opened_for_call {
+                    shell.workspace.borrow_mut().remove_tab(&target_tab_id);
+                }
+                return ToolCallReply::err(format!("Document \"{target_tab_id}\" not found"));
+            }
+        };
+
+        // Run the exact transcript-tested pipeline via `swap_editor` (zero cloning).
+        let placeholder_next = std::cell::Cell::new(0u32);
+        let placeholder_ids: scene_graph::scene::IdGen = std::rc::Rc::new(std::cell::RefCell::new(
+            move |_: &scene_graph::scene::Graph| {
+                let id = placeholder_next.get();
+                placeholder_next.set(id + 1);
+                format!("mcp-placeholder:{id}")
+            },
+        ));
+        let Ok(placeholder_graph) = scene_graph::scene::Graph::new(placeholder_ids) else {
+            return ToolCallReply::err("Could not allocate MCP placeholder graph");
+        };
+        let Ok(placeholder_editor) = core_editor::Editor::new(&placeholder_graph) else {
+            return ToolCallReply::err("Could not allocate MCP placeholder editor");
+        };
+        let call_result = {
+            let mut app = app_rc.borrow_mut();
+            let real_graph = app.document.swap_graph(placeholder_graph);
+            let real_editor = std::mem::replace(&mut app.editor, placeholder_editor);
+            let session = self.sessions.entry(target_tab_id.clone()).or_default();
+            let page_opt = if target_page_id.is_empty() || target_page_id.starts_with("pending:") {
+                None
+            } else {
+                Some(target_page_id.as_str())
+            };
+            let (real_editor, real_graph, res) =
+                session.execute_owned(real_editor, real_graph, &req, page_opt);
+            app.editor = real_editor;
+            let _ = app.document.swap_graph(real_graph);
+            if let Some(after_page) = res.current_page_id.as_deref()
+                && res.page_changed
+            {
+                app.page_id = scene_graph::types::JsString::from(after_page);
+            }
+            if res.edited {
+                app.mcp_edits = app.mcp_edits.saturating_add(1);
+                app.dirty = true;
+                let crate::App {
+                    render,
+                    document,
+                    page_id,
+                    ..
+                } = &mut *app;
+                let _ = render.prepare(document.graph(), page_id);
+            }
+            res
+        };
+
+        let failed = pairdraw_mcp_host::reply_call_failed(&call_result.reply);
+        if opened_for_call && failed {
+            shell.workspace.borrow_mut().remove_tab(&target_tab_id);
+            self.sessions.remove(&target_tab_id);
+            shell.refresh_after_mcp_change();
+            return call_result.reply;
+        }
+        if let Some(app) = provisional_app {
+            shell.workspace.borrow_mut().attach_app(&target_tab_id, app);
+        }
+        if let Some(session) = session_id.as_deref()
+            && edits_document
+            && !failed
+        {
+            shell
+                .workspace
+                .borrow_mut()
+                .registry
+                .remember_session_document(session, &target_tab_id, opened_for_call);
+        }
+        if opened_for_call {
+            self.display_of(&target_tab_id);
+        }
+        let mut reply = call_result.reply;
+        if reply.ok && (req.command == "undo" || req.command == "redo") {
+            let mut target = self.target_json(shell, &target_tab_id);
+            if !target_page_id.is_empty() {
+                target["pageId"] = Value::String(target_page_id);
+                target["pageName"] = Value::String(target_page_name);
+            }
+            reply.target = Some(target);
+        }
+        if call_result.edited || call_result.page_changed || opened_for_call {
+            shell.refresh_after_mcp_change();
+        }
+        reply
+    }
+}

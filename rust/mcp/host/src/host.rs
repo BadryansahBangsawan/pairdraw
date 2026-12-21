@@ -336,6 +336,22 @@ fn switch_editor_page(script: &mut Script, graph: &mut Graph, page_id: &str) -> 
     }
 }
 
+fn configure_web_fonts_once() -> Result<(), String> {
+    static FONT_CONFIG: std::sync::OnceLock<Result<(), String>> = std::sync::OnceLock::new();
+    FONT_CONFIG
+        .get_or_init(core_font_host::FontHost::configure_web_fonts_from_env)
+        .clone()
+}
+
+/// Configures the process font host and icon hooks for a live desktop session without resetting
+/// loaded fonts or pinning the transcript oracle's clock, random seed, or id session.
+pub fn configure_product_fonts() -> Result<(), String> {
+    configure_web_fonts_once()?;
+    crate::install_material_symbols_hooks();
+    crate::install_process_font_source();
+    Ok(())
+}
+
 fn host_ops(
     script: &mut Script,
     _runner_graph: &mut Graph,
@@ -353,12 +369,9 @@ fn host_ops(
     // as the session's start error, as TS's failed load does. The process host is shared by every
     // session, so configure it once; concurrent sessions must not reset each other's provider
     // state.
-    static FONT_CONFIG: std::sync::OnceLock<Result<(), String>> = std::sync::OnceLock::new();
-    let configured =
-        FONT_CONFIG.get_or_init(core_font_host::FontHost::configure_web_fonts_from_env);
-    if let Err(err) = configured {
+    if let Err(err) = configure_web_fonts_once() {
         let _ = init.ready_tx.send(Err(err.clone()));
-        return Some(Err(err.clone()));
+        return Some(Err(err));
     }
     crate::install_material_symbols_hooks();
     crate::install_process_font_source();
@@ -1007,7 +1020,287 @@ struct SessionHistory {
     vector_edit: bool,
 }
 
-fn host_app_command_name(name: &str) -> bool {
+/// Outcome of running one tool or history call through [`HostCallSession`].
+#[derive(Debug, Clone)]
+pub struct LiveCallResult {
+    pub reply: ToolCallReply,
+    /// True when the call changed the document (a succeeding write tool or an applied undo/redo).
+    pub edited: bool,
+    /// Automation undo label pushed by this call (`"Agent: <tool>"`), if any.
+    pub undo_label: Option<String>,
+    /// True when the editor's current page changed during the call.
+    pub page_changed: bool,
+    /// The editor's current page id after the call.
+    pub current_page_id: Option<String>,
+}
+
+/// Page and dirty summary read from a live document session.
+#[derive(Debug, Clone, Default)]
+pub struct LiveDocumentMeta {
+    pub pages: Vec<PageRef>,
+    pub current_page_id: String,
+    pub current_page_name: String,
+    pub dirty: bool,
+}
+
+struct LiveCallInput {
+    editor: Option<core_editor::Editor>,
+    graph: Option<Graph>,
+    history: SessionHistory,
+    req: ToolCallRequest,
+    target_page: Option<String>,
+}
+
+struct LiveCallOutput {
+    editor: Option<core_editor::Editor>,
+    graph: Option<Graph>,
+    history: SessionHistory,
+    result: LiveCallResult,
+}
+
+thread_local! {
+    static LIVE_CALL_INPUT: RefCell<Option<LiveCallInput>> = const { RefCell::new(None) };
+    static LIVE_CALL_OUTPUT: RefCell<Option<LiveCallOutput>> = const { RefCell::new(None) };
+}
+
+fn run_live_call_on_script(
+    history: &mut SessionHistory,
+    script: &mut Script,
+    graph: &mut Graph,
+    req: &ToolCallRequest,
+    target_page: Option<&str>,
+) -> LiveCallResult {
+    if let Err(err) = configure_product_fonts() {
+        return LiveCallResult {
+            reply: ToolCallReply::err(err),
+            edited: false,
+            undo_label: None,
+            page_changed: false,
+            current_page_id: editor_current_page_id(script),
+        };
+    }
+    let needs_tools =
+        core_editor::driver::with_editor(script, |e| Ok(e.e8.api.is_none())).unwrap_or(false);
+    if needs_tools {
+        let empty_op: Op<'_> = &[];
+        if let Some(Err(err)) = run_op(script, graph, "toolsCreate", empty_op) {
+            return LiveCallResult {
+                reply: ToolCallReply::err(strip_error(&err)),
+                edited: false,
+                undo_label: None,
+                page_changed: false,
+                current_page_id: editor_current_page_id(script),
+            };
+        }
+    }
+    let before_undo_len = history.undo.len();
+    let before_page = editor_current_page_id(script);
+    let reply = run_actor_request(script, graph, history, req, target_page);
+    let after_page = editor_current_page_id(script);
+    let page_changed = after_page != before_page;
+    let is_history = req.command == "undo" || req.command == "redo";
+    let history_applied = is_history
+        && reply.ok
+        && reply
+            .result
+            .as_ref()
+            .and_then(|v| v.get("applied"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+    let pushed = if !is_history && history.undo.len() > before_undo_len && reply.ok {
+        history.undo.last().map(|(label, _)| label.clone())
+    } else {
+        None
+    };
+    let edited = history_applied || pushed.is_some();
+    LiveCallResult {
+        reply,
+        edited,
+        undo_label: pushed,
+        page_changed,
+        current_page_id: after_page,
+    }
+}
+
+fn live_ops(
+    script: &mut Script,
+    _runner_graph: &mut Graph,
+    name: &str,
+    _op: Op<'_>,
+) -> Option<Result<String, String>> {
+    if name != "mcpLive" {
+        return None;
+    }
+    let Some(mut input) = LIVE_CALL_INPUT.with(|cell| cell.borrow_mut().take()) else {
+        return Some(Err("mcpLive already consumed".to_owned()));
+    };
+    let Some(mut graph) = input.graph.take() else {
+        return Some(Err("mcpLive missing graph".to_owned()));
+    };
+    core_editor::driver::swap_editor(script, &mut input.editor);
+    let result = run_live_call_on_script(
+        &mut input.history,
+        script,
+        &mut graph,
+        &input.req,
+        input.target_page.as_deref(),
+    );
+    core_editor::driver::swap_editor(script, &mut input.editor);
+    LIVE_CALL_OUTPUT.with(|cell| {
+        *cell.borrow_mut() = Some(LiveCallOutput {
+            editor: input.editor,
+            graph: Some(graph),
+            history: input.history,
+            result,
+        });
+    });
+    Some(Ok("null".to_owned()))
+}
+
+/// Per-document automation session that reuses the exact `run_actor_request` -> `handle_request`
+/// path exercised by the MCP transcript suite without pinning oracle clock, random seed, or ids.
+#[derive(Default)]
+pub struct HostCallSession {
+    history: SessionHistory,
+    last_editor_changes: Option<u64>,
+}
+
+impl HostCallSession {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn is_dirty(&self) -> bool {
+        !self.history.undo.is_empty()
+    }
+
+    pub fn set_vector_edit(&mut self, active: bool) {
+        self.history.vector_edit = active;
+    }
+
+    /// Records a human editor edit so a subsequent MCP `history` undo refuses with TS's message.
+    pub fn note_editor_change(&mut self, label: impl Into<String>, before: GraphCheckpoint) {
+        self.history.undo.push((label.into(), before));
+        self.history.redo.clear();
+    }
+
+    /// Executes one RPC/tool request directly against an owned `Editor` and `Graph` via
+    /// `core_editor::driver::swap_editor` (zero editor or graph cloning).
+    pub fn execute_owned(
+        &mut self,
+        editor: core_editor::Editor,
+        graph: Graph,
+        req: &ToolCallRequest,
+        target_page: Option<&str>,
+    ) -> (core_editor::Editor, Graph, LiveCallResult) {
+        let current_changes = editor.undo.changes();
+        if let Some(prev) = self.last_editor_changes
+            && current_changes > prev
+        {
+            self.history
+                .undo
+                .push(("Edit".to_owned(), capture_graph_checkpoint(&graph)));
+            self.history.redo.clear();
+        }
+        let history = std::mem::take(&mut self.history);
+        LIVE_CALL_INPUT.with(|cell| {
+            *cell.borrow_mut() = Some(LiveCallInput {
+                editor: Some(editor),
+                graph: Some(graph),
+                history,
+                req: req.clone(),
+                target_page: target_page.map(str::to_owned),
+            });
+        });
+        let script_res = run_graph_script_with(r#"[{"op":"mcpLive"}]"#, live_ops);
+        let output = LIVE_CALL_OUTPUT.with(|cell| cell.borrow_mut().take());
+        let Some(output) = output else {
+            // Reclaim owned editor and graph if `live_ops` exited early.
+            let recovered = LIVE_CALL_INPUT.with(|cell| cell.borrow_mut().take());
+            let err = script_res
+                .err()
+                .unwrap_or_else(|| "mcpLive produced no output".to_owned());
+            if let Some(mut rec) = recovered {
+                self.history = rec.history;
+                let editor = rec.editor.take().expect("mcpLive editor missing");
+                let graph = rec.graph.take().expect("mcpLive graph missing");
+                self.last_editor_changes = Some(editor.undo.changes());
+                return (
+                    editor,
+                    graph,
+                    LiveCallResult {
+                        reply: ToolCallReply::err(strip_error(&err)),
+                        edited: false,
+                        undo_label: None,
+                        page_changed: false,
+                        current_page_id: None,
+                    },
+                );
+            }
+            unreachable!("mcpLive lost owned editor and graph: {err}");
+        };
+        self.history = output.history;
+        let editor = output.editor.expect("mcpLive editor missing");
+        let graph = output.graph.expect("mcpLive graph missing");
+        self.last_editor_changes = Some(editor.undo.changes());
+        (editor, graph, output.result)
+    }
+
+    /// Executes one RPC/tool request against `script` and `graph` through the transcript host's
+    /// exact `run_actor_request` -> `handle_request` pipeline.
+    pub fn execute_with_script(
+        &mut self,
+        script: &mut Script,
+        graph: &mut Graph,
+        req: &ToolCallRequest,
+        target_page: Option<&str>,
+    ) -> LiveCallResult {
+        run_live_call_on_script(&mut self.history, script, graph, req, target_page)
+    }
+
+    pub fn switch_page_with_script(
+        &self,
+        script: &mut Script,
+        graph: &mut Graph,
+        page_id: &str,
+    ) -> Result<(), String> {
+        switch_editor_page(script, graph, page_id)
+    }
+
+    pub fn describe_with_script(&self, script: &mut Script, graph: &Graph) -> LiveDocumentMeta {
+        let utf16 = |text: &JsString| String::from_utf16_lossy(&text.0);
+        let current = current_page(script, graph)
+            .map(|id| utf16(&id))
+            .unwrap_or_default();
+        let pages: Vec<PageRef> = graph
+            .get_pages(false)
+            .iter()
+            .map(|id| {
+                let name = graph
+                    .node(id)
+                    .and_then(|node| node.name.value().map(utf16))
+                    .unwrap_or_default();
+                PageRef {
+                    id: utf16(id),
+                    name,
+                }
+            })
+            .collect();
+        let current_page_name = pages
+            .iter()
+            .find(|page| page.id == current)
+            .map(|page| page.name.clone())
+            .unwrap_or_default();
+        LiveDocumentMeta {
+            pages,
+            current_page_id: current,
+            current_page_name,
+            dirty: !self.history.undo.is_empty(),
+        }
+    }
+}
+
+pub fn host_app_command_name(name: &str) -> bool {
     matches!(
         name,
         "document"
@@ -1044,7 +1337,7 @@ struct SavedDocument {
 
 /// `options.edit` for a forwarded call: only tools that change the document (or eval/script
 /// provisionally) may open a document or remember the agent session (`handlers.ts`).
-fn request_edits_document(req: &ToolCallRequest) -> bool {
+pub fn request_edits_document(req: &ToolCallRequest) -> bool {
     if req.command != "tool" {
         return false;
     }
@@ -1058,7 +1351,7 @@ fn request_edits_document(req: &ToolCallRequest) -> bool {
 }
 
 /// `callNamesNode` (`session-document.ts`): the call names an existing layer by id argument.
-fn call_names_node(req: &ToolCallRequest) -> bool {
+pub fn call_names_node(req: &ToolCallRequest) -> bool {
     const NODE_ID_FIELDS: [&str; 7] = [
         "id",
         "ids",
@@ -1088,7 +1381,7 @@ fn call_names_node(req: &ToolCallRequest) -> bool {
 }
 
 /// `callFailed(result)`: a thrown error or an `{ error }` result means the edit did not land.
-fn reply_call_failed(reply: &ToolCallReply) -> bool {
+pub fn reply_call_failed(reply: &ToolCallReply) -> bool {
     !reply.ok
         || reply
             .result
@@ -2041,7 +2334,7 @@ impl SessionManager {
     }
 }
 
-fn source_format_for_path(path: &str) -> String {
+pub fn source_format_for_path(path: &str) -> String {
     if path.to_ascii_lowercase().ends_with(".pen") {
         "pen".to_owned()
     } else {
@@ -2204,7 +2497,7 @@ fn spawn_session(
 }
 
 /// The label a write call records, matching `atomic-tool.ts` and the runner (`Agent: <tool>`).
-fn write_call_label(req: &ToolCallRequest) -> Option<String> {
+pub fn write_call_label(req: &ToolCallRequest) -> Option<String> {
     if req.command != "tool" {
         return None;
     }

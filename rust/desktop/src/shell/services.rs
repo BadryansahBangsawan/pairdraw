@@ -20,19 +20,25 @@ use pairdraw_mcp_install::{
     MCP_CLIENT_COMMAND, MCP_CLIENT_ENTRY, MCPClientChange, MCPClientChangeFailure, MCPClientState,
     MCPClientStatus, McpClientId, inspect_client_id, mcp_clients, set_client_entry_id,
 };
+use pairdraw_mcp_manifest::MCP_VERSION;
+use pairdraw_mcp_manifest::policy::ToolPolicy;
 use serde_json::{Map, Value};
 use slint::{ModelRc, SharedString, VecModel};
 
 use super::home::format_date_time;
-use super::{Shell, ToastTone, text_or};
+use super::{Shell, ToastTone, copy_to_clipboard, text_or};
+use crate::mcp::{
+    DEFAULT_MCP_HTTP_PORT, DesktopMcpBridge, LocalMcpLaunchConfig, LocalMcpServer, McpRuntimeStatus,
+};
 use crate::services::{format_bytes, now_epoch_ms};
-use crate::{McpClientRowData, RecoverySnapshotRowData};
+use crate::{McpClientRowData, McpToolRowData, RecoverySnapshotRowData};
 
 pub const STORAGE_PREFERENCES_KEY: &str = "pairdraw:storage:preferences";
 pub const STORAGE_PROVIDER_ID: &str = "s3-compatible";
-pub const MCP_AUTH_KEY: &str = "pairdraw:mcp:authentication";
+pub const MCP_AUTH_KEY: &str = "pairdraw:mcp:authentication-enabled";
 pub const MCP_SELECTION_ONLY_KEY: &str = "pairdraw:mcp:selection-only";
 pub const MCP_ROOT_DIR_KEY: &str = "pairdraw:mcp:root-directory";
+pub const MCP_DISABLED_TOOLS_KEY: &str = "pairdraw:mcp:disabled-tools";
 
 const S3_CRED_ACCESS_KEY: &str = "access-key-id";
 const S3_CRED_SECRET_KEY: &str = "secret-access-key";
@@ -124,7 +130,15 @@ impl StorageSettingsState {
     }
 }
 
-#[derive(Default)]
+type McpIncomingQueue = std::sync::Arc<
+    std::sync::Mutex<
+        VecDeque<(
+            pairdraw_mcp_server::ToolCallRequest,
+            tokio::sync::oneshot::Sender<pairdraw_mcp_server::ToolCallReply>,
+        )>,
+    >,
+>;
+
 pub struct McpSettingsState {
     pub loading: bool,
     pub pending: Option<McpClientId>,
@@ -133,14 +147,81 @@ pub struct McpSettingsState {
     pub alert: Option<(bool, String, String)>,
     pub generation: u64,
     pub install_command: String,
+    pub status: McpRuntimeStatus,
+    pub version: String,
+    pub endpoint: String,
+    pub endpoint_copied: bool,
+    endpoint_copy_timer: Option<slint::Timer>,
+    pub restarting: bool,
+    /// `(heading, description, detail)`.
+    pub failure: Option<(String, String, String)>,
+    pub failure_details_open: bool,
+    pub failure_copied: bool,
+    failure_copy_timer: Option<slint::Timer>,
     pub auth_enabled: bool,
     pub selection_only: bool,
     pub root_directory: String,
+    pub disabled_tools: Vec<String>,
+    pub tool_access_open: bool,
+    pub tool_search: String,
+    /// `0` = All, `1` = Enabled, `2` = Disabled.
+    pub tool_filter: i32,
+    pub read_expanded: bool,
+    pub write_expanded: bool,
+    pub server: Option<LocalMcpServer>,
+    pub bridge: DesktopMcpBridge,
+    pub port_override: Option<u16>,
+    pub socket_override: Option<std::path::PathBuf>,
+    pub discovery_override: Option<std::path::PathBuf>,
+    pub with_tcp: bool,
+    incoming_queue: Option<McpIncomingQueue>,
     refresh_rx: Option<(u64, std::sync::mpsc::Receiver<Vec<MCPClientStatus>>)>,
     toggle_rx: Option<
         std::sync::mpsc::Receiver<(McpClientId, &'static str, MCPClientChange, MCPClientStatus)>,
     >,
     poll_timer: Option<slint::Timer>,
+}
+
+impl Default for McpSettingsState {
+    fn default() -> Self {
+        Self {
+            loading: false,
+            pending: None,
+            statuses: Vec::new(),
+            alert: None,
+            generation: 0,
+            install_command: String::new(),
+            status: McpRuntimeStatus::Idle,
+            version: String::new(),
+            endpoint: format!("http://127.0.0.1:{DEFAULT_MCP_HTTP_PORT}/mcp"),
+            endpoint_copied: false,
+            endpoint_copy_timer: None,
+            restarting: false,
+            failure: None,
+            failure_details_open: false,
+            failure_copied: false,
+            failure_copy_timer: None,
+            auth_enabled: true,
+            selection_only: false,
+            root_directory: String::new(),
+            disabled_tools: Vec::new(),
+            tool_access_open: false,
+            tool_search: String::new(),
+            tool_filter: 0,
+            read_expanded: true,
+            write_expanded: true,
+            server: None,
+            bridge: DesktopMcpBridge::default(),
+            port_override: None,
+            socket_override: None,
+            discovery_override: None,
+            with_tcp: true,
+            incoming_queue: None,
+            refresh_rx: None,
+            toggle_rx: None,
+            poll_timer: None,
+        }
+    }
 }
 
 pub fn describe_save_failure(document_name: &str, failure: &SaveFailure) -> (String, String) {
@@ -383,6 +464,39 @@ fn mcp_change_alert(name: &str, change: &MCPClientChange) -> (bool, String, Stri
             };
             (false, heading, description)
         }
+    }
+}
+
+thread_local! {
+    static MCP_UI_SHELL: std::cell::RefCell<Option<std::rc::Weak<std::cell::RefCell<Shell>>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+fn drain_mcp_ui_requests() {
+    let Some(shell_rc) =
+        MCP_UI_SHELL.with(|cell| cell.borrow().as_ref().and_then(std::rc::Weak::upgrade))
+    else {
+        return;
+    };
+    loop {
+        let next = {
+            let shell = shell_rc.borrow();
+            let Some(queue) = shell.services_ui.mcp.incoming_queue.as_ref() else {
+                return;
+            };
+            queue.lock().ok().and_then(|mut q| q.pop_front())
+        };
+        let Some((req, reply_tx)) = next else {
+            return;
+        };
+        let reply = {
+            let mut shell = shell_rc.borrow_mut();
+            let mut bridge = std::mem::take(&mut shell.services_ui.mcp.bridge);
+            let reply = bridge.handle_request(&mut shell, req);
+            shell.services_ui.mcp.bridge = bridge;
+            reply
+        };
+        let _ = reply_tx.send(reply);
     }
 }
 
@@ -1550,16 +1664,65 @@ impl Shell {
         self.push_storage_settings_to_window();
     }
 
-    // -- Settings › MCP (U5M `pairdraw-mcp-install`) ----------------------------------------
+    // -- Settings › MCP (U5M `pairdraw-mcp-install` + U5S `pairdraw-mcp-server`) ------------
 
     pub(super) fn load_mcp_settings(&mut self) {
         let storage = &self.workspace.borrow().storage;
-        self.services_ui.mcp.auth_enabled = storage.get(MCP_AUTH_KEY).is_some_and(|v| v == "true");
+        self.services_ui.mcp.auth_enabled = storage
+            .get(MCP_AUTH_KEY)
+            .map(|v| v != "false")
+            .unwrap_or(true);
         self.services_ui.mcp.selection_only = storage
             .get(MCP_SELECTION_ONLY_KEY)
             .is_some_and(|v| v == "true");
         self.services_ui.mcp.root_directory = storage.get(MCP_ROOT_DIR_KEY).unwrap_or_default();
-        self.services_ui.mcp.install_command = pairdraw_mcp_install::install_command("0.22.5");
+        self.services_ui.mcp.disabled_tools = storage
+            .get(MCP_DISABLED_TOOLS_KEY)
+            .and_then(|raw| serde_json::from_str::<Vec<String>>(&raw).ok())
+            .unwrap_or_default();
+        self.services_ui.mcp.install_command = pairdraw_mcp_install::install_command(MCP_VERSION);
+    }
+
+    pub fn mcp_launch_config(&self) -> LocalMcpLaunchConfig {
+        let mcp = &self.services_ui.mcp;
+        let http_port = mcp.port_override.unwrap_or(DEFAULT_MCP_HTTP_PORT);
+        LocalMcpLaunchConfig {
+            with_tcp: mcp.with_tcp,
+            http_port,
+            socket_path: mcp.socket_override.clone(),
+            discovery_path: mcp.discovery_override.clone(),
+            auth_enabled: mcp.auth_enabled,
+            selection_only: mcp.selection_only,
+            root_directory: mcp.root_directory.clone(),
+            disabled_tools: mcp.disabled_tools.clone(),
+        }
+    }
+
+    fn mcp_status_text(status: McpRuntimeStatus) -> String {
+        match status {
+            McpRuntimeStatus::Idle => text_or("automation", "statusIdle", "Not initialized"),
+            McpRuntimeStatus::Starting => text_or("automation", "statusStarting", "Starting"),
+            McpRuntimeStatus::Running => text_or("automation", "statusRunning", "Running"),
+            McpRuntimeStatus::Stopped => text_or("automation", "statusStopped", "Stopped"),
+            McpRuntimeStatus::Error => text_or("automation", "statusError", "Error"),
+        }
+    }
+
+    fn mcp_configurable_tools() -> Vec<pairdraw_mcp_manifest::policy::ToolDescriptor> {
+        pairdraw_mcp_manifest::tool_descriptors_for_policy(&ToolPolicy::default(), true)
+            .into_iter()
+            .filter(|tool| tool.availability != "eval")
+            .collect()
+    }
+
+    fn mcp_group_state(enabled: usize, total: usize) -> i32 {
+        if enabled == 0 {
+            0
+        } else if enabled < total {
+            1
+        } else {
+            2
+        }
     }
 
     pub(super) fn push_mcp_settings_to_window(&self) {
@@ -1606,9 +1769,123 @@ impl Shell {
         window.set_mcp_loading(state.loading);
         window.set_mcp_pending(state.pending.is_some());
         window.set_mcp_install_command(state.install_command.as_str().into());
+        window.set_mcp_status(state.status.code());
+        window.set_mcp_status_label(Self::mcp_status_text(state.status).into());
+        window.set_mcp_version(state.version.as_str().into());
+        window.set_mcp_endpoint(state.endpoint.as_str().into());
+        window.set_mcp_endpoint_copied(state.endpoint_copied);
+        window.set_mcp_restarting(state.restarting || state.status == McpRuntimeStatus::Starting);
+        match &state.failure {
+            Some((heading, description, detail)) => {
+                window.set_mcp_failure_visible(true);
+                window.set_mcp_failure_heading(heading.as_str().into());
+                window.set_mcp_failure_description(description.as_str().into());
+                window.set_mcp_failure_detail(detail.as_str().into());
+                window.set_mcp_failure_details_open(state.failure_details_open);
+                window.set_mcp_failure_copied(state.failure_copied);
+            }
+            None => {
+                window.set_mcp_failure_visible(false);
+                window.set_mcp_failure_heading(SharedString::default());
+                window.set_mcp_failure_description(SharedString::default());
+                window.set_mcp_failure_detail(SharedString::default());
+                window.set_mcp_failure_details_open(false);
+                window.set_mcp_failure_copied(false);
+            }
+        }
         window.set_mcp_auth_enabled(state.auth_enabled);
         window.set_mcp_selection_only(state.selection_only);
         window.set_mcp_root_directory(state.root_directory.as_str().into());
+        let root_custom = !state.root_directory.trim().is_empty();
+        window.set_mcp_root_custom(root_custom);
+        window.set_mcp_root_display(if root_custom {
+            state.root_directory.trim().into()
+        } else {
+            text_or(
+                "automation",
+                "rootDirectoryDefault",
+                "Server default directory",
+            )
+            .into()
+        });
+
+        let tools = Self::mcp_configurable_tools();
+        let disabled: std::collections::HashSet<&str> =
+            state.disabled_tools.iter().map(String::as_str).collect();
+        let total = tools.len();
+        let enabled_total = tools
+            .iter()
+            .filter(|t| !disabled.contains(t.name.as_str()))
+            .count();
+        let fmt_count = |en: usize, tot: usize| {
+            fill(
+                &fill(
+                    &text_or("automation", "toolsEnabled", "{enabled} of {total} enabled"),
+                    "enabled",
+                    &en.to_string(),
+                ),
+                "total",
+                &tot.to_string(),
+            )
+        };
+        window.set_mcp_tools_summary(fmt_count(enabled_total, total).into());
+        window.set_mcp_tool_access_open(state.tool_access_open);
+        window.set_mcp_tool_search(state.tool_search.as_str().into());
+        window.set_mcp_tool_filter(state.tool_filter);
+        window.set_mcp_read_expanded(state.read_expanded);
+        window.set_mcp_write_expanded(state.write_expanded);
+
+        let query = state.tool_search.trim().to_lowercase();
+        let mut read_total = 0usize;
+        let mut read_enabled = 0usize;
+        let mut write_total = 0usize;
+        let mut write_enabled = 0usize;
+        let mut read_rows = Vec::new();
+        let mut write_rows = Vec::new();
+        for tool in &tools {
+            let is_read = tool.effect == "read";
+            let is_enabled = !disabled.contains(tool.name.as_str());
+            if is_read {
+                read_total += 1;
+                if is_enabled {
+                    read_enabled += 1;
+                }
+            } else {
+                write_total += 1;
+                if is_enabled {
+                    write_enabled += 1;
+                }
+            }
+            let matches_query = query.is_empty()
+                || tool.name.to_lowercase().contains(&query)
+                || tool.description.to_lowercase().contains(&query);
+            let matches_filter = match state.tool_filter {
+                1 => is_enabled,
+                2 => !is_enabled,
+                _ => true,
+            };
+            if matches_query && matches_filter {
+                let row = McpToolRowData {
+                    name: tool.name.as_str().into(),
+                    description: tool.description.as_str().into(),
+                    enabled: is_enabled,
+                    is_read,
+                };
+                if is_read {
+                    read_rows.push(row);
+                } else {
+                    write_rows.push(row);
+                }
+            }
+        }
+        window.set_mcp_read_count(fmt_count(read_enabled, read_total).into());
+        window.set_mcp_write_count(fmt_count(write_enabled, write_total).into());
+        window.set_mcp_read_state(Self::mcp_group_state(read_enabled, read_total));
+        window.set_mcp_write_state(Self::mcp_group_state(write_enabled, write_total));
+        window.set_mcp_has_matching_tools(!read_rows.is_empty() || !write_rows.is_empty());
+        window.set_mcp_read_tools(ModelRc::new(VecModel::from(read_rows)));
+        window.set_mcp_write_tools(ModelRc::new(VecModel::from(write_rows)));
+
         match &state.alert {
             Some((is_error, heading, description)) => {
                 window.set_mcp_alert_visible(true);
@@ -1622,6 +1899,272 @@ impl Shell {
                 window.set_mcp_alert_description(SharedString::default());
             }
         }
+    }
+
+    /// Starts the in-app `pairdraw-mcp-server` using the current MCP preferences and routes
+    /// incoming calls back onto the Slint UI thread.
+    pub fn start_local_mcp_server(&mut self) -> Result<(), String> {
+        self.load_mcp_settings();
+        if let Some(mut old) = self.services_ui.mcp.server.take() {
+            old.stop();
+        }
+        self.services_ui.mcp.status = McpRuntimeStatus::Starting;
+        self.services_ui.mcp.failure = None;
+        let cfg = self.mcp_launch_config();
+        self.services_ui.mcp.endpoint = cfg.endpoint_url();
+        self.push_mcp_settings_to_window();
+
+        let queue: McpIncomingQueue = std::sync::Arc::new(std::sync::Mutex::new(VecDeque::new()));
+        let shell_weak = self
+            .self_ref
+            .upgrade()
+            .map(|rc| std::rc::Rc::downgrade(&rc));
+        MCP_UI_SHELL.with(|cell| {
+            *cell.borrow_mut() = shell_weak;
+        });
+        self.services_ui.mcp.incoming_queue = Some(std::sync::Arc::clone(&queue));
+        let queue_for_dispatch = std::sync::Arc::clone(&queue);
+        let dispatch_fn: std::sync::Arc<
+            dyn Fn(
+                    pairdraw_mcp_server::ToolCallRequest,
+                    tokio::sync::oneshot::Sender<pairdraw_mcp_server::ToolCallReply>,
+                ) + Send
+                + Sync
+                + 'static,
+        > = std::sync::Arc::new(move |req, reply_tx| {
+            if let Ok(mut pending) = queue_for_dispatch.lock() {
+                pending.push_back((req, reply_tx));
+            } else {
+                let _ = reply_tx.send(pairdraw_mcp_server::ToolCallReply::err(
+                    pairdraw_mcp_server::DISCONNECTED_MESSAGE,
+                ));
+                return;
+            }
+            let _ = slint::invoke_from_event_loop(drain_mcp_ui_requests);
+        });
+
+        match LocalMcpServer::start(&cfg, dispatch_fn) {
+            Ok(server) => {
+                self.services_ui.mcp.endpoint = server.endpoint.clone();
+                self.services_ui.mcp.version = server.version.clone();
+                self.services_ui.mcp.status = McpRuntimeStatus::Running;
+                self.services_ui.mcp.failure = None;
+                self.services_ui.mcp.server = Some(server);
+                self.push_mcp_settings_to_window();
+                Ok(())
+            }
+            Err(err) => {
+                self.services_ui.mcp.version.clear();
+                self.services_ui.mcp.status = McpRuntimeStatus::Error;
+                self.services_ui.mcp.failure = Some((
+                    text_or(
+                        "automation",
+                        "mcpFailureUnknown",
+                        "MCP server could not start",
+                    ),
+                    text_or(
+                        "automation",
+                        "mcpFailureUnknownHint",
+                        "Start it again, or check the diagnostic details below.",
+                    ),
+                    err.clone(),
+                ));
+                self.push_mcp_settings_to_window();
+                Err(err)
+            }
+        }
+    }
+
+    pub fn stop_local_mcp_server(&mut self) {
+        self.services_ui.mcp.incoming_queue = None;
+        MCP_UI_SHELL.with(|cell| {
+            *cell.borrow_mut() = None;
+        });
+        if let Some(mut server) = self.services_ui.mcp.server.take() {
+            server.stop();
+        }
+        self.services_ui.mcp.version.clear();
+        self.services_ui.mcp.status = McpRuntimeStatus::Stopped;
+        self.services_ui.mcp.failure = None;
+        self.push_mcp_settings_to_window();
+    }
+
+    pub fn mcp_restart_server(&mut self) {
+        if self.services_ui.mcp.restarting {
+            return;
+        }
+        self.services_ui.mcp.restarting = true;
+        self.push_mcp_settings_to_window();
+        let _ = self.start_local_mcp_server();
+        self.services_ui.mcp.restarting = false;
+        self.push_mcp_settings_to_window();
+    }
+
+    pub fn mcp_copy_endpoint(&mut self) {
+        if copy_to_clipboard(&self.services_ui.mcp.endpoint) {
+            self.services_ui.mcp.endpoint_copied = true;
+            self.push_mcp_settings_to_window();
+            let Some(shell_weak) = self
+                .self_ref
+                .upgrade()
+                .map(|rc| std::rc::Rc::downgrade(&rc))
+            else {
+                return;
+            };
+            let timer = slint::Timer::default();
+            timer.start(
+                slint::TimerMode::SingleShot,
+                std::time::Duration::from_millis(1500),
+                move || {
+                    if let Some(shell) = shell_weak.upgrade() {
+                        shell.borrow_mut().services_ui.mcp.endpoint_copied = false;
+                        shell.borrow().push_mcp_settings_to_window();
+                    }
+                },
+            );
+            self.services_ui.mcp.endpoint_copy_timer = Some(timer);
+        }
+    }
+
+    pub fn mcp_copy_failure(&mut self) {
+        let Some((heading, description, detail)) = &self.services_ui.mcp.failure else {
+            return;
+        };
+        let payload = if detail.is_empty() {
+            format!("{heading}\n{description}")
+        } else {
+            format!("{heading}\n{description}\n{detail}")
+        };
+        if copy_to_clipboard(&payload) {
+            self.services_ui.mcp.failure_copied = true;
+            self.push_mcp_settings_to_window();
+            let Some(shell_weak) = self
+                .self_ref
+                .upgrade()
+                .map(|rc| std::rc::Rc::downgrade(&rc))
+            else {
+                return;
+            };
+            let timer = slint::Timer::default();
+            timer.start(
+                slint::TimerMode::SingleShot,
+                std::time::Duration::from_millis(1500),
+                move || {
+                    if let Some(shell) = shell_weak.upgrade() {
+                        shell.borrow_mut().services_ui.mcp.failure_copied = false;
+                        shell.borrow().push_mcp_settings_to_window();
+                    }
+                },
+            );
+            self.services_ui.mcp.failure_copy_timer = Some(timer);
+        }
+    }
+
+    pub fn mcp_toggle_failure_details(&mut self) {
+        self.services_ui.mcp.failure_details_open = !self.services_ui.mcp.failure_details_open;
+        self.push_mcp_settings_to_window();
+    }
+
+    pub fn mcp_choose_root_directory(&mut self) {
+        if let Some(dir) = self.file_picker.pick_folder() {
+            self.services_ui.mcp.root_directory = dir.clone();
+            self.workspace
+                .borrow_mut()
+                .storage
+                .set(MCP_ROOT_DIR_KEY, &dir);
+            self.push_mcp_settings_to_window();
+        }
+    }
+
+    pub fn mcp_set_tool_access_open(&mut self, open: bool) {
+        self.services_ui.mcp.tool_access_open = open;
+        self.push_mcp_settings_to_window();
+    }
+
+    pub fn mcp_set_tool_search(&mut self, query: &str) {
+        self.services_ui.mcp.tool_search = query.to_owned();
+        if !query.trim().is_empty() {
+            self.services_ui.mcp.read_expanded = true;
+            self.services_ui.mcp.write_expanded = true;
+        }
+        self.push_mcp_settings_to_window();
+    }
+
+    pub fn mcp_set_tool_filter(&mut self, filter: i32) {
+        self.services_ui.mcp.tool_filter = filter;
+        self.push_mcp_settings_to_window();
+    }
+
+    fn save_disabled_tools(&mut self) {
+        let json = serde_json::to_string(&self.services_ui.mcp.disabled_tools)
+            .unwrap_or_else(|_| "[]".to_owned());
+        self.workspace
+            .borrow_mut()
+            .storage
+            .set(MCP_DISABLED_TOOLS_KEY, &json);
+    }
+
+    pub fn mcp_reset_tool_access(&mut self) {
+        self.services_ui.mcp.disabled_tools.clear();
+        self.save_disabled_tools();
+        self.push_mcp_settings_to_window();
+    }
+
+    pub fn mcp_set_tool_enabled(&mut self, name: &str, enabled: bool) {
+        if enabled {
+            self.services_ui.mcp.disabled_tools.retain(|t| t != name);
+        } else if !self
+            .services_ui
+            .mcp
+            .disabled_tools
+            .iter()
+            .any(|t| t == name)
+        {
+            self.services_ui.mcp.disabled_tools.push(name.to_owned());
+        }
+        self.save_disabled_tools();
+        self.push_mcp_settings_to_window();
+    }
+
+    pub fn mcp_set_tool_group_enabled(&mut self, is_read: bool, enabled: bool) {
+        let effect = if is_read { "read" } else { "write" };
+        let names: Vec<String> = Self::mcp_configurable_tools()
+            .into_iter()
+            .filter(|t| t.effect == effect)
+            .map(|t| t.name)
+            .collect();
+        for name in names {
+            if enabled {
+                self.services_ui.mcp.disabled_tools.retain(|t| t != &name);
+            } else if !self
+                .services_ui
+                .mcp
+                .disabled_tools
+                .iter()
+                .any(|t| t == &name)
+            {
+                self.services_ui.mcp.disabled_tools.push(name);
+            }
+        }
+        self.save_disabled_tools();
+        self.push_mcp_settings_to_window();
+    }
+
+    pub fn mcp_toggle_tool_group_expanded(&mut self, is_read: bool) {
+        if is_read {
+            self.services_ui.mcp.read_expanded = !self.services_ui.mcp.read_expanded;
+        } else {
+            self.services_ui.mcp.write_expanded = !self.services_ui.mcp.write_expanded;
+        }
+        self.push_mcp_settings_to_window();
+    }
+
+    /// Refreshes window tabs, panels, title, and canvas after an MCP call mutates state.
+    pub fn refresh_after_mcp_change(&mut self) {
+        self.workspace.borrow_mut().sync_tabs();
+        self.refresh_workspace();
+        self.refresh_window_title();
+        (self.redraw)();
     }
 
     /// Synchronously inspects every MCP client config (used in headless tests and `--shot`).
@@ -1979,35 +2522,103 @@ impl Shell {
             .into(),
         );
         // MCP labels
-        window.set_mcp_local_title(text_or("automation", "localServer", "Local MCP server").into());
+        window.set_mcp_section_title(text_or("settings", "mcp", "MCP").into());
+        window.set_mcp_local_title(text_or("automation", "localServer", "Local server").into());
         window.set_mcp_local_description(
             text_or(
                 "automation",
                 "description",
-                "Let local AI agents and editors inspect and edit the open document.",
+                "Monitor and restart the local MCP server used by agents and automation.",
             )
             .into(),
         );
-        window.set_mcp_status_label(text_or("automation", "statusIdle", "Not running").into());
-        window.set_mcp_auth_label(text_or("automation", "authentication", "Authentication").into());
+        window.set_mcp_status_label(text_or("automation", "statusIdle", "Not initialized").into());
+        window.set_mcp_version_label(text_or("automation", "version", "Version").into());
+        window.set_mcp_restart_label(text_or("automation", "restart", "Restart MCP server").into());
+        window.set_mcp_copy_label(text_or("common", "copy", "Copy").into());
+        window.set_mcp_copied_label(text_or("common", "copied", "Copied").into());
+        window.set_mcp_auth_label(
+            text_or("automation", "authentication", "Require authentication").into(),
+        );
         window.set_mcp_auth_description(
             text_or(
                 "automation",
                 "authenticationDescription",
-                "Require a token for local MCP requests.",
+                "Protect the localhost MCP endpoint with a bearer token. Disable only on a trusted machine. Restart the server to apply changes.",
             )
             .into(),
         );
         window.set_mcp_selection_label(
-            text_or("automation", "selectionScope", "Selection only").into(),
+            text_or("automation", "selectionScope", "Share only the selection").into(),
         );
         window.set_mcp_selection_description(
             text_or(
                 "automation",
                 "selectionScopeDescription",
-                "Limit MCP edits to the current selection.",
+                "Let MCP clients read only the layers you select, with get_selection, get_node, get_page_tree, describe, and export_image, and no other tools. Restart the server to apply changes.",
             )
             .into(),
+        );
+        window.set_mcp_root_label(
+            text_or("automation", "rootDirectory", "MCP root directory").into(),
+        );
+        window.set_mcp_root_description(
+            text_or(
+                "automation",
+                "rootDirectoryDescription",
+                "File tools are limited to this folder. Restart the MCP server to apply changes.",
+            )
+            .into(),
+        );
+        window.set_mcp_root_choose_label(
+            text_or("automation", "chooseRootDirectory", "Choose folder").into(),
+        );
+        window.set_mcp_root_default_label(
+            text_or("automation", "useDefaultRoot", "Use default").into(),
+        );
+        window.set_mcp_tool_access_label(text_or("settings", "toolAccess", "Tool access").into());
+        window.set_mcp_edit_label(text_or("settings", "edit", "Edit").into());
+        window.set_mcp_tool_access_description(
+            text_or(
+                "automation",
+                "mcpToolAccessDescription",
+                "Choose tools advertised by the local server to connected agents and clients.",
+            )
+            .into(),
+        );
+        window.set_mcp_tool_search_placeholder(
+            text_or("automation", "searchTools", "Search tools").into(),
+        );
+        window.set_mcp_tool_restore_label(
+            text_or("automation", "restoreToolDefaults", "Restore defaults").into(),
+        );
+        window.set_mcp_read_tools_label(
+            text_or("automation", "readOnlyTools", "Read-only tools").into(),
+        );
+        window.set_mcp_write_tools_label(
+            text_or("automation", "sideEffectTools", "Tools with side effects").into(),
+        );
+        window.set_mcp_no_matching_tools_label(
+            text_or(
+                "automation",
+                "noMatchingTools",
+                "No tools match your search.",
+            )
+            .into(),
+        );
+        window.set_mcp_tools_restart_notice(
+            text_or(
+                "automation",
+                "toolsRestartNotice",
+                "Restart the MCP server, then reconnect stdio clients, to apply tool availability changes.",
+            )
+            .into(),
+        );
+        window.set_mcp_failure_details_label(
+            text_or("automation", "mcpFailureDetails", "Details").into(),
+        );
+        window.set_mcp_failure_copy_label(
+            text_or("automation", "mcpFailureCopy", "Copy details").into(),
         );
         window.set_mcp_clients_title(text_or("automation", "mcpClientsTitle", "Other apps").into());
         window.set_mcp_clients_description(

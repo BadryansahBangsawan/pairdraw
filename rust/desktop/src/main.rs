@@ -573,6 +573,8 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             | "settings-storage"
             | "settings-storage-edit"
             | "settings-mcp"
+            | "settings-mcp-running"
+            | "settings-mcp-tools"
     );
     let storage = shot_storage(state == "home-recent" || state == "settings");
     let file = if home_state {
@@ -714,6 +716,26 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             shell.borrow_mut().settings_section_chosen("mcp");
             shell.borrow_mut().mcp_refresh_sync();
             shell.borrow_mut().mcp_toggle_sync("claude-desktop", true);
+        }
+        "settings-mcp-running" => {
+            shell.borrow().workspace.borrow_mut().mcp_client_store =
+                pairdraw_desktop::services::memory_mcp_client_store(
+                    pairdraw_desktop::services::MemoryMcpClientStore::preview(),
+                );
+            shell.borrow_mut().dispatch("settings");
+            shell.borrow_mut().settings_section_chosen("mcp");
+            shell.borrow_mut().mcp_refresh_sync();
+            let mut s = shell.borrow_mut();
+            s.services_ui.mcp.status = pairdraw_desktop::mcp::McpRuntimeStatus::Running;
+            s.services_ui.mcp.version = pairdraw_mcp_manifest::MCP_VERSION.to_owned();
+            s.services_ui.mcp.endpoint = "http://127.0.0.1:7600/mcp".to_owned();
+            s.services_ui.mcp.auth_enabled = true;
+            s.refresh_settings();
+        }
+        "settings-mcp-tools" => {
+            shell.borrow_mut().dispatch("settings");
+            shell.borrow_mut().settings_section_chosen("mcp");
+            shell.borrow_mut().mcp_set_tool_access_open(true);
         }
         "save-failure" => {
             shell.borrow_mut().dispatch("new");
@@ -1037,6 +1059,30 @@ fn run_gui(options: &Options) -> Result<(), String> {
     );
     if check_dir.is_none() && options.file.is_none() {
         shell.borrow_mut().check_startup_recovery();
+    }
+    if let Ok(port_str) = std::env::var("PAIRDRAW_MCP_PORT")
+        && let Ok(port) = port_str.trim().parse::<u16>()
+    {
+        shell.borrow_mut().services_ui.mcp.port_override = Some(port);
+    }
+    if let Ok(sock) = std::env::var("PAIRDRAW_MCP_SOCKET") {
+        let trimmed = sock.trim();
+        if !trimmed.is_empty() {
+            shell.borrow_mut().services_ui.mcp.socket_override =
+                Some(std::path::PathBuf::from(trimmed));
+        }
+    }
+    if let Ok(disc) = std::env::var("PAIRDRAW_MCP_DISCOVERY_PATH") {
+        let trimmed = disc.trim();
+        if !trimmed.is_empty() {
+            shell.borrow_mut().services_ui.mcp.discovery_override =
+                Some(std::path::PathBuf::from(trimmed));
+        }
+    }
+    if (check_dir.is_none() || std::env::var("PAIRDRAW_CHECK_WITH_MCP").as_deref() == Ok("1"))
+        && let Err(err) = shell.borrow_mut().start_local_mcp_server()
+    {
+        eprintln!("[MCP] local server failed to start: {err}");
     }
     {
         // The canvas region changed size: the texture follows (after `connect_canvas` resized
@@ -1460,6 +1506,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
     }
 
     ui.run().map_err(|error| format!("event loop: {error}"))?;
+    shell.borrow_mut().stop_local_mcp_server();
     let passed = shared.borrow().passed;
     if check_dir.is_some() && !passed {
         return Err("the desktop check failed".to_owned());

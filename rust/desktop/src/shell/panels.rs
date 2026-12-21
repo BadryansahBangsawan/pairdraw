@@ -2947,6 +2947,7 @@ fn commit_xy_fast(app: &mut App, id: &str, text: &str) -> Result<bool, String> {
     let g = document.graph_mut();
     let mut originals = Vec::with_capacity(nodes.len());
     let mut updates = Vec::with_capacity(nodes.len());
+    let mut changed = false;
     for node in &nodes {
         let nid = JsString::from(id_of(node).as_str());
         let Some(fresh) = g.node(&nid).cloned() else {
@@ -2954,8 +2955,14 @@ fn commit_xy_fast(app: &mut App, id: &str, text: &str) -> Result<bool, String> {
         };
         let (ox, oy) = (num(&fresh.x), num(&fresh.y));
         let (nx, ny) = panel_position_change(&fresh, g, id == "x", value);
+        if ox != nx || oy != ny {
+            changed = true;
+        }
         originals.push((nid.clone(), ox, oy));
         updates.push((nid, nx, ny));
+    }
+    if !changed {
+        return Ok(true);
     }
     for (nid, nx, ny) in updates {
         let patch = NodePatch(vec![
@@ -2964,7 +2971,8 @@ fn commit_xy_fast(app: &mut App, id: &str, text: &str) -> Result<bool, String> {
         ]);
         g.update_node(&nid, patch)?;
     }
-    editor.commit_move(g, originals)?;
+    let label = JsString::from(format!("Change {id}").as_str());
+    editor.run_batch(g, &label, |e, g| e.commit_move(g, originals))?;
     Ok(true)
 }
 
@@ -4860,4 +4868,240 @@ fn commit_grid_field(app: &mut App, prefix: &str, index: usize, text: &str) -> R
         }
         Ok(())
     })
+}
+
+#[cfg(test)]
+mod xy_equiv_tests {
+    use super::*;
+    use scene_graph::types::ConstraintType;
+    use scene_graph::types::encode_node;
+
+    fn dump_graph(app: &App) -> Vec<(String, String)> {
+        let mut raw_ids: Vec<(u64, String)> = app
+            .document
+            .graph()
+            .nodes()
+            .map(|n| {
+                let id = id_of(n);
+                let seq = id
+                    .split_once(':')
+                    .and_then(|(_, s)| s.parse::<u64>().ok())
+                    .unwrap_or(0);
+                (seq, id)
+            })
+            .collect();
+        raw_ids.sort_by_key(|(seq, _)| *seq);
+        let id_map: Vec<(String, String)> = raw_ids
+            .iter()
+            .enumerate()
+            .map(|(idx, (_, id))| (id.clone(), format!("N{idx}")))
+            .collect();
+        let remap = |mut s: String| -> String {
+            // Longest first prevents prefix collisions (e.g. N1 vs N10).
+            for (raw, norm) in id_map.iter().rev() {
+                s = s.replace(raw, norm);
+            }
+            s
+        };
+        let mut rows: Vec<(String, String)> = app
+            .document
+            .graph()
+            .nodes()
+            .map(|n| (remap(id_of(n)), remap(encode_node(n))))
+            .collect();
+        rows.sort_by(|a, b| a.0.cmp(&b.0));
+        rows
+    }
+
+    fn assert_dumps_eq(left: &[(String, String)], right: &[(String, String)], ctx: &str) {
+        assert_eq!(left.len(), right.len(), "{ctx}: node count differs");
+        for ((lk, lv), (rk, rv)) in left.iter().zip(right.iter()) {
+            assert_eq!(lk, rk, "{ctx}: node id differs");
+            if lv != rv {
+                let pos = lv
+                    .chars()
+                    .zip(rv.chars())
+                    .position(|(a, b)| a != b)
+                    .unwrap_or(lv.len().min(rv.len()));
+                let l_slice: String = lv.chars().skip(pos.saturating_sub(40)).take(120).collect();
+                let r_slice: String = rv.chars().skip(pos.saturating_sub(40)).take(120).collect();
+                panic!(
+                    "{ctx}: node {lk} differs at char {pos}:\n  fast: {l_slice}\n  gen : {r_slice}"
+                );
+            }
+        }
+    }
+
+    fn undo_labels(app: &App) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut depth = 0.0;
+        while let Some(entry) = app.editor.undo.peek_undo(depth) {
+            out.push(entry.label.spelled());
+            depth += 1.0;
+        }
+        out
+    }
+
+    fn build_fixture() -> (App, Vec<(&'static str, JsString)>) {
+        let mut app = App::blank(800.0, 600.0, None).unwrap();
+        let (frame_id, child_id, group_id, rotated_id, constrained_parent_id) = {
+            let App {
+                document, editor, ..
+            } = &mut app;
+            let g = document.graph_mut();
+            let frame_id = editor
+                .create_shape(g, "FRAME", 20.0, 30.0, 200.0, 150.0, None, None)
+                .unwrap();
+            let child_id = editor
+                .create_shape(
+                    g,
+                    "RECTANGLE",
+                    10.0,
+                    15.0,
+                    60.0,
+                    40.0,
+                    Some(&frame_id),
+                    None,
+                )
+                .unwrap();
+            let g1 = editor
+                .create_shape(g, "RECTANGLE", 260.0, 40.0, 40.0, 40.0, None, None)
+                .unwrap();
+            let g2 = editor
+                .create_shape(g, "RECTANGLE", 320.0, 40.0, 40.0, 40.0, None, None)
+                .unwrap();
+            editor.set_selected_ids(vec![g1, g2]);
+            let group_id = editor
+                .wrap_selection(g, core_editor::ContainerType::Group)
+                .unwrap()
+                .unwrap();
+            let rotated_id = editor
+                .create_shape(g, "RECTANGLE", 50.0, 220.0, 80.0, 50.0, None, None)
+                .unwrap();
+            editor
+                .update_node_with_undo(
+                    g,
+                    &rotated_id,
+                    &single(NodeField::Rotation(Slot::Value(35.0))),
+                    JsString::from("Rotate"),
+                )
+                .unwrap();
+            let constrained_parent_id = editor
+                .create_shape(g, "FRAME", 260.0, 200.0, 220.0, 160.0, None, None)
+                .unwrap();
+            let c_child = editor
+                .create_shape(
+                    g,
+                    "RECTANGLE",
+                    20.0,
+                    20.0,
+                    80.0,
+                    40.0,
+                    Some(&constrained_parent_id),
+                    None,
+                )
+                .unwrap();
+            editor
+                .update_node_with_undo(
+                    g,
+                    &c_child,
+                    &NodePatch(vec![
+                        NodeField::Horizontalconstraint(Slot::Value(ConstraintType::Stretch)),
+                        NodeField::Verticalconstraint(Slot::Value(ConstraintType::Max)),
+                    ]),
+                    JsString::from("Constraints"),
+                )
+                .unwrap();
+            (
+                frame_id,
+                child_id,
+                group_id,
+                rotated_id,
+                constrained_parent_id,
+            )
+        };
+        let targets = vec![
+            ("frame", frame_id),
+            ("child_of_non_layout_frame", child_id),
+            ("group", group_id),
+            ("rotated_node", rotated_id),
+            ("node_with_constraints_children", constrained_parent_id),
+        ];
+        (app, targets)
+    }
+
+    #[test]
+    fn commit_xy_fast_matches_general_commit_field() {
+        for (case, _) in build_fixture().1 {
+            let (mut fast_app, fast_targets) = build_fixture();
+            let (mut gen_app, gen_targets) = build_fixture();
+            let target_fast = fast_targets
+                .iter()
+                .find(|(k, _)| *k == case)
+                .unwrap()
+                .1
+                .clone();
+            let target_gen = gen_targets
+                .iter()
+                .find(|(k, _)| *k == case)
+                .unwrap()
+                .1
+                .clone();
+            fast_app.editor.set_selected_ids(vec![target_fast]);
+            gen_app.editor.set_selected_ids(vec![target_gen]);
+
+            let before_dump = dump_graph(&fast_app);
+            assert_dumps_eq(
+                &before_dump,
+                &dump_graph(&gen_app),
+                &format!("{case}: initial"),
+            );
+            let before_undo = undo_labels(&fast_app);
+
+            // Edit X then Y, then no-op X.
+            for (field, val) in [("x", "137"), ("y", "249"), ("x", "137")] {
+                let used_fast = commit_xy_fast(&mut fast_app, field, val).unwrap();
+                assert!(used_fast, "{case}: expected fast path for {field}");
+                commit_field(&mut gen_app, field, val).unwrap();
+                assert_dumps_eq(
+                    &dump_graph(&fast_app),
+                    &dump_graph(&gen_app),
+                    &format!("{case}: after {field}={val}"),
+                );
+                assert_eq!(
+                    undo_labels(&fast_app),
+                    undo_labels(&gen_app),
+                    "{case}: undo labels mismatch after {field}={val}"
+                );
+            }
+
+            // Undo both X/Y steps and verify exact restoration to `before_dump` / `before_undo`.
+            for _ in 0..2 {
+                let App {
+                    document, editor, ..
+                } = &mut fast_app;
+                let _ = editor.undo_or_redo(document.graph_mut(), false);
+                let App {
+                    document, editor, ..
+                } = &mut gen_app;
+                let _ = editor.undo_or_redo(document.graph_mut(), false);
+                assert_dumps_eq(
+                    &dump_graph(&fast_app),
+                    &dump_graph(&gen_app),
+                    &format!("{case}: after undo"),
+                );
+                assert_eq!(
+                    undo_labels(&fast_app),
+                    undo_labels(&gen_app),
+                    "{case}: undo labels mismatch after undo"
+                );
+            }
+            assert_dumps_eq(
+                &dump_graph(&fast_app),
+                &before_dump,
+                &format!("{case}: restored dump"),
+            );
+            assert_eq!(undo_labels(&fast_app), before_undo, "{case}: restored undo");
+        }
+    }
 }

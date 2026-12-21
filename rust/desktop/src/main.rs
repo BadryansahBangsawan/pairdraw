@@ -43,9 +43,9 @@ struct Shared {
     /// The check's scale change has run, and its texture/viewport/dpr assertions held.
     scale_checked: bool,
     scale_ok: bool,
-    /// Per frame of the check's panel phases, in ms: the panel input (a committed X value, a hue
-    /// slider step) plus the canvas draws it caused.
-    typing_times: Vec<(f64, f64)>,
+    /// Per frame of the check's panel phases, in ms: the panel input (field name, input ms,
+    /// canvas draw ms) across several Design panel fields, and the hue slider steps.
+    typing_times: Vec<(&'static str, f64, f64)>,
     slider_times: Vec<(f64, f64)>,
 }
 
@@ -1576,15 +1576,20 @@ fn run_headless(options: &Options) -> Result<(), String> {
     Ok(())
 }
 
-/// Frames of the window check that drive the design panel: after the resize, the X field takes
-/// a typed value each frame (`check_frames / 3 + 4` on, 16 frames); after the scale change, the
-/// colour picker's hue slider moves each frame. Returns whether it was the slider, the input's
-/// time in ms and the draw count after it ran, or `None` on other frames.
+/// Frames of the window check that drive the design panel: after the resize, five fields take
+/// four typed values each (`check_frames / 3 + 4` on, 20 frames): `x`, `width`, `radius`,
+/// `font-size`, and `fill-opacity:0`; after the scale change, the colour picker's hue slider moves
+/// each frame. Returns `Some((Some(field_name), input_ms, draw_count))` for typing,
+/// `Some((None, input_ms, draw_count))` for the slider, or `None` on other frames.
 fn panel_check_step(
     shared: &Rc<RefCell<Shared>>,
     ui: &MainWindow,
     check_frames: usize,
-) -> Option<(bool, f64, usize)> {
+) -> Option<(Option<&'static str>, f64, usize)> {
+    const TYPING_FIELDS: [&str; 5] = ["x", "width", "radius", "font-size", "fill-opacity:0"];
+    const SAMPLES_PER_FIELD: usize = 4;
+    const TOTAL_TYPING: usize = TYPING_FIELDS.len() * SAMPLES_PER_FIELD;
+
     let (frames, front) = {
         let state = shared.borrow();
         if state.gpu.is_none() || state.failed.is_some() {
@@ -1594,7 +1599,7 @@ fn panel_check_step(
     };
     let typing = check_frames / 3 + 4;
     let slider = (check_frames * 2) / 3 + 4;
-    let (is_slider, step) = if (typing..typing + 16).contains(&frames) {
+    let (is_slider, step) = if (typing..typing + TOTAL_TYPING).contains(&frames) {
         (false, frames - typing)
     } else if (slider..slider + 16).contains(&frames) {
         (true, frames - slider)
@@ -1602,29 +1607,80 @@ fn panel_check_step(
         return None;
     };
     let panels = ui.global::<pairdraw_desktop::Panels>();
-    let first = {
+    let (first, text_target, fill_target) = {
         let app = front.borrow();
         let graph = app.document.graph();
-        graph
+        let first = graph
             .get_children(&app.page_id)
             .first()
-            .map(scene_graph::types::JsString::spelled)
-    }?;
-    let start = Instant::now();
-    if step == 0 {
-        panels.invoke_choose_view("design".into());
-        panels.invoke_layer_click(first.into(), false, false);
-        if is_slider {
+            .map(scene_graph::types::JsString::spelled);
+        let mut stack: Vec<scene_graph::types::JsString> =
+            graph.get_children(&app.page_id).to_vec();
+        let mut text_id = None;
+        let mut fill_id = None;
+        while let Some(id) = stack.pop() {
+            if let Some(node) = graph.node(&id) {
+                if text_id.is_none() && node.type_.value().is_some_and(|t| t.as_str() == "TEXT") {
+                    text_id = Some(id.spelled());
+                }
+                if fill_id.is_none() && node.fills.value().is_some_and(|f| !f.is_empty()) {
+                    fill_id = Some(id.spelled());
+                }
+                if text_id.is_some() && fill_id.is_some() {
+                    break;
+                }
+                if let Some(children) = node.child_ids.value() {
+                    for child in children {
+                        stack.push(child.clone());
+                    }
+                }
+            }
+        }
+        (first, text_id, fill_id)
+    };
+    let first = first?;
+    let field_name = if is_slider {
+        None
+    } else {
+        Some(TYPING_FIELDS[step / SAMPLES_PER_FIELD])
+    };
+    let sample = step % SAMPLES_PER_FIELD;
+    // Select the target node outside the timing span so only the field edit + refresh is measured.
+    if is_slider {
+        if step == 0 {
+            panels.invoke_choose_view("design".into());
+            panels.invoke_layer_click(first.into(), false, false);
             panels.invoke_action("fill-add".into());
             panels.invoke_open_color("fill:0".into(), 400.0);
         }
+    } else if sample == 0 {
+        panels.invoke_choose_view("design".into());
+        let target = match field_name {
+            Some("font-size") => text_target.as_deref().unwrap_or(first.as_str()),
+            Some("fill-opacity:0") => fill_target.as_deref().unwrap_or(first.as_str()),
+            _ => first.as_str(),
+        };
+        panels.invoke_layer_click(target.into(), false, false);
+        if field_name == Some("fill-opacity:0") && fill_target.is_none() {
+            panels.invoke_action("fill-add".into());
+        }
     }
-    if is_slider {
-        panels.invoke_picker_set_hue(step as f32 * 20.0);
+    let start = Instant::now();
+    if let Some(field) = field_name {
+        let value = match field {
+            "x" => format!("{}", 100 + sample * 7),
+            "width" => format!("{}", 200 + sample * 9),
+            "radius" => format!("{}", 4 + sample * 3),
+            "font-size" => format!("{}", 14 + sample * 2),
+            "fill-opacity:0" => format!("{}", 60 + sample * 10),
+            _ => format!("{}", 100 + sample * 7),
+        };
+        panels.invoke_field(field.into(), value.into());
     } else {
-        panels.invoke_field("x".into(), format!("{}", 100 + step * 7).into());
+        panels.invoke_picker_set_hue(step as f32 * 20.0);
     }
-    if step == 15 {
+    let ms = start.elapsed().as_secs_f64() * 1000.0;
+    if (is_slider && step == 15) || (!is_slider && step + 1 == TOTAL_TYPING) {
         // The readback at the end compares the page alone: no selection or picker is left.
         panels.invoke_picker_close();
         let mut app = front.borrow_mut();
@@ -1632,8 +1688,7 @@ fn panel_check_step(
         app.dirty = true;
     }
     // A draw the edit ran itself is inside the input's time; later draws are added to it.
-    let ms = start.elapsed().as_secs_f64() * 1000.0;
-    Some((is_slider, ms, shared.borrow().times.len()))
+    Some((field_name, ms, shared.borrow().times.len()))
 }
 
 fn run_gui(options: &Options) -> Result<(), String> {
@@ -1981,8 +2036,13 @@ fn run_gui(options: &Options) -> Result<(), String> {
                             dragged.last().copied().unwrap_or_default()
                         );
                     }
+                    let typing_pairs: Vec<(f64, f64)> = state
+                        .typing_times
+                        .iter()
+                        .map(|&(_, input, draw)| (input, draw))
+                        .collect();
                     for (name, times) in [
-                        ("panel typing", &state.typing_times),
+                        ("panel typing", &typing_pairs),
                         ("panel slider", &state.slider_times),
                     ] {
                         let sorted = |part: &dyn Fn(&(f64, f64)) -> f64| {
@@ -1994,6 +2054,30 @@ fn run_gui(options: &Options) -> Result<(), String> {
                         let input = sorted(&|(input, _)| *input);
                         println!(
                             "{name} frames {} (input + canvas draw): p50 {:.3} ms, p95 {:.3} ms, max {:.3} ms; input alone p50 {:.3} ms, p95 {:.3} ms",
+                            total.len(),
+                            percentile(&total, 0.5),
+                            percentile(&total, 0.95),
+                            total.last().copied().unwrap_or_default(),
+                            percentile(&input, 0.5),
+                            percentile(&input, 0.95)
+                        );
+                    }
+                    for field in ["x", "width", "radius", "font-size", "fill-opacity:0"] {
+                        let subset: Vec<(f64, f64)> = state
+                            .typing_times
+                            .iter()
+                            .filter(|(f, _, _)| *f == field)
+                            .map(|&(_, input, draw)| (input, draw))
+                            .collect();
+                        if subset.is_empty() {
+                            continue;
+                        }
+                        let mut total: Vec<f64> = subset.iter().map(|(i, d)| i + d).collect();
+                        let mut input: Vec<f64> = subset.iter().map(|(i, _)| *i).collect();
+                        total.sort_by(f64::total_cmp);
+                        input.sort_by(f64::total_cmp);
+                        println!(
+                            "panel typing [{field}] frames {} (input + canvas draw): p50 {:.3} ms, p95 {:.3} ms, max {:.3} ms; input alone p50 {:.3} ms, p95 {:.3} ms",
                             total.len(),
                             percentile(&total, 0.5),
                             percentile(&total, 0.95),
@@ -2104,12 +2188,12 @@ fn run_gui(options: &Options) -> Result<(), String> {
                     front.borrow_mut().pan(1.0, 0.5);
                 }
                 state.redraw(&ui);
-                if let Some((slider, ms, drawn)) = panel {
+                if let Some((field, ms, drawn)) = panel {
                     let draw = state.times[drawn.min(state.times.len())..].iter().sum::<f64>();
-                    if slider {
-                        state.slider_times.push((ms, draw));
+                    if let Some(field_name) = field {
+                        state.typing_times.push((field_name, ms, draw));
                     } else {
-                        state.typing_times.push((ms, draw));
+                        state.slider_times.push((ms, draw));
                     }
                 }
                 if state.frames == drag_end {

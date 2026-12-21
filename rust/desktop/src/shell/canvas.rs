@@ -702,6 +702,9 @@ impl Shell {
     /// `escapeOrDeselect` (`src/app/shell/keyboard/actions.ts:82`): the rotation preview goes,
     /// else the entered containers are left, the selection cleared and the tool set to Move.
     pub fn escape_or_deselect(&mut self) -> bool {
+        if self.escape_u9_overlay() {
+            return true;
+        }
         if self.escape_sh_overlay() {
             return true;
         }

@@ -74,6 +74,11 @@ impl LocalStorage {
         }
     }
 
+    /// All stored keys in iteration order.
+    pub fn keys(&self) -> Vec<String> {
+        self.values.keys().cloned().collect()
+    }
+
     fn flush(&self) {
         let Some(path) = self.path.as_ref() else {
             return;

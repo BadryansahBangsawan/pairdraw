@@ -38,12 +38,14 @@ mod u4;
 mod u6;
 mod u7;
 mod u8;
+mod u9;
 
 pub use sh::ShUiState;
 pub use u4::comments_for_dump;
 pub use u6::{ImportConflict, U6UiState};
 pub use u7::U7UiState;
 pub use u8::U8UiState;
+pub use u9::U9UiState;
 
 // ---------------------------------------------------------------------------------------------
 // Strings
@@ -1080,6 +1082,8 @@ pub struct Shell {
     pub media_http: std::sync::Arc<dyn pairdraw_mcp_host::HttpClientSource>,
     /// Lane SH cross-screen parity state (zoom pill, shortcut sheet, fonts/diagnostics settings).
     pub sh: RefCell<sh::ShUiState>,
+    /// U9 Assets panel and component libraries state.
+    pub u9: RefCell<u9::U9UiState>,
 }
 
 /// The native open and save dialogs (`openFileDialog`, Save As).
@@ -2208,6 +2212,7 @@ pub fn install(
         workspace.preferences.theme = theme.as_str().to_owned();
         set_locale(&workspace.preferences.locale);
     }
+    let ws_for_u9 = Rc::clone(&workspace);
     let shell = Rc::new_cyclic(|self_ref| {
         RefCell::new(Shell {
             workspace,
@@ -2246,6 +2251,7 @@ pub fn install(
             u8: RefCell::default(),
             media_http: crate::media::live_http_source(),
             sh: RefCell::default(),
+            u9: RefCell::new(u9::U9UiState::new(ws_for_u9)),
         })
     });
     apply_labels(window);
@@ -2271,6 +2277,7 @@ pub fn install(
     u7::install(window, &shell);
     u8::install(window, &shell);
     sh::install(window, &shell);
+    u9::install(window, &shell);
     let weak = Rc::downgrade(&shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
         if let Some(shell) = weak.upgrade() {

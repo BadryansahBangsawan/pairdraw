@@ -11,6 +11,7 @@ import { Theme } from "shell-theme.slint";
 import { U4, CommentsPanel, DesignCheckPanel } from "u4.slint";
 import { BrowserNodeSection } from "u7.slint";
 import { U8, ImageFillPickerBody } from "u8.slint";
+import { U9, AssetsPanel, InstanceUpdateAction } from "u9.slint";
 
 /// A page row (`PagesPanel.vue`).
 export struct PageRowData {
@@ -1594,6 +1595,8 @@ component DesignPanel inherits Rectangle {
                     label: "Add variant";
                     clicked => { U4.component-action("add-variant"); }
                 }
+                // `DesignPanel.vue:286`: InstanceUpdateAction comes before SelectionActionsControl.
+                if U4.is-instance && U9.instance-update-available: InstanceUpdateAction {}
                 if Panels.design-mode == 1: PanelIconButton {
                     icon: @image-url("icons/shapes.svg");
                     label: Panels.mask-label;
@@ -5028,8 +5031,8 @@ export component LeftPanel inherits Rectangle {
                     }
                     Segment {
                         text: Panels.assets-label;
-                        active: Panels.view == "assets";
-                        enabled: false;
+                        active: !U4.comment-mode && Panels.view == "assets";
+                        clicked => { Panels.choose-view("assets"); }
                     }
                     Segment {
                         text: Panels.design-label;
@@ -5073,6 +5076,9 @@ export component LeftPanel inherits Rectangle {
                 width: parent.width;
                 height: max(0px, parent.height - self.y);
             }
+        }
+        if !U4.comment-mode && Panels.view == "assets": AssetsPanel {
+            vertical-stretch: 1;
         }
         if U4.comment-mode: CommentsPanel {
             vertical-stretch: 1;

@@ -65,6 +65,9 @@ js-value = { path = "../shared/js-value" }
 ui-commands = { path = "../shared/ui-commands" }
 ui-theme = { path = "../shared/ui-theme" }
 app-documents = { path = "../shared/app-documents" }
+app-libraries = { path = "../shared/app-libraries" }
+core-library = { path = "../shared/core-library" }
+indexmap = "2"
 desktop-media = { path = "../shared/desktop-media" }
 desktop-services = { path = "../shared/desktop-services", features = ["keyring"] }
 pairdraw-mcp-install = { path = "../mcp/install" }

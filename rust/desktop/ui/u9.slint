@@ -1,0 +1,2724 @@
+// Milestone 4 slice U9: Assets panel, Library Manager, Publish Library, Library Update Review,
+// and InstanceUpdateAction (`AssetsPanel.vue`, `LibraryManagerDialog.vue`,
+// `PublishLibraryDialog.vue`, `LibraryUpdateReviewDialog.vue`, `MissingLibraries.vue`,
+// `InstanceUpdateAction.vue`).
+//
+// Per ADR-003 (Cloud dropped) and ADR-006 (S3/outbox sync dropped), the desktop app exposes
+// the Local + Built-in library catalog without a dead Storage catalog switcher.
+
+import { Theme } from "shell-theme.slint";
+import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+
+export struct AssetVariantRowData {
+    name: string,
+    values: string,
+}
+
+export struct AssetItemData {
+    id: string,
+    name: string,
+    is-set: bool,
+    is-remote: bool,
+    has-library-badge: bool,
+    has-thumb: bool,
+    thumb: image,
+    variant-summary: string,
+    description: string,
+    has-conflicts: bool,
+    docs-url: string,
+    library-id: string,
+    revision-id: string,
+    asset-key: string,
+    page-name: string,
+}
+
+export struct AssetGridRowData {
+    left: AssetItemData,
+    has-right: bool,
+    right: AssetItemData,
+}
+
+export struct AssetGroupData {
+    page-id: string,
+    page-name: string,
+    grid-rows: [AssetGridRowData],
+    items: [AssetItemData],
+}
+
+export struct LibrarySummaryRowData {
+    library-id: string,
+    name: string,
+    asset-count: int,
+    asset-count-label: string,
+    is-builtin: bool,
+    enabled: bool,
+    priority: int,
+}
+
+export struct MissingLibraryRowData {
+    library-id: string,
+    usage-label: string,
+    relink-label: string,
+}
+
+export struct LibraryUpdateGroupRowData {
+    library-id: string,
+    asset-key: string,
+    name: string,
+    instance-count: int,
+    instance-count-label: string,
+}
+
+export struct PublishChangeRowData {
+    key: string,
+    name: string,
+    is-set: bool,
+    kind: string,
+    kind-label: string,
+    selected: bool,
+}
+
+export global U9 {
+    // Assets panel state.
+    in-out property <string> query: "";
+    in-out property <string> asset-view: "grid"; // "grid" or "list"
+    in-out property <bool> assets-loading: false;
+    in-out property <string> assets-error: "";
+    in-out property <[AssetGroupData]> asset-groups;
+    in-out property <bool> has-any-assets: false;
+    in-out property <int> update-count: 0;
+    in-out property <string> inserting-id: "";
+
+    // Drag-to-canvas ghost.
+    in-out property <bool> asset-dragging: false;
+    in-out property <string> drag-asset-id: "";
+    in-out property <string> drag-asset-name: "";
+    in-out property <length> drag-x: 0px;
+    in-out property <length> drag-y: 0px;
+
+    // Asset context menu.
+    in-out property <bool> asset-menu-open: false;
+    in-out property <string> asset-menu-id: "";
+    in-out property <bool> asset-menu-is-remote: false;
+    in-out property <length> asset-menu-x: 0px;
+    in-out property <length> asset-menu-y: 0px;
+
+    // Asset details dialog.
+    in-out property <bool> details-open: false;
+    in-out property <string> details-id: "";
+    in-out property <string> details-name: "";
+    in-out property <string> details-kind-label: "Component";
+    in-out property <bool> details-has-preview: false;
+    in-out property <image> details-preview;
+    in-out property <bool> details-preview-loading: false;
+    in-out property <string> details-description: "";
+    in-out property <string> details-library-key: "";
+    in-out property <string> details-docs-url: "";
+    in-out property <[AssetVariantRowData]> details-variants;
+
+    // Library manager dialog.
+    in-out property <bool> manager-open: false;
+    in-out property <string> manager-section: "browse"; // "browse" or "updates"
+    in-out property <bool> manager-loading: false;
+    in-out property <string> manager-error: "";
+    in-out property <string> manager-applying: "";
+    in-out property <bool> show-all-pages: false;
+    in-out property <[LibrarySummaryRowData]> libraries;
+    in-out property <[MissingLibraryRowData]> missing-libraries;
+    in-out property <[string]> relink-target-names;
+    in-out property <[LibraryUpdateGroupRowData]> update-groups;
+    in-out property <int> visible-update-count: 0;
+    in-out property <bool> relink-menu-open: false;
+    in-out property <string> relink-from-id: "";
+    in-out property <length> relink-menu-x: 0px;
+    in-out property <length> relink-menu-y: 0px;
+
+    // Publish library dialog.
+    in-out property <bool> publish-open: false;
+    in-out property <bool> publish-existing: false;
+    in-out property <bool> publish-loading: false;
+    in-out property <bool> publish-busy: false;
+    in-out property <string> publish-library-id: "";
+    in-out property <string> publish-library-name: "";
+    in-out property <string> publish-description: "";
+    in-out property <string> publish-query: "";
+    in-out property <string> publish-error: "";
+    in-out property <int> publish-total-count: 0;
+    in-out property <int> publish-selected-count: 0;
+    in-out property <bool> publish-all-selected: false;
+    in-out property <[PublishChangeRowData]> publish-changes;
+
+    // Library update review dialog.
+    in-out property <bool> review-open: false;
+    in-out property <bool> review-loading: false;
+    in-out property <bool> review-applying: false;
+    in-out property <string> review-name: "";
+    in-out property <bool> review-fallback: false;
+    in-out property <string> review-mode: "side-by-side"; // "side-by-side" or "overlay"
+    in-out property <int> review-opacity: 50;
+    in-out property <int> review-index: 0;
+    in-out property <int> review-total: 0;
+    in-out property <string> review-position-label: "";
+    in-out property <bool> review-has-current: false;
+    in-out property <image> review-current-image;
+    in-out property <bool> review-has-updated: false;
+    in-out property <image> review-updated-image;
+    in-out property <string> review-error: "";
+
+    // InstanceUpdateAction (in PanelHeader when an outdated library instance is selected).
+    in-out property <bool> instance-update-available: false;
+    in-out property <bool> instance-update-busy: false;
+    in-out property <bool> instance-update-menu-open: false;
+    in-out property <length> instance-update-menu-x: 0px;
+    in-out property <length> instance-update-menu-y: 0px;
+
+    // Assets panel callbacks.
+    callback query-edited(string);
+    callback clear-query();
+    callback set-view(string);
+    callback retry-refresh();
+    callback open-libraries();
+    callback open-details(string);
+    callback close-details();
+    callback insert-asset(string);
+    callback focus-asset(string);
+    callback open-docs(string);
+    callback drag-start(string, string, length, length);
+    callback drag-move(length, length);
+    callback drag-end(length, length);
+    callback open-asset-menu(string, bool, length, length);
+    callback close-asset-menu();
+
+    // Library manager callbacks.
+    callback close-manager();
+    callback set-manager-section(string);
+    callback toggle-library(string);
+    callback prefer-library(string);
+    callback toggle-show-all-pages();
+    callback update-asset-group(string, string);
+    callback update-all-assets();
+    callback open-relink-menu(string, length, length);
+    callback close-relink-menu();
+    callback relink-pick(int);
+    callback open-review-for-group(string, string);
+
+    // Publish dialog callbacks.
+    callback open-publish();
+    callback close-publish();
+    callback publish-id-edited(string);
+    callback publish-name-edited(string);
+    callback publish-description-edited(string);
+    callback publish-query-edited(string);
+    callback publish-toggle-all();
+    callback publish-toggle-asset(string);
+    callback publish-submit();
+
+    // Review dialog callbacks.
+    callback close-review();
+    callback review-set-mode(string);
+    callback review-set-opacity(int);
+    callback review-prev();
+    callback review-next();
+    callback review-update-instance();
+    callback review-update-all();
+
+    // InstanceUpdateAction callbacks.
+    callback instance-update-toggle-menu(length, length);
+    callback instance-update-close-menu();
+    callback instance-update-selected();
+    callback instance-review-selected();
+}
+
+component U9Button inherits Rectangle {
+    in property <string> text;
+    in property <string> label: root.text;
+    in property <bool> primary: false;
+    in property <bool> outline: false;
+    in property <bool> link: false;
+    in property <bool> enabled: true;
+    in property <length> btn-height: 28px;
+    callback clicked();
+
+    height: root.btn-height;
+    horizontal-stretch: 0;
+    border-radius: 7px;
+    border-width: root.outline ? 1px : 0px;
+    border-color: Theme.border;
+    background: root.primary ? (touch.has-hover && root.enabled ? Theme.accent.darker(0.08) : Theme.accent)
+        : root.link ? transparent
+        : (touch.has-hover && root.enabled ? Theme.hover : transparent);
+    opacity: root.enabled ? 1.0 : 0.45;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+
+    HorizontalLayout {
+        padding-left: root.link ? 4px : 10px;
+        padding-right: root.link ? 4px : 10px;
+        alignment: center;
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+            font-size: 12px;
+            font-weight: 500;
+            color: root.primary ? Theme.on-accent : (root.link ? Theme.accent : Theme.surface);
+            accessible-role: none;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+component U9IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <bool> active: false;
+    in property <length> size: 28px;
+    in property <length> icon-size: 14px;
+    in property <color> tint: Theme.muted;
+    callback clicked();
+
+    width: root.size;
+    height: root.size;
+    border-radius: 7px;
+    background: root.active ? Theme.accent.with-alpha(0.14) : (touch.has-hover && root.enabled ? Theme.hover : transparent);
+    opacity: root.enabled ? 1.0 : 0.45;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    Image {
+        source: root.icon;
+        width: root.icon-size;
+        height: root.icon-size;
+        colorize: root.active ? Theme.accent : (touch.has-hover && root.enabled ? Theme.surface : root.tint);
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+component U9Checkbox inherits Rectangle {
+    in property <bool> checked: false;
+    in property <string> label;
+    in property <bool> enabled: true;
+    callback toggled();
+
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: root.checked ? Theme.accent : Theme.border;
+    background: root.checked ? Theme.accent : Theme.input;
+    opacity: root.enabled ? 1.0 : 0.5;
+    accessible-role: checkbox;
+    accessible-label: root.label;
+    accessible-checked: root.checked;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.toggled(); } }
+
+    if root.checked: Image {
+        width: 11px;
+        height: 11px;
+        source: @image-url("icons/check.svg");
+        colorize: Theme.on-accent;
+        accessible-role: none;
+    }
+    TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.toggled(); }
+    }
+}
+
+component U9Switch inherits Rectangle {
+    in property <bool> checked: false;
+    in property <string> label;
+    callback toggled();
+
+    height: 20px;
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 30px;
+                height: 16px;
+                border-radius: 8px;
+                background: root.checked ? Theme.accent : Theme.well;
+                border-width: 1px;
+                border-color: root.checked ? Theme.accent : Theme.border;
+                Rectangle {
+                    x: root.checked ? 15px : 2px;
+                    y: 2px;
+                    width: 12px;
+                    height: 12px;
+                    border-radius: 6px;
+                    background: root.checked ? Theme.on-accent : Theme.surface;
+                }
+            }
+        }
+        Text {
+            text: root.label;
+            vertical-alignment: center;
+            font-size: 12px;
+            color: Theme.surface;
+            accessible-role: none;
+        }
+    }
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.toggled(); }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+}
+
+component AssetGridCard inherits Rectangle {
+    in property <AssetItemData> asset;
+    property <bool> press-down: false;
+    property <bool> dragged: false;
+    property <length> press-x: 0px;
+    property <length> press-y: 0px;
+
+    height: 124px;
+    border-radius: 6px;
+    background: touch.has-hover ? Theme.hover : transparent;
+    border-width: focus-scope.has-focus ? 1px : 0px;
+    border-color: Theme.panel-focus;
+    accessible-role: button;
+    accessible-label: root.asset.name;
+    accessible-action-default => { U9.open-details(root.asset.id); }
+
+    focus-scope := FocusScope {
+        key-pressed(event) => {
+            if ((event.modifiers.meta || event.modifiers.control) && event.text == "\n") {
+                U9.open-details(root.asset.id);
+                return accept;
+            }
+            if (event.text == "\n" || event.text == " ") {
+                U9.insert-asset(root.asset.id);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    VerticalLayout {
+        padding: 6px;
+        spacing: 4px;
+        alignment: start;
+        Rectangle {
+            height: 92px;
+            border-radius: 6px;
+            background: Theme.canvas.with-alpha(0.6);
+            clip: true;
+            if root.asset.has-thumb: Image {
+                x: 4px;
+                y: 4px;
+                width: parent.width - 8px;
+                height: parent.height - 8px;
+                source: root.asset.thumb;
+                image-fit: contain;
+                accessible-role: none;
+            }
+            if !root.asset.has-thumb: Image {
+                x: (parent.width - 18px) / 2;
+                y: (parent.height - 18px) / 2;
+                width: 18px;
+                height: 18px;
+                source: root.asset.is-set ? @image-url("icons/layout-template.svg") : @image-url("icons/component.svg");
+                colorize: Theme.component;
+                accessible-role: none;
+            }
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            height: 16px;
+            Text {
+                horizontal-stretch: 1;
+                text: root.asset.name;
+                font-size: 12px;
+                color: Theme.surface;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+            }
+            if root.asset.has-library-badge: Rectangle {
+                height: 14px;
+                y: 1px;
+                border-radius: 3px;
+                background: Theme.component.with-alpha(0.15);
+                HorizontalLayout {
+                    padding-left: 4px;
+                    padding-right: 4px;
+                    Text {
+                        text: "LIBRARY";
+                        font-size: 8px;
+                        font-weight: 600;
+                        color: Theme.component;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+            }
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: root.dragged ? grabbing : pointer;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                U9.open-asset-menu(
+                    root.asset.id,
+                    root.asset.is-remote,
+                    root.absolute-position.x + self.mouse-x,
+                    root.absolute-position.y + self.mouse-y
+                );
+            } else if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.press-down = true;
+                root.dragged = false;
+                root.press-x = self.mouse-x;
+                root.press-y = self.mouse-y;
+            } else if (event.kind == PointerEventKind.move && root.press-down) {
+                if (!root.dragged && (abs(self.mouse-x - root.press-x) > 5px || abs(self.mouse-y - root.press-y) > 5px)) {
+                    root.dragged = true;
+                    U9.drag-start(
+                        root.asset.id,
+                        root.asset.name,
+                        root.absolute-position.x + self.mouse-x,
+                        root.absolute-position.y + self.mouse-y
+                    );
+                } else if (root.dragged) {
+                    U9.drag-move(
+                        root.absolute-position.x + self.mouse-x,
+                        root.absolute-position.y + self.mouse-y
+                    );
+                }
+            } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                if (root.dragged) {
+                    U9.drag-end(
+                        root.absolute-position.x + self.mouse-x,
+                        root.absolute-position.y + self.mouse-y
+                    );
+                } else if (root.press-down) {
+                    U9.open-details(root.asset.id);
+                }
+                root.press-down = false;
+                root.dragged = false;
+            } else if (event.kind == PointerEventKind.cancel) {
+                if (root.dragged) {
+                    U9.drag-end(-100px, -100px);
+                }
+                root.press-down = false;
+                root.dragged = false;
+            }
+        }
+    }
+}
+
+component AssetListRow inherits Rectangle {
+    in property <AssetItemData> asset;
+    property <bool> press-down: false;
+    property <bool> dragged: false;
+    property <length> press-x: 0px;
+    property <length> press-y: 0px;
+
+    min-height: 48px;
+    border-radius: 6px;
+    background: touch.has-hover ? Theme.hover : transparent;
+    border-width: focus-scope.has-focus ? 1px : 0px;
+    border-color: Theme.panel-focus;
+    accessible-role: button;
+    accessible-label: root.asset.name;
+    accessible-action-default => { U9.open-details(root.asset.id); }
+
+    focus-scope := FocusScope {
+        key-pressed(event) => {
+            if ((event.modifiers.meta || event.modifiers.control) && event.text == "\n") {
+                U9.open-details(root.asset.id);
+                return accept;
+            }
+            if (event.text == "\n" || event.text == " ") {
+                U9.insert-asset(root.asset.id);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: root.dragged ? grabbing : pointer;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                U9.open-asset-menu(
+                    root.asset.id,
+                    root.asset.is-remote,
+                    root.absolute-position.x + self.mouse-x,
+                    root.absolute-position.y + self.mouse-y
+                );
+            } else if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.press-down = true;
+                root.dragged = false;
+                root.press-x = self.mouse-x;
+                root.press-y = self.mouse-y;
+            } else if (event.kind == PointerEventKind.move && root.press-down) {
+                if (!root.dragged && (abs(self.mouse-x - root.press-x) > 5px || abs(self.mouse-y - root.press-y) > 5px)) {
+                    root.dragged = true;
+                    U9.drag-start(
+                        root.asset.id,
+                        root.asset.name,
+                        root.absolute-position.x + self.mouse-x,
+                        root.absolute-position.y + self.mouse-y
+                    );
+                } else if (root.dragged) {
+                    U9.drag-move(
+                        root.absolute-position.x + self.mouse-x,
+                        root.absolute-position.y + self.mouse-y
+                    );
+                }
+            } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                if (root.dragged) {
+                    U9.drag-end(
+                        root.absolute-position.x + self.mouse-x,
+                        root.absolute-position.y + self.mouse-y
+                    );
+                } else if (root.press-down) {
+                    U9.open-details(root.asset.id);
+                }
+                root.press-down = false;
+                root.dragged = false;
+            } else if (event.kind == PointerEventKind.cancel) {
+                if (root.dragged) {
+                    U9.drag-end(-100px, -100px);
+                }
+                root.press-down = false;
+                root.dragged = false;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 4px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        spacing: 8px;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 40px;
+                height: 40px;
+                border-radius: 5px;
+                background: Theme.canvas.with-alpha(0.6);
+                clip: true;
+                if root.asset.has-thumb: Image {
+                    x: 2px;
+                    y: 2px;
+                    width: 36px;
+                    height: 36px;
+                    source: root.asset.thumb;
+                    image-fit: contain;
+                    accessible-role: none;
+                }
+                if !root.asset.has-thumb: Image {
+                    x: 12px;
+                    y: 12px;
+                    width: 16px;
+                    height: 16px;
+                    source: root.asset.is-set ? @image-url("icons/layout-template.svg") : @image-url("icons/component.svg");
+                    colorize: Theme.component;
+                    accessible-role: none;
+                }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+            HorizontalLayout {
+                spacing: 4px;
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.asset.name;
+                    font-size: 12px;
+                    color: Theme.surface;
+                    overflow: elide;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                if root.asset.has-library-badge: Rectangle {
+                    height: 14px;
+                    border-radius: 3px;
+                    background: Theme.component.with-alpha(0.15);
+                    HorizontalLayout {
+                        padding-left: 4px;
+                        padding-right: 4px;
+                        Text {
+                            text: "LIBRARY";
+                            font-size: 8px;
+                            font-weight: 600;
+                            color: Theme.component;
+                            vertical-alignment: center;
+                            accessible-role: none;
+                        }
+                    }
+                }
+            }
+            if root.asset.variant-summary != "": Text {
+                text: root.asset.variant-summary;
+                font-size: 10px;
+                color: Theme.muted;
+                overflow: elide;
+                accessible-role: none;
+            }
+            if root.asset.description != "": Text {
+                text: root.asset.description;
+                font-size: 10px;
+                color: Theme.muted;
+                overflow: elide;
+                accessible-role: none;
+            }
+            if root.asset.has-conflicts: Text {
+                text: "Duplicate variant values";
+                font-size: 10px;
+                color: Theme.warning;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 0;
+            alignment: center;
+            HorizontalLayout {
+                spacing: 2px;
+                if root.asset.docs-url != "": U9IconButton {
+                    size: 24px;
+                    icon-size: 12px;
+                    icon: @image-url("icons/book-open.svg");
+                    label: "Open documentation";
+                    clicked => { U9.open-docs(root.asset.docs-url); }
+                }
+                U9IconButton {
+                    size: 24px;
+                    icon-size: 12px;
+                    icon: @image-url("icons/plus.svg");
+                    label: "Create instance";
+                    enabled: U9.inserting-id != root.asset.id;
+                    clicked => { U9.insert-asset(root.asset.id); }
+                }
+            }
+        }
+    }
+}
+
+/// `AssetsPanel.vue`: mounted inside `LeftPanel` when `Panels.view == "assets"`.
+export component AssetsPanel inherits Rectangle {
+    background: transparent;
+    accessible-role: groupbox;
+    accessible-label: "Assets";
+
+    VerticalLayout {
+        // Header: search input + libraries button + grid/list toggle.
+        // `flex items-center gap-2 px-3.5 py-2.5` (`AssetsPanel.vue:347`).
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            padding-top: 10px;
+            padding-bottom: 10px;
+            spacing: 8px;
+            Rectangle {
+                horizontal-stretch: 1;
+                height: 28px;
+                border-radius: 7px;
+                background: Theme.input;
+                border-width: 1px;
+                border-color: search-input.has-focus ? Theme.panel-focus : Theme.border.with-alpha(0.35);
+                // `AppInput type="search" size="sm"` (`AssetsPanel.vue:348`): no leading icon.
+                HorizontalLayout {
+                    padding-left: 9px;
+                    padding-right: 6px;
+                    spacing: 5px;
+                    search-input := TextInput {
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                        font-size: 12px;
+                        color: Theme.surface;
+                        selection-background-color: Theme.accent.with-alpha(0.28);
+                        selection-foreground-color: Theme.surface;
+                        single-line: true;
+                        text <=> U9.query;
+                        accessible-role: text-input;
+                        accessible-label: "Search local components";
+                        edited => { U9.query-edited(self.text); }
+                    }
+                    if U9.query != "": VerticalLayout {
+                        alignment: center;
+                        U9IconButton {
+                            size: 18px;
+                            icon-size: 11px;
+                            icon: @image-url("icons/x.svg");
+                            label: "Clear search";
+                            clicked => { U9.clear-query(); }
+                        }
+                    }
+                }
+                if U9.query == "": Text {
+                    x: 9px;
+                    y: 0px;
+                    width: parent.width - 15px;
+                    height: parent.height;
+                    text: "Search local components";
+                    font-size: 12px;
+                    color: Theme.muted;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    accessible-role: none;
+                }
+            }
+            Rectangle {
+                width: 28px;
+                height: 28px;
+                U9IconButton {
+                    width: 28px;
+                    height: 28px;
+                    icon: @image-url("icons/library.svg");
+                    label: U9.update-count > 0 ? "Review library updates" : "Manage libraries";
+                    clicked => { U9.open-libraries(); }
+                }
+                if U9.update-count > 0: Rectangle {
+                    x: 17px;
+                    y: 2px;
+                    min-width: 11px;
+                    height: 11px;
+                    border-radius: 6px;
+                    background: Theme.accent;
+                    Text {
+                        text: U9.update-count;
+                        font-size: 8px;
+                        font-weight: 600;
+                        color: Theme.on-accent;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+            }
+            Rectangle {
+                width: 56px;
+                height: 28px;
+                border-radius: 7px;
+                background: Theme.well;
+                accessible-role: groupbox;
+                accessible-label: "Asset view";
+                HorizontalLayout {
+                    padding: 2px;
+                    spacing: 2px;
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        border-radius: 5px;
+                        background: U9.asset-view == "grid" ? Theme.raised : transparent;
+                        accessible-role: button;
+                        accessible-label: "Grid view";
+                        accessible-item-selected: U9.asset-view == "grid";
+                        accessible-action-default => { U9.set-view("grid"); }
+                        Image {
+                            width: 13px;
+                            height: 13px;
+                            source: @image-url("icons/layout-grid.svg");
+                            colorize: U9.asset-view == "grid" ? Theme.surface : Theme.muted;
+                            accessible-role: none;
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { U9.set-view("grid"); }
+                        }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        border-radius: 5px;
+                        background: U9.asset-view == "list" ? Theme.raised : transparent;
+                        accessible-role: button;
+                        accessible-label: "List view";
+                        accessible-item-selected: U9.asset-view == "list";
+                        accessible-action-default => { U9.set-view("list"); }
+                        Image {
+                            width: 13px;
+                            height: 13px;
+                            source: @image-url("icons/list.svg");
+                            colorize: U9.asset-view == "list" ? Theme.surface : Theme.muted;
+                            accessible-role: none;
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { U9.set-view("list"); }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Scrollable asset list / grid.
+        Flickable {
+            vertical-stretch: 1;
+            content-width: self.width;
+            content-height: body.preferred-height;
+            body := VerticalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                padding-bottom: 10px;
+                spacing: 12px;
+                alignment: start;
+
+                if U9.assets-loading: HorizontalLayout {
+                    padding-top: 24px;
+                    alignment: center;
+                    spacing: 6px;
+                    Image {
+                        width: 14px;
+                        height: 14px;
+                        source: @image-url("icons/loader-2.svg");
+                        colorize: Theme.muted;
+                        accessible-role: none;
+                    }
+                    Text {
+                        text: "Loading…";
+                        font-size: 12px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        accessible-role: text;
+                    }
+                }
+
+                if !U9.assets-loading && U9.assets-error != "": Rectangle {
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Theme.error-border;
+                    background: Theme.error-bg;
+                    VerticalLayout {
+                        padding: 10px;
+                        spacing: 8px;
+                        Text {
+                            text: U9.assets-error;
+                            font-size: 11px;
+                            color: Theme.error;
+                            wrap: word-wrap;
+                            accessible-role: text;
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            U9Button {
+                                text: "Retry";
+                                outline: true;
+                                btn-height: 24px;
+                                clicked => { U9.retry-refresh(); }
+                            }
+                        }
+                    }
+                }
+
+                // `mb-3`, heading `mb-1 px-1 text-xs font-medium`, grid `grid-cols-2 gap-2`.
+                for group in U9.asset-groups: VerticalLayout {
+                    spacing: 4px;
+                    HorizontalLayout {
+                        padding-left: 4px;
+                        Text {
+                            text: group.page-name;
+                            font-size: 12px;
+                            font-weight: 500;
+                            color: Theme.surface;
+                            accessible-role: text;
+                        }
+                    }
+                    if U9.asset-view == "grid": VerticalLayout {
+                        spacing: 8px;
+                        for row in group.grid-rows: HorizontalLayout {
+                            spacing: 8px;
+                            AssetGridCard {
+                                horizontal-stretch: 1;
+                                asset: row.left;
+                            }
+                            if row.has-right: AssetGridCard {
+                                horizontal-stretch: 1;
+                                asset: row.right;
+                            }
+                            if !row.has-right: Rectangle {
+                                horizontal-stretch: 1;
+                            }
+                        }
+                    }
+                    if U9.asset-view == "list": VerticalLayout {
+                        spacing: 2px;
+                        for item in group.items: AssetListRow {
+                            asset: item;
+                        }
+                    }
+                }
+
+                if !U9.assets-loading && U9.assets-error == "" && U9.asset-groups.length == 0: VerticalLayout {
+                    padding-top: 28px;
+                    padding-bottom: 16px;
+                    spacing: 8px;
+                    alignment: center;
+                    HorizontalLayout {
+                        alignment: center;
+                        Image {
+                            width: 18px;
+                            height: 18px;
+                            source: U9.has-any-assets && U9.query != "" ? @image-url("icons/search-x.svg") : @image-url("icons/component.svg");
+                            colorize: Theme.muted;
+                            accessible-role: none;
+                        }
+                    }
+                    Text {
+                        text: U9.has-any-assets && U9.query != "" ? "No matching components" : "No local components";
+                        font-size: 12px;
+                        color: Theme.muted;
+                        horizontal-alignment: center;
+                        accessible-role: text;
+                    }
+                    if U9.has-any-assets && U9.query != "": HorizontalLayout {
+                        alignment: center;
+                        U9Button {
+                            text: "Clear search";
+                            outline: true;
+                            btn-height: 24px;
+                            clicked => { U9.clear-query(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// `InstanceUpdateAction.vue`: mounted inside `PanelHeader` when an outdated library instance is selected.
+export component InstanceUpdateAction inherits Rectangle {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: U9.instance-update-menu-open || touch.has-hover ? Theme.accent.with-alpha(0.20) : Theme.accent.with-alpha(0.10);
+    opacity: U9.instance-update-busy ? 0.5 : 1.0;
+    accessible-role: button;
+    accessible-label: "Update selected instance";
+    accessible-enabled: !U9.instance-update-busy;
+    accessible-action-default => {
+        if (!U9.instance-update-busy) {
+            U9.instance-update-toggle-menu(self.absolute-position.x, self.absolute-position.y + self.height + 4px);
+        }
+    }
+    Image {
+        width: 14px;
+        height: 14px;
+        source: @image-url("icons/refresh-cw.svg");
+        colorize: Theme.primary;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        enabled: !U9.instance-update-busy;
+        mouse-cursor: pointer;
+        clicked => {
+            U9.instance-update-toggle-menu(
+                root.absolute-position.x,
+                root.absolute-position.y + root.height + 4px
+            );
+        }
+    }
+}
+
+export component InstanceUpdateMenuPopover inherits Rectangle {
+    x: 0;
+    y: 0;
+    width: 100%;
+    height: 100%;
+    TouchArea { clicked => { U9.instance-update-close-menu(); } }
+    Rectangle {
+        x: max(8px, min(U9.instance-update-menu-x - 168px, parent.width - 208px));
+        y: max(48px, min(U9.instance-update-menu-y, parent.height - 84px));
+        width: 200px;
+        border-radius: Tokens.radius-xl;
+        background: Theme.panel;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        VerticalLayout {
+            padding: 4px;
+            spacing: 2px;
+            Rectangle {
+                height: 28px;
+                border-radius: 6px;
+                background: upd-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: list-item;
+                accessible-label: "Update selected instance";
+                accessible-action-default => { U9.instance-update-selected(); }
+                Text {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    height: parent.height;
+                    text: "Update selected instance";
+                    font-size: 12px;
+                    color: Theme.surface;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                upd-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { U9.instance-update-selected(); }
+                }
+            }
+            Rectangle {
+                height: 28px;
+                border-radius: 6px;
+                background: rev-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: list-item;
+                accessible-label: "Review library update";
+                accessible-action-default => { U9.instance-review-selected(); }
+                Text {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    height: parent.height;
+                    text: "Review library update";
+                    font-size: 12px;
+                    color: Theme.surface;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                rev-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { U9.instance-review-selected(); }
+                }
+            }
+        }
+    }
+}
+
+export component AssetContextMenuPopover inherits Rectangle {
+    x: 0;
+    y: 0;
+    width: 100%;
+    height: 100%;
+    TouchArea { clicked => { U9.close-asset-menu(); } }
+    Rectangle {
+        x: max(8px, min(U9.asset-menu-x, parent.width - 190px));
+        y: max(48px, min(U9.asset-menu-y, parent.height - 90px));
+        width: 180px;
+        border-radius: Tokens.radius-xl;
+        background: Theme.panel;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        VerticalLayout {
+            padding: 4px;
+            spacing: 2px;
+            if !U9.asset-menu-is-remote: Rectangle {
+                height: 28px;
+                border-radius: 6px;
+                background: go-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: list-item;
+                accessible-label: "Go to main component";
+                accessible-action-default => { U9.focus-asset(U9.asset-menu-id); U9.close-asset-menu(); }
+                Text {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    height: parent.height;
+                    text: "Go to main component";
+                    font-size: 12px;
+                    color: Theme.surface;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                go-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { U9.focus-asset(U9.asset-menu-id); U9.close-asset-menu(); }
+                }
+            }
+            Rectangle {
+                height: 28px;
+                border-radius: 6px;
+                background: det-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: list-item;
+                accessible-label: "View details";
+                accessible-action-default => { U9.open-details(U9.asset-menu-id); U9.close-asset-menu(); }
+                Text {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    height: parent.height;
+                    text: "View details";
+                    font-size: 12px;
+                    color: Theme.surface;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                det-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { U9.open-details(U9.asset-menu-id); U9.close-asset-menu(); }
+                }
+            }
+        }
+    }
+}
+
+export component AssetDetailsDialog inherits Rectangle {
+    visible: U9.details-open;
+    background: Theme.black.with-alpha(0.35);
+    TouchArea { clicked => { U9.close-details(); } }
+    Rectangle {
+        width: min(620px, parent.width * 0.92);
+        height: min(420px, parent.height * 0.85);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: Tokens.radius-xl;
+        background: Theme.panel;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        clip: true;
+        TouchArea {}
+        VerticalLayout {
+            // Header.
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 12px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 10px;
+                VerticalLayout {
+                    alignment: center;
+                    Image {
+                        width: 16px;
+                        height: 16px;
+                        source: @image-url("icons/component.svg");
+                        colorize: Theme.component;
+                        accessible-role: none;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text {
+                        text: U9.details-name;
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.surface;
+                        overflow: elide;
+                        accessible-role: text;
+                    }
+                    Text {
+                        text: U9.details-kind-label;
+                        font-size: 11px;
+                        color: Theme.muted;
+                        accessible-role: text;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    U9IconButton {
+                        icon: @image-url("icons/x.svg");
+                        label: "Close";
+                        clicked => { U9.close-details(); }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.divider; }
+            // Body.
+            HorizontalLayout {
+                vertical-stretch: 1;
+                // Left preview column.
+                Rectangle {
+                    width: 260px;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 12px;
+                        Rectangle {
+                            height: 144px;
+                            border-radius: 8px;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            background: Theme.canvas.with-alpha(0.6);
+                            clip: true;
+                            if U9.details-has-preview: Image {
+                                x: 12px;
+                                y: 12px;
+                                width: parent.width - 24px;
+                                height: parent.height - 24px;
+                                source: U9.details-preview;
+                                image-fit: contain;
+                                accessible-role: image;
+                                accessible-label: U9.details-name + " preview";
+                            }
+                            if !U9.details-has-preview: VerticalLayout {
+                                alignment: center;
+                                spacing: 6px;
+                                HorizontalLayout {
+                                    alignment: center;
+                                    Image {
+                                        width: 28px;
+                                        height: 28px;
+                                        source: U9.details-preview-loading ? @image-url("icons/loader-2.svg") : @image-url("icons/component.svg");
+                                        colorize: U9.details-preview-loading ? Theme.muted : Theme.component;
+                                        accessible-role: none;
+                                    }
+                                }
+                                Text {
+                                    text: U9.details-name;
+                                    font-size: 12px;
+                                    font-weight: 500;
+                                    color: Theme.surface;
+                                    horizontal-alignment: center;
+                                    overflow: elide;
+                                    accessible-role: none;
+                                }
+                            }
+                        }
+                        U9Button {
+                            text: "Insert instance";
+                            primary: true;
+                            btn-height: 32px;
+                            clicked => {
+                                U9.insert-asset(U9.details-id);
+                                U9.close-details();
+                            }
+                        }
+                    }
+                }
+                Rectangle { width: 1px; background: Theme.divider; }
+                // Right metadata column.
+                Flickable {
+                    horizontal-stretch: 1;
+                    content-width: self.width;
+                    content-height: details-meta.preferred-height;
+                    details-meta := VerticalLayout {
+                        padding: 16px;
+                        spacing: 14px;
+                        alignment: start;
+                        if U9.details-description != "": VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: "Description";
+                                font-size: 11px;
+                                font-weight: 600;
+                                color: Theme.muted;
+                                accessible-role: none;
+                            }
+                            Text {
+                                text: U9.details-description;
+                                font-size: 12px;
+                                color: Theme.surface;
+                                wrap: word-wrap;
+                                accessible-role: text;
+                            }
+                        }
+                        if U9.details-library-key != "": VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: "Library";
+                                font-size: 11px;
+                                font-weight: 600;
+                                color: Theme.muted;
+                                accessible-role: none;
+                            }
+                            Text {
+                                text: U9.details-library-key;
+                                font-size: 11px;
+                                color: Theme.muted;
+                                wrap: word-wrap;
+                                accessible-role: text;
+                            }
+                        }
+                        if U9.details-docs-url != "": VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: "Documentation";
+                                font-size: 11px;
+                                font-weight: 600;
+                                color: Theme.muted;
+                                accessible-role: none;
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                U9Button {
+                                    text: "Open docs";
+                                    link: true;
+                                    btn-height: 22px;
+                                    clicked => { U9.open-docs(U9.details-docs-url); }
+                                }
+                            }
+                        }
+                        if U9.details-variants.length > 0: VerticalLayout {
+                            spacing: 6px;
+                            Text {
+                                text: "Properties";
+                                font-size: 11px;
+                                font-weight: 600;
+                                color: Theme.muted;
+                                accessible-role: none;
+                            }
+                            for v in U9.details-variants: Rectangle {
+                                border-radius: 6px;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                background: Theme.input.with-alpha(0.4);
+                                VerticalLayout {
+                                    padding: 8px;
+                                    spacing: 2px;
+                                    Text {
+                                        text: v.name;
+                                        font-size: 12px;
+                                        font-weight: 500;
+                                        color: Theme.surface;
+                                        accessible-role: text;
+                                    }
+                                    Text {
+                                        text: v.values;
+                                        font-size: 11px;
+                                        color: Theme.muted;
+                                        wrap: word-wrap;
+                                        accessible-role: text;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component LibraryManagerDialog inherits Rectangle {
+    visible: U9.manager-open;
+    background: Theme.black.with-alpha(0.35);
+    TouchArea { clicked => { U9.close-manager(); } }
+    Rectangle {
+        // `AppDialogRoot size="lg" height="tall"`: 736 x 600 at 1280 x 800, centred.
+        width: min(736px, parent.width * 0.92);
+        height: min(600px, parent.height * 0.85);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: Tokens.radius-xl;
+        background: Theme.panel;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        clip: true;
+        TouchArea {}
+        VerticalLayout {
+            // Header.
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 12px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text {
+                        text: "Manage libraries";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.surface;
+                        accessible-role: text;
+                    }
+                    Text {
+                        text: "Browse libraries and review updates available in this file.";
+                        font-size: 12px;
+                        color: Theme.muted;
+                        accessible-role: text;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    U9Button {
+                        text: "Publish library";
+                        link: true;
+                        clicked => { U9.open-publish(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    U9IconButton {
+                        icon: @image-url("icons/x.svg");
+                        label: "Close";
+                        clicked => { U9.close-manager(); }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.divider; }
+            // Sidebar + tab content.
+            HorizontalLayout {
+                vertical-stretch: 1;
+                Rectangle {
+                    width: 160px;
+                    background: Theme.panel-secondary;
+                    VerticalLayout {
+                        padding: 8px;
+                        spacing: 2px;
+                        alignment: start;
+                        Rectangle {
+                            height: 30px;
+                            border-radius: 7px;
+                            // `AppTabsTrigger` active state: a raised, bordered pill (not the accent).
+                            background: U9.manager-section == "browse" ? Theme.raised : (br-touch.has-hover ? Theme.hover : transparent);
+                            border-width: U9.manager-section == "browse" ? 1px : 0px;
+                            border-color: Theme.border;
+                            accessible-role: tab;
+                            accessible-label: "Browse libraries";
+                            accessible-item-selected: U9.manager-section == "browse";
+                            accessible-action-default => { U9.set-manager-section("browse"); }
+                            HorizontalLayout {
+                                padding-left: 8px;
+                                padding-right: 8px;
+                                spacing: 6px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Image {
+                                        width: 13px;
+                                        height: 13px;
+                                        source: @image-url("icons/library.svg");
+                                        colorize: U9.manager-section == "browse" ? Theme.surface : Theme.muted;
+                                        accessible-role: none;
+                                    }
+                                }
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: "Browse libraries";
+                                    font-size: 12px;
+                                    color: U9.manager-section == "browse" ? Theme.surface : Theme.muted;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                    accessible-role: none;
+                                }
+                            }
+                            br-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { U9.set-manager-section("browse"); }
+                            }
+                        }
+                        Rectangle {
+                            height: 30px;
+                            border-radius: 7px;
+                            // `AppTabsTrigger` active state: a raised, bordered pill (not the accent).
+                            background: U9.manager-section == "updates" ? Theme.raised : (up-touch.has-hover ? Theme.hover : transparent);
+                            border-width: U9.manager-section == "updates" ? 1px : 0px;
+                            border-color: Theme.border;
+                            accessible-role: tab;
+                            accessible-label: "Updates";
+                            accessible-item-selected: U9.manager-section == "updates";
+                            accessible-action-default => { U9.set-manager-section("updates"); }
+                            HorizontalLayout {
+                                padding-left: 8px;
+                                padding-right: 8px;
+                                spacing: 6px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Image {
+                                        width: 13px;
+                                        height: 13px;
+                                        source: @image-url("icons/refresh-cw.svg");
+                                        colorize: U9.manager-section == "updates" ? Theme.surface : Theme.muted;
+                                        accessible-role: none;
+                                    }
+                                }
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: "Updates";
+                                    font-size: 12px;
+                                    color: U9.manager-section == "updates" ? Theme.surface : Theme.muted;
+                                    vertical-alignment: center;
+                                    accessible-role: none;
+                                }
+                                if U9.visible-update-count > 0: VerticalLayout {
+                                    alignment: center;
+                                    Rectangle {
+                                        min-width: 18px;
+                                        height: 16px;
+                                        border-radius: 8px;
+                                        background: Theme.accent;
+                                        HorizontalLayout {
+                                            padding-left: 5px;
+                                            padding-right: 5px;
+                                            Text {
+                                                text: U9.visible-update-count;
+                                                font-size: 10px;
+                                                font-weight: 600;
+                                                color: Theme.on-accent;
+                                                vertical-alignment: center;
+                                                accessible-role: none;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            up-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { U9.set-manager-section("updates"); }
+                            }
+                        }
+                    }
+                }
+                Rectangle { width: 1px; background: Theme.divider; }
+                // Browse tab.
+                if U9.manager-section == "browse": Flickable {
+                    horizontal-stretch: 1;
+                    content-width: self.width;
+                    content-height: browse-col.preferred-height;
+                    browse-col := VerticalLayout {
+                        padding: 16px;
+                        spacing: 0px;
+                        alignment: start;
+                        if U9.manager-error != "": Rectangle {
+                            border-radius: 8px;
+                            border-width: 1px;
+                            border-color: Theme.error-border;
+                            background: Theme.error-bg;
+                            HorizontalLayout {
+                                padding: 10px;
+                                spacing: 8px;
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: U9.manager-error;
+                                    font-size: 11px;
+                                    color: Theme.error;
+                                    wrap: word-wrap;
+                                    accessible-role: text;
+                                }
+                                U9Button {
+                                    text: "Retry";
+                                    outline: true;
+                                    btn-height: 24px;
+                                    clicked => { U9.retry-refresh(); }
+                                }
+                            }
+                        }
+                        if U9.missing-libraries.length > 0: Rectangle {
+                            border-radius: 8px;
+                            border-width: 1px;
+                            border-color: Theme.warning-border;
+                            background: Theme.warning-bg;
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 6px;
+                                Text {
+                                    text: "Missing libraries";
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: Theme.warning;
+                                    accessible-role: text;
+                                }
+                                Text {
+                                    text: U9.libraries.length > 0
+                                        ? "These libraries are unavailable on this device. Their components still work in this file but get no updates until you relink them to an available library."
+                                        : "Publish or add a library to relink to.";
+                                    font-size: 11px;
+                                    color: Theme.surface;
+                                    wrap: word-wrap;
+                                    accessible-role: text;
+                                }
+                                for m in U9.missing-libraries: HorizontalLayout {
+                                    padding-top: 6px;
+                                    spacing: 10px;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Image {
+                                            width: 14px;
+                                            height: 14px;
+                                            source: @image-url("icons/library.svg");
+                                            colorize: Theme.warning;
+                                            accessible-role: none;
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        spacing: 1px;
+                                        Text {
+                                            text: m.library-id;
+                                            font-size: 12px;
+                                            color: Theme.surface;
+                                            overflow: elide;
+                                            accessible-role: text;
+                                        }
+                                        Text {
+                                            text: m.usage-label;
+                                            font-size: 10px;
+                                            color: Theme.muted;
+                                            accessible-role: text;
+                                        }
+                                    }
+                                    if U9.libraries.length > 0: VerticalLayout {
+                                        alignment: center;
+                                        U9Button {
+                                            text: "Relink to…";
+                                            label: m.relink-label;
+                                            outline: true;
+                                            enabled: U9.manager-applying == "";
+                                            btn-height: 26px;
+                                            clicked => {
+                                                U9.open-relink-menu(
+                                                    m.library-id,
+                                                    self.absolute-position.x,
+                                                    self.absolute-position.y + self.height + 4px
+                                                );
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if U9.libraries.length > 0: VerticalLayout {
+                            for lib in U9.libraries: VerticalLayout {
+                                HorizontalLayout {
+                                    padding-top: 12px;
+                                    padding-bottom: 12px;
+                                    spacing: 10px;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Image {
+                                            width: 16px;
+                                            height: 16px;
+                                            source: @image-url("icons/library.svg");
+                                            colorize: Theme.component;
+                                            accessible-role: none;
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        spacing: 2px;
+                                        HorizontalLayout {
+                                            alignment: start;
+                                            spacing: 6px;
+                                            Text {
+                                                text: lib.name;
+                                                font-size: 12px;
+                                                font-weight: 500;
+                                                color: Theme.surface;
+                                                vertical-alignment: center;
+                                                overflow: elide;
+                                                accessible-role: text;
+                                            }
+                                            if lib.is-builtin: VerticalLayout {
+                                                alignment: center;
+                                                Rectangle {
+                                                    height: 16px;
+                                                    border-radius: 4px;
+                                                    background: Theme.component.with-alpha(0.15);
+                                                    HorizontalLayout {
+                                                        padding-left: 5px;
+                                                        padding-right: 5px;
+                                                        Text {
+                                                            text: "Built-in";
+                                                            font-size: 9px;
+                                                            font-weight: 500;
+                                                            color: Theme.component;
+                                                            vertical-alignment: center;
+                                                            accessible-role: none;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        Text {
+                                            text: lib.asset-count-label;
+                                            font-size: 10px;
+                                            color: Theme.muted;
+                                            accessible-role: text;
+                                        }
+                                    }
+                                    if lib.enabled: VerticalLayout {
+                                        alignment: center;
+                                        U9IconButton {
+                                            icon: @image-url("icons/star.svg");
+                                            label: "Prefer this library";
+                                            active: lib.priority > 0;
+                                            clicked => { U9.prefer-library(lib.library-id); }
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        U9Button {
+                                            text: lib.enabled ? "Disable library" : "Enable library";
+                                            outline: true;
+                                            enabled: !U9.manager-loading;
+                                            clicked => { U9.toggle-library(lib.library-id); }
+                                        }
+                                    }
+                                }
+                                Rectangle { height: 1px; background: Theme.divider; }
+                            }
+                        }
+                        if !U9.manager-loading && U9.libraries.length == 0: VerticalLayout {
+                            padding-top: 32px;
+                            alignment: center;
+                            Text {
+                                text: "No published libraries";
+                                font-size: 12px;
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                                accessible-role: text;
+                            }
+                        }
+                    }
+                }
+                // Updates tab.
+                if U9.manager-section == "updates": VerticalLayout {
+                    horizontal-stretch: 1;
+                    Flickable {
+                        vertical-stretch: 1;
+                        content-width: self.width;
+                        content-height: upd-col.preferred-height;
+                        upd-col := VerticalLayout {
+                            padding: 16px;
+                            spacing: 0px;
+                            alignment: start;
+                            Text {
+                                text: "Updates";
+                                font-size: 13px;
+                                font-weight: 600;
+                                color: Theme.surface;
+                                accessible-role: text;
+                            }
+                            Rectangle { height: 8px; }
+                            for group in U9.update-groups: VerticalLayout {
+                                HorizontalLayout {
+                                    padding-top: 10px;
+                                    padding-bottom: 10px;
+                                    spacing: 10px;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Image {
+                                            width: 16px;
+                                            height: 16px;
+                                            source: @image-url("icons/component.svg");
+                                            colorize: Theme.component;
+                                            accessible-role: none;
+                                        }
+                                    }
+                                    Rectangle {
+                                        horizontal-stretch: 1;
+                                        height: 32px;
+                                        accessible-role: button;
+                                        accessible-label: group.name;
+                                        accessible-action-default => {
+                                            U9.open-review-for-group(group.library-id, group.asset-key);
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            spacing: 1px;
+                                            Text {
+                                                text: group.name;
+                                                font-size: 12px;
+                                                color: Theme.surface;
+                                                overflow: elide;
+                                                accessible-role: none;
+                                            }
+                                            Text {
+                                                text: group.instance-count-label;
+                                                font-size: 10px;
+                                                color: Theme.muted;
+                                                accessible-role: none;
+                                            }
+                                        }
+                                        TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => {
+                                                U9.open-review-for-group(group.library-id, group.asset-key);
+                                            }
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        U9Button {
+                                            text: "Update";
+                                            outline: true;
+                                            enabled: U9.manager-applying == "";
+                                            clicked => { U9.update-asset-group(group.library-id, group.asset-key); }
+                                        }
+                                    }
+                                }
+                                Rectangle { height: 1px; background: Theme.divider; }
+                            }
+                            if U9.update-groups.length == 0: VerticalLayout {
+                                padding-top: 32px;
+                                alignment: center;
+                                Text {
+                                    text: "No library updates";
+                                    font-size: 12px;
+                                    color: Theme.muted;
+                                    horizontal-alignment: center;
+                                    accessible-role: text;
+                                }
+                            }
+                        }
+                    }
+                    Rectangle { height: 1px; background: Theme.divider; }
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        padding-top: 10px;
+                        padding-bottom: 10px;
+                        U9Switch {
+                            checked: U9.show-all-pages;
+                            label: "Show updates for all pages";
+                            toggled => { U9.toggle-show-all-pages(); }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        U9Button {
+                            text: "Update all";
+                            primary: true;
+                            enabled: U9.update-groups.length > 0 && U9.manager-applying == "";
+                            clicked => { U9.update-all-assets(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if U9.relink-menu-open: Rectangle {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+        TouchArea { clicked => { U9.close-relink-menu(); } }
+        Rectangle {
+            x: max(12px, min(U9.relink-menu-x - 100px, parent.width - 210px));
+            y: max(48px, min(U9.relink-menu-y, parent.height - 200px));
+            width: 196px;
+            border-radius: Tokens.radius-xl;
+            background: Theme.panel;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-color: Theme.floating-shadow-color;
+            drop-shadow-blur: Theme.floating-shadow-blur;
+            drop-shadow-offset-y: Theme.floating-shadow-y;
+            VerticalLayout {
+                padding: 4px;
+                spacing: 2px;
+                for name[idx] in U9.relink-target-names: Rectangle {
+                    height: 28px;
+                    border-radius: 6px;
+                    background: rt.has-hover ? Theme.hover : transparent;
+                    accessible-role: list-item;
+                    accessible-label: name;
+                    accessible-action-default => { U9.relink-pick(idx); }
+                    Text {
+                        x: 8px;
+                        width: parent.width - 16px;
+                        height: parent.height;
+                        text: name;
+                        font-size: 12px;
+                        color: Theme.surface;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+                    rt := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { U9.relink-pick(idx); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component PublishLibraryDialog inherits Rectangle {
+    visible: U9.publish-open;
+    background: Theme.black.with-alpha(0.35);
+    TouchArea { clicked => { U9.close-publish(); } }
+    Rectangle {
+        width: min(540px, parent.width * 0.92);
+        height: min(560px, parent.height * 0.88);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: Tokens.radius-xl;
+        background: Theme.panel;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        clip: true;
+        TouchArea {}
+        VerticalLayout {
+            // Header.
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 12px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 8px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text {
+                        text: "Publish library";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.surface;
+                        accessible-role: text;
+                    }
+                    Text {
+                        text: "Publish this file’s components as an immutable revision.";
+                        font-size: 12px;
+                        color: Theme.muted;
+                        accessible-role: text;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    U9IconButton {
+                        icon: @image-url("icons/x.svg");
+                        label: "Close";
+                        clicked => { U9.close-publish(); }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.divider; }
+            // Form.
+            VerticalLayout {
+                vertical-stretch: 1;
+                padding: 16px;
+                spacing: 10px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        Text { text: "Library ID"; font-size: 11px; color: Theme.muted; accessible-role: none; }
+                        Rectangle {
+                            height: 30px;
+                            border-radius: 7px;
+                            background: U9.publish-existing ? Theme.well : Theme.input;
+                            border-width: 1px;
+                            border-color: pub-id.has-focus ? Theme.panel-focus : Theme.border;
+                            pub-id := TextInput {
+                                x: 8px;
+                                width: parent.width - 16px;
+                                height: parent.height;
+                                vertical-alignment: center;
+                                font-size: 12px;
+                                color: U9.publish-existing ? Theme.muted : Theme.surface;
+                                single-line: true;
+                                enabled: !U9.publish-existing;
+                                text <=> U9.publish-library-id;
+                                accessible-role: text-input;
+                                accessible-label: "Library ID";
+                                edited => { U9.publish-id-edited(self.text); }
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        Text { text: "Library name"; font-size: 11px; color: Theme.muted; accessible-role: none; }
+                        Rectangle {
+                            height: 30px;
+                            border-radius: 7px;
+                            background: Theme.input;
+                            border-width: 1px;
+                            border-color: pub-name.has-focus ? Theme.panel-focus : Theme.border;
+                            pub-name := TextInput {
+                                x: 8px;
+                                width: parent.width - 16px;
+                                height: parent.height;
+                                vertical-alignment: center;
+                                font-size: 12px;
+                                color: Theme.surface;
+                                single-line: true;
+                                text <=> U9.publish-library-name;
+                                accessible-role: text-input;
+                                accessible-label: "Library name";
+                                edited => { U9.publish-name-edited(self.text); }
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    height: 30px;
+                    border-radius: 7px;
+                    background: Theme.input;
+                    border-width: 1px;
+                    border-color: pub-search.has-focus ? Theme.panel-focus : Theme.border;
+                    pub-search := TextInput {
+                        x: 8px;
+                        width: parent.width - 16px;
+                        height: parent.height;
+                        vertical-alignment: center;
+                        font-size: 12px;
+                        color: Theme.surface;
+                        single-line: true;
+                        text <=> U9.publish-query;
+                        accessible-role: text-input;
+                        accessible-label: "Search changes";
+                        edited => { U9.publish-query-edited(self.text); }
+                    }
+                    if U9.publish-query == "": Text {
+                        x: 8px;
+                        height: parent.height;
+                        text: "Search changes";
+                        font-size: 12px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    Text { text: "Revision description"; font-size: 11px; color: Theme.muted; accessible-role: none; }
+                    Rectangle {
+                        height: 52px;
+                        border-radius: 7px;
+                        background: Theme.input;
+                        border-width: 1px;
+                        border-color: pub-desc.has-focus ? Theme.panel-focus : Theme.border;
+                        pub-desc := TextInput {
+                            x: 8px;
+                            y: 6px;
+                            width: parent.width - 16px;
+                            height: parent.height - 12px;
+                            font-size: 12px;
+                            color: Theme.surface;
+                            single-line: false;
+                            wrap: word-wrap;
+                            text <=> U9.publish-description;
+                            accessible-role: text-input;
+                            accessible-label: "Revision description";
+                            edited => { U9.publish-description-edited(self.text); }
+                        }
+                    }
+                }
+                Rectangle {
+                    height: 30px;
+                    border-radius: 7px;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    background: Theme.input;
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        Text {
+                            horizontal-stretch: 1;
+                            text: "Destination";
+                            font-size: 12px;
+                            color: Theme.muted;
+                            vertical-alignment: center;
+                            accessible-role: none;
+                        }
+                        Text {
+                            text: "Local";
+                            font-size: 12px;
+                            color: Theme.surface;
+                            vertical-alignment: center;
+                            accessible-role: text;
+                        }
+                    }
+                }
+                // Changes list.
+                Rectangle {
+                    vertical-stretch: 1;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    clip: true;
+                    VerticalLayout {
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            height: 32px;
+                            spacing: 8px;
+                            VerticalLayout {
+                                alignment: center;
+                                U9Checkbox {
+                                    checked: U9.publish-all-selected;
+                                    label: "Changes";
+                                    toggled => { U9.publish-toggle-all(); }
+                                }
+                            }
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "Changes";
+                                font-size: 12px;
+                                font-weight: 500;
+                                color: Theme.surface;
+                                vertical-alignment: center;
+                                accessible-role: none;
+                            }
+                            Text {
+                                text: U9.publish-selected-count + "/" + U9.publish-total-count;
+                                font-size: 11px;
+                                color: Theme.muted;
+                                vertical-alignment: center;
+                                accessible-role: text;
+                            }
+                        }
+                        Rectangle { height: 1px; background: Theme.divider; }
+                        if U9.publish-loading: VerticalLayout {
+                            vertical-stretch: 1;
+                            alignment: center;
+                            Text {
+                                text: "Loading…";
+                                font-size: 12px;
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                                accessible-role: text;
+                            }
+                        }
+                        if !U9.publish-loading && U9.publish-total-count == 0: VerticalLayout {
+                            vertical-stretch: 1;
+                            alignment: center;
+                            spacing: 6px;
+                            HorizontalLayout {
+                                alignment: center;
+                                Image {
+                                    width: 18px;
+                                    height: 18px;
+                                    source: @image-url("icons/package-check.svg");
+                                    colorize: Theme.muted;
+                                    accessible-role: none;
+                                }
+                            }
+                            Text {
+                                text: "No asset changes";
+                                font-size: 12px;
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                                accessible-role: text;
+                            }
+                        }
+                        if !U9.publish-loading && U9.publish-total-count > 0 && U9.publish-changes.length == 0: VerticalLayout {
+                            vertical-stretch: 1;
+                            alignment: center;
+                            spacing: 6px;
+                            HorizontalLayout {
+                                alignment: center;
+                                Image {
+                                    width: 18px;
+                                    height: 18px;
+                                    source: @image-url("icons/search-x.svg");
+                                    colorize: Theme.muted;
+                                    accessible-role: none;
+                                }
+                            }
+                            Text {
+                                text: "No matching changes";
+                                font-size: 12px;
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                                accessible-role: text;
+                            }
+                        }
+                        if !U9.publish-loading && U9.publish-changes.length > 0: Flickable {
+                            vertical-stretch: 1;
+                            content-width: self.width;
+                            content-height: pub-rows.preferred-height;
+                            pub-rows := VerticalLayout {
+                                for c in U9.publish-changes: VerticalLayout {
+                                    HorizontalLayout {
+                                        padding-left: 10px;
+                                        padding-right: 10px;
+                                        height: 44px;
+                                        spacing: 8px;
+                                        VerticalLayout {
+                                            alignment: center;
+                                            U9Checkbox {
+                                                checked: c.selected;
+                                                label: c.name;
+                                                toggled => { U9.publish-toggle-asset(c.key); }
+                                            }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Rectangle {
+                                                width: 30px;
+                                                height: 30px;
+                                                border-radius: 5px;
+                                                border-width: 1px;
+                                                border-color: Theme.border;
+                                                background: Theme.canvas;
+                                                Image {
+                                                    width: 14px;
+                                                    height: 14px;
+                                                    source: c.is-set ? @image-url("icons/layout-template.svg") : @image-url("icons/component.svg");
+                                                    colorize: Theme.muted;
+                                                    accessible-role: none;
+                                                }
+                                            }
+                                        }
+                                        Text {
+                                            horizontal-stretch: 1;
+                                            text: c.name;
+                                            font-size: 12px;
+                                            color: Theme.surface;
+                                            vertical-alignment: center;
+                                            overflow: elide;
+                                            accessible-role: none;
+                                        }
+                                        Text {
+                                            text: c.kind-label;
+                                            font-size: 10px;
+                                            color: Theme.muted;
+                                            vertical-alignment: center;
+                                            accessible-role: none;
+                                        }
+                                    }
+                                    Rectangle { height: 1px; background: Theme.divider; }
+                                }
+                            }
+                        }
+                    }
+                }
+                if U9.publish-error != "": Text {
+                    text: U9.publish-error;
+                    font-size: 11px;
+                    color: Theme.error;
+                    wrap: word-wrap;
+                    accessible-role: text;
+                }
+            }
+            Rectangle { height: 1px; background: Theme.divider; }
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                alignment: end;
+                spacing: 8px;
+                U9Button {
+                    text: "Cancel";
+                    outline: true;
+                    clicked => { U9.close-publish(); }
+                }
+                U9Button {
+                    text: U9.publish-busy ? "Publishing…" : "Publish library";
+                    primary: true;
+                    enabled: !U9.publish-busy && !U9.publish-loading && U9.publish-selected-count > 0 && U9.publish-library-id != "" && U9.publish-library-name != "";
+                    clicked => { U9.publish-submit(); }
+                }
+            }
+        }
+    }
+}
+
+export component LibraryUpdateReviewDialog inherits Rectangle {
+    visible: U9.review-open;
+    background: Theme.black.with-alpha(0.35);
+    TouchArea { clicked => { U9.close-review(); } }
+    Rectangle {
+        width: min(760px, parent.width * 0.94);
+        height: min(560px, parent.height * 0.88);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: Tokens.radius-xl;
+        background: Theme.panel;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        clip: true;
+        TouchArea {}
+        VerticalLayout {
+            // Header.
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 12px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 8px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text {
+                        text: "Review library update";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.surface;
+                        accessible-role: text;
+                    }
+                    Text {
+                        text: "Compare current and updated instances before accepting changes.";
+                        font-size: 12px;
+                        color: Theme.muted;
+                        accessible-role: text;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    U9IconButton {
+                        icon: @image-url("icons/x.svg");
+                        label: "Close";
+                        clicked => { U9.close-review(); }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.divider; }
+            // Subheader component name.
+            Rectangle {
+                height: 36px;
+                Text {
+                    text: U9.review-name != "" ? U9.review-name : "Review library update";
+                    font-size: 13px;
+                    font-weight: 500;
+                    color: Theme.surface;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    accessible-role: text;
+                }
+            }
+            if U9.review-fallback: Rectangle {
+                background: Theme.warning-bg;
+                border-width: 1px;
+                border-color: Theme.warning-border;
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    padding-top: 6px;
+                    padding-bottom: 6px;
+                    Text {
+                        text: "The exact variant is unavailable in the updated library. The default variant will be used.";
+                        font-size: 11px;
+                        color: Theme.warning;
+                        wrap: word-wrap;
+                        accessible-role: text;
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.divider; }
+            // Comparison area.
+            Rectangle {
+                vertical-stretch: 1;
+                background: Theme.canvas;
+                if U9.review-loading: Text {
+                    text: "Loading update preview…";
+                    font-size: 12px;
+                    color: Theme.muted;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    accessible-role: text;
+                }
+                if !U9.review-loading && U9.review-error != "": Text {
+                    text: U9.review-error;
+                    font-size: 12px;
+                    color: Theme.error;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    accessible-role: text;
+                }
+                if !U9.review-loading && U9.review-error == "" && U9.review-mode == "side-by-side": HorizontalLayout {
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+                            Text {
+                                text: "Current";
+                                font-size: 12px;
+                                font-weight: 600;
+                                color: Theme.surface;
+                                accessible-role: text;
+                            }
+                            Rectangle {
+                                vertical-stretch: 1;
+                                if U9.review-has-current: Image {
+                                    width: 100%;
+                                    height: 100%;
+                                    source: U9.review-current-image;
+                                    image-fit: contain;
+                                    accessible-role: image;
+                                    accessible-label: "Current";
+                                }
+                            }
+                        }
+                    }
+                    Rectangle { width: 1px; background: Theme.border; }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+                            Text {
+                                text: "Updated";
+                                font-size: 12px;
+                                font-weight: 600;
+                                color: Theme.surface;
+                                accessible-role: text;
+                            }
+                            Rectangle {
+                                vertical-stretch: 1;
+                                if U9.review-has-updated: Image {
+                                    width: 100%;
+                                    height: 100%;
+                                    source: U9.review-updated-image;
+                                    image-fit: contain;
+                                    accessible-role: image;
+                                    accessible-label: "Updated";
+                                }
+                            }
+                        }
+                    }
+                }
+                if !U9.review-loading && U9.review-error == "" && U9.review-mode == "overlay": Rectangle {
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 8px;
+                        Text {
+                            text: "Current / Updated";
+                            font-size: 12px;
+                            font-weight: 600;
+                            color: Theme.surface;
+                            accessible-role: text;
+                        }
+                        Rectangle {
+                            vertical-stretch: 1;
+                            if U9.review-has-current: Image {
+                                x: 0;
+                                y: 0;
+                                width: 100%;
+                                height: 100%;
+                                source: U9.review-current-image;
+                                image-fit: contain;
+                                accessible-role: image;
+                                accessible-label: "Current";
+                            }
+                            if U9.review-has-updated: Image {
+                                x: 0;
+                                y: 0;
+                                width: 100%;
+                                height: 100%;
+                                source: U9.review-updated-image;
+                                image-fit: contain;
+                                opacity: U9.review-opacity / 100.0;
+                                accessible-role: image;
+                                accessible-label: "Updated";
+                            }
+                        }
+                    }
+                }
+                // Floating comparison mode pill.
+                Rectangle {
+                    x: 12px;
+                    y: parent.height - self.height - 12px;
+                    height: 30px;
+                    border-radius: 8px;
+                    background: Theme.panel;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    HorizontalLayout {
+                        padding: 3px;
+                        spacing: 8px;
+                        Rectangle {
+                            width: 168px;
+                            height: 24px;
+                            border-radius: 6px;
+                            background: Theme.well;
+                            accessible-role: groupbox;
+                            accessible-label: "Comparison mode";
+                            HorizontalLayout {
+                                padding: 2px;
+                                spacing: 2px;
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    border-radius: 4px;
+                                    background: U9.review-mode == "side-by-side" ? Theme.raised : transparent;
+                                    accessible-role: button;
+                                    accessible-label: "Side by side";
+                                    accessible-action-default => { U9.review-set-mode("side-by-side"); }
+                                    Text {
+                                        text: "Side by side";
+                                        font-size: 11px;
+                                        color: U9.review-mode == "side-by-side" ? Theme.surface : Theme.muted;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        accessible-role: none;
+                                    }
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { U9.review-set-mode("side-by-side"); }
+                                    }
+                                }
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    border-radius: 4px;
+                                    background: U9.review-mode == "overlay" ? Theme.raised : transparent;
+                                    accessible-role: button;
+                                    accessible-label: "Overlay";
+                                    accessible-action-default => { U9.review-set-mode("overlay"); }
+                                    Text {
+                                        text: "Overlay";
+                                        font-size: 11px;
+                                        color: U9.review-mode == "overlay" ? Theme.surface : Theme.muted;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        accessible-role: none;
+                                    }
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { U9.review-set-mode("overlay"); }
+                                    }
+                                }
+                            }
+                        }
+                        if U9.review-mode == "overlay": HorizontalLayout {
+                            spacing: 6px;
+                            padding-right: 6px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 100px;
+                                    height: 16px;
+                                    accessible-role: slider;
+                                    accessible-label: "Overlay opacity";
+                                    accessible-value: U9.review-opacity;
+                                    accessible-value-minimum: 0;
+                                    accessible-value-maximum: 100;
+                                    Rectangle {
+                                        x: 0;
+                                        y: 6px;
+                                        width: parent.width;
+                                        height: 4px;
+                                        border-radius: 2px;
+                                        background: Theme.hover;
+                                    }
+                                    Rectangle {
+                                        x: 0;
+                                        y: 6px;
+                                        width: parent.width * U9.review-opacity / 100.0;
+                                        height: 4px;
+                                        border-radius: 2px;
+                                        background: Theme.accent;
+                                    }
+                                    Rectangle {
+                                        x: clamp(parent.width * U9.review-opacity / 100.0 - 6px, 0px, parent.width - 12px);
+                                        y: 2px;
+                                        width: 12px;
+                                        height: 12px;
+                                        border-radius: 6px;
+                                        background: Theme.panel;
+                                        border-width: 1px;
+                                        border-color: Theme.accent;
+                                    }
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        pointer-event(ev) => {
+                                            if (ev.kind == PointerEventKind.down || (ev.kind == PointerEventKind.move && self.pressed)) {
+                                                U9.review-set-opacity(round(clamp(self.mouse-x / self.width, 0.0, 1.0) * 100));
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            Text {
+                                width: 30px;
+                                text: U9.review-opacity + "%";
+                                font-size: 10px;
+                                color: Theme.muted;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                                accessible-role: none;
+                            }
+                        }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.divider; }
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                spacing: 8px;
+                U9IconButton {
+                    icon: @image-url("icons/chevron-left.svg");
+                    label: "Previous instance";
+                    enabled: !U9.review-applying && U9.review-index > 0;
+                    clicked => { U9.review-prev(); }
+                }
+                U9IconButton {
+                    icon: @image-url("icons/chevron-right.svg");
+                    label: "Next instance";
+                    enabled: !U9.review-applying && U9.review-index + 1 < U9.review-total;
+                    clicked => { U9.review-next(); }
+                }
+                Text {
+                    text: U9.review-position-label;
+                    font-size: 12px;
+                    color: Theme.muted;
+                    vertical-alignment: center;
+                    accessible-role: text;
+                }
+                Rectangle { horizontal-stretch: 1; }
+                U9Button {
+                    text: "Update instance";
+                    outline: true;
+                    enabled: !U9.review-applying && !U9.review-loading && U9.review-total > 0;
+                    clicked => { U9.review-update-instance(); }
+                }
+                U9Button {
+                    text: "Update all";
+                    primary: true;
+                    enabled: !U9.review-applying && !U9.review-loading && U9.review-total > 0;
+                    clicked => { U9.review-update-all(); }
+                }
+            }
+        }
+    }
+}
+
+export component AssetDragGhost inherits Rectangle {
+    visible: U9.asset-dragging;
+    x: U9.drag-x + 12px;
+    y: U9.drag-y - 12px;
+    height: 26px;
+    border-radius: 6px;
+    background: Theme.panel;
+    border-width: 1px;
+    border-color: Theme.accent;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 10px;
+        spacing: 5px;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                width: 12px;
+                height: 12px;
+                source: @image-url("icons/component.svg");
+                colorize: Theme.component;
+                accessible-role: none;
+            }
+        }
+        Text {
+            text: U9.drag-asset-name;
+            font-size: 11px;
+            font-weight: 500;
+            color: Theme.surface;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+}

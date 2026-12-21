@@ -835,6 +835,17 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             println!("shot {state} -> {out}");
             return Ok(());
         }
+        // Lane U9U: Assets panel and libraries.
+        u9 if u9.starts_with("u9-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            u9_shot_state(&shell, &u9[3..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
         other => return Err(format!("unknown shot state {other:?}")),
     }
     let png = pairdraw_desktop::snapshot_headless(2.0)?;
@@ -1080,6 +1091,133 @@ fn dp_shot_state(
             panels.set_design_scroll(0.0);
         }
         other => return Err(format!("unknown dp shot state {other:?}")),
+    }
+    Ok(())
+}
+
+/// Creates a component on the current page as the shot scripts' `store.graph.createNode` does.
+fn u9_component(
+    app: &Rc<RefCell<App>>,
+    name: &str,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+) -> Result<scene_graph::types::JsString, String> {
+    use scene_graph::scene::fields::PatchExt as _;
+    use scene_graph::types::{JsString, NodeField, NodePatch, Slot};
+    let mut app = app.borrow_mut();
+    let page = app.page_id.clone();
+    let mut patch = NodePatch::default();
+    patch.put(NodeField::Name(Slot::Value(JsString::from(name))));
+    patch.put(NodeField::X(Slot::Value(x)));
+    patch.put(NodeField::Y(Slot::Value(y)));
+    patch.put(NodeField::Width(Slot::Value(width)));
+    patch.put(NodeField::Height(Slot::Value(height)));
+    let id = app
+        .document
+        .graph_mut()
+        .create_node("COMPONENT", &page, &patch)?;
+    app.dirty = true;
+    Ok(id)
+}
+
+/// Lane U9U shot states: the same document and libraries as `rust/target/lanes/u9u-scratch/ts-shots.mjs`.
+fn u9_shot_state(
+    shell: &std::rc::Rc<std::cell::RefCell<shell::Shell>>,
+    name: &str,
+) -> Result<(), String> {
+    use pairdraw_desktop::{Panels, U9};
+    use slint::ComponentHandle as _;
+    let window = pairdraw_desktop::headless_window().ok_or_else(|| "no window".to_owned())?;
+    window.set_show_actions(true);
+    let panels = window.global::<Panels>();
+    let u9 = window.global::<U9>();
+    panels.set_open(true);
+    let app = pairdraw_desktop::headless_app().ok_or_else(|| "no app".to_owned())?;
+    match name {
+        "assets" | "search" | "library" => {
+            u9_component(&app, "Button", 80.0, 80.0, 96.0, 40.0)?;
+            u9_component(&app, "Card", 80.0, 240.0, 160.0, 100.0)?;
+            shell.borrow().refresh_panels(true);
+            panels.invoke_choose_view("assets".into());
+            match name {
+                "search" => {
+                    u9.invoke_set_view("list".into());
+                    u9.invoke_query_edited("card".into());
+                }
+                "library" => u9.invoke_open_libraries(),
+                _ => {}
+            }
+        }
+        "update" => {
+            // Library "Acme UI" v1 with a 96x40 Button, used here; v2 makes it 144x48.
+            let publish = |width: f64, height: f64, previous: Option<String>| {
+                use scene_graph::scene::fields::PatchExt as _;
+                use scene_graph::types::{JsString, NodeField, NodePatch, Slot};
+                let mut next_id = 0u64;
+                let ids: scene_graph::scene::IdGen =
+                    Rc::new(RefCell::new(move |_: &scene_graph::scene::Graph| {
+                        next_id += 1;
+                        format!("src:{next_id}")
+                    }));
+                let mut source = scene_graph::scene::Graph::new(ids)?;
+                let page = source.get_pages(false)[0].clone();
+                let mut patch = NodePatch::default();
+                patch.put(NodeField::Name(Slot::Value(JsString::from("Button"))));
+                patch.put(NodeField::Width(Slot::Value(width)));
+                patch.put(NodeField::Height(Slot::Value(height)));
+                patch.put(NodeField::Componentkey(Slot::Value(Some(JsString::from(
+                    "button",
+                )))));
+                let component = source.create_node("COMPONENT", &page, &patch)?;
+                let shell_ref = shell.borrow();
+                let mut st = shell_ref.u9.borrow_mut();
+                st.service
+                    .publish(
+                        &mut source,
+                        &app_libraries::service::PublishParams {
+                            library_id: "acme-ui".to_owned(),
+                            name: "Acme UI".to_owned(),
+                            description: None,
+                            previous_revision_id: previous,
+                            asset_node_ids: Some(vec![String::from_utf16_lossy(&component.0)]),
+                            published_at: None,
+                        },
+                    )
+                    .map_err(|error| error.to_wire())
+            };
+            let v1 = publish(96.0, 40.0, None)?;
+            {
+                let mut app_m = app.borrow_mut();
+                let shell_ref = shell.borrow();
+                let mut st = shell_ref.u9.borrow_mut();
+                let App {
+                    document, editor, ..
+                } = &mut *app_m;
+                st.service
+                    .enable(
+                        editor,
+                        document.graph_mut(),
+                        "acme-ui",
+                        Some(&v1.revision_id()),
+                    )
+                    .map_err(|error| error.to_wire())?;
+            }
+            shell.borrow_mut().refresh_u9_libraries()?;
+            panels.invoke_choose_view("assets".into());
+            u9.invoke_set_view("list".into());
+            let asset_id = slint::Model::row_data(&u9.get_asset_groups(), 0)
+                .and_then(|group| slint::Model::row_data(&group.items, 0))
+                .map(|item| item.id.to_string())
+                .ok_or_else(|| "no library asset".to_owned())?;
+            u9.invoke_insert_asset(asset_id.into());
+            publish(144.0, 48.0, Some(v1.revision_id()))?;
+            shell.borrow_mut().refresh_u9_libraries()?;
+            panels.invoke_choose_view("design".into());
+            shell.borrow().refresh_panels(true);
+        }
+        other => return Err(format!("unknown u9 shot state {other:?}")),
     }
     Ok(())
 }

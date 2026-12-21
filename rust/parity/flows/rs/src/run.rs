@@ -914,10 +914,15 @@ fn run_save(
 
 fn run_reopen(flow: &Flow, out_dir: &Path, name: &str) -> Result<(), String> {
     let path = out_dir.join("files").join(name);
-    open_headless(
-        &path.to_string_lossy(),
+    // The TS side opens the file in a new tab of the same browser context, so its storage (the
+    // local library catalog, preferences) carries over; the fresh headless session gets a copy.
+    let storage = carried_storage();
+    pairdraw_desktop::open_headless_session(
+        Some(&path.to_string_lossy()),
         flow.viewport.width,
         flow.viewport.height,
+        ui_theme::theme::AppTheme::Dark,
+        storage,
     )?;
     if let Some(window) = headless_window() {
         window
@@ -926,6 +931,21 @@ fn run_reopen(flow: &Flow, out_dir: &Path, name: &str) -> Result<(), String> {
     }
     set_initial_view(flow);
     Ok(())
+}
+
+/// A memory copy of the current headless session's storage, or empty storage without one.
+fn carried_storage() -> pairdraw_desktop::storage::LocalStorage {
+    let mut carried = pairdraw_desktop::storage::LocalStorage::memory();
+    if let Some(shell) = headless_shell() {
+        let shell = shell.borrow();
+        let workspace = shell.workspace.borrow();
+        for key in workspace.storage.keys() {
+            if let Some(value) = workspace.storage.get(&key) {
+                carried.set(&key, &value);
+            }
+        }
+    }
+    carried
 }
 
 fn run_outside(

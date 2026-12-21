@@ -1,0 +1,18 @@
+id: libraries/L01
+description: "Assets panel: insert a local component as an instance from the list view, then undo."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [220, 180]] }
+  - key: v
+  - key: secondary-alt-k
+  - expect: doc
+  - click: { role: button, label: Assets }
+  - click: { role: button, label: List view }
+  - click: { role: button, label: Create instance }
+  - expect: doc
+  - key: secondary-z
+  - expect: doc

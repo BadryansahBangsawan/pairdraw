@@ -306,6 +306,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "app-libraries"
+version = "0.1.0"
+dependencies = [
+ "core-editor",
+ "core-library",
+ "icu_collator",
+ "icu_locale_core",
+ "indexmap",
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "valibot",
+]
+
+[[package]]
 name = "apple-native-keyring-store"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1416,6 +1431,20 @@ name = "core-html-layers"
 version = "0.1.0"
 dependencies = [
  "js-value",
+]
+
+[[package]]
+name = "core-library"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde_json",
+ "sg-font-style",
+ "sha2 0.10.9",
+ "valibot",
 ]
 
 [[package]]
@@ -5570,6 +5599,7 @@ dependencies = [
  "app-collab-extras",
  "app-design-extras",
  "app-documents",
+ "app-libraries",
  "base64 0.23.1",
  "block2 0.6.2",
  "chrono",
@@ -5579,6 +5609,7 @@ dependencies = [
  "core-export",
  "core-font-host",
  "core-html-import",
+ "core-library",
  "core-mermaid-layers",
  "core-pdf-export",
  "core-prototype",
@@ -5594,6 +5625,7 @@ dependencies = [
  "fig-session",
  "getrandom 0.3.4",
  "i-slint-backend-testing",
+ "indexmap",
  "js-json",
  "js-value",
  "mermaid",

@@ -325,7 +325,7 @@ fn run_compare(a: &str, b: &str) -> Result<(), String> {
 }
 
 /// The stored state the Home shots start from: three recent files (as the TS shots store them)
-/// and the blue accent.
+/// and the default Pairdraw accent.
 fn shot_storage(with_recent: bool) -> LocalStorage {
     let mut storage = LocalStorage::memory();
     if with_recent {
@@ -345,8 +345,7 @@ fn shot_storage(with_recent: bool) -> LocalStorage {
             &recent.to_string(),
         );
     }
-    let mut preferences = app_documents::default_app_preferences();
-    preferences["appearance"]["accent"] = serde_json::json!({"kind": "preset", "preset": "blue"});
+    let preferences = app_documents::default_app_preferences();
     storage.set(
         app_documents::preferences::STORAGE_KEY,
         &preferences.to_string(),
@@ -814,11 +813,94 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             println!("shot {state} -> {out}");
             return Ok(());
         }
+        // Lane SH: cross-screen shell parity shots (editor, settings, appearance, zoom, shortcuts, fonts, diagnostics).
+        sh if sh.starts_with("sh-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            sh_shot_state(&shell, &sh[3..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
         other => return Err(format!("unknown shot state {other:?}")),
     }
     let png = pairdraw_desktop::snapshot_headless(2.0)?;
     std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
     println!("shot {state} -> {out}");
+    Ok(())
+}
+
+fn sh_shot_state(
+    shell: &std::rc::Rc<std::cell::RefCell<shell::Shell>>,
+    name: &str,
+) -> Result<(), String> {
+    use pairdraw_desktop::{Modifiers, Panels, PointerKind, SH};
+    use slint::ComponentHandle as _;
+    let window = pairdraw_desktop::headless_window().ok_or_else(|| "no window".to_owned())?;
+    window.set_show_actions(true);
+    let panels = window.global::<Panels>();
+    let sh = window.global::<SH>();
+    panels.set_open(true);
+    let drag_frame = || {
+        shell.borrow_mut().choose_tool("FRAME");
+        shell
+            .borrow_mut()
+            .canvas_pointer(PointerKind::Down, 220.0, 140.0, 0, Modifiers::default());
+        shell
+            .borrow_mut()
+            .canvas_pointer(PointerKind::Move, 520.0, 380.0, 0, Modifiers::default());
+        shell
+            .borrow_mut()
+            .canvas_pointer(PointerKind::Up, 520.0, 380.0, 0, Modifiers::default());
+        shell.borrow_mut().choose_tool("SELECT");
+    };
+    match name {
+        "editor" => {
+            drag_frame();
+            panels.invoke_choose_view("design".into());
+            panels.invoke_field("radius".into(), "16".into());
+            panels.invoke_field("corner-smoothing".into(), "60".into());
+            panels.invoke_action("grid-add".into());
+            panels.set_design_scroll(0.0);
+        }
+        "appearance" => {
+            drag_frame();
+            panels.invoke_choose_view("design".into());
+            panels.invoke_field("radius".into(), "16".into());
+            panels.invoke_field("corner-smoothing".into(), "60".into());
+            panels.invoke_action("grid-add".into());
+            panels.invoke_action("grid-expand:0".into());
+            panels.set_design_scroll(-280.0);
+        }
+        "zoom" => {
+            drag_frame();
+            panels.invoke_choose_view("design".into());
+            sh.invoke_zoom_toggle();
+        }
+        "shortcuts" => {
+            drag_frame();
+            sh.invoke_shortcuts_toggle();
+        }
+        "settings" => {
+            shell.borrow_mut().dispatch("settings");
+        }
+        "fonts" => {
+            shell.borrow_mut().dispatch("settings");
+            shell.borrow_mut().settings_section_chosen("fonts");
+        }
+        "diagnostics" => {
+            shell.borrow_mut().record_diagnostic(
+                "info",
+                "app",
+                "Loaded local document preferences.",
+            );
+            shell.borrow_mut().dispatch("settings");
+            shell.borrow_mut().settings_section_chosen("diagnostics");
+        }
+        other => return Err(format!("unknown sh shot state {other:?}")),
+    }
     Ok(())
 }
 

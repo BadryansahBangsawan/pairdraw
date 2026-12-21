@@ -107,6 +107,10 @@ pub struct App {
     pub recent_pages: Vec<JsString>,
     /// Per-document desktop services: autosave, recovery, outside-change watch, and save failures.
     pub services: services::DocumentServices,
+    /// Whether canvas rulers are shown (`store.state.showRulers`).
+    pub show_rulers: bool,
+    /// Whether the pixel grid overlay is shown when zoomed in (`store.state.showPixelGrid`).
+    pub show_pixel_grid: bool,
 }
 
 /// The text a composition replaces: the text, range and caret when it started.
@@ -330,6 +334,8 @@ impl App {
             ime: None,
             recent_pages: Vec::new(),
             services: services::DocumentServices::new_blank(0, true, true),
+            show_rulers: false,
+            show_pixel_grid: true,
         };
         app.recent_pages.push(app.page_id.clone());
         app.saved_changes = app.editor.undo.changes();
@@ -614,6 +620,7 @@ impl App {
                 .collect(),
             rotation_preview: self.input.rotation_preview.clone(),
             hovered_node_id: self.input.hovered.clone(),
+            show_pixel_grid: Some(self.show_pixel_grid),
             ..ScreenOverlays::default()
         };
         self.frame.set(self.frame.get() + 1);
@@ -627,10 +634,10 @@ impl App {
             pan_x: self.viewport.pan_x,
             pan_y: self.viewport.pan_y,
             zoom: self.viewport.zoom,
-            show_rulers: false,
+            show_rulers: self.show_rulers,
             edit_handles: self.editor.profile().edits,
             page_color: pairdraw_renderer::export::page_color(graph, &self.page_id),
-            ruler_theme: None,
+            ruler_theme: self.show_rulers.then(render::ruler_theme).flatten(),
             selection_theme: render::selection_theme(),
             playing: false,
             selected_ids: self.editor.state.selected_ids.iter().cloned().collect(),

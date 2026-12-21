@@ -9,11 +9,12 @@ import "fonts/InstrumentSans-Variable.ttf";
 import { MenuModel, MenuWindow } from "pairdraw-menu.slint";
 import { Palette } from "std-widgets.slint";
 import { Theme } from "shell-theme.slint";
-import { Panels, LeftPanel, ColorPickerPopover, FontPickerPopover, SelectMenuPopover, HtmlExportPopover, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData } from "panels.slint";
+import { Panels, LeftPanel, ColorPickerPopover, FontPickerPopover, SelectMenuPopover, HtmlExportPopover, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, ExportRowData, FontRowData } from "panels.slint";
 import { U4, VariablesDialog, VariableBindingPopover, VariableModeMenuPopover, CommentPinsOverlay, CommentDeleteDialog, DesignMemoryDialog, PrototypePreviewOverlay, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData } from "u4.slint";
 import { U7, BrowserToolbarPopover } from "u7.slint";
 import { U8, StockPhotoRowData, MediaSettingsContent, ImageAIPromptDialog, PhotoPickerPopover, CanvasContextMenu } from "u8.slint";
-export { MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, ExportRowData, FontRowData, U4, U7, U8, StockPhotoRowData, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
+import { SH, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, ZoomDropdownPill, ShortcutSheetDialog, FontsSettingsContent, DiagnosticsSettingsContent } from "sh.slint";
+export { MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, ExportRowData, FontRowData, U4, U7, U8, SH, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
 
 /// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
 export struct ClipboardConflictRowData {
@@ -3535,6 +3536,8 @@ component SettingsDialog inherits DialogFrame {
                         spacing: Tokens.spacing * 6;
                         alignment: start;
                         if root.active-section == "services": MediaSettingsContent {}
+                        if root.active-section == "fonts": FontsSettingsContent {}
+                        if root.active-section == "diagnostics": DiagnosticsSettingsContent {}
                         if root.active-section == "storage" && !root.storage-editing: VerticalLayout {
                             spacing: Tokens.spacing * 3;
                             VerticalLayout {
@@ -4395,9 +4398,11 @@ export struct FlyoutRow {
 component EditorToolbar inherits VerticalLayout {
     in property <[ToolButtonData]> tools;
     in property <string> label;
-    in property <string> layers-label;
+    in property <string> layers-label: "Toggle layers panel";
     callback choose(string);
     callback open-flyout(string, length);
+    callback toggle-layers();
+    callback place-image();
     width: 30px + Tokens.spacing * 3 + 2px;
     spacing: Tokens.spacing * 2;
     alignment: start;
@@ -4414,13 +4419,29 @@ component EditorToolbar inherits VerticalLayout {
             drop-shadow-color: Theme.floating-shadow-color;
             drop-shadow-blur: Theme.floating-shadow-blur;
             drop-shadow-offset-y: Theme.floating-shadow-y;
-            // The layers panel arrives with slice U3; the toggle is shown, not pressable.
-            Image {
-                source: @image-url("icons/panel-left.svg");
-                width: Tokens.spacing * 4;
-                height: Tokens.spacing * 4;
-                colorize: Theme.muted;
-                accessible-role: none;
+            accessible-role: button;
+            accessible-label: root.layers-label;
+            accessible-checkable: true;
+            accessible-checked: Panels.open;
+            accessible-action-default => { root.toggle-layers(); }
+            Rectangle {
+                x: Tokens.spacing * 1;
+                y: Tokens.spacing * 1;
+                width: Tokens.spacing * 6;
+                height: Tokens.spacing * 6;
+                border-radius: Tokens.radius-chip;
+                background: Panels.open ? Theme.hover : (layers-touch.has-hover ? Theme.hover : transparent);
+                Image {
+                    source: @image-url("icons/panel-left.svg");
+                    width: Tokens.spacing * 4;
+                    height: Tokens.spacing * 4;
+                    colorize: Panels.open || layers-touch.has-hover ? Theme.surface : Theme.muted;
+                    accessible-role: none;
+                }
+            }
+            layers-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.toggle-layers(); }
             }
         }
     }
@@ -4482,6 +4503,48 @@ component EditorToolbar inherits VerticalLayout {
                         mouse-cursor: pointer;
                         clicked => { root.open-flyout(tool.id, self.absolute-position.y); }
                     }
+                }
+            }
+            // Action slot: Place image (`ToolbarPlaceImageButton.vue`).
+            Rectangle {
+                width: 30px;
+                height: 30px;
+                border-radius: Tokens.radius-chip;
+                background: place-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                accessible-label: "Place image";
+                accessible-action-default => { root.place-image(); }
+                Image {
+                    source: @image-url("icons/image-plus.svg");
+                    width: Tokens.spacing * 4;
+                    height: Tokens.spacing * 4;
+                    colorize: place-touch.has-hover ? Theme.surface : Theme.muted;
+                    accessible-role: none;
+                }
+                place-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.place-image(); }
+                }
+            }
+            // End slot: Keyboard shortcuts (`ShortcutSheetButton.vue`).
+            Rectangle {
+                width: 30px;
+                height: 30px;
+                border-radius: Tokens.radius-chip;
+                background: SH.shortcuts-open || kb-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                accessible-label: "Keyboard shortcuts";
+                accessible-action-default => { SH.shortcuts-toggle(); }
+                Image {
+                    source: @image-url("icons/keyboard.svg");
+                    width: Tokens.spacing * 4;
+                    height: Tokens.spacing * 4;
+                    colorize: SH.shortcuts-open || kb-touch.has-hover ? Theme.surface : Theme.muted;
+                    accessible-role: none;
+                }
+                kb-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { SH.shortcuts-toggle(); }
                 }
             }
         }
@@ -4864,6 +4927,7 @@ export component MainWindow inherits MenuWindow {
     callback tool-chosen(string);
     callback flyout-requested(string);
     callback flyout-closed();
+    callback place-image();
     /// kind: 0 down, 1 move, 2 up, 3 cancel; button: 0 left, 1 middle, 2 right.
     callback canvas-pointer(kind: int, x: length, y: length, button: int, control: bool, alt: bool, shift: bool, meta: bool);
     callback text-edited(text: string, cursor: int, anchor: int);
@@ -5016,13 +5080,22 @@ export component MainWindow inherits MenuWindow {
                     cursor-position-changed(position) => { root.text-edited(self.text, self.cursor-position-byte-offset, self.anchor-position-byte-offset); }
                 }
                 toolbar := EditorToolbar {
-                    x: Tokens.spacing * 3;
-                    y: Tokens.spacing * 3;
+                    x: SH.show-rulers ? Tokens.spacing * 8 : Tokens.spacing * 3;
+                    y: SH.show-rulers ? Tokens.spacing * 8 : Tokens.spacing * 3;
                     visible: !root.show-home;
                     tools: root.tools;
                     label: root.toolbar-label;
                     choose(id) => { root.tool-chosen(id); keys.focus(); }
                     open-flyout(id, y) => { root.flyout-requested(id); }
+                    toggle-layers => { Panels.open = !Panels.open; }
+                    place-image => { root.place-image(); }
+                }
+                if !root.show-home && SH.zoom-open: TouchArea {
+                    clicked => { SH.zoom-close(); }
+                }
+                if !root.show-home: ZoomDropdownPill {
+                    x: parent.width - self.width - Tokens.spacing * 3;
+                    y: parent.height - self.height - Tokens.spacing * 3;
                 }
                 if !root.show-home && (U4.comment-mode || U4.comment-pins.length > 0): CommentPinsOverlay {
                     x: 0;
@@ -5438,6 +5511,13 @@ export component MainWindow inherits MenuWindow {
     }
 
     ImageAIPromptDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    ShortcutSheetDialog {
         x: 0;
         y: 0;
         width: root.width;

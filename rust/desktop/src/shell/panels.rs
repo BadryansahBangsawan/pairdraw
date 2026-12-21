@@ -13,13 +13,15 @@ use core_editor::panel::{
 };
 use scene_graph::types::{
     CharacterStyleOverride, Color, Effect, ExportFormatId, ExportSetting, Field, JsString,
-    NodeField, NodePatch, PluginDataEntry, Record, SceneNode, Slot,
+    LayoutGrid, LayoutGridAlignment, LayoutGridAxis, LayoutGridPattern, NodeField, NodePatch,
+    PluginDataEntry, Record, SceneNode, Slot,
 };
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
 use super::Shell;
 use crate::{
-    App, EffectRowData, ExportRowData, FontRowData, LayerRowData, PageRowData, PaintRowData, Panels,
+    App, EffectRowData, ExportRowData, FontRowData, LayerRowData, LayoutGridRowData, PageRowData,
+    PaintRowData, Panels,
 };
 
 /// `LAYER_TREE_ROW_HEIGHT` (`LayerTree/geometry.ts`).
@@ -56,6 +58,8 @@ pub struct PanelState {
     picker_eyedropper_active: bool,
     /// The open select menu: its field and the value of each option.
     menu: Option<(String, Vec<String>)>,
+    /// Which layout guide row is expanded in `LayoutGridSection`.
+    grid_expanded: Option<usize>,
 }
 
 /// What the panels show depends on; a refresh with the same one changes nothing.
@@ -1208,6 +1212,21 @@ impl Shell {
             }
             _ => {}
         }
+        if let Some(rest) = action.strip_prefix("grid-expand:") {
+            if let Ok(index) = rest.parse::<usize>() {
+                let mut state = self.panels_state();
+                state.grid_expanded = if state.grid_expanded == Some(index) {
+                    None
+                } else {
+                    Some(index)
+                };
+            }
+            self.refresh_panels(true);
+            return;
+        }
+        if action.starts_with("grid-remove:") {
+            self.panels_state().grid_expanded = None;
+        }
         let action = action.to_owned();
         self.with_app(|app| {
             let _ = run_action(app, &action);
@@ -1794,6 +1813,51 @@ impl Shell {
                     .collect();
                 ("Effects", options, current)
             }
+            "grid-pattern" => {
+                let current = nodes
+                    .first()
+                    .and_then(|n| n.layout_grids.value().and_then(|l| l.get(index)))
+                    .map(|g| match grid_pattern_of(g) {
+                        LayoutGridPattern::Grid => "GRID",
+                        LayoutGridPattern::Rows => "ROWS",
+                        LayoutGridPattern::Columns | LayoutGridPattern::Stripes => "COLUMNS",
+                    })
+                    .unwrap_or("GRID")
+                    .to_owned();
+                let options = vec![
+                    ("GRID".to_owned(), "Grid".to_owned()),
+                    ("COLUMNS".to_owned(), "Columns".to_owned()),
+                    ("ROWS".to_owned(), "Rows".to_owned()),
+                ];
+                ("Layout guide", options, Some(current))
+            }
+            "grid-type" => {
+                let grid = nodes
+                    .first()
+                    .and_then(|n| n.layout_grids.value().and_then(|l| l.get(index)));
+                let is_rows = grid.is_some_and(|g| grid_pattern_of(g) == LayoutGridPattern::Rows);
+                let current = grid
+                    .map(|g| match grid_alignment_of(g) {
+                        LayoutGridAlignment::Min => "MIN",
+                        LayoutGridAlignment::Center => "CENTER",
+                        LayoutGridAlignment::Max => "MAX",
+                        LayoutGridAlignment::Stretch => "STRETCH",
+                    })
+                    .unwrap_or("STRETCH")
+                    .to_owned();
+                let (start, end) = if is_rows {
+                    ("Top", "Bottom")
+                } else {
+                    ("Left", "Right")
+                };
+                let options = vec![
+                    ("MIN".to_owned(), start.to_owned()),
+                    ("CENTER".to_owned(), "Center".to_owned()),
+                    ("MAX".to_owned(), end.to_owned()),
+                    ("STRETCH".to_owned(), "Stretch".to_owned()),
+                ];
+                ("Type", options, Some(current))
+            }
             "export-format" => {
                 let target = nodes.first().cloned().or_else(|| {
                     app.document
@@ -1947,6 +2011,8 @@ impl Shell {
             }
             "blend" => format!("blend:{value}"),
             "effect-type" => format!("effect-type:{rest}:{value}"),
+            "grid-pattern" => format!("grid-pattern:{rest}:{value}"),
+            "grid-type" => format!("grid-type:{rest}:{value}"),
             "export-format" => format!("export-format:{rest}:{value}"),
             "sizing" => format!("sizing:{rest}:{value}"),
             "font-weight" => {
@@ -2214,6 +2280,104 @@ fn fill_design(panels: &Panels<'_>, app: &App, _state: &PanelState) {
     panels.set_show_radius(radius);
     if radius {
         panels.set_radius(field(&|n| num(&n.corner_radius)));
+        panels.set_independent_corners(
+            nodes
+                .first()
+                .is_some_and(|n| n.independent_corners.value() == Some(&true)),
+        );
+        panels.set_radius_tl(field(&|n| num(&n.top_left_radius)));
+        panels.set_radius_tr(field(&|n| num(&n.top_right_radius)));
+        panels.set_radius_bl(field(&|n| num(&n.bottom_left_radius)));
+        panels.set_radius_br(field(&|n| num(&n.bottom_right_radius)));
+        panels.set_corner_smoothing(field(&|n| num(&n.corner_smoothing) * 100.0));
+    }
+    let supports_grids = !nodes.is_empty()
+        && nodes.iter().all(|n| {
+            matches!(
+                kind(n),
+                "FRAME" | "COMPONENT" | "COMPONENT_SET" | "INSTANCE"
+            )
+        });
+    panels.set_show_layout_grids(supports_grids);
+    if supports_grids {
+        let grids_mixed = nodes.len() > 1
+            && nodes
+                .windows(2)
+                .any(|w| w[0].layout_grids.value() != w[1].layout_grids.value());
+        panels.set_layout_grids_mixed(grids_mixed);
+        let grid_rows: Vec<LayoutGridRowData> = if grids_mixed {
+            Vec::new()
+        } else {
+            nodes
+                .first()
+                .and_then(|n| n.layout_grids.value())
+                .map(|list| {
+                    list.iter()
+                        .enumerate()
+                        .rev()
+                        .map(|(index, grid)| {
+                            let pattern = grid_pattern_of(grid);
+                            let align = grid_alignment_of(grid);
+                            let color = grid.color.value().cloned().unwrap_or(Color {
+                                r: 1.0,
+                                g: 0.0,
+                                b: 0.0,
+                                a: 0.1,
+                            });
+                            let pattern_code = match pattern {
+                                LayoutGridPattern::Grid => 0,
+                                LayoutGridPattern::Rows => 2,
+                                LayoutGridPattern::Columns | LayoutGridPattern::Stripes => 1,
+                            };
+                            let align_label = match (pattern, align) {
+                                (LayoutGridPattern::Rows, LayoutGridAlignment::Min) => "Top",
+                                (_, LayoutGridAlignment::Min) => "Left",
+                                (_, LayoutGridAlignment::Center) => "Center",
+                                (LayoutGridPattern::Rows, LayoutGridAlignment::Max) => "Bottom",
+                                (_, LayoutGridAlignment::Max) => "Right",
+                                (_, LayoutGridAlignment::Stretch) => "Stretch",
+                            };
+                            let count_val = grid_count_of(grid);
+                            LayoutGridRowData {
+                                index: index as i32,
+                                pattern: pattern_code,
+                                summary: grid_summary(grid).into(),
+                                visible: grid.visible.value() != Some(&false),
+                                expanded: _state.grid_expanded == Some(index),
+                                count: if count_val == -1.0 {
+                                    "Auto".into()
+                                } else {
+                                    number_text(count_val).into()
+                                },
+                                align_label: align_label.into(),
+                                is_stretch: align == LayoutGridAlignment::Stretch,
+                                section_size: number_text(
+                                    grid.section_size.value().copied().unwrap_or(10.0),
+                                )
+                                .into(),
+                                offset: number_text(grid.offset.value().copied().unwrap_or(0.0))
+                                    .into(),
+                                gutter: number_text(
+                                    grid.gutter_size.value().copied().unwrap_or(20.0),
+                                )
+                                .into(),
+                                swatch: slint_color(&color, 1.0),
+                                hex: hex(&color).into(),
+                                opacity: number_text((color.a * 100.0).round()).into(),
+                            }
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        sync_rows(panels.get_layout_grids(), grid_rows, |m| {
+            panels.set_layout_grids(m)
+        });
+    } else {
+        panels.set_layout_grids_mixed(false);
+        sync_rows(panels.get_layout_grids(), Vec::new(), |m| {
+            panels.set_layout_grids(m)
+        });
     }
     let texts: Vec<&&SceneNode> = nodes.iter().filter(|n| kind(n) == "TEXT").collect();
     panels.set_show_typography(!texts.is_empty());
@@ -2515,6 +2679,12 @@ fn commit_field(app: &mut App, id: &str, text: &str) -> Result<(), String> {
                 .map(|n| number_text(panel_number(f(n, app.document.graph())))),
         )
     };
+    if let Some((prefix, rest)) = id.split_once(':')
+        && prefix.starts_with("grid-")
+        && let Ok(index) = rest.parse::<usize>()
+    {
+        return commit_grid_field(app, prefix, index, text);
+    }
     match id {
         "x" | "y" | "rotation" => {
             let current = graph_value(&|n, g| match id {
@@ -2603,13 +2773,19 @@ fn commit_field(app: &mut App, id: &str, text: &str) -> Result<(), String> {
             }
             editor.commit_preview(g)
         }
-        "gap" | "pad-h" | "pad-v" | "opacity" | "radius" | "stroke-weight" => {
+        "gap" | "pad-h" | "pad-v" | "opacity" | "radius" | "radius-tl" | "radius-tr"
+        | "radius-bl" | "radius-br" | "corner-smoothing" | "stroke-weight" => {
             let current = match id {
                 "gap" => graph_value(&|n, _| num(&n.item_spacing)),
                 "pad-h" => graph_value(&|n, _| num(&n.padding_left)),
                 "pad-v" => graph_value(&|n, _| num(&n.padding_top)),
                 "opacity" => graph_value(&|n, _| num(&n.opacity) * 100.0),
                 "radius" => graph_value(&|n, _| num(&n.corner_radius)),
+                "radius-tl" => graph_value(&|n, _| num(&n.top_left_radius)),
+                "radius-tr" => graph_value(&|n, _| num(&n.top_right_radius)),
+                "radius-bl" => graph_value(&|n, _| num(&n.bottom_left_radius)),
+                "radius-br" => graph_value(&|n, _| num(&n.bottom_right_radius)),
+                "corner-smoothing" => graph_value(&|n, _| num(&n.corner_smoothing) * 100.0),
                 _ => graph_value(&|n, _| num(&n.stroke_weight)),
             };
             let Some(value) = typed(text, &current) else {
@@ -2651,6 +2827,29 @@ fn commit_field(app: &mut App, id: &str, text: &str) -> Result<(), String> {
                             NodeField::Bottomleftradius(Slot::Value(v)),
                             NodeField::Bottomrightradius(Slot::Value(v)),
                         ]),
+                    )
+                }
+                "radius-tl" | "radius-tr" | "radius-bl" | "radius-br" => {
+                    let v = core_editor::panel::clamp_number_value(value, 0.0, f64::INFINITY);
+                    let field = match id {
+                        "radius-tl" => NodeField::Topleftradius(Slot::Value(v)),
+                        "radius-tr" => NodeField::Toprightradius(Slot::Value(v)),
+                        "radius-bl" => NodeField::Bottomleftradius(Slot::Value(v)),
+                        _ => NodeField::Bottomrightradius(Slot::Value(v)),
+                    };
+                    (
+                        "Change corner radius",
+                        NodePatch(vec![
+                            NodeField::Independentcorners(Slot::Value(true)),
+                            field,
+                        ]),
+                    )
+                }
+                "corner-smoothing" => {
+                    let v = core_editor::panel::clamp_number_value(value, 0.0, 100.0) / 100.0;
+                    (
+                        "Change corner smoothing",
+                        single(NodeField::Cornersmoothing(Slot::Value(v))),
                     )
                 }
                 _ => (
@@ -3334,6 +3533,211 @@ fn run_action(app: &mut App, action: &str) -> Result<(), String> {
         }
         // `selection.toggleMask` (`SelectionActionsControl.vue`): `editor.maskSelected()`.
         "mask" => editor.mask_selected(g).map(|_| ()),
+        "toggle-independent-corners" => {
+            let Some(node) = nodes.first() else {
+                return Ok(());
+            };
+            let current = node.independent_corners.value() == Some(&true);
+            let next = !current;
+            let uniform = num(&node.corner_radius);
+            let patch = if next {
+                NodePatch(vec![
+                    NodeField::Independentcorners(Slot::Value(true)),
+                    NodeField::Topleftradius(Slot::Value(
+                        node.top_left_radius.value().copied().unwrap_or(uniform),
+                    )),
+                    NodeField::Toprightradius(Slot::Value(
+                        node.top_right_radius.value().copied().unwrap_or(uniform),
+                    )),
+                    NodeField::Bottomleftradius(Slot::Value(
+                        node.bottom_left_radius.value().copied().unwrap_or(uniform),
+                    )),
+                    NodeField::Bottomrightradius(Slot::Value(
+                        node.bottom_right_radius.value().copied().unwrap_or(uniform),
+                    )),
+                ])
+            } else {
+                let first_r = node.top_left_radius.value().copied().unwrap_or(uniform);
+                NodePatch(vec![
+                    NodeField::Independentcorners(Slot::Value(false)),
+                    NodeField::Cornerradius(Slot::Value(first_r)),
+                    NodeField::Topleftradius(Slot::Value(first_r)),
+                    NodeField::Toprightradius(Slot::Value(first_r)),
+                    NodeField::Bottomleftradius(Slot::Value(first_r)),
+                    NodeField::Bottomrightradius(Slot::Value(first_r)),
+                ])
+            };
+            let label = JsString::from("Toggle independent corners");
+            let id = JsString::from(id_of(node).as_str());
+            editor.update_node_with_undo(g, &id, &patch, label)
+        }
+        "grid-add" => {
+            let grid = LayoutGrid {
+                visible: Field::Value(true),
+                color: Field::Value(Color {
+                    r: 1.0,
+                    g: 0.0,
+                    b: 0.0,
+                    a: 0.1,
+                }),
+                pattern: Field::Value(LayoutGridPattern::Grid),
+                alignment: Field::Value(LayoutGridAlignment::Stretch),
+                count: Field::Value(Some(5.0)),
+                gutter_size: Field::Value(20.0),
+                offset: Field::Value(0.0),
+                section_size: Field::Value(10.0),
+                ..LayoutGrid::default()
+            };
+            let mixed = nodes.len() > 1
+                && nodes
+                    .windows(2)
+                    .any(|w| w[0].layout_grids.value() != w[1].layout_grids.value());
+            let label = JsString::from("Add layout guide");
+            editor.run_batch(g, &label, |editor, g| {
+                for id in &ids {
+                    let mut list = if mixed {
+                        Vec::new()
+                    } else {
+                        g.node(id)
+                            .and_then(|n| n.layout_grids.value().cloned())
+                            .unwrap_or_default()
+                    };
+                    list.push(grid.clone());
+                    editor.update_node_with_undo(
+                        g,
+                        id,
+                        &single(NodeField::Layoutgrids(Slot::Value(list))),
+                        label.clone(),
+                    )?;
+                }
+                Ok(())
+            })
+        }
+        "grid-remove" => {
+            let label = JsString::from("Remove layout guide");
+            editor.run_batch(g, &label, |editor, g| {
+                for id in &ids {
+                    let mut list = g
+                        .node(id)
+                        .and_then(|n| n.layout_grids.value().cloned())
+                        .unwrap_or_default();
+                    if index < list.len() {
+                        list.remove(index);
+                        editor.update_node_with_undo(
+                            g,
+                            id,
+                            &single(NodeField::Layoutgrids(Slot::Value(list))),
+                            label.clone(),
+                        )?;
+                    }
+                }
+                Ok(())
+            })
+        }
+        "grid-visible" => {
+            let label = JsString::from("Toggle layout guide");
+            editor.run_batch(g, &label, |editor, g| {
+                for id in &ids {
+                    let mut list = g
+                        .node(id)
+                        .and_then(|n| n.layout_grids.value().cloned())
+                        .unwrap_or_default();
+                    if let Some(grid) = list.get_mut(index) {
+                        let next = grid.visible.value() == Some(&false);
+                        grid.visible = Field::Value(next);
+                        editor.update_node_with_undo(
+                            g,
+                            id,
+                            &single(NodeField::Layoutgrids(Slot::Value(list))),
+                            label.clone(),
+                        )?;
+                    }
+                }
+                Ok(())
+            })
+        }
+        "grid-pattern" => {
+            let Some(to) = rest.split_once(':').map(|(_, p)| p.to_owned()) else {
+                return Ok(());
+            };
+            let pattern = match to.as_str() {
+                "COLUMNS" => LayoutGridPattern::Columns,
+                "ROWS" => LayoutGridPattern::Rows,
+                _ => LayoutGridPattern::Grid,
+            };
+            let label = JsString::from("Change grid pattern");
+            editor.run_batch(g, &label, |editor, g| {
+                for id in &ids {
+                    let mut list = g
+                        .node(id)
+                        .and_then(|n| n.layout_grids.value().cloned())
+                        .unwrap_or_default();
+                    if let Some(grid) = list.get_mut(index) {
+                        grid.pattern = Field::Value(pattern);
+                        grid.axis = Field::Value(if pattern == LayoutGridPattern::Rows {
+                            LayoutGridAxis::Y
+                        } else {
+                            LayoutGridAxis::X
+                        });
+                        if pattern == LayoutGridPattern::Grid {
+                            let s = grid.section_size.value().copied().unwrap_or(10.0);
+                            grid.section_size = Field::Value(if s > 0.0 { s } else { 10.0 });
+                        } else {
+                            let c = grid_count_of(grid);
+                            grid.count = Field::Value(Some(if c > 1.0 { c } else { 5.0 }));
+                            if grid.gutter_size.value().is_none() {
+                                grid.gutter_size = Field::Value(20.0);
+                            }
+                            if grid.offset.value().is_none() {
+                                grid.offset = Field::Value(0.0);
+                            }
+                            grid.alignment = Field::Value(grid_alignment_of(grid));
+                        }
+                        editor.update_node_with_undo(
+                            g,
+                            id,
+                            &single(NodeField::Layoutgrids(Slot::Value(list))),
+                            label.clone(),
+                        )?;
+                    }
+                }
+                Ok(())
+            })
+        }
+        "grid-type" => {
+            let Some(to) = rest.split_once(':').map(|(_, a)| a.to_owned()) else {
+                return Ok(());
+            };
+            let align = match to.as_str() {
+                "MIN" => LayoutGridAlignment::Min,
+                "CENTER" => LayoutGridAlignment::Center,
+                "MAX" => LayoutGridAlignment::Max,
+                _ => LayoutGridAlignment::Stretch,
+            };
+            let label = JsString::from("Change grid type");
+            editor.run_batch(g, &label, |editor, g| {
+                for id in &ids {
+                    let mut list = g
+                        .node(id)
+                        .and_then(|n| n.layout_grids.value().cloned())
+                        .unwrap_or_default();
+                    if let Some(grid) = list.get_mut(index) {
+                        grid.alignment = Field::Value(align);
+                        grid.type_ = Field::Value(align);
+                        if align == LayoutGridAlignment::Stretch && grid_count_of(grid) == -1.0 {
+                            grid.count = Field::Value(Some(5.0));
+                        }
+                        editor.update_node_with_undo(
+                            g,
+                            id,
+                            &single(NodeField::Layoutgrids(Slot::Value(list))),
+                            label.clone(),
+                        )?;
+                    }
+                }
+                Ok(())
+            })
+        }
         // `toggleAspectRatioLock` (`controls/layout/helpers.ts`).
         "lock-ratio" => {
             let Some(node) = nodes.first() else {
@@ -3991,4 +4395,123 @@ pub(super) fn install(window: &crate::MainWindow, shell: &std::rc::Rc<RefCell<Sh
         let with = with.clone();
         panels.on_focus_canvas(move || with(&|s| s.focus_canvas()));
     }
+}
+
+fn grid_pattern_of(grid: &LayoutGrid) -> LayoutGridPattern {
+    match grid.pattern.value() {
+        Some(
+            p @ (LayoutGridPattern::Grid | LayoutGridPattern::Columns | LayoutGridPattern::Rows),
+        ) => *p,
+        _ if grid.axis.value() == Some(&LayoutGridAxis::Y) => LayoutGridPattern::Rows,
+        _ => LayoutGridPattern::Columns,
+    }
+}
+
+fn grid_alignment_of(grid: &LayoutGrid) -> LayoutGridAlignment {
+    match grid.alignment.value().or_else(|| grid.type_.value()) {
+        Some(
+            a @ (LayoutGridAlignment::Min
+            | LayoutGridAlignment::Center
+            | LayoutGridAlignment::Max
+            | LayoutGridAlignment::Stretch),
+        ) => *a,
+        _ => LayoutGridAlignment::Stretch,
+    }
+}
+
+fn grid_count_of(grid: &LayoutGrid) -> f64 {
+    grid.count.value().and_then(|v| *v).unwrap_or(5.0)
+}
+
+fn grid_summary(grid: &LayoutGrid) -> String {
+    let pattern = grid_pattern_of(grid);
+    if pattern == LayoutGridPattern::Grid {
+        let size = grid.section_size.value().copied().unwrap_or(10.0);
+        return format!("Grid {}px", number_text(size));
+    }
+    let count = grid_count_of(grid);
+    let align = grid_alignment_of(grid);
+    let text = if count == -1.0 {
+        if pattern == LayoutGridPattern::Rows {
+            "Rows".to_owned()
+        } else {
+            "Columns".to_owned()
+        }
+    } else if pattern == LayoutGridPattern::Rows {
+        format!("{} rows", number_text(count))
+    } else {
+        format!("{} columns", number_text(count))
+    };
+    if align == LayoutGridAlignment::Stretch {
+        text
+    } else {
+        let size = grid.section_size.value().copied().unwrap_or(0.0);
+        format!("{text} ({}px)", number_text(size))
+    }
+}
+
+fn commit_grid_field(app: &mut App, prefix: &str, index: usize, text: &str) -> Result<(), String> {
+    let nodes = selected_nodes(app);
+    let ids: Vec<JsString> = nodes
+        .iter()
+        .map(|n| JsString::from(id_of(n).as_str()))
+        .collect();
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let trimmed = text.trim().trim_end_matches('%').trim();
+    let Some((parsed, _)) = evaluate_number_expression(trimmed, 0.0, f64::INFINITY, false)
+        .ok()
+        .filter(|(v, _)| v.is_finite())
+    else {
+        return Ok(());
+    };
+    let App {
+        document, editor, ..
+    } = app;
+    let g = document.graph_mut();
+    let label = JsString::from("Edit layout guide");
+    editor.run_batch(g, &label, |editor, g| {
+        for id in &ids {
+            let mut list = g
+                .node(id)
+                .and_then(|n| n.layout_grids.value().cloned())
+                .unwrap_or_default();
+            let Some(grid) = list.get_mut(index) else {
+                continue;
+            };
+            match prefix {
+                "grid-size" => {
+                    grid.section_size = Field::Value(parsed.max(1.0));
+                }
+                "grid-count" => {
+                    grid.count = Field::Value(Some(parsed.round().max(1.0)));
+                }
+                "grid-offset" => {
+                    grid.offset = Field::Value(parsed);
+                }
+                "grid-gutter" => {
+                    grid.gutter_size = Field::Value(parsed.max(0.0));
+                }
+                "grid-opacity" => {
+                    let mut c = grid.color.value().cloned().unwrap_or(Color {
+                        r: 1.0,
+                        g: 0.0,
+                        b: 0.0,
+                        a: 0.1,
+                    });
+                    c.a = (parsed / 100.0).clamp(0.0, 1.0);
+                    grid.color = Field::Value(c);
+                }
+                _ => continue,
+            }
+            editor.update_node_with_undo(
+                g,
+                id,
+                &single(NodeField::Layoutgrids(Slot::Value(list))),
+                label.clone(),
+            )?;
+        }
+        Ok(())
+    })
 }

@@ -17,7 +17,7 @@ const SECTIONS: [(&str, &str, &str, &str, &str, bool); 8] = [
         "general", "groupApp", "general", "General", "settings", true,
     ),
     ("editor", "groupApp", "editor", "Editor", "pen-tool", true),
-    ("fonts", "groupApp", "fonts", "Fonts", "type", false),
+    ("fonts", "groupApp", "fonts", "Fonts", "type", true),
     (
         "storage", "groupApp", "storage", "Storage", "database", true,
     ),
@@ -44,7 +44,7 @@ const SECTIONS: [(&str, &str, &str, &str, &str, bool); 8] = [
         "diagnostics",
         "Diagnostics",
         "activity",
-        false,
+        true,
     ),
 ];
 
@@ -452,7 +452,7 @@ impl Shell {
         let sections = match self.settings_section.as_str() {
             "editor" => self.editor_sections(),
             "notifications" => self.notification_sections(),
-            "storage" | "mcp" | "services" => Vec::new(),
+            "storage" | "mcp" | "services" | "fonts" | "diagnostics" => Vec::new(),
             _ => self.general_sections(),
         };
         window.set_settings_nav(ModelRc::new(VecModel::from(nav)));
@@ -462,6 +462,10 @@ impl Shell {
         self.push_mcp_settings_to_window();
         if self.settings_section == "services" {
             self.refresh_media_settings();
+        } else if self.settings_section == "fonts" {
+            self.refresh_sh_fonts();
+        } else if self.settings_section == "diagnostics" {
+            self.refresh_sh_diagnostics();
         }
     }
 

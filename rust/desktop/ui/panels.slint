@@ -62,6 +62,24 @@ export struct EffectRowData {
     visible: bool,
 }
 
+export struct LayoutGridRowData {
+    index: int,
+    /// 0 GRID, 1 COLUMNS, 2 ROWS.
+    pattern: int,
+    summary: string,
+    visible: bool,
+    expanded: bool,
+    count: string,
+    align-label: string,
+    is-stretch: bool,
+    section-size: string,
+    offset: string,
+    gutter: string,
+    swatch: color,
+    hex: string,
+    opacity: string,
+}
+
 export struct ExportRowData {
     index: int,
     scale: string,
@@ -131,6 +149,10 @@ export global Panels {
     in-out property <bool> show-stroke;
     in-out property <bool> show-effects;
     in-out property <bool> show-radius;
+    in-out property <bool> independent-corners;
+    in-out property <bool> show-layout-grids;
+    in-out property <bool> layout-grids-mixed;
+    in-out property <[LayoutGridRowData]> layout-grids;
     in-out property <string> x;
     in-out property <string> y;
     in-out property <string> rotation;
@@ -149,6 +171,11 @@ export global Panels {
     in-out property <string> blend: "Pass through";
     in-out property <string> opacity;
     in-out property <string> radius;
+    in-out property <string> radius-tl;
+    in-out property <string> radius-tr;
+    in-out property <string> radius-bl;
+    in-out property <string> radius-br;
+    in-out property <string> corner-smoothing;
     in-out property <string> font-family;
     in-out property <string> font-weight;
     in-out property <string> font-size;
@@ -1561,7 +1588,7 @@ component DesignPanel inherits Rectangle {
                         width: 13px;
                         height: 13px;
                         source: @image-url("icons/diamond.svg");
-                        colorize: #9747ff;
+                        colorize: Theme.component;
                         accessible-role: none;
                     }
                     Text {
@@ -1662,7 +1689,7 @@ component DesignPanel inherits Rectangle {
                         width: 14px;
                         height: 14px;
                         source: @image-url("icons/mouse-pointer-click.svg");
-                        colorize: #9747ff;
+                        colorize: Theme.component;
                         accessible-role: none;
                     }
                     Text {
@@ -2039,19 +2066,87 @@ component DesignPanel inherits Rectangle {
                     }
                 }
                 if Panels.show-radius: VerticalLayout {
-                    spacing: 4px;
-                    FieldLabel {
-                        text: "Radius";
+                    spacing: 6px;
+                    if !Panels.independent-corners: VerticalLayout {
+                        spacing: 4px;
+                        FieldLabel {
+                            text: "Radius";
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            NumberField {
+                                width: 113px;
+                                label: "Radius";
+                                has-icon: true;
+                                icon: @image-url("icons/square-round-corner.svg");
+                                value: Panels.radius;
+                                field-id: "radius";
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                            PanelIconButton {
+                                y: 2px;
+                                icon: @image-url("icons/square-round-corner.svg");
+                                label: "Independent corner radii";
+                                clicked => { Panels.action("toggle-independent-corners"); }
+                            }
+                        }
                     }
-                    HorizontalLayout {
+                    if Panels.independent-corners: VerticalLayout {
                         spacing: 6px;
-                        NumberField {
-                            width: 113px;
-                            label: "Radius";
-                            has-icon: true;
-                            icon: @image-url("icons/square-round-corner.svg");
-                            value: Panels.radius;
-                            field-id: "radius";
+                        HorizontalLayout {
+                            spacing: 6px;
+                            NumberField {
+                                horizontal-stretch: 1;
+                                label: "TL";
+                                value: Panels.radius-tl;
+                                field-id: "radius-tl";
+                            }
+                            NumberField {
+                                horizontal-stretch: 1;
+                                label: "TR";
+                                value: Panels.radius-tr;
+                                field-id: "radius-tr";
+                            }
+                            PanelIconButton {
+                                y: 2px;
+                                icon: @image-url("icons/square-round-corner.svg");
+                                label: "Independent corner radii";
+                                clicked => { Panels.action("toggle-independent-corners"); }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            NumberField {
+                                horizontal-stretch: 1;
+                                label: "BL";
+                                value: Panels.radius-bl;
+                                field-id: "radius-bl";
+                            }
+                            NumberField {
+                                horizontal-stretch: 1;
+                                label: "BR";
+                                value: Panels.radius-br;
+                                field-id: "radius-br";
+                            }
+                            Rectangle { width: 24px; }
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 4px;
+                        FieldLabel {
+                            text: "Corner smoothing";
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            NumberField {
+                                width: 113px;
+                                label: "Corner smoothing";
+                                has-icon: true;
+                                icon: @image-url("icons/squircle.svg");
+                                value: Panels.corner-smoothing;
+                                suffix: "%";
+                                field-id: "corner-smoothing";
+                            }
                         }
                     }
                 }
@@ -2225,6 +2320,188 @@ component DesignPanel inherits Rectangle {
                 }
                 if Panels.effects-mixed: Text {
                     text: "Click + to replace mixed effects";
+                    font-size: 11px;
+                    color: Theme.muted;
+                    accessible-role: text;
+                }
+            }
+            if Panels.show-layout-grids: Section {
+                title: "Layout guide";
+                SectionHeading {
+                    title: "Layout guide";
+                    PanelIconButton {
+                        icon: @image-url("icons/plus.svg");
+                        label: "Add layout guide";
+                        clicked => { Panels.action("grid-add"); }
+                    }
+                }
+                for grid in Panels.layout-grids: VerticalLayout {
+                    spacing: 6px;
+                    HorizontalLayout {
+                        height: 28px;
+                        spacing: 4px;
+                        PanelIconButton {
+                            y: 2px;
+                            icon: grid.pattern == 1 ? @image-url("icons/columns-3.svg")
+                                : grid.pattern == 2 ? @image-url("icons/rows-3.svg")
+                                : @image-url("icons/layout-grid.svg");
+                            label: "Grid settings";
+                            clicked => { Panels.action("grid-expand:" + grid.index); }
+                        }
+                        SelectBox {
+                            horizontal-stretch: 1;
+                            label: "Layout guide";
+                            value: grid.summary;
+                            menu: "grid-pattern:" + grid.index;
+                        }
+                        PanelIconButton {
+                            y: 2px;
+                            icon: grid.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
+                            label: "Toggle layout guide";
+                            clicked => { Panels.action("grid-visible:" + grid.index); }
+                        }
+                        PanelIconButton {
+                            y: 2px;
+                            icon: @image-url("icons/minus.svg");
+                            label: "Remove layout guide";
+                            clicked => { Panels.action("grid-remove:" + grid.index); }
+                        }
+                    }
+                    if grid.expanded: VerticalLayout {
+                        spacing: 6px;
+                        padding-bottom: 4px;
+                        if grid.pattern == 0: HorizontalLayout {
+                            spacing: 6px;
+                            VerticalLayout {
+                                spacing: 4px;
+                                FieldLabel { text: "Size"; }
+                                NumberField {
+                                    width: 113px;
+                                    label: "Size";
+                                    has-icon: true;
+                                    icon: @image-url("icons/layout-grid.svg");
+                                    value: grid.section-size;
+                                    field-id: "grid-size:" + grid.index;
+                                }
+                            }
+                        }
+                        if grid.pattern != 0: VerticalLayout {
+                            spacing: 6px;
+                            HorizontalLayout {
+                                spacing: 6px;
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    spacing: 4px;
+                                    FieldLabel { text: "Count"; }
+                                    NumberField {
+                                        label: "Count";
+                                        has-icon: true;
+                                        icon: @image-url("icons/hash.svg");
+                                        value: grid.count;
+                                        field-id: "grid-count:" + grid.index;
+                                    }
+                                }
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    spacing: 4px;
+                                    FieldLabel { text: "Type"; }
+                                    SelectBox {
+                                        label: "Type";
+                                        value: grid.align-label;
+                                        menu: "grid-type:" + grid.index;
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 6px;
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    spacing: 4px;
+                                    FieldLabel { text: grid.pattern == 2 ? "Height" : "Width"; }
+                                    NumberField {
+                                        label: grid.pattern == 2 ? "Height" : "Width";
+                                        has-icon: true;
+                                        icon: grid.pattern == 2 ? @image-url("icons/move-vertical.svg") : @image-url("icons/move-horizontal.svg");
+                                        value: grid.is-stretch ? "Auto" : grid.section-size;
+                                        field-id: "grid-size:" + grid.index;
+                                    }
+                                }
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    spacing: 4px;
+                                    FieldLabel { text: grid.pattern == 2 ? "Offset" : "Margin"; }
+                                    NumberField {
+                                        label: grid.pattern == 2 ? "Offset" : "Margin";
+                                        has-icon: true;
+                                        icon: grid.pattern == 2 ? @image-url("icons/arrow-down-to-line.svg") : @image-url("icons/arrow-right-to-line.svg");
+                                        value: grid.offset;
+                                        field-id: "grid-offset:" + grid.index;
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 6px;
+                                VerticalLayout {
+                                    spacing: 4px;
+                                    FieldLabel { text: "Gutter"; }
+                                    NumberField {
+                                        width: 113px;
+                                        label: "Gutter";
+                                        has-icon: true;
+                                        icon: grid.pattern == 2 ? @image-url("icons/separator-horizontal.svg") : @image-url("icons/separator-vertical.svg");
+                                        value: grid.gutter;
+                                        field-id: "grid-gutter:" + grid.index;
+                                    }
+                                }
+                            }
+                        }
+                        VerticalLayout {
+                            spacing: 4px;
+                            FieldLabel { text: "Color"; }
+                            HorizontalLayout {
+                                spacing: 6px;
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    height: 28px;
+                                    border-radius: 8px;
+                                    background: Theme.panel-field;
+                                    border-width: 1px;
+                                    border-color: Theme.border;
+                                    HorizontalLayout {
+                                        padding-left: 6px;
+                                        padding-right: 8px;
+                                        spacing: 6px;
+                                        Rectangle {
+                                            y: 5px;
+                                            width: 16px;
+                                            height: 16px;
+                                            border-radius: 4px;
+                                            border-width: 1px;
+                                            border-color: Theme.border;
+                                            background: grid.swatch;
+                                        }
+                                        Text {
+                                            text: grid.hex;
+                                            vertical-alignment: center;
+                                            font-family: Theme.font-mono;
+                                            font-size: 11px;
+                                            color: Theme.surface;
+                                        }
+                                    }
+                                }
+                                NumberField {
+                                    width: 60px;
+                                    label: "Opacity";
+                                    value: grid.opacity;
+                                    suffix: "%";
+                                    field-id: "grid-opacity:" + grid.index;
+                                }
+                            }
+                        }
+                    }
+                }
+                if Panels.layout-grids-mixed: Text {
+                    text: "Click + to replace mixed guides";
                     font-size: 11px;
                     color: Theme.muted;
                     accessible-role: text;
@@ -2977,11 +3254,6 @@ export component LeftPanel inherits Rectangle {
                         enabled: false;
                     }
                     Segment {
-                        text: "Slides";
-                        active: Panels.view == "slides";
-                        enabled: false;
-                    }
-                    Segment {
                         text: Panels.design-label;
                         active: U4.comment-mode || Panels.view == "design";
                         clicked => { Panels.choose-view("design"); }
@@ -3370,20 +3642,20 @@ export component ColorPickerPopover inherits Rectangle {
                         height: parent.height - 2px;
                         border-radius: 5px;
                         clip: true;
-                        background: #ffffff;
+                        background: Theme.checkerboard-muted;
                         for col in 20: Rectangle {
                             x: col * 8px;
                             y: 0;
                             width: 4px;
                             height: 5px;
-                            background: #cccccc;
+                            background: Theme.checkerboard;
                         }
                         for col in 20: Rectangle {
                             x: col * 8px + 4px;
                             y: 5px;
                             width: 4px;
                             height: 5px;
-                            background: #cccccc;
+                            background: Theme.checkerboard;
                         }
                         Rectangle {
                             background: @linear-gradient(90deg, Panels.picker-color.with-alpha(0) 0%, Panels.picker-color.with-alpha(1) 100%);
@@ -3627,9 +3899,9 @@ export component ColorPickerPopover inherits Rectangle {
                         accessible-value: round(Panels.picker-okhcl-a * 100);
                         Rectangle {
                             x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
-                            border-radius: 5px; clip: true; background: #ffffff;
-                            for col in 16: Rectangle { x: col * 8px; y: 0; width: 4px; height: 5px; background: #cccccc; }
-                            for col in 16: Rectangle { x: col * 8px + 4px; y: 5px; width: 4px; height: 5px; background: #cccccc; }
+                            border-radius: 5px; clip: true; background: Theme.checkerboard-muted;
+                            for col in 16: Rectangle { x: col * 8px; y: 0; width: 4px; height: 5px; background: Theme.checkerboard; }
+                            for col in 16: Rectangle { x: col * 8px + 4px; y: 5px; width: 4px; height: 5px; background: Theme.checkerboard; }
                             Rectangle { background: @linear-gradient(90deg, Panels.picker-color.with-alpha(0) 0%, Panels.picker-color.with-alpha(1) 100%); }
                         }
                         Rectangle { border-radius: 6px; border-width: 1px; border-color: Theme.border; background: transparent; }
@@ -3736,7 +4008,7 @@ export component FontPickerPopover inherits Rectangle {
                 width: 12px;
                 height: 12px;
                 source: @image-url("icons/check.svg");
-                colorize: #60a5fa;
+                colorize: Theme.accent;
                 accessible-role: none;
             }
             Text {
@@ -3809,7 +4081,7 @@ export component SelectMenuPopover inherits Rectangle {
                 width: 12px;
                 height: 12px;
                 source: @image-url("icons/check.svg");
-                colorize: #60a5fa;
+                colorize: Theme.accent;
                 accessible-role: none;
             }
             Text {

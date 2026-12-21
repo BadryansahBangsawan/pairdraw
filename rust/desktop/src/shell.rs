@@ -31,11 +31,13 @@ mod home;
 mod panels;
 pub mod services;
 mod settings;
+mod sh;
 mod u4;
 mod u6;
 mod u7;
 mod u8;
 
+pub use sh::ShUiState;
 pub use u4::comments_for_dump;
 pub use u6::{ImportConflict, U6UiState};
 pub use u7::U7UiState;
@@ -233,6 +235,26 @@ pub fn apply_theme(window: &MainWindow, theme: ResolvedTheme, accent: &AccentPre
             foreground: color(palette.selection.foreground),
         });
     }
+    let sg_token = |name: &str| -> Option<scene_graph::types::Color> {
+        let c = ui_theme::tokens::token(theme, name).and_then(parse_css_color)?;
+        Some(scene_graph::types::Color {
+            r: f64::from(c.red()) / 255.0,
+            g: f64::from(c.green()) / 255.0,
+            b: f64::from(c.blue()) / 255.0,
+            a: f64::from(c.alpha()) / 255.0,
+        })
+    };
+    if let (Some(background), Some(tick), Some(text)) = (
+        sg_token("--color-ruler-bg"),
+        sg_token("--color-ruler-tick"),
+        sg_token("--color-ruler-text"),
+    ) {
+        crate::render::set_ruler_theme(Some(pairdraw_renderer::RulerTheme {
+            background,
+            tick,
+            text,
+        }));
+    }
     let global = window.global::<Theme>();
     global.set_canvas(token("--color-canvas"));
     global.set_panel(token("--color-panel"));
@@ -256,6 +278,12 @@ pub fn apply_theme(window: &MainWindow, theme: ResolvedTheme, accent: &AccentPre
     global.set_panel_field_hover(token("--color-panel-field-hover"));
     global.set_input(token("--color-input"));
     global.set_on_accent(token("--color-on-accent"));
+    global.set_primary(token("--color-primary"));
+    global.set_on_primary(token("--color-on-primary"));
+    global.set_panel_secondary(token("--color-panel-secondary"));
+    global.set_component(token("--color-component"));
+    global.set_checkerboard(token("--color-checkerboard"));
+    global.set_checkerboard_muted(token("--color-checkerboard-muted"));
     global.set_warning(token("--color-warning"));
     global.set_warning_bg(token("--color-warning-bg"));
     global.set_warning_border(token("--color-warning-border"));
@@ -1042,6 +1070,8 @@ pub struct Shell {
     /// U8 image AI, stock photo, vectorize, and context menu state + HTTP source seam.
     pub u8: RefCell<u8::U8UiState>,
     pub media_http: std::sync::Arc<dyn pairdraw_mcp_host::HttpClientSource>,
+    /// Lane SH cross-screen parity state (zoom pill, shortcut sheet, fonts/diagnostics settings).
+    pub sh: RefCell<sh::ShUiState>,
 }
 
 /// The native open and save dialogs (`openFileDialog`, Save As).
@@ -1572,6 +1602,14 @@ impl Shell {
                 "Enter" => return self.dispatch("toggle-preview"),
                 _ => {}
             }
+        }
+        if !platform_modifier
+            && !event.alt_key
+            && event.key == "?"
+            && !self.app().is_some_and(|a| a.borrow().input.text.is_some())
+        {
+            self.sh_shortcuts_toggle();
+            return true;
         }
         if self.canvas_key(event) {
             return true;
@@ -2179,6 +2217,7 @@ pub fn install(
             u7: RefCell::default(),
             u8: RefCell::default(),
             media_http: crate::media::live_http_source(),
+            sh: RefCell::default(),
         })
     });
     apply_labels(window);
@@ -2203,6 +2242,7 @@ pub fn install(
     u4::install(window, &shell);
     u7::install(window, &shell);
     u8::install(window, &shell);
+    sh::install(window, &shell);
     let weak = Rc::downgrade(&shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
         if let Some(shell) = weak.upgrade() {
@@ -2254,6 +2294,10 @@ pub fn install(
     {
         let with = with.clone();
         window.on_preview(move || with(&|shell| _ = shell.dispatch("toggle-preview")));
+    }
+    {
+        let with = with.clone();
+        window.on_place_image(move || with(&|shell| _ = shell.dispatch("place-image")));
     }
     {
         let with = with.clone();

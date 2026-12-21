@@ -1,0 +1,1188 @@
+// Milestone 4 lane SH: cross-screen shell parity components
+// - ZoomDropdownPill (`src/components/editor/ZoomDropdown.vue`, `src/theme/zoom-dropdown.ts`)
+// - ShortcutSheetDialog (`src/components/shortcuts/ShortcutSheet.vue`, `ShortcutSheetBody.vue`)
+// - FontsSettingsContent (`src/components/settings/fonts/FontSettingsPanel.vue`)
+// - DiagnosticsSettingsContent (`src/components/settings/diagnostics/DiagnosticsSettingsPanel.vue`)
+
+import { Theme } from "shell-theme.slint";
+import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+
+export struct ShortcutRowData {
+    id: string,
+    label: string,
+    keys: [string],
+}
+
+export struct ShortcutGroupData {
+    id: string,
+    label: string,
+    rows: [ShortcutRowData],
+}
+
+export struct DiagnosticRowData {
+    id: string,
+    timestamp: string,
+    level: string,
+    category: string,
+    message: string,
+}
+
+export global SH {
+    // Toolbar rulers offset (`DesktopToolbar.vue` `rulers` variant).
+    in-out property <bool> show-rulers: false;
+    in-out property <bool> show-pixel-grid: true;
+    in-out property <bool> snap-pixel-grid: true;
+    in-out property <bool> show-comments: false;
+
+    // Bottom-right Zoom dropdown pill (`ZoomDropdown.vue`).
+    in-out property <int> zoom-percent: 100;
+    in-out property <bool> zoom-open: false;
+    in-out property <bool> zoom-editing: false;
+    in-out property <string> zoom-input: "100";
+    /// 0 none, 1 50%, 2 100%, 3 200%.
+    in-out property <int> zoom-preset: 2;
+    in-out property <string> zoom-in-shortcut: "⌘=";
+    in-out property <string> zoom-out-shortcut: "⌘-";
+    in-out property <string> zoom-fit-shortcut: "⇧1";
+    in-out property <string> zoom-100-shortcut: "⌘0";
+    callback zoom-toggle();
+    callback zoom-close();
+    callback zoom-start-edit();
+    callback zoom-commit-edit(string);
+    callback zoom-cancel-edit();
+    callback zoom-action(string);
+
+    // Shortcut sheet (`ShortcutSheet.vue`).
+    in-out property <bool> shortcuts-open: false;
+    in-out property <string> shortcuts-query: "";
+    in-out property <[ShortcutGroupData]> shortcuts-groups;
+    in-out property <[ShortcutGroupData]> shortcuts-col-0;
+    in-out property <[ShortcutGroupData]> shortcuts-col-1;
+    in-out property <[ShortcutGroupData]> shortcuts-col-2;
+    callback shortcuts-toggle();
+    callback shortcuts-close();
+    callback shortcuts-query-edited(string);
+
+    // Settings › Fonts (`FontSettingsPanel.vue`).
+    in-out property <string> fonts-access-label: "Enabled";
+    in-out property <bool> fonts-online-enabled: true;
+    in-out property <bool> fonts-google-enabled: true;
+    in-out property <bool> fonts-fontsource-enabled: true;
+    in-out property <bool> fonts-bunny-enabled: true;
+    in-out property <bool> fonts-fontshare-enabled: true;
+    in-out property <string> fonts-cache-label: "0 cached fonts · 0 MB";
+    in-out property <string> fonts-cache-updated: "Last updated: Never";
+    in-out property <int> fonts-cache-count: 0;
+    in-out property <string> fonts-status: "";
+    callback fonts-toggle-online();
+    callback fonts-toggle-provider(string);
+    callback fonts-refresh-cache();
+    callback fonts-clear-cache();
+
+    // Settings › Diagnostics (`DiagnosticsSettingsPanel.vue`).
+    in-out property <bool> diag-enabled: true;
+    in-out property <string> diag-retention-label: "500";
+    in-out property <int> diag-retention-index: 1;
+    in-out property <[string]> diag-retention-options: ["100", "500", "1000", "5000"];
+    in-out property <string> diag-count-label: "0 events · 0 KB";
+    in-out property <[DiagnosticRowData]> diag-events;
+    in-out property <bool> diag-copied: false;
+    in-out property <bool> diag-clear-confirm-open: false;
+    callback diag-toggle-enabled();
+    callback diag-retention-chosen(int);
+    callback diag-copy();
+    callback diag-save();
+    callback diag-clear-request();
+    callback diag-clear-cancel();
+    callback diag-clear-confirm();
+}
+
+component ZoomMenuRow inherits Rectangle {
+    in property <string> label;
+    in property <string> shortcut;
+    in property <bool> checked: false;
+    callback activated();
+    height: 28px;
+    border-radius: Tokens.radius-lg;
+    background: row-touch.has-hover ? Theme.hover : transparent;
+    accessible-role: list-item;
+    accessible-label: root.label;
+    accessible-item-selected: root.checked;
+    accessible-action-default => { root.activated(); }
+    if root.checked: Image {
+        x: 8px;
+        y: (parent.height - self.height) / 2;
+        width: 14px;
+        height: 14px;
+        source: @image-url("icons/check.svg");
+        colorize: Theme.accent;
+        accessible-role: none;
+    }
+    Text {
+        x: 28px;
+        width: parent.width - 28px - (root.shortcut != "" ? 48px : 10px);
+        height: parent.height;
+        text: root.label;
+        vertical-alignment: center;
+        overflow: elide;
+        font-family: Theme.font-ui;
+        font-size: 12px;
+        color: Theme.surface;
+        accessible-role: none;
+    }
+    if root.shortcut != "": Text {
+        x: parent.width - self.width - 10px;
+        height: parent.height;
+        text: root.shortcut;
+        vertical-alignment: center;
+        font-family: Theme.font-ui;
+        font-size: 11px;
+        color: Theme.muted;
+        accessible-role: none;
+    }
+    row-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+    }
+}
+
+/// Bottom-right zoom pill and upward dropdown menu (`ZoomDropdown.vue`).
+export component ZoomDropdownPill inherits Rectangle {
+    width: pill.width;
+    height: pill.height;
+    accessible-role: none;
+
+    if SH.zoom-open: Rectangle {
+        x: pill.width - self.width;
+        y: -self.height - 6px;
+        width: 224px;
+        height: menu-col.preferred-height;
+        background: Theme.panel;
+        border-radius: Tokens.radius-xl;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        accessible-role: list;
+        accessible-label: "Zoom options";
+        TouchArea {}
+        menu-col := VerticalLayout {
+            padding: 4px;
+            spacing: 0px;
+            // Editable zoom percentage field.
+            VerticalLayout {
+                padding: 4px;
+                if !SH.zoom-editing: Rectangle {
+                    height: 28px;
+                    border-radius: Tokens.radius-field;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    background: input-btn-touch.has-hover ? Theme.panel-field-hover : Theme.panel-field;
+                    accessible-role: button;
+                    accessible-label: SH.zoom-percent + "%";
+                    accessible-action-default => {
+                        SH.zoom-start-edit();
+                    }
+                    Text {
+                        x: 8px;
+                        height: parent.height;
+                        text: SH.zoom-percent + "%";
+                        vertical-alignment: center;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        color: Theme.surface;
+                        accessible-role: none;
+                    }
+                    input-btn-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            SH.zoom-start-edit();
+                        }
+                    }
+                }
+                if SH.zoom-editing: Rectangle {
+                    height: 28px;
+                    border-radius: Tokens.radius-field;
+                    border-width: 1px;
+                    border-color: Theme.accent;
+                    background: Theme.panel-field;
+                    zoom-edit := TextInput {
+                        x: 8px;
+                        width: parent.width - 16px;
+                        height: parent.height;
+                        vertical-alignment: center;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        color: Theme.surface;
+                        text <=> SH.zoom-input;
+                        single-line: true;
+                        accessible-role: text-input;
+                        accessible-label: "Zoom percentage";
+                        init => { self.focus(); self.select-all(); }
+                        accepted => { SH.zoom-commit-edit(self.text); }
+                        key-pressed(event) => {
+                            if (event.text == Key.Escape) {
+                                SH.zoom-cancel-edit();
+                                return accept;
+                            }
+                            reject
+                        }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.divider; }
+            ZoomMenuRow { label: "Zoom in"; shortcut: SH.zoom-in-shortcut; activated => { SH.zoom-action("zoom-in"); } }
+            ZoomMenuRow { label: "Zoom out"; shortcut: SH.zoom-out-shortcut; activated => { SH.zoom-action("zoom-out"); } }
+            ZoomMenuRow { label: "Zoom to fit"; shortcut: SH.zoom-fit-shortcut; activated => { SH.zoom-action("zoom-fit"); } }
+            ZoomMenuRow { label: "Zoom to 50%"; checked: SH.zoom-preset == 1; activated => { SH.zoom-action("zoom-50"); } }
+            ZoomMenuRow { label: "Zoom to 100%"; shortcut: SH.zoom-100-shortcut; checked: SH.zoom-preset == 2; activated => { SH.zoom-action("zoom-100"); } }
+            ZoomMenuRow { label: "Zoom to 200%"; checked: SH.zoom-preset == 3; activated => { SH.zoom-action("zoom-200"); } }
+            Rectangle { height: 1px; background: Theme.divider; }
+            ZoomMenuRow { label: "Pixel grid"; shortcut: "⇧'"; checked: SH.show-pixel-grid; activated => { SH.zoom-action("toggle-pixel-grid"); } }
+            ZoomMenuRow { label: "Snap to pixel grid"; shortcut: "⇧⌘'"; checked: SH.snap-pixel-grid; activated => { SH.zoom-action("toggle-snap-pixel-grid"); } }
+            ZoomMenuRow { label: "Rulers"; shortcut: "⇧R"; checked: SH.show-rulers; activated => { SH.zoom-action("toggle-rulers"); } }
+            ZoomMenuRow { label: "Comments"; shortcut: "⇧C"; checked: SH.show-comments; activated => { SH.zoom-action("toggle-comments"); } }
+        }
+    }
+
+    pill := Rectangle {
+        height: 30px;
+        width: pill-row.preferred-width + 16px;
+        border-radius: Tokens.radius-card;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: SH.zoom-open || pill-touch.has-hover ? Theme.panel-field-hover : Theme.panel;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        accessible-role: button;
+        accessible-label: SH.zoom-percent + "%";
+        accessible-action-default => { SH.zoom-toggle(); }
+        pill-row := HorizontalLayout {
+            x: 10px;
+            height: parent.height;
+            spacing: 4px;
+            alignment: center;
+            Text {
+                text: SH.zoom-percent + "%";
+                vertical-alignment: center;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                font-weight: Tokens.font-weight-medium;
+                color: Theme.surface;
+                accessible-role: none;
+            }
+            VerticalLayout {
+                alignment: center;
+                Image {
+                    width: 12px;
+                    height: 12px;
+                    source: @image-url("icons/chevron-down.svg");
+                    colorize: Theme.muted;
+                    accessible-role: none;
+                }
+            }
+        }
+        pill-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { SH.zoom-toggle(); }
+        }
+    }
+}
+
+component ShortcutColumn inherits VerticalLayout {
+    in property <[ShortcutGroupData]> groups;
+    spacing: 16px;
+    alignment: start;
+    for group in root.groups: VerticalLayout {
+        spacing: 6px;
+        Text {
+            text: group.label;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            font-weight: Tokens.font-weight-semibold;
+            color: Theme.surface;
+            accessible-role: text;
+        }
+        Rectangle {
+            border-radius: Tokens.radius-xl;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: Theme.panel-secondary;
+            VerticalLayout {
+                for row[i] in group.rows: VerticalLayout {
+                    if i > 0: Rectangle { height: 1px; background: Theme.divider; }
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        padding-top: 6px;
+                        padding-bottom: 6px;
+                        spacing: 8px;
+                        Text {
+                            horizontal-stretch: 1;
+                            text: row.label;
+                            vertical-alignment: center;
+                            font-family: Theme.font-ui;
+                            font-size: 12px;
+                            color: Theme.surface;
+                            overflow: elide;
+                        }
+                        HorizontalLayout {
+                            spacing: 3px;
+                            alignment: end;
+                            for cap in row.keys: Rectangle {
+                                height: 20px;
+                                width: max(20px, cap-text.preferred-width + 10px);
+                                border-radius: 5px;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                background: Theme.panel-field;
+                                cap-text := Text {
+                                    text: cap;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    font-family: Theme.font-mono;
+                                    font-size: 11px;
+                                    color: Theme.surface;
+                                    accessible-role: none;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Modal dialog listing every keyboard shortcut (`ShortcutSheet.vue`, `ShortcutSheetBody.vue`).
+export component ShortcutSheetDialog inherits Rectangle {
+    visible: SH.shortcuts-open;
+    changed visible => {
+        if (self.visible) {
+            search-input.focus();
+        }
+    }
+    background: #00000066;
+    TouchArea {
+        clicked => { SH.shortcuts-close(); }
+    }
+    card := Rectangle {
+        width: min(920px, root.width - 48px);
+        height: min(680px, root.height - 48px);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        background: Theme.panel;
+        border-radius: Tokens.radius-dialog;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        accessible-role: groupbox;
+        accessible-label: "Keyboard shortcuts";
+        TouchArea {}
+
+        VerticalLayout {
+            // Header.
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 16px;
+                padding-top: 16px;
+                padding-bottom: 14px;
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text {
+                        text: "Keyboard shortcuts";
+                        font-family: Theme.font-ui;
+                        font-size: 14px;
+                        font-weight: Tokens.font-weight-semibold;
+                        color: Theme.surface;
+                        accessible-role: text;
+                    }
+                    Text {
+                        text: "Shortcuts for moving around the canvas, editing layers, and switching tools.";
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        color: Theme.muted;
+                    }
+                }
+                VerticalLayout {
+                    alignment: start;
+                    Rectangle {
+                        width: 28px;
+                        height: 28px;
+                        border-radius: Tokens.radius-chip;
+                        background: close-touch.has-hover ? Theme.hover : transparent;
+                        accessible-role: button;
+                        accessible-label: "Close";
+                        accessible-action-default => { SH.shortcuts-close(); }
+                        Image {
+                            width: 14px;
+                            height: 14px;
+                            source: @image-url("icons/x.svg");
+                            colorize: close-touch.has-hover ? Theme.surface : Theme.muted;
+                            accessible-role: none;
+                        }
+                        close-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { SH.shortcuts-close(); }
+                        }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.border; }
+            // Search bar.
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-top: 12px;
+                padding-bottom: 8px;
+                Rectangle {
+                    horizontal-stretch: 1;
+                    height: 32px;
+                    border-radius: Tokens.radius-field;
+                    border-width: 1px;
+                    border-color: search-input.has-focus ? Theme.accent : Theme.border;
+                    background: Theme.panel-field;
+                    Image {
+                        x: 10px;
+                        y: (parent.height - self.height) / 2;
+                        width: 14px;
+                        height: 14px;
+                        source: @image-url("icons/search.svg");
+                        colorize: Theme.muted;
+                        accessible-role: none;
+                    }
+                    if SH.shortcuts-query == "": Text {
+                        x: 32px;
+                        height: parent.height;
+                        text: "Search shortcuts";
+                        vertical-alignment: center;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        color: Theme.muted;
+                        accessible-role: none;
+                    }
+                    search-input := TextInput {
+                        x: 32px;
+                        width: parent.width - 42px;
+                        height: parent.height;
+                        vertical-alignment: center;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        color: Theme.surface;
+                        text <=> SH.shortcuts-query;
+                        single-line: true;
+                        accessible-role: text-input;
+                        accessible-label: "Search shortcuts";
+                        edited => { SH.shortcuts-query-edited(self.text); }
+                        key-pressed(event) => {
+                            if (event.text == Key.Escape) {
+                                SH.shortcuts-close();
+                                return accept;
+                            }
+                            reject
+                        }
+                    }
+                }
+            }
+            // Body.
+            Flickable {
+                vertical-stretch: 1;
+                content-height: sheet-col.preferred-height + 24px;
+                sheet-col := VerticalLayout {
+                    width: parent.width;
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    padding-top: 8px;
+                    padding-bottom: 16px;
+                    spacing: 16px;
+                    if SH.shortcuts-groups.length == 0: Text {
+                        text: "No shortcuts match your search.";
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        color: Theme.muted;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    HorizontalLayout {
+                        spacing: 16px;
+                        alignment: stretch;
+                        ShortcutColumn {
+                            horizontal-stretch: 1;
+                            groups: SH.shortcuts-col-0;
+                        }
+                        ShortcutColumn {
+                            horizontal-stretch: 1;
+                            groups: SH.shortcuts-col-1;
+                        }
+                        ShortcutColumn {
+                            horizontal-stretch: 1;
+                            groups: SH.shortcuts-col-2;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component ShSwitch inherits Rectangle {
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback toggled();
+    width: Tokens.spacing * 7;
+    height: Tokens.spacing * 4;
+    border-radius: self.height / 2;
+    opacity: root.enabled ? 1 : 0.45;
+    background: root.checked ? Theme.accent : Theme.muted.with-alpha(0.35);
+    border-width: root.checked ? 0px : 1px;
+    border-color: Theme.muted.with-alpha(0.45);
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { if (root.enabled) { root.toggled(); } }
+    Rectangle {
+        x: root.checked ? parent.width - self.width - Tokens.spacing * 0.5 : Tokens.spacing * 0.5;
+        y: (parent.height - self.height) / 2;
+        width: Tokens.spacing * 3;
+        height: Tokens.spacing * 3;
+        border-radius: self.height / 2;
+        background: Theme.white;
+        animate x { duration: 120ms; }
+    }
+    TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.toggled(); }
+    }
+}
+
+component ShButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    in property <bool> danger: false;
+    callback clicked();
+    height: 28px;
+    width: btn-text.preferred-width + 20px;
+    border-radius: Tokens.radius-lg;
+    border-width: 1px;
+    border-color: root.danger ? Theme.error-border : Theme.border;
+    background: btn-touch.has-hover && root.enabled ? Theme.hover : Theme.panel-field;
+    opacity: root.enabled ? 1 : 0.45;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    btn-text := Text {
+        text: root.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-family: Theme.font-ui;
+        font-size: 12px;
+        font-weight: Tokens.font-weight-medium;
+        color: root.danger ? Theme.error : Theme.surface;
+        accessible-role: none;
+    }
+    btn-touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// Settings › Fonts (`FontSettingsPanel.vue`).
+export component FontsSettingsContent inherits VerticalLayout {
+    spacing: 24px;
+    // System fonts.
+    VerticalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            spacing: 4px;
+            Text {
+                text: "Fonts";
+                font-family: Theme.font-ui;
+                font-size: 13px;
+                font-weight: Tokens.font-weight-semibold;
+                color: Theme.surface;
+                accessible-role: text;
+            }
+            Text {
+                text: "Choose which system and online font sources Pairdraw can use.";
+                wrap: word-wrap;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                color: Theme.muted;
+            }
+        }
+        Rectangle {
+            border-radius: Tokens.radius-xl;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: Theme.panel;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                spacing: 16px;
+                min-height: 48px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+                    Text {
+                        text: "System font access";
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        font-weight: Tokens.font-weight-medium;
+                        color: Theme.surface;
+                    }
+                    Text {
+                        text: "Installed fonts are available directly on desktop.";
+                        wrap: word-wrap;
+                        font-family: Theme.font-ui;
+                        font-size: 11px;
+                        color: Theme.muted;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: SH.fonts-access-label;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        color: Theme.surface;
+                    }
+                }
+            }
+        }
+    }
+    // Online font providers.
+    VerticalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            spacing: 4px;
+            Text {
+                text: "Online font providers";
+                font-family: Theme.font-ui;
+                font-size: 13px;
+                font-weight: Tokens.font-weight-semibold;
+                color: Theme.surface;
+                accessible-role: text;
+            }
+            Text {
+                text: "Download missing web fonts when documents reference them.";
+                wrap: word-wrap;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                color: Theme.muted;
+            }
+        }
+        Rectangle {
+            border-radius: Tokens.radius-xl;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: Theme.panel;
+            VerticalLayout {
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    padding-top: 8px;
+                    padding-bottom: 8px;
+                    spacing: 16px;
+                    min-height: 38px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: "Online fonts";
+                        vertical-alignment: center;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        font-weight: Tokens.font-weight-medium;
+                        color: Theme.surface;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        ShSwitch {
+                            checked: SH.fonts-online-enabled;
+                            label: "Online fonts";
+                            toggled => { SH.fonts-toggle-online(); }
+                        }
+                    }
+                }
+                Rectangle { height: 1px; background: Theme.border; }
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    padding-top: 8px;
+                    padding-bottom: 8px;
+                    spacing: 16px;
+                    min-height: 38px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: "Google Fonts";
+                        vertical-alignment: center;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        font-weight: Tokens.font-weight-medium;
+                        color: Theme.surface;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        ShSwitch {
+                            checked: SH.fonts-google-enabled;
+                            enabled: SH.fonts-online-enabled;
+                            label: "Google Fonts";
+                            toggled => { SH.fonts-toggle-provider("google"); }
+                        }
+                    }
+                }
+                Rectangle { height: 1px; background: Theme.border; }
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    padding-top: 8px;
+                    padding-bottom: 8px;
+                    spacing: 16px;
+                    min-height: 38px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: "Fontsource";
+                        vertical-alignment: center;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        font-weight: Tokens.font-weight-medium;
+                        color: Theme.surface;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        ShSwitch {
+                            checked: SH.fonts-fontsource-enabled;
+                            enabled: SH.fonts-online-enabled;
+                            label: "Fontsource";
+                            toggled => { SH.fonts-toggle-provider("fontsource"); }
+                        }
+                    }
+                }
+                Rectangle { height: 1px; background: Theme.border; }
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    padding-top: 8px;
+                    padding-bottom: 8px;
+                    spacing: 16px;
+                    min-height: 38px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: "Bunny Fonts";
+                        vertical-alignment: center;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        font-weight: Tokens.font-weight-medium;
+                        color: Theme.surface;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        ShSwitch {
+                            checked: SH.fonts-bunny-enabled;
+                            enabled: SH.fonts-online-enabled;
+                            label: "Bunny Fonts";
+                            toggled => { SH.fonts-toggle-provider("bunny"); }
+                        }
+                    }
+                }
+                Rectangle { height: 1px; background: Theme.border; }
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    padding-top: 8px;
+                    padding-bottom: 8px;
+                    spacing: 16px;
+                    min-height: 38px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: "Fontshare";
+                        vertical-alignment: center;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        font-weight: Tokens.font-weight-medium;
+                        color: Theme.surface;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        ShSwitch {
+                            checked: SH.fonts-fontshare-enabled;
+                            enabled: SH.fonts-online-enabled;
+                            label: "Fontshare";
+                            toggled => { SH.fonts-toggle-provider("fontshare"); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // Downloaded cache.
+    VerticalLayout {
+        spacing: 10px;
+        Text {
+            text: "Downloaded cache";
+            font-family: Theme.font-ui;
+            font-size: 13px;
+            font-weight: Tokens.font-weight-semibold;
+            color: Theme.surface;
+            accessible-role: text;
+        }
+        Rectangle {
+            border-radius: Tokens.radius-xl;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: Theme.panel;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                spacing: 16px;
+                min-height: 48px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+                    Text {
+                        text: SH.fonts-cache-label;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        font-weight: Tokens.font-weight-medium;
+                        color: Theme.surface;
+                    }
+                    Text {
+                        text: SH.fonts-cache-updated;
+                        font-family: Theme.font-ui;
+                        font-size: 11px;
+                        color: Theme.muted;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    VerticalLayout {
+                        alignment: center;
+                        ShButton {
+                            text: "Refresh";
+                            clicked => { SH.fonts-refresh-cache(); }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        ShButton {
+                            text: "Clear cache";
+                            enabled: SH.fonts-cache-count > 0;
+                            clicked => { SH.fonts-clear-cache(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if SH.fonts-status != "": Text {
+        text: SH.fonts-status;
+        wrap: word-wrap;
+        font-family: Theme.font-ui;
+        font-size: 11px;
+        color: Theme.muted;
+    }
+}
+
+/// Settings › Diagnostics (`DiagnosticsSettingsPanel.vue`).
+export component DiagnosticsSettingsContent inherits VerticalLayout {
+    spacing: 16px;
+    VerticalLayout {
+        spacing: 4px;
+        Text {
+            text: "Diagnostics";
+            font-family: Theme.font-ui;
+            font-size: 13px;
+            font-weight: Tokens.font-weight-semibold;
+            color: Theme.surface;
+            accessible-role: text;
+        }
+        Text {
+            text: "Keep a local log of recent app errors and events for troubleshooting. Nothing leaves this device unless you copy or save a report.";
+            wrap: word-wrap;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            color: Theme.muted;
+        }
+    }
+    Rectangle {
+        border-radius: Tokens.radius-xl;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.panel;
+        VerticalLayout {
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                spacing: 16px;
+                min-height: 48px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+                    Text {
+                        text: "Local diagnostics";
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        font-weight: Tokens.font-weight-medium;
+                        color: Theme.surface;
+                    }
+                    Text {
+                        text: "Record errors and notable events on this device.";
+                        wrap: word-wrap;
+                        font-family: Theme.font-ui;
+                        font-size: 11px;
+                        color: Theme.muted;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    ShSwitch {
+                        checked: SH.diag-enabled;
+                        label: "Local diagnostics";
+                        toggled => { SH.diag-toggle-enabled(); }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.border; }
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                spacing: 16px;
+                min-height: 48px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+                    Text {
+                        text: "Retention";
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        font-weight: Tokens.font-weight-medium;
+                        color: Theme.surface;
+                    }
+                    Text {
+                        text: "Maximum number of recent events kept locally.";
+                        wrap: word-wrap;
+                        font-family: Theme.font-ui;
+                        font-size: 11px;
+                        color: Theme.muted;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    ret-box := Rectangle {
+                        width: 112px;
+                        height: 28px;
+                        border-radius: Tokens.radius-lg;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        background: Theme.panel-field;
+                        accessible-role: combobox;
+                        accessible-label: "Retention";
+                        accessible-value: SH.diag-retention-label;
+                        accessible-action-default => { ret-popup.show(); }
+                        Text {
+                            x: 10px;
+                            width: parent.width - 30px;
+                            height: parent.height;
+                            text: SH.diag-retention-label;
+                            vertical-alignment: center;
+                            font-family: Theme.font-ui;
+                            font-size: 12px;
+                            color: Theme.surface;
+                            accessible-role: none;
+                        }
+                        Image {
+                            x: parent.width - 22px;
+                            y: (parent.height - self.height) / 2;
+                            width: 12px;
+                            height: 12px;
+                            source: @image-url("icons/chevron-down.svg");
+                            colorize: Theme.muted;
+                            accessible-role: none;
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { ret-popup.show(); }
+                        }
+                        ret-popup := PopupWindow {
+                            x: 0;
+                            y: ret-box.height + 4px;
+                            Rectangle {
+                                width: 112px;
+                                height: SH.diag-retention-options.length * 28px + 8px;
+                                border-radius: Tokens.radius-xl;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                background: Theme.panel;
+                                VerticalLayout {
+                                    padding: 4px;
+                                    for opt[i] in SH.diag-retention-options: Rectangle {
+                                        height: 28px;
+                                        border-radius: Tokens.radius-lg;
+                                        background: opt-touch.has-hover ? Theme.hover : transparent;
+                                        if i == SH.diag-retention-index: Image {
+                                            x: 8px;
+                                            y: 7px;
+                                            width: 14px;
+                                            height: 14px;
+                                            source: @image-url("icons/check.svg");
+                                            colorize: Theme.accent;
+                                            accessible-role: none;
+                                        }
+                                        Text {
+                                            x: 28px;
+                                            height: parent.height;
+                                            text: opt;
+                                            vertical-alignment: center;
+                                            font-family: Theme.font-ui;
+                                            font-size: 12px;
+                                            color: Theme.surface;
+                                        }
+                                        opt-touch := TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => {
+                                                ret-popup.close();
+                                                SH.diag-retention-chosen(i);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // Event list.
+    Rectangle {
+        border-radius: Tokens.radius-xl;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.panel;
+        VerticalLayout {
+            if SH.diag-events.length == 0: VerticalLayout {
+                padding: 20px;
+                Text {
+                    text: "No diagnostic events recorded.";
+                    horizontal-alignment: center;
+                    font-family: Theme.font-ui;
+                    font-size: 12px;
+                    color: Theme.muted;
+                }
+            }
+            for ev[i] in SH.diag-events: VerticalLayout {
+                if i > 0: Rectangle { height: 1px; background: Theme.divider; }
+                VerticalLayout {
+                    padding: 10px;
+                    spacing: 2px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: ev.level;
+                            font-family: Theme.font-mono;
+                            font-size: 10px;
+                            color: ev.level == "error" ? Theme.error : Theme.muted;
+                        }
+                        Text {
+                            text: ev.category;
+                            font-family: Theme.font-ui;
+                            font-size: 11px;
+                            font-weight: Tokens.font-weight-medium;
+                            color: Theme.surface;
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        Text {
+                            text: ev.timestamp;
+                            font-family: Theme.font-mono;
+                            font-size: 10px;
+                            color: Theme.muted;
+                        }
+                    }
+                    Text {
+                        text: ev.message;
+                        wrap: word-wrap;
+                        font-family: Theme.font-ui;
+                        font-size: 11px;
+                        color: Theme.muted;
+                    }
+                }
+            }
+        }
+    }
+    // Footer actions.
+    HorizontalLayout {
+        spacing: 8px;
+        Text {
+            horizontal-stretch: 1;
+            text: SH.diag-count-label;
+            vertical-alignment: center;
+            font-family: Theme.font-ui;
+            font-size: 11px;
+            color: Theme.muted;
+        }
+        ShButton {
+            text: SH.diag-copied ? "Copied" : "Copy";
+            clicked => { SH.diag-copy(); }
+        }
+        ShButton {
+            text: "Save";
+            clicked => { SH.diag-save(); }
+        }
+        ShButton {
+            text: "Clear";
+            danger: true;
+            enabled: SH.diag-events.length > 0;
+            clicked => { SH.diag-clear-request(); }
+        }
+    }
+    if SH.diag-clear-confirm-open: Rectangle {
+        border-radius: Tokens.radius-xl;
+        border-width: 1px;
+        border-color: Theme.error-border;
+        background: Theme.error-bg;
+        HorizontalLayout {
+            padding: 12px;
+            spacing: 12px;
+            Text {
+                horizontal-stretch: 1;
+                text: "Clear all recorded diagnostic events?";
+                vertical-alignment: center;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                color: Theme.surface;
+            }
+            ShButton {
+                text: "Cancel";
+                clicked => { SH.diag-clear-cancel(); }
+            }
+            ShButton {
+                text: "Clear";
+                danger: true;
+                clicked => { SH.diag-clear-confirm(); }
+            }
+        }
+    }
+}

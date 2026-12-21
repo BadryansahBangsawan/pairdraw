@@ -487,6 +487,9 @@ thread_local! {
     /// the theme or accent changes.
     static SELECTION_THEME: std::cell::RefCell<pairdraw_renderer::SelectionTheme> =
         std::cell::RefCell::new(pairdraw_renderer::SelectionTheme::default());
+    /// The canvas ruler colours of the current interface theme (`store.state.rulerTheme`).
+    static RULER_THEME: std::cell::RefCell<Option<pairdraw_renderer::RulerTheme>> =
+        const { std::cell::RefCell::new(None) };
 }
 
 /// Sets the selection colours the overlays draw with.
@@ -497,4 +500,14 @@ pub fn set_selection_theme(theme: pairdraw_renderer::SelectionTheme) {
 /// The selection colours the overlays draw with.
 pub fn selection_theme() -> pairdraw_renderer::SelectionTheme {
     SELECTION_THEME.with(|slot| slot.borrow().clone())
+}
+
+/// Sets the ruler colours the overlays draw with.
+pub fn set_ruler_theme(theme: Option<pairdraw_renderer::RulerTheme>) {
+    RULER_THEME.with(|slot| *slot.borrow_mut() = theme);
+}
+
+/// The ruler colours the overlays draw with.
+pub fn ruler_theme() -> Option<pairdraw_renderer::RulerTheme> {
+    RULER_THEME.with(|slot| slot.borrow().clone())
 }

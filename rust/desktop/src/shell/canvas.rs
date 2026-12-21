@@ -217,6 +217,7 @@ impl Shell {
             window.set_flyout_rows(ModelRc::new(VecModel::from(rows)));
         }
         window.set_flyout_open(self.flyout_group.is_some());
+        self.refresh_sh_zoom();
     }
 
     /// A toolbar button or flyout row picked `tool`.
@@ -606,6 +607,9 @@ impl Shell {
     /// `escapeOrDeselect` (`src/app/shell/keyboard/actions.ts:82`): the rotation preview goes,
     /// else the entered containers are left, the selection cleared and the tool set to Move.
     pub fn escape_or_deselect(&mut self) -> bool {
+        if self.escape_sh_overlay() {
+            return true;
+        }
         if self.escape_u8_overlay() {
             return true;
         }

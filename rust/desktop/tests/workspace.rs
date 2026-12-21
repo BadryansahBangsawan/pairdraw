@@ -253,17 +253,13 @@ fn tabs_home_recent_files_settings_and_close_prompt() {
     shell
         .borrow_mut()
         .settings_switch_toggled("editing.snapping.halfPixel");
-    // A later slice's section is listed but does not open.
-    shell.borrow_mut().settings_section_chosen("fonts");
-    assert!(
-        shell
-            .borrow()
-            .settings_rows()
-            .iter()
-            .any(|(id, ..)| id == "editing.snapping.halfPixel")
-    );
     assert!(roles("Settings").contains(&AccessibleRole::Groupbox));
     assert!(roles("Snap to half pixels").contains(&AccessibleRole::Switch));
+    // Fonts and Diagnostics are enabled in lane SH.
+    shell.borrow_mut().settings_section_chosen("fonts");
+    assert_eq!(window.get_settings_section().as_str(), "fonts");
+    shell.borrow_mut().settings_section_chosen("diagnostics");
+    assert_eq!(window.get_settings_section().as_str(), "diagnostics");
     shell.borrow_mut().close_settings();
     assert!(!window.get_settings_open());
 

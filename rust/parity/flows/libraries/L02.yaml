@@ -1,0 +1,53 @@
+id: libraries/L02
+description: "Libraries: publish a component, use it in another document, change and republish it, update the instance from Library updates, then undo."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - save: { as: consumer.fig }
+  - key: r
+  - pointer: { drag: [[100, 100], [220, 180]] }
+  - key: v
+  - key: secondary-alt-k
+  - click: { role: button, label: Assets }
+  - click: { role: button, label: Manage libraries }
+  - click: { role: button, label: Publish library }
+  - click: { role: textbox, label: Library ID }
+  - key: secondary-a
+  - type: acme-ui
+  - click: { role: textbox, label: Library name }
+  - key: secondary-a
+  - type: Acme UI
+  - click: { role: button, label: Publish library }
+  - save: { as: source.fig }
+  - reopen: consumer.fig
+  - click: { role: button, label: Assets }
+  - click: { role: button, label: Manage libraries }
+  - click: { role: button, label: Enable library, nth: 1 }
+  - key: escape
+  - click: { role: button, label: List view }
+  - click: { role: button, label: Create instance }
+  - expect: doc
+  - save: { as: consumer.fig }
+  - reopen: source.fig
+  - pointer: { click: [160, 140] }
+  - click: { role: button, label: Design }
+  - field: { region: Layout, label: Width, value: 200 }
+  - key: escape
+  - click: { role: button, label: Assets }
+  - click: { role: button, label: Manage libraries }
+  - click: { role: button, label: Publish library }
+  - click: { role: button, label: Publish library }
+  - reopen: consumer.fig
+  - expect: doc
+  - click: { role: button, label: Assets }
+  - click: { role: button, label: Manage libraries }
+  - wait: 500
+  - key: escape
+  - click: { role: button, label: Review library updates }
+  - click: { role: button, label: Update all }
+  - expect: doc
+  - key: escape
+  - key: secondary-z
+  - expect: doc

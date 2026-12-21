@@ -302,6 +302,65 @@ export async function runLibraryScript(script: string): Promise<string> {
         )
         break
       }
+      case 'republishLibrary': {
+        const input = opValue(op, 'input') as Record<string, unknown>
+        const first = await createLibraryRevision({
+          ...input,
+          graph: revisionGraph({ manifest: {}, graph: input.graph })
+        } as never)
+        const second = await createLibraryRevision({
+          ...input,
+          graph: first.graph,
+          previousRevisionId: first.manifest.revisionId
+        } as never)
+        results.push(
+          encode({
+            first: revisionSummary(first),
+            second: revisionSummary(second),
+            graph: normalizeWithIds(second.graph).serialized
+          })
+        )
+        break
+      }
+      case 'republishAfterEdit': {
+        const firstInput = opValue(op, 'first') as Record<string, unknown>
+        const sourceGraph = revisionGraph(opValue(op, 'sourceGraph'))
+        const first = await createLibraryRevision({
+          ...firstInput,
+          graph: revisionGraph({ manifest: {}, graph: firstInput.graph })
+        } as never)
+        const publishedAt = 'publishedAt' in op ? (opValue(op, 'publishedAt') as string) : undefined
+        const description = 'description' in op ? (opValue(op, 'description') as string) : undefined
+        const now = 'now' in op ? (opValue(op, 'now') as string) : DEFAULT_NOW
+        const selective = await withPinnedClock(now, async () =>
+          createSelectiveLibraryRevision({
+            previous: first,
+            sourceGraph,
+            selectedAssetKeys: new Set(opValue(op, 'selectedAssetKeys') as string[]),
+            name: opValue(op, 'name') as string,
+            description,
+            publishedAt
+          } as never)
+        )
+        const republished = await createLibraryRevision({
+          graph: selective.graph,
+          libraryId: selective.manifest.libraryId,
+          name: selective.manifest.name,
+          previousRevisionId: selective.manifest.revisionId,
+          publishedAt: selective.manifest.publishedAt,
+          description: selective.manifest.description,
+          assetNodeIds: selective.manifest.assets.map((asset) => asset.sourceNodeId)
+        } as never)
+        results.push(
+          encode({
+            first: revisionSummary(first),
+            selective: revisionSummary(selective),
+            republished: revisionSummary(republished),
+            graph: normalizeWithIds(republished.graph).serialized
+          })
+        )
+        break
+      }
       case 'roundTripRevision': {
         const revision = opValue(op, 'revision') as {
           graph: { nodes: [string, unknown][] }

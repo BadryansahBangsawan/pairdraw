@@ -20,13 +20,6 @@ use crate::stored::own;
 
 type R<T> = Result<T, String>;
 
-fn text(value: Option<JsValue>) -> String {
-    match value {
-        Some(JsValue::String(units)) => String::from_utf16_lossy(&units),
-        _ => String::new(),
-    }
-}
-
 /// `String(value)`, for the input values TS interpolates into a message or regex-tests.
 fn js_display(value: &JsValue) -> String {
     match value {
@@ -381,19 +374,29 @@ fn create_revision_inner(
     revision.insert("manifest", JsValue::Undefined);
     let source = deserialize_revision(&JsValue::Object(revision))?;
     let asset_ids: Option<Vec<String>> = match own(input, "assetNodeIds") {
-        Some(JsValue::Array(items)) => {
-            Some(items.iter().map(|item| text(Some(item.clone()))).collect())
-        }
+        Some(JsValue::Array(items)) => Some(
+            items
+                .iter()
+                .filter_map(|item| match item {
+                    JsValue::String(units) => Some(String::from_utf16_lossy(units)),
+                    _ => None,
+                })
+                .collect(),
+        ),
         _ => None,
     };
     let mut roots: Vec<JsString> = Vec::new();
-    for node in source.nodes() {
-        if node_type(node).is_none() {
+    // TS maps `assetNodeIds` in the order given (duplicates included) and only falls back to
+    // every node when the list is absent.
+    let candidates: Vec<JsString> = match &asset_ids {
+        Some(ids) => ids.iter().map(|id| JsString::from(id.as_str())).collect(),
+        None => source.nodes().map(node_id).collect(),
+    };
+    for id in candidates {
+        let Some(node) = source.node(&id) else {
             continue;
-        }
-        if let Some(selected) = &asset_ids
-            && !selected.contains(&String::from_utf16_lossy(&node_id(node).0))
-        {
+        };
+        if node_type(node).is_none() {
             continue;
         }
         // TS's `node.parentId &&`: an empty id is no parent at all.
@@ -464,12 +467,8 @@ fn create_revision_inner(
             None => {}
         }
     }
-    let mut next = start - 1;
-    let ids: scene_graph::scene::IdGen =
-        std::rc::Rc::new(std::cell::RefCell::new(move |_: &Graph| {
-            next += 1;
-            format!("library-snapshot:{next}")
-        }));
+    let avoid: HashSet<JsString> = crate::util::graph_ids(&source).into_iter().collect();
+    let ids = crate::util::fresh_ids("library-snapshot:", start, &avoid);
     let mut snapshot = Graph::new(ids)?;
     let page = snapshot
         .get_pages(false)

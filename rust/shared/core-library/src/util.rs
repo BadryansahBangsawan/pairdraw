@@ -1,12 +1,15 @@
 //! Shared helpers for the graph-taking `packages/core/src/library/` ports.
 
+use std::cell::RefCell;
 use std::cmp::Ordering;
+use std::collections::HashSet;
+use std::rc::Rc;
 
 use indexmap::IndexMap;
 use js_value::{JsObject, JsValue, ops};
-use scene_graph::scene::Graph;
 use scene_graph::scene::defaults::create_default_node;
 use scene_graph::scene::fields::PatchExt;
+use scene_graph::scene::{Graph, IdGen};
 use scene_graph::types::{
     Field, JsString, LibraryAssetIdentity, LibraryAssetSource, NodeField, NodePatch, NodeType,
     SceneNode, Slot,
@@ -257,6 +260,23 @@ pub fn now_iso() -> String {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |duration| duration.as_millis() as i64);
     iso_from_millis(ms)
+}
+
+/// A graph's id generator: `<prefix><n>` from `start` on, skipping ids in `avoid`.
+/// TS's `new SceneGraph()` mints every id from one process-wide `generateId()`, so a graph built
+/// from copied nodes never reuses a source id (`snapshot.ts:102`).
+pub fn fresh_ids(prefix: &'static str, start: u64, avoid: &HashSet<JsString>) -> IdGen {
+    let taken: HashSet<Vec<u16>> = avoid.iter().map(|id| id.0.clone()).collect();
+    let mut next = start - 1;
+    Rc::new(RefCell::new(move |_: &Graph| {
+        loop {
+            next += 1;
+            let id = format!("{prefix}{next}");
+            if !taken.contains(&id.encode_utf16().collect::<Vec<u16>>()) {
+                return id;
+            }
+        }
+    }))
 }
 
 /// Every node id in graph order, as `JsString`s.

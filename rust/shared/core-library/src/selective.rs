@@ -1,8 +1,6 @@
 //! `library/selective.ts`: publishable changes and selective revisions.
 
-use std::cell::RefCell;
 use std::collections::HashSet;
-use std::rc::Rc;
 
 use indexmap::IndexMap;
 use js_value::JsValue;
@@ -189,14 +187,9 @@ pub fn create_selective_library_revision_with_now(
         })
         .collect();
 
-    let counter = Rc::new(RefCell::new(0u64));
-    let ids: scene_graph::scene::IdGen = {
-        let counter = Rc::clone(&counter);
-        Rc::new(RefCell::new(move |_: &Graph| {
-            *counter.borrow_mut() += 1;
-            format!("selective:{}", *counter.borrow())
-        }))
-    };
+    let mut avoid: HashSet<JsString> = crate::util::graph_ids(&current_graph).into_iter().collect();
+    avoid.extend(crate::util::graph_ids(previous_graph));
+    let ids = crate::util::fresh_ids("selective:", 1, &avoid);
     let mut graph = Graph::new(ids)?;
     let page = graph
         .get_pages(false)

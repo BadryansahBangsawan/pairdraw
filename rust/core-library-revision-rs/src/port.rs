@@ -165,6 +165,11 @@ fn strip_manifest(manifest: &JsValue) -> JsValue {
     }
 }
 
+fn portable_graph(graph: &Graph) -> R<JsValue> {
+    let serialized = stored::serialize_typed_revision_with_raw(&JsValue::Null, graph)?;
+    Ok(stored::own(&serialized, "graph").unwrap_or(JsValue::Undefined))
+}
+
 fn revision_summary(manifest: &JsValue, graph: &Graph) -> JsValue {
     JsValue::Object(JsObject::from_iter([
         ("manifest", strip_manifest(manifest)),
@@ -320,6 +325,111 @@ pub fn run_library_script(script: String) -> R<String> {
                 let (manifest, graph) =
                     core_library::create::create_revision_with_now(&field(&op, "input")?, &now)?;
                 core_library::create::dump_create(&manifest, &graph)
+            }
+            "republishLibrary" => {
+                let now = harness_now();
+                let input = field(&op, "input")?;
+                let (first_manifest, first_graph) =
+                    core_library::create::create_revision_with_now(&input, &now)?;
+                let mut second = match &input {
+                    JsValue::Object(object) => object.clone(),
+                    _ => JsObject::new(),
+                };
+                second.insert("graph", portable_graph(&first_graph)?);
+                second.insert(
+                    "previousRevisionId",
+                    stored::own(&first_manifest, "revisionId").unwrap_or(JsValue::Undefined),
+                );
+                let (second_manifest, second_graph) =
+                    core_library::create::create_revision_with_now(&JsValue::Object(second), &now)?;
+                JsValue::Object(JsObject::from_iter([
+                    ("first", revision_summary(&first_manifest, &first_graph)),
+                    ("second", revision_summary(&second_manifest, &second_graph)),
+                    ("graph", normalized_graph(&second_graph)?),
+                ]))
+            }
+            "republishAfterEdit" => {
+                let now = clock_field(&op);
+                let first_input = field(&op, "first")?;
+                let source_graph =
+                    core_library::revision::deserialize_revision(&field(&op, "sourceGraph")?)?;
+                let (first_manifest, first_graph) =
+                    core_library::create::create_revision_with_now(&first_input, &now)?;
+                let selected: Vec<String> = match field(&op, "selectedAssetKeys")? {
+                    JsValue::Array(items) => items
+                        .iter()
+                        .filter_map(|item| match item {
+                            JsValue::String(units) => Some(String::from_utf16_lossy(units)),
+                            _ => None,
+                        })
+                        .collect(),
+                    _ => Vec::new(),
+                };
+                let name = field(&op, "name")?;
+                let description = optional_field(&op, "description");
+                let published_at = optional_field(&op, "publishedAt");
+                let (selective_manifest, selective_graph) =
+                    core_library::selective::create_selective_library_revision_with_now(
+                        &first_manifest,
+                        &first_graph,
+                        &source_graph,
+                        &selected,
+                        &name,
+                        &description,
+                        &published_at,
+                        &now,
+                    )?;
+                let asset_node_ids: Vec<JsValue> = match stored::own(&selective_manifest, "assets")
+                {
+                    Some(JsValue::Array(assets)) => assets
+                        .iter()
+                        .map(|asset| {
+                            stored::own(asset, "sourceNodeId").unwrap_or(JsValue::Undefined)
+                        })
+                        .collect(),
+                    _ => Vec::new(),
+                };
+                let final_input = JsValue::Object(JsObject::from_iter([
+                    (
+                        "libraryId",
+                        stored::own(&selective_manifest, "libraryId").unwrap_or(JsValue::Undefined),
+                    ),
+                    (
+                        "name",
+                        stored::own(&selective_manifest, "name").unwrap_or(JsValue::Undefined),
+                    ),
+                    ("graph", portable_graph(&selective_graph)?),
+                    (
+                        "previousRevisionId",
+                        stored::own(&selective_manifest, "revisionId")
+                            .unwrap_or(JsValue::Undefined),
+                    ),
+                    (
+                        "publishedAt",
+                        stored::own(&selective_manifest, "publishedAt")
+                            .unwrap_or(JsValue::Undefined),
+                    ),
+                    (
+                        "description",
+                        stored::own(&selective_manifest, "description")
+                            .unwrap_or(JsValue::Undefined),
+                    ),
+                    ("assetNodeIds", JsValue::Array(asset_node_ids)),
+                ]));
+                let (republished_manifest, republished_graph) =
+                    core_library::create::create_revision_with_now(&final_input, &now)?;
+                JsValue::Object(JsObject::from_iter([
+                    ("first", revision_summary(&first_manifest, &first_graph)),
+                    (
+                        "selective",
+                        revision_summary(&selective_manifest, &selective_graph),
+                    ),
+                    (
+                        "republished",
+                        revision_summary(&republished_manifest, &republished_graph),
+                    ),
+                    ("graph", normalized_graph(&republished_graph)?),
+                ]))
             }
             "roundTripRevision" => {
                 let revision = field(&op, "revision")?;

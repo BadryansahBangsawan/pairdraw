@@ -658,6 +658,47 @@ for (const kind of ['image', 'instance', 'variant'] as const) {
   script([{ op: 'createRevision', input: publishInput(richGraph(kind)) }])
 }
 
+// Publishing a graph that is itself a published snapshot (the republish flow).
+script([
+  {
+    op: 'republishLibrary',
+    input: publishInput(publishGraph([{ key: 'Button' }, { key: 'Card' }]))
+  }
+])
+script([
+  {
+    op: 'republishLibrary',
+    input: publishInput(richGraph('instance'))
+  }
+])
+const editBase = sourceWithComponents([{ key: 'Button', width: 96 }, { key: 'Card', width: 40 }])
+const editNext = sourceWithComponents([
+  { key: 'Button', width: 144 },
+  { key: 'Card', width: 40 },
+  { key: 'Badge', width: 20 }
+])
+script([
+  {
+    op: 'republishAfterEdit',
+    first: publishInput(portableGraph(editBase)),
+    sourceGraph: graphRevision(editNext),
+    selectedAssetKeys: ['Button'],
+    name: 'Acme UI',
+    description: '  Updated  ',
+    publishedAt: '2026-02-02T00:00:00.000Z'
+  }
+])
+script([
+  {
+    op: 'republishAfterEdit',
+    first: publishInput(portableGraph(editBase)),
+    sourceGraph: graphRevision(editNext),
+    selectedAssetKeys: ['Button', 'Badge'],
+    name: 'Acme UI',
+    now: '2030-05-06T07:08:09.123Z'
+  }
+])
+
 // --- graph-taking library operations --------------------------------------------------------
 
 function graphRevision(graph: SceneGraph, manifest: Record<string, unknown> = {}) {

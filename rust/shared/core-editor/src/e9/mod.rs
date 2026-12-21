@@ -18,6 +18,7 @@ mod pen_io;
 mod registry;
 pub(crate) mod subgraph;
 pub mod svg;
+pub use svg::{SvgVectorizeResult, svg_to_vector_paths};
 pub mod tokens;
 mod tokens_project;
 pub mod tokens_sync;
@@ -855,6 +856,26 @@ fn svg_import(g: &mut Graph, op: Op<'_>) -> R<String> {
     ))
 }
 
+/// `svgToVectorPaths`: `svgToVectorPaths(svgText, bounds, options)` on the markup.
+fn svg_to_vector_paths_op(op: Op<'_>) -> R<String> {
+    let source = String::from_utf16_lossy(&text(op, "source")?.0);
+    let number = |key: &str| match field(op, key) {
+        Some(Json::Num(n)) => *n,
+        _ => f64::NAN,
+    };
+    let option =
+        |key: &str| optional_text(op, key).map(|t| t.map(|t| String::from_utf16_lossy(&t.0)));
+    let value = svg::svg_to_vector_paths_value(
+        &source,
+        number("width"),
+        number("height"),
+        option("defaultColor")?.as_deref(),
+        flag(op, "preserveAspectRatio"),
+        option("profile")?.as_deref(),
+    )?;
+    Ok(enc(&value))
+}
+
 /// `ioWriteDocument` and `ioExportContent`: the registry's dispatch to an adapter.
 fn io_write(g: &mut Graph, op: Op<'_>, export: bool) -> R<String> {
     let registry = registry_of(op)?;
@@ -952,6 +973,7 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
         "drawioRead" => drawio::drawio_read(script, op),
         "drawioWrite" => drawio_write::drawio_write(script, g, op),
         "svgImport" => svg_import(g, op),
+        "svgToVectorPaths" => svg_to_vector_paths_op(op),
         "ioReadPenFresh" => io_read_pen_fresh(script, op),
         "figOpenDocument" => fig_open::open_document(script, op, fig_session::Populate::All),
         "figPopulatePage" => fig_open::populate_page(script, op),

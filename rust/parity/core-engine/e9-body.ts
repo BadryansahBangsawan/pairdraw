@@ -110,6 +110,7 @@ import type {
   ReadDocumentWarning
 } from '../../../packages/core/src/io/types.ts'
 import { createSVGNodes } from '../../../packages/core/src/io/formats/svg/import.ts'
+import { svgToVectorPaths } from '../../../packages/core/src/vector/vectorize/svg/to-vectors.ts'
 import { drawioToSceneGraph, sceneGraphToDrawIO } from '../../../packages/core/src/io/formats/drawio/index.ts'
 import type { DrawIOExportTarget } from '../../../packages/core/src/io/formats/drawio/export.ts'
 import { writeDrawIOFile } from '../../../packages/drawio/src/write.ts'
@@ -895,6 +896,23 @@ const e9Ops: SliceOps = (name, op, run) => {
         keepEmpty: op.keepEmpty === true
       })
       return encode(node ? node.id : null)
+    }
+    case 'svgToVectorPaths': {
+      // `svgToVectorPaths(svgText, bounds, options)` (`vector/vectorize/svg/to-vectors.ts`), the
+      // vectorize service's apply path.
+      const result = svgToVectorPaths(
+        text(op, 'source'),
+        {
+          width: typeof op.width === 'number' ? op.width : Number.NaN,
+          height: typeof op.height === 'number' ? op.height : Number.NaN
+        },
+        {
+          defaultColor: optionalText(op, 'defaultColor'),
+          preserveAspectRatio: op.preserveAspectRatio === true,
+          profile: optionalText(op, 'profile') as 'srgb' | 'display-p3' | undefined
+        }
+      )
+      return encode(result)
     }
     case 'ioReadPenFresh': {
       // `penFormat.readDocument` as the app runs it: `buildPenGraph` makes its own graph, whose

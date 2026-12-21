@@ -299,3 +299,128 @@ for (let i = 0; i < 160; i++) {
   if (rand() < 0.2) options.keepEmpty = true
   imp(svg(`${randomDefs()}${randomBody(0)}`, attrs), options)
 }
+
+// --- `svgToVectorPaths`: `svgToVectorPaths(svgText, bounds, options)` ---------------------------
+export const vectorizeLines: string[] = []
+const vec = (source: unknown, extra: Op = {}) =>
+  vectorizeLines.push(
+    script({ op: 'svgToVectorPaths', width: 24, height: 24, source, ...extra })
+  )
+const box = (body: string, attrs = 'viewBox="0 0 24 24"') => svg(body, attrs)
+const square = '<path d="M2 2h20v20z" fill="#ff0000"/>'
+
+vec(box(square))
+vec(box(square), { preserveAspectRatio: false })
+vec(box(square), { preserveAspectRatio: true })
+vec(box(square), { width: 48, height: 32 })
+vec(box(square), { width: 48, height: 32, preserveAspectRatio: true })
+vec(box(square, 'width="48" height="32" viewBox="0 0 24 24"'), { width: 30, height: 60, preserveAspectRatio: true })
+for (const preserve of [false, true]) {
+  vec(box(square, 'width="30" height="20" viewBox="0 0 24 24" preserveAspectRatio="xMinYMax slice"'), {
+    width: 48,
+    height: 32,
+    preserveAspectRatio: preserve
+  })
+  vec(box(square, 'width="30" height="20" viewBox="0 0 24 24" preserveAspectRatio="xMaxYMid meet"'), {
+    width: 48,
+    height: 32,
+    preserveAspectRatio: preserve
+  })
+  vec(box(square, 'width="30" height="20" viewBox="0 0 24 24" preserveAspectRatio="none"'), {
+    width: 48,
+    height: 32,
+    preserveAspectRatio: preserve
+  })
+  vec(box(square, 'viewBox="4 6 16 12"'), { width: 32, height: 32, preserveAspectRatio: preserve })
+  vec(box(square, 'width="12" height="12"'), { width: 40, height: 20, preserveAspectRatio: preserve })
+}
+// Default colour, profile and colour-space named colours.
+for (const profile of [undefined, 'srgb', 'display-p3']) {
+  const extra: Op = profile ? { profile } : {}
+  vec(box('<path d="M0 0h10v10z" fill="color(display-p3 1 0.5 0)"/>'), extra)
+  vec(
+    box('<path d="M0 0h10v10z" fill="currentColor" stroke="currentColor" stroke-width="2"/>'),
+    { defaultColor: '#ff8800', ...extra }
+  )
+  vec(
+    box('<path d="M0 0h10v10z" stroke="#00ff00" stroke-width="1.5" stroke-opacity="0.4"/>'),
+    { defaultColor: 'rgb(0 0 255)', ...extra }
+  )
+}
+// No fill and no stroke: default solid fill.
+vec(box('<path d="M1 1h6v6z"/>'))
+vec(box('<path d="M1 1h6v6z"/>'), { defaultColor: '#123456' })
+// Transforms, strokes, caps and joins, fill rules, open subpaths.
+vec(
+  box(
+    '<g transform="translate(2 3) scale(0.5)" opacity="0.7"><path d="M0 0h20v10z" transform="rotate(15 5 5)" fill="#08f" fill-rule="evenodd" stroke="#f80" stroke-width="3" stroke-linecap="round" stroke-linejoin="bevel" stroke-opacity="0.5"/></g>'
+  ),
+  { width: 40, height: 30, preserveAspectRatio: true }
+)
+vec(box('<path d="M2 2h8v8" fill="#f00"/>'))
+vec(box('<path d="M2 2h8v8" stroke="#f00" stroke-width="1"/>'))
+vec(box('<path d="M2 2h8v8z" fill="#f00" stroke="#0f0" stroke-width="1"/>'))
+// Hidden elements stay in `paths` but are left out of `contentBounds`.
+vec(
+  box(
+    '<path d="M2 2h6v6z" fill="#f00"/><path d="M12 12h9v9z" fill="#0f0" visibility="hidden"/><g visibility="hidden"><path d="M0 0h20v20z" fill="#00f"/></g>'
+  )
+)
+vec(box('<path d="M2 2h6v6z" fill="#f00" display="none"/>'))
+vec(box('<path d="M2 2h6v6z" fill="#f00" visibility="hidden"/>'))
+// Zero-size geometry is filtered from `contentBounds`.
+vec(box('<path d="M5 5" stroke="#f00" stroke-width="1"/><path d="M2 2h0v8z" fill="#00f"/>'))
+vec(box('<path d="M8 8h0" stroke="#f00" stroke-width="1"/><path d="M2 2h6v6z" fill="#0f0"/>'))
+// Gradients and clips (user space and object bounding box).
+vec(
+  box(
+    '<defs><linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="24"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="#00f" stop-opacity="0.5"/></linearGradient><radialGradient id="g2"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient></defs><path d="M2 2h20v20z" fill="url(#g1)" fill-opacity="0.8"/><path d="M4 4h8v8z" fill="url(#g2)"/>'
+  ),
+  { width: 48, height: 48, profile: 'display-p3', preserveAspectRatio: true }
+)
+vec(
+  box(
+    '<defs><clipPath id="c1"><rect x="1" y="1" width="10" height="10" visibility="hidden"/></clipPath><clipPath id="c2" clipPathUnits="objectBoundingBox"><path d="M0 0h1v1z"/></clipPath></defs><path d="M2 2h20v20z" fill="#f00" clip-path="url(#c1)"/><g clip-path="url(#c2)"><path d="M3 3h12v12z" fill="#0f0"/></g>'
+  ),
+  { width: 32, height: 32, preserveAspectRatio: true }
+)
+// Text pieces, runs, anchors, transforms and clip paths.
+vec(
+  box(
+    '<text x="2" y="10" font-family="Inter, sans-serif" font-size="8" fill="#123456">Hi</text><text x="12" y="18" text-anchor="middle" transform="rotate(10)" fill-opacity="0.6"><tspan x="12" y="18" font-weight="700" font-style="italic" text-decoration="underline">A</tspan><tspan x="14" y="18" fill="currentColor" letter-spacing="1">b</tspan></text>',
+    'viewBox="0 0 24 24"'
+  ),
+  { width: 48, height: 48, defaultColor: '#ff8800', preserveAspectRatio: true }
+)
+vec(
+  box(
+    '<defs><clipPath id="tc" clipPathUnits="objectBoundingBox"><rect x="0" y="0" width="1" height="1"/></clipPath></defs><path d="M1 1h4v4z" fill="#f00"/><text x="4" y="12" clip-path="url(#tc)" fill="#00f">T</text><path d="M10 10h8v8z" fill="#0f0"/>'
+  ),
+  { preserveAspectRatio: false }
+)
+// Repository SVGs through the public function's coordinate space rules.
+for (const file of ['public/brand/mark.svg', 'assets/ai-logos/omp-color.svg', 'tests/fixtures/vectorize/euro_shield.recraft.svg']) {
+  const source = readFileSync(join(ROOT, file), 'utf8')
+  vec(source, { width: 64, height: 48 })
+  vec(source, { width: 64, height: 48, preserveAspectRatio: true, profile: 'display-p3', defaultColor: '#ff8800' })
+}
+// Non-`<svg>` root, markup that draws nothing, and degenerate coordinate spaces.
+vec('<g><path d="M1 1h10v10z" fill="#f00"/></g>')
+vec('<svg xmlns="http://www.w3.org/2000/svg"></svg>')
+vec('')
+vec('<svg xmlns="http://www.w3.org/2000/svg"><path')
+vec(box('<path d="M2 2h6v6z" fill="#f00"/>', 'viewBox="0 0 0 0" width="0" height="0"'))
+vec(box('<path d="M2 2h6v6z" fill="#f00"/>', 'viewBox="-2 -2 10 10" width="0" height="0"'))
+vec(box('<path d="M2 2h6v6z" fill="#f00"/>'), { width: 0, height: 0 })
+vec(box('<path d="M2 2h6v6z" fill="#f00"/>'), { width: -10, height: 24 })
+vec(box('<path d="M2 2h6v6z" fill="#f00"/>'), { width: 24.5, height: 12.25 })
+// Error inputs: missing source, non-string source, bad colour and profile.
+vectorizeLines.push(script({ op: 'svgToVectorPaths', width: 24, height: 24 }))
+vec(null)
+vec(42)
+vec(box('<path d="M0 0h10v10z" fill="boguscolor"/>'))
+vec(box('<path d="M0 0h10v10z" fill="currentColor"/>'), { defaultColor: 'not-a-colour' })
+vec(box('<path d="M0 0h10v10z" fill="#ff0000"/>'), { profile: 'bogus' })
+vec(box('<path d="M0 0h10v10z" fill="currentColor"/>'), { profile: 'bogus', defaultColor: '#ff0000' })
+vec(box('<path d="M0 0h10v10z" fill="#ff0000"/>'), { width: '24', height: 24 })
+vec(box('<path d="M0 0h10v10z" fill="#ff0000"/>'), { height: undefined })

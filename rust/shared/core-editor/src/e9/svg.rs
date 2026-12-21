@@ -9,7 +9,8 @@
 
 use core_svg_element::extract::svg_content;
 use core_svg_paint::parse_float;
-use js_value::{JsValue, ops};
+use js_json::Json;
+use js_value::{JsObject, JsValue, ops};
 use pen::read::js::{array_at, from_serde, get, n, obj, s};
 use scene_graph::matrix::{self, Mat3};
 use scene_graph::scene::Graph;
@@ -718,6 +719,7 @@ struct Layer {
     opacity: f64,
     visible: bool,
     clip: Option<usize>,
+    source: Value,
 }
 
 fn layers_of(value: &Value) -> Vec<Layer> {
@@ -732,6 +734,7 @@ fn layers_of(value: &Value) -> Vec<Layer> {
                 Some(Value::Number(i)) => i.as_u64().and_then(|i| usize::try_from(i).ok()),
                 _ => None,
             },
+            source: element.clone(),
         })
         .collect()
 }
@@ -753,6 +756,7 @@ struct Run {
     letter_spacing: f64,
     text_decoration: String,
     fills: Vec<JsValue>,
+    source: Value,
 }
 
 struct Piece {
@@ -760,6 +764,7 @@ struct Piece {
     y: f64,
     anchor: String,
     runs: Vec<Run>,
+    source: Value,
 }
 
 struct Text {
@@ -837,25 +842,28 @@ fn run_of(value: &Value, default_color: &str, profile: &str) -> R<Run> {
             ("opacity", n(num(value, "fillOpacity"))),
             ("visible", JsValue::Bool(true)),
         ])],
+        source: value.clone(),
     })
 }
 
-/// `svgToVectorPaths(svgText, bounds, { defaultColor, preserveAspectRatio: true, profile })`.
+/// `svgToVectorPaths(svgText, bounds, { defaultColor, preserveAspectRatio, profile })`, the
+/// extraction half: the paths and texts before serialization.
 fn to_vectors(
     source: &str,
-    doc: &xmldom::Document,
+    doc: Option<&xmldom::Document>,
     bounds: (f64, f64),
     default_color: &str,
+    preserve_aspect_ratio: bool,
     profile: &str,
 ) -> R<Option<(Vec<Path>, Vec<Text>)>> {
     let (paths, texts) = svg_content(source);
     if paths.is_empty() && texts.is_empty() {
         return Ok(None);
     }
-    let space = match parse_view_box(doc) {
+    let space = match doc.and_then(parse_view_box) {
         Some(view_box) => view_box,
         None => {
-            let (width, height) = parse_size(doc, (24.0, 24.0));
+            let (width, height) = doc.map_or((24.0, 24.0), |d| parse_size(d, (24.0, 24.0)));
             Rect {
                 x: 0.0,
                 y: 0.0,
@@ -867,8 +875,11 @@ fn to_vectors(
     if space.width <= 0.0 || space.height <= 0.0 {
         return Ok(None);
     }
-    let gradients = parse_gradients(doc, profile)?;
-    let viewport = viewport_mapping(Some(doc), space, bounds, true);
+    let gradients = match doc {
+        Some(doc) => parse_gradients(doc, profile)?,
+        None => Vec::new(),
+    };
+    let viewport = viewport_mapping(doc, space, bounds, preserve_aspect_ratio);
     let stroke_scale = js_min(viewport.scale_x, viewport.scale_y);
 
     let mut vectorized = Vec::new();
@@ -931,6 +942,7 @@ fn to_vectors(
                 y: num(piece, "y"),
                 anchor: string_at(piece, "anchor").unwrap_or("start").to_owned(),
                 runs,
+                source: piece.clone(),
             });
         }
         let clips = match text.get("clipPaths") {
@@ -956,6 +968,308 @@ fn to_vectors(
     Ok(Some((vectorized, vector_texts)))
 }
 
+/// `SVGVectorizeResult`'s paths and tight content bounds (`svgToVectorPaths`), as the vectorize
+/// service's apply path reads them (`core_editor::e5::vectorize::Vectorized`).
+#[derive(Clone, Debug)]
+pub struct SvgVectorizeResult {
+    /// `js_json::Json` objects shaped like TS `VectorizedPath`: `vectorNetwork`, `fills`,
+    /// `strokes`, optional `clips`, `elements`.
+    pub paths: Vec<Json>,
+    /// `contentBounds`: `{ x, y, width, height }`.
+    pub content_bounds: (f64, f64, f64, f64),
+}
+
+/// `isSVGPathShown(path)`: every element of the path is visible.
+fn path_shown(path: &Path) -> bool {
+    path.elements.iter().all(|element| element.visible)
+}
+
+/// `unionPathBounds(paths)`: `computeBounds` of the shown paths with positive width and height.
+fn union_path_bounds(paths: &[Path]) -> R<Rect> {
+    let mut rects = Vec::new();
+    for path in paths.iter().filter(|path| path_shown(path)) {
+        let rect = network_rect(&path.network)?;
+        if rect.width > 0.0 && rect.height > 0.0 {
+            rects.push(scene_graph::scene::coordinate::Bounds {
+                x: rect.x,
+                y: rect.y,
+                width: rect.width,
+                height: rect.height,
+            });
+        }
+    }
+    let bounds = scene_graph::scene::geometry::compute_bounds(&rects);
+    Ok(Rect {
+        x: bounds.x,
+        y: bounds.y,
+        width: bounds.width,
+        height: bounds.height,
+    })
+}
+
+/// `Path` as a `VectorizedPath` JS value: the driver's `encode` writes `clips` as `undefined`
+/// when there are none, as TS's object literal holds it.
+fn path_value(path: &Path) -> JsValue {
+    obj(vec![
+        ("vectorNetwork", path.network.clone()),
+        ("fills", JsValue::Array(path.fills.clone())),
+        ("strokes", JsValue::Array(path.strokes.clone())),
+        (
+            "clips",
+            match &path.clips {
+                Some(clips) => clips_value(clips),
+                None => JsValue::Undefined,
+            },
+        ),
+        ("elements", elements_value(&path.elements)),
+    ])
+}
+
+fn clips_value(clips: &[Clip]) -> JsValue {
+    JsValue::Array(
+        clips
+            .iter()
+            .map(|clip| {
+                obj(vec![
+                    ("id", s(&clip.id)),
+                    ("visible", JsValue::Bool(clip.visible)),
+                    (
+                        "shapes",
+                        JsValue::Array(
+                            clip.shapes
+                                .iter()
+                                .map(|(network, visible)| {
+                                    obj(vec![
+                                        ("network", network.clone()),
+                                        ("visible", JsValue::Bool(*visible)),
+                                    ])
+                                })
+                                .collect(),
+                        ),
+                    ),
+                ])
+            })
+            .collect(),
+    )
+}
+
+fn elements_value(elements: &[Layer]) -> JsValue {
+    JsValue::Array(
+        elements
+            .iter()
+            .map(|layer| from_serde(&layer.source))
+            .collect(),
+    )
+}
+
+/// A `JsValue` as plain `js_json::Json` (numbers keep NaN, strings keep their UTF-16 units).
+fn plain_json(value: &JsValue) -> Json {
+    match value {
+        JsValue::Null | JsValue::Undefined => Json::Null,
+        JsValue::Bool(b) => Json::Bool(*b),
+        JsValue::Number(n) => Json::Num(*n),
+        JsValue::String(units) => Json::Str(units.clone()),
+        JsValue::Array(items) => Json::Arr(items.iter().map(plain_json).collect()),
+        JsValue::Object(object) => Json::Obj(
+            object
+                .iter()
+                .map(|(key, value)| (key.to_vec(), plain_json(value)))
+                .collect(),
+        ),
+        _ => Json::Null,
+    }
+}
+
+/// `Path` as the public `js_json::Json` `VectorizedPath` (no `clips` key when there are none).
+fn path_json(path: &Path) -> Json {
+    let key = |name: &str| name.encode_utf16().collect::<Vec<u16>>();
+    let mut entries = vec![
+        (key("vectorNetwork"), plain_json(&path.network)),
+        (
+            key("fills"),
+            plain_json(&JsValue::Array(path.fills.clone())),
+        ),
+        (
+            key("strokes"),
+            plain_json(&JsValue::Array(path.strokes.clone())),
+        ),
+    ];
+    if let Some(clips) = &path.clips {
+        entries.push((key("clips"), plain_json(&clips_value(clips))));
+    }
+    entries.push((key("elements"), plain_json(&elements_value(&path.elements))));
+    Json::Obj(entries)
+}
+
+/// `{ ...piece, runs: [{ ...run, fills }] }` for one text piece.
+fn piece_value(piece: &Piece) -> JsValue {
+    let mut entries = JsObject::new();
+    if let Value::Object(map) = &piece.source {
+        for (key, value) in map {
+            if key == "runs" {
+                entries.insert(
+                    key.as_str(),
+                    JsValue::Array(piece.runs.iter().map(run_value).collect()),
+                );
+            } else {
+                entries.insert(key.as_str(), from_serde(value));
+            }
+        }
+    }
+    JsValue::Object(entries)
+}
+
+/// `{ ...run, fills: resolveTextFill(run, defaultColor, profile) }`.
+fn run_value(run: &Run) -> JsValue {
+    let mut entries = JsObject::new();
+    if let Value::Object(map) = &run.source {
+        for (key, value) in map {
+            entries.insert(key.as_str(), from_serde(value));
+        }
+    }
+    entries.insert("fills", JsValue::Array(run.fills.clone()));
+    JsValue::Object(entries)
+}
+
+/// `VectorizedText`, with its pieces, matrix, clips, elements and `pathIndex`.
+fn text_value(text: &Text) -> JsValue {
+    obj(vec![
+        (
+            "pieces",
+            JsValue::Array(text.pieces.iter().map(piece_value).collect()),
+        ),
+        (
+            "matrix",
+            JsValue::Array(text.matrix.iter().map(|n| JsValue::Number(*n)).collect()),
+        ),
+        (
+            "clips",
+            match &text.clips {
+                Some(clips) => clips_value(clips),
+                None => JsValue::Undefined,
+            },
+        ),
+        ("elements", elements_value(&text.elements)),
+        ("pathIndex", JsValue::Number(text.path_index as f64)),
+    ])
+}
+
+struct Vectorized {
+    paths: Vec<Path>,
+    texts: Vec<Text>,
+    content_bounds: Rect,
+}
+
+fn vectorize(
+    source: &str,
+    width: f64,
+    height: f64,
+    default_color: &str,
+    preserve_aspect_ratio: bool,
+    profile: &str,
+) -> R<Option<Vectorized>> {
+    let doc = svg_document(source);
+    let Some((paths, texts)) = to_vectors(
+        source,
+        doc.as_ref(),
+        (width, height),
+        default_color,
+        preserve_aspect_ratio,
+        profile,
+    )?
+    else {
+        return Ok(None);
+    };
+    let content_bounds = union_path_bounds(&paths)?;
+    Ok(Some(Vectorized {
+        paths,
+        texts,
+        content_bounds,
+    }))
+}
+
+/// `svgToVectorPaths(svgText, bounds, options)`: the vector networks of the SVG's paths and the
+/// tight bounds of their geometry, or `None` when the markup draws nothing or has an empty
+/// coordinate space. `preserve_aspect_ratio` defaults to `false` in TS; the caller passes it.
+pub fn svg_to_vector_paths(
+    source: &str,
+    width: f64,
+    height: f64,
+    default_color: Option<&str>,
+    preserve_aspect_ratio: bool,
+    profile: Option<&str>,
+) -> R<Option<SvgVectorizeResult>> {
+    let default_color = default_color.unwrap_or("#000000");
+    let profile = profile.unwrap_or("srgb");
+    let Some(Vectorized {
+        paths,
+        content_bounds: bounds,
+        ..
+    }) = vectorize(
+        source,
+        width,
+        height,
+        default_color,
+        preserve_aspect_ratio,
+        profile,
+    )?
+    else {
+        return Ok(None);
+    };
+    Ok(Some(SvgVectorizeResult {
+        paths: paths.iter().map(path_json).collect(),
+        content_bounds: (bounds.x, bounds.y, bounds.width, bounds.height),
+    }))
+}
+
+/// The full `SVGVectorizeResult` value (`paths`, `texts`, `contentBounds`) for the E9 driver's
+/// `svgToVectorPaths` op, with TS's `undefined` markers in the marker encoding.
+pub(crate) fn svg_to_vector_paths_value(
+    source: &str,
+    width: f64,
+    height: f64,
+    default_color: Option<&str>,
+    preserve_aspect_ratio: bool,
+    profile: Option<&str>,
+) -> R<JsValue> {
+    let default_color = default_color.unwrap_or("#000000");
+    let profile = profile.unwrap_or("srgb");
+    let Some(Vectorized {
+        paths,
+        texts,
+        content_bounds: bounds,
+    }) = vectorize(
+        source,
+        width,
+        height,
+        default_color,
+        preserve_aspect_ratio,
+        profile,
+    )?
+    else {
+        return Ok(JsValue::Null);
+    };
+    Ok(obj(vec![
+        (
+            "paths",
+            JsValue::Array(paths.iter().map(path_value).collect()),
+        ),
+        (
+            "texts",
+            JsValue::Array(texts.iter().map(text_value).collect()),
+        ),
+        (
+            "contentBounds",
+            obj(vec![
+                ("x", n(bounds.x)),
+                ("y", n(bounds.y)),
+                ("width", n(bounds.width)),
+                ("height", n(bounds.height)),
+            ]),
+        ),
+    ]))
+}
+
 /// `prepareSVGImport(source, options)`: the layers SVG markup draws, or `None` when it does not
 /// parse as SVG.
 fn prepare(source: &str, options: &Options) -> R<Option<Prepared>> {
@@ -966,8 +1280,15 @@ fn prepare(source: &str, options: &Options) -> R<Option<Prepared>> {
     let (width, height) = parse_size(&doc, (24.0, 24.0));
     let default_color = options.default_color.as_deref().unwrap_or("#000000");
     let profile = options.profile.as_deref().unwrap_or("srgb");
-    let (paths, texts) =
-        to_vectors(source, &doc, (width, height), default_color, profile)?.unwrap_or_default();
+    let (paths, texts) = to_vectors(
+        source,
+        Some(&doc),
+        (width, height),
+        default_color,
+        true,
+        profile,
+    )?
+    .unwrap_or_default();
     Ok(Some(Prepared {
         width,
         height,
@@ -1512,5 +1833,183 @@ mod tests {
         let node = g.node(&text).expect("the text node");
         assert_eq!(node.width.value().copied(), Some(20.0));
         assert_eq!(node.height.value().copied(), Some(7.5));
+    }
+
+    fn keys_of(value: &Json) -> Vec<String> {
+        match value {
+            Json::Obj(entries) => entries
+                .iter()
+                .map(|(key, _)| String::from_utf16_lossy(key))
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    #[test]
+    fn public_vector_paths_match_the_ts_shape_and_content_bounds() {
+        let source = "<svg viewBox=\"0 0 24 24\"><defs><clipPath id=\"c\"><rect x=\"0\" y=\"0\" width=\"1\" height=\"1\"/></clipPath></defs><path d=\"M2 2h6v6z\" fill=\"#f00\" clip-path=\"url(#c)\"/><path d=\"M12 12h8v8z\" fill=\"#0f0\" visibility=\"hidden\"/></svg>";
+        let result = svg_to_vector_paths(source, 24.0, 24.0, None, false, None)
+            .expect("no error")
+            .expect("a result");
+        assert_eq!(result.paths.len(), 2);
+        assert_eq!(
+            keys_of(&result.paths[0]),
+            vec!["vectorNetwork", "fills", "strokes", "clips", "elements"]
+        );
+        assert_eq!(
+            keys_of(&result.paths[1]),
+            vec!["vectorNetwork", "fills", "strokes", "elements"]
+        );
+        // The hidden path stays in `paths` but not in `contentBounds`.
+        assert_eq!(result.content_bounds, (2.0, 2.0, 6.0, 6.0));
+        assert!(
+            svg_to_vector_paths(
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>",
+                24.0,
+                24.0,
+                None,
+                false,
+                None
+            )
+            .expect("no error")
+            .is_none()
+        );
+    }
+
+    fn string_json(text: &str) -> Json {
+        Json::Str(text.encode_utf16().collect())
+    }
+
+    fn array_at<'a>(value: &'a Json, key: &str) -> &'a [Json] {
+        match value.get(key) {
+            Some(Json::Arr(items)) => items,
+            _ => &[],
+        }
+    }
+
+    fn without_undefined_clips(value: &JsValue) -> JsValue {
+        match value {
+            JsValue::Object(object) => {
+                let mut out = JsObject::new();
+                for (key, item) in object.iter() {
+                    if String::from_utf16_lossy(key) == "clips"
+                        && matches!(item, JsValue::Undefined)
+                    {
+                        continue;
+                    }
+                    out.insert(key, without_undefined_clips(item));
+                }
+                JsValue::Object(out)
+            }
+            JsValue::Array(items) => {
+                JsValue::Array(items.iter().map(without_undefined_clips).collect())
+            }
+            other => other.clone(),
+        }
+    }
+
+    /// The public result's paths and bounds equal the TS-verified driver value's (the driver
+    /// marks absent `clips` as `undefined`, which the public `Json` omits).
+    fn assert_public_matches_driver(source: &str, width: f64, height: f64) -> SvgVectorizeResult {
+        let public = svg_to_vector_paths(source, width, height, None, false, None)
+            .expect("no error")
+            .expect("a result");
+        let driver =
+            svg_to_vector_paths_value(source, width, height, None, false, None).expect("no error");
+        let (driver_paths, bounds) = match driver {
+            JsValue::Object(object) => (
+                match object.get("paths") {
+                    Some(JsValue::Array(items)) => items.clone(),
+                    _ => Vec::new(),
+                },
+                match object.get("contentBounds") {
+                    Some(JsValue::Object(entries)) => Some(entries.clone()),
+                    _ => None,
+                },
+            ),
+            _ => (Vec::new(), None),
+        };
+        assert_eq!(public.paths.len(), driver_paths.len());
+        for (path, driver_path) in public.paths.iter().zip(&driver_paths) {
+            let converted = js_value::from_json(path).expect("a json value");
+            assert_eq!(converted, without_undefined_clips(driver_path));
+        }
+        let bound = |key: &str| match bounds.as_ref().and_then(|b| b.get(key)) {
+            Some(JsValue::Number(n)) => *n,
+            _ => f64::NAN,
+        };
+        assert_eq!(
+            public.content_bounds,
+            (bound("x"), bound("y"), bound("width"), bound("height"))
+        );
+        public
+    }
+
+    #[test]
+    fn public_vector_paths_match_recorded_ts_clips_and_hidden_paths() {
+        // The recorded `svgToVectorPaths` clip case (`build-svg-inputs.ts`): clip c1 user space,
+        // clip c2 objectBoundingBox on a group; geometry scaled from viewBox 0..24 to 32x32.
+        let clip_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><defs><clipPath id=\"c1\"><rect x=\"1\" y=\"1\" width=\"10\" height=\"10\" visibility=\"hidden\"/></clipPath><clipPath id=\"c2\" clipPathUnits=\"objectBoundingBox\"><path d=\"M0 0h1v1z\"/></clipPath></defs><path d=\"M2 2h20v20z\" fill=\"#f00\" clip-path=\"url(#c1)\"/><g clip-path=\"url(#c2)\"><path d=\"M3 3h12v12z\" fill=\"#0f0\"/></g></svg>";
+        let clip_result = assert_public_matches_driver(clip_source, 32.0, 32.0);
+        assert_eq!(clip_result.paths.len(), 2);
+        assert_eq!(
+            clip_result.content_bounds,
+            (
+                2.6666666666666665,
+                2.6666666666666665,
+                26.666666666666664,
+                26.666666666666664
+            )
+        );
+        let clips0 = array_at(&clip_result.paths[0], "clips");
+        assert_eq!(clips0.len(), 1);
+        assert_eq!(clips0[0].get("id"), Some(&string_json("c1")));
+        assert_eq!(clips0[0].get("visible"), Some(&Json::Bool(true)));
+        let shapes0 = array_at(&clips0[0], "shapes");
+        assert_eq!(shapes0.len(), 1);
+        assert_eq!(shapes0[0].get("visible"), Some(&Json::Bool(false)));
+        let elements0 = array_at(&clip_result.paths[0], "elements");
+        assert_eq!(elements0.len(), 1);
+        assert_eq!(elements0[0].get("key"), Some(&Json::Num(4.0)));
+        assert_eq!(elements0[0].get("kind"), Some(&string_json("shape")));
+        assert_eq!(elements0[0].get("name"), Some(&Json::Null));
+        assert_eq!(elements0[0].get("opacity"), Some(&Json::Num(1.0)));
+        assert_eq!(elements0[0].get("visible"), Some(&Json::Bool(true)));
+        assert_eq!(elements0[0].get("clip"), Some(&Json::Num(0.0)));
+        let elements1 = array_at(&clip_result.paths[1], "elements");
+        assert_eq!(elements1.len(), 2);
+        assert_eq!(elements1[0].get("key"), Some(&Json::Num(7.0)));
+        assert_eq!(elements1[0].get("kind"), Some(&string_json("group")));
+        assert_eq!(elements1[0].get("clip"), Some(&Json::Num(0.0)));
+        assert_eq!(elements1[1].get("key"), Some(&Json::Num(8.0)));
+        assert_eq!(elements1[1].get("kind"), Some(&string_json("shape")));
+        assert_eq!(elements1[1].get("clip"), Some(&Json::Null));
+        let clips1 = array_at(&clip_result.paths[1], "clips");
+        assert_eq!(clips1.len(), 1);
+        assert_eq!(clips1[0].get("id"), Some(&string_json("c2")));
+        let shapes1 = array_at(&clips1[0], "shapes");
+        assert_eq!(shapes1.len(), 1);
+        assert_eq!(shapes1[0].get("visible"), Some(&Json::Bool(true)));
+
+        // The recorded hidden-path case: 3 paths kept, bounds only from the shown path.
+        let hidden_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M2 2h6v6z\" fill=\"#f00\"/><path d=\"M12 12h9v9z\" fill=\"#0f0\" visibility=\"hidden\"/><g visibility=\"hidden\"><path d=\"M0 0h20v20z\" fill=\"#00f\"/></g></svg>";
+        let hidden = assert_public_matches_driver(hidden_source, 24.0, 24.0);
+        assert_eq!(hidden.paths.len(), 3);
+        assert_eq!(hidden.content_bounds, (2.0, 2.0, 6.0, 6.0));
+        for path in &hidden.paths {
+            assert!(path.get("clips").is_none());
+        }
+        let shown = array_at(&hidden.paths[0], "elements");
+        assert_eq!(shown[0].get("key"), Some(&Json::Num(2.0)));
+        assert_eq!(shown[0].get("visible"), Some(&Json::Bool(true)));
+        let hidden_path = array_at(&hidden.paths[1], "elements");
+        assert_eq!(hidden_path[0].get("key"), Some(&Json::Num(3.0)));
+        assert_eq!(hidden_path[0].get("visible"), Some(&Json::Bool(false)));
+        let hidden_group = array_at(&hidden.paths[2], "elements");
+        assert_eq!(hidden_group.len(), 2);
+        assert_eq!(hidden_group[0].get("kind"), Some(&string_json("group")));
+        assert_eq!(hidden_group[0].get("visible"), Some(&Json::Bool(false)));
+        assert_eq!(hidden_group[1].get("kind"), Some(&string_json("shape")));
+        assert_eq!(hidden_group[1].get("visible"), Some(&Json::Bool(false)));
     }
 }

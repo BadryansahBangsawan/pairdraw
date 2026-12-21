@@ -17,7 +17,7 @@ import { join } from 'node:path'
 
 import { documentLines, openLines } from './build-document-inputs.ts'
 import { figLines } from './build-fig-inputs.ts'
-import { svgLines } from './build-svg-inputs.ts'
+import { svgLines, vectorizeLines } from './build-svg-inputs.ts'
 import { htmlLines } from './build-html-inputs.ts'
 import { codeLines } from './build-code-inputs.ts'
 import { drawioLines } from './build-drawio-inputs.ts'
@@ -981,6 +981,8 @@ add(
   { op: 'setDocumentColorSpace', colorSpace: 'display-p3', mode: 'assign' },
   { op: 'ioWriteDocument', format: 'pen' }
 )
+
+lines.push(...vectorizeLines)
 
 writeFileSync(join(import.meta.dirname, '../../../core-editor-e9-rs/inputs.jsonl'), lines.map((script) => JSON.stringify({ fn: 'runEditorE9Script', args: [script] })).join('\n') + '\n')
 console.log(`wrote ${lines.length} inputs`)

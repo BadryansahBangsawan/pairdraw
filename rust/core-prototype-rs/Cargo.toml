@@ -13,6 +13,7 @@ crate-type = ["cdylib", "rlib"]
 napi = "3"
 napi-derive = "3"
 core-prototype = { path = "../shared/core-prototype" }
+indexmap = "2"
 js-json = { path = "../shared/js-json" }
 js-value = { path = "../shared/js-value" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }

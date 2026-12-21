@@ -9,5 +9,12 @@
 pub mod ops;
 pub mod play;
 pub mod port;
+pub mod scene;
+pub mod scenes;
+pub mod smart_animate;
+pub mod snapshot;
+pub mod subgraph;
+pub mod timeline;
+pub mod window;
 
 pub use port::{proto, rt};

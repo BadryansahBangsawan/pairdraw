@@ -908,9 +908,203 @@ pub fn animation_for_of(
     }
 }
 
+// --- session.ts: PlayClick, reactionAt and timeoutReactions ------------------------------------
+
+/// One reaction a pointer or timer runs (`PlayClick`): the layer it runs from, its action and the
+/// transition the action asked for.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlayClick {
+    pub source_id: JsString,
+    pub action: PrototypeAction,
+    pub transition: Option<scene_graph::types::PrototypeTransition>,
+}
+
+/// One `AFTER_TIMEOUT` reaction of a shown frame, with its delay in milliseconds.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TimeoutReaction {
+    pub action: PrototypeAction,
+    pub delay_ms: f64,
+}
+
+/// `timeoutReactions(graph, session)`: the shown frame's After delay reactions, first action each.
+pub fn timeout_reactions(graph: &Graph, session: &PlaySession) -> Vec<TimeoutReaction> {
+    let Some(node) = graph.node(&shown_frame(session)) else {
+        return Vec::new();
+    };
+    node.prototype_reactions
+        .value()
+        .map_or(&[][..], Vec::as_slice)
+        .iter()
+        .filter(|reaction| reaction.trigger.type_ == PrototypeTriggerType::AfterTimeout)
+        .filter_map(|reaction| {
+            reaction.actions.first().map(|action| TimeoutReaction {
+                action: action.clone(),
+                delay_ms: reaction.trigger.delay * 1000.0,
+            })
+        })
+        .collect()
+}
+
+/// `reactionAt(graph, session, x, y, trigger, scroll)`: the reaction a click at a document point
+/// runs, walking up from the deepest layer under the point inside the shown frame.
+pub fn reaction_at(
+    graph: &mut Graph,
+    session: &PlaySession,
+    x: f64,
+    y: f64,
+    trigger: PrototypeTriggerType,
+    scroll: &HashMap<JsString, Vector>,
+) -> Option<PlayClick> {
+    let shown = shown_frame(session);
+    let reacting: HashSet<JsString> = graph
+        .nodes()
+        .filter_map(|layer| {
+            let id = layer.id.value()?.clone();
+            effective_reactions(graph, layer)
+                .iter()
+                .any(|reaction| reaction.trigger.type_ == trigger)
+                .then_some(id)
+        })
+        .collect();
+    let mut takes = |layer: &SceneNode| reacting.contains(&node_id(layer));
+    let mut node = play_hit_test(graph, &shown, x, y, scroll, &mut takes);
+    while let Some(id) = node {
+        let current = graph.node(&id).cloned();
+        let layer = current?;
+        let reaction = effective_reactions(graph, &layer)
+            .into_iter()
+            .find(|candidate| candidate.trigger.type_ == trigger);
+        if let Some(reaction) = reaction
+            && let Some(action) = reaction.actions.first().cloned()
+        {
+            let transition = match &action {
+                PrototypeAction::PrototypeNodeAction(node_action) => {
+                    Some(node_action.transition.clone())
+                }
+                _ => None,
+            };
+            return Some(PlayClick {
+                source_id: id,
+                action,
+                transition,
+            });
+        }
+        if id == shown {
+            return None;
+        }
+        node = parent_node_id(&layer);
+    }
+    None
+}
+
+// --- reactions.ts: asInstanceEdit (ADR-024) -----------------------------------------------------
+
+/// `asInstanceEdit(reaction, inherited)`: the reaction an instance keeps after an edit. Figma's
+/// copy of a main's interaction keeps the main's id, which play reads as the main's; edited to
+/// do something else it takes an id of its own, which `mint` supplies (ADR-024: the id counter is
+/// never a module-level global here; the caller lends the source).
+pub fn as_instance_edit(
+    reaction: &PrototypeReaction,
+    inherited: &[PrototypeReaction],
+    mint: &mut dyn FnMut() -> JsString,
+) -> PrototypeReaction {
+    let main = inherited
+        .iter()
+        .find(|candidate| candidate.id == reaction.id);
+    match main {
+        Some(main) if !same_reaction_pair(main, reaction) => {
+            let mut edited = reaction.clone();
+            edited.id = mint();
+            edited
+        }
+        _ => reaction.clone(),
+    }
+}
+
+// --- easing playback over the typed transition values ------------------------------------------
+
+/// `EasingPlayback`: the curve, spring and duration a transition asks the easing to use.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct EasingPlayback {
+    pub curve: Option<scene_graph::types::PrototypeCubicBezier>,
+    pub spring: Option<scene_graph::types::PrototypeSpring>,
+    pub duration: Option<f64>,
+}
+
+/// `easingAt(easing, progress, playback)` over typed values: `None` is `undefined`.
+pub fn ease_playback(
+    easing: Option<scene_graph::types::PrototypeEasingType>,
+    progress: f64,
+    playback: &EasingPlayback,
+) -> Result<f64, String> {
+    use crate::port::proto::ease;
+    use crate::port::rt::{V, num, obj, s};
+    let easing_value = match easing {
+        Some(kind) => s(kind.as_str()),
+        None => V::Undefined,
+    };
+    let curve = match &playback.curve {
+        Some(curve) => obj(vec![
+            ("x1", num(curve.x1)),
+            ("x2", num(curve.x2)),
+            ("y1", num(curve.y1)),
+            ("y2", num(curve.y2)),
+        ]),
+        None => V::Undefined,
+    };
+    let spring = match &playback.spring {
+        Some(spring) => obj(vec![
+            ("mass", num(spring.mass)),
+            ("stiffness", num(spring.stiffness)),
+            ("damping", num(spring.damping)),
+            ("initialVelocity", num(spring.initial_velocity)),
+        ]),
+        None => V::Undefined,
+    };
+    let duration = match playback.duration {
+        Some(duration) => num(duration),
+        None => V::Undefined,
+    };
+    let playback_value = obj(vec![
+        ("curve", curve),
+        ("spring", spring),
+        ("duration", duration),
+    ]);
+    let eased = ease(&easing_value, progress, &playback_value)?;
+    Ok(eased)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn as_instance_edit_mints_an_id_only_for_an_edited_copy() {
+        use scene_graph::types::{PrototypeTrigger, PrototypeTriggerType};
+        let main = PrototypeReaction {
+            actions: Vec::new(),
+            id: JsString::from("r1"),
+            trigger: PrototypeTrigger {
+                delay: 0.0,
+                type_: PrototypeTriggerType::OnClick,
+            },
+        };
+        let mut minted = 0;
+        let same = as_instance_edit(&main, std::slice::from_ref(&main), &mut || {
+            minted += 1;
+            JsString::from("0:1")
+        });
+        assert_eq!(same.id, main.id);
+        assert_eq!(minted, 0);
+        let mut edited = main.clone();
+        edited.trigger.delay = 1.0;
+        let result = as_instance_edit(&edited, std::slice::from_ref(&main), &mut || {
+            minted += 1;
+            JsString::from("0:1")
+        });
+        assert_eq!(minted, 1);
+        assert_eq!(result.id, JsString::from("0:1"));
+    }
 
     #[test]
     fn a_session_shows_its_top_overlay() {

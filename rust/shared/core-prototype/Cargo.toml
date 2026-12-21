@@ -11,8 +11,10 @@ crate-type = ["rlib"]
 
 [dependencies]
 ferrigura-jsmath = "0.11"
+indexmap = "2"
 js-json = { path = "../js-json" }
 js-value = { path = "../js-value" }
+core-editor = { path = "../core-editor" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 

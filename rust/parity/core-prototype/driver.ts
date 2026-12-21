@@ -8,6 +8,7 @@
  */
 import { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
 import type {
+  Fill,
   NodeType,
   PrototypeAction,
   PrototypeReaction,
@@ -23,6 +24,7 @@ import {
   pointerReactions
 } from '../../../packages/core/src/prototype/pointer.ts'
 import {
+  asInstanceEdit,
   componentLayer,
   componentLayerResolver,
   effectiveReactions,
@@ -30,21 +32,34 @@ import {
   sameReaction,
   withoutInheritedCopies
 } from '../../../packages/core/src/prototype/reactions.ts'
+import { changeTarget, createPlayScene } from '../../../packages/core/src/prototype/scene.ts'
+import { PLAY_SCENE_LIMIT, createPlayScenes, type PlayStep } from '../../../packages/core/src/prototype/scenes.ts'
+import { createSmartAnimation } from '../../../packages/core/src/prototype/smart-animate/animation.ts'
+import { matchLayers } from '../../../packages/core/src/prototype/smart-animate/match.ts'
+import { snapshotPlayFrame } from '../../../packages/core/src/prototype/snapshot.ts'
+import { populateInstanceChildren } from '../../../packages/scene-graph/src/instances/index.ts'
 import {
   primaryAction,
+  reactionAt,
   restartSession,
   shownFrame,
   startFrame,
   startSession,
   step,
+  timeoutReactions,
   type PlaySession
 } from '../../../packages/core/src/prototype/session.ts'
 import { clampScroll, scrollAlong, scrollIntoView, scrollRange, scrollShiftX, scrollShiftY, liftedChildIds, scrollsInPlay } from '../../../packages/core/src/prototype/scroll.ts'
 import {
   animationFor,
   dissolveEasing,
+  frameAt,
+  planTimeline,
   sessionDrawKey,
-  transitionMs
+  TimelineError,
+  transitionMs,
+  type Timeline,
+  type TimelineFrame
 } from '../../../packages/core/src/prototype/timeline.ts'
 import { evaluateVariable } from '../../../packages/core/src/prototype/variables.ts'
 
@@ -141,6 +156,133 @@ const TRIGGER_TYPES: Record<string, true> = {
   ON_PRESS: true
 }
 
+const LAYOUT_MODES: Record<string, true> = { NONE: true, HORIZONTAL: true, VERTICAL: true, GRID: true }
+const SIZING_MODES: Record<string, true> = { FIXED: true, HUG: true }
+const OVERFLOW_DIRECTIONS: Record<string, true> = { NONE: true, HORIZONTAL: true, VERTICAL: true, BOTH: true }
+const SCROLL_BEHAVIORS: Record<string, true> = { SCROLLS: true, FIXED: true, STICKY_SCROLLS: true }
+const NAVIGATIONS: Record<string, true> = { CHANGE_TO: true, NAVIGATE: true, OVERLAY: true, SCROLL_TO: true }
+const OVERLAY_POSITIONS: Record<string, true> = {
+  BOTTOM_CENTER: true, BOTTOM_LEFT: true, BOTTOM_RIGHT: true, CENTER: true,
+  TOP_CENTER: true, TOP_LEFT: true, TOP_RIGHT: true
+}
+const TRANSITION_TYPES: Record<string, true> = { INSTANT: true, DISSOLVE: true, SMART_ANIMATE: true }
+const EASINGS: Record<string, true> = {
+  BOUNCY: true, CUSTOM_CUBIC_BEZIER: true, CUSTOM_SPRING: true, EASE_IN: true,
+  EASE_IN_AND_OUT: true, EASE_IN_AND_OUT_BACK: true, EASE_IN_BACK: true, EASE_OUT: true,
+  EASE_OUT_BACK: true, GENTLE: true, LINEAR: true, QUICK: true, SLOW: true
+}
+
+/** A fixture enum value, or the fallback the Rust fixture parser uses for an unknown one. */
+function canonEnum(raw: unknown, allowed: Record<string, true>, fallback: string): string {
+  const value = text(raw)
+  return Object.hasOwn(allowed, value) ? value : fallback
+}
+
+function colorSummary(value: unknown): unknown {
+  const data = record(value)
+  return { r: num(data.r), g: num(data.g), b: num(data.b), a: num(data.a, 1) }
+}
+
+function canonicalVarValue(raw: unknown): unknown {
+  const data = record(raw)
+  const kind = typeof data.kind === 'string' ? data.kind : ''
+  if (kind === 'alias') return { kind: 'alias', variableId: text(data.variableId) }
+  if (kind === 'boolean') return { kind: 'boolean', value: bool(data.value) }
+  if (kind === 'number') return { kind: 'number', value: num(data.value) }
+  if (kind === 'string') return { kind: 'string', value: text(data.value) }
+  if (kind === 'color') return { kind: 'color', value: colorSummary(data.value) }
+  if (kind === 'expression')
+    return { kind: 'expression', fn: text(data.fn), args: list(data.args).map(canonicalVarValue) }
+  return { kind: 'boolean', value: bool(data.value) }
+}
+
+function canonicalTransition(raw: unknown): Record<string, unknown> {
+  const data = record(raw)
+  const out: Record<string, unknown> = {
+    type: canonEnum(data.type, TRANSITION_TYPES, 'INSTANT'),
+    duration: num(data.duration)
+  }
+  if (typeof data.easing === 'string') out.easing = canonEnum(data.easing, EASINGS, 'EASE_OUT')
+  const curve = data.easingCurve
+  if (typeof curve === 'object' && curve !== null && !Array.isArray(curve)) {
+    const c = record(curve)
+    out.easingCurve = { x1: num(c.x1), y1: num(c.y1), x2: num(c.x2), y2: num(c.y2) }
+  }
+  const spring = data.easingSpring
+  if (typeof spring === 'object' && spring !== null && !Array.isArray(spring)) {
+    const sp = record(spring)
+    out.easingSpring = {
+      mass: num(sp.mass, 1),
+      stiffness: num(sp.stiffness, 100),
+      damping: num(sp.damping),
+      initialVelocity: num(sp.initialVelocity)
+    }
+  }
+  return out
+}
+
+function canonicalAction(raw: unknown): PrototypeAction {
+  const data = record(raw)
+  const type = text(data.type)
+  if (type === 'CLOSE') return { type: 'CLOSE' } as PrototypeAction
+  if (type === 'NODE')
+    return {
+      type: 'NODE',
+      nodeId: typeof data.nodeId === 'string' ? data.nodeId : null,
+      navigation: canonEnum(data.navigation, NAVIGATIONS, 'NAVIGATE'),
+      overlayPosition: canonEnum(data.overlayPosition, OVERLAY_POSITIONS, 'CENTER'),
+      transition: canonicalTransition(data.transition)
+    } as PrototypeAction
+  if (type === 'SET_VARIABLE')
+    return {
+      type: 'SET_VARIABLE',
+      variableId: typeof data.variableId === 'string' ? data.variableId : null,
+      value: canonicalVarValue(data.value)
+    } as PrototypeAction
+  if (type === 'SET_VARIABLE_MODE')
+    return {
+      type: 'SET_VARIABLE_MODE',
+      collectionId: typeof data.collectionId === 'string' ? data.collectionId : null,
+      modeId: typeof data.modeId === 'string' ? data.modeId : null
+    } as PrototypeAction
+  if (type === 'CONDITIONAL')
+    return {
+      type: 'CONDITIONAL',
+      blocks: list(data.blocks).map((rawBlock) => {
+        const block = record(rawBlock)
+        const condition =
+          block.condition === undefined || block.condition === null
+            ? undefined
+            : canonicalVarValue(block.condition)
+        return {
+          ...(condition === undefined ? {} : { condition }),
+          actions: list(block.actions).map(canonicalAction)
+        }
+      })
+    } as PrototypeAction
+  return { type: 'BACK' } as PrototypeAction
+}
+
+function canonicalStoredValue(raw: unknown): unknown {
+  if (typeof raw === 'number' || typeof raw === 'string' || typeof raw === 'boolean') return raw
+  const data = record(raw)
+  if (typeof data.aliasId === 'string') return { aliasId: data.aliasId }
+  if (typeof data.kind !== 'string' && typeof data.r === 'number')
+    return { r: num(data.r), g: num(data.g), b: num(data.b), a: num(data.a, 1) }
+  return { kind: 'other' }
+}
+
+function canonicalRevert(raw: unknown): unknown {
+  const data = record(raw)
+  const out: Record<string, unknown> = { kind: text(data.kind) }
+  for (const key of ['watchId', 'rootId', 'instanceId', 'from', 'to', 'frameId'])
+    if (key in data) out[key] = text(data[key])
+  if (data.transition !== undefined && data.transition !== null && typeof data.transition === 'object')
+    out.transition = canonicalTransition(data.transition)
+  else out.transition = null
+  return out
+}
+
 /** Builds the graph fixture both drivers use: a fresh graph, added pages and nodes by id. */
 function buildGraph(spec: JsonObject): SceneGraph {
   let counter = 0
@@ -164,6 +306,60 @@ function buildGraph(spec: JsonObject): SceneGraph {
     const fields: Record<string, unknown> = {}
     if (typeof node.name === 'string') fields.name = node.name
     if (typeof node.visible === 'boolean') fields.visible = node.visible
+    for (const key of [
+      'x',
+      'y',
+      'width',
+      'height',
+      'rotation',
+      'opacity',
+      'cornerRadius',
+      'topLeftRadius',
+      'topRightRadius',
+      'bottomRightRadius',
+      'bottomLeftRadius'
+    ] as const) {
+      if (typeof node[key] === 'number') fields[key] = node[key]
+    }
+    if (typeof node.text === 'string') fields.text = node.text
+    if (typeof node.layoutMode === 'string')
+      fields.layoutMode = canonEnum(node.layoutMode, LAYOUT_MODES, 'NONE')
+    if (typeof node.primaryAxisSizing === 'string')
+      fields.primaryAxisSizing = canonEnum(node.primaryAxisSizing, SIZING_MODES, 'FIXED')
+    if (typeof node.counterAxisSizing === 'string')
+      fields.counterAxisSizing = canonEnum(node.counterAxisSizing, SIZING_MODES, 'FIXED')
+    if (typeof node.overflowDirection === 'string')
+      fields.overflowDirection = canonEnum(node.overflowDirection, OVERFLOW_DIRECTIONS, 'NONE')
+    if (typeof node.scrollBehavior === 'string')
+      fields.scrollBehavior = canonEnum(node.scrollBehavior, SCROLL_BEHAVIORS, 'SCROLLS')
+    if (typeof node.clipsContent === 'boolean') fields.clipsContent = node.clipsContent
+    if (typeof node.componentId === 'string') fields.componentId = node.componentId
+    if (typeof node.instanceOf === 'string') fields.componentId = node.instanceOf
+    if (node.variableModes !== undefined && typeof node.variableModes === 'object') {
+      fields.variableModes = Object.fromEntries(
+        Object.entries(record(node.variableModes)).map(([key, value]) => [key, text(value)])
+      )
+    }
+    if (
+      node.componentPropertyValues !== undefined &&
+      typeof node.componentPropertyValues === 'object'
+    ) {
+      fields.componentPropertyValues = Object.fromEntries(
+        Object.entries(record(node.componentPropertyValues)).map(([key, value]) => [key, text(value)])
+      )
+    }
+    if (node.derivedLayout !== undefined) fields.derivedLayout = node.derivedLayout
+    if (Array.isArray(node.fills))
+      fields.fills = list(node.fills).map((raw): Fill => {
+        const fill = record(raw)
+        return {
+          type: 'SOLID',
+          color: { r: num(fill.r), g: num(fill.g), b: num(fill.b), a: num(fill.a, 1) },
+          opacity: num(fill.opacity, 1),
+          visible: true,
+          blendMode: 'NORMAL'
+        } as Fill
+      })
     if (Object.keys(fields).length > 0) graph.updateNode(id, fields as never)
     if (Array.isArray(node.prototypeReactions))
       graph.updateNode(id, {
@@ -172,7 +368,9 @@ function buildGraph(spec: JsonObject): SceneGraph {
           const trigger = record(entry.trigger)
           const rawTrigger = text(trigger.type, 'ON_CLICK')
           return {
-            actions: [],
+            actions: Array.isArray(entry.actions)
+              ? list(entry.actions).map(canonicalAction)
+              : [],
             id: text(entry.id),
             trigger: {
               delay: num(trigger.delay),
@@ -183,6 +381,42 @@ function buildGraph(spec: JsonObject): SceneGraph {
           }
         })
       } as never)
+  }
+  for (const { id, node } of accepted) {
+    if (typeof node.instanceOf === 'string')
+      populateInstanceChildren(graph, id, node.instanceOf, 'deep')
+  }
+  for (const raw of list(spec.collections)) {
+    const collection = record(raw)
+    graph.addCollection({
+      id: text(collection.id),
+      name: text(collection.name),
+      modes: list(collection.modes).map((mode) => {
+        const entry = record(mode)
+        return { modeId: text(entry.modeId), name: text(entry.name) }
+      }),
+      defaultModeId: text(collection.defaultModeId),
+      variableIds: []
+    } as never)
+  }
+  for (const raw of list(spec.variables)) {
+    const variable = record(raw)
+    const valuesByMode: Record<string, unknown> = {}
+    for (const [modeId, value] of Object.entries(record(variable.valuesByMode)))
+      valuesByMode[modeId] = canonicalStoredValue(value)
+    graph.addVariable({
+      id: text(variable.id),
+      name: text(variable.name),
+      type: text(variable.type, 'FLOAT'),
+      collectionId: text(variable.collectionId),
+      valuesByMode,
+      description: '',
+      hiddenFromPublishing: false
+    } as never)
+  }
+  for (const raw of list(spec.activeModes)) {
+    const mode = record(raw)
+    graph.activeMode.set(text(mode.collectionId), text(mode.modeId))
   }
   return graph
 }
@@ -222,6 +456,286 @@ function reactionsOf(spec: unknown): PrototypeReaction[] {
       }
     }
   })
+}
+
+function transitionSummary(value: unknown): unknown {
+  const data = record(value)
+  return {
+    type: text(data.type, 'INSTANT'),
+    duration: num(data.duration),
+    easing: typeof data.easing === 'string' ? data.easing : null
+  }
+}
+
+function varValueSummary(value: unknown): unknown {
+  if (value === null || value === undefined) return null
+  if (typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean')
+    return value
+  const data = record(value)
+  if (typeof data.aliasId === 'string') return { kind: 'alias', variableId: data.aliasId }
+  if (typeof data.kind === 'string') {
+    if (data.kind === 'alias') return { kind: 'alias', variableId: text(data.variableId) }
+    if (data.kind === 'expression')
+      return { kind: 'expression', fn: text(data.fn), args: list(data.args).map(varValueSummary) }
+    if (data.kind === 'color') return { kind: 'color', value: colorSummary(data.value) }
+    if (data.kind === 'number') return { kind: 'number', value: num(data.value) }
+    if (data.kind === 'string') return { kind: 'string', value: text(data.value) }
+    if (data.kind === 'boolean') return { kind: 'boolean', value: bool(data.value) }
+    return { kind: 'other' }
+  }
+  if (typeof data.r === 'number') return colorSummary(value)
+  return { kind: 'other' }
+}
+
+function actionSummary(action: PrototypeAction): unknown {
+  if (action.type === 'NODE')
+    return {
+      type: 'NODE',
+      navigation: action.navigation,
+      nodeId: action.nodeId ?? null,
+      overlayPosition: action.overlayPosition,
+      transition: transitionSummary(action.transition)
+    }
+  if (action.type === 'BACK') return { type: 'BACK' }
+  if (action.type === 'CLOSE') return { type: 'CLOSE' }
+  if (action.type === 'SET_VARIABLE')
+    return {
+      type: 'SET_VARIABLE',
+      variableId: action.variableId ?? null,
+      value: varValueSummary(action.value)
+    }
+  if (action.type === 'SET_VARIABLE_MODE')
+    return {
+      type: 'SET_VARIABLE_MODE',
+      collectionId: action.collectionId ?? null,
+      modeId: action.modeId ?? null
+    }
+  return {
+    type: 'CONDITIONAL',
+    blocks: action.blocks.map((block) => ({
+      condition: block.condition ? varValueSummary(block.condition) : null,
+      actions: block.actions.map(actionSummary)
+    }))
+  }
+}
+
+function mintNormalizer(original: Set<string>): (id: string) => string {
+  const minted = new Map<string, string>()
+  return (id: string) => {
+    if (original.has(id)) return id
+    let alias = minted.get(id)
+    if (!alias) {
+      alias = `<minted:${minted.size}>`
+      minted.set(id, alias)
+    }
+    return alias
+  }
+}
+
+function nodeSummary(node: SceneNode, normalize: (id: string) => string): unknown {
+  return {
+    id: normalize(node.id),
+    name: node.name,
+    type: node.type,
+    parentId: node.parentId ? normalize(node.parentId) : null,
+    childIds: node.childIds.map(normalize),
+    x: node.x,
+    y: node.y,
+    width: node.width,
+    height: node.height,
+    rotation: node.rotation,
+    opacity: node.opacity,
+    cornerRadius: node.cornerRadius,
+    visible: node.visible,
+    layoutMode: node.layoutMode,
+    fills: node.fills.map((fill) =>
+      fill.type === 'SOLID'
+        ? { type: 'SOLID', color: colorSummary(fill.color), opacity: fill.opacity }
+        : { type: fill.type }
+    ),
+    prototypeReactions: node.prototypeReactions.map((reaction) => ({
+      id: reaction.id,
+      trigger: reaction.trigger.type,
+      delay: reaction.trigger.delay,
+      actions: reaction.actions.map(actionSummary)
+    })),
+    componentId: node.componentId ? normalize(node.componentId) : null,
+    variableModes: node.variableModes,
+    text: node.text
+  }
+}
+
+function graphSummary(
+  graph: SceneGraph,
+  normalize: (id: string) => string
+): unknown {
+  return {
+    rootId: normalize(graph.rootId),
+    nodes: [...graph.getAllNodes()].map((node) => nodeSummary(node, normalize)),
+    variables: [...graph.variables.values()].map((variable) => ({
+      id: variable.id,
+      collectionId: variable.collectionId,
+      valuesByMode: Object.fromEntries(
+        Object.entries(variable.valuesByMode).map(([modeId, value]) => [
+          modeId,
+          varValueSummary(value)
+        ])
+      )
+    })),
+    collections: [...graph.variableCollections.values()].map((collection) => ({
+      id: collection.id,
+      defaultModeId: collection.defaultModeId,
+      modes: collection.modes.map((mode) => mode.modeId),
+      variableIds: [...collection.variableIds]
+    })),
+    activeMode: Object.fromEntries(graph.activeMode)
+  }
+}
+
+function stepSummary(
+  step: PlayStep,
+  normalize: (id: string) => string,
+  seeks: number[]
+): unknown {
+  const out: JsonObject = {
+    session: step.session,
+    changed: step.changed
+      ? {
+          rootId: normalize(step.changed.rootId),
+          instanceId: normalize(step.changed.instanceId),
+          from: normalize(step.changed.from),
+          to: normalize(step.changed.to)
+        }
+      : null
+  }
+  if (step.scrolled)
+    out.scrolled = step.scrolled.map((change) => ({
+      id: normalize(change.id),
+      from: change.from,
+      to: change.to
+    }))
+  if (step.reveal !== undefined) out.reveal = step.reveal
+  if (step.variablesRefused !== undefined) out.variablesRefused = step.variablesRefused
+  if (step.action) out.action = actionSummary(step.action)
+  if (step.repaint) out.repaint = true
+  if (step.animation) {
+    const animation = step.animation
+    const frames = []
+    for (const progress of seeks) {
+      animation.seek(progress)
+      frames.push({
+        progress,
+        revision: animation.revision,
+        graph: graphSummary(animation.graph, normalize)
+      })
+    }
+    out.animation = {
+      rootId: normalize(animation.rootId),
+      touched: [...animation.touched].map(normalize),
+      revision: animation.revision,
+      frames
+    }
+  }
+  return out
+}
+
+function sortedScrollRecord(scroll: Map<string, { x: number; y: number }>): JsonObject {
+  return Object.fromEntries(
+    [...scroll.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  )
+}
+
+function clickSummary(click: { sourceId: string; action: PrototypeAction; transition: unknown } | null): unknown {
+  if (!click) return null
+  return {
+    sourceId: click.sourceId,
+    action: actionSummary(click.action),
+    transition: click.transition ? transitionSummary(click.transition) : null
+  }
+}
+
+function timelineSummary(timeline: Timeline, normalize: (id: string) => string): unknown {
+  return {
+    durationMs: timeline.durationMs,
+    loops: timeline.loops,
+    truncated: timeline.truncated,
+    segments: timeline.segments.map((segment) => {
+      if (segment.kind === 'hold')
+        return {
+          kind: 'hold',
+          session: segment.session,
+          startMs: segment.startMs,
+          endMs: segment.endMs,
+          graph: segment.graph ? graphSummary(segment.graph, normalize) : null
+        }
+      return {
+        kind: segment.kind,
+        from: segment.from,
+        to: segment.to,
+        startMs: segment.startMs,
+        endMs: segment.endMs,
+        fadeMs: segment.fadeMs,
+        easing: segment.easing ?? null,
+        easingCurve: segment.easingCurve
+          ? {
+              x1: segment.easingCurve.x1,
+              y1: segment.easingCurve.y1,
+              x2: segment.easingCurve.x2,
+              y2: segment.easingCurve.y2
+            }
+          : null,
+        easingSpring: segment.easingSpring
+          ? {
+              mass: segment.easingSpring.mass,
+              stiffness: segment.easingSpring.stiffness,
+              damping: segment.easingSpring.damping,
+              initialVelocity: segment.easingSpring.initialVelocity
+            }
+          : null,
+        fromGraph: segment.fromGraph ? graphSummary(segment.fromGraph, normalize) : null,
+        toGraph: segment.toGraph ? graphSummary(segment.toGraph, normalize) : null
+      }
+    }),
+    steps: timeline.steps.map((step) => ({
+      atMs: step.atMs,
+      frameId: step.frameId,
+      trigger: step.trigger,
+      transition: step.transition
+    })),
+    skippedClicks: timeline.skippedClicks.map((click) => ({
+      atMs: click.atMs,
+      nodeId: click.nodeId
+    })),
+    overlayPositions: timeline.overlayPositions
+  }
+}
+
+function frameSummary(frame: TimelineFrame, normalize: (id: string) => string): unknown {
+  if ('smart' in frame)
+    return {
+      kind: 'smart',
+      progress: frame.progress,
+      from: frame.smart.from,
+      to: frame.smart.to,
+      startMs: frame.smart.startMs,
+      endMs: frame.smart.endMs,
+      fadeMs: frame.smart.fadeMs,
+      easing: frame.smart.easing ?? null
+    }
+  if ('from' in frame)
+    return {
+      kind: 'mix',
+      from: frame.from,
+      to: frame.to,
+      mix: frame.mix,
+      fromGraph: frame.fromGraph ? graphSummary(frame.fromGraph, normalize) : null,
+      toGraph: frame.toGraph ? graphSummary(frame.toGraph, normalize) : null
+    }
+  return {
+    kind: 'hold',
+    session: frame.session,
+    graph: frame.graph ? graphSummary(frame.graph, normalize) : null
+  }
 }
 
 function runScript(script: JsonObject): unknown {
@@ -355,7 +869,7 @@ function runScript(script: JsonObject): unknown {
       return ok(hasPointerTriggers(buildGraph(record(script.graph)) as never, text(script.rootId)))
     case 'pointerReactions': {
       const graph = buildGraph(record(script.graph))
-      const trigger = text(script.trigger, 'ON_CLICK') as PrototypeTriggerType
+      const trigger = canonEnum(script.trigger, TRIGGER_TYPES, 'ON_CLICK') as PrototypeTriggerType
       return ok(
         pointerReactions(graph as never, text(script.nodeId), trigger).map((reaction) => ({
           sourceId: reaction.sourceId,
@@ -397,6 +911,301 @@ function runScript(script: JsonObject): unknown {
       const graph = buildGraph(record(script.graph))
       const main = nodeOf(graph, text(script.previousMainId))
       return ok(summarizeReactions(withoutInheritedCopies(reactionsOf(script.own), main as never)))
+    }
+    // --- scenes, timeline and smart animate ------------------------------------------------
+    case 'asInstanceEdit': {
+      const reaction = reactionsOf({ reactions: [script.reaction] })[0]
+      if (!reaction) return err('TypeError: missing reaction')
+      const inherited = reactionsOf({ reactions: list(script.inherited) })
+      const result = asInstanceEdit(reaction, inherited)
+      const changed = result.id !== reaction.id
+      return ok({
+        changed,
+        id: changed ? '<minted>' : result.id,
+        trigger: result.trigger.type,
+        delay: result.trigger.delay,
+        actions: result.actions.length
+      })
+    }
+    case 'changeTarget': {
+      const graph = buildGraph(record(script.graph))
+      return ok(
+        changeTarget(
+          graph as never,
+          text(script.rootId),
+          text(script.sourceId),
+          text(script.variantId)
+        )
+      )
+    }
+    case 'createPlayScene': {
+      const graph = buildGraph(record(script.graph))
+      const original = new Set(graph.getAllNodes().map((node) => node.id))
+      const normalize = mintNormalizer(original)
+      const scene = createPlayScene(graph as never, text(script.rootId))
+      const results = []
+      for (const raw of list(script.changes)) {
+        const change = record(raw)
+        const changed = scene.changeTo(text(change.sourceId), text(change.variantId))
+        results.push({
+          changed: changed
+            ? {
+                rootId: normalize(changed.rootId),
+                instanceId: normalize(changed.instanceId),
+                from: normalize(changed.from),
+                to: normalize(changed.to)
+              }
+            : null,
+          revision: scene.revision,
+          touched: [...scene.touched].map(normalize),
+          document: graphSummary(graph, (id) => id),
+          copy: graphSummary(scene.graph, normalize)
+        })
+      }
+      return ok({ results })
+    }
+    case 'matchLayers': {
+      const graph = buildGraph(record(script.graph))
+      const match = matchLayers(graph as never, text(script.fromRootId), graph as never, text(script.toRootId))
+      return ok({ pairs: match.pairs, leaving: match.leaving, entering: match.entering })
+    }
+    case 'createSmartAnimation': {
+      const graph = buildGraph(record(script.graph))
+      const original = new Set(graph.getAllNodes().map((node) => node.id))
+      const normalize = mintNormalizer(original)
+      const animation = createSmartAnimation(
+        { graph: graph as never, rootId: text(script.fromRootId) },
+        { graph: graph as never, rootId: text(script.toRootId) },
+        script.easing === undefined ? undefined : (script.easing as never),
+        script.playback === undefined ? undefined : (script.playback as never)
+      )
+      const frames = []
+      for (const raw of list(script.seeks)) {
+        const progress = num(raw)
+        animation.seek(progress)
+        frames.push({
+          progress,
+          revision: animation.revision,
+          graph: graphSummary(animation.graph, normalize)
+        })
+      }
+      return ok({
+        rootId: animation.rootId,
+        touched: [...animation.touched].map(normalize),
+        revision: animation.revision,
+        frames
+      })
+    }
+    case 'playScenes': {
+      const graph = buildGraph(record(script.graph))
+      const original = new Set(graph.getAllNodes().map((node) => node.id))
+      const normalize = mintNormalizer(original)
+      const limit = typeof script.limit === 'number' ? script.limit : PLAY_SCENE_LIMIT
+      const play = createPlayScenes(() => graph, limit)
+      const results = []
+      for (const raw of list(script.actions)) {
+        const item = record(raw)
+        const kind = text(item.kind)
+        if (kind === 'hasVariables') {
+          results.push(play.hasVariables())
+        } else if (kind === 'resolve') {
+          const action = canonicalAction(item.action)
+          const rootId = typeof item.rootId === 'string' ? text(item.rootId) : undefined
+          const resolved = play.resolve(action, rootId)
+          results.push('refused' in resolved ? { refused: resolved.refused } : { action: actionSummary(resolved.action) })
+        } else if (kind === 'resolveBranch') {
+          const action = canonicalAction(item.action)
+          const rootId = typeof item.rootId === 'string' ? text(item.rootId) : undefined
+          const branch = play.resolveBranch(action, rootId)
+          results.push(
+            'refused' in branch
+              ? { refused: branch.refused }
+              : { actions: branch.actions.map(actionSummary) }
+          )
+        } else if (kind === 'run') {
+          const clickData = record(item.click)
+          const transition =
+            clickData.transition === undefined ||
+            clickData.transition === null ||
+            typeof clickData.transition !== 'object'
+              ? null
+              : (canonicalTransition(clickData.transition) as never)
+          const click = {
+            sourceId: text(clickData.sourceId),
+            action: canonicalAction(clickData.action),
+            transition
+          }
+          const rootId = typeof item.rootId === 'string' ? text(item.rootId) : undefined
+          const step = play.run(session(item.session), click as never, rootId)
+          const seeks = list(item.seeks).map((value) => num(value))
+          results.push(stepSummary(step, normalize, seeks))
+        } else if (kind === 'revert') {
+          const step = play.revert(session(item.session), canonicalRevert(item.revert) as never)
+          results.push(stepSummary(step, normalize, list(item.seeks).map((value) => num(value))))
+        } else if (kind === 'graphFor') {
+          results.push(graphSummary(play.graphFor(text(item.rootId)), normalize))
+        } else if (kind === 'cloneGraphFor') {
+          results.push(graphSummary(play.cloneGraphFor(text(item.rootId)), normalize))
+        } else if (kind === 'instanceTimeouts') {
+          results.push(
+            play.instanceTimeouts(text(item.rootId)).map((timeout) => ({
+              sourceId: normalize(timeout.sourceId),
+              variantId: normalize(timeout.variantId),
+              reactionId: timeout.reactionId,
+              action: actionSummary(timeout.action),
+              delayMs: timeout.delayMs
+            }))
+          )
+        } else if (kind === 'scrollBy') {
+          const rest = play.scrollBy(
+            text(item.rootId),
+            list(item.path).map((id) => text(id)),
+            num(item.dx),
+            num(item.dy)
+          )
+          results.push({ rest, scroll: sortedScrollRecord(play.scroll as never) })
+        } else if (kind === 'setScroll') {
+          play.setScroll(text(item.id), vector(item.offset))
+          results.push(null)
+        } else if (kind === 'forget') {
+          play.forget(list(item.nodeIds).map((id) => text(id)))
+          results.push(null)
+        } else if (kind === 'clear') {
+          play.clear()
+          results.push(null)
+        } else if (kind === 'views') {
+          results.push({
+            views: [...play.views.keys()].map(normalize),
+            scroll: sortedScrollRecord(play.scroll as never)
+          })
+        } else if (kind === 'scroll') {
+          results.push(sortedScrollRecord(play.scroll as never))
+        } else {
+          results.push(err(`unknown playScenes action ${kind}`))
+        }
+      }
+      return ok(results)
+    }
+    case 'timeoutReactions': {
+      const graph = buildGraph(record(script.graph))
+      return ok(
+        timeoutReactions(graph as never, session(script.session)).map((entry) => ({
+          action: actionSummary(entry.action),
+          delayMs: entry.delayMs
+        }))
+      )
+    }
+    case 'reactionAt': {
+      const graph = buildGraph(record(script.graph))
+      const trigger = canonEnum(script.trigger, TRIGGER_TYPES, 'ON_CLICK') as PrototypeTriggerType
+      const scroll = script.scroll === undefined ? undefined : scrollMap(script.scroll)
+      const click = reactionAt(
+        graph as never,
+        session(script.session),
+        num(script.x),
+        num(script.y),
+        trigger,
+        scroll as never
+      )
+      return ok(clickSummary(click))
+    }
+    case 'planTimeline': {
+      const graph = buildGraph(record(script.graph))
+      const original = new Set(graph.getAllNodes().map((node) => node.id))
+      const normalize = mintNormalizer(original)
+      const optionsData = record(script.options)
+      const options = {
+        startFrameId: text(optionsData.startFrameId),
+        clicks: list(optionsData.clicks).map((raw) => {
+          const click = record(raw)
+          return { atMs: num(click.atMs), nodeId: text(click.nodeId) }
+        }),
+        maxMs: num(optionsData.maxMs),
+        tailMs: num(optionsData.tailMs)
+      }
+      try {
+        const timeline = planTimeline(graph as never, options)
+        const frames = list(script.framesAt).map((at) =>
+          frameSummary(frameAt(timeline, num(at)), normalize)
+        )
+        return ok({ timeline: timelineSummary(timeline, normalize), frames })
+      } catch (error) {
+        if (error instanceof TimelineError)
+          return err(`TimelineError[${error.reason}]: ${error.message}`)
+        return err(String(error))
+      }
+    }
+    case 'frameAtEmpty': {
+      try {
+        frameAt(
+          {
+            segments: [],
+            durationMs: 0,
+            skippedClicks: [],
+            loops: false,
+            truncated: false,
+            steps: [],
+            overlayPositions: {}
+          } as never,
+          num(script.atMs)
+        )
+        return ok(null)
+      } catch (error) {
+        if (error instanceof TimelineError)
+          return err(`TimelineError[${error.reason}]: ${error.message}`)
+        return err(String(error))
+      }
+    }
+    case 'snapshotPlayFrame': {
+      const graph = buildGraph(record(script.graph))
+      const calls: unknown[] = []
+      const surfaceOk = bool(script.surface, true)
+      const encodeOk = bool(script.encode, true)
+      const fakeCanvas = {
+        clear: (color: unknown) => calls.push(['clear', color]),
+        scale: (x: number, y: number) => calls.push(['scale', x, y]),
+        translate: (x: number, y: number) => calls.push(['translate', x, y])
+      }
+      const fakeSurface = {
+        getCanvas: () => fakeCanvas,
+        flush: () => calls.push(['flush']),
+        makeImageSnapshot: () => ({
+          encodeToBytes: () => (encodeOk ? new Uint8Array([1, 2, 3]) : null),
+          delete: () => calls.push(['image.delete'])
+        }),
+        delete: () => calls.push(['surface.delete'])
+      }
+      const renderer = {
+        ck: {
+          TRANSPARENT: 0,
+          MakeSurface: (width: number, height: number) => {
+            calls.push(['makeSurface', width, height])
+            return surfaceOk ? fakeSurface : null
+          }
+        },
+        worldViewport: null as unknown,
+        invalidateNodePicture: (id: string) => calls.push(['invalidate', id]),
+        renderNode: (
+          _canvas: unknown,
+          _graph: unknown,
+          id: string,
+          options: { playing?: boolean; playScroll?: Map<string, { x: number; y: number }> }
+        ) => {
+          calls.push([
+            'render',
+            id,
+            options.playing === true,
+            options.playScroll ? Object.fromEntries(options.playScroll) : null,
+            renderer.worldViewport
+          ])
+        }
+      }
+      const bytes = snapshotPlayFrame(renderer as never, graph as never, text(script.frameId), {
+        scale: script.scale === undefined ? 1 : num(script.scale),
+        scroll: script.scroll === undefined ? undefined : scrollMap(script.scroll),
+        touched: script.touched === undefined ? undefined : list(script.touched).map((id) => text(id))
+      })
+      return ok({ bytes: bytes ? [...bytes] : null, calls })
     }
     default:
       return err(`unknown op ${text(script.op)}`)

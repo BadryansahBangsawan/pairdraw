@@ -608,7 +608,7 @@ pub struct U4UiState {
     pub lint_show_error: bool,
     pub lint_show_warning: bool,
     pub lint_show_info: bool,
-    pub lint_collapsed_groups: BTreeSet<String>,
+    pub lint_group_open: BTreeMap<String, bool>,
     pub lint_issues_cache: Vec<Value>,
 
     // Prototype preview (`core-prototype::window::PlayWindow`)
@@ -622,6 +622,7 @@ pub struct U4UiState {
 
     // Misc
     pub next_seq: u64,
+    pub refresh_gen: u64,
 }
 
 impl Default for U4UiState {
@@ -659,7 +660,7 @@ impl Default for U4UiState {
             lint_show_error: true,
             lint_show_warning: true,
             lint_show_info: true,
-            lint_collapsed_groups: BTreeSet::new(),
+            lint_group_open: BTreeMap::new(),
             lint_issues_cache: Vec::new(),
             preview_open: false,
             preview_graph: None,
@@ -669,6 +670,7 @@ impl Default for U4UiState {
             preview_width: 320.0,
             preview_height: 240.0,
             next_seq: 1,
+            refresh_gen: 0,
         }
     }
 }
@@ -977,7 +979,17 @@ pub(super) fn u4_run_on_app(app: &mut App, id: &str) -> bool {
 }
 
 impl Shell {
+    pub fn set_comment_author_for_shot(&self, name: &str) {
+        let mut st = self.u4.borrow_mut();
+        st.comment_author = name.to_owned();
+        st.comment_author_color = author_color_for(name);
+    }
+
     pub fn refresh_u4(&self) {
+        {
+            let mut st = self.u4.borrow_mut();
+            st.refresh_gen = st.refresh_gen.wrapping_add(1);
+        }
         let Some(window) = self.window() else { return };
         let u4 = window.global::<U4>();
         let Some(app_rc) = self.app() else {
@@ -1187,24 +1199,22 @@ impl Shell {
         u4.set_instance_variants(ModelRc::new(VecModel::from(inst_variants)));
 
         // -- Variables counts & dialog --
-        let collections: Vec<Collection> = g
+        let col_count = g
             .vars()
             .collections()
             .values()
             .filter(|c| !c.is_deleted())
-            .cloned()
-            .collect();
-        let all_vars: Vec<Variable> = g
+            .count();
+        let var_count = g
             .vars()
             .variables()
             .values()
             .filter(|v| !v.is_deleted())
-            .cloned()
-            .collect();
-        u4.set_has_variables(!all_vars.is_empty());
-        u4.set_has_variable_collections(!collections.is_empty());
-        u4.set_var_count(all_vars.len() as i32);
-        u4.set_var_collection_count(collections.len() as i32);
+            .count();
+        u4.set_has_variables(var_count > 0);
+        u4.set_has_variable_collections(col_count > 0);
+        u4.set_var_count(var_count as i32);
+        u4.set_var_collection_count(col_count as i32);
 
         let mut u4_state = self.u4.borrow_mut();
         u4.set_variables_open(u4_state.variables_open);
@@ -1213,277 +1223,298 @@ impl Shell {
         u4.set_var_focus_id(u4_state.var_focus_id.as_str().into());
         u4.set_var_focus_seq(u4_state.var_focus_seq);
 
-        if u4_state.var_active_collection_id.is_empty()
-            || !collections
-                .iter()
-                .any(|c| s_of(&c.id) == u4_state.var_active_collection_id)
-        {
-            u4_state.var_active_collection_id =
-                collections.first().map(|c| s_of(&c.id)).unwrap_or_default();
-        }
-        let active_col_id = u4_state.var_active_collection_id.clone();
-        let col_rows: Vec<VarCollectionRowData> = collections
-            .iter()
-            .map(|c| {
-                let cid = s_of(&c.id);
-                let count = all_vars
-                    .iter()
-                    .filter(|v| s_of(&v.collection_id) == cid)
-                    .count();
-                VarCollectionRowData {
-                    active: cid == active_col_id,
-                    id: cid.into(),
-                    name: s_of(&c.name).into(),
-                    count: count as i32,
-                }
-            })
-            .collect();
-        u4.set_var_collections(ModelRc::new(VecModel::from(col_rows)));
-
-        let active_col = collections.iter().find(|c| s_of(&c.id) == active_col_id);
-        u4.set_var_active_collection_id(active_col_id.as_str().into());
-        u4.set_var_active_collection_name(
-            active_col.map(|c| s_of(&c.name)).unwrap_or_default().into(),
-        );
-        let mode_cols: Vec<VarModeColData> = active_col
-            .map(|c| {
-                c.modes
-                    .iter()
-                    .map(|m| {
-                        let condition = if m.mode_id == c.default_mode_id {
-                            String::new()
-                        } else if let Some(cond) = m.condition.value() {
-                            s_of(cond)
-                        } else {
-                            core_design_tokens_css::default_mode_condition(c, m)
-                        };
-                        VarModeColData {
-                            id: s_of(&m.mode_id).into(),
-                            name: s_of(&m.name).into(),
-                            condition: condition.into(),
-                            is_default: m.mode_id == c.default_mode_id,
-                        }
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        u4.set_var_modes(ModelRc::new(VecModel::from(mode_cols)));
-
-        // Document-wide CSS variable names (`variableCSSNames`, packages/dom-css/src/tokens/names.ts).
-        let css_names: BTreeMap<String, String> =
-            core_design_tokens_css::variable_css_names(&all_vars)
-                .into_iter()
+        if u4_state.variables_open {
+            let collections: Vec<Collection> = g
+                .vars()
+                .collections()
+                .values()
+                .filter(|c| !c.is_deleted())
+                .cloned()
+                .collect();
+            let all_vars: Vec<Variable> = g
+                .vars()
+                .variables()
+                .values()
+                .filter(|v| !v.is_deleted())
+                .cloned()
                 .collect();
 
-        let q = u4_state.var_search.trim().to_lowercase();
-        let tf = u4_state.var_type_filter.as_str();
-        u4.set_var_type_filter(tf.into());
-        let active_vars: Vec<&Variable> = active_col
-            .map(|c| {
-                all_vars
+            if u4_state.var_active_collection_id.is_empty()
+                || !collections
                     .iter()
-                    .filter(|v| v.collection_id == c.id)
-                    .filter(|v| tf == "ALL" || v.type_.as_str() == tf)
-                    .filter(|v| q.is_empty() || s_of(&v.name).to_lowercase().contains(&q))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let var_rows: Vec<VarRowData> = active_col
-            .map(|c| {
-                active_vars
-                    .iter()
-                    .map(|v| {
-                        let cells: Vec<VarValueCellData> = c
-                            .modes
-                            .iter()
-                            .map(|m| {
-                                let raw = v
-                                    .values_by_mode
-                                    .0
-                                    .iter()
-                                    .find(|(k, _)| *k == m.mode_id)
-                                    .map(|(_, val)| val);
-                                match (v.type_, raw) {
-                                    (VarType::Color, Some(VarValue::Color(col))) => {
-                                        VarValueCellData {
-                                            mode_id: s_of(&m.mode_id).into(),
-                                            mode_name: s_of(&m.name).into(),
-                                            text: color_to_hex(col).into(),
-                                            swatch: slint_color(col),
-                                            is_color: true,
-                                            is_bool: false,
-                                            bool_val: false,
-                                        }
-                                    }
-                                    (VarType::Boolean, Some(VarValue::Bool(b))) => {
-                                        VarValueCellData {
-                                            mode_id: s_of(&m.mode_id).into(),
-                                            mode_name: s_of(&m.name).into(),
-                                            text: if *b { "true" } else { "false" }.into(),
-                                            swatch: slint::Color::default(),
-                                            is_color: false,
-                                            is_bool: true,
-                                            bool_val: *b,
-                                        }
-                                    }
-                                    (VarType::Float, Some(VarValue::Num(n))) => VarValueCellData {
-                                        mode_id: s_of(&m.mode_id).into(),
-                                        mode_name: s_of(&m.name).into(),
-                                        text: format!("{n}").into(),
-                                        swatch: slint::Color::default(),
-                                        is_color: false,
-                                        is_bool: false,
-                                        bool_val: false,
-                                    },
-                                    (VarType::String, Some(VarValue::Str(s))) => VarValueCellData {
-                                        mode_id: s_of(&m.mode_id).into(),
-                                        mode_name: s_of(&m.name).into(),
-                                        text: s_of(s).into(),
-                                        swatch: slint::Color::default(),
-                                        is_color: false,
-                                        is_bool: false,
-                                        bool_val: false,
-                                    },
-                                    _ => VarValueCellData {
-                                        mode_id: s_of(&m.mode_id).into(),
-                                        mode_name: s_of(&m.name).into(),
-                                        text: String::new().into(),
-                                        swatch: slint::Color::from_rgb_u8(0, 0, 0),
-                                        is_color: v.type_ == VarType::Color,
-                                        is_bool: v.type_ == VarType::Boolean,
-                                        bool_val: false,
-                                    },
-                                }
-                            })
-                            .collect();
-                        let vtype = match v.type_ {
-                            VarType::Color => "COLOR",
-                            VarType::Float => "FLOAT",
-                            VarType::String => "STRING",
-                            VarType::Boolean => "BOOLEAN",
-                        };
-                        VarRowData {
-                            id: s_of(&v.id).into(),
-                            name: s_of(&v.name).into(),
-                            css_name: var_css_name_of(&css_names, v).into(),
-                            var_type: vtype.into(),
-                            cells: ModelRc::new(VecModel::from(cells)),
-                        }
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        u4.set_var_rows(ModelRc::new(VecModel::from(var_rows)));
-
-        // Keep selection empty when inspecting a collection (`CollectionInspector` holds `Add mode`).
-        if !u4_state.var_selected_id.is_empty()
-            && !active_vars
+                    .any(|c| s_of(&c.id) == u4_state.var_active_collection_id)
+            {
+                u4_state.var_active_collection_id =
+                    collections.first().map(|c| s_of(&c.id)).unwrap_or_default();
+            }
+            let active_col_id = u4_state.var_active_collection_id.clone();
+            let col_rows: Vec<VarCollectionRowData> = collections
                 .iter()
-                .any(|v| s_of(&v.id) == u4_state.var_selected_id)
-        {
-            u4_state.var_selected_id.clear();
-        }
-        let sel_var = active_vars
-            .iter()
-            .copied()
-            .find(|v| s_of(&v.id) == u4_state.var_selected_id);
-        u4.set_var_selected_id(u4_state.var_selected_id.as_str().into());
-        if let (Some(c), Some(sv)) = (active_col, sel_var) {
-            u4.set_var_sel_name(s_of(&sv.name).into());
-            u4.set_var_sel_css_name(var_css_name_of(&css_names, sv).into());
-            u4.set_var_sel_type(sv.type_.as_str().into());
-            u4.set_var_sel_description(s_of(&sv.description).into());
-            let sel_cells: Vec<VarValueCellData> = c
-                .modes
-                .iter()
-                .map(|m| {
-                    let raw = sv
-                        .values_by_mode
-                        .0
+                .map(|c| {
+                    let cid = s_of(&c.id);
+                    let count = all_vars
                         .iter()
-                        .find(|(k, _)| *k == m.mode_id)
-                        .map(|(_, val)| val);
-                    match (sv.type_, raw) {
-                        (VarType::Color, Some(VarValue::Color(col))) => VarValueCellData {
-                            mode_id: s_of(&m.mode_id).into(),
-                            mode_name: s_of(&m.name).into(),
-                            text: color_to_hex(col).into(),
-                            swatch: slint_color(col),
-                            is_color: true,
-                            is_bool: false,
-                            bool_val: false,
-                        },
-                        (VarType::Boolean, Some(VarValue::Bool(b))) => VarValueCellData {
-                            mode_id: s_of(&m.mode_id).into(),
-                            mode_name: s_of(&m.name).into(),
-                            text: if *b { "true" } else { "false" }.into(),
-                            swatch: slint::Color::default(),
-                            is_color: false,
-                            is_bool: true,
-                            bool_val: *b,
-                        },
-                        (VarType::Float, Some(VarValue::Num(n))) => VarValueCellData {
-                            mode_id: s_of(&m.mode_id).into(),
-                            mode_name: s_of(&m.name).into(),
-                            text: format!("{n}").into(),
-                            swatch: slint::Color::default(),
-                            is_color: false,
-                            is_bool: false,
-                            bool_val: false,
-                        },
-                        (VarType::String, Some(VarValue::Str(s))) => VarValueCellData {
-                            mode_id: s_of(&m.mode_id).into(),
-                            mode_name: s_of(&m.name).into(),
-                            text: s_of(s).into(),
-                            swatch: slint::Color::default(),
-                            is_color: false,
-                            is_bool: false,
-                            bool_val: false,
-                        },
-                        _ => VarValueCellData {
-                            mode_id: s_of(&m.mode_id).into(),
-                            mode_name: s_of(&m.name).into(),
-                            text: String::new().into(),
-                            swatch: slint::Color::from_rgb_u8(0, 0, 0),
-                            is_color: sv.type_ == VarType::Color,
-                            is_bool: sv.type_ == VarType::Boolean,
-                            bool_val: false,
-                        },
+                        .filter(|v| s_of(&v.collection_id) == cid)
+                        .count();
+                    VarCollectionRowData {
+                        active: cid == active_col_id,
+                        id: cid.into(),
+                        name: s_of(&c.name).into(),
+                        count: count as i32,
                     }
                 })
                 .collect();
-            u4.set_var_sel_cells(ModelRc::new(VecModel::from(sel_cells)));
-            let active_scopes = var_scopes_of(sv);
-            let scope_rows: Vec<VarScopeRowData> = scopes_for_var_type(sv.type_)
-                .iter()
-                .map(|(id, label)| VarScopeRowData {
-                    id: (*id).into(),
-                    label: (*label).into(),
-                    checked: active_scopes.iter().any(|s| s == id),
-                })
-                .collect();
-            u4.set_var_sel_scopes(ModelRc::new(VecModel::from(scope_rows)));
-        } else {
-            u4.set_var_sel_cells(ModelRc::default());
-            u4.set_var_sel_scopes(ModelRc::default());
-        }
+            u4.set_var_collections(ModelRc::new(VecModel::from(col_rows)));
 
-        // Bottom Stylesheet CSS preview via `core-token-stylesheet`.
-        let stylesheet_css = if let Some(c) = active_col {
-            let ids: Vec<JsString> = all_vars
-                .iter()
-                .filter(|v| v.collection_id == c.id)
-                .map(|v| v.id.clone())
-                .collect();
-            if ids.is_empty() {
-                String::new()
-            } else {
-                core_token_stylesheet::token_stylesheet_for(g, "css", &ids).unwrap_or_default()
+            let active_col = collections.iter().find(|c| s_of(&c.id) == active_col_id);
+            u4.set_var_active_collection_id(active_col_id.as_str().into());
+            u4.set_var_active_collection_name(
+                active_col.map(|c| s_of(&c.name)).unwrap_or_default().into(),
+            );
+            let mode_cols: Vec<VarModeColData> = active_col
+                .map(|c| {
+                    c.modes
+                        .iter()
+                        .map(|m| {
+                            let condition = if m.mode_id == c.default_mode_id {
+                                String::new()
+                            } else if let Some(cond) = m.condition.value() {
+                                s_of(cond)
+                            } else {
+                                core_design_tokens_css::default_mode_condition(c, m)
+                            };
+                            VarModeColData {
+                                id: s_of(&m.mode_id).into(),
+                                name: s_of(&m.name).into(),
+                                condition: condition.into(),
+                                is_default: m.mode_id == c.default_mode_id,
+                            }
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            u4.set_var_modes(ModelRc::new(VecModel::from(mode_cols)));
+
+            // Document-wide CSS variable names (`variableCSSNames`, packages/dom-css/src/tokens/names.ts).
+            let css_names: BTreeMap<String, String> =
+                core_design_tokens_css::variable_css_names(&all_vars)
+                    .into_iter()
+                    .collect();
+
+            let q = u4_state.var_search.trim().to_lowercase();
+            let tf = u4_state.var_type_filter.as_str();
+            u4.set_var_type_filter(tf.into());
+            let active_vars: Vec<&Variable> = active_col
+                .map(|c| {
+                    all_vars
+                        .iter()
+                        .filter(|v| v.collection_id == c.id)
+                        .filter(|v| tf == "ALL" || v.type_.as_str() == tf)
+                        .filter(|v| q.is_empty() || s_of(&v.name).to_lowercase().contains(&q))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let var_rows: Vec<VarRowData> = active_col
+                .map(|c| {
+                    active_vars
+                        .iter()
+                        .map(|v| {
+                            let cells: Vec<VarValueCellData> = c
+                                .modes
+                                .iter()
+                                .map(|m| {
+                                    let raw = v
+                                        .values_by_mode
+                                        .0
+                                        .iter()
+                                        .find(|(k, _)| *k == m.mode_id)
+                                        .map(|(_, val)| val);
+                                    match (v.type_, raw) {
+                                        (VarType::Color, Some(VarValue::Color(col))) => {
+                                            VarValueCellData {
+                                                mode_id: s_of(&m.mode_id).into(),
+                                                mode_name: s_of(&m.name).into(),
+                                                text: color_to_hex(col).into(),
+                                                swatch: slint_color(col),
+                                                is_color: true,
+                                                is_bool: false,
+                                                bool_val: false,
+                                            }
+                                        }
+                                        (VarType::Boolean, Some(VarValue::Bool(b))) => {
+                                            VarValueCellData {
+                                                mode_id: s_of(&m.mode_id).into(),
+                                                mode_name: s_of(&m.name).into(),
+                                                text: if *b { "true" } else { "false" }.into(),
+                                                swatch: slint::Color::default(),
+                                                is_color: false,
+                                                is_bool: true,
+                                                bool_val: *b,
+                                            }
+                                        }
+                                        (VarType::Float, Some(VarValue::Num(n))) => {
+                                            VarValueCellData {
+                                                mode_id: s_of(&m.mode_id).into(),
+                                                mode_name: s_of(&m.name).into(),
+                                                text: format!("{n}").into(),
+                                                swatch: slint::Color::default(),
+                                                is_color: false,
+                                                is_bool: false,
+                                                bool_val: false,
+                                            }
+                                        }
+                                        (VarType::String, Some(VarValue::Str(s))) => {
+                                            VarValueCellData {
+                                                mode_id: s_of(&m.mode_id).into(),
+                                                mode_name: s_of(&m.name).into(),
+                                                text: s_of(s).into(),
+                                                swatch: slint::Color::default(),
+                                                is_color: false,
+                                                is_bool: false,
+                                                bool_val: false,
+                                            }
+                                        }
+                                        _ => VarValueCellData {
+                                            mode_id: s_of(&m.mode_id).into(),
+                                            mode_name: s_of(&m.name).into(),
+                                            text: String::new().into(),
+                                            swatch: slint::Color::from_rgb_u8(0, 0, 0),
+                                            is_color: v.type_ == VarType::Color,
+                                            is_bool: v.type_ == VarType::Boolean,
+                                            bool_val: false,
+                                        },
+                                    }
+                                })
+                                .collect();
+                            let vtype = match v.type_ {
+                                VarType::Color => "COLOR",
+                                VarType::Float => "FLOAT",
+                                VarType::String => "STRING",
+                                VarType::Boolean => "BOOLEAN",
+                            };
+                            VarRowData {
+                                id: s_of(&v.id).into(),
+                                name: s_of(&v.name).into(),
+                                css_name: var_css_name_of(&css_names, v).into(),
+                                var_type: vtype.into(),
+                                cells: ModelRc::new(VecModel::from(cells)),
+                            }
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            u4.set_var_rows(ModelRc::new(VecModel::from(var_rows)));
+
+            // Keep selection empty when inspecting a collection (`CollectionInspector` holds `Add mode`).
+            if !u4_state.var_selected_id.is_empty()
+                && !active_vars
+                    .iter()
+                    .any(|v| s_of(&v.id) == u4_state.var_selected_id)
+            {
+                u4_state.var_selected_id.clear();
             }
-        } else {
-            String::new()
-        };
-        u4.set_var_stylesheet_css(stylesheet_css.into());
+            let sel_var = active_vars
+                .iter()
+                .copied()
+                .find(|v| s_of(&v.id) == u4_state.var_selected_id);
+            u4.set_var_selected_id(u4_state.var_selected_id.as_str().into());
+            if let (Some(c), Some(sv)) = (active_col, sel_var) {
+                u4.set_var_sel_name(s_of(&sv.name).into());
+                u4.set_var_sel_css_name(var_css_name_of(&css_names, sv).into());
+                u4.set_var_sel_type(sv.type_.as_str().into());
+                u4.set_var_sel_description(s_of(&sv.description).into());
+                let sel_cells: Vec<VarValueCellData> = c
+                    .modes
+                    .iter()
+                    .map(|m| {
+                        let raw = sv
+                            .values_by_mode
+                            .0
+                            .iter()
+                            .find(|(k, _)| *k == m.mode_id)
+                            .map(|(_, val)| val);
+                        match (sv.type_, raw) {
+                            (VarType::Color, Some(VarValue::Color(col))) => VarValueCellData {
+                                mode_id: s_of(&m.mode_id).into(),
+                                mode_name: s_of(&m.name).into(),
+                                text: color_to_hex(col).into(),
+                                swatch: slint_color(col),
+                                is_color: true,
+                                is_bool: false,
+                                bool_val: false,
+                            },
+                            (VarType::Boolean, Some(VarValue::Bool(b))) => VarValueCellData {
+                                mode_id: s_of(&m.mode_id).into(),
+                                mode_name: s_of(&m.name).into(),
+                                text: if *b { "true" } else { "false" }.into(),
+                                swatch: slint::Color::default(),
+                                is_color: false,
+                                is_bool: true,
+                                bool_val: *b,
+                            },
+                            (VarType::Float, Some(VarValue::Num(n))) => VarValueCellData {
+                                mode_id: s_of(&m.mode_id).into(),
+                                mode_name: s_of(&m.name).into(),
+                                text: format!("{n}").into(),
+                                swatch: slint::Color::default(),
+                                is_color: false,
+                                is_bool: false,
+                                bool_val: false,
+                            },
+                            (VarType::String, Some(VarValue::Str(s))) => VarValueCellData {
+                                mode_id: s_of(&m.mode_id).into(),
+                                mode_name: s_of(&m.name).into(),
+                                text: s_of(s).into(),
+                                swatch: slint::Color::default(),
+                                is_color: false,
+                                is_bool: false,
+                                bool_val: false,
+                            },
+                            _ => VarValueCellData {
+                                mode_id: s_of(&m.mode_id).into(),
+                                mode_name: s_of(&m.name).into(),
+                                text: String::new().into(),
+                                swatch: slint::Color::from_rgb_u8(0, 0, 0),
+                                is_color: sv.type_ == VarType::Color,
+                                is_bool: sv.type_ == VarType::Boolean,
+                                bool_val: false,
+                            },
+                        }
+                    })
+                    .collect();
+                u4.set_var_sel_cells(ModelRc::new(VecModel::from(sel_cells)));
+                let active_scopes = var_scopes_of(sv);
+                let scope_rows: Vec<VarScopeRowData> = scopes_for_var_type(sv.type_)
+                    .iter()
+                    .map(|(id, label)| VarScopeRowData {
+                        id: (*id).into(),
+                        label: (*label).into(),
+                        checked: active_scopes.iter().any(|s| s == id),
+                    })
+                    .collect();
+                u4.set_var_sel_scopes(ModelRc::new(VecModel::from(scope_rows)));
+            } else {
+                u4.set_var_sel_cells(ModelRc::default());
+                u4.set_var_sel_scopes(ModelRc::default());
+            }
+
+            // Bottom Stylesheet CSS preview via `core-token-stylesheet`.
+            let stylesheet_css = if let Some(c) = active_col {
+                let ids: Vec<JsString> = all_vars
+                    .iter()
+                    .filter(|v| v.collection_id == c.id)
+                    .map(|v| v.id.clone())
+                    .collect();
+                if ids.is_empty() {
+                    String::new()
+                } else {
+                    core_token_stylesheet::token_stylesheet_for(g, "css", &ids).unwrap_or_default()
+                }
+            } else {
+                String::new()
+            };
+            u4.set_var_stylesheet_css(stylesheet_css.into());
+        } // end if u4_state.variables_open
 
         // Variable binding popover
         u4.set_var_bind_open(u4_state.var_bind_open);
@@ -1501,17 +1532,22 @@ impl Shell {
         u4.set_var_mode_menu_open(u4_state.var_mode_menu_open);
         u4.set_var_mode_menu_y(u4_state.var_mode_menu_y);
         u4.set_var_mode_menu_col(u4_state.var_mode_menu_col.as_str().into());
-        let mode_cols_menu: Vec<VarModeMenuColData> = collections
-            .iter()
-            .map(|c| VarModeMenuColData {
-                id: s_of(&c.id).into(),
-                name: s_of(&c.name).into(),
-            })
-            .collect();
-        u4.set_var_mode_cols(ModelRc::new(VecModel::from(mode_cols_menu)));
-        if !u4_state.var_mode_menu_col.is_empty() {
-            let modes = collection_mode_options(&app, &u4_state.var_mode_menu_col);
-            u4.set_var_mode_modes(ModelRc::new(VecModel::from(modes)));
+        if u4_state.var_mode_menu_open {
+            let mode_cols_menu: Vec<VarModeMenuColData> = g
+                .vars()
+                .collections()
+                .values()
+                .filter(|c| !c.is_deleted())
+                .map(|c| VarModeMenuColData {
+                    id: s_of(&c.id).into(),
+                    name: s_of(&c.name).into(),
+                })
+                .collect();
+            u4.set_var_mode_cols(ModelRc::new(VecModel::from(mode_cols_menu)));
+            if !u4_state.var_mode_menu_col.is_empty() {
+                let modes = collection_mode_options(&app, &u4_state.var_mode_menu_col);
+                u4.set_var_mode_modes(ModelRc::new(VecModel::from(modes)));
+            }
         }
 
         // -- Prototype section --
@@ -1838,110 +1874,112 @@ impl Shell {
             u4.set_dm_selection_pinned(
                 !design_sel_ids.is_empty() && design_sel_ids.iter().all(|id| ex_ids.contains(id)),
             );
-            let report = describe_design_memory_json(g).ok();
-            let count_group = |key: &str| -> usize {
-                report
-                    .as_ref()
-                    .and_then(|r| r.get("groups"))
-                    .and_then(|gr| gr.get(key))
-                    .map(|g| {
-                        g.get("allowed")
-                            .and_then(Value::as_array)
-                            .map_or(0, Vec::len)
-                            + g.get("more").and_then(Value::as_u64).unwrap_or(0) as usize
-                    })
-                    .unwrap_or(0)
-            };
-            let n_colors = count_group("colors");
-            let n_fonts = count_group("fonts");
-            let n_sizes = count_group("fontSizes");
-            let n_dec = mem
-                .get("decisions")
-                .and_then(Value::as_array)
-                .map_or(0, Vec::len);
-            let n_ex = ex_ids.len();
-            u4.set_dm_summary_colors(format!("{n_colors} colors").into());
-            u4.set_dm_summary_fonts(format!("{n_fonts} fonts").into());
-            u4.set_dm_summary_sizes(format!("{n_sizes} sizes").into());
-            u4.set_dm_summary_decisions(format!("{n_dec} decisions").into());
-            u4.set_dm_summary_examples(format!("{n_ex} examples").into());
-
-            let mut rules = Vec::new();
-            for group in ["colors", "fonts", "fontSizes", "spacing", "radius"] {
-                if let Some(vals) = mem
-                    .get(group)
-                    .and_then(|o| o.get("values"))
+            if u4_state.dm_state.open || u4_state.dm_state.learn_from.is_some() {
+                let report = describe_design_memory_json(g).ok();
+                let count_group = |key: &str| -> usize {
+                    report
+                        .as_ref()
+                        .and_then(|r| r.get("groups"))
+                        .and_then(|gr| gr.get(key))
+                        .map(|g| {
+                            g.get("allowed")
+                                .and_then(Value::as_array)
+                                .map_or(0, Vec::len)
+                                + g.get("more").and_then(Value::as_u64).unwrap_or(0) as usize
+                        })
+                        .unwrap_or(0)
+                };
+                let n_colors = count_group("colors");
+                let n_fonts = count_group("fonts");
+                let n_sizes = count_group("fontSizes");
+                let n_dec = mem
+                    .get("decisions")
                     .and_then(Value::as_array)
-                {
-                    for val in vals {
-                        let label = match val {
-                            Value::String(s) => s.clone(),
-                            Value::Number(n) => n.to_string(),
-                            other => other.to_string(),
-                        };
-                        let (has_swatch, swatch) = if group == "colors" {
-                            if let Some(c) = parse_hex_color(&label) {
-                                (true, slint_color(&c))
+                    .map_or(0, Vec::len);
+                let n_ex = ex_ids.len();
+                u4.set_dm_summary_colors(format!("{n_colors} colors").into());
+                u4.set_dm_summary_fonts(format!("{n_fonts} fonts").into());
+                u4.set_dm_summary_sizes(format!("{n_sizes} sizes").into());
+                u4.set_dm_summary_decisions(format!("{n_dec} decisions").into());
+                u4.set_dm_summary_examples(format!("{n_ex} examples").into());
+
+                let mut rules = Vec::new();
+                for group in ["colors", "fonts", "fontSizes", "spacing", "radius"] {
+                    if let Some(vals) = mem
+                        .get(group)
+                        .and_then(|o| o.get("values"))
+                        .and_then(Value::as_array)
+                    {
+                        for val in vals {
+                            let label = match val {
+                                Value::String(s) => s.clone(),
+                                Value::Number(n) => n.to_string(),
+                                other => other.to_string(),
+                            };
+                            let (has_swatch, swatch) = if group == "colors" {
+                                if let Some(c) = parse_hex_color(&label) {
+                                    (true, slint_color(&c))
+                                } else {
+                                    (false, slint::Color::default())
+                                }
                             } else {
                                 (false, slint::Color::default())
-                            }
-                        } else {
-                            (false, slint::Color::default())
-                        };
-                        rules.push(DesignMemoryRuleData {
-                            group: group.into(),
-                            value: label.as_str().into(),
-                            label: label.into(),
-                            swatch,
-                            has_swatch,
-                        });
+                            };
+                            rules.push(DesignMemoryRuleData {
+                                group: group.into(),
+                                value: label.as_str().into(),
+                                label: label.into(),
+                                swatch,
+                                has_swatch,
+                            });
+                        }
                     }
                 }
+                u4.set_dm_rules(ModelRc::new(VecModel::from(rules)));
+
+                let decisions: Vec<DesignMemoryDecisionData> = mem
+                    .get("decisions")
+                    .and_then(Value::as_array)
+                    .map(|arr| {
+                        arr.iter()
+                            .map(|d| DesignMemoryDecisionData {
+                                id: d.get("id").and_then(Value::as_str).unwrap_or("").into(),
+                                text: d.get("text").and_then(Value::as_str).unwrap_or("").into(),
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                u4.set_dm_decisions(ModelRc::new(VecModel::from(decisions)));
+
+                let examples: Vec<DesignMemoryExampleData> = mem
+                    .get("examples")
+                    .and_then(Value::as_array)
+                    .map(|arr| {
+                        arr.iter()
+                            .map(|e| {
+                                let nid = e.get("nodeId").and_then(Value::as_str).unwrap_or("");
+                                let name = g
+                                    .node(&js_str(nid))
+                                    .and_then(|n| n.name.value())
+                                    .map(s_of)
+                                    .unwrap_or_else(|| nid.to_owned());
+                                let pname = g
+                                    .page_of(&js_str(nid))
+                                    .and_then(|p| g.node(&p))
+                                    .and_then(|n| n.name.value())
+                                    .map(s_of)
+                                    .unwrap_or_default();
+                                DesignMemoryExampleData {
+                                    node_id: nid.into(),
+                                    name: name.into(),
+                                    page_name: pname.into(),
+                                }
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                u4.set_dm_examples(ModelRc::new(VecModel::from(examples)));
             }
-            u4.set_dm_rules(ModelRc::new(VecModel::from(rules)));
-
-            let decisions: Vec<DesignMemoryDecisionData> = mem
-                .get("decisions")
-                .and_then(Value::as_array)
-                .map(|arr| {
-                    arr.iter()
-                        .map(|d| DesignMemoryDecisionData {
-                            id: d.get("id").and_then(Value::as_str).unwrap_or("").into(),
-                            text: d.get("text").and_then(Value::as_str).unwrap_or("").into(),
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            u4.set_dm_decisions(ModelRc::new(VecModel::from(decisions)));
-
-            let examples: Vec<DesignMemoryExampleData> = mem
-                .get("examples")
-                .and_then(Value::as_array)
-                .map(|arr| {
-                    arr.iter()
-                        .map(|e| {
-                            let nid = e.get("nodeId").and_then(Value::as_str).unwrap_or("");
-                            let name = g
-                                .node(&js_str(nid))
-                                .and_then(|n| n.name.value())
-                                .map(s_of)
-                                .unwrap_or_else(|| nid.to_owned());
-                            let pname = g
-                                .page_of(&js_str(nid))
-                                .and_then(|p| g.node(&p))
-                                .and_then(|n| n.name.value())
-                                .map(s_of)
-                                .unwrap_or_default();
-                            DesignMemoryExampleData {
-                                node_id: nid.into(),
-                                name: name.into(),
-                                page_name: pname.into(),
-                            }
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            u4.set_dm_examples(ModelRc::new(VecModel::from(examples)));
         } else {
             u4.set_dm_selection_pinned(false);
             u4.set_dm_rules(ModelRc::default());
@@ -2010,7 +2048,11 @@ impl Shell {
                         app_design_extras::design_check::format::rule_title(&rule_id, &msgs);
                     let help = app_design_extras::design_check::format::rule_help(&rule_id, &msgs)
                         .unwrap_or_default();
-                    let open = !u4_state.lint_collapsed_groups.contains(&rule_id);
+                    let open = u4_state
+                        .lint_group_open
+                        .get(&rule_id)
+                        .copied()
+                        .unwrap_or_else(|| severity != "info");
                     let raw_issues = grp
                         .get("issues")
                         .and_then(Value::as_array)
@@ -4075,9 +4117,20 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         u4.on_lint_toggle_group(move |rule_id| {
             with(&|s| {
                 let mut st = s.u4.borrow_mut();
-                if !st.lint_collapsed_groups.remove(rule_id.as_str()) {
-                    st.lint_collapsed_groups.insert(rule_id.to_string());
-                }
+                let cur = st
+                    .lint_group_open
+                    .get(rule_id.as_str())
+                    .copied()
+                    .unwrap_or_else(|| {
+                        st.lint_issues_cache
+                            .iter()
+                            .find(|i| {
+                                i.get("ruleId").and_then(Value::as_str) == Some(rule_id.as_str())
+                            })
+                            .and_then(|i| i.get("severity").and_then(Value::as_str))
+                            .is_some_and(|sev| sev != "info")
+                    });
+                st.lint_group_open.insert(rule_id.to_string(), !cur);
                 drop(st);
                 s.refresh_u4();
             });

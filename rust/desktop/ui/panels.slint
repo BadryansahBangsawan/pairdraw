@@ -1143,15 +1143,15 @@ component DesignPanel inherits Rectangle {
                     accessible-role: text;
                     accessible-label: Panels.header-name;
                 }
-                if Panels.design-mode == 1: PanelIconButton {
-                    icon: @image-url("icons/shapes.svg");
-                    label: Panels.mask-label;
-                    clicked => { Panels.action("mask"); }
-                }
                 if U4.show-add-variant: PanelIconButton {
                     icon: @image-url("icons/diamond-plus.svg");
                     label: "Add variant";
                     clicked => { U4.component-action("add-variant"); }
+                }
+                if Panels.design-mode == 1: PanelIconButton {
+                    icon: @image-url("icons/shapes.svg");
+                    label: Panels.mask-label;
+                    clicked => { Panels.action("mask"); }
                 }
                 if U4.show-combine-variants: PanelIconButton {
                     icon: @image-url("icons/component.svg");
@@ -1292,71 +1292,6 @@ component DesignPanel inherits Rectangle {
                     }
                 }
             }
-            if U4.show-variants-section: Section {
-                title: "Variants";
-                SectionHeading {
-                    title: "Variants";
-                }
-                for prop in U4.variant-props: VerticalLayout {
-                    spacing: 3px;
-                    FieldLabel {
-                        text: prop.name;
-                    }
-                    Rectangle {
-                        height: 24px;
-                        border-radius: 6px;
-                        background: Theme.panel-field;
-                        border-width: 1px;
-                        border-color: U4.variant-conflict ? Theme.error : (vp-ti.has-focus ? Theme.accent : transparent);
-                        vp-ti := TextInput {
-                            x: 8px;
-                            y: 0px;
-                            width: max(0px, parent.width - 16px);
-                            height: parent.height;
-                            text: prop.value;
-                            font-size: 11.5px;
-                            color: Theme.surface;
-                            vertical-alignment: center;
-                            single-line: true;
-                            accessible-role: text-input;
-                            accessible-label: prop.name;
-                            accepted => { U4.set-variant-value(prop.id, self.text); }
-                        }
-                    }
-                }
-                if U4.variant-conflict: Text {
-                    text: "Duplicate variant values. Each variant in a set needs a unique combination.";
-                    wrap: word-wrap;
-                    font-size: 10.5px;
-                    color: Theme.error;
-                    accessible-role: text;
-                }
-            }
-            if U4.is-instance && U4.instance-variants.length > 0: Section {
-                title: "Properties";
-                SectionHeading {
-                    title: "Properties";
-                }
-                for prop in U4.instance-variants: HorizontalLayout {
-                    height: 26px;
-                    spacing: 8px;
-                    Text {
-                        width: 84px;
-                        text: prop.name;
-                        font-size: 11px;
-                        color: Theme.muted;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        accessible-role: none;
-                    }
-                    SelectBox {
-                        horizontal-stretch: 1;
-                        label: prop.name;
-                        value: prop.value;
-                        menu: "instance-variant:" + prop.name;
-                    }
-                }
-            }
             if U4.comp-show-docs: Section {
                 title: "Description";
                 SectionHeading {
@@ -1483,22 +1418,92 @@ component DesignPanel inherits Rectangle {
                     value: U4.comp-annotation-category-label;
                     menu: "comp-annotation-cat:0";
                 }
-                Rectangle {
-                    height: 22px;
-                    background: transparent;
-                    accessible-role: button;
-                    accessible-label: "Remove annotation";
-                    accessible-action-default => { U4.comp-remove-annotation(); }
+                HorizontalLayout {
+                    alignment: start;
+                    Rectangle {
+                        height: 22px;
+                        width: rma-lbl.preferred-width;
+                        background: transparent;
+                        accessible-role: button;
+                        accessible-label: "Remove annotation";
+                        accessible-action-default => { U4.comp-remove-annotation(); }
+                        rma-lbl := Text {
+                            text: "Remove annotation";
+                            font-size: 11px;
+                            color: rma-t.has-hover ? Theme.surface : Theme.muted;
+                            vertical-alignment: center;
+                            horizontal-alignment: left;
+                            accessible-role: none;
+                        }
+                        rma-t := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { U4.comp-remove-annotation(); }
+                        }
+                    }
+                }
+            }
+            if U4.show-variants-section: Section {
+                title: "Variants";
+                SectionHeading {
+                    title: "Variants";
+                }
+                for prop in U4.variant-props: VerticalLayout {
+                    spacing: 3px;
+                    FieldLabel {
+                        text: prop.name;
+                    }
+                    Rectangle {
+                        height: 24px;
+                        border-radius: 6px;
+                        background: Theme.panel-field;
+                        border-width: 1px;
+                        border-color: U4.variant-conflict ? Theme.error : (vp-ti.has-focus ? Theme.accent : transparent);
+                        vp-ti := TextInput {
+                            x: 8px;
+                            y: 0px;
+                            width: max(0px, parent.width - 16px);
+                            height: parent.height;
+                            text: prop.value;
+                            font-size: 11.5px;
+                            color: Theme.surface;
+                            vertical-alignment: center;
+                            single-line: true;
+                            accessible-role: text-input;
+                            accessible-label: prop.name;
+                            accepted => { U4.set-variant-value(prop.id, self.text); }
+                        }
+                    }
+                }
+                if U4.variant-conflict: Text {
+                    text: "Duplicate variant values. Each variant in a set needs a unique combination.";
+                    wrap: word-wrap;
+                    font-size: 10.5px;
+                    color: Theme.error;
+                    accessible-role: text;
+                }
+            }
+            if U4.is-instance && U4.instance-variants.length > 0: Section {
+                title: "Properties";
+                SectionHeading {
+                    title: "Properties";
+                }
+                for prop in U4.instance-variants: HorizontalLayout {
+                    height: 26px;
+                    spacing: 8px;
                     Text {
-                        text: "Remove annotation";
+                        width: 84px;
+                        text: prop.name;
                         font-size: 11px;
-                        color: rma-t.has-hover ? Theme.surface : Theme.muted;
+                        color: Theme.muted;
                         vertical-alignment: center;
+                        overflow: elide;
                         accessible-role: none;
                     }
-                    rma-t := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { U4.comp-remove-annotation(); }
+                    SelectBox {
+                        horizontal-stretch: 1;
+                        label: prop.name;
+                        value: prop.value;
+                        menu: "instance-variant:" + prop.name;
                     }
                 }
             }

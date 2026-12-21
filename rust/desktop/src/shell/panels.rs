@@ -876,14 +876,19 @@ impl Shell {
 
     /// After an edit from the sidebar: the canvas follows the editor's page, then everything that
     /// shows the document refreshes.
+    /// After an edit from the sidebar: the canvas follows the editor's page, then everything that
+    /// shows the document refreshes.
     pub(super) fn after_panel_edit(&mut self) {
         if let Some(app) = self.app() {
             let mut app = app.borrow_mut();
             app.follow_page();
             app.dirty = true;
         }
+        let gen_before = self.u4.borrow().refresh_gen;
         self.refresh_workspace();
-        self.refresh_u4();
+        if self.u4.borrow().refresh_gen == gen_before {
+            self.refresh_u4();
+        }
         (self.redraw)();
     }
 

@@ -843,6 +843,7 @@ fn u4_shot_state(
         }
         "variables" => {
             drag("RECTANGLE", 240.0, 200.0, 400.0, 320.0);
+            panels.invoke_choose_view("design".into());
             shell.borrow_mut().dispatch("variables");
             u4.invoke_variables_create_collection();
             u4.invoke_variables_add_mode();
@@ -874,6 +875,7 @@ fn u4_shot_state(
             panels.set_design_scroll(-420.0);
         }
         "comment" => {
+            shell.borrow().set_comment_author_for_shot("Olive Badger");
             drag("FRAME", 220.0, 160.0, 560.0, 420.0);
             shell.borrow_mut().choose_tool("COMMENT");
             click(380.0, 270.0, false);
@@ -882,8 +884,8 @@ fn u4_shot_state(
             u4.invoke_comment_submit_reply(tid, "Agreed, moving to 16px.".into());
         }
         "lint" => {
-            drag("RECTANGLE", 200.0, 180.0, 420.0, 320.0);
-            drag("FRAME", 460.0, 180.0, 640.0, 320.0);
+            drag("RECTANGLE", 100.0, 180.0, 320.0, 320.0);
+            drag("FRAME", 360.0, 180.0, 540.0, 320.0);
             panels.invoke_choose_view("design".into());
             panels.invoke_choose_properties_tab("lint".into());
         }

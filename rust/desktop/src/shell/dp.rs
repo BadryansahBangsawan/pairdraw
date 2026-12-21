@@ -904,7 +904,7 @@ fn track_row(axis: &str, index: usize, track: &GridTrack) -> GridTrackRowData {
 }
 
 /// Fills all lane-DP properties on `Panels`.
-pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
+pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState, skip_heavy: bool) {
     let graph = app.document.graph();
     let ids = &app.editor.state.selected_ids;
     let nodes: Vec<&SceneNode> = ids.iter().filter_map(|id| graph.node(id)).collect();
@@ -927,7 +927,9 @@ pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
             .node(&app.editor.state.current_page_id)
             .map(|p| applied_var_mode_rows(graph, p))
             .unwrap_or_default();
-        panels.set_applied_var_modes(ModelRc::new(VecModel::from(page_modes)));
+        super::panels::sync_rows(panels.get_applied_var_modes(), page_modes, |m| {
+            panels.set_applied_var_modes(m)
+        });
         panels.set_show_frame_preset(false);
         panels.set_show_constraints(false);
         panels.set_show_mask(false);
@@ -1119,7 +1121,7 @@ pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
             })
             .unwrap_or_default();
         panels.set_grid_cols(ModelRc::new(VecModel::from(cols)));
-        panels.set_grid_rows(ModelRc::new(VecModel::from(rows)));
+        super::panels::sync_rows(panels.get_grid_rows(), rows, |m| panels.set_grid_rows(m));
         panels.set_grid_col_gap(
             number_text(core_editor::panel::panel_number(
                 num(&first.grid_column_gap),
@@ -1295,7 +1297,9 @@ pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
     let applied = single
         .map(|n| applied_var_mode_rows(graph, n))
         .unwrap_or_default();
-    panels.set_applied_var_modes(ModelRc::new(VecModel::from(applied)));
+    super::panels::sync_rows(panels.get_applied_var_modes(), applied, |m| {
+        panels.set_applied_var_modes(m)
+    });
 
     // Mask section (`MaskSection.vue`).
     let show_mask = nodes.iter().all(|n| n.is_mask.value() == Some(&true));
@@ -1425,55 +1429,58 @@ pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
         panels.set_show_text_content(false);
     }
 
-    // Shared styles visibility/labels for fill, stroke, effect, text, grid.
-    let (fv, fh, fl) = style_display_name(graph, &nodes, "fill");
-    panels.set_fill_style_visible(fv);
-    panels.set_fill_style_has(fh);
-    panels.set_fill_style_label(fl.into());
-    panels.set_fill_style_can_create(app.editor.can_create_style(graph, "fill"));
+    if !skip_heavy {
+        // Shared styles visibility/labels for fill, stroke, effect, text, grid.
+        let (fv, fh, fl) = style_display_name(graph, &nodes, "fill");
+        panels.set_fill_style_visible(fv);
+        panels.set_fill_style_has(fh);
+        panels.set_fill_style_label(fl.into());
+        panels.set_fill_style_can_create(app.editor.can_create_style(graph, "fill"));
 
-    let (sv, sh, sl) = style_display_name(graph, &nodes, "stroke");
-    panels.set_stroke_style_visible(sv);
-    panels.set_stroke_style_has(sh);
-    panels.set_stroke_style_label(sl.into());
-    panels.set_stroke_style_can_create(app.editor.can_create_style(graph, "stroke"));
+        let (sv, sh, sl) = style_display_name(graph, &nodes, "stroke");
+        panels.set_stroke_style_visible(sv);
+        panels.set_stroke_style_has(sh);
+        panels.set_stroke_style_label(sl.into());
+        panels.set_stroke_style_can_create(app.editor.can_create_style(graph, "stroke"));
 
-    let (ev, eh, el) = style_display_name(graph, &nodes, "effect");
-    panels.set_effect_style_visible(ev);
-    panels.set_effect_style_has(eh);
-    panels.set_effect_style_label(el.into());
-    panels.set_effect_style_can_create(app.editor.can_create_style(graph, "effect"));
+        let (ev, eh, el) = style_display_name(graph, &nodes, "effect");
+        panels.set_effect_style_visible(ev);
+        panels.set_effect_style_has(eh);
+        panels.set_effect_style_label(el.into());
+        panels.set_effect_style_can_create(app.editor.can_create_style(graph, "effect"));
 
-    let (tv, th, tl) = style_display_name(graph, &nodes, "text");
-    panels.set_text_style_visible(tv);
-    panels.set_text_style_has(th);
-    panels.set_text_style_label(tl.into());
+        let (tv, th, tl) = style_display_name(graph, &nodes, "text");
+        panels.set_text_style_visible(tv);
+        panels.set_text_style_has(th);
+        panels.set_text_style_label(tl.into());
 
-    let (gv, gh, gl) = style_display_name(graph, &nodes, "grid");
-    panels.set_grid_style_visible(gv);
-    panels.set_grid_style_has(gh);
-    panels.set_grid_style_label(gl.into());
+        let (gv, gh, gl) = style_display_name(graph, &nodes, "grid");
+        panels.set_grid_style_visible(gv);
+        panels.set_grid_style_has(gh);
+        panels.set_grid_style_label(gl.into());
 
-    // Selection colors (`SelectionColorsSection.vue`).
-    let (sc_show, sc_list) = compute_selection_colors(graph, ids);
-    panels.set_show_selection_colors(sc_show);
-    if sc_show {
-        let rows: Vec<SelectionColorRowData> = sc_list
-            .iter()
-            .enumerate()
-            .map(|(i, c)| SelectionColorRowData {
-                index: i as i32,
-                swatch: slint_color(&c.color, 1.0),
-                hex: hex(&c.color).into(),
-                opacity: number_text((c.opacity * 100.0).round()).into(),
-            })
-            .collect();
-        state.selection_colors = sc_list;
-        panels.set_selection_colors(ModelRc::new(VecModel::from(rows)));
-    } else {
-        state.selection_colors.clear();
+        // Selection colors (`SelectionColorsSection.vue`).
+        let (sc_show, sc_list) = compute_selection_colors(graph, ids);
+        panels.set_show_selection_colors(sc_show);
+        if sc_show {
+            let rows: Vec<SelectionColorRowData> = sc_list
+                .iter()
+                .enumerate()
+                .map(|(i, c)| SelectionColorRowData {
+                    index: i as i32,
+                    swatch: slint_color(&c.color, 1.0),
+                    hex: hex(&c.color).into(),
+                    opacity: number_text((c.opacity * 100.0).round()).into(),
+                })
+                .collect();
+            state.selection_colors = sc_list;
+            super::panels::sync_rows(panels.get_selection_colors(), rows, |m| {
+                panels.set_selection_colors(m)
+            });
+        } else {
+            state.selection_colors.clear();
+        }
     }
-
     // Numeric variable binding active indicators.
     if let Some(node) = single {
         panels.set_bound_opacity(is_bound(node, "opacity"));

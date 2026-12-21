@@ -536,6 +536,16 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
     }
     {
         let with = with.clone();
+        u8_g.on_fill_set_tile_scale(move |text| with(&|s| s.fill_picker_set_tile_scale(&text)));
+    }
+    {
+        let with = with.clone();
+        u8_g.on_fill_set_filter(move |key, value| {
+            with(&|s| s.fill_picker_set_filter(&key, f64::from(value)));
+        });
+    }
+    {
+        let with = with.clone();
         u8_g.on_fill_remove_bg(move || {
             with(&|s| {
                 if let Some(id) = s.single_selected_id() {
@@ -1979,6 +1989,27 @@ impl Shell {
                 .and_then(Value::as_str)
                 .unwrap_or("FILL")
                 .to_owned();
+            let tile_scale = fill
+                .get("scale")
+                .and_then(Value::as_f64)
+                .filter(|s| *s > 0.0)
+                .unwrap_or(1.0);
+            let filters = fill.get("filters");
+            let fval = |k: &str| {
+                filters
+                    .and_then(|f| f.get(k))
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0) as f32
+            };
+            let filter_vals = [
+                fval("exposure"),
+                fval("contrast"),
+                fval("saturation"),
+                fval("temperature"),
+                fval("tint"),
+                fval("highlights"),
+                fval("shadows"),
+            ];
             let top_hash = vectorizable_image_fill(node);
             let can_edit_bg = !hash.is_empty() && top_hash.as_deref() == Some(hash.as_str());
             let bytes = if hash.is_empty() {
@@ -1990,13 +2021,22 @@ impl Shell {
                     .get(&JsString::from(hash.as_str()))
                     .cloned()
             };
-            Some((hash, scale_mode, can_gen, can_edit_bg, bytes))
+            Some((
+                hash,
+                scale_mode,
+                tile_scale,
+                filter_vals,
+                can_gen,
+                can_edit_bg,
+                bytes,
+            ))
         });
 
         let running = self.u8.borrow().running;
         u8_g.set_fill_running(running);
 
-        if let Some((hash, scale_mode, can_gen, can_edit_bg, bytes)) = info {
+        if let Some((hash, scale_mode, tile_scale, filter_vals, can_gen, can_edit_bg, bytes)) = info
+        {
             u8_g.set_fill_can_generate(can_gen);
             u8_g.set_fill_can_edit_bg(can_edit_bg);
             let scale_idx = IMAGE_SCALE_MODES
@@ -2006,6 +2046,15 @@ impl Shell {
             u8_g.set_fill_scale_index(scale_idx as i32);
             u8_g.set_fill_scale_mode(IMAGE_SCALE_LABELS[scale_idx].into());
             u8_g.set_fill_show_rotate(!matches!(scale_mode.as_str(), "CROP" | "STRETCH"));
+            u8_g.set_fill_show_tile_scale(scale_mode == "TILE");
+            u8_g.set_fill_tile_scale(format!("{}", (tile_scale * 100.0).round() as i64).into());
+            u8_g.set_fill_exposure(filter_vals[0]);
+            u8_g.set_fill_contrast(filter_vals[1]);
+            u8_g.set_fill_saturation(filter_vals[2]);
+            u8_g.set_fill_temperature(filter_vals[3]);
+            u8_g.set_fill_tint(filter_vals[4]);
+            u8_g.set_fill_highlights(filter_vals[5]);
+            u8_g.set_fill_shadows(filter_vals[6]);
 
             if hash.is_empty() {
                 u8_g.set_fill_has_image(false);
@@ -2118,6 +2167,46 @@ impl Shell {
     }
 
     pub(super) fn fill_picker_rotate_90(&mut self) {
+        self.mutate_picker_image_fill("Change fills", |obj| {
+            let cur = obj
+                .get("imageRotation")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0);
+            obj.insert("imageRotation".to_owned(), json!((cur + 90.0) % 360.0));
+        });
+    }
+
+    pub(super) fn fill_picker_set_tile_scale(&mut self, text: &str) {
+        let trimmed = text.trim().trim_end_matches('%').trim();
+        let Ok(pct) = trimmed.parse::<f64>() else {
+            return;
+        };
+        if pct.is_finite() && pct > 0.0 {
+            self.mutate_picker_image_fill("Change fills", |obj| {
+                obj.insert("scale".to_owned(), json!(pct / 100.0));
+            });
+        }
+    }
+
+    pub(super) fn fill_picker_set_filter(&mut self, key: &str, value: f64) {
+        let clamped = value.clamp(-1.0, 1.0);
+        let snapped = if clamped.abs() < 0.05 { 0.0 } else { clamped };
+        let key_owned = key.to_owned();
+        self.mutate_picker_image_fill("Adjust image", |obj| {
+            let filters = obj
+                .entry("filters")
+                .or_insert_with(|| Value::Object(serde_json::Map::new()));
+            if let Some(map) = filters.as_object_mut() {
+                map.insert(key_owned.clone(), json!(snapped));
+            }
+        });
+    }
+
+    fn mutate_picker_image_fill(
+        &mut self,
+        label: &str,
+        edit: impl FnOnce(&mut serde_json::Map<String, Value>),
+    ) {
         let Some(fill_index) = parse_picker_fill_index(self.panels_state().picker.as_deref())
         else {
             return;
@@ -2142,11 +2231,7 @@ impl Shell {
                 .cloned()
                 .unwrap_or_default();
             if let Some(obj) = fills.get_mut(fill_index).and_then(Value::as_object_mut) {
-                let cur = obj
-                    .get("imageRotation")
-                    .and_then(Value::as_f64)
-                    .unwrap_or(0.0);
-                obj.insert("imageRotation".to_owned(), json!((cur + 90.0) % 360.0));
+                edit(obj);
             }
             let patch: NodePatch = decode_node_patch(&json!({ "fills": fills }).to_string())?;
             let crate::App {
@@ -2156,7 +2241,7 @@ impl Shell {
                 document.graph_mut(),
                 &node_id,
                 &patch,
-                JsString::from("Change fills"),
+                JsString::from(label),
             )?;
             app.dirty = true;
             Ok(())

@@ -424,6 +424,243 @@ fn lane_dp_design_panel_sections_end_to_end() {
     );
     assert!(panels.get_sel_show_spacing());
     panels.invoke_field("sel-spacing".into(), "48".into());
+    // Multi-selection shows Radius even when an ellipse is included (`helpers.ts:89`).
+    assert!(panels.get_show_radius());
+    assert!(!panels.get_radius_disabled());
+
+    // 17. Pass 2: Fill per-row blend mode.
+    {
+        let mut a = app.borrow_mut();
+        a.editor.set_selected_ids(vec![frame_id.clone()]);
+    }
+    shell.borrow_mut().refresh_panels(true);
+    assert!(panels.get_fills().row_count() >= 1);
+    panels.invoke_open_menu("fill-blend:0".into(), 0.0, 0.0, 120.0);
+    panels.invoke_menu_pick(2); // Multiply (or non-normal blend mode)
+    assert_ne!(
+        app.borrow()
+            .document
+            .graph()
+            .node(&frame_id)
+            .expect("frame")
+            .fills
+            .value()
+            .and_then(|f| f.first())
+            .and_then(|f| f.blend_mode.value())
+            .map(|b| b.as_str()),
+        Some("NORMAL")
+    );
+
+    // 18. Pass 2: Typography list style & line-height mode.
+    {
+        let mut a = app.borrow_mut();
+        a.editor.set_selected_ids(vec![text_id.clone()]);
+    }
+    shell.borrow_mut().refresh_panels(true);
+    panels.invoke_action("text-list-type:1".into());
+    assert_eq!(panels.get_text_list_type(), 1);
+    panels.invoke_open_menu("line-height-mode".into(), 0.0, 0.0, 120.0);
+    panels.invoke_menu_pick(1); // Fixed
+    assert!(!panels.get_line_height_auto());
+    panels.invoke_open_menu("line-height-mode".into(), 0.0, 0.0, 120.0);
+    panels.invoke_menu_pick(0); // Auto
+    assert!(panels.get_line_height_auto());
+
+    // 19. Pass 2: ScaleSection (`SCALE` tool).
+    let prev_w = app
+        .borrow()
+        .document
+        .graph()
+        .node(&frame_id)
+        .expect("frame")
+        .width
+        .value()
+        .copied()
+        .unwrap_or(0.0);
+    {
+        let mut a = app.borrow_mut();
+        a.editor.set_selected_ids(vec![frame_id.clone()]);
+        a.editor.set_active_tool("SCALE");
+    }
+    shell.borrow_mut().refresh_panels(true);
+    assert!(panels.get_show_scale_section());
+    panels.invoke_field("scale-factor".into(), "2".into());
+    let scaled_w = app
+        .borrow()
+        .document
+        .graph()
+        .node(&frame_id)
+        .expect("frame")
+        .width
+        .value()
+        .copied()
+        .unwrap_or(0.0);
+    assert!((scaled_w - prev_w * 2.0).abs() < 1.0);
+
+    // 20. Pass 2: FramePresetsSection (`FRAME` tool).
+    {
+        let mut a = app.borrow_mut();
+        a.editor.set_active_tool("FRAME");
+    }
+    shell.borrow_mut().refresh_panels(true);
+    assert_eq!(panels.get_active_tool().as_str(), "FRAME");
+    assert!(panels.get_frame_preset_categories().row_count() >= 9);
+    panels.invoke_action("preset-create:iphone-16".into());
+    let created_id = app.borrow().editor.state.selected_ids[0].clone();
+    assert_eq!(
+        app.borrow()
+            .document
+            .graph()
+            .node(&created_id)
+            .expect("preset frame")
+            .width
+            .value()
+            .copied(),
+        Some(393.0)
+    );
+
+    // 21. Pass 2: SlotAuthoringSection (`create-slot` on a plain frame inside a component).
+    let slot_frame_id = {
+        let mut a = app.borrow_mut();
+        a.editor.set_selected_ids(vec![frame_id.clone()]);
+        let pairdraw_desktop::App {
+            document, editor, ..
+        } = &mut *a;
+        let _ = editor.create_component_from_selection(document.graph_mut());
+        let child = editor
+            .create_shape(
+                document.graph_mut(),
+                "FRAME",
+                10.0,
+                10.0,
+                100.0,
+                40.0,
+                Some(&frame_id),
+                Some(JsString::from("Slot Frame")),
+            )
+            .expect("slot child frame");
+        editor.set_selected_ids(vec![child.clone()]);
+        child
+    };
+    let _ = slot_frame_id;
+    shell.borrow_mut().refresh_panels(true);
+    assert!(panels.get_show_slots());
+    assert!(panels.get_slots_can_create());
+    panels.invoke_action("slot-create".into());
+    assert_eq!(panels.get_slots().row_count(), 1);
+    let slot_id = panels.get_slots().row_data(0).expect("slot").id;
+    panels.invoke_field(format!("slot-name:{slot_id}").into(), "Body".into());
+    assert_eq!(
+        panels.get_slots().row_data(0).expect("slot").name.as_str(),
+        "Body"
+    );
+    panels.invoke_action(format!("slot-remove:{slot_id}").into());
+    assert_eq!(panels.get_slots().row_count(), 0);
+
+    // 22. Pass 2: Prototype play button gating (`proto-has-targets`).
+    assert!(u4.get_proto_has_targets());
+
+    // 23. CE4 integration: STICKY top-level, ZOOM in HAND flyout, Z spring-loaded, zoom glide.
+    let tool_ids: Vec<String> = (0..window.get_tools().row_count())
+        .filter_map(|i| window.get_tools().row_data(i).map(|t| t.id.to_string()))
+        .collect();
+    assert!(tool_ids.iter().any(|t| t == "STICKY"));
+    assert!(tool_ids.iter().any(|t| t == "HAND"));
+    // Open HAND flyout and confirm ZOOM is in it.
+    shell.borrow_mut().toggle_flyout("HAND");
+    let flyout_ids: Vec<String> = (0..window.get_flyout_rows().row_count())
+        .filter_map(|i| {
+            window
+                .get_flyout_rows()
+                .row_data(i)
+                .map(|r| r.id.to_string())
+        })
+        .collect();
+    assert!(flyout_ids.iter().any(|t| t == "ZOOM"));
+    shell.borrow_mut().close_flyout();
+    // STICKY click places a 240x240 sticky and enters text editing.
+    {
+        let mut s = shell.borrow_mut();
+        s.choose_tool("STICKY");
+        assert_eq!(window.get_canvas_cursor(), 1);
+        s.canvas_pointer(PointerKind::Down, 400.0, 300.0, 0, Modifiers::default());
+        s.canvas_pointer(PointerKind::Up, 400.0, 300.0, 0, Modifiers::default());
+    }
+    {
+        let a = app.borrow();
+        assert!(a.input.text.is_some());
+        let sticky_sel = a.editor.state.selected_ids.first().expect("sticky created");
+        let sticky = a.document.graph().node(sticky_sel).expect("sticky node");
+        assert_eq!(sticky.type_.value().map(|t| t.as_str()), Some("STICKY"));
+        assert_eq!(sticky.width.value().copied(), Some(240.0));
+        assert_eq!(sticky.height.value().copied(), Some(240.0));
+    }
+    // Exit sticky text edit and test ZOOM cursor + spring-loaded Z + viewport tween glide.
+    {
+        let mut s = shell.borrow_mut();
+        s.canvas_key(&ui_commands::KeyEvent {
+            code: "Escape".to_owned(),
+            key: "Escape".to_owned(),
+            meta_key: false,
+            ctrl_key: false,
+            alt_key: false,
+            shift_key: false,
+            repeat: false,
+        });
+        s.set_tool("SELECT");
+    }
+    shell.borrow_mut().choose_tool("ZOOM");
+    assert_eq!(window.get_canvas_cursor(), 5);
+    shell.borrow_mut().canvas_pointer(
+        PointerKind::Move,
+        400.0,
+        300.0,
+        0,
+        Modifiers {
+            alt: true,
+            ..Modifiers::default()
+        },
+    );
+    assert_eq!(window.get_canvas_cursor(), 6);
+    shell.borrow_mut().set_tool("SELECT");
+    // Quick Z tap keeps ZOOM.
+    let key_z = ui_commands::KeyEvent {
+        code: "KeyZ".to_owned(),
+        key: "z".to_owned(),
+        meta_key: false,
+        ctrl_key: false,
+        alt_key: false,
+        shift_key: false,
+        repeat: false,
+    };
+    shell.borrow_mut().key_pressed(&key_z);
+    assert_eq!(app.borrow().editor.view.active_tool, "ZOOM");
+    shell.borrow_mut().key_released(&key_z);
+    assert_eq!(app.borrow().editor.view.active_tool, "ZOOM");
+    // Z held while clicking zooms with active viewport tween and restores previous tool.
+    shell.borrow_mut().set_tool("SELECT");
+    let zoom_before = app.borrow().editor.view.place.zoom;
+    shell.borrow_mut().key_pressed(&key_z);
+    shell
+        .borrow_mut()
+        .canvas_pointer(PointerKind::Down, 400.0, 300.0, 0, Modifiers::default());
+    shell
+        .borrow_mut()
+        .canvas_pointer(PointerKind::Up, 400.0, 300.0, 0, Modifiers::default());
+    assert!(app.borrow().editor.is_viewport_tweening());
+    {
+        let mut a = app.borrow_mut();
+        a.editor.advance_viewport_tween_at(110.0);
+        a.pull_editor_view();
+        let mid_zoom = a.editor.view.place.zoom;
+        assert!(mid_zoom > zoom_before);
+        a.editor.advance_viewport_tween_at(220.0);
+        a.pull_editor_view();
+        assert!(!a.editor.is_viewport_tweening());
+        assert!((a.editor.view.place.zoom - zoom_before * 2.0).abs() < 0.01);
+    }
+    shell.borrow_mut().key_released(&key_z);
+    assert_eq!(app.borrow().editor.view.active_tool, "SELECT");
 
     let _ = std::fs::remove_dir_all(&dir);
 }

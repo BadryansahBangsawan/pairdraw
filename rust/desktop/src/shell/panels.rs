@@ -72,6 +72,16 @@ pub struct PanelState {
     pub(super) creating_style: Option<String>,
     /// Cached selection colors for row-indexed edits.
     pub(super) selection_colors: Vec<super::dp::SelColor>,
+    /// Set by `commit_field("x" | "y")` fast path so the next `fill_dp` skips subtree color/style scans.
+    pub(super) dp_skip_heavy: Option<(u64, Vec<String>)>,
+    /// Open categories in `FramePresetsSection`.
+    pub(super) preset_open_cats: HashSet<String>,
+    /// Active 3x3 anchor index in `ScaleSection` (0..=8).
+    pub(super) scale_anchor: i32,
+    /// Owning main component id for `SlotAuthoringSection`.
+    pub(super) slot_owner_id: Option<String>,
+    /// Slot property id whose settings popover is open.
+    pub(super) slot_settings_id: Option<String>,
 }
 
 /// What the panels show depends on; a refresh with the same one changes nothing.
@@ -85,6 +95,7 @@ struct Signature {
     expanded: usize,
     rename: (Option<String>, Option<String>),
     editing_text: bool,
+    active_tool: String,
     geometry: Vec<u64>,
 }
 
@@ -705,7 +716,7 @@ pub(super) fn parse_hex(text: &str) -> Option<Color> {
 /// Puts `rows` in the model `current` holds, row by row, so unchanged rows keep their elements
 /// (a rebuilt row would drop a click in progress and its hover); a new model only when the
 /// count changes.
-fn sync_rows<T: Clone + PartialEq + 'static>(
+pub(super) fn sync_rows<T: Clone + PartialEq + 'static>(
     current: ModelRc<T>,
     rows: Vec<T>,
     set: impl FnOnce(ModelRc<T>),
@@ -757,6 +768,7 @@ impl Shell {
             expanded: state.expanded.len(),
             rename: (state.rename_page.clone(), state.rename_layer.clone()),
             editing_text: app.input.text.is_some(),
+            active_tool: app.editor.view.active_tool.to_string(),
             // A canvas drag previews without an undo step: the selection's geometry still shows.
             geometry: app
                 .editor
@@ -883,8 +895,12 @@ impl Shell {
         state.rows = ids;
         sync_rows(panels.get_layers(), rows, |m| panels.set_layers(m));
 
+        let skip_heavy = !force
+            && state.dp_skip_heavy.take().is_some_and(|(ch, sel)| {
+                ch == app.editor.undo.changes() && sel == state.seen_selection
+            });
         if state.view == "design" {
-            fill_design(&panels, &app, &mut state);
+            fill_design(&panels, &app, &mut state, skip_heavy);
         }
         drop(app);
         self.refresh_u4();
@@ -1207,8 +1223,29 @@ impl Shell {
             if let Ok(done) = super::dp::commit_dp_field(app, &mut state, &id, &text) {
                 handled = done;
             }
+            if !handled && let Ok(done) = super::dp2::commit_dp2_field(app, &mut state, &id, &text)
+            {
+                handled = done;
+            }
             if !handled {
-                let _ = commit_field(app, &id, &text);
+                let mut xy_fast = false;
+                if matches!(id.as_str(), "x" | "y")
+                    && let Ok(true) = commit_xy_fast(app, &id, &text)
+                {
+                    xy_fast = true;
+                } else {
+                    let _ = commit_field(app, &id, &text);
+                }
+                if xy_fast {
+                    let sel = app
+                        .editor
+                        .state
+                        .selected_ids
+                        .iter()
+                        .map(JsString::spelled)
+                        .collect();
+                    state.dp_skip_heavy = Some((app.editor.undo.changes(), sel));
+                }
             }
         });
         self.after_panel_edit();
@@ -1241,11 +1278,16 @@ impl Shell {
             || action == "stroke-settings-toggle"
             || action.starts_with("style-create-start:")
             || action == "style-create-cancel"
+            || action.starts_with("preset-cat-toggle:")
+            || action.starts_with("scale-anchor:")
+            || action.starts_with("slot-settings-toggle:")
         {
             let action = action.to_owned();
             self.with_app(|app| {
                 let mut state = self.panels_state();
-                let _ = super::dp::run_dp_action(app, &mut state, &action);
+                if !super::dp2::run_dp2_action(app, &mut state, &action).unwrap_or(false) {
+                    let _ = super::dp::run_dp_action(app, &mut state, &action);
+                }
             });
             self.refresh_panels(true);
             return;
@@ -1268,7 +1310,9 @@ impl Shell {
         let action = action.to_owned();
         self.with_app(|app| {
             let mut state = self.panels_state();
-            if !super::dp::run_dp_action(app, &mut state, &action).unwrap_or(false) {
+            if !super::dp2::run_dp2_action(app, &mut state, &action).unwrap_or(false)
+                && !super::dp::run_dp_action(app, &mut state, &action).unwrap_or(false)
+            {
                 let _ = run_action(app, &action);
             }
         });
@@ -2056,7 +2100,8 @@ impl Shell {
             }
             _ => {
                 if let Some((label, options, current)) =
-                    super::dp::open_dp_menu(menu, rest, index, &app, &nodes)
+                    super::dp2::open_dp2_menu(menu, index, &app, &nodes)
+                        .or_else(|| super::dp::open_dp_menu(menu, rest, index, &app, &nodes))
                 {
                     (label, options, current)
                 } else {
@@ -2161,7 +2206,12 @@ impl Shell {
             _ => {
                 let mut handled = false;
                 self.with_app(|app| {
-                    handled = super::dp::pick_dp_menu(app, kind, rest, &value).unwrap_or(false);
+                    let mut state = self.panels_state();
+                    handled = super::dp2::pick_dp2_menu(app, &mut state, kind, rest, &value)
+                        .unwrap_or(false);
+                    if !handled {
+                        handled = super::dp::pick_dp_menu(app, kind, rest, &value).unwrap_or(false);
+                    }
                 });
                 if handled {
                     self.after_panel_edit();
@@ -2292,7 +2342,7 @@ fn layer_drop_on(
 }
 
 /// Fills the Design panel from the selection (`DesignPanel.vue`).
-fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
+fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState, skip_dp_heavy: bool) {
     let graph = app.document.graph();
     let nodes: Vec<&SceneNode> = app
         .editor
@@ -2340,7 +2390,8 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
         panels.set_export_target_name(SharedString::new());
         panels.set_export_srgb_note(false);
         panels.set_export_pdf_pages_note(false);
-        super::dp::fill_dp(panels, app, state);
+        super::dp::fill_dp(panels, app, state, false);
+        super::dp2::fill_dp2(panels, app, state, false);
         return;
     }
     if let [node] = nodes.as_slice() {
@@ -2411,7 +2462,7 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
         .into(),
     );
     panels.set_opacity(field(&|n| num(&n.opacity) * 100.0));
-    let radius = nodes.iter().all(|n| {
+    let supports_corner = |n: &&&SceneNode| {
         matches!(
             kind(n),
             "RECTANGLE"
@@ -2423,20 +2474,31 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
                 | "POLYGON"
                 | "STAR"
         )
-    });
+    };
+    let corner_nodes: Vec<&&SceneNode> = nodes.iter().filter(supports_corner).collect();
+    let radius = nodes.len() > 1 || !corner_nodes.is_empty();
+    let radius_disabled = nodes.len() > 1 && corner_nodes.is_empty();
     panels.set_show_radius(radius);
+    panels.set_radius_disabled(radius_disabled);
     if radius {
-        panels.set_radius(field(&|n| num(&n.corner_radius)));
+        let cf = |f: &dyn Fn(&SceneNode) -> f64| -> SharedString {
+            if corner_nodes.is_empty() {
+                SharedString::new()
+            } else {
+                shared(corner_nodes.iter().map(|n| number_text(panel_number(f(n))))).into()
+            }
+        };
+        panels.set_radius(cf(&|n| num(&n.corner_radius)));
         panels.set_independent_corners(
-            nodes
+            corner_nodes
                 .first()
                 .is_some_and(|n| n.independent_corners.value() == Some(&true)),
         );
-        panels.set_radius_tl(field(&|n| num(&n.top_left_radius)));
-        panels.set_radius_tr(field(&|n| num(&n.top_right_radius)));
-        panels.set_radius_bl(field(&|n| num(&n.bottom_left_radius)));
-        panels.set_radius_br(field(&|n| num(&n.bottom_right_radius)));
-        panels.set_corner_smoothing(field(&|n| num(&n.corner_smoothing) * 100.0));
+        panels.set_radius_tl(cf(&|n| num(&n.top_left_radius)));
+        panels.set_radius_tr(cf(&|n| num(&n.top_right_radius)));
+        panels.set_radius_bl(cf(&|n| num(&n.bottom_left_radius)));
+        panels.set_radius_br(cf(&|n| num(&n.bottom_right_radius)));
+        panels.set_corner_smoothing(cf(&|n| num(&n.corner_smoothing) * 100.0));
     }
     let supports_grids = !nodes.is_empty()
         && nodes.iter().all(|n| {
@@ -2629,6 +2691,7 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
                         fill.opacity,
                         fill.visible,
                         fill.gradient_stops.value(),
+                        super::dp2::fill_blend_label(fill.blend_mode.value()),
                     )
                 })
                 .collect()
@@ -2651,6 +2714,7 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
                         stroke.opacity,
                         stroke.visible,
                         stroke.gradient_stops.value(),
+                        "Normal",
                     )
                 })
                 .collect()
@@ -2749,7 +2813,8 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
     panels.set_export_srgb_note(is_p3 && maps_srgb);
     panels.set_export_pdf_pages_note(pdf_pages);
     sync_rows(panels.get_exports(), exports, |m| panels.set_exports(m));
-    super::dp::fill_dp(panels, app, state);
+    super::dp::fill_dp(panels, app, state, skip_dp_heavy);
+    super::dp2::fill_dp2(panels, app, state, skip_dp_heavy);
 }
 
 fn paint_row(
@@ -2759,6 +2824,7 @@ fn paint_row(
     opacity: f64,
     visible: bool,
     stops: Option<&Vec<scene_graph::types::GradientStop>>,
+    blend_label: &str,
 ) -> PaintRowData {
     let stops = stops.cloned().unwrap_or_default();
     let (paint_kind, swatch, swatch_end, text, label) = match kind {
@@ -2803,6 +2869,7 @@ fn paint_row(
         opacity: number_text((opacity * 100.0).round()).into(),
         visible,
         kind_label: label.into(),
+        blend_label: blend_label.into(),
     }
 }
 
@@ -2835,6 +2902,70 @@ pub(super) fn typed(text: &str, current: &str) -> Option<f64> {
 
 fn single(field: NodeField) -> NodePatch {
     NodePatch(vec![field])
+}
+
+/// Moves nodes on `x`/`y` via `commit_move` without triggering `compute_all_layouts` when no
+/// node is locked, a connector, inside an instance, or inside an auto-layout container.
+fn commit_xy_fast(app: &mut App, id: &str, text: &str) -> Result<bool, String> {
+    let nodes = selected_nodes(app);
+    if nodes.is_empty() {
+        return Ok(false);
+    }
+    let graph = app.document.graph();
+    for node in &nodes {
+        let nid = JsString::from(id_of(node).as_str());
+        if node.locked.value() == Some(&true) || kind(node) == "CONNECTOR" {
+            return Ok(false);
+        }
+        if graph.find_instance_ancestor(&nid).is_some() {
+            return Ok(false);
+        }
+        if let Some(pid) = node.parent_id.value().and_then(|o| o.as_ref())
+            && let Some(parent) = graph.node(pid)
+            && parent
+                .layout_mode
+                .value()
+                .is_some_and(|m| m.as_str() != "NONE")
+        {
+            return Ok(false);
+        }
+    }
+    let current = shared(nodes.iter().map(|n| {
+        let pos = if id == "x" {
+            panel_position(n, graph).0
+        } else {
+            panel_position(n, graph).1
+        };
+        number_text(panel_number(pos))
+    }));
+    let Some(value) = typed(text, &current) else {
+        return Ok(true);
+    };
+    let App {
+        document, editor, ..
+    } = app;
+    let g = document.graph_mut();
+    let mut originals = Vec::with_capacity(nodes.len());
+    let mut updates = Vec::with_capacity(nodes.len());
+    for node in &nodes {
+        let nid = JsString::from(id_of(node).as_str());
+        let Some(fresh) = g.node(&nid).cloned() else {
+            continue;
+        };
+        let (ox, oy) = (num(&fresh.x), num(&fresh.y));
+        let (nx, ny) = panel_position_change(&fresh, g, id == "x", value);
+        originals.push((nid.clone(), ox, oy));
+        updates.push((nid, nx, ny));
+    }
+    for (nid, nx, ny) in updates {
+        let patch = NodePatch(vec![
+            NodeField::X(Slot::Value(nx)),
+            NodeField::Y(Slot::Value(ny)),
+        ]);
+        g.update_node(&nid, patch)?;
+    }
+    editor.commit_move(g, originals)?;
+    Ok(true)
 }
 
 /// A field committed in the Design panel: its preview and commit as the TS control does.
@@ -3329,6 +3460,16 @@ fn paint_color(app: &App, target: &str) -> Option<Color> {
         return Some(app.page_color());
     }
     let node = selected_nodes(app).into_iter().next()?;
+    if let Some(idx_s) = target.strip_prefix("grid:") {
+        let index: usize = idx_s.parse().ok()?;
+        let grid = node.layout_grids.value()?.get(index)?;
+        return Some(grid.color.value().cloned().unwrap_or(Color {
+            r: 1.0,
+            g: 0.0,
+            b: 0.0,
+            a: 0.1,
+        }));
+    }
     let (fills, index) = parse_target(target)?;
     if fills {
         let fill = node.fills.value()?.get(index)?.clone();
@@ -3390,6 +3531,40 @@ fn set_paint_color(app: &mut App, target: &str, color: &Color, begin: bool) -> R
         editor.set_page_color(document.graph_mut(), color)?;
         let page = app.page_id.clone();
         let _ = app.render.prepare(app.document.graph(), &page);
+        return Ok(());
+    }
+    if let Some(idx_s) = target.strip_prefix("grid:") {
+        let Ok(index) = idx_s.parse::<usize>() else {
+            return Ok(());
+        };
+        let nodes = selected_nodes(app);
+        let App {
+            document, editor, ..
+        } = app;
+        let g = document.graph_mut();
+        if begin {
+            editor.begin_node_preview(g, JsString::from("Change grid color"))?;
+        }
+        for node in &nodes {
+            let id = JsString::from(id_of(node).as_str());
+            let Some(fresh) = g.node(&id).cloned() else {
+                continue;
+            };
+            let Some(mut grids) = fresh.layout_grids.value().cloned() else {
+                continue;
+            };
+            let Some(grid) = grids.get_mut(index) else {
+                continue;
+            };
+            let a = grid.color.value().map_or(0.1, |c| c.a);
+            grid.color = Field::Value(Color {
+                r: color.r,
+                g: color.g,
+                b: color.b,
+                a,
+            });
+            editor.preview_update(g, &id, single(NodeField::Layoutgrids(Slot::Value(grids))))?;
+        }
         return Ok(());
     }
     let Some((fills, index)) = parse_target(target) else {

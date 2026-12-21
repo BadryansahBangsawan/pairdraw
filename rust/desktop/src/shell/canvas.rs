@@ -18,7 +18,8 @@ const TOOL_GROUPS: &[&[&str]] = &[
     &["PEN", "PENCIL"],
     &["SLICE"],
     &["TEXT"],
-    &["HAND"],
+    &["STICKY"],
+    &["HAND", "ZOOM"],
     &["COMMENT"],
 ];
 
@@ -37,7 +38,9 @@ pub const RUNNABLE_TOOLS: &[&str] = &[
     "PEN",
     "PENCIL",
     "TEXT",
+    "STICKY",
     "HAND",
+    "ZOOM",
     "COMMENT",
 ];
 
@@ -57,9 +60,10 @@ fn tool_label(tool: &str) -> &'static str {
         "PEN" => "Pen",
         "PENCIL" => "Pencil",
         "TEXT" => "Text",
+        "STICKY" => "Sticky note",
         "HAND" => "Hand",
-        "COMMENT" => "Comment",
         "ZOOM" => "Zoom",
+        "COMMENT" => "Comment",
         _ => "",
     }
 }
@@ -79,7 +83,9 @@ fn tool_shortcut(tool: &str) -> &'static str {
         "PEN" => "P",
         "PENCIL" => "⇧P",
         "TEXT" => "T",
+        "STICKY" => "",
         "HAND" => "H",
+        "ZOOM" => "Z",
         "COMMENT" => "C",
         _ => "",
     }
@@ -101,7 +107,9 @@ fn tool_icon(tool: &str) -> slint::Image {
         "PEN" => include_bytes!("../../ui/icons/pen-tool.svg"),
         "PENCIL" => include_bytes!("../../ui/icons/pencil.svg"),
         "TEXT" => include_bytes!("../../ui/icons/type.svg"),
+        "STICKY" => include_bytes!("../../ui/icons/sticky-note.svg"),
         "HAND" => include_bytes!("../../ui/icons/hand.svg"),
+        "ZOOM" => include_bytes!("../../ui/icons/zoom-in.svg"),
         "COMMENT" => include_bytes!("../../ui/icons/message-circle.svg"),
         _ => include_bytes!("../../ui/icons/mouse-pointer.svg"),
     };
@@ -118,9 +126,72 @@ fn tool_tip(tool: &str) -> String {
     }
 }
 
+/// Hold threshold for spring-loaded `Z` (`src/app/shell/keyboard/zoom-tool.ts`).
+pub const ZOOM_TOOL_HOLD_MS: u128 = 250;
+
+/// Spring-loaded `Z` zoom tool state (`createZoomKeySpring`).
+#[derive(Default)]
+pub(super) struct ZoomKeySpring {
+    tool_before: Option<&'static str>,
+    pressed_at: Option<std::time::Instant>,
+    view_at_press: Option<(f64, f64, f64)>,
+    pressed_while_held: bool,
+    button_down: bool,
+    pending: Option<&'static str>,
+}
+
+impl ZoomKeySpring {
+    pub(super) fn press(&mut self, tool: &'static str, view: (f64, f64, f64)) {
+        self.pending = None;
+        self.tool_before = Some(tool);
+        self.pressed_at = Some(std::time::Instant::now());
+        self.view_at_press = Some(view);
+        self.pressed_while_held = self.button_down;
+    }
+
+    pub(super) fn release(
+        &mut self,
+        active_tool: &'static str,
+        view: (f64, f64, f64),
+    ) -> Option<&'static str> {
+        let before = self.tool_before.take()?;
+        let held_ms = self
+            .pressed_at
+            .take()
+            .map_or(0, |t| t.elapsed().as_millis());
+        let zoomed = self.pressed_while_held || self.view_at_press.is_some_and(|v| v != view);
+        self.view_at_press = None;
+        if before == "ZOOM" || active_tool != "ZOOM" {
+            return None;
+        }
+        if zoomed || held_ms >= ZOOM_TOOL_HOLD_MS {
+            if self.button_down {
+                self.pending = Some(before);
+                None
+            } else {
+                Some(before)
+            }
+        } else {
+            None
+        }
+    }
+
+    pub(super) fn pointer_down(&mut self) {
+        self.button_down = true;
+        if self.tool_before.is_some() {
+            self.pressed_while_held = true;
+        }
+    }
+
+    pub(super) fn pointer_up(&mut self) -> Option<&'static str> {
+        self.button_down = false;
+        self.pending.take()
+    }
+}
+
 /// The cursor a tool shows over the canvas, as `canvas-cursor` codes it (crosshair to draw, text beam,
-/// open hand, the arrow otherwise; a pan drag shows the closed hand).
-pub fn tool_cursor(tool: &str, panning: bool, space: bool) -> i32 {
+/// open hand, closed hand, zoom-in, zoom-out).
+pub fn tool_cursor(tool: &str, panning: bool, space: bool, alt: bool) -> i32 {
     if panning {
         return 4;
     }
@@ -130,8 +201,15 @@ pub fn tool_cursor(tool: &str, panning: bool, space: bool) -> i32 {
     match tool {
         "HAND" => 3,
         "TEXT" => 2,
+        "ZOOM" => {
+            if alt {
+                6
+            } else {
+                5
+            }
+        }
         "FRAME" | "SECTION" | "SLICE" | "RECTANGLE" | "LINE" | "ELLIPSE" | "POLYGON" | "STAR"
-        | "PEN" | "PENCIL" => 1,
+        | "PEN" | "PENCIL" | "STICKY" => 1,
         _ => 0,
     }
 }
@@ -182,7 +260,7 @@ impl Shell {
             .collect();
         window.set_tools(ModelRc::new(VecModel::from(tools)));
         window.set_toolbar_label("Toolbar".into());
-        window.set_canvas_cursor(tool_cursor(tool, panning, space));
+        window.set_canvas_cursor(tool_cursor(tool, panning, space, self.alt_held));
         match text {
             Some(session) => {
                 let typed = session.string();
@@ -302,13 +380,16 @@ impl Shell {
             self.sample_eyedropper_at(x, y);
             return;
         }
+        self.alt_held = mods.alt;
         if kind == PointerKind::Down && button == 0 {
+            self.zoom_spring.pointer_down();
             let (sx, sy) = app.borrow().viewport.screen_to_canvas(x, y);
             if self.handle_comment_canvas_click(sx, sy) {
                 return;
             }
         }
-        if kind == PointerKind::Down && button == 2 {
+        let is_sticky = app.borrow().editor.view.active_tool == "STICKY";
+        if kind == PointerKind::Down && button == 2 && !is_sticky {
             let (sx, sy) = app.borrow().viewport.screen_to_canvas(x, y);
             let _ = app.borrow_mut().pointer(PointerKind::Down, x, y, 0, mods);
             let _ = app.borrow_mut().pointer(PointerKind::Up, x, y, 0, mods);
@@ -319,7 +400,7 @@ impl Shell {
             self.open_canvas_context_menu(x, y);
             return;
         }
-        if kind == PointerKind::Up && button == 2 {
+        if kind == PointerKind::Up && button == 2 && !is_sticky {
             return;
         }
         if kind == PointerKind::Down {
@@ -354,6 +435,16 @@ impl Shell {
                 };
                 window.invoke_set_text_cursor(bytes(cursor) as i32, bytes(anchor) as i32);
             }
+        }
+        let now_tweening = app.borrow().editor.is_viewport_tweening();
+        if now_tweening {
+            self.schedule_viewport_tween();
+        }
+        if (kind == PointerKind::Up || kind == PointerKind::Cancel)
+            && (button == 0 || kind == PointerKind::Cancel)
+            && let Some(restore) = self.zoom_spring.pointer_up()
+        {
+            self.set_tool(restore);
         }
         if kind == PointerKind::Up {
             // An edit may have made the document unsaved: the tab shows its dot.
@@ -448,6 +539,10 @@ impl Shell {
     /// nudge (`bindNudgeKeys`), Space holds the hand. Returns whether the key was consumed.
     pub fn canvas_key(&mut self, event: &ui_commands::KeyEvent) -> bool {
         let Some(app) = self.app() else { return false };
+        if event.code == "AltLeft" || event.code == "AltRight" || event.key == "Alt" {
+            self.alt_held = true;
+            self.refresh_canvas_ui();
+        }
         if event.key == " " && !app.borrow().input.text.is_some() {
             let mut app = app.borrow_mut();
             if !app.input.space_held {
@@ -687,13 +782,64 @@ impl Shell {
         });
     }
 
-    /// A key went up: Space lets the hand go.
+    /// Steps the `core-editor` viewport zoom glide one frame at a time only while active
+    /// (zero polling when idle).
+    pub(super) fn schedule_viewport_tween(&mut self) {
+        if self.tween_scheduled {
+            return;
+        }
+        self.tween_scheduled = true;
+        let weak = self.self_ref.clone();
+        slint::Timer::single_shot(std::time::Duration::from_millis(16), move || {
+            let Some(shell) = weak.upgrade() else { return };
+            let still_running = {
+                let Ok(mut shell) = shell.try_borrow_mut() else {
+                    return;
+                };
+                shell.tween_scheduled = false;
+                let running = if let Some(app) = shell.app()
+                    && let Ok(mut app) = app.try_borrow_mut()
+                {
+                    app.editor.advance_viewport_tween();
+                    app.pull_editor_view();
+                    app.editor.is_viewport_tweening()
+                } else {
+                    false
+                };
+                (shell.redraw)();
+                shell.refresh_sh_zoom();
+                running
+            };
+            if still_running && let Ok(mut shell) = shell.try_borrow_mut() {
+                shell.schedule_viewport_tween();
+            }
+        });
+    }
+
+    /// A key went up: Space lets the hand go, Alt restores ZOOM cursor, Z ends spring-loaded zoom.
     pub fn key_released(&mut self, event: &ui_commands::KeyEvent) -> bool {
         if event.key == " "
             && let Some(app) = self.app()
         {
             app.borrow_mut().input.space_held = false;
             self.refresh_canvas_ui();
+        }
+        if event.code == "AltLeft" || event.code == "AltRight" || event.key == "Alt" {
+            self.alt_held = false;
+            self.refresh_canvas_ui();
+        }
+        if event.code == "KeyZ"
+            && let Some(app) = self.app()
+        {
+            let (tool, place) = {
+                let a = app.borrow();
+                let p = &a.editor.view.place;
+                (a.editor.view.active_tool, (p.pan_x, p.pan_y, p.zoom))
+            };
+            if let Some(restore) = self.zoom_spring.release(tool, place) {
+                self.set_tool(restore);
+                return true;
+            }
         }
         false
     }

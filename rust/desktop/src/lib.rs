@@ -313,7 +313,8 @@ impl App {
             );
             drop(measurer);
         }
-        let editor = core_editor::Editor::new_with_theme(document.graph_mut(), theme)?;
+        let mut editor = core_editor::Editor::new_with_theme(document.graph_mut(), theme)?;
+        editor.set_viewport_motion(true);
         let mut viewport = Viewport::new(width, height);
         viewport.zoom_to_fit(document.graph(), &page_id);
         let mut app = App {
@@ -906,6 +907,15 @@ impl App {
     /// Copies the viewport into the editor's view after a shell command moved it.
     pub fn sync_view(&mut self) {
         self.sync_editor_view();
+    }
+
+    /// Copies the editor's view back into the viewport after a viewport tween step.
+    pub fn pull_editor_view(&mut self) {
+        let place = &self.editor.view.place;
+        self.viewport.pan_x = place.pan_x;
+        self.viewport.pan_y = place.pan_y;
+        self.viewport.zoom = place.zoom;
+        self.dirty = true;
     }
 
     fn sync_editor_view(&mut self) {

@@ -84,6 +84,15 @@ export global U8 {
     in-out property <bool> fill-can-generate: false;
     in-out property <bool> fill-running: false;
     in-out property <bool> fill-show-rotate: true;
+    in-out property <bool> fill-show-tile-scale: false;
+    in-out property <string> fill-tile-scale: "100";
+    in-out property <float> fill-exposure: 0;
+    in-out property <float> fill-contrast: 0;
+    in-out property <float> fill-saturation: 0;
+    in-out property <float> fill-temperature: 0;
+    in-out property <float> fill-tint: 0;
+    in-out property <float> fill-highlights: 0;
+    in-out property <float> fill-shadows: 0;
 
     // -- Stock photo picker (`PhotoPicker.vue`) ---------------------------------------------
     in-out property <bool> photo-open: false;
@@ -138,6 +147,8 @@ export global U8 {
     callback fill-open-stock-photo(length, length);
     callback fill-set-scale-mode(int);
     callback fill-rotate-90();
+    callback fill-set-tile-scale(string);
+    callback fill-set-filter(string, float);
     callback fill-remove-bg();
     callback fill-replace-bg();
     callback fill-generate();
@@ -1021,7 +1032,7 @@ export component ImageFillPickerBody inherits VerticalLayout {
         height: 112px;
         border-radius: 6px;
         border-width: 1px;
-        border-color: Theme.border;
+        border-color: Theme.surface.with-alpha(0.22);
         background: Theme.well;
         clip: true;
 
@@ -1134,6 +1145,115 @@ export component ImageFillPickerBody inherits VerticalLayout {
             icon: @image-url("icons/rotate-cw.svg");
             label: "Rotate 90°";
             clicked => { U8.fill-rotate-90(); }
+        }
+    }
+
+    if U8.fill-show-tile-scale: HorizontalLayout {
+        height: 26px;
+        spacing: 6px;
+        Text {
+            text: "Tile scale";
+            font-size: 11px;
+            color: Theme.muted;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        Rectangle {
+            width: 68px;
+            border-radius: Tokens.radius-md;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: Theme.input;
+            TextInput {
+                x: 6px;
+                width: max(0px, parent.width - 20px);
+                height: parent.height;
+                text: U8.fill-tile-scale;
+                font-size: 11px;
+                color: Theme.surface;
+                vertical-alignment: center;
+                single-line: true;
+                accessible-role: text-input;
+                accessible-label: "Tile scale";
+                accepted => { U8.fill-set-tile-scale(self.text); }
+            }
+            Text {
+                x: parent.width - 14px;
+                text: "%";
+                font-size: 10px;
+                color: Theme.muted;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
+    }
+
+    // Image adjustments (`ImageAdjustments.vue`): Exposure, Contrast, Saturation, Temperature, Tint, Highlights, Shadows.
+    VerticalLayout {
+        spacing: 4px;
+        for adj in [
+            { key: "exposure", label: "Exposure", val: U8.fill-exposure },
+            { key: "contrast", label: "Contrast", val: U8.fill-contrast },
+            { key: "saturation", label: "Saturation", val: U8.fill-saturation },
+            { key: "temperature", label: "Temperature", val: U8.fill-temperature },
+            { key: "tint", label: "Tint", val: U8.fill-tint },
+            { key: "highlights", label: "Highlights", val: U8.fill-highlights },
+            { key: "shadows", label: "Shadows", val: U8.fill-shadows },
+        ]: HorizontalLayout {
+            height: 20px;
+            spacing: 6px;
+            Text {
+                width: 74px;
+                text: adj.label;
+                font-size: 11px;
+                color: Theme.muted;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            track := Rectangle {
+                horizontal-stretch: 1;
+                height: 20px;
+                Rectangle {
+                    y: 8px;
+                    width: parent.width;
+                    height: 4px;
+                    border-radius: 2px;
+                    background: Theme.panel-field;
+                }
+                Rectangle {
+                    x: parent.width * 0.5 - 0.5px;
+                    y: 6px;
+                    width: 1px;
+                    height: 8px;
+                    background: Theme.border;
+                }
+                if adj.val != 0: Rectangle {
+                    x: adj.val < 0 ? parent.width * ((adj.val + 1) * 0.5) : parent.width * 0.5;
+                    y: 8px;
+                    width: max(1px, parent.width * abs(adj.val) * 0.5);
+                    height: 4px;
+                    border-radius: 2px;
+                    background: Theme.accent;
+                }
+                Rectangle {
+                    x: clamp(parent.width * ((adj.val + 1) * 0.5) - 5px, 0px, max(0px, parent.width - 10px));
+                    y: 5px;
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 5px;
+                    background: adj.val != 0 ? Theme.panel : Theme.surface;
+                    border-width: 1.5px;
+                    border-color: adj.val != 0 ? Theme.accent : Theme.border;
+                }
+                ta := TouchArea {
+                    mouse-cursor: pointer;
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down || (event.kind == PointerEventKind.move && self.pressed)) {
+                            U8.fill-set-filter(adj.key, clamp((self.mouse-x / max(1px, track.width)) * 2.0 - 1.0, -1.0, 1.0));
+                        }
+                    }
+                }
+            }
         }
     }
 

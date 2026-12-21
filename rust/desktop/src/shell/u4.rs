@@ -1627,6 +1627,7 @@ impl Shell {
                 .into_iter()
                 .map(|d| (d.value, d.label))
                 .collect();
+            u4.set_proto_has_targets(!page_frames.is_empty());
             let rx_json = node_reactions_json(node);
             let rx_rows: Vec<PrototypeReactionRowData> = rx_json
                 .iter()
@@ -1705,6 +1706,7 @@ impl Shell {
                 .collect();
             u4.set_prototype_reactions(ModelRc::new(VecModel::from(rx_rows)));
         } else {
+            u4.set_proto_has_targets(false);
             u4.set_prototype_reactions(ModelRc::default());
             u4.set_prototype_inherited_count(0);
         }

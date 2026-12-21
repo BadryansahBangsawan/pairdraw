@@ -28,6 +28,7 @@ include!(concat!(env!("OUT_DIR"), "/menu-ui/menu_checked.rs"));
 
 mod canvas;
 mod dp;
+mod dp2;
 mod home;
 mod panels;
 pub mod services;
@@ -1057,6 +1058,12 @@ pub struct Shell {
     flyout_group: Option<String>,
     /// Counts nudges, so only the last one's timer commits the run.
     nudge_generation: u64,
+    /// Spring-loaded `Z` zoom tool state (`src/app/shell/keyboard/zoom-tool.ts`).
+    zoom_spring: canvas::ZoomKeySpring,
+    /// Whether a viewport tween frame timer is already scheduled (no idle polling).
+    tween_scheduled: bool,
+    /// Whether Alt/Option is held (switches `ZOOM` cursor to zoom-out).
+    alt_held: bool,
     /// The left sidebar's own state (`panels.rs`).
     panels: RefCell<panels::PanelState>,
     /// U5 desktop services UI state (disk change, recovery, quit review, Storage, MCP).
@@ -1617,6 +1624,23 @@ impl Shell {
         }
         let resolution = resolve_shortcuts(event, key_platform(), &self.shortcut_state());
         let mut consumed = resolution.prevented;
+        // Spring-loaded Z (`bindZoomToolKey`): hear Z before `resolve_shortcuts` sets ZOOM so it
+        // records the tool Z replaces.
+        if event.code == "KeyZ"
+            && !event.repeat
+            && !platform_modifier
+            && !event.alt_key
+            && !event.shift_key
+            && let Some(app) = self.app()
+            && app.borrow().input.text.is_none()
+        {
+            let (tool, place) = {
+                let a = app.borrow();
+                let p = &a.editor.view.place;
+                (a.editor.view.active_tool, (p.pan_x, p.pan_y, p.zoom))
+            };
+            self.zoom_spring.press(tool, place);
+        }
         for fired in resolution.fired {
             match fired {
                 FiredShortcut::Tool { tool, .. } => {
@@ -2210,6 +2234,9 @@ pub fn install(
             flyout_selected: Vec::new(),
             flyout_group: None,
             nudge_generation: 0,
+            zoom_spring: canvas::ZoomKeySpring::default(),
+            tween_scheduled: false,
+            alt_held: false,
             panels: RefCell::default(),
             services_ui: services::DesktopServicesUi::default(),
             u4: RefCell::default(),

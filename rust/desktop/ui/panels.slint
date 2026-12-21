@@ -54,6 +54,7 @@ export struct PaintRowData {
     opacity: string,
     visible: bool,
     kind-label: string,
+    blend-label: string,
 }
 
 export struct EffectRowData {
@@ -95,6 +96,46 @@ export struct VarModeAppliedRowData {
     col-id: string,
     col-name: string,
     mode-name: string,
+}
+
+export struct FramePresetItemData {
+    id: string,
+    name: string,
+    size: string,
+}
+
+export struct FramePresetCategoryData {
+    id: string,
+    label: string,
+    open: bool,
+    presets: [FramePresetItemData],
+}
+
+export struct SlotPreferredRowData {
+    id: string,
+    name: string,
+}
+
+export struct SlotRowData {
+    id: string,
+    name: string,
+    description: string,
+    min-children: string,
+    max-children: string,
+    preferred-only: bool,
+    preferred: [SlotPreferredRowData],
+}
+
+export struct FontAxisRowData {
+    tag: string,
+    label: string,
+    min: float,
+    max: float,
+    step: float,
+    value: float,
+    value-text: string,
+    is-opsz: bool,
+    optical-auto: bool,
 }
 
 export struct LayoutGridRowData {
@@ -326,6 +367,25 @@ export global Panels {
     in-out property <string> text-list-spacing: "0";
     in-out property <string> text-paragraph-spacing: "0";
     in-out property <string> text-paragraph-indent: "0";
+    in-out property <string> active-tool: "SELECT";
+    in-out property <[FramePresetCategoryData]> frame-preset-categories;
+    in-out property <bool> show-scale-section;
+    in-out property <string> scale-width: "0";
+    in-out property <string> scale-height: "0";
+    in-out property <string> scale-factor: "1";
+    in-out property <int> scale-anchor: 0;
+    in-out property <bool> show-slots;
+    in-out property <bool> slots-can-create;
+    in-out property <[SlotRowData]> slots;
+    in-out property <string> slot-settings-id;
+    in-out property <bool> radius-disabled;
+    in-out property <[FontAxisRowData]> font-axes;
+    in-out property <bool> line-height-auto;
+    in-out property <int> text-list-type;
+    in-out property <bool> bound-font-family;
+    in-out property <bool> bound-line-height;
+    in-out property <bool> bound-letter-spacing;
+    in-out property <string> letter-spacing-suffix: "%";
     in-out property <bool> fill-style-visible;
     in-out property <bool> fill-style-has;
     in-out property <string> fill-style-label: "None";
@@ -557,7 +617,7 @@ export component NumberField inherits Rectangle {
     border-radius: 8px;
     background: root.is-bound ? Theme.accent.with-alpha(0.1) : Theme.panel-field;
     border-width: root.show-border ? 1px : 0px;
-    border-color: root.editing ? Theme.panel-focus : root.is-bound ? Theme.accent.with-alpha(0.45) : touch.has-hover ? Theme.border : Theme.border.with-alpha(0.7);
+    border-color: root.editing ? Theme.panel-focus : root.is-bound ? Theme.accent.with-alpha(0.45) : touch.has-hover ? Theme.border.with-alpha(0.8) : Theme.border.with-alpha(0.35);
     accessible-role: spinbox;
     accessible-label: root.label;
     accessible-value: root.value;
@@ -764,7 +824,7 @@ component SelectBox inherits Rectangle {
     border-radius: 8px;
     background: Theme.panel-field;
     border-width: 1px;
-    border-color: Theme.border.with-alpha(0.7);
+    border-color: Theme.border.with-alpha(0.35);
     accessible-role: combobox;
     accessible-label: root.label;
     accessible-value: root.value;
@@ -1271,7 +1331,7 @@ component PaintRow inherits HorizontalLayout {
                 border-radius: 3px;
                 background: root.paint.kind == 1 ? @linear-gradient(90deg, root.paint.swatch 0%, root.paint.swatch-end 100%) : root.paint.swatch;
                 border-width: 1px;
-                border-color: Theme.border;
+                border-color: Theme.surface.with-alpha(0.24);
                 accessible-role: image;
                 accessible-label: root.paint.kind-label;
             }
@@ -1367,6 +1427,137 @@ component DesignPanel inherits Rectangle {
         body := VerticalLayout {
             width: parent.width;
             alignment: start;
+            // Frame presets section (`FramePresetsSection.vue`) when FRAME tool is active.
+            if Panels.active-tool == "FRAME": Section {
+                title: "Frame";
+                SectionHeading { title: "Frame"; }
+                for cat in Panels.frame-preset-categories: VerticalLayout {
+                    spacing: 2px;
+                    Rectangle {
+                        height: 28px;
+                        border-radius: 6px;
+                        background: pcat-t.has-hover ? Theme.hover : transparent;
+                        accessible-role: button;
+                        accessible-label: cat.label;
+                        accessible-expanded: cat.open;
+                        accessible-action-default => { Panels.action("preset-cat-toggle:" + cat.id); }
+                        HorizontalLayout {
+                            padding-left: 4px;
+                            padding-right: 4px;
+                            spacing: 6px;
+                            VerticalLayout {
+                                alignment: center;
+                                Image {
+                                    width: 12px;
+                                    height: 12px;
+                                    source: cat.open ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
+                                    colorize: Theme.muted;
+                                    accessible-role: none;
+                                }
+                            }
+                            Text {
+                                text: cat.label;
+                                font-size: 12px;
+                                font-weight: 500;
+                                color: Theme.surface;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                accessible-role: none;
+                            }
+                        }
+                        pcat-t := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { Panels.action("preset-cat-toggle:" + cat.id); }
+                        }
+                    }
+                    if cat.open: VerticalLayout {
+                        spacing: 1px;
+                        for preset in cat.presets: Rectangle {
+                            height: 26px;
+                            border-radius: 6px;
+                            background: preset-t.has-hover ? Theme.hover : transparent;
+                            accessible-role: button;
+                            accessible-label: preset.name;
+                            accessible-action-default => { Panels.action("preset-create:" + preset.id); }
+                            HorizontalLayout {
+                                padding-left: 22px;
+                                padding-right: 6px;
+                                spacing: 8px;
+                                Text {
+                                    text: preset.name;
+                                    font-size: 11px;
+                                    color: Theme.surface;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                    horizontal-stretch: 1;
+                                    accessible-role: none;
+                                }
+                                Text {
+                                    text: preset.size;
+                                    font-size: 11px;
+                                    color: Theme.muted;
+                                    vertical-alignment: center;
+                                    accessible-role: none;
+                                }
+                            }
+                            preset-t := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Panels.action("preset-create:" + preset.id); }
+                            }
+                        }
+                    }
+                }
+            }
+            // Scale section (`ScaleSection.vue`) when SCALE tool is active.
+            if Panels.active-tool == "SCALE" && Panels.show-scale-section: Section {
+                title: "Scale";
+                SectionHeading { title: "Scale"; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 6px;
+                        HorizontalLayout {
+                            spacing: 6px;
+                            NumberField { horizontal-stretch: 1; label: "Width"; prefix: "W"; value: Panels.scale-width; field-id: "scale-width"; }
+                            NumberField { horizontal-stretch: 1; label: "Height"; prefix: "H"; value: Panels.scale-height; field-id: "scale-height"; }
+                        }
+                        NumberField { label: "Scale factor"; has-icon: true; icon: @image-url("icons/scaling.svg"); value: Panels.scale-factor; suffix: "x"; field-id: "scale-factor"; }
+                    }
+                    // 3x3 scale anchor grid.
+                    Rectangle {
+                        width: 62px;
+                        height: 62px;
+                        border-radius: 6px;
+                        background: Theme.well;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        GridLayout {
+                            padding: 4px;
+                            spacing: 2px;
+                            for i in [0, 1, 2, 3, 4, 5, 6, 7, 8]: Rectangle {
+                                row: Math.floor(i / 3);
+                                col: Math.mod(i, 3);
+                                border-radius: 3px;
+                                background: Panels.scale-anchor == i ? Theme.accent.with-alpha(0.2) : transparent;
+                                accessible-role: button;
+                                accessible-label: "Scale anchor " + i;
+                                accessible-action-default => { Panels.action("scale-anchor:" + i); }
+                                Rectangle {
+                                    width: 6px;
+                                    height: 6px;
+                                    border-radius: 3px;
+                                    background: Panels.scale-anchor == i ? Theme.accent : Theme.muted;
+                                }
+                                TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { Panels.action("scale-anchor:" + i); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             // The selection header (`PanelHeader`).
             if Panels.design-mode != 0: HorizontalLayout {
                 height: 40px;
@@ -1559,33 +1750,155 @@ component DesignPanel inherits Rectangle {
                 if !U4.dm-exists: VerticalLayout {
                     spacing: 6px;
                     Text {
-                        text: "Record colors, fonts, sizes, decisions, and examples for this document.";
+                        text: "Colors, fonts, and spacing that agents must follow in this document.";
                         font-size: 11px;
                         color: Theme.muted;
                         wrap: word-wrap;
                         accessible-role: text;
                     }
-                    Rectangle {
-                        height: 24px;
-                        border-radius: 6px;
-                        background: dm-create-t.has-hover ? Theme.hover : Theme.panel-field;
+                    HorizontalLayout {
+                        alignment: start;
+                        Rectangle {
+                            height: 24px;
+                            width: dm-create-txt.preferred-width + 16px;
+                            border-radius: 6px;
+                            background: dm-create-t.has-hover ? Theme.hover : Theme.panel-field;
+                            border-width: 1px;
+                            border-color: Theme.border.with-alpha(0.5);
+                            accessible-role: button;
+                            accessible-label: "Create from this document";
+                            accessible-action-default => { U4.dm-create-from-doc(); }
+                            dm-create-txt := Text {
+                                text: "Create from this document";
+                                font-size: 11px;
+                                font-weight: 500;
+                                color: Theme.surface;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                accessible-role: none;
+                            }
+                            dm-create-t := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { U4.dm-create-from-doc(); }
+                            }
+                        }
+                    }
+                }
+            }
+            if Panels.show-slots: Section {
+                title: "Slots";
+                SectionHeading { title: "Slots"; }
+                if Panels.slots-can-create: Rectangle {
+                    height: 26px;
+                    border-radius: 6px;
+                    background: slc-t.has-hover ? Theme.hover : Theme.panel-field;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    accessible-role: button;
+                    accessible-label: "Create slot";
+                    accessible-action-default => { Panels.action("slot-create"); }
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        spacing: 6px;
+                        alignment: start;
+                        VerticalLayout {
+                            alignment: center;
+                            Image { width: 12px; height: 12px; source: @image-url("icons/square-dashed.svg"); colorize: #9747ff; accessible-role: none; }
+                        }
+                        Text { text: "Create slot"; font-size: 11px; font-weight: 500; color: Theme.surface; vertical-alignment: center; accessible-role: none; }
+                    }
+                    slc-t := TouchArea { mouse-cursor: pointer; clicked => { Panels.action("slot-create"); } }
+                }
+                for slot in Panels.slots: VerticalLayout {
+                    spacing: 4px;
+                    HorizontalLayout {
+                        height: 28px;
+                        spacing: 4px;
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: 6px;
+                            background: Theme.panel-field;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            TextInput {
+                                x: 6px; width: max(0px, parent.width - 12px); height: parent.height;
+                                text: slot.name; font-size: 11px; color: Theme.surface; vertical-alignment: center; single-line: true;
+                                accessible-role: text-input; accessible-label: "Slot name";
+                                accepted => { Panels.field("slot-name:" + slot.id, self.text); }
+                            }
+                        }
+                        PanelIconButton {
+                            y: 2px;
+                            icon: @image-url("icons/sliders-horizontal.svg");
+                            label: "Slot settings";
+                            active: Panels.slot-settings-id == slot.id;
+                            clicked => { Panels.action("slot-settings-toggle:" + slot.id); }
+                        }
+                        PanelIconButton {
+                            y: 2px;
+                            icon: @image-url("icons/minus.svg");
+                            label: "Remove slot";
+                            clicked => { Panels.action("slot-remove:" + slot.id); }
+                        }
+                    }
+                    if Panels.slot-settings-id == slot.id: Rectangle {
+                        border-radius: 8px;
+                        background: Theme.well;
                         border-width: 1px;
                         border-color: Theme.border;
-                        accessible-role: button;
-                        accessible-label: "Create from document";
-                        accessible-action-default => { U4.dm-create-from-doc(); }
-                        Text {
-                            text: "Create from document";
-                            font-size: 11px;
-                            font-weight: 500;
-                            color: Theme.surface;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                            accessible-role: none;
-                        }
-                        dm-create-t := TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { U4.dm-create-from-doc(); }
+                        VerticalLayout {
+                            padding: 8px;
+                            spacing: 6px;
+                            FieldLabel { text: "Description"; }
+                            Rectangle {
+                                height: 26px; border-radius: 6px; background: Theme.panel-field; border-width: 1px; border-color: Theme.border;
+                                TextInput {
+                                    x: 6px; width: max(0px, parent.width - 12px); height: parent.height;
+                                    text: slot.description; font-size: 11px; color: Theme.surface; vertical-alignment: center; single-line: true;
+                                    accessible-role: text-input; accessible-label: "Slot description";
+                                    accepted => { Panels.field("slot-desc:" + slot.id, self.text); }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 6px;
+                                VerticalLayout {
+                                    horizontal-stretch: 1; spacing: 2px;
+                                    FieldLabel { text: "Minimum"; }
+                                    NumberField { label: "Minimum"; value: slot.min-children; field-id: "slot-min:" + slot.id; }
+                                }
+                                VerticalLayout {
+                                    horizontal-stretch: 1; spacing: 2px;
+                                    FieldLabel { text: "Maximum"; }
+                                    NumberField { label: "Maximum"; value: slot.max-children; field-id: "slot-max:" + slot.id; }
+                                }
+                            }
+                            FieldLabel { text: "Preferred instances"; }
+                            for pref in slot.preferred: HorizontalLayout {
+                                height: 22px; spacing: 4px;
+                                Text { text: pref.name; font-size: 11px; color: Theme.surface; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                                PanelIconButton { size: 20px; icon-size: 12px; icon: @image-url("icons/minus.svg"); label: "Remove preferred instance"; clicked => { Panels.action("slot-remove-preferred:" + slot.id + ":" + pref.id); } }
+                            }
+                            Rectangle {
+                                height: 24px; border-radius: 6px; background: spadd-t.has-hover ? Theme.hover : Theme.panel-field; border-width: 1px; border-color: Theme.border;
+                                accessible-role: button; accessible-label: "Add preferred instances";
+                                accessible-action-default => { Panels.open-menu("slot-add-preferred:" + slot.id, self.absolute-position.x, self.absolute-position.y, 180px); }
+                                Text { text: "+ Add preferred instance"; font-size: 11px; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; accessible-role: none; }
+                                spadd-t := TouchArea { mouse-cursor: pointer; clicked => { Panels.open-menu("slot-add-preferred:" + slot.id, self.absolute-position.x, self.absolute-position.y, 180px); } }
+                            }
+                            HorizontalLayout {
+                                height: 22px; spacing: 6px;
+                                Text { text: "Preferred only"; font-size: 11px; color: Theme.surface; vertical-alignment: center; horizontal-stretch: 1; }
+                                Rectangle {
+                                    y: 4px; width: 14px; height: 14px; border-radius: 3px;
+                                    border-width: 1px; border-color: slot.preferred-only ? Theme.accent : Theme.border;
+                                    background: slot.preferred-only ? Theme.accent : transparent;
+                                    accessible-role: checkbox; accessible-label: "Preferred only"; accessible-checked: slot.preferred-only;
+                                    accessible-action-default => { Panels.action("slot-preferred-only:" + slot.id); }
+                                    if slot.preferred-only: Image { width: 10px; height: 10px; source: @image-url("icons/check.svg"); colorize: Theme.on-accent; accessible-role: none; }
+                                    TouchArea { mouse-cursor: pointer; clicked => { Panels.action("slot-preferred-only:" + slot.id); } }
+                                }
+                            }
                         }
                     }
                 }
@@ -2851,14 +3164,16 @@ component DesignPanel inherits Rectangle {
                                 icon: @image-url("icons/square-round-corner.svg");
                                 value: Panels.radius;
                                 field-id: "radius";
-                                bind-target: "num:cornerRadius";
+                                enabled: !Panels.radius-disabled;
+                                bind-target: Panels.radius-disabled ? "" : "num:cornerRadius";
                                 is-bound: Panels.bound-radius;
                             }
                             Rectangle { horizontal-stretch: 1; }
-                            PanelIconButton {
+                            if !Panels.show-point-count: PanelIconButton {
                                 y: 2px;
                                 icon: @image-url("icons/square-round-corner.svg");
                                 label: "Independent corner radii";
+                                enabled: !Panels.radius-disabled;
                                 clicked => { Panels.action("toggle-independent-corners"); }
                             }
                         }
@@ -2911,24 +3226,6 @@ component DesignPanel inherits Rectangle {
                             Rectangle { width: 24px; }
                         }
                     }
-                    VerticalLayout {
-                        spacing: 4px;
-                        FieldLabel {
-                            text: "Corner smoothing";
-                        }
-                        HorizontalLayout {
-                            spacing: 6px;
-                            NumberField {
-                                width: 113px;
-                                label: "Corner smoothing";
-                                has-icon: true;
-                                icon: @image-url("icons/squircle.svg");
-                                value: Panels.corner-smoothing;
-                                suffix: "%";
-                                field-id: "corner-smoothing";
-                            }
-                        }
-                    }
                 }
                 if Panels.show-point-count: HorizontalLayout {
                     spacing: 6px;
@@ -2958,6 +3255,24 @@ component DesignPanel inherits Rectangle {
                             value: Panels.star-ratio;
                             suffix: "%";
                             field-id: "star-ratio";
+                        }
+                    }
+                }
+                if Panels.show-radius && !Panels.radius-disabled: VerticalLayout {
+                    spacing: 4px;
+                    FieldLabel {
+                        text: "Corner smoothing";
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        NumberField {
+                            width: 113px;
+                            label: "Corner smoothing";
+                            has-icon: true;
+                            icon: @image-url("icons/squircle.svg");
+                            value: Panels.corner-smoothing;
+                            suffix: "%";
+                            field-id: "corner-smoothing";
                         }
                     }
                 }
@@ -3041,6 +3356,27 @@ component DesignPanel inherits Rectangle {
                         value: Panels.font-family;
                         clicked => { root.open-fonts(self.absolute-position.y); }
                     }
+                    Rectangle {
+                        y: 4px;
+                        width: 20px;
+                        height: 20px;
+                        border-radius: 4px;
+                        background: ff-bind-t.has-hover ? Theme.hover : transparent;
+                        accessible-role: button;
+                        accessible-label: "Apply variable";
+                        accessible-action-default => { U4.var-bind-open-for("str:fontFamily", self.absolute-position.y + 14px); }
+                        Image {
+                            width: 12px;
+                            height: 12px;
+                            source: @image-url("icons/diamond-plus.svg");
+                            colorize: Panels.bound-font-family ? Theme.accent : ff-bind-t.has-hover ? Theme.surface : Theme.muted;
+                            accessible-role: none;
+                        }
+                        ff-bind-t := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { U4.var-bind-open-for("str:fontFamily", self.absolute-position.y + 14px); }
+                        }
+                    }
                     PanelIconButton {
                         y: 2px;
                         icon: @image-url("icons/settings.svg");
@@ -3073,6 +3409,49 @@ component DesignPanel inherits Rectangle {
                         }
                     }
                 }
+                if Panels.font-axes.length > 0: GridLayout {
+                    spacing: 6px;
+                    for axis[i] in Panels.font-axes: VerticalLayout {
+                        row: Math.floor(i / 2);
+                        col: Math.mod(i, 2);
+                        spacing: 4px;
+                        FieldLabel { text: axis.label; }
+                        NumberField {
+                            label: axis.label;
+                            has-icon: axis.tag == "wght" || axis.tag == "wdth" || axis.tag == "slnt" || axis.tag == "ital" || axis.tag == "opsz";
+                            icon: axis.tag == "wght" ? @image-url("icons/bold.svg")
+                                : axis.tag == "wdth" ? @image-url("icons/move-horizontal.svg")
+                                : (axis.tag == "slnt" || axis.tag == "ital") ? @image-url("icons/italic.svg")
+                                : @image-url("icons/type.svg");
+                            value: axis.optical-auto ? "Auto" : axis.value-text;
+                            field-id: "font-axis:" + axis.tag;
+                            menu: axis.is-opsz ? "optical-size-mode" : "";
+                        }
+                        if !axis.optical-auto: Rectangle {
+                            height: 16px;
+                            Rectangle {
+                                y: 6px; width: parent.width; height: 4px; border-radius: 2px; background: Theme.panel-field;
+                            }
+                            Rectangle {
+                                y: 6px;
+                                width: clamp(parent.width * ((axis.value - axis.min) / max(0.001, axis.max - axis.min)), 0px, parent.width);
+                                height: 4px; border-radius: 2px; background: Theme.accent;
+                            }
+                            Rectangle {
+                                x: clamp(parent.width * ((axis.value - axis.min) / max(0.001, axis.max - axis.min)) - 5px, 0px, max(0px, parent.width - 10px));
+                                y: 3px; width: 10px; height: 10px; border-radius: 5px; background: Theme.panel; border-width: 1.5px; border-color: Theme.accent;
+                            }
+                            ax-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                pointer-event(event) => {
+                                    if (event.kind == PointerEventKind.down || (event.kind == PointerEventKind.move && self.pressed)) {
+                                        Panels.field("font-axis:" + axis.tag, "" + (axis.min + clamp(self.mouse-x / max(1px, parent.width), 0.0, 1.0) * (axis.max - axis.min)));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 HorizontalLayout {
                     spacing: 6px;
                     VerticalLayout {
@@ -3083,8 +3462,11 @@ component DesignPanel inherits Rectangle {
                             label: "Line height";
                             has-icon: true;
                             icon: @image-url("icons/baseline.svg");
-                            value: Panels.line-height;
+                            value: Panels.line-height-auto ? "Auto" : Panels.line-height;
                             field-id: "line-height";
+                            menu: "line-height-mode";
+                            bind-target: "num:lineHeight";
+                            is-bound: Panels.bound-line-height;
                         }
                     }
                     VerticalLayout {
@@ -3095,7 +3477,10 @@ component DesignPanel inherits Rectangle {
                             label: "Letter spacing";
                             prefix: "|A|";
                             value: Panels.letter-spacing;
+                            suffix: Panels.letter-spacing-suffix;
                             field-id: "letter-spacing";
+                            bind-target: "num:letterSpacing";
+                            is-bound: Panels.bound-letter-spacing;
                         }
                     }
                 }
@@ -3218,10 +3603,39 @@ component DesignPanel inherits Rectangle {
                     spacing: 4px;
                     FieldLabel { text: "Lists and paragraphs"; }
                     HorizontalLayout {
-                        spacing: 4px;
-                        NumberField { horizontal-stretch: 1; label: "List spacing"; has-icon: true; icon: @image-url("icons/between-vertical-start.svg"); value: Panels.text-list-spacing; field-id: "text-list-spacing"; }
-                        NumberField { horizontal-stretch: 1; label: "Paragraph spacing"; has-icon: true; icon: @image-url("icons/pilcrow.svg"); value: Panels.text-paragraph-spacing; field-id: "text-paragraph-spacing"; bind-target: "num:paragraphSpacing"; }
-                        NumberField { horizontal-stretch: 1; label: "Paragraph indent"; has-icon: true; icon: @image-url("icons/arrow-right-to-line.svg"); value: Panels.text-paragraph-indent; field-id: "text-paragraph-indent"; bind-target: "num:paragraphIndent"; }
+                        spacing: 6px;
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 28px;
+                            border-radius: 8px;
+                            background: Theme.well;
+                            accessible-role: groupbox;
+                            accessible-label: "List style";
+                            HorizontalLayout {
+                                padding: 2px;
+                                spacing: 2px;
+                                for ls[i] in [
+                                    { label: "None", icon: @image-url("icons/minus.svg") },
+                                    { label: "Bulleted list", icon: @image-url("icons/list.svg") },
+                                    { label: "Numbered list", icon: @image-url("icons/list-ordered.svg") },
+                                ]: Rectangle {
+                                    border-radius: 6px;
+                                    background: Panels.text-list-type == i ? Theme.raised : transparent;
+                                    accessible-role: button;
+                                    accessible-label: ls.label;
+                                    accessible-checked: Panels.text-list-type == i;
+                                    accessible-action-default => { Panels.action("text-list-type:" + i); }
+                                    Image {
+                                        width: 14px;
+                                        height: 14px;
+                                        source: ls.icon;
+                                        colorize: Panels.text-list-type == i ? Theme.surface : Theme.muted;
+                                        accessible-role: none;
+                                    }
+                                    TouchArea { mouse-cursor: pointer; clicked => { Panels.action("text-list-type:" + i); } }
+                                }
+                            }
+                        }
                         PanelIconButton {
                             y: 2px;
                             icon: @image-url("icons/list-indent-decrease.svg");
@@ -3229,6 +3643,12 @@ component DesignPanel inherits Rectangle {
                             active: Panels.text-hanging-list;
                             clicked => { Panels.action("text-hanging-list"); }
                         }
+                    }
+                    HorizontalLayout {
+                        spacing: 4px;
+                        NumberField { horizontal-stretch: 1; label: "List spacing"; has-icon: true; icon: @image-url("icons/between-vertical-start.svg"); value: Panels.text-list-spacing; field-id: "text-list-spacing"; enabled: Panels.text-list-type > 0; }
+                        NumberField { horizontal-stretch: 1; label: "Paragraph spacing"; has-icon: true; icon: @image-url("icons/pilcrow.svg"); value: Panels.text-paragraph-spacing; field-id: "text-paragraph-spacing"; bind-target: "num:paragraphSpacing"; }
+                        NumberField { horizontal-stretch: 1; label: "Paragraph indent"; has-icon: true; icon: @image-url("icons/arrow-right-to-line.svg"); value: Panels.text-paragraph-indent; field-id: "text-paragraph-indent"; bind-target: "num:paragraphIndent"; }
                     }
                 }
             }
@@ -3277,12 +3697,24 @@ component DesignPanel inherits Rectangle {
                     value: Panels.fill-style-label;
                     menu: "style:fill";
                 }
-                for paint in Panels.fills: PaintRow {
-                    paint: paint;
-                    kind: "fill";
-                    section-label: "Fill";
-                    remove-label: "Remove fill";
-                    open(y) => { root.open-color("fill:" + paint.index, self.absolute-position.y + 14px); }
+                for paint in Panels.fills: VerticalLayout {
+                    spacing: 4px;
+                    PaintRow {
+                        paint: paint;
+                        kind: "fill";
+                        section-label: "Fill";
+                        remove-label: "Remove fill";
+                        open(y) => { root.open-color("fill:" + paint.index, self.absolute-position.y + 14px); }
+                    }
+                    VerticalLayout {
+                        spacing: 4px;
+                        FieldLabel { text: "Blend mode"; }
+                        SelectBox {
+                            label: "Blend mode";
+                            value: paint.blend-label;
+                            menu: "fill-blend:" + paint.index;
+                        }
+                    }
                 }
                 if Panels.fills-mixed: Text {
                     text: "Click + to replace mixed fills";
@@ -3605,7 +4037,7 @@ component DesignPanel inherits Rectangle {
                             spacing: 6px;
                             Rectangle {
                                 y: 6px; width: 16px; height: 16px; border-radius: 4px;
-                                border-width: 1px; border-color: Theme.border;
+                                border-width: 1px; border-color: Theme.surface.with-alpha(0.24);
                                 background: sc.swatch;
                             }
                             NumberField { horizontal-stretch: 1; background: transparent; label: "Selection colors"; value: sc.hex; field-id: "sel-color-hex:" + sc.index; accessible-role: text-input; }
@@ -3619,11 +4051,45 @@ component DesignPanel inherits Rectangle {
                 title: "Layout guide";
                 SectionHeading {
                     title: "Layout guide";
+                    if Panels.grid-style-visible && !Panels.grid-style-has: PanelIconButton {
+                        icon: @image-url("icons/layout-grid.svg");
+                        label: "Grid style";
+                        clicked => { Panels.open-menu("style:grid", self.absolute-position.x - 140px, self.absolute-position.y, 180px); }
+                    }
+                    PanelIconButton {
+                        icon: @image-url("icons/bookmark-plus.svg");
+                        label: "Create style";
+                        clicked => { Panels.action("style-create-start:grid"); }
+                    }
                     PanelIconButton {
                         icon: @image-url("icons/plus.svg");
                         label: "Add layout guide";
                         clicked => { Panels.action("grid-add"); }
                     }
+                }
+                if Panels.creating-style-kind == "grid": HorizontalLayout {
+                    height: 26px;
+                    spacing: 4px;
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        border-radius: 6px;
+                        background: Theme.panel-field;
+                        border-width: 1px;
+                        border-color: Theme.panel-focus;
+                        gsn-ti := TextInput {
+                            x: 6px; width: max(0px, parent.width - 12px); height: parent.height;
+                            font-size: 11px; color: Theme.surface; vertical-alignment: center; single-line: true;
+                            accessible-role: text-input; accessible-label: "Style name";
+                            init => { self.focus(); }
+                            accepted => { Panels.field("style-create-name", self.text); }
+                        }
+                    }
+                    PanelIconButton { icon: @image-url("icons/x.svg"); label: "Cancel"; clicked => { Panels.action("style-create-cancel"); } }
+                }
+                if Panels.grid-style-visible && Panels.grid-style-has: SelectBox {
+                    label: "Grid style";
+                    value: Panels.grid-style-label;
+                    menu: "style:grid";
                 }
                 for grid in Panels.layout-grids: VerticalLayout {
                     spacing: 6px;
@@ -3767,8 +4233,15 @@ component DesignPanel inherits Rectangle {
                                             height: 16px;
                                             border-radius: 4px;
                                             border-width: 1px;
-                                            border-color: Theme.border;
+                                            border-color: Theme.surface.with-alpha(0.24);
                                             background: grid.swatch;
+                                            accessible-role: button;
+                                            accessible-label: "Grid color";
+                                            accessible-action-default => { root.open-color("grid:" + grid.index, self.absolute-position.y + 14px); }
+                                            TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => { root.open-color("grid:" + grid.index, self.absolute-position.y + 14px); }
+                                            }
                                         }
                                         Text {
                                             text: grid.hex;
@@ -3801,7 +4274,7 @@ component DesignPanel inherits Rectangle {
                 title: "Prototype";
                 SectionHeading {
                     title: "Prototype";
-                    PanelIconButton {
+                    if U4.proto-has-targets: PanelIconButton {
                         icon: @image-url("icons/play.svg");
                         label: "Preview";
                         clicked => { U4.preview-open-requested(); }

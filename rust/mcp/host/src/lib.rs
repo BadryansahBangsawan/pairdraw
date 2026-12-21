@@ -3,6 +3,7 @@ mod convert;
 mod dump;
 mod font_host;
 mod host;
+mod image_ai;
 #[doc(hidden)]
 pub mod parity_compare;
 mod schemas;
@@ -14,6 +15,7 @@ pub use host::{
     host_app_command_name, reply_call_failed, request_edits_document, source_format_for_path,
     write_call_label,
 };
+pub use image_ai::{ImageAiApp, ImageAiRuntime};
 
 fn shape_text(data: &[u8], text: &str) -> Option<Vec<u16>> {
     let units: Vec<u16> = text.encode_utf16().collect();

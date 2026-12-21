@@ -88,6 +88,9 @@ struct DocumentMeta {
 /// window is one window; a browser call routed to any open document reaches the same seam).
 type SharedBrowserApp = std::sync::Arc<std::sync::Mutex<Box<dyn crate::browser::BrowserApp>>>;
 
+/// One app-side image AI runtime shared by every document actor of a session.
+type SharedImageAiApp = std::sync::Arc<std::sync::Mutex<Box<dyn crate::image_ai::ImageAiApp>>>;
+
 enum HostMsg {
     Call(
         ToolCallRequest,
@@ -118,6 +121,8 @@ struct ActorInit {
     reset_fonts: bool,
     /// The app-side browser commands (desktop's webview + editor, or the transcript replay).
     browser: Option<SharedBrowserApp>,
+    /// The app-side image AI runtime (desktop's services, or the recording replay).
+    image_ai: Option<SharedImageAiApp>,
     rx: mpsc::Receiver<HostMsg>,
     ready_tx: mpsc::Sender<Result<(), String>>,
 }
@@ -179,6 +184,7 @@ fn spawn_doc_actor(
     post_restore_reset: bool,
     reset_fonts: bool,
     browser: Option<SharedBrowserApp>,
+    image_ai: Option<SharedImageAiApp>,
 ) -> Result<DocActor, String> {
     let (tx, rx) = mpsc::channel::<HostMsg>();
     let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
@@ -190,6 +196,7 @@ fn spawn_doc_actor(
                 post_restore_reset,
                 reset_fonts,
                 browser,
+                image_ai,
                 rx,
                 ready_tx,
             });
@@ -465,6 +472,7 @@ fn host_ops(
     let _ = init.ready_tx.send(Ok(()));
     let mut history = SessionHistory {
         browser: init.browser.take(),
+        image_ai: init.image_ai.take(),
         ..SessionHistory::default()
     };
     while let Ok(msg) = init.rx.recv() {
@@ -706,7 +714,8 @@ pub struct EditorToolHost {
 impl EditorToolHost {
     pub fn new(source: DocumentSource) -> Result<Self, String> {
         let post_restore_reset = source.is_fig();
-        let (tx, handle) = spawn_session(Some(source), None, post_restore_reset, false, None)?;
+        let (tx, handle) =
+            spawn_session(Some(source), None, post_restore_reset, false, None, None)?;
         Ok(Self {
             tx,
             handle: Some(handle),
@@ -746,6 +755,7 @@ enum RunnerMsg {
     StartSession {
         file: Option<PathBuf>,
         browser: Option<SharedBrowserApp>,
+        image_ai: Option<SharedImageAiApp>,
         session_tx: mpsc::Sender<Result<mpsc::Sender<HostMsg>, String>>,
     },
     Shutdown,
@@ -767,6 +777,7 @@ impl CachedEditorRunner {
                     RunnerMsg::StartSession {
                         file,
                         mut browser,
+                        mut image_ai,
                         session_tx,
                     } => {
                         // A `.pen` read draws ids that are later overridden by the document's own
@@ -811,6 +822,7 @@ impl CachedEditorRunner {
                             post_restore_reset,
                             true,
                             browser.take(),
+                            image_ai.take(),
                         ) {
                             Ok((host_tx, _handle)) => {
                                 let _ = session_tx.send(Ok(host_tx));
@@ -831,7 +843,7 @@ impl CachedEditorRunner {
     }
 
     pub fn start_session(&self, file: Option<PathBuf>) -> Result<EditorSessionHost, String> {
-        self.start_session_with_browser(file, None)
+        self.start_session_with_apps(file, None, None)
     }
 
     /// Starts a replay session with the given app-side browser backend.
@@ -840,11 +852,22 @@ impl CachedEditorRunner {
         file: Option<PathBuf>,
         browser: Option<Box<dyn crate::browser::BrowserApp>>,
     ) -> Result<EditorSessionHost, String> {
+        self.start_session_with_apps(file, browser, None)
+    }
+
+    /// Starts a replay session with the given app-side browser and image AI backends.
+    pub fn start_session_with_apps(
+        &self,
+        file: Option<PathBuf>,
+        browser: Option<Box<dyn crate::browser::BrowserApp>>,
+        image_ai: Option<Box<dyn crate::image_ai::ImageAiApp>>,
+    ) -> Result<EditorSessionHost, String> {
         let (session_tx, session_rx) = mpsc::channel();
         self.tx
             .send(RunnerMsg::StartSession {
                 file,
                 browser: browser.map(|app| std::sync::Arc::new(std::sync::Mutex::new(app))),
+                image_ai: image_ai.map(|app| std::sync::Arc::new(std::sync::Mutex::new(app))),
                 session_tx,
             })
             .map_err(|_| "CachedEditorRunner disconnected".to_owned())?;
@@ -1055,6 +1078,8 @@ struct SessionHistory {
     vector_edit: bool,
     /// The app-side browser commands, when a webview backend is attached to this session.
     browser: Option<SharedBrowserApp>,
+    /// The app-side image AI services, when attached to this session.
+    image_ai: Option<SharedImageAiApp>,
 }
 
 /// Outcome of running one tool or history call through [`HostCallSession`].
@@ -1218,6 +1243,11 @@ impl HostCallSession {
     /// Attaches the app-side browser commands (the desktop webview + editor).
     pub fn set_browser_app(&mut self, app: Option<Box<dyn crate::browser::BrowserApp>>) {
         self.history.browser = app.map(|app| std::sync::Arc::new(std::sync::Mutex::new(app)));
+    }
+
+    /// Attaches the app-side image AI services (HTTP, keys, preferences, prepare engine).
+    pub fn set_image_ai_app(&mut self, app: Option<Box<dyn crate::image_ai::ImageAiApp>>) {
+        self.history.image_ai = app.map(|app| std::sync::Arc::new(std::sync::Mutex::new(app)));
     }
 
     /// Records a human editor edit so a subsequent MCP `history` undo refuses with TS's message.
@@ -1450,6 +1480,8 @@ struct SessionManager {
     actors: HashMap<String, DocActor>,
     /// The app-side browser commands every document actor shares.
     browser: Option<SharedBrowserApp>,
+    /// The app-side image AI runtime every document actor shares.
+    image_ai: Option<SharedImageAiApp>,
     /// Registry tab id -> the automation-visible `doc-N`.
     display_ids: HashMap<String, String>,
     display_reverse: HashMap<String, String>,
@@ -1462,6 +1494,7 @@ impl SessionManager {
         initial_blank: bool,
         initial_format: Option<String>,
         browser: Option<SharedBrowserApp>,
+        image_ai: Option<SharedImageAiApp>,
     ) -> Result<Self, String> {
         let mut registry = DocumentRegistry::new();
         registry.blank_document_page = Some(pending_blank_document_page);
@@ -1486,6 +1519,7 @@ impl SessionManager {
             recent: Vec::new(),
             actors,
             browser,
+            image_ai,
             display_ids,
             display_reverse,
             next_display: 2,
@@ -1706,10 +1740,18 @@ impl SessionManager {
                 true,
                 false,
                 self.browser.clone(),
+                self.image_ai.clone(),
             )
         } else {
             let source = DocumentSource::from_path(file)?;
-            spawn_doc_actor(Some(source), None, false, false, self.browser.clone())
+            spawn_doc_actor(
+                Some(source),
+                None,
+                false,
+                false,
+                self.browser.clone(),
+                self.image_ai.clone(),
+            )
         }
     }
 
@@ -1795,6 +1837,7 @@ impl SessionManager {
             false,
             false,
             self.browser.clone(),
+            self.image_ai.clone(),
         )?;
         let meta = actor.ask_meta()?;
         let tab_id = self.registry.create_tab(true);
@@ -2341,6 +2384,7 @@ impl SessionManager {
                 false,
                 false,
                 self.browser.clone(),
+                self.image_ai.clone(),
             ) {
                 Ok(actor) => actor,
                 Err(message) => {
@@ -2417,12 +2461,14 @@ fn manager_main(mut init: ActorInit) {
         None => None,
     };
     let browser = init.browser.take();
+    let image_ai = init.image_ai.take();
     let initial = spawn_doc_actor(
         init.source.take(),
         init.checkpoint.take(),
         init.post_restore_reset,
         init.reset_fonts,
         browser.clone(),
+        image_ai.clone(),
     );
     let actor = match initial {
         Ok(actor) => actor,
@@ -2431,13 +2477,14 @@ fn manager_main(mut init: ActorInit) {
             return;
         }
     };
-    let mut manager = match SessionManager::new(actor, initial_blank, initial_format, browser) {
-        Ok(manager) => manager,
-        Err(err) => {
-            let _ = init.ready_tx.send(Err(err));
-            return;
-        }
-    };
+    let mut manager =
+        match SessionManager::new(actor, initial_blank, initial_format, browser, image_ai) {
+            Ok(manager) => manager,
+            Err(err) => {
+                let _ = init.ready_tx.send(Err(err));
+                return;
+            }
+        };
     let _ = init.ready_tx.send(Ok(()));
     while let Ok(msg) = init.rx.recv() {
         match msg {
@@ -2537,6 +2584,7 @@ fn spawn_session(
     post_restore_reset: bool,
     reset_fonts: bool,
     browser: Option<SharedBrowserApp>,
+    image_ai: Option<SharedImageAiApp>,
 ) -> Result<(mpsc::Sender<HostMsg>, thread::JoinHandle<()>), String> {
     let (tx, rx) = mpsc::channel::<HostMsg>();
     let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
@@ -2547,6 +2595,7 @@ fn spawn_session(
             post_restore_reset,
             reset_fonts,
             browser,
+            image_ai,
             rx,
             ready_tx,
         });
@@ -2581,6 +2630,17 @@ pub fn write_call_label(req: &ToolCallRequest) -> Option<String> {
             .unwrap_or(name)
     };
     if matches!(old, "render" | "import") {
+        return Some(format!("Agent: {old}"));
+    }
+    if matches!(
+        old,
+        "generate_image"
+            | "generate_svg"
+            | "remove_background"
+            | "replace_background"
+            | "vectorize_image"
+            | "stock_photo"
+    ) {
         return Some(format!("Agent: {old}"));
     }
     // The memory write is the app's `record_design_decision` tool, sent by that name or as the
@@ -2685,6 +2745,15 @@ fn consolidated_old_tool(name: &str, args: &Value) -> Option<&'static str> {
             Some("status") => Some("get_font_status"),
             Some("list") => Some("list_fonts"),
             Some("available") => Some("list_available_fonts"),
+            _ => None,
+        },
+        "image_ai" => match action {
+            Some("generate") => Some("generate_image"),
+            Some("generate_svg") => Some("generate_svg"),
+            Some("remove_background") => Some("remove_background"),
+            Some("replace_background") => Some("replace_background"),
+            Some("vectorize") => Some("vectorize_image"),
+            Some("stock_photo") => Some("stock_photo"),
             _ => None,
         },
         "set_text" => {
@@ -3053,7 +3122,7 @@ fn handle_request(
             action_core_dispatch(script, g, &tools_list, "tokens", old_tool, payload)
         }
         "browser" => run_browser_tool(history, &validated),
-        "image_ai" => run_image_ai(script, g, &rest),
+        "image_ai" => run_image_ai(script, g, &rest, history),
         "variables" => {
             let action = get_str(&rest, "action").unwrap_or_default();
             let old_tool = match action.as_str() {
@@ -3196,16 +3265,15 @@ fn run_browser_tool(history: &mut SessionHistory, validated: &JsValue) -> ToolCa
     }
 }
 
-/// `IMAGE_AI_UNAVAILABLE` (`packages/core/src/tools/image-ai/service.ts`).
-const IMAGE_AI_UNAVAILABLE: &str = "Image AI runs in the app, with the image service and key set up in Settings → Image services; it is not available here.";
-/// `vectorizeImage`'s refusal when no vectorizer is registered (`vector/vectorize.ts`).
-const VECTORIZE_UNAVAILABLE: &str = "Vectorizing runs in the app, with the vectorize service and key set up in its Settings; it is not available here.";
-/// `stockPhoto`'s refusal when no stock photo provider has a key (`stock-photo.ts`).
-const STOCK_PHOTO_NO_KEY: &str = "No stock photo service has a key. Ask the user to add a Pexels or Unsplash key: Insert photo in the toolbar asks for one.";
-
-/// The consolidated `image_ai` tool (`packages/mcp/src/tool/image-ai.ts`, shim.ts): validate the
-/// action against its core tool's input schema, then run the core tool's headless behaviour.
-fn run_image_ai(script: &mut Script, g: &mut Graph, rest: &JsValue) -> ToolCallReply {
+/// The consolidated `image_ai` tool: validate the action against its core tool's input schema,
+/// then run it through the attached [`crate::image_ai::ImageAiRuntime`] (or the headless
+/// no-service errors when none is attached).
+fn run_image_ai(
+    script: &mut Script,
+    g: &mut Graph,
+    rest: &JsValue,
+    history: &mut SessionHistory,
+) -> ToolCallReply {
     let action = get_str(rest, "action").unwrap_or_default();
     let old_tool = match action.as_str() {
         "generate" => "generate_image",
@@ -3224,102 +3292,40 @@ fn run_image_ai(script: &mut Script, g: &mut Graph, rest: &JsValue) -> ToolCallR
         Ok(v) => v,
         Err(msg) => return ToolCallReply::err(msg),
     };
-    match old_tool {
-        "generate_image" => image_ai_generate_image(script, g, &validated),
-        "generate_svg" => {
-            let parent_id = get_str(&validated, "parent_id")
-                .or_else(|| current_page(script, g).map(|page| text_of(&page)))
-                .unwrap_or_default();
-            let parent = JsString(parent_id.encode_utf16().collect());
-            if g.node(&parent).is_none() {
-                return ToolCallReply::err(format!("Parent \"{parent_id}\" not found"));
-            }
-            ToolCallReply::err(IMAGE_AI_UNAVAILABLE)
-        }
-        "remove_background" | "replace_background" => ToolCallReply::err(IMAGE_AI_UNAVAILABLE),
-        "vectorize_image" => image_ai_vectorize(g, &validated),
-        "stock_photo" => {
-            // `getActiveProvider()` is the app's provider registry; headless has no key, so the
-            // stock photo client has no provider.
-            let client = desktop_media::stock_photo::StockPhotoClient::new();
-            if client.active_provider().is_none() {
-                return ToolCallReply::err(STOCK_PHOTO_NO_KEY);
-            }
-            ToolCallReply::err(STOCK_PHOTO_NO_KEY)
-        }
-        other => ToolCallReply::err(format!("Unported: {other}")),
-    }
-}
-
-fn image_ai_node_name(node: &scene_graph::types::SceneNode) -> String {
-    node.name.value().map(text_of).unwrap_or_default()
-}
-
-fn image_ai_generate_image(script: &mut Script, g: &Graph, validated: &JsValue) -> ToolCallReply {
-    let target = match get_str(validated, "id") {
-        Some(id) => {
-            let key = JsString(id.encode_utf16().collect());
-            match g.node(&key) {
-                Some(node) => Some((id, node)),
-                None => return ToolCallReply::err(format!("Node \"{id}\" not found")),
-            }
-        }
+    let args = js_value_to_json(&validated);
+    let mut locked = match history.image_ai.as_ref() {
+        Some(app) => match app.lock() {
+            Ok(guard) => Some(guard),
+            Err(_) => return ToolCallReply::err("Image AI backend lock poisoned"),
+        },
         None => None,
     };
-    if let Some((_, node)) = &target {
-        let node_type = node
-            .type_
-            .value()
-            .map(|kind| kind.as_str())
-            .unwrap_or_default();
-        if !desktop_media::image_ai::apply::can_hold_image_fill(node_type) {
-            return ToolCallReply::err(format!(
-                "\"{}\" ({node_type}) cannot show an image fill",
-                image_ai_node_name(node)
-            ));
-        }
-    }
-    if target.is_none() {
-        let parent_id = get_str(validated, "parent_id")
-            .or_else(|| current_page(script, g).map(|page| text_of(&page)))
-            .unwrap_or_default();
-        let parent = JsString(parent_id.encode_utf16().collect());
-        if g.node(&parent).is_none() {
-            return ToolCallReply::err(format!("Parent \"{parent_id}\" not found"));
-        }
-    }
-    ToolCallReply::err(IMAGE_AI_UNAVAILABLE)
+    let runtime = locked.as_deref_mut().map(|app| app.runtime());
+    scoped_tool_reply_result(script, g, |script, g| {
+        Ok(
+            match crate::image_ai::run_action(script, g, old_tool, &args, runtime) {
+                Ok(value) => ToolCallReply::ok(value),
+                Err(message) => ToolCallReply::err(strip_error(&message)),
+            },
+        )
+    })
 }
 
-fn image_ai_vectorize(g: &Graph, validated: &JsValue) -> ToolCallReply {
-    let Some(id) = get_str(validated, "id") else {
-        return ToolCallReply::err("Missing required argument \"id\"");
-    };
-    let key = JsString(id.encode_utf16().collect());
-    let Some(node) = g.node(&key) else {
-        return ToolCallReply::err(format!("Node \"{id}\" not found"));
-    };
-    let has_fill = node
-        .type_
-        .value()
-        .is_some_and(|kind| kind.as_str() != "CANVAS")
-        && node.fills.value().is_some_and(|fills| {
-            fills.iter().rev().any(|fill| {
-                fill.type_ == scene_graph::types::FillType::Image
-                    && fill.visible
-                    && fill
-                        .image_hash
-                        .value()
-                        .is_some_and(|hash| !text_of(hash).is_empty())
-            })
-        });
-    if !has_fill {
-        return ToolCallReply::err(format!(
-            "\"{}\" has no visible image fill to vectorize",
-            image_ai_node_name(node)
-        ));
+/// The message of an engine error (`Error: ...` / `TypeError: ...` class prefix stripped).
+pub(crate) fn tool_error_text(error: &str) -> String {
+    strip_error(error)
+}
+
+/// Runs the SVG import tool body inside an enclosing image AI call's edit scope.
+pub(crate) fn run_svg_import_in_scope(
+    script: &mut Script,
+    g: &mut Graph,
+    args: &Map<String, Value>,
+) -> ToolCallReply {
+    match run_import_svg_body(script, g, args) {
+        Ok(reply) => reply,
+        Err(error) => ToolCallReply::err(strip_error(&error)),
     }
-    ToolCallReply::err(VECTORIZE_UNAVAILABLE)
 }
 
 fn split_automation_target(val: &JsValue) -> JsValue {

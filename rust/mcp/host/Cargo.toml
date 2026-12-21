@@ -21,6 +21,7 @@ fig-kiwi = { path = "../../shared/fig-kiwi" }
 desktop-services = { path = "../../shared/desktop-services" }
 desktop-media = { path = "../../shared/desktop-media" }
 app-browser = { path = "../../shared/app-browser" }
+sg-images = { path = "../../shared/sg-images" }
 fig-session = { path = "../../shared/fig-session" }
 js-json = { path = "../../shared/js-json" }
 js-value = { path = "../../shared/js-value" }

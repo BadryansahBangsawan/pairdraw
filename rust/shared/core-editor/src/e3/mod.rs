@@ -18,6 +18,7 @@ mod pages;
 pub mod pairdraw;
 pub mod properties;
 mod snapshot;
+pub mod tween;
 pub mod viewport;
 
 use std::rc::Rc;
@@ -30,7 +31,7 @@ use sg_script::encode::{UNDEFINED, enc_js, enc_num};
 use sg_script::read::{field, invalid, num, optional_bool, optional_num, optional_text, text};
 use sg_script::{Op, Script};
 
-use crate::driver::with_editor;
+use crate::driver::{with_editor, with_editor_or_transient};
 use crate::view::Place;
 use crate::{Editor, R};
 
@@ -74,6 +75,12 @@ pub struct State {
     page_color: Option<scene_graph::types::Color>,
     /// `crypto.randomUUID()` calls of this script, as the E3 driver's counted stub mints them.
     uuid: u64,
+    /// The canvas pointer input of this script (`canvas_input`), driven by the `canvas*` ops.
+    canvas: crate::canvas_input::CanvasInput,
+    /// The viewport glide in progress (`e3/tween.rs`).
+    viewport_tween: Option<tween::ViewportTween>,
+    /// Whether viewport changes glide (`setViewportMotion`); off unless the host turns it on.
+    viewport_motion: bool,
 }
 
 /// What an undo step of this slice does.
@@ -179,6 +186,14 @@ const OPS: &[&str] = &[
     "pressesTinyLayer",
     "calculateResizeRect",
     "isPastDragThreshold",
+    "canvasPress",
+    "canvasMove",
+    "canvasRelease",
+    "canvasCancel",
+    "canvasDrag",
+    "canvasTextEditing",
+    "easeViewport",
+    "interpolateViewport",
     "figCompression",
     "setFigCompression",
     "snapshotPage",
@@ -221,6 +236,21 @@ fn remember_page_color(script: &mut Script, g: &Graph) {
 
 fn undefined() -> R<String> {
     Ok(UNDEFINED.to_owned())
+}
+
+/// One pointer event for the canvas input ops (`canvasPress`, `canvasMove`).
+fn canvas_pointer(op: Op<'_>) -> R<crate::canvas_input::Pointer> {
+    Ok(crate::canvas_input::Pointer {
+        cx: num(op, "cx")?,
+        cy: num(op, "cy")?,
+        sx: num(op, "sx")?,
+        sy: num(op, "sy")?,
+        button: optional_num(op, "button")?.unwrap_or(0.0) as u8,
+        shift: optional_bool(op, "shift")?.unwrap_or(false),
+        alt: optional_bool(op, "alt")?.unwrap_or(false),
+        meta: optional_bool(op, "meta")?.unwrap_or(false),
+        ctrl: optional_bool(op, "ctrl")?.unwrap_or(false),
+    })
 }
 
 /// `textList(op, key)`, keeping every UTF-16 unit of each id.
@@ -701,6 +731,75 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
             num(op, "x")?,
             num(op, "y")?,
         )),
+        "canvasPress" => {
+            let p = canvas_pointer(op)?;
+            with_editor(script, |e| {
+                e.set_measurement_mode("off");
+                e.stop_viewport_tween(false);
+                if p.button == 1 {
+                    return Err(invalid("\"button\" 1 (middle pan) is not driven"));
+                }
+                let tool = e.view.active_tool;
+                if tool != "STICKY" && tool != "ZOOM" {
+                    return Err(invalid(format!("\"tool\" {tool} is not driven")));
+                }
+                let mut canvas = std::mem::take(&mut e.e3.canvas);
+                let started = canvas.press(e, g, p);
+                e.e3.canvas = canvas;
+                bool_text(started?)
+            })
+        }
+        "canvasMove" => {
+            let p = canvas_pointer(op)?;
+            with_editor(script, |e| {
+                let mut canvas = std::mem::take(&mut e.e3.canvas);
+                let result = canvas.move_to(e, g, p);
+                e.e3.canvas = canvas;
+                result?;
+                undefined()
+            })
+        }
+        "canvasRelease" => with_editor_or_transient(script, g, |e, g| {
+            let mut canvas = std::mem::take(&mut e.e3.canvas);
+            let result = canvas.release(e, g);
+            e.e3.canvas = canvas;
+            result?;
+            undefined()
+        }),
+        "canvasCancel" => with_editor_or_transient(script, g, |e, g| {
+            let mut canvas = std::mem::take(&mut e.e3.canvas);
+            let result = canvas.cancel(e, g);
+            e.e3.canvas = canvas;
+            result?;
+            undefined()
+        }),
+        "canvasDrag" => with_editor_or_transient(script, g, |e, _| {
+            Ok(match e.e3.canvas.drag.as_ref() {
+                None => "null".to_owned(),
+                Some(drag) => sg_script::encode::enc_str(drag.kind()),
+            })
+        }),
+        "canvasTextEditing" => with_editor(script, |e| {
+            Ok(match e.e6.editing_text_id.as_ref() {
+                None => "null".to_owned(),
+                Some(id) => sg_script::encode::enc_str(&String::from_utf16_lossy(&id.0)),
+            })
+        }),
+        "easeViewport" => Ok(enc_num(tween::ease_viewport(num(op, "t")?))),
+        "interpolateViewport" => {
+            let from = Place {
+                pan_x: num(op, "fromPanX")?,
+                pan_y: num(op, "fromPanY")?,
+                zoom: num(op, "fromZoom")?,
+            };
+            let to = Place {
+                pan_x: num(op, "toPanX")?,
+                pan_y: num(op, "toPanY")?,
+                zoom: num(op, "toZoom")?,
+            };
+            let t = num(op, "t")?;
+            Ok(tween::interpolate_viewport(&from, &to, t).encode())
+        }
         "figCompression" => with_editor(script, |_| {
             Ok(sg_script::encode::enc_str(pages::fig_compression(g)))
         }),

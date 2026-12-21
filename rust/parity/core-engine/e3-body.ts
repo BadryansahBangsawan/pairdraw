@@ -83,6 +83,14 @@ import {
 } from '../../../packages/core/src/geometry/transform-zones.ts'
 import { calculateResizeRect } from '../../../packages/vue/src/shared/input/resize/rect.ts'
 import { isPastPointerDragThreshold } from '../../../packages/vue/src/shared/input/drag-threshold.ts'
+import { startZoomDrag } from '../../../packages/vue/src/canvas/zoom/input.ts'
+import {
+  easeViewport,
+  interpolateViewport,
+  stopViewportTween
+} from '../../../packages/vue/src/canvas/viewport/tween.ts'
+import { startStickyDraw } from '../../../packages/vue/src/shared/input/sticky/draw.ts'
+import type { DragState } from '../../../packages/vue/src/shared/input/types.ts'
 import { editorOf, runEditorScriptWith, type SliceOps } from './editor/ops.ts'
 
 /** The events `e3Events` reports. */
@@ -102,6 +110,21 @@ const HANDLES: readonly HandlePosition[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw
 /** The layer box the transform-zone ops test against (`rx`, `ry`, `rw`, `rh`). */
 function zoneRect(op: Op) {
   return { x: num(op, 'rx'), y: num(op, 'ry'), width: num(op, 'rw'), height: num(op, 'rh') }
+}
+
+/** One pointer event of `canvasPress`/`canvasMove`, read in the Rust driver's order. */
+function canvasPointer(op: Op) {
+  return {
+    cx: num(op, 'cx'),
+    cy: num(op, 'cy'),
+    sx: num(op, 'sx'),
+    sy: num(op, 'sy'),
+    button: optionalNum(op, 'button') ?? 0,
+    shift: optionalBool(op, 'shift') ?? false,
+    alt: optionalBool(op, 'alt') ?? false,
+    meta: optionalBool(op, 'meta') ?? false,
+    ctrl: optionalBool(op, 'ctrl') ?? false
+  }
 }
 
 /** One wheel event of `wheelSteps`/`wheelApply` (`WheelInput`), with its pointer for `wheelApply`. */
@@ -166,6 +189,8 @@ interface SliceRun {
   log: string[]
   snapshots: Map<string, PageSnapshot>
   clipboard: Map<string, ClipboardSnapshot>
+  /** The canvas drag in progress (`useCanvasInput`'s `drag`). */
+  drag: DragState | null
 }
 
 const runs = new WeakMap<SceneGraph, SliceRun>()
@@ -173,7 +198,7 @@ const runs = new WeakMap<SceneGraph, SliceRun>()
 function sliceOf(graph: SceneGraph): SliceRun {
   let found = runs.get(graph)
   if (!found) {
-    found = { log: [], snapshots: new Map(), clipboard: new Map() }
+    found = { log: [], snapshots: new Map(), clipboard: new Map(), drag: null }
     runs.set(graph, found)
   }
   return found
@@ -452,6 +477,65 @@ const e3Ops = (state: PasteState): SliceOps => (name, op, run) => {
     case 'isPastDragThreshold':
       return encode(
         isPastPointerDragThreshold(num(op, 'startX'), num(op, 'startY'), num(op, 'x'), num(op, 'y'))
+      )
+    case 'canvasPress': {
+      const { cx, cy, sx, sy, button, alt } = canvasPointer(op)
+      const e = editorOf(graph).editor
+      const slice = sliceOf(graph)
+      e.setMeasurementMode('off')
+      stopViewportTween(e)
+      if (button === 1) throw new InvalidOpError('"button" 1 (middle pan) is not driven')
+      const setDrag = (d: DragState) => {
+        e.setMeasurementMode('off')
+        slice.drag = d
+      }
+      const tool = e.state.activeTool
+      if (tool === 'STICKY') startStickyDraw(cx, cy, e, setDrag)
+      else if (tool === 'ZOOM') {
+        // The zoom tool's press ignores every button but the left one (`registry.ts`).
+        if (button === 0) setDrag(startZoomDrag(cx, cy, sx, sy, alt, e))
+      } else throw new InvalidOpError(`"tool" ${tool} is not driven`)
+      return encode(slice.drag !== null)
+    }
+    case 'canvasMove': {
+      const { cx, cy, sx, sy, alt } = canvasPointer(op)
+      const slice = sliceOf(graph)
+      editorOf(graph)
+      const d = slice.drag
+      if (d?.type === 'sticky-draw') d.move(cx, cy)
+      else if (d?.type === 'zoom') d.update(cx, cy, sx, sy, alt)
+      else if (d) throw new InvalidOpError(`"drag" ${d.type} is not driven`)
+      return encode(undefined)
+    }
+    case 'canvasRelease': {
+      const slice = sliceOf(graph)
+      const d = slice.drag
+      if (d) {
+        if ('commit' in d) d.commit()
+        slice.drag = null
+      }
+      return encode(undefined)
+    }
+    case 'canvasCancel': {
+      const slice = sliceOf(graph)
+      const d = slice.drag
+      slice.drag = null
+      if (d && 'cancel' in d) d.cancel()
+      return encode(undefined)
+    }
+    case 'canvasDrag':
+      return encode(sliceOf(graph).drag?.type ?? null)
+    case 'canvasTextEditing':
+      return encode(editorOf(graph).editor.state.editingTextId)
+    case 'easeViewport':
+      return encode(easeViewport(num(op, 't')))
+    case 'interpolateViewport':
+      return encode(
+        interpolateViewport(
+          { panX: num(op, 'fromPanX'), panY: num(op, 'fromPanY'), zoom: num(op, 'fromZoom') },
+          { panX: num(op, 'toPanX'), panY: num(op, 'toPanY'), zoom: num(op, 'toZoom') },
+          num(op, 't')
+        )
       )
     case 'figCompression':
       return encode(editorOf(graph).editor.figCompression())

@@ -647,6 +647,8 @@ impl Editor {
 
     /// Writes a viewport back into the editor and reports the change as the TS actions do.
     fn put_viewport(&mut self, vp: Viewport, previous: Place) {
+        // A viewport change from elsewhere stops a glide where it is (`viewport:changed`).
+        self.stop_viewport_tween(false);
         self.view.place = Place {
             pan_x: vp.pan_x,
             pan_y: vp.pan_y,

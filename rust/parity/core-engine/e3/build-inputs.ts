@@ -2113,6 +2113,216 @@ const CANVAS_INPUT: Op[][] = [
   ]
 ]
 
+// Sticky note and zoom tools (`shared/input/sticky/draw.ts`, `canvas/zoom/input.ts`), driven
+// through the canvas input's pointer lifecycle (`canvasPress`, `canvasMove`, `canvasRelease`,
+// `canvasCancel`, `canvasDrag`): press/move/release/cancel, modifiers, click vs drag, parent
+// frames, rotated frames, the zoom threshold, Alt and the marquee.
+const canvasEvent = (cx: number, cy: number, extra: Op = {}): Op => ({
+  cx,
+  cy,
+  sx: cx,
+  sy: cy,
+  ...extra
+})
+const canvasPress = (pointer: Op): Op => ({ op: 'canvasPress', ...pointer })
+const canvasMoveTo = (pointer: Op): Op => ({ op: 'canvasMove', ...pointer })
+const CANVAS_TOOLS: Op[][] = [
+  // Sticky click: default size at the click, its body ready to type.
+  [
+    { op: 'editorCreate' },
+    { op: 'setTool', tool: 'STICKY' },
+    canvasPress(canvasEvent(100.4, 120.6)),
+    { op: 'canvasDrag' },
+    { op: 'canvasRelease' },
+    { op: 'canvasTextEditing' },
+    { op: 'canvasDrag' },
+    { op: 'editorGetChildren', id: P },
+    nodeOf('0:3'),
+    nodeOf('0:4'),
+    nodeOf('0:5')
+  ],
+  // Sticky drag right and down scales the note from the press corner.
+  [
+    { op: 'editorCreate' },
+    { op: 'setTool', tool: 'STICKY' },
+    canvasPress(canvasEvent(100, 100)),
+    canvasMoveTo(canvasEvent(400, 260)),
+    { op: 'canvasDrag' },
+    nodeOf('0:3'),
+    { op: 'canvasRelease' },
+    { op: 'canvasTextEditing' },
+    { op: 'editorGetChildren', id: P },
+    nodeOf('0:3'),
+    nodeOf('0:4'),
+    nodeOf('0:5')
+  ],
+  // Sticky drag toward the top-left moves the corner inward.
+  [
+    { op: 'editorCreate' },
+    { op: 'setTool', tool: 'STICKY' },
+    canvasPress(canvasEvent(400, 400)),
+    canvasMoveTo(canvasEvent(250, 220)),
+    { op: 'canvasRelease' },
+    { op: 'editorGetChildren', id: P },
+    nodeOf('0:3')
+  ],
+  // A drag shorter than two pixels is a click: the note keeps its default size.
+  [
+    { op: 'editorCreate' },
+    { op: 'setTool', tool: 'STICKY' },
+    canvasPress(canvasEvent(300, 300)),
+    canvasMoveTo(canvasEvent(301, 300.4)),
+    { op: 'canvasRelease' },
+    { op: 'editorGetChildren', id: P },
+    nodeOf('0:3')
+  ],
+  // Cancel drops the note and its undo batch.
+  [
+    { op: 'editorCreate' },
+    { op: 'setTool', tool: 'STICKY' },
+    canvasPress(canvasEvent(200, 200)),
+    canvasMoveTo(canvasEvent(350, 350)),
+    { op: 'canvasDrag' },
+    { op: 'canvasCancel' },
+    { op: 'canvasDrag' },
+    { op: 'canvasTextEditing' },
+    { op: 'editorGetChildren', id: P },
+    nodeOf('0:3')
+  ],
+  // A note pressed inside a frame lands in it.
+  [
+    { op: 'editorCreate' },
+    frame(50, 50, 300, 200),
+    { op: 'setTool', tool: 'STICKY' },
+    canvasPress(canvasEvent(120.6, 110.4)),
+    canvasMoveTo(canvasEvent(220, 210)),
+    { op: 'canvasRelease' },
+    { op: 'editorGetChildren', id: '0:3' }
+  ],
+  // The press maps into a rotated frame through its world matrix.
+  [
+    { op: 'editorCreate' },
+    node('FRAME', P, { x: 100, y: 100, width: 200, height: 100, rotation: 90 }),
+    { op: 'setTool', tool: 'STICKY' },
+    canvasPress(canvasEvent(200, 150)),
+    canvasMoveTo(canvasEvent(230, 180)),
+    { op: 'canvasRelease' },
+    { op: 'editorGetChildren', id: '0:3' }
+  ],
+  // Right-click while STICKY is active starts the note too (`pressCanvasTool` sends every
+  // non-middle button to the active tool and STICKY has no button check).
+  [
+    { op: 'editorCreate' },
+    { op: 'setTool', tool: 'STICKY' },
+    canvasPress(canvasEvent(100, 100, { button: 2 })),
+    { op: 'canvasDrag' },
+    { op: 'canvasRelease' },
+    { op: 'editorGetChildren', id: P },
+    nodeOf('0:3')
+  ],
+  // Zoom click zooms in about the pointer; Alt zooms out.
+  [
+    { op: 'editorCreate' },
+    { op: 'setTool', tool: 'ZOOM' },
+    canvasPress(canvasEvent(200, 150)),
+    { op: 'canvasDrag' },
+    { op: 'canvasRelease' },
+    { op: 'editorView' },
+    canvasPress(canvasEvent(120, 80, { alt: true })),
+    { op: 'canvasDrag' },
+    { op: 'canvasRelease' },
+    { op: 'editorView' }
+  ],
+  // Zoom drag frames an area and shows the marquee until release.
+  [
+    { op: 'editorCreate' },
+    { op: 'setTool', tool: 'ZOOM' },
+    canvasPress(canvasEvent(100, 100)),
+    canvasMoveTo(canvasEvent(110, 110)),
+    { op: 'canvasDrag' },
+    canvasMoveTo(canvasEvent(300, 200)),
+    { op: 'canvasDrag' },
+    { op: 'editorView' },
+    { op: 'canvasRelease' },
+    { op: 'editorView' }
+  ],
+  // A move under the drag threshold (screen pixels) leaves the marquee clear.
+  [
+    { op: 'editorCreate' },
+    { op: 'setTool', tool: 'ZOOM' },
+    canvasPress(canvasEvent(100, 100)),
+    canvasMoveTo(canvasEvent(102, 100)),
+    { op: 'canvasDrag' },
+    { op: 'editorView' },
+    { op: 'canvasRelease' },
+    { op: 'editorView' }
+  ],
+  // Alt held on the last move stays for the click release; a framed area wins over Alt.
+  [
+    { op: 'editorCreate' },
+    { op: 'setTool', tool: 'ZOOM' },
+    canvasPress(canvasEvent(200, 150)),
+    canvasMoveTo(canvasEvent(200, 150, { alt: true })),
+    { op: 'canvasRelease' },
+    { op: 'editorView' },
+    canvasPress(canvasEvent(50, 50)),
+    canvasMoveTo(canvasEvent(250, 150, { alt: true })),
+    { op: 'canvasRelease' },
+    { op: 'editorView' }
+  ],
+  // Cancel clears the marquee and leaves the view where it was.
+  [
+    { op: 'editorCreate' },
+    { op: 'setTool', tool: 'ZOOM' },
+    canvasPress(canvasEvent(100, 100)),
+    canvasMoveTo(canvasEvent(300, 200)),
+    { op: 'canvasDrag' },
+    { op: 'editorView' },
+    { op: 'canvasCancel' },
+    { op: 'canvasDrag' },
+    { op: 'editorView' }
+  ],
+  // A non-left zoom press starts nothing.
+  [
+    { op: 'editorCreate' },
+    { op: 'setTool', tool: 'ZOOM' },
+    canvasPress(canvasEvent(100, 100, { button: 2 })),
+    { op: 'canvasDrag' },
+    { op: 'canvasRelease' }
+  ],
+  // Argument errors of the pointer ops.
+  [{ op: 'canvasPress' }],
+  [{ op: 'editorCreate' }, { op: 'canvasPress', cx: 1, cy: 2, sx: 3, sy: 4, button: 'x' }],
+  [{ op: 'editorCreate' }, { op: 'canvasPress', cx: 1, cy: 2, sx: 3, sy: 4, shift: 1 }],
+  [{ op: 'editorCreate' }, { op: 'canvasMove', cx: 1 }],
+  [{ op: 'canvasDrag' }]
+]
+
+// Viewport glide math (`packages/vue/src/canvas/viewport/tween.ts`): the easing curve and the
+// interpolation the zoom tool's commit animates with.
+const CANVAS_TWEEN: Op[][] = [
+  ...[-1, -0.0, 0, 0.25, 0.5, 0.75, 1, 2, 0.1, 0.9].map((t) => [
+    { op: 'easeViewport', t: Object.is(t, -0) ? num(t) : t }
+  ]),
+  [{ op: 'easeViewport', t: num(NaN) }],
+  [{ op: 'easeViewport' }],
+  [
+    { op: 'interpolateViewport', fromPanX: 0, fromPanY: 0, fromZoom: 1, toPanX: 100, toPanY: 50, toZoom: 1, t: 0.5 },
+    { op: 'interpolateViewport', fromPanX: 0, fromPanY: 0, fromZoom: 1, toPanX: 100, toPanY: 50, toZoom: 2, t: 0.25 },
+    { op: 'interpolateViewport', fromPanX: 10, fromPanY: 20, fromZoom: 2, toPanX: -30, toPanY: 70, toZoom: 0.5, t: 0.75 },
+    { op: 'interpolateViewport', fromPanX: 0, fromPanY: 0, fromZoom: 1, toPanX: 10, toPanY: 20, toZoom: 2, t: 0 },
+    { op: 'interpolateViewport', fromPanX: 0, fromPanY: 0, fromZoom: 1, toPanX: 10, toPanY: 20, toZoom: 2, t: 1 },
+    { op: 'interpolateViewport', fromPanX: 0, fromPanY: 0, fromZoom: 1, toPanX: 10, toPanY: 20, toZoom: 2, t: -0.5 },
+    { op: 'interpolateViewport', fromPanX: 0, fromPanY: 0, fromZoom: 1, toPanX: 10, toPanY: 20, toZoom: 2, t: 1.5 },
+    { op: 'interpolateViewport', fromPanX: 0, fromPanY: 0, fromZoom: 0, toPanX: 0, toPanY: 0, toZoom: 0, t: 0.5 },
+    { op: 'interpolateViewport', fromPanX: 0, fromPanY: 0, fromZoom: 1, toPanX: 10, toPanY: 20, toZoom: 2, t: num(NaN) },
+    { op: 'interpolateViewport', fromPanX: 0, fromPanY: 0, fromZoom: 1, toPanX: num(NaN), toPanY: 20, toZoom: 2, t: 0.5 },
+    { op: 'interpolateViewport', fromPanX: 0, fromPanY: 0, fromZoom: 1, toPanX: 10, toPanY: 20, toZoom: 2, t: 0.5 },
+    { op: 'interpolateViewport', fromPanX: 5, fromPanY: 5, fromZoom: 3, toPanX: -15, toPanY: 0, toZoom: 1, t: 0.3333333333333333 }
+  ],
+  [{ op: 'interpolateViewport', fromPanX: 0, fromPanY: 0, fromZoom: 1, toPanX: 10, toPanY: 20, toZoom: 2 }]
+]
+
 // ── Paste properties (`clipboard/paste/properties.ts`) ───────────────────────────────────────
 // The paste ops are async in TS and the driver defers them, so each script puts its paste op
 // last; the paste's `then` option runs undo/redo inside the deferred task.
@@ -2844,7 +3054,7 @@ const PROPERTY_PASTES: Op[][] = [
   ]
 ]
 
-const lines = [...HAND, ...CLIPBOARD, ...styledPastes, ...plainPastes, ...pageBacks, ...pageVars, ...figPastes, ...pairdrawPastes, ...WHEELS, ...THEMED, ...CANVAS_INPUT, ...generated(SEED), ...PROPERTY_PASTES].map((ops) =>
+const lines = [...HAND, ...CLIPBOARD, ...styledPastes, ...plainPastes, ...pageBacks, ...pageVars, ...figPastes, ...pairdrawPastes, ...WHEELS, ...THEMED, ...CANVAS_INPUT, ...generated(SEED), ...PROPERTY_PASTES, ...CANVAS_TOOLS, ...CANVAS_TWEEN].map((ops) =>
   JSON.stringify({ fn: 'runEditorE3Script', args: [JSON.stringify(ops)] })
 )
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

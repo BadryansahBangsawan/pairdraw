@@ -303,6 +303,8 @@ impl Editor {
         let previous = self.state.current_page_id.clone();
         if previous != *page {
             self.emit_e3("page:leaving", &[enc_js(&previous), enc_js(page)]);
+            // `page:leaving` lands a viewport glide at its target before the view is saved.
+            self.stop_viewport_tween(true);
         }
         self.e3.viewports.insert(previous.clone(), self.view.place);
         self.state.current_page_id = page.clone();
@@ -328,6 +330,8 @@ impl Editor {
         })?;
         self.end_image_edit();
         self.emit_e3("page:changed", &[enc_js(page), enc_js(previous)]);
+        // A page change stops a viewport glide where it is (`page:changed`).
+        self.stop_viewport_tween(false);
         Ok(())
     }
 

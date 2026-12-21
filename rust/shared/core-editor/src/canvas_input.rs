@@ -60,6 +60,12 @@ pub const DEFAULT_TEXT_HEIGHT: f64 = 24.0;
 const CLICK_SLOP: f64 = 3.0;
 /// `LINE_ANGLE_STEP` (`draw.ts:68`).
 const LINE_ANGLE_STEP: f64 = 45.0;
+/// `STICKY_SIZE` (`scene-graph/generated/sticky.ts:13`).
+pub const STICKY_SIZE: f64 = 240.0;
+/// `CLICK_SIZE` (`shared/input/sticky/draw.ts:12`): a drag shorter than this either way is a click.
+const STICKY_CLICK_SIZE: f64 = 2.0;
+/// `ZOOM_TOOL_STEP` (`canvas/zoom/input.ts:11`): how far one zoom-tool click zooms in or out.
+pub const ZOOM_TOOL_STEP: f64 = 2.0;
 
 /// One pointer event on the canvas: canvas (`cx`, `cy`) and screen (`sx`, `sy`) coordinates, the
 /// DOM button (0 left, 1 middle, 2 right) and the modifiers held.
@@ -215,6 +221,31 @@ pub struct PanDrag {
     pub start_pan_y: f64,
 }
 
+/// `DragStickyDraw` (`shared/input/sticky/draw.ts:23`): the note grows from the press corner.
+#[derive(Clone, Debug)]
+pub struct StickyDrawDrag {
+    pub sticky_id: JsString,
+    pub start_x: f64,
+    pub start_y: f64,
+    pub to_local: Mat3,
+    /// `subtree(editor, sticky)`: the note and every layer in it, as they were made.
+    pub originals: Vec<(JsString, SceneNode)>,
+    pub size: f64,
+    pub shown_scale: f64,
+    pub shown_position: (f64, f64),
+}
+
+/// `DragZoom` (`canvas/zoom/input.ts:29`): a zoom-tool press, dragged out to an area.
+#[derive(Clone, Debug)]
+pub struct ZoomDrag {
+    pub start_cx: f64,
+    pub start_cy: f64,
+    pub start_sx: f64,
+    pub start_sy: f64,
+    pub alt: bool,
+    pub area: Option<Rect>,
+}
+
 /// `pen-drag` (`pen/drag.ts:10`): the tangent a press on the pen pulls out.
 #[derive(Clone, Debug)]
 pub struct PenDrag {
@@ -241,6 +272,8 @@ pub enum Drag {
     Rotate(RotateDrag),
     Marquee(MarqueeDrag),
     Pan(PanDrag),
+    StickyDraw(StickyDrawDrag),
+    Zoom(ZoomDrag),
 }
 
 impl Drag {
@@ -254,6 +287,8 @@ impl Drag {
             Drag::Pan(_) => "pan",
             Drag::Pen(_) => "pen-drag",
             Drag::Pencil => "pencil-drag",
+            Drag::StickyDraw(_) => "sticky-draw",
+            Drag::Zoom(_) => "zoom",
         }
     }
 }
@@ -837,6 +872,17 @@ fn update(id: &JsString, changes: NodePatch) -> Program<Act> {
     Program::Run(Act::Update(id.clone(), changes))
 }
 
+/// `Object.assign(changes, { ... })`: replaces a field the patch already holds, or adds it.
+fn set_field(fields: &mut Vec<NodeField>, field: NodeField) {
+    let same =
+        |a: &NodeField, b: &NodeField| std::mem::discriminant(a) == std::mem::discriminant(b);
+    if let Some(existing) = fields.iter_mut().find(|f| same(f, &field)) {
+        *existing = field;
+    } else {
+        fields.push(field);
+    }
+}
+
 impl CanvasInput {
     /// The editor's zoom (`editor.renderer.zoom`).
     fn zoom(editor: &Editor) -> f64 {
@@ -862,14 +908,18 @@ impl CanvasInput {
     /// active tool. Returns whether a drag started.
     pub fn press(&mut self, editor: &mut Editor, g: &mut Graph, p: Pointer) -> R<bool> {
         editor.set_measurement_mode("off");
+        // `onMouseDown`: a press takes the view over from a glide, where it is.
+        editor.stop_viewport_tween(false);
         if p.button == 1 || (p.button == 0 && self.space_held) {
             self.start_pan(editor, p);
             return Ok(true);
         }
-        if p.button != 0 {
+        let tool = editor.view.active_tool;
+        // `pressCanvasTool` sends every non-middle button to the active tool: STICKY has no
+        // button check and starts on any button, ZOOM ignores a non-left press (`registry.ts`).
+        if p.button != 0 && tool != "STICKY" {
             return Ok(false);
         }
-        let tool = editor.view.active_tool;
         match tool {
             "HAND" => self.start_pan(editor, p),
             "SELECT" | "SCALE" => self.select_down(editor, g, p)?,
@@ -886,6 +936,8 @@ impl CanvasInput {
                 self.commit_text(editor, g)?;
                 self.start_draw(editor, g, "TEXT", "Create text", p)?;
             }
+            "STICKY" => self.start_sticky_draw(editor, g, p)?,
+            "ZOOM" => self.start_zoom(p),
             _ => {
                 if let Some(kind) = tool_node_type(tool) {
                     self.commit_text(editor, g)?;
@@ -903,6 +955,235 @@ impl CanvasInput {
             start_pan_x: editor.view.place.pan_x,
             start_pan_y: editor.view.place.pan_y,
         }));
+    }
+
+    // --- sticky note and zoom tools (shared/input/sticky/draw.ts, canvas/zoom/input.ts) ------
+
+    /// `startStickyDraw(cx, cy, editor, setDrag)` (`sticky/draw.ts:23`).
+    fn start_sticky_draw(&mut self, editor: &mut Editor, g: &mut Graph, p: Pointer) -> R<()> {
+        editor
+            .undo
+            .begin_batch(JsString::from("Create sticky"), None);
+        let parent = match Self::find_draw_parent(editor, g, &p, "STICKY") {
+            Ok(parent) => parent,
+            Err(error) => {
+                self.rollback(editor, g)?;
+                return Err(error);
+            }
+        };
+        let to_local = match g.node(&parent) {
+            Some(node) if kind(node) != "CANVAS" => {
+                invert(&g.world_matrix_of(node)).unwrap_or(IDENTITY)
+            }
+            _ => IDENTITY,
+        };
+        let (lx, ly) = map_point(&to_local, p.cx, p.cy);
+        let start = (self.round(lx), self.round(ly));
+        let sticky = match editor.create_sticky_note(
+            g,
+            &parent,
+            start.0 + STICKY_SIZE / 2.0,
+            start.1 + STICKY_SIZE / 2.0,
+        ) {
+            Ok(id) => id,
+            Err(error) => {
+                self.rollback(editor, g)?;
+                return Err(error);
+            }
+        };
+        let originals = Self::subtree(g, &sticky);
+        let mut drag = StickyDrawDrag {
+            sticky_id: sticky,
+            start_x: start.0,
+            start_y: start.1,
+            to_local,
+            originals,
+            size: 0.0,
+            shown_scale: 1.0,
+            shown_position: start,
+        };
+        Self::sticky_show(editor, g, &mut drag, 0.0, start)?;
+        self.drag = Some(Drag::StickyDraw(drag));
+        Ok(())
+    }
+
+    /// `subtree(editor, root)` (`sticky/scale.ts:20`): the layer and its children, copied.
+    fn subtree(g: &Graph, root: &JsString) -> Vec<(JsString, SceneNode)> {
+        fn visit(g: &Graph, id: &JsString, nodes: &mut Vec<(JsString, SceneNode)>) {
+            if let Some(node) = g.node(id) {
+                nodes.push((id.clone(), node.clone()));
+                for child in g.get_children(id) {
+                    visit(g, &child, nodes);
+                }
+            }
+        }
+        let mut nodes = Vec::new();
+        visit(g, root, &mut nodes);
+        nodes
+    }
+
+    /// `show(side, toward)` (`sticky/draw.ts:42`): the note previewed at `side` from the press.
+    fn sticky_show(
+        editor: &mut Editor,
+        g: &mut Graph,
+        drag: &mut StickyDrawDrag,
+        side: f64,
+        toward: (f64, f64),
+    ) -> R<()> {
+        let scale = js_max(side, 1.0) / STICKY_SIZE;
+        let extent = STICKY_SIZE * scale;
+        let position = (
+            if toward.0 < drag.start_x {
+                drag.start_x - extent
+            } else {
+                drag.start_x
+            },
+            if toward.1 < drag.start_y {
+                drag.start_y - extent
+            } else {
+                drag.start_y
+            },
+        );
+        for (id, original) in &drag.originals {
+            let root = id == &drag.sticky_id;
+            let NodePatch(mut fields) =
+                scene_graph::scene::scaling::scale_node_changes(original, scale, !root)?;
+            if root {
+                set_field(&mut fields, NodeField::X(Slot::Value(position.0)));
+                set_field(&mut fields, NodeField::Y(Slot::Value(position.1)));
+            }
+            g.update_node_preview(id, NodePatch(fields))?;
+        }
+        drag.shown_scale = scale;
+        drag.shown_position = position;
+        editor.request_repaint();
+        Ok(())
+    }
+
+    /// `restore()` (`sticky/draw.ts:63`): puts the note's layers back as they were made.
+    fn sticky_restore(g: &mut Graph, drag: &StickyDrawDrag) -> R<()> {
+        for (id, original) in &drag.originals {
+            let root = id == &drag.sticky_id;
+            let NodePatch(mut fields) =
+                scene_graph::scene::scaling::scale_node_changes(original, 1.0, !root)?;
+            if root {
+                set_field(&mut fields, NodeField::X(Slot::Value(n(&original.x))));
+                set_field(&mut fields, NodeField::Y(Slot::Value(n(&original.y))));
+            }
+            g.update_node_preview(id, NodePatch(fields))?;
+        }
+        Ok(())
+    }
+
+    /// `drag.move(cx, cy)` (`sticky/draw.ts:81`).
+    fn sticky_move(
+        editor: &mut Editor,
+        g: &mut Graph,
+        drag: &mut StickyDrawDrag,
+        cx: f64,
+        cy: f64,
+        round: &dyn Fn(f64) -> f64,
+    ) -> R<()> {
+        let (px, py) = map_point(&drag.to_local, cx, cy);
+        let toward = (round(px), round(py));
+        drag.size = js_max(
+            (toward.0 - drag.start_x).abs(),
+            (toward.1 - drag.start_y).abs(),
+        );
+        let side = drag.size;
+        Self::sticky_show(editor, g, drag, side, toward)
+    }
+
+    /// `drag.commit()` (`sticky/draw.ts:89`): scales a dragged note, then types into its body.
+    fn sticky_commit(
+        &mut self,
+        editor: &mut Editor,
+        g: &mut Graph,
+        drag: &StickyDrawDrag,
+    ) -> R<()> {
+        Self::sticky_restore(g, drag)?;
+        if drag.size >= STICKY_CLICK_SIZE {
+            editor.scale_sticky_note(
+                g,
+                &drag.sticky_id,
+                drag.shown_scale,
+                drag.shown_position.0,
+                drag.shown_position.1,
+            )?;
+        }
+        editor.undo.commit_batch();
+        editor.set_active_tool("SELECT");
+        if let Some((body, _)) = g.sticky_sublayers(&drag.sticky_id) {
+            self.start_text_editing(editor, g, &body);
+        }
+        Ok(())
+    }
+
+    /// `drag.cancel()` (`sticky/draw.ts:104`).
+    fn sticky_cancel(
+        &mut self,
+        editor: &mut Editor,
+        g: &mut Graph,
+        drag: &StickyDrawDrag,
+    ) -> R<()> {
+        Self::sticky_restore(g, drag)?;
+        self.rollback(editor, g)?;
+        editor.request_render();
+        Ok(())
+    }
+
+    /// `startZoomDrag(cx, cy, sx, sy, altKey, editor)` (`canvas/zoom/input.ts:29`).
+    fn start_zoom(&mut self, p: Pointer) {
+        self.drag = Some(Drag::Zoom(ZoomDrag {
+            start_cx: p.cx,
+            start_cy: p.cy,
+            start_sx: p.sx,
+            start_sy: p.sy,
+            alt: p.alt,
+            area: None,
+        }));
+    }
+
+    /// `drag.update(x, y, screenX, screenY, altHeld)` (`canvas/zoom/input.ts:40`).
+    fn zoom_update(
+        editor: &mut Editor,
+        drag: &mut ZoomDrag,
+        cx: f64,
+        cy: f64,
+        sx: f64,
+        sy: f64,
+        alt: bool,
+    ) {
+        drag.alt = alt;
+        if drag.area.is_none() && !is_past_drag_threshold(drag.start_sx, drag.start_sy, sx, sy) {
+            return;
+        }
+        let area = Rect {
+            x: drag.start_cx.min(cx),
+            y: drag.start_cy.min(cy),
+            width: (cx - drag.start_cx).abs(),
+            height: (cy - drag.start_cy).abs(),
+        };
+        drag.area = Some(area);
+        editor.set_marquee(Some([area.x, area.y, area.width, area.height]));
+    }
+
+    /// `drag.commit()` (`canvas/zoom/input.ts:49`): zooms to the framed area, or a click steps.
+    fn zoom_commit(editor: &mut Editor, drag: &ZoomDrag) {
+        editor.set_marquee(None);
+        if let Some(area) = drag.area {
+            let (x, y) = (area.x, area.y);
+            let (right, bottom) = (area.x + area.width, area.y + area.height);
+            editor.animate_viewport(|editor| editor.zoom_to_area(x, y, right, bottom));
+            return;
+        }
+        let zoom = if drag.alt {
+            Self::zoom(editor) / ZOOM_TOOL_STEP
+        } else {
+            Self::zoom(editor) * ZOOM_TOOL_STEP
+        };
+        let (sx, sy) = (drag.start_sx, drag.start_sy);
+        editor.animate_viewport(|editor| editor.set_zoom_around_point(zoom, sx, sy));
     }
 
     // --- draw (shared/input/draw.ts) --------------------------------------------------------
@@ -1591,6 +1872,14 @@ impl CanvasInput {
                 editor.pencil_add_point(p.cx, p.cy, p.shift);
                 Ok(())
             }
+            Drag::StickyDraw(d) => {
+                let this = &*self;
+                Self::sticky_move(editor, g, d, p.cx, p.cy, &|v| this.round(v))
+            }
+            Drag::Zoom(d) => {
+                Self::zoom_update(editor, d, p.cx, p.cy, p.sx, p.sy, p.alt);
+                Ok(())
+            }
         };
         if self.drag.is_none() {
             self.drag = Some(drag);
@@ -1849,6 +2138,8 @@ impl CanvasInput {
                 }
             }
             Drag::Pencil => self.finish_pencil(editor, g)?,
+            Drag::StickyDraw(d) => self.sticky_commit(editor, g, &d)?,
+            Drag::Zoom(d) => Self::zoom_commit(editor, &d),
         }
         Ok(())
     }
@@ -1978,6 +2269,8 @@ impl CanvasInput {
             }
             Some(Drag::Marquee(_)) => editor.set_marquee(None),
             Some(Drag::Pencil) => editor.pencil_cancel(),
+            Some(Drag::StickyDraw(d)) => self.sticky_cancel(editor, g, &d)?,
+            Some(Drag::Zoom(_)) => editor.set_marquee(None),
             Some(Drag::Pan(_) | Drag::Pen(_)) | None => {}
         }
         Ok(())
@@ -1985,7 +2278,10 @@ impl CanvasInput {
 
     /// Escape: an escapable drag (`ESCAPABLE_DRAGS`) is dropped; returns whether one was.
     pub fn escape(&mut self, editor: &mut Editor, g: &mut Graph) -> R<bool> {
-        if matches!(self.drag, Some(Drag::Draw(_) | Drag::Rotate(_))) {
+        if matches!(
+            self.drag,
+            Some(Drag::Draw(_) | Drag::Rotate(_) | Drag::Zoom(_))
+        ) {
             self.cancel(editor, g)?;
             return Ok(true);
         }

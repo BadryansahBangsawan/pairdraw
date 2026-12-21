@@ -116,6 +116,8 @@ struct ImageAiCase {
     requests: Vec<Value>,
     #[serde(default, rename = "unorderedRequests")]
     unordered_requests: bool,
+    #[serde(default, rename = "vectorPreprocessNull")]
+    vector_preprocess_null: bool,
     #[serde(rename = "finalDump")]
     final_dump: Value,
 }
@@ -137,10 +139,15 @@ impl ImagePrepareEngine for ScriptedPrepare {
     }
 }
 
-struct ScriptedVectorizer;
+struct ScriptedVectorizer {
+    fail: bool,
+}
 
 impl VectorizePreparer for ScriptedVectorizer {
     fn preprocess_for_vectorize(&mut self, _bytes: &[u8]) -> Option<Vec<u8>> {
+        if self.fail {
+            return None;
+        }
         base64::engine::general_purpose::STANDARD
             .decode(TINY_PNG)
             .ok()
@@ -296,7 +303,9 @@ fn build_app(case: &ImageAiCase) -> (ReplayImageAi, Arc<Mutex<ScriptedHttpState>
                     width: case.prepare.width.unwrap_or(1),
                     height: case.prepare.height.unwrap_or(1),
                 }),
-                vectorize_preparer: Box::new(ScriptedVectorizer),
+                vectorize_preparer: Box::new(ScriptedVectorizer {
+                    fail: case.vector_preprocess_null,
+                }),
                 stock_photo,
             },
         },
@@ -677,7 +686,7 @@ async fn stock_photo_runs_three_photo_requests_concurrently() {
                 width: 1,
                 height: 1,
             }),
-            vectorize_preparer: Box::new(ScriptedVectorizer),
+            vectorize_preparer: Box::new(ScriptedVectorizer { fail: false }),
             stock_photo,
         },
     };

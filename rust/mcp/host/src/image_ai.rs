@@ -12,7 +12,7 @@
 
 use desktop_media::credentials::CredentialBackend;
 use desktop_media::http::{HttpClient, HttpError, HttpRequest, UreqHttp};
-use desktop_media::image_ai::agent::agent_result;
+use desktop_media::image_ai::agent::{agent_result, vectorize_agent_result};
 use desktop_media::image_ai::apply::{can_hold_image_fill, orientation_for};
 use desktop_media::image_ai::preferences::ImageAiPreferences;
 use desktop_media::image_ai::prepare::ImagePrepareEngine;
@@ -25,8 +25,11 @@ use desktop_media::stock_photo::{
     StockPhotoClient, StockPhotoOrientation, StockPhotoResult, StockPhotoSearchOptions,
     StockPhotoService,
 };
+use desktop_media::vectorize::credentials::resolve_vectorize_credential;
 use desktop_media::vectorize::preferences::VectorizePreferences;
-use desktop_media::vectorize::request::VectorizePreparer;
+use desktop_media::vectorize::request::{
+    VectorizePreparer, request_vector_svg, selected_vectorize_provider,
+};
 use scene_graph::scene::Graph;
 use scene_graph::types::{JsString, NodePatch, decode_node_patch, encode_node};
 use serde_json::{Map, Value, json};
@@ -610,18 +613,95 @@ fn vectorize_image(
     let Some(node) = g.node(&js(&id)).cloned() else {
         return Err(format!("Node \"{id}\" not found"));
     };
-    if vectorizable_image_fill(&node).is_none() {
+    let Some(image_hash) = vectorizable_image_fill(&node) else {
         return Err(format!(
             "\"{}\" has no visible image fill to vectorize",
             node_name(&node)
         ));
-    }
-    if runtime.is_none() {
+    };
+    let Some(runtime) = runtime else {
         return Err(VECTORIZE_UNAVAILABLE.to_owned());
+    };
+    let Some(bytes) = g.images.get(&js(&image_hash)).cloned() else {
+        return Err(format!(
+            "The image data of \"{}\" is missing",
+            node_name(&node)
+        ));
+    };
+    let provider = selected_vectorize_provider(&runtime.vectorize_preferences);
+    let provider_name = provider.definition().name;
+    let api_key = resolve_vectorize_credential(&*runtime.credentials, provider)
+        .map_err(|error| error.message)?;
+    let mut http = runtime.http.client();
+    let result = request_vector_svg(
+        &mut *http,
+        provider,
+        api_key,
+        &bytes,
+        &mut *runtime.vectorize_preparer,
+        &mut || {},
+    );
+    let svg = vectorize_agent_result(provider_name, result)
+        .map_err(|error| media_error_message(&error))?;
+
+    // The service may outlast the layer or its image: another edit can change either meanwhile.
+    let Some(current) = g.node(&js(&id)).cloned() else {
+        return Err(format!(
+            "The image of \"{}\" changed before vectorizing finished",
+            node_name(&node)
+        ));
+    };
+    if vectorizable_image_fill(&current).as_deref() != Some(image_hash.as_str()) {
+        return Err(format!(
+            "The image of \"{}\" changed before vectorizing finished",
+            node_name(&node)
+        ));
     }
-    // Applying the vectorizer's SVG needs `svgToVectorPaths` (core-editor e9 to_vectors is
-    // private): blocked on a public shared-core API.
-    Err("Vectorizing an image needs the core-editor SVG-to-vector-paths API".to_owned())
+    let profile = text_of(&g.document_color_space);
+    let vectorized_result = core_editor::e9::svg_to_vector_paths(
+        &svg,
+        node_width(&current),
+        node_height(&current),
+        None,
+        false,
+        Some(&profile),
+    )
+    .map_err(|error| crate::host::tool_error_text(&error))?;
+    let Some(vectorized_result) = vectorized_result.filter(|result| !result.paths.is_empty())
+    else {
+        return Err("The vectorize service returned no paths".to_owned());
+    };
+    let bounds = vectorized_result.content_bounds;
+    let vectorized = core_editor::e5::vectorize::Vectorized {
+        paths: vectorized_result.paths,
+        content: core_editor::e5::vectorize::Rect {
+            x: bounds.0,
+            y: bounds.1,
+            width: bounds.2,
+            height: bounds.3,
+        },
+    };
+    let frame_id = core_editor::e5::vectorize::create_vector_frame_beside(g, &js(&id), &vectorized)
+        .map_err(|error| crate::host::tool_error_text(&error))?;
+    let Some(frame_id) = frame_id else {
+        return Err(format!(
+            "Could not add the vectors beside \"{}\"",
+            node_name(&current)
+        ));
+    };
+    let Some(frame) = g.node(&frame_id).cloned() else {
+        return Err(format!(
+            "Could not add the vectors beside \"{}\"",
+            node_name(&current)
+        ));
+    };
+    Ok(json!({
+        "id": text_of(&frame_id),
+        "name": node_name(&frame),
+        "type": node_type(&frame),
+        "source_id": id,
+        "paths": frame.child_ids.value().map_or(0, |children| children.len()),
+    }))
 }
 
 fn parse_photo_requests(value: &str) -> Result<Vec<Value>, String> {

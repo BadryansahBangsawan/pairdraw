@@ -105,6 +105,7 @@ interface CaseSpec {
   stock?: { pexels?: string; unsplash?: string }
   prepare?: { width: number; height: number; encodedB64?: string }
   unorderedRequests?: boolean
+  vectorPreprocessNull?: boolean
 }
 
 type Rec = Record<string, unknown>
@@ -635,6 +636,97 @@ function cases(): CaseSpec[] {
       http: [],
       credentials: { quiver: 'qk-test' },
       preferences: { vectorizeProvider: 'quiver' }
+    },
+    {
+      case: 'vectorize_quiver',
+      calls: [seeded(TINY_PNG), { tool: 'image_ai', args: { action: 'vectorize', id: '0:3' } }],
+      http: [jsonResponse({ data: [{ svg: QUIVER_SVG }] })],
+      credentials: { quiver: 'qk-test' },
+      preferences: { vectorizeProvider: 'quiver' }
+    },
+    {
+      case: 'vectorize_recraft',
+      calls: [seeded(TINY_PNG), { tool: 'image_ai', args: { action: 'vectorize', id: '0:3' } }],
+      http: [
+        jsonResponse({ image: { url: 'https://cdn.recraft.ai/v1/svg/test.svg' } }),
+        binaryResponse(b64(QUIVER_SVG), 'image/svg+xml')
+      ],
+      credentials: { recraft: 'rc-test' },
+      preferences: { vectorizeProvider: 'recraft' }
+    },
+    {
+      case: 'vectorize_fal',
+      calls: [seeded(TINY_PNG), { tool: 'image_ai', args: { action: 'vectorize', id: '0:3' } }],
+      http: [
+        jsonResponse({ images: [{ url: 'https://fal.media/files/test.svg' }] }),
+        binaryResponse(b64(QUIVER_SVG), 'image/svg+xml')
+      ],
+      credentials: { fal: 'fk-test' },
+      preferences: { vectorizeProvider: 'fal' }
+    },
+    {
+      case: 'vectorize_missing_key',
+      calls: [seeded(TINY_PNG), { tool: 'image_ai', args: { action: 'vectorize', id: '0:3' } }],
+      http: [],
+      preferences: { vectorizeProvider: 'quiver' }
+    },
+    {
+      case: 'vectorize_auth_error',
+      calls: [seeded(TINY_PNG), { tool: 'image_ai', args: { action: 'vectorize', id: '0:3' } }],
+      http: [jsonResponse({ error: 'bad key' }, 401)],
+      credentials: { quiver: 'qk-test' },
+      preferences: { vectorizeProvider: 'quiver' }
+    },
+    {
+      case: 'vectorize_provider_error',
+      calls: [seeded(TINY_PNG), { tool: 'image_ai', args: { action: 'vectorize', id: '0:3' } }],
+      http: [jsonResponse({ error: 'boom' }, 500)],
+      credentials: { quiver: 'qk-test' },
+      preferences: { vectorizeProvider: 'quiver' }
+    },
+    {
+      case: 'vectorize_bad_response',
+      calls: [seeded(TINY_PNG), { tool: 'image_ai', args: { action: 'vectorize', id: '0:3' } }],
+      http: [jsonResponse({})],
+      credentials: { quiver: 'qk-test' },
+      preferences: { vectorizeProvider: 'quiver' }
+    },
+    {
+      case: 'vectorize_prepare_failure',
+      calls: [seeded(TINY_PNG), { tool: 'image_ai', args: { action: 'vectorize', id: '0:3' } }],
+      http: [],
+      credentials: { quiver: 'qk-test' },
+      preferences: { vectorizeProvider: 'quiver' },
+      vectorPreprocessNull: true
+    },
+    {
+      case: 'vectorize_no_paths',
+      calls: [seeded(TINY_PNG), { tool: 'image_ai', args: { action: 'vectorize', id: '0:3' } }],
+      http: [
+        jsonResponse({
+          data: [
+            {
+              svg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"></svg>'
+            }
+          ]
+        })
+      ],
+      credentials: { quiver: 'qk-test' },
+      preferences: { vectorizeProvider: 'quiver' }
+    },
+    {
+      case: 'vectorize_no_image_fill',
+      calls: [{ tool: 'image_ai', args: { action: 'vectorize', id: '0:6' } }],
+      http: [],
+      credentials: { quiver: 'qk-test' },
+      preferences: { vectorizeProvider: 'quiver' }
+    },
+    {
+      case: 'vectorize_node_missing',
+      calls: [{ tool: 'image_ai', args: { action: 'vectorize', id: '9:9' } }],
+      http: [],
+      credentials: { quiver: 'qk-test' },
+      preferences: { vectorizeProvider: 'quiver' }
     }
   ]
 }
@@ -675,6 +767,13 @@ async function runCase(spec: CaseSpec): Promise<Rec> {
   const store = {
     renderer: { ck: makeCanvasKit(spec.prepare ?? { width: 1, height: 1 }) }
   } as never
+  ;(globalThis as unknown as { __desktopMediaVector?: unknown }).__desktopMediaVector =
+    spec.vectorPreprocessNull
+      ? { preprocessNull: true, preprocessBytes: null }
+      : {
+          preprocessNull: false,
+          preprocessBytes: toUint8Array(spec.prepare?.encodedB64 ?? TINY_PNG)
+        }
   const unregisterA = registerImageAIService(doc.graph, createAgentImageAIService(store))
   const unregisterV = registerImageVectorizer(doc.graph, createAgentImageVectorizer(store))
 
@@ -720,6 +819,7 @@ async function runCase(spec: CaseSpec): Promise<Rec> {
     replies,
     requests: harness.requests,
     unorderedRequests: spec.unorderedRequests ?? false,
+    vectorPreprocessNull: spec.vectorPreprocessNull ?? false,
     finalDump: dumpGraphState(doc.graph, doc.figma)
   }
 }

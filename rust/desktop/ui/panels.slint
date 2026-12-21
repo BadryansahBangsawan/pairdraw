@@ -1357,6 +1357,343 @@ component DesignPanel inherits Rectangle {
                     }
                 }
             }
+            if U4.comp-show-docs: Section {
+                title: "Description";
+                SectionHeading {
+                    title: "Description";
+                }
+                if !U4.comp-docs-readonly: Rectangle {
+                    height: 56px;
+                    border-radius: 6px;
+                    background: Theme.panel-field;
+                    border-width: 1px;
+                    border-color: cdoc-ti.has-focus ? Theme.accent : transparent;
+                    cdoc-ti := TextInput {
+                        x: 8px;
+                        y: 6px;
+                        width: max(0px, parent.width - 16px);
+                        height: max(0px, parent.height - 12px);
+                        text: U4.comp-description;
+                        font-size: 11px;
+                        color: Theme.surface;
+                        wrap: word-wrap;
+                        accessible-role: text-input;
+                        accessible-label: "Description";
+                        accepted => { U4.comp-set-description(self.text); }
+                    }
+                    if U4.comp-description == "": Text {
+                        x: 8px;
+                        y: 6px;
+                        text: "Describe this component";
+                        font-size: 11px;
+                        color: Theme.muted;
+                        accessible-role: none;
+                    }
+                }
+                if U4.comp-docs-readonly: Text {
+                    text: U4.comp-description != "" ? U4.comp-description : "No description yet.";
+                    font-size: 11px;
+                    color: Theme.surface;
+                    wrap: word-wrap;
+                    accessible-role: text;
+                }
+                FieldLabel {
+                    text: "Documentation link";
+                }
+                if !U4.comp-docs-readonly: Rectangle {
+                    height: 26px;
+                    border-radius: 6px;
+                    background: Theme.panel-field;
+                    border-width: 1px;
+                    border-color: U4.comp-doc-link-invalid ? Theme.error : (clink-ti.has-focus ? Theme.accent : transparent);
+                    clink-ti := TextInput {
+                        x: 8px;
+                        width: max(0px, parent.width - 16px);
+                        height: parent.height;
+                        text: U4.comp-doc-link;
+                        font-size: 11px;
+                        color: Theme.surface;
+                        vertical-alignment: center;
+                        single-line: true;
+                        accessible-role: text-input;
+                        accessible-label: "Documentation link";
+                        accepted => { U4.comp-set-doc-link(self.text); }
+                    }
+                    if U4.comp-doc-link == "": Text {
+                        x: 8px;
+                        height: parent.height;
+                        text: "https://example.com/docs";
+                        font-size: 11px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+                if U4.comp-doc-link-invalid: Text {
+                    text: "Enter a URL that starts with http:// or https://.";
+                    font-size: 10px;
+                    color: Theme.error;
+                    wrap: word-wrap;
+                    accessible-role: text;
+                }
+                if U4.comp-docs-readonly && U4.comp-doc-link != "": Text {
+                    text: U4.comp-doc-link;
+                    font-size: 11px;
+                    color: Theme.accent;
+                    overflow: elide;
+                    accessible-role: text;
+                }
+            }
+            if U4.comp-show-annotations: Section {
+                title: "Annotations";
+                SectionHeading {
+                    title: "Annotations";
+                }
+                Rectangle {
+                    height: 50px;
+                    border-radius: 6px;
+                    background: Theme.panel-field;
+                    border-width: 1px;
+                    border-color: cann-ti.has-focus ? Theme.accent : transparent;
+                    cann-ti := TextInput {
+                        x: 8px;
+                        y: 6px;
+                        width: max(0px, parent.width - 16px);
+                        height: max(0px, parent.height - 12px);
+                        text: U4.comp-annotation-text;
+                        font-size: 11px;
+                        color: Theme.surface;
+                        wrap: word-wrap;
+                        accessible-role: text-input;
+                        accessible-label: "Annotation text";
+                        accepted => { U4.comp-set-annotation(self.text); }
+                    }
+                    if U4.comp-annotation-text == "": Text {
+                        x: 8px;
+                        y: 6px;
+                        text: "No annotations";
+                        font-size: 11px;
+                        color: Theme.muted;
+                        accessible-role: none;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    SelectBox {
+                        horizontal-stretch: 1;
+                        height: 26px;
+                        label: "Category";
+                        value: U4.comp-annotation-category-label;
+                        menu: "comp-annotation-cat:0";
+                    }
+                    Rectangle {
+                        height: 26px;
+                        width: 108px;
+                        border-radius: 6px;
+                        background: rma-t.has-hover ? Theme.hover : Theme.panel-field;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        accessible-role: button;
+                        accessible-label: "Remove annotation";
+                        accessible-action-default => { U4.comp-remove-annotation(); }
+                        Text {
+                            text: "Remove annotation";
+                            font-size: 10.5px;
+                            color: Theme.surface;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            accessible-role: none;
+                        }
+                        rma-t := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { U4.comp-remove-annotation(); }
+                        }
+                    }
+                }
+            }
+            if U4.comp-show-props: Section {
+                title: "Properties";
+                SectionHeading {
+                    title: "Properties";
+                    PanelIconButton {
+                        icon: @image-url("icons/plus.svg");
+                        label: "Create component property";
+                        clicked => { U4.comp-prop-menu-open = !U4.comp-prop-menu-open; }
+                    }
+                }
+                if U4.comp-prop-menu-open: Rectangle {
+                    border-radius: 6px;
+                    background: Theme.well;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    VerticalLayout {
+                        padding: 4px;
+                        spacing: 2px;
+                        for pt in [
+                            { kind: "TEXT", label: "Text" },
+                            { kind: "BOOLEAN", label: "Boolean" },
+                            { kind: "INSTANCE_SWAP", label: "Instance swap" },
+                        ]: Rectangle {
+                            height: 24px;
+                            border-radius: 4px;
+                            background: pmt.has-hover ? Theme.hover : transparent;
+                            Text {
+                                x: 8px;
+                                text: pt.label;
+                                font-size: 11px;
+                                color: Theme.surface;
+                                vertical-alignment: center;
+                                accessible-role: none;
+                            }
+                            pmt := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    U4.comp-prop-menu-open = false;
+                                    U4.comp-add-property(pt.kind);
+                                }
+                            }
+                        }
+                    }
+                }
+                for cp in U4.comp-props: HorizontalLayout {
+                    height: 26px;
+                    spacing: 4px;
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        border-radius: 5px;
+                        background: Theme.panel-field;
+                        cpn-ti := TextInput {
+                            x: 6px;
+                            width: max(0px, parent.width - 12px);
+                            height: parent.height;
+                            text: cp.name;
+                            font-size: 11px;
+                            color: Theme.surface;
+                            vertical-alignment: center;
+                            single-line: true;
+                            accessible-role: text-input;
+                            accessible-label: "Property name";
+                            accepted => { U4.comp-rename-property(cp.id, self.text); }
+                        }
+                    }
+                    if cp.is-bool: Rectangle {
+                        y: 4px;
+                        width: 30px;
+                        height: 18px;
+                        border-radius: 9px;
+                        background: cp.bool-val ? Theme.accent : Theme.well;
+                        Rectangle {
+                            x: cp.bool-val ? 14px : 2px;
+                            y: 2px;
+                            width: 14px;
+                            height: 14px;
+                            border-radius: 7px;
+                            background: Theme.white;
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { U4.comp-set-property-default(cp.id, cp.bool-val ? "false" : "true"); }
+                        }
+                    }
+                    if !cp.is-bool: Rectangle {
+                        width: 72px;
+                        border-radius: 5px;
+                        background: Theme.panel-field;
+                        cpv-ti := TextInput {
+                            x: 6px;
+                            width: max(0px, parent.width - 12px);
+                            height: parent.height;
+                            text: cp.value;
+                            font-size: 10.5px;
+                            color: Theme.muted;
+                            vertical-alignment: center;
+                            single-line: true;
+                            accessible-role: text-input;
+                            accessible-label: "Default value";
+                            accepted => { U4.comp-set-property-default(cp.id, self.text); }
+                        }
+                    }
+                    PanelIconButton {
+                        icon: @image-url("icons/minus.svg");
+                        label: "Delete property";
+                        clicked => { U4.comp-delete-property(cp.id); }
+                    }
+                }
+            }
+            if U4.comp-show-behaviour: Section {
+                title: "Behaviour";
+                SectionHeading {
+                    title: "Behaviour";
+                    if U4.comp-behaviour-kind == "": PanelIconButton {
+                        icon: @image-url("icons/plus.svg");
+                        label: "Add behaviour";
+                        clicked => { U4.comp-behaviour-menu-open = !U4.comp-behaviour-menu-open; }
+                    }
+                    if U4.comp-behaviour-kind != "": PanelIconButton {
+                        icon: @image-url("icons/minus.svg");
+                        label: "Remove behaviour";
+                        clicked => { U4.comp-remove-behaviour(); }
+                    }
+                }
+                if U4.comp-behaviour-kind != "": HorizontalLayout {
+                    height: 24px;
+                    spacing: 6px;
+                    Image {
+                        y: 5px;
+                        width: 14px;
+                        height: 14px;
+                        source: @image-url("icons/mouse-pointer-click.svg");
+                        colorize: #9747ff;
+                        accessible-role: none;
+                    }
+                    Text {
+                        text: U4.comp-behaviour-label;
+                        font-size: 11px;
+                        font-weight: 500;
+                        color: Theme.surface;
+                        vertical-alignment: center;
+                        accessible-role: text;
+                    }
+                }
+                if U4.comp-behaviour-menu-open && U4.comp-behaviour-kind == "": Rectangle {
+                    border-radius: 6px;
+                    background: Theme.well;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    VerticalLayout {
+                        padding: 4px;
+                        spacing: 2px;
+                        for bh in [
+                            { id: "switch", label: "Switch" },
+                            { id: "checkbox", label: "Checkbox" },
+                            { id: "slider", label: "Slider" },
+                            { id: "tabs", label: "Tabs" },
+                            { id: "text-field", label: "Text field" },
+                            { id: "textarea", label: "Textarea" },
+                            { id: "number-field", label: "Number field" },
+                        ]: Rectangle {
+                            height: 24px;
+                            border-radius: 4px;
+                            background: bht.has-hover ? Theme.hover : transparent;
+                            Text {
+                                x: 8px;
+                                text: bh.label;
+                                font-size: 11px;
+                                color: Theme.surface;
+                                vertical-alignment: center;
+                                accessible-role: none;
+                            }
+                            bht := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    U4.comp-behaviour-menu-open = false;
+                                    U4.comp-set-behaviour(bh.id);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             if Panels.show-position: Section {
                 title: "Position";
                 SectionHeading {
@@ -1889,6 +2226,44 @@ component DesignPanel inherits Rectangle {
                         clicked => { U4.prototype-add(); }
                     }
                 }
+                if U4.proto-show-overflow: HorizontalLayout {
+                    height: 28px;
+                    spacing: 6px;
+                    Text {
+                        width: 96px;
+                        text: "Overflow scrolling";
+                        font-size: 11px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                    SelectBox {
+                        horizontal-stretch: 1;
+                        height: 28px;
+                        label: "Overflow scrolling";
+                        value: U4.proto-overflow-label;
+                        menu: "proto-overflow:0";
+                    }
+                }
+                if U4.proto-show-scroll-behavior: HorizontalLayout {
+                    height: 28px;
+                    spacing: 6px;
+                    Text {
+                        width: 96px;
+                        text: "Scroll behavior";
+                        font-size: 11px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                    SelectBox {
+                        horizontal-stretch: 1;
+                        height: 28px;
+                        label: "Scroll behavior";
+                        value: U4.proto-scroll-behavior-label;
+                        menu: "proto-scroll-behavior:0";
+                    }
+                }
                 if U4.prototype-inherited-count > 0: Text {
                     text: U4.prototype-inherited-count + " inherited from main component";
                     font-size: 11px;
@@ -1900,8 +2275,7 @@ component DesignPanel inherits Rectangle {
                     property <length> y-action: rx.has-delay ? 68px : 34px;
                     property <length> y-dest: y-action + 34px;
                     property <length> y-anim: y-dest + 34px;
-                    property <length> y-dur: y-anim + 34px;
-                    height: (rx.show-dest ? (rx.animates ? y-dur + 34px : y-anim + 34px) : y-action + 34px) + 7px;
+                    height: (rx.show-dest ? y-anim + 34px : y-action + 34px) + 7px;
 
                     SelectBox {
                         x: 0px;
@@ -1919,22 +2293,10 @@ component DesignPanel inherits Rectangle {
                         label: "Remove interaction";
                         clicked => { U4.prototype-remove(rx.id); }
                     }
-                    Text {
+                    NumberField {
                         x: 0px;
                         y: parent.y-delay;
-                        width: 68px;
-                        height: 28px;
-                        visible: rx.has-delay;
-                        text: "Delay";
-                        font-size: 11px;
-                        color: Theme.muted;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                    NumberField {
-                        x: 74px;
-                        y: parent.y-delay;
-                        width: parent.width - 74px;
+                        width: parent.width;
                         height: 28px;
                         visible: rx.has-delay;
                         label: "Delay";
@@ -1942,86 +2304,39 @@ component DesignPanel inherits Rectangle {
                         suffix: "ms";
                         field-id: "proto-delay:" + rx.id;
                     }
-                    Text {
+                    SelectBox {
                         x: 0px;
                         y: parent.y-action;
-                        width: 68px;
-                        height: 28px;
-                        text: "Action";
-                        font-size: 11px;
-                        color: Theme.muted;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                    SelectBox {
-                        x: 74px;
-                        y: parent.y-action;
-                        width: parent.width - 74px;
+                        width: parent.width;
                         height: 28px;
                         label: "Action";
                         value: rx.action-label;
                         menu: "proto-action:" + rx.id;
                     }
-                    Text {
+                    SelectBox {
                         x: 0px;
                         y: parent.y-dest;
-                        width: 68px;
-                        height: 28px;
-                        visible: rx.show-dest;
-                        text: "Destination";
-                        font-size: 11px;
-                        color: Theme.muted;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                    SelectBox {
-                        x: 74px;
-                        y: parent.y-dest;
-                        width: parent.width - 74px;
+                        width: parent.width;
                         height: 28px;
                         visible: rx.show-dest;
                         label: "Destination";
                         value: rx.dest-label;
                         menu: "proto-dest:" + rx.id;
                     }
-                    Text {
+                    SelectBox {
                         x: 0px;
                         y: parent.y-anim;
-                        width: 68px;
-                        height: 28px;
-                        visible: rx.show-dest;
-                        text: "Animation";
-                        font-size: 11px;
-                        color: Theme.muted;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                    SelectBox {
-                        x: 74px;
-                        y: parent.y-anim;
-                        width: parent.width - 74px;
+                        width: rx.animates ? max(60px, parent.width - 78px) : parent.width;
                         height: 28px;
                         visible: rx.show-dest;
                         label: "Animation";
                         value: rx.transition-label;
                         menu: "proto-transition:" + rx.id;
                     }
-                    Text {
-                        x: 0px;
-                        y: parent.y-dur;
-                        width: 68px;
-                        height: 28px;
-                        visible: rx.show-dest && rx.animates;
-                        text: "Duration";
-                        font-size: 11px;
-                        color: Theme.muted;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
                     NumberField {
-                        x: 74px;
-                        y: parent.y-dur;
-                        width: parent.width - 74px;
+                        x: parent.width - 72px;
+                        y: parent.y-anim;
+                        width: 72px;
                         height: 28px;
                         visible: rx.show-dest && rx.animates;
                         label: "Duration";

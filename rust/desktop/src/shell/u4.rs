@@ -46,16 +46,198 @@ use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
 use super::{Shell, ToastTone};
 use crate::{
-    App, CommentPinData, CommentReplyData, CommentThreadRowData, DesignMemoryDecisionData,
-    DesignMemoryExampleData, DesignMemoryRuleData, InstanceVariantRowData, LintGroupRowData,
-    LintIssueRowData, MainWindow, Panels, PrototypeReactionRowData, U4, VarBindOptionData,
-    VarCollectionRowData, VarModeColData, VarModeMenuColData, VarModeMenuModeData, VarRowData,
-    VarValueCellData, VariantPropRowData,
+    App, CommentPinData, CommentReplyData, CommentThreadRowData, ComponentPropRowData,
+    DesignMemoryDecisionData, DesignMemoryExampleData, DesignMemoryRuleData,
+    InstanceVariantRowData, LintGroupRowData, LintIssueRowData, MainWindow, Panels,
+    PrototypeReactionRowData, U4, VarBindOptionData, VarCollectionRowData, VarModeColData,
+    VarModeMenuColData, VarModeMenuModeData, VarRowData, VarScopeRowData, VarValueCellData,
+    VariantPropRowData,
 };
 
-const AUTHOR_COLORS: &[&str] = &[
-    "#6366f1", "#ec4899", "#f59e0b", "#10b981", "#06b6d4", "#8b5cf6", "#ef4444", "#3b82f6",
+// `src/app/collab/guest-name.ts`
+const GUEST_COLORS: &[&str] = &[
+    "Amber", "Azure", "Coral", "Cobalt", "Copper", "Crimson", "Indigo", "Ivory", "Jade", "Lilac",
+    "Olive", "Ruby", "Saffron", "Scarlet", "Teal", "Violet",
 ];
+
+const GUEST_ANIMALS: &[&str] = &[
+    "Badger", "Crane", "Dolphin", "Falcon", "Fox", "Gecko", "Heron", "Ibis", "Koala", "Lynx",
+    "Marten", "Otter", "Panda", "Puffin", "Raven", "Wombat",
+];
+
+// `src/constants.ts` `PEER_COLORS`
+const PEER_COLORS: &[Color] = &[
+    Color {
+        r: 0.96,
+        g: 0.26,
+        b: 0.21,
+        a: 1.0,
+    },
+    Color {
+        r: 0.13,
+        g: 0.59,
+        b: 0.95,
+        a: 1.0,
+    },
+    Color {
+        r: 0.30,
+        g: 0.69,
+        b: 0.31,
+        a: 1.0,
+    },
+    Color {
+        r: 1.00,
+        g: 0.76,
+        b: 0.03,
+        a: 1.0,
+    },
+    Color {
+        r: 0.61,
+        g: 0.15,
+        b: 0.69,
+        a: 1.0,
+    },
+    Color {
+        r: 1.00,
+        g: 0.34,
+        b: 0.13,
+        a: 1.0,
+    },
+    Color {
+        r: 0.00,
+        g: 0.74,
+        b: 0.83,
+        a: 1.0,
+    },
+];
+
+fn generate_guest_identity() -> (String, Color) {
+    use std::hash::{BuildHasher as _, Hasher as _};
+    let h1 = std::collections::hash_map::RandomState::new()
+        .build_hasher()
+        .finish() as usize;
+    let h2 = std::collections::hash_map::RandomState::new()
+        .build_hasher()
+        .finish() as usize;
+    let name = format!(
+        "{} {}",
+        GUEST_COLORS[h1 % GUEST_COLORS.len()],
+        GUEST_ANIMALS[h2 % GUEST_ANIMALS.len()]
+    );
+    let color = PEER_COLORS[(h1.wrapping_add(h2)) % PEER_COLORS.len()].clone();
+    (name, color)
+}
+
+fn var_css_slug(v: &Variable) -> String {
+    if let Some((_, JsValue::Object(cs))) = v.rest.iter().find(|(k, _)| s_of(k) == "codeSyntax")
+        && let Some(JsValue::String(web)) = cs.get("WEB")
+    {
+        let raw = String::from_utf16_lossy(web);
+        let stripped = raw
+            .trim()
+            .strip_prefix("var(--")
+            .and_then(|s| s.strip_suffix(')'))
+            .or_else(|| raw.trim().strip_prefix("--"))
+            .unwrap_or(raw.trim());
+        if !stripped.is_empty() {
+            return stripped.to_owned();
+        }
+    }
+    let name = s_of(&v.name);
+    core_token_stylesheet::token_slug(&name).unwrap_or_else(|_| {
+        name.to_lowercase()
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+            .collect()
+    })
+}
+
+fn var_scopes_of(v: &Variable) -> Vec<String> {
+    if let Some((_, JsValue::Array(arr))) = v.rest.iter().find(|(k, _)| s_of(k) == "scopes") {
+        return arr
+            .iter()
+            .filter_map(|item| match item {
+                JsValue::String(u) => Some(String::from_utf16_lossy(u)),
+                _ => None,
+            })
+            .collect();
+    }
+    Vec::new()
+}
+
+fn scopes_for_var_type(vt: VarType) -> &'static [(&'static str, &'static str)] {
+    match vt {
+        VarType::Color => &[
+            ("ALL_FILLS", "All fills"),
+            ("FRAME_FILL", "Frame fill"),
+            ("SHAPE_FILL", "Shape fill"),
+            ("TEXT_FILL", "Text fill"),
+            ("STROKE", "Stroke"),
+            ("EFFECT_COLOR", "Effect color"),
+        ],
+        VarType::Float => &[
+            ("CORNER_RADIUS", "Corner radius"),
+            ("WIDTH_HEIGHT", "Width & height"),
+            ("GAP", "Gap"),
+            ("STROKE_FLOAT", "Stroke weight"),
+            ("OPACITY", "Opacity"),
+            ("EFFECT_FLOAT", "Effect values"),
+            ("FONT_SIZE", "Font size"),
+            ("LINE_HEIGHT", "Line height"),
+            ("LETTER_SPACING", "Letter spacing"),
+        ],
+        VarType::String => &[
+            ("TEXT_CONTENT", "Text content"),
+            ("FONT_FAMILY", "Font family"),
+            ("FONT_STYLE", "Font style"),
+        ],
+        VarType::Boolean => &[],
+    }
+}
+
+fn overflow_label(dir: &scene_graph::types::OverflowDirection) -> &'static str {
+    use scene_graph::types::OverflowDirection;
+    match dir {
+        OverflowDirection::Vertical => "Vertical",
+        OverflowDirection::Horizontal => "Horizontal",
+        OverflowDirection::Both => "Both",
+        OverflowDirection::None => "No scrolling",
+    }
+}
+
+fn scroll_behavior_label(sb: &scene_graph::types::ScrollBehavior) -> &'static str {
+    use scene_graph::types::ScrollBehavior;
+    match sb {
+        ScrollBehavior::Fixed => "Fixed (stay in place)",
+        ScrollBehavior::StickyScrolls => "Sticky (stop at top edge)",
+        ScrollBehavior::Scrolls => "Scrolls with parent",
+    }
+}
+
+fn behaviour_label(kind: &str) -> &'static str {
+    match kind {
+        "switch" => "Switch",
+        "checkbox" => "Checkbox",
+        "slider" => "Slider",
+        "tabs" => "Tabs",
+        "text-field" => "Text field",
+        "textarea" => "Textarea",
+        "number-field" => "Number field",
+        _ => "Behaviour",
+    }
+}
+
+fn owner_for_component_docs<'g>(g: &'g Graph, node: &'g SceneNode) -> Option<&'g SceneNode> {
+    let t = node.type_.value()?.as_str();
+    if t == "INSTANCE" {
+        let main_id = g.instance_main_component(node.id.value()?)?;
+        g.node(&main_id)
+    } else if matches!(t, "COMPONENT" | "COMPONENT_SET") {
+        Some(node)
+    } else {
+        None
+    }
+}
 
 fn js_str(s: &str) -> JsString {
     JsString::from(s)
@@ -137,13 +319,7 @@ fn author_color_for(name: &str) -> Color {
     let hash = name.bytes().fold(0usize, |acc, b| {
         acc.wrapping_mul(31).wrapping_add(usize::from(b))
     });
-    let hex = AUTHOR_COLORS[hash % AUTHOR_COLORS.len()];
-    parse_hex_color(hex).unwrap_or(Color {
-        r: 0.39,
-        g: 0.4,
-        b: 0.95,
-        a: 1.0,
-    })
+    PEER_COLORS[hash % PEER_COLORS.len()].clone()
 }
 
 fn short_time_label(iso: &str) -> String {
@@ -402,6 +578,8 @@ pub struct U4UiState {
     pub variables_open: bool,
     pub variables_expanded: bool,
     pub var_search: String,
+    pub var_type_filter: String,
+    pub var_selected_id: String,
     pub var_active_collection_id: String,
     pub var_focus_id: String,
     pub var_focus_seq: i32,
@@ -427,6 +605,10 @@ pub struct U4UiState {
     pub reply_focus_seq: i32,
     pub delete_thread_id: Option<String>,
     pub comment_author: String,
+    pub comment_author_color: Color,
+
+    // Component docs link validation state
+    pub comp_doc_link_invalid: bool,
 
     // Design memory
     pub dm_state: DesignMemoryUiState,
@@ -454,10 +636,13 @@ pub struct U4UiState {
 
 impl Default for U4UiState {
     fn default() -> Self {
+        let (comment_author, comment_author_color) = generate_guest_identity();
         Self {
             variables_open: false,
             variables_expanded: false,
             var_search: String::new(),
+            var_type_filter: "ALL".to_owned(),
+            var_selected_id: String::new(),
             var_active_collection_id: String::new(),
             var_focus_id: String::new(),
             var_focus_seq: 0,
@@ -476,7 +661,9 @@ impl Default for U4UiState {
             draft_focus_seq: 0,
             reply_focus_seq: 0,
             delete_thread_id: None,
-            comment_author: "You".to_owned(),
+            comment_author,
+            comment_author_color,
+            comp_doc_link_invalid: false,
             dm_state: DesignMemoryUiState::default(),
             lint_scope: "page".to_owned(),
             lint_show_error: true,
@@ -886,6 +1073,99 @@ impl Shell {
         u4.set_show_variants_section(show_variants);
         u4.set_variant_props(ModelRc::new(VecModel::from(variant_props)));
 
+        // Component Description & Documentation link, Annotations, Properties, Behaviour.
+        if sel.len() == 1
+            && let Some(node) = first
+        {
+            if let Some(owner) = owner_for_component_docs(g, node) {
+                let can_edit_docs = matches!(first_type, "COMPONENT" | "COMPONENT_SET");
+                let desc = owner
+                    .symbol_description
+                    .value()
+                    .map(s_of)
+                    .unwrap_or_default();
+                let link = owner
+                    .symbol_links
+                    .value()
+                    .and_then(|l| l.first())
+                    .map(|l| s_of(&l.uri))
+                    .unwrap_or_default();
+                let show_docs = can_edit_docs || !desc.is_empty() || !link.is_empty();
+                u4.set_comp_show_docs(show_docs);
+                u4.set_comp_docs_readonly(!can_edit_docs);
+                u4.set_comp_description(desc.into());
+                u4.set_comp_doc_link(link.into());
+                u4.set_comp_doc_link_invalid(self.u4.borrow().comp_doc_link_invalid);
+            } else {
+                u4.set_comp_show_docs(false);
+                u4.set_comp_doc_link_invalid(false);
+            }
+
+            let show_ann = matches!(first_type, "COMPONENT" | "COMPONENT_SET" | "INSTANCE")
+                || node.annotations.value().is_some_and(|a| !a.is_empty());
+            u4.set_comp_show_annotations(show_ann);
+            if show_ann {
+                let ann = node.annotations.value().and_then(|a| a.first());
+                let text = ann.map(|a| s_of(&a.label_markdown)).unwrap_or_default();
+                let cat_label = ann
+                    .and_then(|a| a.category_id.as_ref())
+                    .map(s_of)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| "Default".to_owned());
+                u4.set_comp_annotation_text(text.into());
+                u4.set_comp_annotation_category_label(cat_label.into());
+            }
+
+            let is_comp_owner = matches!(first_type, "COMPONENT" | "COMPONENT_SET");
+            u4.set_comp_show_props(is_comp_owner);
+            u4.set_comp_show_behaviour(is_comp_owner);
+            if is_comp_owner {
+                let props: Vec<ComponentPropRowData> = node
+                    .component_property_definitions
+                    .value()
+                    .map(|defs| {
+                        defs.iter()
+                            .filter(|d| {
+                                matches!(d.type_.as_str(), "TEXT" | "BOOLEAN" | "INSTANCE_SWAP")
+                            })
+                            .map(|d| {
+                                let is_bool = d.type_.as_str() == "BOOLEAN";
+                                let val = s_of(&d.default_value);
+                                ComponentPropRowData {
+                                    id: s_of(&d.id).into(),
+                                    name: s_of(&d.name).into(),
+                                    prop_type: d.type_.as_str().into(),
+                                    bool_val: is_bool && val == "true",
+                                    is_bool,
+                                    value: val.into(),
+                                }
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                u4.set_comp_props(ModelRc::new(VecModel::from(props)));
+
+                let bkind = scene_graph::scene::behaviours::read_behaviour(node)
+                    .and_then(|v| match v {
+                        JsValue::Object(o) => read_str(&o, "kind"),
+                        _ => None,
+                    })
+                    .unwrap_or_default();
+                u4.set_comp_behaviour_label(behaviour_label(&bkind).into());
+                u4.set_comp_behaviour_kind(bkind.into());
+            } else {
+                u4.set_comp_props(ModelRc::default());
+                u4.set_comp_behaviour_kind(SharedString::new());
+                u4.set_comp_prop_menu_open(false);
+                u4.set_comp_behaviour_menu_open(false);
+            }
+        } else {
+            u4.set_comp_show_docs(false);
+            u4.set_comp_show_annotations(false);
+            u4.set_comp_show_props(false);
+            u4.set_comp_show_behaviour(false);
+        }
+
         // Instance variant property switchers.
         let mut inst_variants = Vec::new();
         if is_instance
@@ -990,12 +1270,22 @@ impl Shell {
         u4.set_var_modes(ModelRc::new(VecModel::from(mode_cols)));
 
         let q = u4_state.var_search.trim().to_lowercase();
-        let var_rows: Vec<VarRowData> = active_col
+        let tf = u4_state.var_type_filter.as_str();
+        u4.set_var_type_filter(tf.into());
+        let active_vars: Vec<&Variable> = active_col
             .map(|c| {
                 all_vars
                     .iter()
                     .filter(|v| v.collection_id == c.id)
+                    .filter(|v| tf == "ALL" || v.type_.as_str() == tf)
                     .filter(|v| q.is_empty() || s_of(&v.name).to_lowercase().contains(&q))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let var_rows: Vec<VarRowData> = active_col
+            .map(|c| {
+                active_vars
+                    .iter()
                     .map(|v| {
                         let cells: Vec<VarValueCellData> = c
                             .modes
@@ -1064,6 +1354,7 @@ impl Shell {
                         VarRowData {
                             id: s_of(&v.id).into(),
                             name: s_of(&v.name).into(),
+                            css_name: var_css_slug(v).into(),
                             var_type: vtype.into(),
                             cells: ModelRc::new(VecModel::from(cells)),
                         }
@@ -1072,6 +1363,110 @@ impl Shell {
             })
             .unwrap_or_default();
         u4.set_var_rows(ModelRc::new(VecModel::from(var_rows)));
+
+        // Auto-select the first visible variable for the Inspector when none is selected.
+        if !active_vars
+            .iter()
+            .any(|v| s_of(&v.id) == u4_state.var_selected_id)
+        {
+            u4_state.var_selected_id = active_vars.first().map(|v| s_of(&v.id)).unwrap_or_default();
+        }
+        let sel_var = active_vars
+            .iter()
+            .copied()
+            .find(|v| s_of(&v.id) == u4_state.var_selected_id);
+        u4.set_var_selected_id(u4_state.var_selected_id.as_str().into());
+        if let (Some(c), Some(sv)) = (active_col, sel_var) {
+            u4.set_var_sel_name(s_of(&sv.name).into());
+            u4.set_var_sel_css_name(var_css_slug(sv).into());
+            u4.set_var_sel_type(sv.type_.as_str().into());
+            u4.set_var_sel_description(s_of(&sv.description).into());
+            let sel_cells: Vec<VarValueCellData> = c
+                .modes
+                .iter()
+                .map(|m| {
+                    let raw = sv
+                        .values_by_mode
+                        .0
+                        .iter()
+                        .find(|(k, _)| *k == m.mode_id)
+                        .map(|(_, val)| val);
+                    match (sv.type_, raw) {
+                        (VarType::Color, Some(VarValue::Color(col))) => VarValueCellData {
+                            mode_id: s_of(&m.mode_id).into(),
+                            text: color_to_hex(col).into(),
+                            swatch: slint_color(col),
+                            is_color: true,
+                            is_bool: false,
+                            bool_val: false,
+                        },
+                        (VarType::Boolean, Some(VarValue::Bool(b))) => VarValueCellData {
+                            mode_id: s_of(&m.mode_id).into(),
+                            text: if *b { "true" } else { "false" }.into(),
+                            swatch: slint::Color::default(),
+                            is_color: false,
+                            is_bool: true,
+                            bool_val: *b,
+                        },
+                        (VarType::Float, Some(VarValue::Num(n))) => VarValueCellData {
+                            mode_id: s_of(&m.mode_id).into(),
+                            text: format!("{n}").into(),
+                            swatch: slint::Color::default(),
+                            is_color: false,
+                            is_bool: false,
+                            bool_val: false,
+                        },
+                        (VarType::String, Some(VarValue::Str(s))) => VarValueCellData {
+                            mode_id: s_of(&m.mode_id).into(),
+                            text: s_of(s).into(),
+                            swatch: slint::Color::default(),
+                            is_color: false,
+                            is_bool: false,
+                            bool_val: false,
+                        },
+                        _ => VarValueCellData {
+                            mode_id: s_of(&m.mode_id).into(),
+                            text: String::new().into(),
+                            swatch: slint::Color::from_rgb_u8(0, 0, 0),
+                            is_color: sv.type_ == VarType::Color,
+                            is_bool: sv.type_ == VarType::Boolean,
+                            bool_val: false,
+                        },
+                    }
+                })
+                .collect();
+            u4.set_var_sel_cells(ModelRc::new(VecModel::from(sel_cells)));
+            let active_scopes = var_scopes_of(sv);
+            let scope_rows: Vec<VarScopeRowData> = scopes_for_var_type(sv.type_)
+                .iter()
+                .map(|(id, label)| VarScopeRowData {
+                    id: (*id).into(),
+                    label: (*label).into(),
+                    checked: active_scopes.iter().any(|s| s == id),
+                })
+                .collect();
+            u4.set_var_sel_scopes(ModelRc::new(VecModel::from(scope_rows)));
+        } else {
+            u4.set_var_sel_cells(ModelRc::default());
+            u4.set_var_sel_scopes(ModelRc::default());
+        }
+
+        // Bottom Stylesheet CSS preview via `core-token-stylesheet`.
+        let stylesheet_css = if let Some(c) = active_col {
+            let ids: Vec<JsString> = all_vars
+                .iter()
+                .filter(|v| v.collection_id == c.id)
+                .map(|v| v.id.clone())
+                .collect();
+            if ids.is_empty() {
+                String::new()
+            } else {
+                core_token_stylesheet::token_stylesheet_for(g, "css", &ids).unwrap_or_default()
+            }
+        } else {
+            String::new()
+        };
+        u4.set_var_stylesheet_css(stylesheet_css.into());
 
         // Variable binding popover
         u4.set_var_bind_open(u4_state.var_bind_open);
@@ -1110,6 +1505,30 @@ impl Shell {
             && let Some(node_id) = sel.first()
         {
             u4.set_prototype_inherited_count(inherited_reaction_count(g, node_id) as i32);
+            let show_overflow = matches!(first_type, "FRAME" | "COMPONENT" | "COMPONENT_SET");
+            u4.set_proto_show_overflow(show_overflow);
+            if show_overflow {
+                let dir = node
+                    .overflow_direction
+                    .value()
+                    .unwrap_or(&scene_graph::types::OverflowDirection::None);
+                u4.set_proto_overflow_label(overflow_label(dir).into());
+            }
+            let parent_scrolls = node
+                .parent_id
+                .value()
+                .and_then(Option::as_ref)
+                .and_then(|pid| g.node(pid))
+                .and_then(|p| p.overflow_direction.value())
+                .is_some_and(|d| *d != scene_graph::types::OverflowDirection::None);
+            u4.set_proto_show_scroll_behavior(parent_scrolls);
+            if parent_scrolls {
+                let sb = node
+                    .scroll_behavior
+                    .value()
+                    .unwrap_or(&scene_graph::types::ScrollBehavior::Scrolls);
+                u4.set_proto_scroll_behavior_label(scroll_behavior_label(sb).into());
+            }
             let page_frames: BTreeMap<String, String> = g
                 .node(&app.editor.state.current_page_id)
                 .and_then(|p| p.child_ids.value())
@@ -1859,6 +2278,43 @@ impl Shell {
                     .map(|(_, v)| s_of(v));
                 Some(("Variant", opts, cur))
             }
+            "proto-overflow" => {
+                let opts = vec![
+                    ("NONE".into(), "No scrolling".into()),
+                    ("VERTICAL".into(), "Vertical".into()),
+                    ("HORIZONTAL".into(), "Horizontal".into()),
+                    ("BOTH".into(), "Both".into()),
+                ];
+                let cur = app
+                    .editor
+                    .state
+                    .selected_ids
+                    .first()
+                    .and_then(|id| g.node(id))
+                    .and_then(|n| n.overflow_direction.value())
+                    .map(|d| d.as_str().to_owned());
+                Some(("Overflow scrolling", opts, cur))
+            }
+            "proto-scroll-behavior" => {
+                let opts = vec![
+                    ("SCROLLS".into(), "Scrolls with parent".into()),
+                    ("FIXED".into(), "Fixed (stay in place)".into()),
+                    ("STICKY_SCROLLS".into(), "Sticky (stop at top edge)".into()),
+                ];
+                let cur = app
+                    .editor
+                    .state
+                    .selected_ids
+                    .first()
+                    .and_then(|id| g.node(id))
+                    .and_then(|n| n.scroll_behavior.value())
+                    .map(|d| d.as_str().to_owned());
+                Some(("Scroll behavior", opts, cur))
+            }
+            "comp-annotation-cat" => {
+                let opts = vec![("".into(), "Default".into())];
+                Some(("Category", opts, Some(String::new())))
+            }
             _ => None,
         }
     }
@@ -1867,6 +2323,62 @@ impl Shell {
         let Some(app_rc) = self.app() else {
             return false;
         };
+        if kind == "proto-overflow" {
+            use scene_graph::types::OverflowDirection;
+            let dir = match value {
+                "VERTICAL" => OverflowDirection::Vertical,
+                "HORIZONTAL" => OverflowDirection::Horizontal,
+                "BOTH" => OverflowDirection::Both,
+                _ => OverflowDirection::None,
+            };
+            let mut app = app_rc.borrow_mut();
+            let App {
+                document, editor, ..
+            } = &mut *app;
+            let Some(nid) = editor.state.selected_ids.first().cloned() else {
+                return false;
+            };
+            let patch = NodePatch(vec![NodeField::Overflowdirection(Slot::Value(dir))]);
+            let _ = editor.update_node_with_undo(
+                document.graph_mut(),
+                &nid,
+                &patch,
+                js_str("Change overflow scrolling"),
+            );
+            app.dirty = true;
+            drop(app);
+            self.after_panel_edit();
+            return true;
+        }
+        if kind == "proto-scroll-behavior" {
+            use scene_graph::types::ScrollBehavior;
+            let sb = match value {
+                "FIXED" => ScrollBehavior::Fixed,
+                "STICKY_SCROLLS" => ScrollBehavior::StickyScrolls,
+                _ => ScrollBehavior::Scrolls,
+            };
+            let mut app = app_rc.borrow_mut();
+            let App {
+                document, editor, ..
+            } = &mut *app;
+            let Some(nid) = editor.state.selected_ids.first().cloned() else {
+                return false;
+            };
+            let patch = NodePatch(vec![NodeField::Scrollbehavior(Slot::Value(sb))]);
+            let _ = editor.update_node_with_undo(
+                document.graph_mut(),
+                &nid,
+                &patch,
+                js_str("Change scroll behavior"),
+            );
+            app.dirty = true;
+            drop(app);
+            self.after_panel_edit();
+            return true;
+        }
+        if kind == "comp-annotation-cat" {
+            return true;
+        }
         if kind == "instance-variant" {
             let mut app = app_rc.borrow_mut();
             let App {
@@ -3006,12 +3518,15 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                 let Some((page_id, x, y)) = draft else {
                     return;
                 };
-                let (tid, author) = {
+                let (tid, author, color) = {
                     let mut st = s.u4.borrow_mut();
-                    (st.next_id("c"), st.comment_author.clone())
+                    (
+                        st.next_id("c"),
+                        st.comment_author.clone(),
+                        st.comment_author_color.clone(),
+                    )
                 };
                 let now = now_iso();
-                let color = author_color_for(&author);
                 let mut color_obj = JsObject::new();
                 color_obj.insert("r", JsValue::Number(color.r));
                 color_obj.insert("g", JsValue::Number(color.g));
@@ -3065,12 +3580,15 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                 if trimmed.is_empty() {
                     return;
                 }
-                let (rid, author) = {
+                let (rid, author, color) = {
                     let mut st = s.u4.borrow_mut();
-                    (st.next_id("r"), st.comment_author.clone())
+                    (
+                        st.next_id("r"),
+                        st.comment_author.clone(),
+                        st.comment_author_color.clone(),
+                    )
                 };
                 let now = now_iso();
-                let color = author_color_for(&author);
                 if let Some(app_rc) = s.app() {
                     let mut app = app_rc.borrow_mut();
                     let g = app.document.graph_mut();
@@ -3694,6 +4212,546 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         let with = with.clone();
         u4.on_preview_pointer_click(move |nx, ny| {
             with(&|s| s.preview_click(nx, ny));
+        });
+    }
+    // Pass 2 callbacks: Variables filter/import/export/stylesheet/inspector
+    {
+        let with = with.clone();
+        u4.on_variables_set_type_filter(move |kind| {
+            with(&|s| {
+                s.u4.borrow_mut().var_type_filter = kind.to_string();
+                s.refresh_u4();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_variables_select_variable(move |vid| {
+            with(&|s| {
+                s.u4.borrow_mut().var_selected_id = vid.to_string();
+                s.refresh_u4();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_variables_set_css_name(move |vid, raw| {
+            with(&|s| {
+                let cleaned = raw
+                    .trim()
+                    .strip_prefix("var(--")
+                    .and_then(|t| t.strip_suffix(')'))
+                    .or_else(|| raw.trim().strip_prefix("--"))
+                    .unwrap_or(raw.trim())
+                    .to_owned();
+                if let Some(app_rc) = s.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let g = app.document.graph_mut();
+                    if let Some(mut v) = g.vars().variables().get(&js_str(&vid)).cloned() {
+                        v.rest.retain(|(k, _)| s_of(k) != "codeSyntax");
+                        if !cleaned.is_empty() {
+                            let mut obj = JsObject::new();
+                            obj.insert(
+                                "WEB",
+                                JsValue::String(
+                                    format!("var(--{cleaned})").encode_utf16().collect(),
+                                ),
+                            );
+                            v.rest.push((js_str("codeSyntax"), JsValue::Object(obj)));
+                        }
+                        let _ = g.add_variable(v);
+                        app.dirty = true;
+                    }
+                }
+                s.after_panel_edit();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_variables_set_description(move |vid, desc| {
+            with(&|s| {
+                if let Some(app_rc) = s.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let g = app.document.graph_mut();
+                    if let Some(mut v) = g.vars().variables().get(&js_str(&vid)).cloned() {
+                        v.description = js_str(&desc);
+                        let _ = g.add_variable(v);
+                        app.dirty = true;
+                    }
+                }
+                s.after_panel_edit();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_variables_toggle_scope(move |vid, scope| {
+            with(&|s| {
+                if let Some(app_rc) = s.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let g = app.document.graph_mut();
+                    if let Some(mut v) = g.vars().variables().get(&js_str(&vid)).cloned() {
+                        let mut scopes = var_scopes_of(&v);
+                        scopes.retain(|x| x != "ALL_SCOPES");
+                        let sid = scope.to_string();
+                        if let Some(pos) = scopes.iter().position(|x| x == &sid) {
+                            scopes.remove(pos);
+                        } else {
+                            scopes.push(sid);
+                        }
+                        v.rest.retain(|(k, _)| s_of(k) != "scopes");
+                        if !scopes.is_empty() {
+                            let arr = scopes
+                                .into_iter()
+                                .map(|x| JsValue::String(x.encode_utf16().collect()))
+                                .collect();
+                            v.rest.push((js_str("scopes"), JsValue::Array(arr)));
+                        }
+                        let _ = g.add_variable(v);
+                        app.dirty = true;
+                    }
+                }
+                s.after_panel_edit();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_variables_copy_stylesheet(move |fmt| {
+            with(&|s| {
+                let cid = s.u4.borrow().var_active_collection_id.clone();
+                if cid.is_empty() {
+                    return;
+                }
+                let css = s.app().and_then(|app_rc| {
+                    let app = app_rc.borrow();
+                    let g = app.document.graph();
+                    let ids: Vec<JsString> = g
+                        .vars()
+                        .variables()
+                        .values()
+                        .filter(|v| !v.is_deleted() && s_of(&v.collection_id) == cid)
+                        .map(|v| v.id.clone())
+                        .collect();
+                    let format = if fmt == "tailwind" { "tailwind" } else { "css" };
+                    core_token_stylesheet::token_stylesheet_for(g, format, &ids).ok()
+                });
+                if let Some(css) = css {
+                    let _ = s.u6.os_clipboard.write_text(&css);
+                    s.toast("Copied stylesheet", ToastTone::Default);
+                }
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_variables_export(move || {
+            with(&|s| {
+                let cid = s.u4.borrow().var_active_collection_id.clone();
+                let Some(css) = s.app().and_then(|app_rc| {
+                    let app = app_rc.borrow();
+                    let g = app.document.graph();
+                    let ids: Vec<JsString> = g
+                        .vars()
+                        .variables()
+                        .values()
+                        .filter(|v| !v.is_deleted() && s_of(&v.collection_id) == cid)
+                        .map(|v| v.id.clone())
+                        .collect();
+                    core_token_stylesheet::token_stylesheet_for(g, "css", &ids).ok()
+                }) else {
+                    return;
+                };
+                if let Some(path) = s.file_picker.pick_save("tokens.css") {
+                    match std::fs::write(&path, css.as_bytes()) {
+                        Ok(()) => s.toast("Exported tokens", ToastTone::Default),
+                        Err(e) => s.toast(&format!("Export failed: {e}"), ToastTone::Error),
+                    }
+                }
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_variables_import(move || {
+            with(&|s| {
+                let Some(path) = s.file_picker.pick_open() else {
+                    return;
+                };
+                let Ok(text) = std::fs::read_to_string(&path) else {
+                    s.toast("Could not read tokens file", ToastTone::Error);
+                    return;
+                };
+                if let Some(app_rc) = s.app() {
+                    let cid = s.u4.borrow().var_active_collection_id.clone();
+                    let mut app = app_rc.borrow_mut();
+                    let g = app.document.graph_mut();
+                    let Some(col) = g.vars().collections().get(&js_str(&cid)).cloned() else {
+                        return;
+                    };
+                    let mut imported = 0usize;
+                    for line in text.lines() {
+                        let trimmed = line.trim().trim_end_matches(';');
+                        let Some(rest) = trimmed.strip_prefix("--") else {
+                            continue;
+                        };
+                        let Some((raw_name, raw_val)) = rest.split_once(':') else {
+                            continue;
+                        };
+                        let vname = raw_name.trim();
+                        let vval = raw_val.trim();
+                        if let Some(color) = parse_hex_color(vval) {
+                            let vid = js_str(&pen::read::ids::generate_id());
+                            let values = col
+                                .modes
+                                .iter()
+                                .map(|m| (m.mode_id.clone(), VarValue::Color(color.clone())))
+                                .collect();
+                            let _ = g.add_variable(Variable {
+                                id: vid,
+                                name: js_str(vname),
+                                type_: VarType::Color,
+                                collection_id: col.id.clone(),
+                                values_by_mode: Record(values),
+                                description: js_str(""),
+                                hidden_from_publishing: false,
+                                deleted: Field::Absent,
+                                rest: Vec::new(),
+                            });
+                            imported += 1;
+                        }
+                    }
+                    if imported > 0 {
+                        app.dirty = true;
+                        drop(app);
+                        s.toast(&format!("Imported {imported} tokens"), ToastTone::Default);
+                        s.after_panel_edit();
+                    } else {
+                        drop(app);
+                        s.toast("No color CSS tokens found", ToastTone::Default);
+                    }
+                }
+            });
+        });
+    }
+    // Pass 2 callbacks: Component Documentation, Annotations, Properties & Behaviour
+    {
+        let with = with.clone();
+        u4.on_comp_set_description(move |text| {
+            with(&|s| {
+                if let Some(app_rc) = s.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let App {
+                        document, editor, ..
+                    } = &mut *app;
+                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
+                        return;
+                    };
+                    let patch = NodePatch(vec![NodeField::Symboldescription(Slot::Value(js_str(
+                        &text,
+                    )))]);
+                    let _ = editor.update_node_with_undo(
+                        document.graph_mut(),
+                        &nid,
+                        &patch,
+                        js_str("Edit component description"),
+                    );
+                    app.dirty = true;
+                }
+                s.after_panel_edit();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_comp_set_doc_link(move |text| {
+            with(&|s| {
+                let trimmed = text.trim().to_owned();
+                let valid = trimmed.is_empty()
+                    || trimmed.starts_with("http://")
+                    || trimmed.starts_with("https://");
+                s.u4.borrow_mut().comp_doc_link_invalid = !valid;
+                if !valid {
+                    s.refresh_u4();
+                    return;
+                }
+                if let Some(app_rc) = s.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let App {
+                        document, editor, ..
+                    } = &mut *app;
+                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
+                        return;
+                    };
+                    let links = if trimmed.is_empty() {
+                        Vec::new()
+                    } else {
+                        vec![scene_graph::types::SymbolLink {
+                            display_name: Field::Absent,
+                            display_text: Field::Absent,
+                            uri: js_str(&trimmed),
+                        }]
+                    };
+                    let patch = NodePatch(vec![NodeField::Symbollinks(Slot::Value(links))]);
+                    let _ = editor.update_node_with_undo(
+                        document.graph_mut(),
+                        &nid,
+                        &patch,
+                        js_str("Edit component documentation link"),
+                    );
+                    app.dirty = true;
+                }
+                s.after_panel_edit();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_comp_set_annotation(move |text| {
+            with(&|s| {
+                if let Some(app_rc) = s.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let App {
+                        document, editor, ..
+                    } = &mut *app;
+                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
+                        return;
+                    };
+                    let annotations = if text.is_empty() {
+                        Vec::new()
+                    } else {
+                        vec![scene_graph::types::Annotation {
+                            category_id: None,
+                            label: js_str(&text),
+                            label_markdown: js_str(&text),
+                            properties: Vec::new(),
+                        }]
+                    };
+                    let patch = NodePatch(vec![NodeField::Annotations(Slot::Value(annotations))]);
+                    let _ = editor.update_node_with_undo(
+                        document.graph_mut(),
+                        &nid,
+                        &patch,
+                        js_str("Edit annotation"),
+                    );
+                    app.dirty = true;
+                }
+                s.after_panel_edit();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_comp_remove_annotation(move || {
+            with(&|s| {
+                if let Some(app_rc) = s.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let App {
+                        document, editor, ..
+                    } = &mut *app;
+                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
+                        return;
+                    };
+                    let patch = NodePatch(vec![NodeField::Annotations(Slot::Value(Vec::new()))]);
+                    let _ = editor.update_node_with_undo(
+                        document.graph_mut(),
+                        &nid,
+                        &patch,
+                        js_str("Remove annotation"),
+                    );
+                    app.dirty = true;
+                }
+                s.after_panel_edit();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_comp_add_property(move |ptype| {
+            with(&|s| {
+                if let Some(app_rc) = s.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let App {
+                        document, editor, ..
+                    } = &mut *app;
+                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
+                        return;
+                    };
+                    let (kind, base, def_val) = match ptype.as_str() {
+                        "BOOLEAN" => (
+                            scene_graph::types::ComponentPropertyType::Boolean,
+                            "Boolean",
+                            "true",
+                        ),
+                        "INSTANCE_SWAP" => (
+                            scene_graph::types::ComponentPropertyType::InstanceSwap,
+                            "Instance",
+                            "",
+                        ),
+                        _ => (
+                            scene_graph::types::ComponentPropertyType::Text,
+                            "Text",
+                            "Text",
+                        ),
+                    };
+                    let taken: BTreeSet<String> = document
+                        .graph()
+                        .node(&nid)
+                        .and_then(|n| n.component_property_definitions.value())
+                        .map(|defs| defs.iter().map(|d| s_of(&d.name)).collect())
+                        .unwrap_or_default();
+                    let mut name = base.to_owned();
+                    let mut n = 2usize;
+                    while taken.contains(&name) {
+                        name = format!("{base} {n}");
+                        n += 1;
+                    }
+                    let _ = editor.create_component_property(
+                        document.graph_mut(),
+                        &nid,
+                        &js_str(&name),
+                        kind,
+                        &js_str(def_val),
+                    );
+                    app.dirty = true;
+                }
+                s.after_panel_edit();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_comp_rename_property(move |pid, name| {
+            with(&|s| {
+                if let Some(app_rc) = s.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let App {
+                        document, editor, ..
+                    } = &mut *app;
+                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
+                        return;
+                    };
+                    let _ = editor.rename_component_property(
+                        document.graph_mut(),
+                        &nid,
+                        &js_str(&pid),
+                        &js_str(&name),
+                    );
+                    app.dirty = true;
+                }
+                s.after_panel_edit();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_comp_set_property_default(move |pid, val| {
+            with(&|s| {
+                if let Some(app_rc) = s.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let App {
+                        document, editor, ..
+                    } = &mut *app;
+                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
+                        return;
+                    };
+                    let _ = editor.set_component_property_default(
+                        document.graph_mut(),
+                        &nid,
+                        &js_str(&pid),
+                        &js_str(&val),
+                    );
+                    app.dirty = true;
+                }
+                s.after_panel_edit();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_comp_delete_property(move |pid| {
+            with(&|s| {
+                if let Some(app_rc) = s.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let App {
+                        document, editor, ..
+                    } = &mut *app;
+                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
+                        return;
+                    };
+                    let _ =
+                        editor.delete_component_property(document.graph_mut(), &nid, &js_str(&pid));
+                    app.dirty = true;
+                }
+                s.after_panel_edit();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_comp_set_behaviour(move |kind| {
+            with(&|s| {
+                if let Some(app_rc) = s.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let App {
+                        document, editor, ..
+                    } = &mut *app;
+                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
+                        return;
+                    };
+                    let val = scene_graph::scene::behaviours::empty_behaviour(&kind);
+                    let _ = editor.set_behaviour(document.graph_mut(), &nid, Some(val));
+                    app.dirty = true;
+                }
+                s.after_panel_edit();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        u4.on_comp_remove_behaviour(move || {
+            with(&|s| {
+                if let Some(app_rc) = s.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let App {
+                        document, editor, ..
+                    } = &mut *app;
+                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
+                        return;
+                    };
+                    let _ = editor.set_behaviour(document.graph_mut(), &nid, None);
+                    app.dirty = true;
+                }
+                s.after_panel_edit();
+            });
+        });
+    }
+    // Pass 2 callback: Comment copy text
+    {
+        let with = with.clone();
+        u4.on_comment_copy_text(move |tid| {
+            with(&|s| {
+                let text = s.app().and_then(|app_rc| {
+                    let app = app_rc.borrow();
+                    let JsValue::Array(threads) = app.document.graph().read_comments() else {
+                        return None;
+                    };
+                    threads.into_iter().find_map(|t| match t {
+                        JsValue::Object(o)
+                            if thread_id_of(&JsValue::Object(o.clone())).as_deref()
+                                == Some(tid.as_str()) =>
+                        {
+                            read_str(&o, "text")
+                        }
+                        _ => None,
+                    })
+                });
+                if let Some(text) = text {
+                    let _ = s.u6.os_clipboard.write_text(&text);
+                    s.toast("Copied", ToastTone::Default);
+                }
+            });
         });
     }
 }

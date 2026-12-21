@@ -836,8 +836,13 @@ fn u4_shot_state(
             click(270.0, 230.0, true);
             shell.borrow_mut().dispatch("selection.createComponentSet");
             click(270.0, 230.0, false);
+            u4.invoke_comp_set_description("Primary action button.".into());
+            u4.invoke_comp_set_doc_link("https://example.com/docs/button".into());
+            u4.invoke_comp_add_property("TEXT".into());
+            u4.invoke_comp_add_property("BOOLEAN".into());
+            u4.invoke_comp_set_behaviour("switch".into());
             panels.invoke_choose_view("design".into());
-            panels.set_design_scroll(0.0);
+            panels.set_design_scroll(-110.0);
         }
         "variables" => {
             drag("RECTANGLE", 240.0, 200.0, 400.0, 320.0);

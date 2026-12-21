@@ -41,8 +41,24 @@ export struct VarValueCellData {
 export struct VarRowData {
     id: string,
     name: string,
+    css-name: string,
     var-type: string,
     cells: [VarValueCellData],
+}
+
+export struct VarScopeRowData {
+    id: string,
+    label: string,
+    checked: bool,
+}
+
+export struct ComponentPropRowData {
+    id: string,
+    name: string,
+    prop-type: string,
+    value: string,
+    is-bool: bool,
+    bool-val: bool,
 }
 
 export struct VarBindOptionData {
@@ -177,19 +193,58 @@ export global U4 {
     in-out property <[VariantPropRowData]> variant-props;
     in-out property <[InstanceVariantRowData]> instance-variants;
 
+    // Component Documentation, Annotations, Properties & Behaviour
+    in-out property <bool> comp-show-docs: false;
+    in-out property <bool> comp-docs-readonly: false;
+    in-out property <string> comp-description: "";
+    in-out property <string> comp-doc-link: "";
+    in-out property <bool> comp-doc-link-invalid: false;
+    in-out property <bool> comp-show-annotations: false;
+    in-out property <string> comp-annotation-text: "";
+    in-out property <string> comp-annotation-category-label: "Default";
+    in-out property <bool> comp-show-props: false;
+    in-out property <bool> comp-prop-menu-open: false;
+    in-out property <[ComponentPropRowData]> comp-props;
+    in-out property <bool> comp-show-behaviour: false;
+    in-out property <string> comp-behaviour-kind: "";
+    in-out property <string> comp-behaviour-label: "";
+    in-out property <bool> comp-behaviour-menu-open: false;
+
     callback component-action(id: string);
     callback set-variant-value(property-id: string, value: string);
+    callback comp-set-description(text: string);
+    callback comp-set-doc-link(text: string);
+    callback comp-set-annotation(text: string);
+    callback comp-remove-annotation();
+    callback comp-add-property(prop-type: string);
+    callback comp-rename-property(prop-id: string, name: string);
+    callback comp-set-property-default(prop-id: string, value: string);
+    callback comp-delete-property(prop-id: string);
+    callback comp-set-behaviour(kind: string);
+    callback comp-remove-behaviour();
 
     // -- Variables Dialog --
     in-out property <bool> variables-open: false;
     in-out property <bool> variables-expanded: false;
     in-out property <bool> var-create-menu-open: false;
+    in-out property <bool> var-filter-open: false;
+    in-out property <string> var-type-filter: "ALL";
     in-out property <string> var-search: "";
     in-out property <string> var-active-collection-id: "";
     in-out property <string> var-active-collection-name: "";
     in-out property <[VarCollectionRowData]> var-collections;
     in-out property <[VarModeColData]> var-modes;
     in-out property <[VarRowData]> var-rows;
+    in-out property <string> var-selected-id: "";
+    in-out property <string> var-sel-name: "";
+    in-out property <string> var-sel-css-name: "";
+    in-out property <string> var-sel-type: "";
+    in-out property <string> var-sel-description: "";
+    in-out property <[VarValueCellData]> var-sel-cells;
+    in-out property <[VarScopeRowData]> var-sel-scopes;
+    in-out property <bool> var-stylesheet-open: true;
+    in-out property <string> var-stylesheet-css: "";
+    in-out property <bool> var-copy-menu-open: false;
     in-out property <string> var-focus-id: "";
     in-out property <int> var-focus-seq: 0;
     in-out property <bool> has-variables: false;
@@ -200,6 +255,14 @@ export global U4 {
     callback variables-close();
     callback variables-toggle-expand();
     callback variables-search-changed(text: string);
+    callback variables-set-type-filter(kind: string);
+    callback variables-import();
+    callback variables-export();
+    callback variables-copy-stylesheet(format: string);
+    callback variables-select-variable(id: string);
+    callback variables-set-css-name(id: string, css-name: string);
+    callback variables-set-description(id: string, text: string);
+    callback variables-toggle-scope(id: string, scope: string);
     callback variables-create-collection();
     callback variables-select-collection(id: string);
     callback variables-rename-collection(id: string, name: string);
@@ -242,6 +305,11 @@ export global U4 {
 
     // -- Prototype Section --
     in-out property <bool> show-prototype: false;
+    in-out property <bool> proto-has-targets: false;
+    in-out property <bool> proto-show-overflow: false;
+    in-out property <string> proto-overflow-label: "No scrolling";
+    in-out property <bool> proto-show-scroll-behavior: false;
+    in-out property <string> proto-scroll-behavior-label: "Scrolls with parent";
     in-out property <[PrototypeReactionRowData]> prototype-reactions;
     in-out property <int> prototype-inherited-count: 0;
 
@@ -293,12 +361,14 @@ export global U4 {
     in-out property <int> comment-focus-reply-seq: 0;
     in-out property <bool> comment-delete-open: false;
     in-out property <string> comment-delete-id: "";
+    in-out property <bool> comment-card-menu-open: false;
 
     callback comment-query-changed(text: string);
     callback comment-toggle-show-resolved();
     callback comment-set-sort(sort: string);
     callback comment-select-thread(id: string);
     callback comment-close-card();
+    callback comment-copy-text(thread-id: string);
     callback comment-submit-draft(text: string);
     callback comment-cancel-draft();
     callback comment-submit-reply(thread-id: string, text: string);
@@ -348,6 +418,7 @@ export global U4 {
     in-out property <bool> lint-show-warning: true;
     in-out property <bool> lint-show-info: true;
     in-out property <bool> lint-loading: false;
+    in-out property <bool> lint-rules-open: false;
     in-out property <string> lint-empty-label: "No issues found";
     in-out property <[LintGroupRowData]> lint-groups;
 
@@ -655,6 +726,25 @@ export component VariablesDialog inherits Rectangle {
                             accessible-role: none;
                         }
                     }
+                    if U4.var-collections.length > 0: U4IconButton {
+                        y: 10px;
+                        icon: @image-url("icons/sliders-horizontal.svg");
+                        label: "Filter by type";
+                        active: U4.var-type-filter != "ALL" || U4.var-filter-open;
+                        clicked => { U4.var-filter-open = !U4.var-filter-open; }
+                    }
+                    if U4.var-collections.length > 0: U4IconButton {
+                        y: 10px;
+                        icon: @image-url("icons/file-down.svg");
+                        label: "Import tokens";
+                        clicked => { U4.variables-import(); }
+                    }
+                    if U4.var-collections.length > 0: U4IconButton {
+                        y: 10px;
+                        icon: @image-url("icons/file-up.svg");
+                        label: "Export design tokens";
+                        clicked => { U4.variables-export(); }
+                    }
                     if U4.var-collections.length > 0: U4Button {
                         y: 8px;
                         btn-height: 28px;
@@ -662,12 +752,42 @@ export component VariablesDialog inherits Rectangle {
                         text: "Add mode";
                         clicked => { U4.variables-add-mode(); }
                     }
-                    if U4.var-collections.length > 0: U4Button {
+                    if U4.var-collections.length > 0: Rectangle {
                         y: 8px;
-                        btn-height: 28px;
-                        soft: true;
-                        text: "Create variable";
-                        clicked => { U4.var-create-menu-open = !U4.var-create-menu-open; }
+                        height: 28px;
+                        width: cv-lbl.preferred-width + 32px;
+                        border-radius: 6px;
+                        background: cv-t.has-hover ? Theme.hover : Theme.panel-field;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        accessible-role: button;
+                        accessible-label: "Create variable";
+                        accessible-action-default => { U4.var-create-menu-open = !U4.var-create-menu-open; }
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            padding-right: 10px;
+                            spacing: 5px;
+                            Image {
+                                y: 7px;
+                                width: 13px;
+                                height: 13px;
+                                source: @image-url("icons/plus.svg");
+                                colorize: Theme.surface;
+                                accessible-role: none;
+                            }
+                            cv-lbl := Text {
+                                text: "Create variable";
+                                font-size: 11px;
+                                font-weight: 500;
+                                color: Theme.surface;
+                                vertical-alignment: center;
+                                accessible-role: none;
+                            }
+                        }
+                        cv-t := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { U4.var-create-menu-open = !U4.var-create-menu-open; }
+                        }
                     }
                     U4IconButton {
                         y: 10px;
@@ -717,161 +837,555 @@ export component VariablesDialog inherits Rectangle {
                     }
                 }
 
-                // Table
+                // Table + right Inspector + bottom Stylesheet
                 if U4.var-collections.length > 0: VerticalLayout {
                     vertical-stretch: 1;
-                    // Column headers
                     HorizontalLayout {
-                        height: 30px;
-                        padding-left: 14px;
-                        padding-right: 10px;
-                        spacing: 8px;
-                        Text {
-                            width: 180px;
-                            text: "Name";
-                            font-size: 11px;
-                            font-weight: 500;
-                            color: Theme.muted;
-                            vertical-alignment: center;
-                            accessible-role: none;
-                        }
-                        for mode in U4.var-modes: HorizontalLayout {
-                            horizontal-stretch: 1;
-                            Text {
-                                horizontal-stretch: 1;
-                                text: mode.name;
-                                font-size: 11px;
-                                font-weight: 500;
-                                color: Theme.muted;
-                                vertical-alignment: center;
-                                overflow: elide;
-                                accessible-role: none;
-                            }
-                        }
-                        Rectangle { width: 24px; }
-                    }
-                    Rectangle { height: 1px; background: Theme.divider; }
-                    // Rows
-                    Flickable {
                         vertical-stretch: 1;
+                        // Table column
                         VerticalLayout {
-                            alignment: start;
-                            for row in U4.var-rows: VerticalLayout {
-                                HorizontalLayout {
-                                    height: 34px;
-                                    padding-left: 10px;
-                                    padding-right: 10px;
-                                    spacing: 8px;
-                                    HorizontalLayout {
-                                        width: 184px;
-                                        spacing: 4px;
-                                        VerticalLayout {
-                                            alignment: center;
-                                            Image {
-                                                width: 13px;
-                                                height: 13px;
-                                                source: row.var-type == "COLOR" ? @image-url("icons/palette.svg")
-                                                    : row.var-type == "FLOAT" ? @image-url("icons/hash.svg")
-                                                    : row.var-type == "BOOLEAN" ? @image-url("icons/toggle-right.svg")
-                                                    : @image-url("icons/type.svg");
-                                                colorize: Theme.muted;
-                                                accessible-role: none;
+                            horizontal-stretch: 1;
+                            // Column headers
+                            HorizontalLayout {
+                                height: 30px;
+                                padding-left: 14px;
+                                padding-right: 10px;
+                                spacing: 8px;
+                                Text {
+                                    width: 176px;
+                                    text: "Name";
+                                    font-size: 11px;
+                                    font-weight: 500;
+                                    color: Theme.muted;
+                                    vertical-alignment: center;
+                                    accessible-role: none;
+                                }
+                                for mode in U4.var-modes: HorizontalLayout {
+                                    horizontal-stretch: 1;
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        text: mode.name;
+                                        font-size: 11px;
+                                        font-weight: 500;
+                                        color: Theme.muted;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                        accessible-role: none;
+                                    }
+                                }
+                                Rectangle { width: 24px; }
+                            }
+                            Rectangle { height: 1px; background: Theme.divider; }
+                            // Rows
+                            Flickable {
+                                vertical-stretch: 1;
+                                VerticalLayout {
+                                    alignment: start;
+                                    for row in U4.var-rows: VerticalLayout {
+                                        Rectangle {
+                                            height: 44px;
+                                            background: row.id == U4.var-selected-id ? Theme.accent.with-alpha(0.14) : (vr-hover.has-hover ? Theme.panel-field : transparent);
+                                            border-width: row.id == U4.var-selected-id ? 1px : 0px;
+                                            border-color: Theme.accent.with-alpha(0.55);
+                                            vr-hover := TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => { U4.variables-select-variable(row.id); }
+                                            }
+                                            HorizontalLayout {
+                                                padding-left: 10px;
+                                                padding-right: 10px;
+                                                spacing: 8px;
+                                                HorizontalLayout {
+                                                    width: 176px;
+                                                    spacing: 5px;
+                                                    VerticalLayout {
+                                                        alignment: center;
+                                                        Image {
+                                                            width: 13px;
+                                                            height: 13px;
+                                                            source: row.var-type == "COLOR" ? @image-url("icons/palette.svg")
+                                                                : row.var-type == "FLOAT" ? @image-url("icons/hash.svg")
+                                                                : row.var-type == "BOOLEAN" ? @image-url("icons/toggle-right.svg")
+                                                                : @image-url("icons/type.svg");
+                                                            colorize: Theme.muted;
+                                                            accessible-role: none;
+                                                        }
+                                                    }
+                                                    VerticalLayout {
+                                                        horizontal-stretch: 1;
+                                                        alignment: center;
+                                                        spacing: 0px;
+                                                        VarNameInput {
+                                                            height: 20px;
+                                                            var-id: row.id;
+                                                            value: row.name;
+                                                            focus-id: U4.var-focus-id;
+                                                            focus-seq: U4.var-focus-seq;
+                                                            committed(next) => { U4.variables-rename-variable(row.id, next); }
+                                                        }
+                                                        Text {
+                                                            text: "--" + row.css-name;
+                                                            font-size: 9.5px;
+                                                            color: Theme.muted;
+                                                            overflow: elide;
+                                                            accessible-role: none;
+                                                        }
+                                                    }
+                                                }
+                                                for cell in row.cells: HorizontalLayout {
+                                                    horizontal-stretch: 1;
+                                                    spacing: 6px;
+                                                    if cell.is-color: Rectangle {
+                                                        y: 14px;
+                                                        width: 16px;
+                                                        height: 16px;
+                                                        border-radius: 4px;
+                                                        background: cell.swatch;
+                                                        border-width: 1px;
+                                                        border-color: Theme.border;
+                                                        accessible-role: none;
+                                                    }
+                                                    if !cell.is-bool: Rectangle {
+                                                        horizontal-stretch: 1;
+                                                        y: 10px;
+                                                        height: 24px;
+                                                        border-radius: 5px;
+                                                        background: cell-ti.has-focus ? Theme.input : Theme.panel-field;
+                                                        border-width: cell-ti.has-focus ? 1px : 0px;
+                                                        border-color: Theme.accent;
+                                                        cell-ti := TextInput {
+                                                            x: 6px;
+                                                            y: 0px;
+                                                            width: max(0px, parent.width - 12px);
+                                                            height: parent.height;
+                                                            text: cell.text;
+                                                            font-size: 11px;
+                                                            color: Theme.surface;
+                                                            vertical-alignment: center;
+                                                            single-line: true;
+                                                            accessible-role: text-input;
+                                                            accessible-label: row.name;
+                                                            accepted => {
+                                                                U4.variables-set-value(row.id, cell.mode-id, self.text);
+                                                            }
+                                                        }
+                                                    }
+                                                    if cell.is-bool: Rectangle {
+                                                        y: 13px;
+                                                        width: 32px;
+                                                        height: 18px;
+                                                        border-radius: 9px;
+                                                        background: cell.bool-val ? Theme.accent : Theme.well;
+                                                        accessible-role: checkbox;
+                                                        accessible-label: row.name;
+                                                        accessible-checked: cell.bool-val;
+                                                        accessible-action-default => { U4.variables-toggle-bool(row.id, cell.mode-id); }
+                                                        Rectangle {
+                                                            x: cell.bool-val ? 16px : 2px;
+                                                            y: 2px;
+                                                            width: 14px;
+                                                            height: 14px;
+                                                            border-radius: 7px;
+                                                            background: Theme.white;
+                                                        }
+                                                        TouchArea {
+                                                            mouse-cursor: pointer;
+                                                            clicked => { U4.variables-toggle-bool(row.id, cell.mode-id); }
+                                                        }
+                                                    }
+                                                }
+                                                U4IconButton {
+                                                    y: 10px;
+                                                    icon: @image-url("icons/trash.svg");
+                                                    label: "Delete variable";
+                                                    size: 24px;
+                                                    icon-size: 12px;
+                                                    danger: true;
+                                                    clicked => { U4.variables-delete-variable(row.id); }
+                                                }
                                             }
                                         }
-                                        VarNameInput {
-                                            horizontal-stretch: 1;
-                                            y: 5px;
-                                            var-id: row.id;
-                                            value: row.name;
-                                            focus-id: U4.var-focus-id;
-                                            focus-seq: U4.var-focus-seq;
-                                            committed(next) => { U4.variables-rename-variable(row.id, next); }
+                                        Rectangle { height: 1px; background: Theme.divider; }
+                                    }
+                                    if U4.var-rows.length == 0: Rectangle {
+                                        height: 96px;
+                                        Text {
+                                            text: U4.var-search != "" ? "No matching variables" : "No variables in this collection yet";
+                                            font-size: 12px;
+                                            color: Theme.muted;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                            accessible-role: text;
                                         }
                                     }
-                                    for cell in row.cells: HorizontalLayout {
-                                        horizontal-stretch: 1;
-                                        spacing: 6px;
-                                        if cell.is-color: Rectangle {
-                                            y: 9px;
-                                            width: 16px;
-                                            height: 16px;
-                                            border-radius: 4px;
-                                            background: cell.swatch;
-                                            border-width: 1px;
-                                            border-color: Theme.border;
-                                            accessible-role: none;
-                                        }
-                                        if !cell.is-bool: Rectangle {
-                                            horizontal-stretch: 1;
-                                            y: 5px;
-                                            height: 24px;
+                                }
+                            }
+                        }
+
+                        // Right Inspector pane (`TokenInspector.vue`)
+                        Rectangle { width: 1px; background: Theme.divider; }
+                        Rectangle {
+                            width: 248px;
+                            background: Theme.panel;
+                            accessible-role: region;
+                            accessible-label: "Variable inspector";
+                            if U4.var-selected-id == "": Text {
+                                text: "Select a variable to inspect";
+                                font-size: 11px;
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                accessible-role: text;
+                            }
+                            if U4.var-selected-id != "": Flickable {
+                                VerticalLayout {
+                                    padding: 10px;
+                                    spacing: 6px;
+                                    alignment: start;
+                                    // Name
+                                    VerticalLayout {
+                                        spacing: 4px;
+                                        Text { text: "Name"; font-size: 10.5px; font-weight: 500; color: Theme.muted; accessible-role: none; }
+                                        Rectangle {
+                                            height: 26px;
                                             border-radius: 5px;
-                                            background: cell-ti.has-focus ? Theme.input : Theme.panel-field;
-                                            border-width: cell-ti.has-focus ? 1px : 0px;
-                                            border-color: Theme.accent;
-                                            cell-ti := TextInput {
-                                                x: 6px;
-                                                y: 0px;
-                                                width: max(0px, parent.width - 12px);
+                                            background: Theme.panel-field;
+                                            border-width: 1px;
+                                            border-color: ins-name-ti.has-focus ? Theme.accent : Theme.border;
+                                            ins-name-ti := TextInput {
+                                                x: 8px;
+                                                width: max(0px, parent.width - 16px);
                                                 height: parent.height;
-                                                text: cell.text;
+                                                text: U4.var-sel-name;
                                                 font-size: 11px;
                                                 color: Theme.surface;
                                                 vertical-alignment: center;
                                                 single-line: true;
                                                 accessible-role: text-input;
-                                                accessible-label: row.name;
-                                                accepted => {
-                                                    U4.variables-set-value(row.id, cell.mode-id, self.text);
-                                                }
+                                                accessible-label: "Name";
+                                                accepted => { U4.variables-rename-variable(U4.var-selected-id, self.text); }
                                             }
                                         }
-                                        if cell.is-bool: Rectangle {
-                                            y: 8px;
-                                            width: 32px;
-                                            height: 18px;
-                                            border-radius: 9px;
-                                            background: cell.bool-val ? Theme.accent : Theme.well;
+                                    }
+                                    // CSS name
+                                    VerticalLayout {
+                                        spacing: 4px;
+                                        Text { text: "CSS name"; font-size: 10.5px; font-weight: 500; color: Theme.muted; accessible-role: none; }
+                                        Rectangle {
+                                            height: 26px;
+                                            border-radius: 5px;
+                                            background: Theme.panel-field;
+                                            border-width: 1px;
+                                            border-color: ins-css-ti.has-focus ? Theme.accent : Theme.border;
+                                            Text {
+                                                x: 8px;
+                                                height: parent.height;
+                                                text: "--";
+                                                font-size: 11px;
+                                                color: Theme.muted;
+                                                vertical-alignment: center;
+                                                accessible-role: none;
+                                            }
+                                            ins-css-ti := TextInput {
+                                                x: 19px;
+                                                width: max(0px, parent.width - 26px);
+                                                height: parent.height;
+                                                text: U4.var-sel-css-name;
+                                                font-size: 11px;
+                                                color: Theme.surface;
+                                                vertical-alignment: center;
+                                                single-line: true;
+                                                accessible-role: text-input;
+                                                accessible-label: "CSS name";
+                                                accepted => { U4.variables-set-css-name(U4.var-selected-id, self.text); }
+                                            }
+                                        }
+                                    }
+                                    Rectangle { height: 1px; background: Theme.divider; }
+                                    // Values
+                                    VerticalLayout {
+                                        spacing: 6px;
+                                        Text { text: "Values"; font-size: 10.5px; font-weight: 600; color: Theme.muted; accessible-role: none; }
+                                        for scell in U4.var-sel-cells: HorizontalLayout {
+                                            height: 24px;
+                                            spacing: 6px;
+                                            if scell.is-color: Rectangle {
+                                                y: 4px;
+                                                width: 16px;
+                                                height: 16px;
+                                                border-radius: 4px;
+                                                background: scell.swatch;
+                                                border-width: 1px;
+                                                border-color: Theme.border;
+                                                accessible-role: none;
+                                            }
+                                            if !scell.is-bool: Rectangle {
+                                                horizontal-stretch: 1;
+                                                border-radius: 5px;
+                                                background: Theme.panel-field;
+                                                border-width: 1px;
+                                                border-color: ins-val-ti.has-focus ? Theme.accent : Theme.border;
+                                                ins-val-ti := TextInput {
+                                                    x: 6px;
+                                                    width: max(0px, parent.width - 12px);
+                                                    height: parent.height;
+                                                    text: scell.text;
+                                                    font-size: 11px;
+                                                    color: Theme.surface;
+                                                    vertical-alignment: center;
+                                                    single-line: true;
+                                                    accessible-role: text-input;
+                                                    accessible-label: "Value";
+                                                    accepted => { U4.variables-set-value(U4.var-selected-id, scell.mode-id, self.text); }
+                                                }
+                                            }
+                                            if scell.is-bool: Text {
+                                                horizontal-stretch: 1;
+                                                text: scell.bool-val ? "True" : "False";
+                                                font-size: 11px;
+                                                color: Theme.surface;
+                                                vertical-alignment: center;
+                                                accessible-role: none;
+                                            }
+                                            if scell.is-bool: U4Button {
+                                                btn-height: 22px;
+                                                text: "Toggle";
+                                                clicked => { U4.variables-toggle-bool(U4.var-selected-id, scell.mode-id); }
+                                            }
+                                        }
+                                    }
+                                    // Scopes
+                                    if U4.var-sel-scopes.length > 0: Rectangle { height: 1px; background: Theme.divider; }
+                                    if U4.var-sel-scopes.length > 0: VerticalLayout {
+                                        spacing: 4px;
+                                        Text { text: "Scopes"; font-size: 10.5px; font-weight: 600; color: Theme.muted; accessible-role: none; }
+                                        for sc in U4.var-sel-scopes: Rectangle {
+                                            height: 19px;
                                             accessible-role: checkbox;
-                                            accessible-label: row.name;
-                                            accessible-checked: cell.bool-val;
-                                            accessible-action-default => { U4.variables-toggle-bool(row.id, cell.mode-id); }
-                                            Rectangle {
-                                                x: cell.bool-val ? 16px : 2px;
-                                                y: 2px;
-                                                width: 14px;
-                                                height: 14px;
-                                                border-radius: 7px;
-                                                background: Theme.white;
+                                            accessible-label: sc.label;
+                                            accessible-checked: sc.checked;
+                                            accessible-action-default => { U4.variables-toggle-scope(U4.var-selected-id, sc.id); }
+                                            HorizontalLayout {
+                                                spacing: 6px;
+                                                Rectangle {
+                                                    y: 4px;
+                                                    width: 14px;
+                                                    height: 14px;
+                                                    border-radius: 3px;
+                                                    background: sc.checked ? Theme.accent : Theme.panel-field;
+                                                    border-width: 1px;
+                                                    border-color: sc.checked ? Theme.accent : Theme.border;
+                                                    if sc.checked: Image {
+                                                        width: 10px;
+                                                        height: 10px;
+                                                        source: @image-url("icons/check.svg");
+                                                        colorize: Theme.on-accent;
+                                                        accessible-role: none;
+                                                    }
+                                                }
+                                                Text {
+                                                    text: sc.label;
+                                                    font-size: 11px;
+                                                    color: Theme.surface;
+                                                    vertical-alignment: center;
+                                                    accessible-role: none;
+                                                }
                                             }
                                             TouchArea {
                                                 mouse-cursor: pointer;
-                                                clicked => { U4.variables-toggle-bool(row.id, cell.mode-id); }
+                                                clicked => { U4.variables-toggle-scope(U4.var-selected-id, sc.id); }
                                             }
                                         }
                                     }
-                                    U4IconButton {
-                                        y: 5px;
-                                        icon: @image-url("icons/trash.svg");
-                                        label: "Delete variable";
-                                        size: 24px;
-                                        icon-size: 12px;
+                                    Rectangle { height: 1px; background: Theme.divider; }
+                                    // Description
+                                    VerticalLayout {
+                                        spacing: 4px;
+                                        Text { text: "Description"; font-size: 10.5px; font-weight: 500; color: Theme.muted; accessible-role: none; }
+                                        Rectangle {
+                                            height: 36px;
+                                            border-radius: 5px;
+                                            background: Theme.panel-field;
+                                            border-width: 1px;
+                                            border-color: ins-desc-ti.has-focus ? Theme.accent : Theme.border;
+                                            ins-desc-ti := TextInput {
+                                                x: 8px;
+                                                y: 5px;
+                                                width: max(0px, parent.width - 16px);
+                                                height: max(0px, parent.height - 10px);
+                                                text: U4.var-sel-description;
+                                                font-size: 11px;
+                                                color: Theme.surface;
+                                                wrap: word-wrap;
+                                                accessible-role: text-input;
+                                                accessible-label: "Description";
+                                                accepted => { U4.variables-set-description(U4.var-selected-id, self.text); }
+                                            }
+                                        }
+                                    }
+                                    U4Button {
+                                        btn-height: 26px;
                                         danger: true;
-                                        clicked => { U4.variables-delete-variable(row.id); }
+                                        text: "Delete variable";
+                                        clicked => { U4.variables-delete-variable(U4.var-selected-id); }
                                     }
                                 }
-                                Rectangle { height: 1px; background: Theme.divider; }
                             }
-                            if U4.var-rows.length == 0: Rectangle {
-                                height: 96px;
+                        }
+                    }
+
+                    // Bottom collapsible Stylesheet pane (`TokenOutput.vue`)
+                    Rectangle { height: 1px; background: Theme.divider; }
+                    Rectangle {
+                        height: U4.var-stylesheet-open ? 156px : 32px;
+                        background: Theme.well;
+                        accessible-role: region;
+                        accessible-label: "Stylesheet";
+                        VerticalLayout {
+                            HorizontalLayout {
+                                height: 32px;
+                                padding-left: 12px;
+                                padding-right: 8px;
+                                spacing: 6px;
+                                TouchArea {
+                                    horizontal-stretch: 1;
+                                    mouse-cursor: pointer;
+                                    clicked => { U4.var-stylesheet-open = !U4.var-stylesheet-open; }
+                                    HorizontalLayout {
+                                        spacing: 5px;
+                                        Image {
+                                            y: 10px;
+                                            width: 12px;
+                                            height: 12px;
+                                            source: U4.var-stylesheet-open ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
+                                            colorize: Theme.muted;
+                                            accessible-role: none;
+                                        }
+                                        Text {
+                                            text: "Stylesheet";
+                                            font-size: 11px;
+                                            font-weight: 600;
+                                            color: Theme.surface;
+                                            vertical-alignment: center;
+                                            accessible-role: none;
+                                        }
+                                    }
+                                }
+                                U4IconButton {
+                                    y: 4px;
+                                    icon: @image-url("icons/copy.svg");
+                                    label: "Copy stylesheet";
+                                    active: U4.var-copy-menu-open;
+                                    clicked => { U4.var-copy-menu-open = !U4.var-copy-menu-open; }
+                                }
+                            }
+                            if U4.var-stylesheet-open: Rectangle { height: 1px; background: Theme.divider; }
+                            if U4.var-stylesheet-open: Flickable {
+                                vertical-stretch: 1;
                                 Text {
-                                    text: U4.var-search != "" ? "No matching variables" : "No variables in this collection yet";
-                                    font-size: 12px;
-                                    color: Theme.muted;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
+                                    x: 12px;
+                                    y: 8px;
+                                    width: max(100px, parent.width - 24px);
+                                    text: U4.var-stylesheet-css != "" ? U4.var-stylesheet-css : "/* No variables in this collection */";
+                                    font-size: 11px;
+                                    font-family: "Menlo";
+                                    color: Theme.surface;
+                                    wrap: word-wrap;
                                     accessible-role: text;
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Type filter dropdown
+        if U4.var-filter-open: Rectangle {
+            x: max(12px, box.width - 420px);
+            y: 42px;
+            width: 148px;
+            height: 148px;
+            background: Theme.panel;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-color: Theme.floating-shadow-color;
+            drop-shadow-offset-y: 4px;
+            drop-shadow-blur: 12px;
+            VerticalLayout {
+                padding: 4px;
+                spacing: 2px;
+                for f in [
+                    { id: "ALL", label: "All types" },
+                    { id: "COLOR", label: "Color" },
+                    { id: "FLOAT", label: "Number" },
+                    { id: "STRING", label: "Text" },
+                    { id: "BOOLEAN", label: "Boolean" },
+                ]: Rectangle {
+                    height: 26px;
+                    border-radius: 5px;
+                    background: U4.var-type-filter == f.id ? Theme.hover : (ft.has-hover ? Theme.panel-field : transparent);
+                    Text {
+                        x: 8px;
+                        text: f.label;
+                        font-size: 11px;
+                        font-weight: U4.var-type-filter == f.id ? 600 : 400;
+                        color: Theme.surface;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                    ft := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            U4.var-filter-open = false;
+                            U4.variables-set-type-filter(f.id);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Copy stylesheet dropdown menu
+        if U4.var-copy-menu-open: Rectangle {
+            x: max(12px, box.width - 216px);
+            y: max(12px, box.height - (U4.var-stylesheet-open ? 216px : 112px));
+            width: 204px;
+            height: 92px;
+            background: Theme.panel;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-color: Theme.floating-shadow-color;
+            drop-shadow-offset-y: 4px;
+            drop-shadow-blur: 12px;
+            VerticalLayout {
+                padding: 4px;
+                spacing: 2px;
+                for opt in [
+                    { fmt: "css", label: "Copy as CSS" },
+                    { fmt: "tailwind", label: "Copy as Tailwind @theme" },
+                    { fmt: "export", label: "Export design tokens" },
+                ]: Rectangle {
+                    height: 26px;
+                    border-radius: 5px;
+                    background: ct.has-hover ? Theme.hover : transparent;
+                    Text {
+                        x: 8px;
+                        text: opt.label;
+                        font-size: 11px;
+                        color: Theme.surface;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                    ct := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            U4.var-copy-menu-open = false;
+                            if (opt.fmt == "export") {
+                                U4.variables-export();
+                            } else {
+                                U4.variables-copy-stylesheet(opt.fmt);
                             }
                         }
                     }
@@ -1330,7 +1844,9 @@ export component CommentsPanel inherits Rectangle {
                 padding-right: 6px;
                 for thread in U4.comment-threads: Rectangle {
                     border-radius: 8px;
-                    background: thread.active ? Theme.hover : (th-touch.has-hover ? Theme.panel-field : transparent);
+                    background: thread.active ? Theme.accent.with-alpha(0.14) : (th-touch.has-hover ? Theme.panel-field : transparent);
+                    border-width: thread.active ? 1px : 0px;
+                    border-color: Theme.accent.with-alpha(0.55);
                     accessible-role: button;
                     accessible-label: thread.preview;
                     accessible-action-default => { U4.comment-select-thread(thread.id); }
@@ -1340,17 +1856,17 @@ export component CommentsPanel inherits Rectangle {
                     }
                     VerticalLayout {
                         padding: 8px;
-                        spacing: 4px;
+                        spacing: 3px;
                         HorizontalLayout {
                             spacing: 6px;
                             Rectangle {
-                                width: 20px;
-                                height: 20px;
-                                border-radius: 10px;
+                                width: 18px;
+                                height: 18px;
+                                border-radius: 9px;
                                 background: thread.avatar-color;
                                 Text {
                                     text: thread.initials;
-                                    font-size: 9px;
+                                    font-size: 8.5px;
                                     font-weight: 600;
                                     color: Theme.white;
                                     horizontal-alignment: center;
@@ -1360,29 +1876,31 @@ export component CommentsPanel inherits Rectangle {
                             }
                             Text {
                                 horizontal-stretch: 1;
+                                text: "#" + thread.number + " · " + thread.page-name;
+                                font-size: 10.5px;
+                                color: Theme.muted;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                accessible-role: none;
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            Text {
                                 text: thread.author;
                                 font-size: 11px;
                                 font-weight: 600;
                                 color: Theme.surface;
                                 vertical-alignment: center;
-                                overflow: elide;
                                 accessible-role: none;
                             }
-                            U4IconButton {
-                                icon: thread.resolved ? @image-url("icons/circle-check-big.svg") : @image-url("icons/circle-check.svg");
-                                label: thread.resolved ? "Reopen" : "Resolve";
-                                active: thread.resolved;
-                                size: 22px;
-                                icon-size: 13px;
-                                clicked => { U4.comment-toggle-resolve(thread.id); }
-                            }
-                            U4IconButton {
-                                icon: @image-url("icons/trash.svg");
-                                label: "Delete comment";
-                                size: 22px;
-                                icon-size: 12px;
-                                danger: true;
-                                clicked => { U4.comment-request-delete(thread.id); }
+                            Text {
+                                text: thread.time-label;
+                                font-size: 10px;
+                                color: Theme.muted;
+                                vertical-alignment: center;
+                                accessible-role: none;
                             }
                         }
                         Text {
@@ -1392,20 +1910,11 @@ export component CommentsPanel inherits Rectangle {
                             color: thread.resolved ? Theme.muted : Theme.surface;
                             accessible-role: none;
                         }
-                        HorizontalLayout {
-                            spacing: 8px;
-                            Text {
-                                text: "#" + thread.number + " · " + thread.page-name;
-                                font-size: 10px;
-                                color: Theme.muted;
-                                accessible-role: none;
-                            }
-                            if thread.reply-count > 0: Text {
-                                text: thread.reply-count + (thread.reply-count == 1 ? " reply" : " replies");
-                                font-size: 10px;
-                                color: Theme.muted;
-                                accessible-role: none;
-                            }
+                        if thread.reply-count > 0: Text {
+                            text: "Replies: " + thread.reply-count;
+                            font-size: 10.5px;
+                            color: Theme.muted;
+                            accessible-role: none;
                         }
                     }
                 }
@@ -1441,15 +1950,15 @@ export component CommentPinsOverlay inherits Rectangle {
     background: transparent;
     // Pins
     for pin in U4.comment-pins: Rectangle {
-        x: pin.x - 14px;
-        y: pin.y - 28px;
-        width: 28px;
-        height: 28px;
-        border-top-left-radius: 14px;
-        border-top-right-radius: 14px;
-        border-bottom-right-radius: 14px;
+        x: pin.x - 15px;
+        y: pin.y - 30px;
+        width: 30px;
+        height: 30px;
+        border-top-left-radius: 15px;
+        border-top-right-radius: 15px;
+        border-bottom-right-radius: 15px;
         border-bottom-left-radius: 3px;
-        background: pin.resolved ? Theme.muted : pin.avatar-color;
+        background: Theme.panel;
         border-width: 2px;
         border-color: pin.active ? Theme.accent : Theme.white;
         drop-shadow-color: #00000033;
@@ -1458,14 +1967,22 @@ export component CommentPinsOverlay inherits Rectangle {
         accessible-role: button;
         accessible-label: pin.preview;
         accessible-action-default => { U4.comment-select-thread(pin.id); }
-        Text {
-            text: pin.initials;
-            font-size: 10px;
-            font-weight: 600;
-            color: Theme.white;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            accessible-role: none;
+        Rectangle {
+            x: 3px;
+            y: 3px;
+            width: 24px;
+            height: 24px;
+            border-radius: 12px;
+            background: pin.resolved ? Theme.muted : pin.avatar-color;
+            Text {
+                text: pin.initials;
+                font-size: 9.5px;
+                font-weight: 600;
+                color: Theme.white;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
         }
         TouchArea {
             mouse-cursor: pointer;
@@ -1611,6 +2128,13 @@ export component CommentPinsOverlay inherits Rectangle {
                 }
                 U4IconButton {
                     y: 6px;
+                    icon: @image-url("icons/ellipsis.svg");
+                    label: "More actions";
+                    active: U4.comment-card-menu-open;
+                    clicked => { U4.comment-card-menu-open = !U4.comment-card-menu-open; }
+                }
+                U4IconButton {
+                    y: 6px;
                     icon: U4.comment-card-resolved ? @image-url("icons/circle-check-big.svg") : @image-url("icons/circle-check.svg");
                     label: U4.comment-card-resolved ? "Reopen" : "Resolve";
                     active: U4.comment-card-resolved;
@@ -1618,16 +2142,12 @@ export component CommentPinsOverlay inherits Rectangle {
                 }
                 U4IconButton {
                     y: 6px;
-                    icon: @image-url("icons/trash.svg");
-                    label: "Delete comment";
-                    danger: true;
-                    clicked => { U4.comment-request-delete(U4.comment-card-id); }
-                }
-                U4IconButton {
-                    y: 6px;
                     icon: @image-url("icons/x.svg");
                     label: "Close";
-                    clicked => { U4.comment-close-card(); }
+                    clicked => {
+                        U4.comment-card-menu-open = false;
+                        U4.comment-close-card();
+                    }
                 }
             }
             Rectangle { height: 1px; background: Theme.divider; }
@@ -1807,6 +2327,86 @@ export component CommentPinsOverlay inherits Rectangle {
         property <int> seq: U4.comment-focus-reply-seq;
         changed seq => { reply-ti.focus(); }
         init => { reply-ti.focus(); }
+    }
+
+    // Comment actions menu (`...` dropdown in CommentThreadCard.vue)
+    if U4.comment-card-open && U4.comment-card-menu-open: Rectangle {
+        x: min(max(8px, U4.comment-card-x + 18px + 280px - 176px), max(8px, root.width - 184px));
+        y: min(max(8px, U4.comment-card-y - 28px + 34px), max(8px, root.height - 120px));
+        width: 172px;
+        height: 98px;
+        background: Theme.panel;
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-offset-y: 4px;
+        drop-shadow-blur: 12px;
+        VerticalLayout {
+            padding: 4px;
+            spacing: 2px;
+            Rectangle {
+                height: 26px;
+                border-radius: 5px;
+                background: cm-res.has-hover ? Theme.hover : transparent;
+                Text {
+                    x: 8px;
+                    text: U4.comment-card-resolved ? "Reopen" : "Resolve";
+                    font-size: 11px;
+                    color: Theme.surface;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                cm-res := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        U4.comment-card-menu-open = false;
+                        U4.comment-toggle-resolve(U4.comment-card-id);
+                    }
+                }
+            }
+            Rectangle {
+                height: 26px;
+                border-radius: 5px;
+                background: cm-cpy.has-hover ? Theme.hover : transparent;
+                Text {
+                    x: 8px;
+                    text: "Copy text";
+                    font-size: 11px;
+                    color: Theme.surface;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                cm-cpy := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        U4.comment-card-menu-open = false;
+                        U4.comment-copy-text(U4.comment-card-id);
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.divider; }
+            Rectangle {
+                height: 26px;
+                border-radius: 5px;
+                background: cm-del.has-hover ? Theme.hover : transparent;
+                Text {
+                    x: 8px;
+                    text: "Delete";
+                    font-size: 11px;
+                    color: Theme.error;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                cm-del := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        U4.comment-card-menu-open = false;
+                        U4.comment-request-delete(U4.comment-card-id);
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -2184,45 +2784,96 @@ export component DesignCheckPanel inherits Rectangle {
                 }
             }
             HorizontalLayout {
-                spacing: 4px;
+                spacing: 6px;
                 for sev in [
-                    { id: "error", label: "Error", count: U4.lint-error-count, on: U4.lint-show-error, dot: Theme.error },
-                    { id: "warning", label: "Warning", count: U4.lint-warning-count, on: U4.lint-show-warning, dot: Theme.warning },
-                    { id: "info", label: "Info", count: U4.lint-info-count, on: U4.lint-show-info, dot: Theme.accent },
+                    { id: "error", label: "Error", count: U4.lint-error-count, on: U4.lint-show-error, clr: Theme.error },
+                    { id: "warning", label: "Warning", count: U4.lint-warning-count, on: U4.lint-show-warning, clr: Theme.warning },
+                    { id: "info", label: "Info", count: U4.lint-info-count, on: U4.lint-show-info, clr: Theme.muted },
                 ]: Rectangle {
                     height: 22px;
                     border-radius: 5px;
-                    background: sev.on ? Theme.panel-field : transparent;
-                    border-width: 1px;
-                    border-color: sev.on ? Theme.border : transparent;
+                    background: sev-t.has-hover ? Theme.panel-field : transparent;
+                    opacity: sev.on ? 1.0 : 0.45;
                     accessible-role: button;
                     accessible-label: sev.label + ": " + sev.count;
                     accessible-checked: sev.on;
                     accessible-action-default => { U4.lint-toggle-severity(sev.id); }
                     HorizontalLayout {
-                        padding-left: 6px;
-                        padding-right: 6px;
+                        padding-left: 4px;
+                        padding-right: 4px;
                         spacing: 4px;
-                        Rectangle {
-                            y: 7px;
-                            width: 6px;
-                            height: 6px;
-                            border-radius: 3px;
-                            background: sev.dot;
+                        Image {
+                            y: 4px;
+                            width: 13px;
+                            height: 13px;
+                            source: sev.id == "error" ? @image-url("icons/circle-alert.svg")
+                                : sev.id == "warning" ? @image-url("icons/triangle-alert.svg")
+                                : @image-url("icons/lightbulb.svg");
+                            colorize: sev.clr;
                             accessible-role: none;
                         }
                         Text {
                             text: sev.count;
                             font-size: 11px;
                             font-weight: 500;
-                            color: sev.on ? Theme.surface : Theme.muted;
+                            color: Theme.surface;
                             vertical-alignment: center;
                             accessible-role: none;
                         }
                     }
-                    TouchArea {
+                    sev-t := TouchArea {
                         mouse-cursor: pointer;
                         clicked => { U4.lint-toggle-severity(sev.id); }
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                U4IconButton {
+                    size: 22px;
+                    icon-size: 13px;
+                    icon: @image-url("icons/sliders-horizontal.svg");
+                    label: "Rules";
+                    active: U4.lint-rules-open;
+                    clicked => { U4.lint-rules-open = !U4.lint-rules-open; }
+                }
+            }
+            if U4.lint-rules-open: Rectangle {
+                border-radius: 6px;
+                background: Theme.well;
+                border-width: 1px;
+                border-color: Theme.border;
+                VerticalLayout {
+                    padding: 6px;
+                    spacing: 4px;
+                    Text {
+                        text: "Show severities";
+                        font-size: 10px;
+                        font-weight: 600;
+                        color: Theme.muted;
+                        accessible-role: none;
+                    }
+                    HorizontalLayout {
+                        spacing: 4px;
+                        U4Button {
+                            horizontal-stretch: 1;
+                            btn-height: 22px;
+                            soft: U4.lint-show-error;
+                            text: "Errors";
+                            clicked => { U4.lint-toggle-severity("error"); }
+                        }
+                        U4Button {
+                            horizontal-stretch: 1;
+                            btn-height: 22px;
+                            soft: U4.lint-show-warning;
+                            text: "Warnings";
+                            clicked => { U4.lint-toggle-severity("warning"); }
+                        }
+                        U4Button {
+                            horizontal-stretch: 1;
+                            btn-height: 22px;
+                            soft: U4.lint-show-info;
+                            text: "Info";
+                            clicked => { U4.lint-toggle-severity("info"); }
+                        }
                     }
                 }
             }
@@ -2289,6 +2940,18 @@ export component DesignCheckPanel inherits Rectangle {
                                 height: 12px;
                                 source: grp.open ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
                                 colorize: Theme.muted;
+                                accessible-role: none;
+                            }
+                            Image {
+                                y: 9px;
+                                width: 13px;
+                                height: 13px;
+                                source: grp.severity == "error" ? @image-url("icons/circle-alert.svg")
+                                    : grp.severity == "warning" ? @image-url("icons/triangle-alert.svg")
+                                    : @image-url("icons/lightbulb.svg");
+                                colorize: grp.severity == "error" ? Theme.error
+                                    : grp.severity == "warning" ? Theme.warning
+                                    : Theme.muted;
                                 accessible-role: none;
                             }
                             Text {

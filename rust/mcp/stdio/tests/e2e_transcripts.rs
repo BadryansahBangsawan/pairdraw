@@ -7,7 +7,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use pairdraw_mcp_host::{CachedEditorRunner, EditorSessionHost};
+use pairdraw_mcp_host::{BrowserApp, CachedEditorRunner, EditorSessionHost};
+
+#[path = "../../host/tests/support/browser_replay.rs"]
+mod browser_replay;
 use pairdraw_mcp_server::{ServerConfig, ToolHost, start_server};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -427,8 +430,21 @@ fn replay_worker(repo: &Path, cases: Vec<(String, String)>, worker: usize) -> Co
         let (session_tx, session_rx) = std::sync::mpsc::channel();
         let runner_clone = runner.clone();
         let file_path = case.file.as_ref().map(|rel| repo.join(rel));
+        let browser: Option<Box<dyn BrowserApp>> = case
+            .calls
+            .iter()
+            .any(|call| call.tool == "browser")
+            .then(|| {
+                Box::new(browser_replay::RecordingBrowser::new(
+                    case.final_dump
+                        .get("rpcRequests")
+                        .and_then(Value::as_array)
+                        .cloned()
+                        .unwrap_or_default(),
+                )) as Box<dyn BrowserApp>
+            });
         std::thread::spawn(move || {
-            let _ = session_tx.send(runner_clone.start_session(file_path));
+            let _ = session_tx.send(runner_clone.start_session_with_browser(file_path, browser));
         });
         let session = match session_rx.recv_timeout(Duration::from_secs(180)) {
             Ok(Ok(session)) => Arc::new(session),
@@ -663,7 +679,7 @@ fn e2e_stdio_transcripts() {
     if only.is_none() {
         // The host replay's counts, over the real transports: classification cannot drift.
         assert_eq!(engine_diffs.len(), 0, "known text-metric dump differences");
-        assert_eq!(matched, 971, "matched cases");
-        assert_eq!(unported, 56, "unported cases");
+        assert_eq!(matched, 1027, "matched cases");
+        assert_eq!(unported, 0, "unported cases");
     }
 }

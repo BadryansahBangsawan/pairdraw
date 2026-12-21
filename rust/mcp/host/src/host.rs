@@ -84,6 +84,10 @@ struct DocumentMeta {
     dirty: bool,
 }
 
+/// One app-side browser backend shared by every document actor of a session (the browser
+/// window is one window; a browser call routed to any open document reaches the same seam).
+type SharedBrowserApp = std::sync::Arc<std::sync::Mutex<Box<dyn crate::browser::BrowserApp>>>;
+
 enum HostMsg {
     Call(
         ToolCallRequest,
@@ -112,6 +116,8 @@ struct ActorInit {
     /// The replay runner emulates a fresh recorder process per case, whose font manager is
     /// reset (`record.ts`'s `dropLoadedFonts`); product sessions keep the process's one host.
     reset_fonts: bool,
+    /// The app-side browser commands (desktop's webview + editor, or the transcript replay).
+    browser: Option<SharedBrowserApp>,
     rx: mpsc::Receiver<HostMsg>,
     ready_tx: mpsc::Sender<Result<(), String>>,
 }
@@ -172,6 +178,7 @@ fn spawn_doc_actor(
     checkpoint: Option<std::sync::Arc<GraphCheckpoint>>,
     post_restore_reset: bool,
     reset_fonts: bool,
+    browser: Option<SharedBrowserApp>,
 ) -> Result<DocActor, String> {
     let (tx, rx) = mpsc::channel::<HostMsg>();
     let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
@@ -182,6 +189,7 @@ fn spawn_doc_actor(
                 checkpoint,
                 post_restore_reset,
                 reset_fonts,
+                browser,
                 rx,
                 ready_tx,
             });
@@ -361,7 +369,7 @@ fn host_ops(
     if name != "mcpHost" {
         return None;
     }
-    let Some(init) = PENDING_INIT.with(|cell| cell.borrow_mut().take()) else {
+    let Some(mut init) = PENDING_INIT.with(|cell| cell.borrow_mut().take()) else {
         return Some(Err("mcpHost already consumed".to_owned()));
     };
     // Product sessions resolve web fonts with the real client unless a parity harness configured
@@ -455,7 +463,10 @@ fn host_ops(
     core_editor::edit_scope::reset();
     let _ = graph.drain();
     let _ = init.ready_tx.send(Ok(()));
-    let mut history = SessionHistory::default();
+    let mut history = SessionHistory {
+        browser: init.browser.take(),
+        ..SessionHistory::default()
+    };
     while let Ok(msg) = init.rx.recv() {
         match msg {
             HostMsg::Call(req, target_page, reply_tx) => {
@@ -695,7 +706,7 @@ pub struct EditorToolHost {
 impl EditorToolHost {
     pub fn new(source: DocumentSource) -> Result<Self, String> {
         let post_restore_reset = source.is_fig();
-        let (tx, handle) = spawn_session(Some(source), None, post_restore_reset, false)?;
+        let (tx, handle) = spawn_session(Some(source), None, post_restore_reset, false, None)?;
         Ok(Self {
             tx,
             handle: Some(handle),
@@ -734,6 +745,7 @@ impl ToolHost for EditorToolHost {
 enum RunnerMsg {
     StartSession {
         file: Option<PathBuf>,
+        browser: Option<SharedBrowserApp>,
         session_tx: mpsc::Sender<Result<mpsc::Sender<HostMsg>, String>>,
     },
     Shutdown,
@@ -752,7 +764,11 @@ impl CachedEditorRunner {
             let mut cache: HashMap<PathBuf, std::sync::Arc<GraphCheckpoint>> = HashMap::new();
             while let Ok(msg) = rx.recv() {
                 match msg {
-                    RunnerMsg::StartSession { file, session_tx } => {
+                    RunnerMsg::StartSession {
+                        file,
+                        mut browser,
+                        session_tx,
+                    } => {
                         // A `.pen` read draws ids that are later overridden by the document's own
                         // node ids; a checkpoint does not keep those gaps, so the read is repeated
                         // per session. A `.fig` graph's ids come from the archive, and restoring
@@ -789,7 +805,13 @@ impl CachedEditorRunner {
                             }
                         }
                         let post_restore_reset = checkpoint.is_some();
-                        match spawn_session(source, checkpoint, post_restore_reset, true) {
+                        match spawn_session(
+                            source,
+                            checkpoint,
+                            post_restore_reset,
+                            true,
+                            browser.take(),
+                        ) {
                             Ok((host_tx, _handle)) => {
                                 let _ = session_tx.send(Ok(host_tx));
                             }
@@ -809,9 +831,22 @@ impl CachedEditorRunner {
     }
 
     pub fn start_session(&self, file: Option<PathBuf>) -> Result<EditorSessionHost, String> {
+        self.start_session_with_browser(file, None)
+    }
+
+    /// Starts a replay session with the given app-side browser backend.
+    pub fn start_session_with_browser(
+        &self,
+        file: Option<PathBuf>,
+        browser: Option<Box<dyn crate::browser::BrowserApp>>,
+    ) -> Result<EditorSessionHost, String> {
         let (session_tx, session_rx) = mpsc::channel();
         self.tx
-            .send(RunnerMsg::StartSession { file, session_tx })
+            .send(RunnerMsg::StartSession {
+                file,
+                browser: browser.map(|app| std::sync::Arc::new(std::sync::Mutex::new(app))),
+                session_tx,
+            })
             .map_err(|_| "CachedEditorRunner disconnected".to_owned())?;
         let host_tx = session_rx
             .recv()
@@ -1018,6 +1053,8 @@ struct SessionHistory {
     redo: Vec<(String, GraphCheckpoint)>,
     /// Vector edit mode is open, as the person left it: the history refuses until they finish.
     vector_edit: bool,
+    /// The app-side browser commands, when a webview backend is attached to this session.
+    browser: Option<SharedBrowserApp>,
 }
 
 /// Outcome of running one tool or history call through [`HostCallSession`].
@@ -1176,6 +1213,11 @@ impl HostCallSession {
 
     pub fn set_vector_edit(&mut self, active: bool) {
         self.history.vector_edit = active;
+    }
+
+    /// Attaches the app-side browser commands (the desktop webview + editor).
+    pub fn set_browser_app(&mut self, app: Option<Box<dyn crate::browser::BrowserApp>>) {
+        self.history.browser = app.map(|app| std::sync::Arc::new(std::sync::Mutex::new(app)));
     }
 
     /// Records a human editor edit so a subsequent MCP `history` undo refuses with TS's message.
@@ -1406,6 +1448,8 @@ struct SessionManager {
     preferences: PreferencesState,
     recent: Vec<RecentDocument>,
     actors: HashMap<String, DocActor>,
+    /// The app-side browser commands every document actor shares.
+    browser: Option<SharedBrowserApp>,
     /// Registry tab id -> the automation-visible `doc-N`.
     display_ids: HashMap<String, String>,
     display_reverse: HashMap<String, String>,
@@ -1417,6 +1461,7 @@ impl SessionManager {
         initial: DocActor,
         initial_blank: bool,
         initial_format: Option<String>,
+        browser: Option<SharedBrowserApp>,
     ) -> Result<Self, String> {
         let mut registry = DocumentRegistry::new();
         registry.blank_document_page = Some(pending_blank_document_page);
@@ -1440,6 +1485,7 @@ impl SessionManager {
             preferences: PreferencesState::default(),
             recent: Vec::new(),
             actors,
+            browser,
             display_ids,
             display_reverse,
             next_display: 2,
@@ -1650,14 +1696,20 @@ impl SessionManager {
             .resolve_automation_target(document_id.as_deref(), page_id, &options)
     }
 
-    fn open_actor_for(path: &str) -> Result<DocActor, String> {
+    fn open_actor_for(&self, path: &str) -> Result<DocActor, String> {
         let file = Path::new(path);
         if file.extension().and_then(|ext| ext.to_str()) == Some("fig") {
             let checkpoint = load_checkpoint(file)?;
-            spawn_doc_actor(None, Some(std::sync::Arc::new(checkpoint)), true, false)
+            spawn_doc_actor(
+                None,
+                Some(std::sync::Arc::new(checkpoint)),
+                true,
+                false,
+                self.browser.clone(),
+            )
         } else {
             let source = DocumentSource::from_path(file)?;
-            spawn_doc_actor(Some(source), None, false, false)
+            spawn_doc_actor(Some(source), None, false, false, self.browser.clone())
         }
     }
 
@@ -1680,7 +1732,7 @@ impl SessionManager {
             self.remember_opened(&existing, session_id, false);
             return Ok(existing);
         }
-        let actor = Self::open_actor_for(path)?;
+        let actor = self.open_actor_for(path)?;
         let active_tab = self
             .registry
             .active_tab()
@@ -1737,7 +1789,13 @@ impl SessionManager {
         path: Option<&str>,
         session_id: Option<&str>,
     ) -> Result<String, String> {
-        let actor = spawn_doc_actor(Some(DocumentSource::Empty), None, false, false)?;
+        let actor = spawn_doc_actor(
+            Some(DocumentSource::Empty),
+            None,
+            false,
+            false,
+            self.browser.clone(),
+        )?;
         let meta = actor.ask_meta()?;
         let tab_id = self.registry.create_tab(true);
         self.assign_display(&tab_id);
@@ -2277,7 +2335,13 @@ impl SessionManager {
         if resolved.opened_for_call {
             // Home/New file in front: the registry created a document tab for this edit, so it
             // needs its own editor actor now. A refused call drops the tab again.
-            let actor = match spawn_doc_actor(Some(DocumentSource::Empty), None, false, false) {
+            let actor = match spawn_doc_actor(
+                Some(DocumentSource::Empty),
+                None,
+                false,
+                false,
+                self.browser.clone(),
+            ) {
                 Ok(actor) => actor,
                 Err(message) => {
                     self.registry.close_tab(&tab_id);
@@ -2352,11 +2416,13 @@ fn manager_main(mut init: ActorInit) {
         None if init.checkpoint.is_some() => Some("fig".to_owned()),
         None => None,
     };
+    let browser = init.browser.take();
     let initial = spawn_doc_actor(
         init.source.take(),
         init.checkpoint.take(),
         init.post_restore_reset,
         init.reset_fonts,
+        browser.clone(),
     );
     let actor = match initial {
         Ok(actor) => actor,
@@ -2365,7 +2431,7 @@ fn manager_main(mut init: ActorInit) {
             return;
         }
     };
-    let mut manager = match SessionManager::new(actor, initial_blank, initial_format) {
+    let mut manager = match SessionManager::new(actor, initial_blank, initial_format, browser) {
         Ok(manager) => manager,
         Err(err) => {
             let _ = init.ready_tx.send(Err(err));
@@ -2470,6 +2536,7 @@ fn spawn_session(
     checkpoint: Option<std::sync::Arc<GraphCheckpoint>>,
     post_restore_reset: bool,
     reset_fonts: bool,
+    browser: Option<SharedBrowserApp>,
 ) -> Result<(mpsc::Sender<HostMsg>, thread::JoinHandle<()>), String> {
     let (tx, rx) = mpsc::channel::<HostMsg>();
     let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
@@ -2479,6 +2546,7 @@ fn spawn_session(
             checkpoint,
             post_restore_reset,
             reset_fonts,
+            browser,
             rx,
             ready_tx,
         });
@@ -2984,6 +3052,8 @@ fn handle_request(
             let payload = omit_keys_and_undefined(&rest, &["action"]);
             action_core_dispatch(script, g, &tools_list, "tokens", old_tool, payload)
         }
+        "browser" => run_browser_tool(history, &validated),
+        "image_ai" => run_image_ai(script, g, &rest),
         "variables" => {
             let action = get_str(&rest, "action").unwrap_or_default();
             let old_tool = match action.as_str() {
@@ -3000,6 +3070,256 @@ fn handle_request(
         }
         _ => ToolCallReply::err(format!("Unported: {tool_name}")),
     }
+}
+
+fn browser_target_args(params: &JsValue, out: &mut Map<String, Value>) {
+    for key in ["document_id", "page_id"] {
+        if let Some(value) = get_entry(params, key) {
+            match value {
+                JsValue::String(units) => {
+                    out.insert(
+                        key.to_owned(),
+                        Value::String(String::from_utf16_lossy(units)),
+                    );
+                }
+                JsValue::Undefined => {}
+                other => {
+                    out.insert(key.to_owned(), js_value_to_json(other));
+                }
+            }
+        }
+    }
+}
+
+fn non_null_or_empty(result: Value) -> Value {
+    if result.is_null() {
+        Value::Object(Map::new())
+    } else {
+        result
+    }
+}
+
+/// The consolidated `browser` tool (`packages/mcp/src/tool/browser.ts`, shim.ts): validate the
+/// action against its strict schema, forward the app command (`browser_*`) to the host's
+/// [`crate::browser::BrowserApp`] seam, and shape the reply (`imported`/`placed`, snapshot `id`,
+/// `target`) the way the TS shim does. Screenshot image framing is done by the server handler.
+fn run_browser_tool(history: &mut SessionHistory, validated: &JsValue) -> ToolCallReply {
+    let action = get_str(validated, "action").unwrap_or_default();
+    let rest = omit_keys_and_undefined(validated, &["action"]);
+    let Some(shape) = crate::schemas::browser_action_schema(&action) else {
+        return ToolCallReply::err(format!("Unknown browser action: {action}"));
+    };
+    let params = match validate_args("browser", &shape, rest) {
+        Ok(v) => v,
+        Err(msg) => return ToolCallReply::err(msg),
+    };
+    let (command, args) = match action.as_str() {
+        "load" => (
+            "browser_load_page",
+            json!({ "url": get_str(&params, "url").unwrap_or_default() }),
+        ),
+        "screenshot" => (
+            "browser_screenshot",
+            json!({ "kind": get_str(&params, "kind").unwrap_or_default() }),
+        ),
+        "element" => {
+            let mut map = Map::new();
+            browser_target_args(&params, &mut map);
+            ("browser_element", Value::Object(map))
+        }
+        "read_element" => (
+            "browser_read_element",
+            json!({ "selector": get_str(&params, "selector").unwrap_or_default() }),
+        ),
+        "read_outline" => ("browser_read_outline", json!({})),
+        "screenshot_to_canvas" => {
+            let mut map = Map::new();
+            browser_target_args(&params, &mut map);
+            map.insert(
+                "kind".into(),
+                Value::String(get_str(&params, "kind").unwrap_or_default()),
+            );
+            ("browser_screenshot_to_canvas", Value::Object(map))
+        }
+        "snapshot" => {
+            let mut map = Map::new();
+            browser_target_args(&params, &mut map);
+            if let Some(id) = get_str(&params, "id")
+                && !id.is_empty()
+            {
+                map.insert("id".into(), Value::String(id));
+            }
+            ("browser_snapshot", Value::Object(map))
+        }
+        other => return ToolCallReply::err(format!("Unknown browser action: {other}")),
+    };
+    let Some(app) = history.browser.as_ref() else {
+        return ToolCallReply::err(app_browser::tools::BROWSER_DESKTOP_ONLY);
+    };
+    let mut app = match app.lock() {
+        Ok(guard) => guard,
+        Err(_) => return ToolCallReply::err("Browser backend lock poisoned"),
+    };
+    let reply = match app.call(command, args) {
+        Ok(reply) => reply,
+        Err(msg) => return ToolCallReply::err(msg),
+    };
+    match action.as_str() {
+        "load" | "read_element" | "read_outline" => {
+            ToolCallReply::ok(non_null_or_empty(reply.result))
+        }
+        "screenshot" => ToolCallReply::ok(reply.result),
+        "element" => {
+            let mut body = Map::new();
+            body.insert("imported".into(), Value::Bool(true));
+            ToolCallReply::ok(Value::Object(crate::browser::with_target(
+                body,
+                reply.target,
+            )))
+        }
+        "screenshot_to_canvas" => {
+            let mut body = Map::new();
+            body.insert("placed".into(), Value::Bool(true));
+            ToolCallReply::ok(Value::Object(crate::browser::with_target(
+                body,
+                reply.target,
+            )))
+        }
+        "snapshot" => {
+            let body = crate::browser::snapshot_layer(&reply.result);
+            ToolCallReply::ok(Value::Object(crate::browser::with_target(
+                body,
+                reply.target,
+            )))
+        }
+        other => ToolCallReply::err(format!("Unknown browser action: {other}")),
+    }
+}
+
+/// `IMAGE_AI_UNAVAILABLE` (`packages/core/src/tools/image-ai/service.ts`).
+const IMAGE_AI_UNAVAILABLE: &str = "Image AI runs in the app, with the image service and key set up in Settings → Image services; it is not available here.";
+/// `vectorizeImage`'s refusal when no vectorizer is registered (`vector/vectorize.ts`).
+const VECTORIZE_UNAVAILABLE: &str = "Vectorizing runs in the app, with the vectorize service and key set up in its Settings; it is not available here.";
+/// `stockPhoto`'s refusal when no stock photo provider has a key (`stock-photo.ts`).
+const STOCK_PHOTO_NO_KEY: &str = "No stock photo service has a key. Ask the user to add a Pexels or Unsplash key: Insert photo in the toolbar asks for one.";
+
+/// The consolidated `image_ai` tool (`packages/mcp/src/tool/image-ai.ts`, shim.ts): validate the
+/// action against its core tool's input schema, then run the core tool's headless behaviour.
+fn run_image_ai(script: &mut Script, g: &mut Graph, rest: &JsValue) -> ToolCallReply {
+    let action = get_str(rest, "action").unwrap_or_default();
+    let old_tool = match action.as_str() {
+        "generate" => "generate_image",
+        "generate_svg" => "generate_svg",
+        "remove_background" => "remove_background",
+        "replace_background" => "replace_background",
+        "vectorize" => "vectorize_image",
+        "stock_photo" => "stock_photo",
+        other => return ToolCallReply::err(format!("Unknown image_ai action: {other}")),
+    };
+    let Some(shape) = crate::schemas::image_ai_action_schema(old_tool) else {
+        return ToolCallReply::err(format!("Unported: {old_tool}"));
+    };
+    let payload = omit_keys_and_undefined(rest, &["action"]);
+    let validated = match validate_args("image_ai", &shape, payload) {
+        Ok(v) => v,
+        Err(msg) => return ToolCallReply::err(msg),
+    };
+    match old_tool {
+        "generate_image" => image_ai_generate_image(script, g, &validated),
+        "generate_svg" => {
+            let parent_id = get_str(&validated, "parent_id")
+                .or_else(|| current_page(script, g).map(|page| text_of(&page)))
+                .unwrap_or_default();
+            let parent = JsString(parent_id.encode_utf16().collect());
+            if g.node(&parent).is_none() {
+                return ToolCallReply::err(format!("Parent \"{parent_id}\" not found"));
+            }
+            ToolCallReply::err(IMAGE_AI_UNAVAILABLE)
+        }
+        "remove_background" | "replace_background" => ToolCallReply::err(IMAGE_AI_UNAVAILABLE),
+        "vectorize_image" => image_ai_vectorize(g, &validated),
+        "stock_photo" => {
+            // `getActiveProvider()` is the app's provider registry; headless has no key, so the
+            // stock photo client has no provider.
+            let client = desktop_media::stock_photo::StockPhotoClient::new();
+            if client.active_provider().is_none() {
+                return ToolCallReply::err(STOCK_PHOTO_NO_KEY);
+            }
+            ToolCallReply::err(STOCK_PHOTO_NO_KEY)
+        }
+        other => ToolCallReply::err(format!("Unported: {other}")),
+    }
+}
+
+fn image_ai_node_name(node: &scene_graph::types::SceneNode) -> String {
+    node.name.value().map(text_of).unwrap_or_default()
+}
+
+fn image_ai_generate_image(script: &mut Script, g: &Graph, validated: &JsValue) -> ToolCallReply {
+    let target = match get_str(validated, "id") {
+        Some(id) => {
+            let key = JsString(id.encode_utf16().collect());
+            match g.node(&key) {
+                Some(node) => Some((id, node)),
+                None => return ToolCallReply::err(format!("Node \"{id}\" not found")),
+            }
+        }
+        None => None,
+    };
+    if let Some((_, node)) = &target {
+        let node_type = node
+            .type_
+            .value()
+            .map(|kind| kind.as_str())
+            .unwrap_or_default();
+        if !desktop_media::image_ai::apply::can_hold_image_fill(node_type) {
+            return ToolCallReply::err(format!(
+                "\"{}\" ({node_type}) cannot show an image fill",
+                image_ai_node_name(node)
+            ));
+        }
+    }
+    if target.is_none() {
+        let parent_id = get_str(validated, "parent_id")
+            .or_else(|| current_page(script, g).map(|page| text_of(&page)))
+            .unwrap_or_default();
+        let parent = JsString(parent_id.encode_utf16().collect());
+        if g.node(&parent).is_none() {
+            return ToolCallReply::err(format!("Parent \"{parent_id}\" not found"));
+        }
+    }
+    ToolCallReply::err(IMAGE_AI_UNAVAILABLE)
+}
+
+fn image_ai_vectorize(g: &Graph, validated: &JsValue) -> ToolCallReply {
+    let Some(id) = get_str(validated, "id") else {
+        return ToolCallReply::err("Missing required argument \"id\"");
+    };
+    let key = JsString(id.encode_utf16().collect());
+    let Some(node) = g.node(&key) else {
+        return ToolCallReply::err(format!("Node \"{id}\" not found"));
+    };
+    let has_fill = node
+        .type_
+        .value()
+        .is_some_and(|kind| kind.as_str() != "CANVAS")
+        && node.fills.value().is_some_and(|fills| {
+            fills.iter().rev().any(|fill| {
+                fill.type_ == scene_graph::types::FillType::Image
+                    && fill.visible
+                    && fill
+                        .image_hash
+                        .value()
+                        .is_some_and(|hash| !text_of(hash).is_empty())
+            })
+        });
+    if !has_fill {
+        return ToolCallReply::err(format!(
+            "\"{}\" has no visible image fill to vectorize",
+            image_ai_node_name(node)
+        ));
+    }
+    ToolCallReply::err(VECTORIZE_UNAVAILABLE)
 }
 
 fn split_automation_target(val: &JsValue) -> JsValue {
@@ -5988,6 +6308,244 @@ mod tests {
         assert!(
             super::load_checkpoint(&fixture).is_err(),
             "TS's CachedEditorRunner caches only .fig archives; a .pen is read per session"
+        );
+    }
+
+    #[test]
+    fn browser_window_commands_run_over_app_browser_webview() {
+        struct FakeWebview;
+        impl app_browser::Webview for FakeWebview {
+            fn open(&self, _url: &str) -> Result<(), String> {
+                Ok(())
+            }
+            fn navigate(&self, _url: &str) -> Result<(), String> {
+                Ok(())
+            }
+            fn back(&self) -> Result<(), String> {
+                Ok(())
+            }
+            fn forward(&self) -> Result<(), String> {
+                Ok(())
+            }
+            fn reload(&self) -> Result<(), String> {
+                Ok(())
+            }
+            fn set_zoom(&self, _percent: f64) -> Result<(), String> {
+                Ok(())
+            }
+            fn set_device(&self, _width: f64, _height: f64) -> Result<(), String> {
+                Ok(())
+            }
+            fn close(&self) -> Result<(), String> {
+                Ok(())
+            }
+            fn evaluate(
+                &self,
+                request: &app_browser::ScriptRequest,
+            ) -> Result<serde_json::Value, String> {
+                match request {
+                    app_browser::ScriptRequest::ReadElement { .. } => Ok(Value::String(
+                        r#"{"tag":"button","role":"button","text":"Buy now","box":{"x":1,"y":2,"width":30,"height":40}}"#
+                            .to_owned(),
+                    )),
+                    app_browser::ScriptRequest::ReadOutline => Ok(Value::String(
+                        r#"{"headings":[{"text":"Example Domain","selector":"h1","level":1}],"links":[],"buttons":[],"inputs":[]}"#
+                            .to_owned(),
+                    )),
+                    _ => Ok(Value::String(String::new())),
+                }
+            }
+            fn screenshot(&self, _kind: &str) -> Result<serde_json::Value, String> {
+                Ok(Value::String(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+                        .to_owned(),
+                ))
+            }
+            fn listen(
+                &self,
+                _channel: app_browser::WebviewChannel,
+                _handler: Box<dyn FnMut(serde_json::Value) + 'static>,
+            ) -> Result<Box<dyn FnOnce()>, String> {
+                Ok(Box::new(|| {}))
+            }
+            fn schedule(
+                &self,
+                _ms: f64,
+                _on_time: Box<dyn FnOnce() + 'static>,
+            ) -> Box<dyn FnOnce()> {
+                Box::new(|| {})
+            }
+        }
+        struct FakeCanvas;
+        impl app_browser::shot::BrowserCanvas for FakeCanvas {
+            fn place_image_files(
+                &mut self,
+                _files: &[app_browser::shot::BrowserImageFile],
+                _x: f64,
+                _y: f64,
+            ) -> Result<(), String> {
+                Ok(())
+            }
+            fn paste_web_clipboard_html(&mut self, _html: &str) -> Result<bool, String> {
+                Ok(true)
+            }
+        }
+        let webview = FakeWebview;
+        let mut canvas = FakeCanvas;
+        let mut state = app_browser::BrowserSessionState {
+            open: true,
+            ..Default::default()
+        };
+        let loaded = crate::browser::run_window_command(
+            "browser_load_page",
+            &json!({ "url": "example.com" }),
+            true,
+            &mut state,
+            &webview,
+            &mut canvas,
+        )
+        .expect("load");
+        assert_eq!(
+            loaded,
+            json!({ "loaded": true, "url": "https://example.com/" })
+        );
+        assert_eq!(state.url.as_deref(), Some("https://example.com/"));
+        let shot = crate::browser::run_window_command(
+            "browser_screenshot",
+            &json!({ "kind": "visible" }),
+            true,
+            &mut state,
+            &webview,
+            &mut canvas,
+        )
+        .expect("screenshot");
+        assert_eq!(
+            shot,
+            json!({
+                "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+                "mimeType": "image/png"
+            })
+        );
+        let element = crate::browser::run_window_command(
+            "browser_read_element",
+            &json!({ "selector": "button.cta" }),
+            true,
+            &mut state,
+            &webview,
+            &mut canvas,
+        )
+        .expect("element");
+        assert_eq!(
+            element,
+            json!({
+                "untrustedPageText": true,
+                "tag": "button",
+                "role": "button",
+                "text": "Buy now",
+                "box": { "x": 1, "y": 2, "width": 30, "height": 40 }
+            })
+        );
+        let outline = crate::browser::run_window_command(
+            "browser_read_outline",
+            &json!({}),
+            true,
+            &mut state,
+            &webview,
+            &mut canvas,
+        )
+        .expect("outline");
+        assert_eq!(outline["headings"][0]["text"], json!("Example Domain"));
+        state.open = false;
+        let closed = crate::browser::run_window_command(
+            "browser_load_page",
+            &json!({ "url": "example.com" }),
+            true,
+            &mut state,
+            &webview,
+            &mut canvas,
+        )
+        .expect_err("closed window");
+        assert_eq!(closed, app_browser::tools::BROWSER_WINDOW_CLOSED);
+        state.open = true;
+        let headless = crate::browser::run_window_command(
+            "browser_load_page",
+            &json!({ "url": "example.com" }),
+            false,
+            &mut state,
+            &webview,
+            &mut canvas,
+        )
+        .expect_err("desktop only");
+        assert_eq!(headless, app_browser::tools::BROWSER_DESKTOP_ONLY);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn browser_backend_is_shared_with_new_documents() {
+        struct SharedTestBrowser {
+            calls: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+        }
+        impl crate::browser::BrowserApp for SharedTestBrowser {
+            fn call(
+                &mut self,
+                command: &str,
+                args: Value,
+            ) -> Result<crate::browser::BrowserReply, String> {
+                if let Ok(mut calls) = self.calls.lock() {
+                    calls.push(format!("{command} {args}"));
+                }
+                Ok(crate::browser::BrowserReply {
+                    result: json!({}),
+                    target: None,
+                })
+            }
+        }
+        let calls = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let runner = CachedEditorRunner::new();
+        let host = runner
+            .start_session_with_browser(
+                None,
+                Some(Box::new(SharedTestBrowser {
+                    calls: std::sync::Arc::clone(&calls),
+                })),
+            )
+            .expect("session");
+        let reopened = dispatch_tool(&host, "document", json!({ "action": "new" })).await;
+        assert!(reopened.ok, "{:?}", reopened.error);
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        pairdraw_mcp_server::ToolHost::dispatch(
+            &host,
+            pairdraw_mcp_server::ToolCallRequest {
+                command: "tool".to_owned(),
+                args: json!({
+                    "name": "browser",
+                    "args": { "action": "element" },
+                    "document_id": "doc-2"
+                }),
+                cancelled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            },
+            tx,
+        );
+        let reply = rx.await.expect("reply");
+        assert!(
+            reply.ok,
+            "browser call on a second document failed: {:?}",
+            reply.error
+        );
+        assert_eq!(reply.result, Some(json!({ "imported": true })));
+        assert_eq!(calls.lock().map(|calls| calls.len()).unwrap_or(0), 1);
+    }
+
+    #[test]
+    fn image_ai_generate_schema_validates_prompt() {
+        let shape = crate::schemas::image_ai_action_schema("generate_image").expect("schema");
+        let args = super::json_value_to_js(&serde_json::json!({"prompt": "a sunset"}));
+        let res = super::validate_args("image_ai", &shape, args);
+        assert!(res.is_ok(), "{res:?}");
+        let empty = super::json_value_to_js(&serde_json::json!({}));
+        let err = super::validate_args("image_ai", &shape, empty).expect_err("missing prompt");
+        assert_eq!(
+            err,
+            "Invalid arguments for image_ai:\n× Missing required argument \"prompt\"\n  → at prompt"
         );
     }
 }

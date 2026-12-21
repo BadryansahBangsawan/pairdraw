@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use core_editor::e10::shape::{S, described, opt, parse_tool_args};
+use core_editor::e10::shape::{Act, Item2, S, described, opt, parse_tool_args, pipe};
 use core_editor::e10::table::{Tool, tools};
 use js_value::JsValue;
 
@@ -297,8 +297,318 @@ pub fn consolidated_schema(tools_list: &[Tool], name: &str) -> Option<S> {
             ));
             entries.extend(automation_target_entries());
         }
+        "image_ai" => {
+            entries.push((
+                "action",
+                described(
+                    S::Pick(vec![
+                        "generate",
+                        "generate_svg",
+                        "remove_background",
+                        "replace_background",
+                        "vectorize",
+                        "stock_photo",
+                    ]),
+                    "Image AI action",
+                ),
+            ));
+            for (key, schema) in image_ai_union_entries() {
+                entries.push((key, optional_entry(&schema)));
+            }
+            entries.extend(automation_target_entries());
+        }
+        "browser" => {
+            entries.push((
+                "action",
+                described(
+                    S::Pick(vec![
+                        "load",
+                        "screenshot",
+                        "element",
+                        "read_element",
+                        "read_outline",
+                        "screenshot_to_canvas",
+                        "snapshot",
+                    ]),
+                    "Built-in browser action",
+                ),
+            ));
+            entries.push((
+                "url",
+                opt(described(
+                    S::Str,
+                    "Address to load in the open browser window. A bare host becomes https.",
+                )),
+            ));
+            entries.push((
+                "kind",
+                opt(described(
+                    S::Pick(vec!["visible", "full", "element"]),
+                    "visible is the view, full is the page, element waits for one click",
+                )),
+            ));
+            entries.push((
+                "selector",
+                opt(pipe(
+                    S::Str,
+                    vec![
+                        Item2::Act(Act::MinLen(1.0)),
+                        Item2::Act(Act::MaxLen(500.0)),
+                        Item2::Act(Act::Desc(
+                            "CSS selector of one element on the open page.".to_owned(),
+                        )),
+                    ],
+                )),
+            ));
+            entries.push((
+                "id",
+                opt(described(
+                    S::Str,
+                    "Layer to refresh for snapshot. Omit to store as a new layer.",
+                )),
+            ));
+            entries.extend(automation_target_entries());
+        }
         _ => return None,
     }
     let _ = tools;
     Some(S::Strict(entries))
+}
+
+fn ai_prompt(description: &'static str, blank_message: &'static str) -> S {
+    pipe(
+        S::Str,
+        vec![
+            Item2::Act(Act::NonBlank(blank_message)),
+            Item2::Act(Act::Desc(description.to_owned())),
+        ],
+    )
+}
+
+/// `toolNumber(schema)` (`packages/core/src/tools/schema.ts`): a finite number, or a nonblank
+/// numeric string turned into one.
+fn tool_number(inner: S) -> S {
+    let finite = |first: S| {
+        pipe(
+            first,
+            vec![
+                Item2::Act(Act::MinVal(-f64::MAX)),
+                Item2::Act(Act::MaxVal(f64::MAX)),
+            ],
+        )
+    };
+    S::Union(vec![
+        finite(inner),
+        pipe(
+            S::Str,
+            vec![
+                Item2::Act(Act::NonBlank("Expected a nonblank numeric string")),
+                Item2::Act(Act::Desc("Numeric value".to_owned())),
+                Item2::Act(Act::ToNumber),
+                Item2::Act(Act::MinVal(-f64::MAX)),
+                Item2::Act(Act::MaxVal(f64::MAX)),
+            ],
+        ),
+    ])
+}
+
+fn placement_inputs() -> Vec<(&'static str, S)> {
+    vec![
+        (
+            "name",
+            opt(described(
+                S::Str,
+                "Name of the new layer (default: the prompt’s first words)",
+            )),
+        ),
+        (
+            "parent_id",
+            opt(described(
+                S::Str,
+                "Parent of the new layer (default: the current page)",
+            )),
+        ),
+        (
+            "x",
+            opt(tool_number(described(
+                S::Num,
+                "X in the parent (default: beside its content)",
+            ))),
+        ),
+        (
+            "y",
+            opt(tool_number(described(
+                S::Num,
+                "Y in the parent (default: beside its content)",
+            ))),
+        ),
+    ]
+}
+
+/// The image AI core tool schemas the consolidated `image_ai` tool dispatches to
+/// (`packages/core/src/tools/image-ai/{generate,background}.ts`, `vector/vectorize.ts`,
+/// `stock-photo.ts`). The E10 table does not carry these tools; the host validates and runs
+/// them here.
+pub fn image_ai_action_schema(old_tool: &str) -> Option<S> {
+    let schema = match old_tool {
+        "generate_image" => {
+            let mut entries = vec![
+                (
+                    "prompt",
+                    ai_prompt(
+                        "What the image shows, its style, and its mood, in English",
+                        "Describe what to generate",
+                    ),
+                ),
+                (
+                    "id",
+                    opt(described(S::Str, "Layer to fill with the image")),
+                ),
+                (
+                    "orientation",
+                    opt(described(
+                        S::Pick(vec!["square", "landscape", "portrait"]),
+                        "Shape of the image (default: the layer’s, else square)",
+                    )),
+                ),
+                (
+                    "transparent",
+                    opt(described(
+                        S::Bool,
+                        "Ask for a transparent background, for cut-out subjects",
+                    )),
+                ),
+                (
+                    "width",
+                    opt(tool_number(pipe(
+                        S::Num,
+                        vec![
+                            Item2::Act(Act::MinVal(1.0)),
+                            Item2::Act(Act::Desc(
+                                "Width of a new layer; its height follows the image (default: image size)".to_owned(),
+                            )),
+                        ],
+                    ))),
+                ),
+            ];
+            entries.extend(placement_inputs());
+            S::Strict(entries)
+        }
+        "generate_svg" => {
+            let mut entries = vec![(
+                "prompt",
+                ai_prompt(
+                    "What the artwork shows and its style, in English",
+                    "Describe what to generate",
+                ),
+            )];
+            entries.extend(placement_inputs());
+            S::Strict(entries)
+        }
+        "remove_background" => S::Strict(vec![(
+            "id",
+            described(S::Str, "Layer whose image to cut out"),
+        )]),
+        "replace_background" => S::Strict(vec![
+            (
+                "id",
+                described(S::Str, "Layer whose image background to replace"),
+            ),
+            (
+                "prompt",
+                ai_prompt(
+                    "The new background, in English (e.g. \"a sunlit marble kitchen counter\")",
+                    "Describe the new background",
+                ),
+            ),
+        ]),
+        "vectorize_image" => S::Strict(vec![(
+            "id",
+            described(S::Str, "Layer whose image fill to vectorize"),
+        )]),
+        "stock_photo" => S::Strict(vec![(
+            "requests",
+            described(
+                S::Str,
+                "JSON array: [{\"id\":\"0:5\",\"query\":\"mountain sunset\"},{\"id\":\"0:8\",\"query\":\"business team\",\"orientation\":\"square\"}]",
+            ),
+        )]),
+        _ => return None,
+    };
+    Some(schema)
+}
+
+/// The per-action strict schemas the TS shim's `browser` tool parses (`shim.ts` browser execute):
+/// `load` requires `url`, `screenshot` requires `kind`, `element`/`screenshot_to_canvas`/`snapshot`
+/// take the automation target, `read_element` requires a 1..=500 selector, `read_outline` takes
+/// nothing.
+pub fn browser_action_schema(action: &str) -> Option<S> {
+    let kind = || {
+        described(
+            S::Pick(vec!["visible", "full", "element"]),
+            "visible is the view, full is the page, element waits for one click",
+        )
+    };
+    let schema = match action {
+        "load" => S::Strict(vec![(
+            "url",
+            described(
+                S::Str,
+                "Address to load in the open browser window. A bare host becomes https.",
+            ),
+        )]),
+        "screenshot" => S::Strict(vec![("kind", kind())]),
+        "element" => S::Strict(automation_target_entries()),
+        "read_element" => S::Strict(vec![(
+            "selector",
+            pipe(
+                S::Str,
+                vec![Item2::Act(Act::MinLen(1.0)), Item2::Act(Act::MaxLen(500.0))],
+            ),
+        )]),
+        "read_outline" => S::Strict(Vec::new()),
+        "screenshot_to_canvas" => {
+            let mut entries = vec![("kind", kind())];
+            entries.extend(automation_target_entries());
+            S::Strict(entries)
+        }
+        "snapshot" => {
+            let mut entries = vec![(
+                "id",
+                opt(described(
+                    S::Str,
+                    "Layer to refresh for snapshot. Omit to store as a new layer.",
+                )),
+            )];
+            entries.extend(automation_target_entries());
+            S::Strict(entries)
+        }
+        _ => return None,
+    };
+    Some(schema)
+}
+
+/// The union of every image AI core tool's input entries, in the order TS's `optionalEntries`
+/// visits them (`shim.ts` image_ai `inputSchema`).
+fn image_ai_union_entries() -> Vec<(&'static str, S)> {
+    let mut seen: HashSet<&'static str> = HashSet::new();
+    let mut out = Vec::new();
+    for tool in [
+        "generate_image",
+        "generate_svg",
+        "remove_background",
+        "replace_background",
+        "vectorize_image",
+        "stock_photo",
+    ] {
+        let Some(S::Strict(entries)) = image_ai_action_schema(tool) else {
+            continue;
+        };
+        for (key, schema) in entries {
+            if seen.insert(key) {
+                out.push((key, schema));
+            }
+        }
+    }
+    out
 }

@@ -20,6 +20,9 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
+#[path = "support/browser_replay.rs"]
+mod browser_replay;
+
 #[derive(Deserialize)]
 struct SeedCall {
     command: String,
@@ -145,7 +148,20 @@ async fn run_case(
         let _ = fs::remove_file(Path::new(mcp_root).join(rel_path));
     }
     let file_path = case.file.as_ref().map(|rel| repo.join(rel));
-    let host = Arc::new(runner.start_session(file_path)?);
+    let browser: Option<Box<dyn pairdraw_mcp_host::BrowserApp>> = case
+        .calls
+        .iter()
+        .any(|call| call.tool == "browser")
+        .then(|| {
+            Box::new(browser_replay::RecordingBrowser::new(
+                case.final_dump
+                    .get("rpcRequests")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default(),
+            )) as Box<dyn pairdraw_mcp_host::BrowserApp>
+        });
+    let host = Arc::new(runner.start_session_with_browser(file_path, browser)?);
     let caller: Arc<dyn RpcCaller> = if case.no_app {
         Arc::new(NoAppCaller)
     } else {

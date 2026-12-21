@@ -1,3 +1,4 @@
+mod browser;
 mod convert;
 mod dump;
 mod font_host;
@@ -6,6 +7,7 @@ mod host;
 pub mod parity_compare;
 mod schemas;
 
+pub use browser::{BrowserApp, BrowserReply, run_window_command};
 pub use host::{
     CachedEditorRunner, DocumentSource, EditorSessionHost, EditorToolHost, HostCallSession,
     LiveCallResult, LiveDocumentMeta, call_names_node, configure_product_fonts,

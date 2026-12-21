@@ -558,6 +558,11 @@ impl ServerHandler for PairdrawMcpHandler {
 
         let result_val = reply.result.unwrap_or_else(|| Value::Object(Map::new()));
 
+        if name == "browser" && args.get("action").and_then(Value::as_str) == Some("screenshot") {
+            let kind = args.get("kind").and_then(Value::as_str).unwrap_or("");
+            return Ok(browser_png_result(&result_val, kind).into());
+        }
+
         if let (Some(fp), Some(root)) = (file_path.as_deref(), self.mcp_root.as_deref()) {
             match write_tool_output(name, &result_val, fp, root) {
                 Ok(Some(res)) => return Ok(res.into()),
@@ -600,4 +605,46 @@ impl ServerHandler for PairdrawMcpHandler {
 
         Ok(ok_json(&result_val, Some(name)).into())
     }
+}
+
+/// `decodedBase64Bytes` (`rust/parity/mcp/shim.ts`): the decoded byte length from the encoded
+/// string's length and padding.
+fn decoded_base64_bytes(base64: &str) -> f64 {
+    let padding = if base64.ends_with("==") {
+        2.0
+    } else if base64.ends_with('=') {
+        1.0
+    } else {
+        0.0
+    };
+    let len = ((base64.len() as f64 * 3.0) / 4.0).floor();
+    (len - padding).max(0.0)
+}
+
+/// `browserPngResult` (`rust/parity/mcp/shim.ts`): the browser screenshot image result with its
+/// own summary and size-error message.
+fn browser_png_result(result: &Value, kind: &str) -> CallToolResult {
+    let Some(obj) = result.as_object() else {
+        return fail_message("The page returned no picture");
+    };
+    let (Some(Value::String(base64)), Some(Value::String(mime))) =
+        (obj.get("base64"), obj.get("mimeType"))
+    else {
+        return fail_message("The page returned no picture");
+    };
+    if mime != "image/png" {
+        return fail_message("The page returned no picture");
+    }
+    let bytes = base64.len();
+    if bytes > MAX_RESULT_BYTES {
+        return fail_message(&result_too_large_message(
+            "Image from \"browser_screenshot\"",
+            bytes,
+            "Screenshot the view, or one element, instead of the whole page.",
+        ));
+    }
+    let kb = (decoded_base64_bytes(base64) / 1024.0).ceil() as u64;
+    let summary =
+        format!("Screenshot of the {kind} page from \"browser_screenshot\" ({kb} KB, image/png).");
+    image_result(base64.clone(), mime.clone(), summary)
 }

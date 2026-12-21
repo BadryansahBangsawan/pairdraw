@@ -1,0 +1,20 @@
+id: menu/M11
+description: "File menu preference: Auto-save to local file off stops the timed autosave write."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [200, 180]] }
+  - key: v
+  - save: { as: autosave-off.fig }
+  # Auto-save off, then an edit that an autosave would write after 3 s.
+  - menu: [File, Auto-save to local file]
+  - wait: 100
+  - key: r
+  - pointer: { drag: [[300, 100], [400, 180]] }
+  - key: v
+  - wait: autosave
+  - reopen: autosave-off.fig
+  - expect: doc

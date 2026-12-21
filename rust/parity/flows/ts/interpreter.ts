@@ -234,7 +234,13 @@ async function runMenu(page: Page, path: string[]): Promise<void> {
   await page.getByRole('menuitem', { name: top, exact: true }).click()
   await page.getByRole('menu', { name: top, exact: true }).waitFor({ state: 'visible' })
   for (const label of rest) {
-    await page.getByRole('menuitem', { name: label, exact: true }).click()
+    const item = page.getByRole('menuitem', { name: label, exact: true })
+    if ((await item.count()) > 0) {
+      await item.click()
+      continue
+    }
+    // Reka UI renders checkbox entries (checkable menu items) as `menuitemcheckbox`.
+    await page.getByRole('menuitemcheckbox', { name: label, exact: true }).click()
   }
 }
 

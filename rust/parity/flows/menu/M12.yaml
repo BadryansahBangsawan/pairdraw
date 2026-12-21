@@ -1,0 +1,33 @@
+id: menu/M12
+description: "View and File menu checkbox preferences: view toggles and theme keep the document stable."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [200, 180]] }
+  - key: v
+  - menu: [View, Rulers]
+  - wait: 100
+  - menu: [View, Annotations]
+  - wait: 100
+  - menu: [View, Layout Grids]
+  - wait: 100
+  - menu: [View, Pixel grid]
+  - wait: 100
+  - menu: [View, Multiplayer cursors]
+  - wait: 100
+  - menu: [View, Comments]
+  - wait: 100
+  - menu: [View, Theme, Light]
+  - wait: 100
+  - menu: [View, Theme, Dark]
+  - wait: 100
+  - menu: [View, Theme, Auto]
+  - wait: 100
+  - menu: [View, Preferences, Snap to geometry]
+  - wait: 100
+  - menu: [View, Preferences, Snap to pixel grid]
+  - wait: 100
+  - expect: [doc, canvas]

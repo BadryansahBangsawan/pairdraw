@@ -123,6 +123,20 @@ impl Workspace {
             .unwrap_or(true)
     }
 
+    /// Seeds a new document's view toggles from the stored preferences, as TS's
+    /// `createInitialAppEditorState` does (`src/app/editor/session/types.ts:18-19`).
+    fn seed_view_preferences(&self, app: &mut App) {
+        app.show_pixel_grid = self
+            .preference(&["view", "pixelGrid"])
+            .and_then(Value::as_bool)
+            .unwrap_or(true);
+        app.show_layout_grids = self
+            .preference(&["view", "layoutGrids"])
+            .and_then(Value::as_bool)
+            .unwrap_or(true);
+        app.sync_view();
+    }
+
     /// `preferences.files.autosave` (default `true`).
     pub fn autosave_enabled(&self) -> bool {
         self.preference(&["files", "autosave"])
@@ -140,7 +154,7 @@ impl Workspace {
         let (width, height) = self.canvas_size;
         let recovery_enabled = self.recovery_enabled();
         let autosave_enabled = self.autosave_enabled();
-        let app = App::open_recovery_bytes(
+        let mut app = App::open_recovery_bytes(
             snapshot_id,
             bytes,
             width,
@@ -149,6 +163,7 @@ impl Workspace {
             recovery_enabled,
             autosave_enabled,
         )?;
+        self.seed_view_preferences(&mut app);
         let id = self.registry.create_tab(true);
         if let Some(tab) = self.registry.get_tab_mut(&id) {
             tab.name = name.to_owned();
@@ -231,9 +246,21 @@ impl Workspace {
         self.registry.create_home_tab();
     }
 
-    /// `openNewFileTab` (`+`, ⌘T).
-    pub fn open_new_file_tab(&mut self) {
-        self.registry.open_new_file_tab();
+    /// `openNewFileTab` (`+`, ⌘T): a New file tab (Home's layout) that still holds a blank
+    /// editor document, as TS's `createEditorStore()` does for the picker behind it.
+    pub fn open_new_file_tab(&mut self) -> Result<String, String> {
+        let (width, height) = self.canvas_size;
+        let mut app = App::blank(width, height, self.theme)?;
+        self.seed_view_preferences(&mut app);
+        let _ = app.services.recovery.set_enabled(self.recovery_enabled());
+        app.services
+            .autosave
+            .set_autosave_enabled(self.autosave_enabled());
+        let id = self.registry.open_new_file_tab();
+        self.apps.insert(id.clone(), Rc::new(RefCell::new(app)));
+        self.sync_tabs();
+        self.show_active();
+        Ok(id)
     }
 
     /// `createDocumentTab('design')`: a new empty design, in the New file tab's place when one
@@ -241,6 +268,7 @@ impl Workspace {
     pub fn new_design(&mut self) -> Result<String, String> {
         let (width, height) = self.canvas_size;
         let mut app = App::blank(width, height, self.theme)?;
+        self.seed_view_preferences(&mut app);
         let _ = app.services.recovery.set_enabled(self.recovery_enabled());
         app.services
             .autosave
@@ -256,6 +284,7 @@ impl Workspace {
     pub fn open_path(&mut self, path: &str) -> Result<String, String> {
         let (width, height) = self.canvas_size;
         let mut app = App::open(path, width, height, self.theme)?;
+        self.seed_view_preferences(&mut app);
         let _ = app.services.recovery.set_enabled(self.recovery_enabled());
         app.services
             .autosave
@@ -360,6 +389,11 @@ impl Workspace {
             &now_iso(),
         );
         self.store_recent(&next);
+    }
+
+    /// Clear Menu of the native Open Recent submenu.
+    pub fn clear_recent(&mut self) {
+        self.store_recent(&[]);
     }
 
     /// `forgetRecentDocuments(ids)` (the entry menu's Remove from recent).

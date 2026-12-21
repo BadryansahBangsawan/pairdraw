@@ -5563,6 +5563,7 @@ dependencies = [
  "core-mermaid-layers",
  "core-pdf-export",
  "core-prototype",
+ "core-skia-paths",
  "core-svg-export",
  "core-svg-layout",
  "core-token-stylesheet",

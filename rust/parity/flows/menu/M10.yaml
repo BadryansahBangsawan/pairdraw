@@ -1,0 +1,23 @@
+id: menu/M10
+description: "View menu preference: turning Snap to objects off changes how a drag lands."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [180, 180]] }
+  - key: r
+  - pointer: { drag: [[300, 100], [380, 180]] }
+  - key: v
+  - pointer: { click: [340, 140] }
+  # Snap to objects off: the drag stays where the pointer ends instead of snapping to the sibling.
+  - menu: [View, Preferences, Snap to objects]
+  - wait: 100
+  - pointer: { drag: [[340, 140], [222, 140]], steps: 15 }
+  - expect: doc
+  # Turning it back on restores snapping.
+  - menu: [View, Preferences, Snap to objects]
+  - wait: 100
+  - pointer: { drag: [[222, 140], [340, 140]], steps: 15 }
+  - expect: doc

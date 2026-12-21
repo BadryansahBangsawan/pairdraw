@@ -87,7 +87,9 @@ impl Drop for Installed {
         let Some(backend) = self.0.take() else {
             return;
         };
-        INSTALLED.with(|installed| {
+        // A guard kept in another thread local can outlive the stack at thread exit; there is
+        // nothing left to restore then.
+        let _ = INSTALLED.try_with(|installed| {
             let mut installed = installed.borrow_mut();
             if let Some(index) = installed
                 .iter()

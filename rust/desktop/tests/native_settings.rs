@@ -70,10 +70,10 @@ fn settings_shortcut_opens_settings_while_the_text_input_is_editing() {
         "the platform Settings shortcut must open Settings while an input is focused"
     );
     assert!(window.get_settings_open());
+    snapping_checkmarks_follow_preferences();
 }
 
-#[test]
-#[ignore = "missing: native menu snapping checkmarks follow Settings preferences (rust/desktop/src/shell.rs menu_state never fills snapping_geometry/objects/pixel_grid and settings_switch_toggled does not refresh the menu)"]
+// Runs in the same test: the Slint testing backend can initialise only once per test process.
 fn snapping_checkmarks_follow_preferences() {
     open_headless_session(None, 1280.0, 800.0, AppTheme::Dark, LocalStorage::memory())
         .expect("headless session");

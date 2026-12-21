@@ -27,6 +27,7 @@ use crate::{App, MainWindow, MenuModel, PaletteRow, Theme, ToastData};
 include!(concat!(env!("OUT_DIR"), "/menu-ui/menu_checked.rs"));
 
 mod canvas;
+pub mod commands;
 mod dp;
 mod dp2;
 mod home;
@@ -400,42 +401,15 @@ pub fn unsupported_menu_ids() -> Vec<String> {
     native_entries(ShortcutPlatform::Mac, &NATIVE_FEATURES)
         .into_iter()
         .filter(|entry| matches!(entry.kind, NativeKind::Item | NativeKind::Checkbox))
-        .filter(|entry| !SUPPORTED_COMMANDS.contains(&entry.id.as_str()))
+        .filter(|entry| !commands::is_supported(&entry.id))
         .map(|entry| entry.id)
         .collect()
-}
-
-/// `zoomAtViewportCenter(delta)`: zoom about the canvas centre (`-100` zooms in).
-fn zoom_at_center(app: &mut App, delta: f64) {
-    let (cx, cy) = (app.viewport.width / 2.0, app.viewport.height / 2.0);
-    app.viewport.apply_zoom(delta, cx, cy);
-}
-
-fn zoom_to_selection(app: &mut App) {
-    let graph = app.document.graph();
-    let nodes: Vec<&scene_graph::types::SceneNode> = app
-        .editor
-        .state
-        .selected_ids
-        .iter()
-        .filter_map(|id| graph.node(id))
-        .collect();
-    if nodes.is_empty() {
-        return;
-    }
-    let bounds = graph.compute_absolute_bounds(&nodes);
-    app.viewport.zoom_to_bounds(
-        bounds.x,
-        bounds.y,
-        bounds.x + bounds.width,
-        bounds.y + bounds.height,
-    );
 }
 
 /// Whether the editor command `id` can run now (`EditorCommand.enabled`); with no document in
 /// front only the app commands run.
 fn command_enabled(app: Option<&App>, id: &str) -> bool {
-    if !SUPPORTED_COMMANDS.contains(&id) || WORKSPACE_COMMANDS.contains(&id) {
+    if !commands::is_supported(id) || WORKSPACE_COMMANDS.contains(&id) {
         return false;
     }
     if matches!(id, "theme-light" | "theme-dark" | "theme-auto" | "quit") {
@@ -444,6 +418,9 @@ fn command_enabled(app: Option<&App>, id: &str) -> bool {
     let Some(app) = app else {
         return false;
     };
+    if let Some(enabled) = commands::app_enabled(Some(app), id) {
+        return enabled;
+    }
     match id {
         "view.zoomSelection" => !app.editor.state.selected_ids.is_empty(),
         "edit.undo" => app.editor.undo.can_undo(),
@@ -472,32 +449,6 @@ fn run_on_app(app: &mut App, id: &str) -> bool {
         return false;
     }
     match id {
-        "zoom-in" => zoom_at_center(app, -100.0),
-        "zoom-out" => zoom_at_center(app, 100.0),
-        "view.zoom100" => app.viewport.zoom_to_100(),
-        "view.zoomFit" => {
-            let App {
-                document,
-                viewport,
-                page_id,
-                ..
-            } = app;
-            viewport.zoom_to_fit(document.graph(), page_id);
-        }
-        "view.zoomSelection" => zoom_to_selection(app),
-        "view.zoomNextFrame" | "view.zoomPreviousFrame" => {
-            let next = id == "view.zoomNextFrame";
-            let App {
-                document, editor, ..
-            } = app;
-            if editor
-                .zoom_to_adjacent_frame(document.graph_mut(), next)
-                .is_err()
-            {
-                return false;
-            }
-            zoom_to_selection(app);
-        }
         "edit.undo" | "edit.redo" => {
             let App {
                 document, editor, ..
@@ -740,6 +691,15 @@ fn shortcut_platform() -> ShortcutPlatform {
 fn shortcut_command(action: &ShortcutAction) -> Option<&'static str> {
     match action {
         ShortcutAction::Command(id) => Some(id),
+        ShortcutAction::Align { axis, edge } => Some(match (*axis, *edge) {
+            ("horizontal", "min") => "arrange.align-left",
+            ("horizontal", "center") => "arrange.align-center",
+            ("horizontal", "max") => "arrange.align-right",
+            ("vertical", "min") => "arrange.align-top",
+            ("vertical", "center") => "arrange.align-middle",
+            ("vertical", "max") => "arrange.align-bottom",
+            _ => return None,
+        }),
         ShortcutAction::ZoomIn => Some("zoom-in"),
         ShortcutAction::ZoomOut => Some("zoom-out"),
         ShortcutAction::CreateTab => Some("new"),
@@ -751,11 +711,28 @@ fn shortcut_command(action: &ShortcutAction) -> Option<&'static str> {
         ShortcutAction::OpenSettings => Some("settings"),
         ShortcutAction::Save => Some("save"),
         ShortcutAction::SaveAs => Some("save-as"),
+        ShortcutAction::SaveVersion => Some("save-version"),
         ShortcutAction::ExportSelectionPng => Some("export-selection-png"),
+        ShortcutAction::CopyProperties => Some("copy-properties"),
+        ShortcutAction::PasteProperties => Some("paste-properties"),
         ShortcutAction::PasteToReplace => Some("paste-to-replace"),
+        ShortcutAction::PasteToReplaceInInstance => Some("replace-in-instance"),
         ShortcutAction::CopyAsPng => Some("copy-as-png"),
-        ShortcutAction::ToggleAutoLayout => Some("toggle-auto-layout"),
         ShortcutAction::RemoveAutoLayout => Some("remove-auto-layout"),
+        ShortcutAction::FindLayers => Some("find-layers"),
+        ShortcutAction::ToggleRulers => Some("view-rulers"),
+        ShortcutAction::ToggleLayoutGrids => Some("view-layout-grids"),
+        ShortcutAction::TogglePixelGrid => Some("view-pixel-grid"),
+        ShortcutAction::TogglePixelGridSnap => Some("snap-pixel-grid"),
+        ShortcutAction::ToggleMultiplayerCursors => Some("view-multiplayer-cursors"),
+        ShortcutAction::ToggleComments => Some("view-comments"),
+        ShortcutAction::ToggleUi => Some("toggle-ui"),
+        ShortcutAction::TogglePreview => Some("toggle-preview"),
+        ShortcutAction::ToggleAutoLayout => Some("toggle-auto-layout"),
+        ShortcutAction::Present => Some("present"),
+        ShortcutAction::RenameSelection => Some("selection.rename"),
+        ShortcutAction::PlaceImage => Some("place-image"),
+        ShortcutAction::OpenShortcutSheet => Some("keyboard-shortcuts"),
         _ => None,
     }
 }
@@ -1069,6 +1046,8 @@ pub struct Shell {
     alt_held: bool,
     /// The left sidebar's own state (`panels.rs`).
     panels: RefCell<panels::PanelState>,
+    /// Command state outside a document (`shell/commands.rs`).
+    pub commands: RefCell<commands::CommandsState>,
     /// U5 desktop services UI state (disk change, recovery, quit review, Storage, MCP).
     pub services_ui: services::DesktopServicesUi,
     /// U4 components, variables, prototype, comments, design memory, and design check state.
@@ -1202,14 +1181,16 @@ impl Shell {
     fn menu_state(&self) -> MenuInputState {
         let app = self.app();
         let app = app.as_ref().map(|app| app.borrow());
-        MenuInputState {
+        let mut state = MenuInputState {
             has_writable_source: true,
             selected_count: app
                 .as_ref()
                 .map_or(0, |app| app.editor.state.selected_ids.len()),
             theme: self.theme_setting.as_str().to_owned(),
             ..MenuInputState::default()
-        }
+        };
+        commands::fill_menu_state(self, app.as_deref(), &mut state);
+        state
     }
 
     /// Whether a tab or file command can run now.
@@ -1241,6 +1222,9 @@ impl Shell {
 
     /// Whether the command `id` (editor, view or app) can run now.
     pub fn can_run(&self, id: &str) -> bool {
+        if let Some(enabled) = commands::shell_enabled(self, id) {
+            return enabled;
+        }
         if WORKSPACE_COMMANDS.contains(&id) {
             return self.workspace_command_enabled(id);
         }
@@ -1281,13 +1265,16 @@ impl Shell {
             .map(|entry| match entry.kind {
                 NativeKind::Item | NativeKind::Checkbox => self.item_enabled(entry, &state),
                 NativeKind::Submenu => {
-                    entry.id != "open-recent"
-                        && menu_disabled(&entry.id, &state) != Some(true)
-                        && entry.children.iter().any(|&child| {
-                            let child = &self.entries[child];
-                            matches!(child.kind, NativeKind::Item | NativeKind::Checkbox)
-                                && self.item_enabled(child, &state)
-                        })
+                    if entry.id == "open-recent" {
+                        !self.workspace.borrow().recent_documents().is_empty()
+                    } else {
+                        menu_disabled(&entry.id, &state) != Some(true)
+                            && entry.children.iter().any(|&child| {
+                                let child = &self.entries[child];
+                                matches!(child.kind, NativeKind::Item | NativeKind::Checkbox)
+                                    && self.item_enabled(child, &state)
+                            })
+                    }
                 }
                 _ => true,
             })
@@ -1320,42 +1307,47 @@ impl Shell {
                 menu_checked(&entry.id, &state).unwrap_or(true),
             );
         }
+        commands::sync_recent_menu(self, &model);
         self.refresh_panels(false);
     }
 
     /// Runs the command `id` (a menu item, a registry command or a palette item).
     pub fn dispatch(&mut self, id: &str) -> bool {
-        let ran = match id {
-            "theme-light" => {
-                self.set_theme(AppTheme::Light);
-                true
-            }
-            "theme-dark" => {
-                self.set_theme(AppTheme::Dark);
-                true
-            }
-            "theme-auto" => {
-                self.set_theme(AppTheme::Auto);
-                true
-            }
-            "quit" => {
-                if self.request_quit() {
-                    crate::styler::shutdown_styler();
-                    let _ = slint::quit_event_loop();
+        let ran = if let Some(ran) = commands::dispatch(self, id) {
+            ran
+        } else {
+            match id {
+                "theme-light" => {
+                    self.set_theme(AppTheme::Light);
+                    true
                 }
-                true
-            }
-            _ if WORKSPACE_COMMANDS.contains(&id) => self.run_workspace_command(id),
-            _ if self.run_image_ai_palette_item(id) => true,
-            "selection.convertToFrame" => self.request_component_to_frame(),
-            _ => {
-                let ran = self
-                    .app()
-                    .is_some_and(|app| run_on_app(&mut app.borrow_mut(), id));
-                if ran {
-                    (self.redraw)();
+                "theme-dark" => {
+                    self.set_theme(AppTheme::Dark);
+                    true
                 }
-                ran
+                "theme-auto" => {
+                    self.set_theme(AppTheme::Auto);
+                    true
+                }
+                "quit" => {
+                    if self.request_quit() {
+                        crate::styler::shutdown_styler();
+                        let _ = slint::quit_event_loop();
+                    }
+                    true
+                }
+                _ if WORKSPACE_COMMANDS.contains(&id) => self.run_workspace_command(id),
+                _ if self.run_image_ai_palette_item(id) => true,
+                "selection.convertToFrame" => self.request_component_to_frame(),
+                _ => {
+                    let ran = self
+                        .app()
+                        .is_some_and(|app| run_on_app(&mut app.borrow_mut(), id));
+                    if ran {
+                        (self.redraw)();
+                    }
+                    ran
+                }
             }
         };
         if ran {
@@ -1371,10 +1363,6 @@ impl Shell {
         }
         match id {
             "new" => self.new_design(),
-            "new-tab" => {
-                self.workspace.borrow_mut().open_new_file_tab();
-                self.after_tab_change();
-            }
             "open" => self.open_file_dialog(),
             "close" => {
                 let id = self.workspace.borrow().registry.active_tab_id().to_owned();
@@ -1394,7 +1382,6 @@ impl Shell {
                 self.save_tab(&id, true);
             }
             "settings" => self.open_settings(),
-            "export-selection-png" => self.open_export_dialog(Some("png")),
             "copy" => {
                 self.run_clipboard(app_clipboard::ClipboardCommand::Copy, None);
             }
@@ -1513,6 +1500,9 @@ impl Shell {
     /// A flow's `menu` step: the top menu and item titles (schema or translated, any case) of a
     /// native menu item, which then runs as if chosen.
     pub fn run_menu_path(&mut self, path: &[String]) -> Result<(), String> {
+        if let Some(result) = commands::menu_path_special(self, path) {
+            return result;
+        }
         fn strip_shortcut(s: &str) -> &str {
             let trimmed = s.trim_end();
             if let Some((head, tail)) = trimmed.rsplit_once(' ')
@@ -1706,7 +1696,7 @@ impl Shell {
         let mut groups = palette_groups(&menus, shortcut_platform());
         // Items whose command this build cannot run are disabled, as in the native menu.
         let disable = |item: &mut PaletteItem| {
-            if item.children.is_empty() && !SUPPORTED_COMMANDS.contains(&item.id.as_str()) {
+            if item.children.is_empty() && !commands::is_supported(&item.id) {
                 item.disabled = true;
             } else if item.children.is_empty() {
                 item.disabled |= !self.can_run(&item.id);
@@ -2247,6 +2237,7 @@ pub fn install(
             tween_scheduled: false,
             alt_held: false,
             panels: RefCell::default(),
+            commands: RefCell::default(),
             services_ui: services::DesktopServicesUi::default(),
             u4: RefCell::default(),
             u6: u6::U6UiState::new(cfg!(not(test))),
@@ -2277,6 +2268,7 @@ pub fn install(
         }
         shell.refresh_workspace();
     }
+    commands::install(window, &shell);
     panels::install(window, &shell);
     u4::install(window, &shell);
     u7::install(window, &shell);
@@ -2393,7 +2385,10 @@ pub fn install(
     {
         let with = with.clone();
         window.on_settings_switch_toggled(move |id| {
-            with(&|shell| shell.settings_switch_toggled(&id))
+            with(&|shell| {
+                shell.settings_switch_toggled(&id);
+                shell.refresh_menu();
+            })
         });
     }
     {
@@ -2404,7 +2399,12 @@ pub fn install(
     }
     {
         let with = with.clone();
-        window.on_settings_reset(move |id| with(&|shell| shell.settings_reset(&id)));
+        window.on_settings_reset(move |id| {
+            with(&|shell| {
+                shell.settings_reset(&id);
+                shell.refresh_menu();
+            })
+        });
     }
     {
         let with = with.clone();

@@ -96,15 +96,7 @@ pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSum
         )
     };
     open_result.map_err(|error| RunError::setup(format!("open headless: {error}")))?;
-    // `chrome: false` boots the TS app with `no-chrome`: no side panels around the canvas.
-    if let Some(window) = headless_window() {
-        window
-            .global::<pairdraw_desktop::Panels>()
-            .set_open(flow.chrome);
-        if flow.chrome {
-            window.set_show_actions(true);
-        }
-    }
+    apply_flow_chrome(flow);
     use_light_page();
     set_initial_view(flow);
 
@@ -333,6 +325,32 @@ fn execute_step(
             let ext = format.extension();
             let file_name = as_name.clone().unwrap_or_else(|| format!("export.{ext}"));
             let output_path = files_dir.join(&file_name);
+            if ext.eq_ignore_ascii_case("fig") {
+                let app =
+                    headless_app().ok_or_else(|| "no headless document is open".to_owned())?;
+                let bytes = {
+                    let mut app = app.borrow_mut();
+                    let page_id = app.editor.state.current_page_id.clone();
+                    let selected = app.editor.state.selected_ids.clone();
+                    let name = pairdraw_desktop::shell::commands::fig_export_name(
+                        app.document.graph(),
+                        &page_id,
+                        &selected,
+                    );
+                    pairdraw_desktop::shell::commands::fig_export_bytes(
+                        app.document.graph_mut(),
+                        &page_id,
+                        &selected,
+                        &name,
+                    )?
+                };
+                fs::write(&output_path, bytes)
+                    .map_err(|error| format!("write {}: {error}", output_path.display()))?;
+                if !written.iter().any(|existing| existing == &file_name) {
+                    written.push(file_name);
+                }
+                return Ok(());
+            }
             let target = {
                 let app =
                     headless_app().ok_or_else(|| "no headless document is open".to_owned())?;
@@ -644,7 +662,7 @@ fn accessible_role(name: &str) -> Result<AccessibleRole, String> {
         "group" => AccessibleRole::Groupbox,
         "image" => AccessibleRole::Image,
         "list" => AccessibleRole::List,
-        "option" | "menuitem" | "menuitemradio" => AccessibleRole::ListItem,
+        "option" | "menuitem" | "menuitemradio" | "menuitemcheckbox" => AccessibleRole::ListItem,
         "radio" => AccessibleRole::RadioButton,
         "slider" => AccessibleRole::Slider,
         "spinbutton" => AccessibleRole::Spinbox,
@@ -912,6 +930,22 @@ fn run_save(
     Ok(())
 }
 
+/// `chrome: false` boots the TS app with `no-chrome`: no floating chrome over the canvas, so
+/// the shared visible-canvas insets are zero; `chrome: true` shows the side panels and chrome.
+fn apply_flow_chrome(flow: &Flow) {
+    if let Some(shell) = headless_shell() {
+        pairdraw_desktop::shell::commands::set_chrome_shown(&shell.borrow(), flow.chrome);
+    }
+    if let Some(window) = headless_window() {
+        window
+            .global::<pairdraw_desktop::Panels>()
+            .set_open(flow.chrome);
+        if flow.chrome {
+            window.set_show_actions(true);
+        }
+    }
+}
+
 fn run_reopen(flow: &Flow, out_dir: &Path, name: &str) -> Result<(), String> {
     let path = out_dir.join("files").join(name);
     // The TS side opens the file in a new tab of the same browser context, so its storage (the
@@ -924,11 +958,7 @@ fn run_reopen(flow: &Flow, out_dir: &Path, name: &str) -> Result<(), String> {
         ui_theme::theme::AppTheme::Dark,
         storage,
     )?;
-    if let Some(window) = headless_window() {
-        window
-            .global::<pairdraw_desktop::Panels>()
-            .set_open(flow.chrome);
-    }
+    apply_flow_chrome(flow);
     set_initial_view(flow);
     Ok(())
 }

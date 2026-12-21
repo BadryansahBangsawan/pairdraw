@@ -31,6 +31,7 @@ wgpu = "30"
 skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
 core-editor = { path = "../shared/core-editor" }
 core-font-host = { path = "../shared/core-font-host" }
+core-skia-paths = { path = "../shared/core-skia-paths" }
 core-export = { path = "../shared/core-export" }
 core-svg-export = { path = "../shared/core-svg-export" }
 core-svg-layout = { path = "../shared/core-svg-layout" }

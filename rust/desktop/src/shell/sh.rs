@@ -677,29 +677,13 @@ impl Shell {
                 self.sh_set_zoom_level(2.0);
             }
             "toggle-pixel-grid" => {
-                if let Some(app) = self.app() {
-                    let mut app = app.borrow_mut();
-                    app.show_pixel_grid = !app.show_pixel_grid;
-                    app.dirty = true;
-                }
-                (self.redraw)();
+                self.dispatch("view-pixel-grid");
             }
             "toggle-snap-pixel-grid" => {
-                let current = self.snapping().pixel_grid;
-                self.workspace
-                    .borrow_mut()
-                    .set_preference(&["editing", "snapping", "pixelGrid"], Value::Bool(!current));
-                if self.settings_open {
-                    self.refresh_settings();
-                }
+                self.dispatch("snap-pixel-grid");
             }
             "toggle-rulers" => {
-                if let Some(app) = self.app() {
-                    let mut app = app.borrow_mut();
-                    app.show_rulers = !app.show_rulers;
-                    app.dirty = true;
-                }
-                (self.redraw)();
+                self.dispatch("view-rulers");
             }
             "toggle-comments" => {
                 self.dispatch("view-comments");

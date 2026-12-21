@@ -4,6 +4,7 @@
 
 pub mod align;
 mod arrange;
+pub use arrange::{Direction, Layout, Options as ArrangeOptions};
 pub mod boolean;
 pub mod colors;
 pub mod connector_line;

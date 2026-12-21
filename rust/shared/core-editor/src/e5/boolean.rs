@@ -363,6 +363,15 @@ impl Editor {
         g: &mut Graph,
         selected: Vec<SceneNode>,
     ) -> R<Option<JsString>> {
+        self.flatten_selected_labeled(g, selected, "Flatten")
+    }
+
+    fn flatten_selected_labeled(
+        &mut self,
+        g: &mut Graph,
+        selected: Vec<SceneNode>,
+        label: &'static str,
+    ) -> R<Option<JsString>> {
         let Some((top, parent_id)) = self.shared_parent(g, &selected) else {
             return Ok(None);
         };
@@ -404,7 +413,7 @@ impl Editor {
         };
         {
             use scene_graph::scene::fields::PatchExt;
-            props.put(NodeField::Name(Slot::Value(JsString::from("Flatten"))));
+            props.put(NodeField::Name(Slot::Value(JsString::from(label))));
         }
         let vector_id = g.create_node("VECTOR", &parent_id, &props)?;
         g.insert_child_at(&vector_id, &parent_id, first_index)?;
@@ -425,7 +434,7 @@ impl Editor {
         });
         self.push(
             g,
-            &JsString::from("Flatten"),
+            &JsString::from(label),
             run(E5Act::Flatten(step.clone(), true)),
             run(E5Act::Flatten(step, false)),
         );
@@ -441,7 +450,7 @@ impl Editor {
         if selected.is_empty() || selected.iter().any(|n| kind(n) != "TEXT") {
             return Ok(None);
         }
-        self.flatten_selected(g, selected)
+        self.flatten_selected_labeled(g, selected, "Outline text")
     }
 
     /// A Flatten step's redo (`true`) or undo (`false`).

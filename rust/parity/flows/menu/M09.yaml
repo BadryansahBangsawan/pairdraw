@@ -1,0 +1,25 @@
+id: menu/M09
+description: "View menu checkbox panels: Layers panel and Design panel change the canvas region."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [200, 180]] }
+  - key: v
+  - expect: [doc, canvas]
+  # Layers panel: close the left sidebar, then reopen it.
+  - menu: [View, Layers panel]
+  - wait: 200
+  - expect: canvas
+  - menu: [View, Layers panel]
+  - wait: 200
+  - expect: canvas
+  # Design panel: show the design view (same sidebar width), then close the sidebar.
+  - menu: [View, Design panel]
+  - wait: 200
+  - expect: canvas
+  - menu: [View, Design panel]
+  - wait: 200
+  - expect: canvas

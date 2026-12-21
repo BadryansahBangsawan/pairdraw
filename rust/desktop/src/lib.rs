@@ -111,6 +111,10 @@ pub struct App {
     pub show_rulers: bool,
     /// Whether the pixel grid overlay is shown when zoomed in (`store.state.showPixelGrid`).
     pub show_pixel_grid: bool,
+    /// Whether canvas annotations are shown (`store.state.showAnnotations`).
+    pub show_annotations: bool,
+    /// Whether layout grids are shown (`store.state.showLayoutGrids !== false`).
+    pub show_layout_grids: bool,
 }
 
 /// The text a composition replaces: the text, range and caret when it started.
@@ -337,6 +341,8 @@ impl App {
             services: services::DocumentServices::new_blank(0, true, true),
             show_rulers: false,
             show_pixel_grid: true,
+            show_annotations: false,
+            show_layout_grids: true,
         };
         app.recent_pages.push(app.page_id.clone());
         app.saved_changes = app.editor.undo.changes();
@@ -622,6 +628,8 @@ impl App {
             rotation_preview: self.input.rotation_preview.clone(),
             hovered_node_id: self.input.hovered.clone(),
             show_pixel_grid: Some(self.show_pixel_grid),
+            show_annotations: self.show_annotations,
+            show_layout_grids: Some(self.show_layout_grids),
             ..ScreenOverlays::default()
         };
         self.frame.set(self.frame.get() + 1);

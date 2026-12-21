@@ -626,22 +626,11 @@ impl Shell {
         }
     }
 
-    /// Matches `viewportCanvasCenter` (`packages/core/src/editor/viewport.ts:208-211`) and
-    /// `canvasChromeInsets` (`DesktopToolbar.vue:61` `left`, `EditorWorkspace.vue:160`
-    /// `bottom right` `ZoomDropdown`) when floating chrome is shown (`Panels.open`).
+    /// Matches `viewportCanvasCenter` (`packages/core/src/editor/viewport.ts:208-211`) with the
+    /// same visible-canvas insets as zoom/fit (`commands::visible_insets`, keyed on floating
+    /// chrome being shown rather than the sidebar).
     pub(super) fn viewport_canvas_center(&self, app: &crate::App) -> (f64, f64) {
-        let chrome_open = self
-            .window()
-            .map(|window| window.global::<Panels>().get_open())
-            .unwrap_or(false);
-        let (left, right, bottom) = if chrome_open {
-            // The insets `chrome-insets.ts` measures, read off the TS canvas recordings: the
-            // toolbar's 12 + 42 on the left, the zoom pill's 12 + 59 on the right and its
-            // 12 + 30 at the bottom.
-            (54.0, 71.0, 42.0)
-        } else {
-            (0.0, 0.0, 0.0)
-        };
+        let (left, right, bottom) = super::commands::visible_insets(self);
         let area_w = (app.viewport.width - left - right).max(1.0);
         let area_h = (app.viewport.height - bottom).max(1.0);
         let screen_x = left + area_w / 2.0;

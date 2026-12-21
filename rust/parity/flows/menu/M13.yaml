@@ -1,0 +1,40 @@
+id: menu/M13
+description: "Visible canvas insets with the sidebar closed and Toggle UI: zoom and pan stay centred on the visible canvas."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[180, 150], [360, 260]] }
+  - key: r
+  - pointer: { drag: [[520, 300], [760, 460]] }
+  - key: v
+  - expect: canvas
+  # Close the Layers panel: the tool rail and zoom pill (and their insets) stay.
+  - menu: [View, Layers panel]
+  - wait: 200
+  - expect: canvas
+  - key: secondary-equal
+  - wait: 200
+  - expect: canvas
+  # Reopen the Layers panel: canvas shifts and pan compensates.
+  - menu: [View, Layers panel]
+  - wait: 200
+  - expect: canvas
+  - key: shift-1
+  - wait: 200
+  - expect: canvas
+  # Toggle UI hides sidebar and floating chrome; the canvas expands and pan compensates.
+  - key: secondary-backslash
+  - wait: 200
+  - expect: canvas
+  - key: secondary-equal
+  - wait: 200
+  - expect: canvas
+  - key: secondary-backslash
+  - wait: 200
+  - expect: canvas
+  - key: secondary-minus
+  - wait: 200
+  - expect: canvas

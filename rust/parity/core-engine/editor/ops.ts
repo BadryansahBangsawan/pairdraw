@@ -57,6 +57,7 @@
  * operations, text, components and slots editing, clipboard, pages, the viewport actions.
  */
 import { createEditor, type Editor } from '../../../../packages/core/src/editor/create.ts'
+import { layerTypeOptions } from '../../../../packages/core/src/editor/structure/layer-type.ts'
 import type { IconData, IconProvider } from '../../../../packages/core/src/icons/types.ts'
 import { resolveEditorProfile } from '../../../../packages/core/src/editor/views/profile.ts'
 import { createDefaultEditorState } from '../../../../packages/core/src/editor/state/index.ts'
@@ -213,7 +214,9 @@ const E1A_OPS = new Set([
   'undoAction',
   'redoAction',
   'editorState',
-  'editorEvents'
+  'editorEvents',
+  'layerTypeOptions',
+  'convertLayerType'
 ])
 
 // eslint-disable-next-line complexity -- one case per operation
@@ -286,6 +289,16 @@ function editorOps(name: string, op: Record<string, unknown>, graph: SceneGraph)
         startNumber: num(op, 'startNumber')
       })
       return encode(undefined)
+    case 'layerTypeOptions': {
+      const node = graph.getNode(text(op, 'id'))
+      return encode(node ? layerTypeOptions(graph, node) : undefined)
+    }
+    case 'convertLayerType': {
+      const id = text(op, 'id')
+      const type = choice(op, 'type', ['FRAME', 'GROUP', 'SECTION'] as const)
+      e.convertLayerType(id, type)
+      return encode(undefined)
+    }
     case 'undoAction':
       e.undoAction()
       return encode(undefined)

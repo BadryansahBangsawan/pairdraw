@@ -372,6 +372,274 @@ const HAND: Op[][] = [
   ]
 ]
 
+const shadowEffect = {
+  type: 'DROP_SHADOW',
+  color: { r: 0, g: 0, b: 0, a: 0.25 },
+  offset: { x: 0, y: 4 },
+  radius: 8,
+  spread: 1,
+  visible: true
+}
+const solidFill = (r: number, g: number, b: number, opacity = 1): Op => ({
+  type: 'SOLID',
+  color: { r, g, b, a: 1 },
+  opacity,
+  visible: true
+})
+const solidStroke = (weight: number, align = 'INSIDE'): Op => ({
+  type: 'SOLID',
+  color: { r: 0, g: 0, b: 0, a: 1 },
+  opacity: 1,
+  visible: true,
+  weight,
+  align
+})
+
+/** Layer type menu (`layer-type.ts`): `layerTypeOptions` and `convertLayerType`. */
+const LAYER_TYPE: Op[][] = [
+  // no editor and malformed arguments
+  [
+    { op: 'layerTypeOptions', id: '0:3' },
+    { op: 'convertLayerType', id: '0:3', type: 'FRAME' },
+    { op: 'editorCreate' },
+    { op: 'layerTypeOptions' },
+    { op: 'layerTypeOptions', id: 4 },
+    { op: 'layerTypeOptions', id: 'missing' },
+    { op: 'convertLayerType', id: '0:3' },
+    { op: 'convertLayerType', id: '0:3', type: 'COMPONENT' },
+    { op: 'convertLayerType', id: '0:3', type: 3 },
+    { op: 'convertLayerType', type: 'FRAME' },
+    { op: 'convertLayerType', id: 'missing', type: 'GROUP' },
+    { op: 'convertLayerType', id: 'missing', type: 'FRAME' },
+    { op: 'convertLayerType', id: 'missing', type: 'SECTION' },
+    { op: 'layerTypeOptions', id: '' },
+    { op: 'editorState' },
+    ...END
+  ],
+  // options per node type and where it sits
+  [
+    { op: 'editorCreate' },
+    node('FRAME', P, { x: 0, y: 0, width: 100, height: 80 }),
+    node('RECTANGLE', '0:3', { x: 5, y: 5, width: 20, height: 10 }),
+    node('GROUP', P, { x: 200, y: 0, width: 50, height: 40 }),
+    node('RECTANGLE', '0:5', { x: 0, y: 0, width: 10, height: 10 }),
+    node('GROUP', P, { x: 300, y: 0, width: 0, height: 0 }),
+    node('FRAME', P, { x: 400, y: 0, width: 0, height: 0 }),
+    node('SECTION', P, { x: 0, y: 200, width: 200, height: 200 }),
+    node('SECTION', '0:8', { x: 10, y: 10, width: 50, height: 50 }),
+    node('GROUP', '0:8', { x: 20, y: 20, width: 30, height: 30 }),
+    node('RECTANGLE', '0:10', { x: 0, y: 0, width: 10, height: 10 }),
+    node('FRAME', '0:3', { x: 0, y: 0, width: 20, height: 20 }),
+    node('RECTANGLE', '0:12', { x: 0, y: 0, width: 5, height: 5 }),
+    node('GROUP', '0:3', { x: 30, y: 0, width: 10, height: 10 }),
+    node('RECTANGLE', '0:14', { x: 0, y: 0, width: 4, height: 4 }),
+    { op: 'layerTypeOptions', id: '0:3' },
+    { op: 'layerTypeOptions', id: '0:5' },
+    { op: 'layerTypeOptions', id: '0:7' },
+    { op: 'layerTypeOptions', id: '0:8' },
+    { op: 'layerTypeOptions', id: '0:9' },
+    { op: 'layerTypeOptions', id: '0:10' },
+    { op: 'layerTypeOptions', id: '0:12' },
+    { op: 'layerTypeOptions', id: '0:14' },
+    { op: 'layerTypeOptions', id: P },
+    ...END
+  ],
+  // frame -> group: fields reset, fitted to its shown children, undo and redo
+  [
+    { op: 'editorCreate' },
+    node('FRAME', P, {
+      x: 10,
+      y: 20,
+      width: 50,
+      height: 50,
+      fills: [solidFill(0.2, 0.4, 0.6, 0.8)],
+      strokes: [solidStroke(3)],
+      cornerRadius: 8,
+      topLeftRadius: 1,
+      topRightRadius: 2,
+      bottomRightRadius: 3,
+      bottomLeftRadius: 4,
+      independentCorners: true,
+      layoutMode: 'NONE',
+      clipsContent: true,
+      fillStyleId: 'S:fill',
+      strokeStyleId: 'S:stroke',
+      gridStyleId: 'S:grid',
+      opacity: 0.7,
+      effects: [shadowEffect]
+    }),
+    node('RECTANGLE', '0:3', { x: 5, y: 5, width: 100, height: 40 }),
+    node('RECTANGLE', '0:3', { x: 120, y: 80, width: 20, height: 20, visible: false }),
+    { op: 'editorState' },
+    { op: 'convertLayerType', id: '0:3', type: 'GROUP' },
+    { op: 'editorState' },
+    { op: 'getNode', id: '0:3' },
+    { op: 'undoAction' },
+    { op: 'editorState' },
+    { op: 'getNode', id: '0:3' },
+    { op: 'redoAction' },
+    { op: 'editorState' },
+    { op: 'getNode', id: '0:3' },
+    ...END
+  ],
+  // frame -> group: empty, rotated, enclosing group, default fields
+  [
+    { op: 'editorCreate' },
+    node('FRAME', P, { x: 0, y: 0, width: 10, height: 10 }),
+    { op: 'select', ids: ['0:3'] },
+    { op: 'convertLayerType', id: '0:3', type: 'GROUP' },
+    { op: 'editorState' },
+    node('FRAME', P, { x: 100, y: 0, width: 30, height: 30, rotation: 15 }),
+    node('ELLIPSE', '0:4', { x: 0, y: 0, width: 12, height: 12 }),
+    { op: 'convertLayerType', id: '0:4', type: 'GROUP' },
+    { op: 'getNode', id: '0:4' },
+    { op: 'undoAction' },
+    { op: 'getNode', id: '0:4' },
+    node('GROUP', P, { x: 0, y: 100, width: 1, height: 1 }),
+    node('FRAME', '0:7', { x: 10, y: 10, width: 20, height: 20 }),
+    node('RECTANGLE', '0:8', { x: 30, y: 40, width: 25, height: 15 }),
+    node('RECTANGLE', '0:8', { x: 60, y: 5, width: 10, height: 10 }),
+    { op: 'convertLayerType', id: '0:8', type: 'GROUP' },
+    { op: 'getNode', id: '0:7' },
+    { op: 'getNode', id: '0:8' },
+    { op: 'getNode', id: '0:9' },
+    { op: 'getNode', id: '0:10' },
+    { op: 'undoAction' },
+    { op: 'getNode', id: '0:7' },
+    { op: 'getNode', id: '0:8' },
+    { op: 'getNode', id: '0:9' },
+    { op: 'redoAction' },
+    { op: 'getNode', id: '0:7' },
+    { op: 'getNode', id: '0:8' },
+    ...END
+  ],
+  // group/section -> frame, and what refuses the change
+  [
+    { op: 'editorCreate' },
+    node('GROUP', P, { x: 5, y: 5, width: 10, height: 10, clipsContent: false }),
+    node('RECTANGLE', '0:3', { x: 0, y: 0, width: 10, height: 10 }),
+    { op: 'convertLayerType', id: '0:3', type: 'FRAME' },
+    { op: 'getNode', id: '0:3' },
+    { op: 'undoAction' },
+    { op: 'getNode', id: '0:3' },
+    { op: 'redoAction' },
+    node('FRAME', P, { x: 100, y: 0, width: 20, height: 20 }),
+    { op: 'convertLayerType', id: '0:5', type: 'FRAME' },
+    node('SECTION', P, {
+      x: 200,
+      y: 0,
+      width: 80,
+      height: 60,
+      fills: [solidFill(1, 1, 0)],
+      strokes: [solidStroke(2, 'OUTSIDE')],
+      cornerRadius: 6
+    }),
+    { op: 'convertLayerType', id: '0:6', type: 'FRAME' },
+    { op: 'getNode', id: '0:6' },
+    { op: 'undoAction' },
+    { op: 'getNode', id: '0:6' },
+    { op: 'redoAction' },
+    { op: 'getNode', id: '0:6' },
+    node('SECTION', P, { x: 300, y: 0, width: 50, height: 50 }),
+    node('GROUP', '0:7', { x: 0, y: 0, width: 10, height: 10 }),
+    node('RECTANGLE', '0:8', { x: 0, y: 0, width: 4, height: 4 }),
+    { op: 'convertLayerType', id: '0:7', type: 'FRAME' },
+    { op: 'getNode', id: '0:7' },
+    node('SECTION', P, { x: 400, y: 0, width: 50, height: 50 }),
+    node('SECTION', '0:10', { x: 0, y: 0, width: 10, height: 10 }),
+    { op: 'layerTypeOptions', id: '0:10' },
+    { op: 'convertLayerType', id: '0:10', type: 'FRAME' },
+    { op: 'convertLayerType', id: '0:10', type: 'GROUP' },
+    { op: 'getNode', id: '0:10' },
+    { op: 'convertLayerType', id: '0:7', type: 'GROUP' },
+    { op: 'getNode', id: '0:7' },
+    ...END
+  ],
+  // frame/group -> section: fields kept and reset, top-level rule, undo and redo
+  [
+    { op: 'editorCreate' },
+    node('FRAME', P, {
+      x: 10,
+      y: 20,
+      width: 60,
+      height: 40,
+      opacity: 0.5,
+      effects: [shadowEffect],
+      effectStyleId: 'E:effect',
+      clipsContent: true,
+      layoutMode: 'VERTICAL',
+      strokeWeight: 4,
+      strokes: [solidStroke(2), solidStroke(5, 'CENTER')],
+      fills: [solidFill(0, 1, 0)],
+      cornerRadius: 7
+    }),
+    node('RECTANGLE', '0:3', { x: 0, y: 0, width: 10, height: 10 }),
+    { op: 'editorState' },
+    { op: 'convertLayerType', id: '0:3', type: 'SECTION' },
+    { op: 'editorState' },
+    { op: 'getNode', id: '0:3' },
+    { op: 'undoAction' },
+    { op: 'getNode', id: '0:3' },
+    { op: 'redoAction' },
+    { op: 'getNode', id: '0:3' },
+    node('GROUP', P, { x: 100, y: 0, width: 30, height: 30, opacity: 0.9, effects: [shadowEffect], clipsContent: true, layoutMode: 'HORIZONTAL' }),
+    node('RECTANGLE', '0:5', { x: 0, y: 0, width: 5, height: 5 }),
+    { op: 'convertLayerType', id: '0:5', type: 'SECTION' },
+    { op: 'getNode', id: '0:5' },
+    { op: 'undoAction' },
+    node('SECTION', P, { x: 200, y: 0, width: 100, height: 100 }),
+    node('FRAME', '0:7', { x: 10, y: 10, width: 20, height: 20, opacity: 0.3, clipsContent: true }),
+    { op: 'layerTypeOptions', id: '0:8' },
+    { op: 'convertLayerType', id: '0:8', type: 'SECTION' },
+    { op: 'getNode', id: '0:8' },
+    node('FRAME', P, { x: 400, y: 0, width: 60, height: 60 }),
+    node('FRAME', '0:9', { x: 5, y: 5, width: 20, height: 20, opacity: 0.4 }),
+    node('GROUP', '0:9', { x: 30, y: 30, width: 10, height: 10, opacity: 0.8 }),
+    { op: 'layerTypeOptions', id: '0:10' },
+    { op: 'convertLayerType', id: '0:10', type: 'SECTION' },
+    { op: 'getNode', id: '0:10' },
+    { op: 'layerTypeOptions', id: '0:11' },
+    { op: 'convertLayerType', id: '0:11', type: 'SECTION' },
+    { op: 'getNode', id: '0:11' },
+    { op: 'convertLayerType', id: '0:9', type: 'GROUP' },
+    { op: 'getNode', id: '0:9' },
+    { op: 'getNode', id: '0:10' },
+    ...END
+  ],
+  // auto-layout around a converted layer, read-only document
+  [
+    { op: 'editorCreate' },
+    node('FRAME', P, {
+      x: 0,
+      y: 0,
+      width: 300,
+      height: 120,
+      layoutMode: 'HORIZONTAL',
+      primaryAxisSizing: 'FIXED',
+      counterAxisSizing: 'FIXED'
+    }),
+    node('FRAME', '0:3', { x: 0, y: 0, width: 40, height: 30 }),
+    node('RECTANGLE', '0:4', { x: 0, y: 0, width: 10, height: 10 }),
+    node('RECTANGLE', '0:3', { x: 0, y: 0, width: 20, height: 15 }),
+    { op: 'convertLayerType', id: '0:4', type: 'GROUP' },
+    { op: 'getNode', id: '0:3' },
+    { op: 'getNode', id: '0:4' },
+    { op: 'undoAction' },
+    { op: 'getNode', id: '0:3' },
+    { op: 'getNode', id: '0:4' },
+    { op: 'redoAction' },
+    { op: 'getNode', id: '0:3' },
+    { op: 'setReadOnly', readOnly: true },
+    { op: 'layerTypeOptions', id: '0:4' },
+    { op: 'convertLayerType', id: '0:4', type: 'FRAME' },
+    { op: 'convertLayerType', id: '0:4', type: 'SECTION' },
+    { op: 'setReadOnly', readOnly: false },
+    { op: 'convertLayerType', id: '0:4', type: 'FRAME' },
+    { op: 'getNode', id: '0:4' },
+    ...END
+  ]
+]
+
 /** mulberry32: a small deterministic PRNG. */
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0
@@ -436,7 +704,7 @@ function generated(seed: number): Op[][] {
   return scripts
 }
 
-const lines = [...HAND, ...generated(SEED)].map((ops) =>
+const lines = [...HAND, ...generated(SEED), ...LAYER_TYPE].map((ops) =>
   JSON.stringify({ fn: 'runEditorScript', args: [JSON.stringify(ops)] })
 )
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

@@ -166,7 +166,7 @@ fn label_text(label: Option<&JsString>) -> String {
     label.map_or_else(|| "null".to_owned(), enc_js)
 }
 
-const E1A_OPS: [&str; 23] = [
+const E1A_OPS: [&str; 25] = [
     "select",
     "clearSelection",
     "selectAll",
@@ -190,6 +190,8 @@ const E1A_OPS: [&str; 23] = [
     "redoAction",
     "editorState",
     "editorEvents",
+    "layerTypeOptions",
+    "convertLayerType",
 ];
 
 /// The E1a operations (`editorOps`).
@@ -304,6 +306,28 @@ fn e1a_op(e: &mut Editor, g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
             let start_number = num(op, "startNumber")?;
             e.guard(name)?;
             e.rename_selected(g, &pattern, &replacement, start_number)?;
+            undefined()
+        }
+        "layerTypeOptions" => {
+            let id = text(op, "id")?;
+            let Some(node) = g.node(&id) else {
+                return undefined();
+            };
+            let options = crate::layer_type_options(g, node);
+            Ok(format!(
+                r#"{{"FRAME":{},"GROUP":{},"SECTION":{}}}"#,
+                bool_text(options.frame),
+                bool_text(options.group),
+                bool_text(options.section)
+            ))
+        }
+        "convertLayerType" => {
+            let id = text(op, "id")?;
+            let name_ty = choice(op, "type", &["FRAME", "GROUP", "SECTION"])?;
+            let ty = crate::LayerType::parse(name_ty)
+                .ok_or_else(|| invalid("\"type\" must be one of FRAME, GROUP, SECTION"))?;
+            e.guard(name)?;
+            e.convert_layer_type(g, &id, ty)?;
             undefined()
         }
         "undoAction" | "redoAction" => {

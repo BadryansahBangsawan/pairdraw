@@ -1,15 +1,15 @@
 {
   "unit": "editor.ts",
   "files": 3028,
-  "fingerprint": "712815a7aaf135ae",
+  "fingerprint": "7f4b31e96aab8bee",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
     "messages": true
   },
-  "cases": 1002,
-  "cases_hash": "31ef37c01d576533",
-  "generated": 1002,
+  "cases": 1016,
+  "cases_hash": "bacdfb084d8211e3",
+  "generated": 1016,
   "dropped": 0,
   "inapplicable": 0
 }

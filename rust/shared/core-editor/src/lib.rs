@@ -38,6 +38,7 @@ pub mod e8;
 pub mod e9;
 pub mod edit_scope;
 pub mod error;
+pub mod layer_type;
 mod layers;
 pub mod layout;
 pub mod libraries;
@@ -57,6 +58,7 @@ use scene_graph::scene::Graph;
 use scene_graph::scene::undo::{Program, UndoEntry, UndoManager};
 use scene_graph::types::{Field, JsString, NodeField, NodePatch, SceneNode};
 
+pub use layer_type::{LayerType, LayerTypeOptions, layer_type_options};
 pub use structure::ContainerType;
 /// The z-order commands.
 pub mod structure_ops {
@@ -112,6 +114,8 @@ pub enum Act {
     E3(e3::Act),
     /// A layer move of `reorderChildWithUndo`: redo (`true`) or undo (`false`) (reorder.ts:84).
     Reorder(Rc<structure::Reorder>, bool),
+    /// A layer type menu conversion (layer-type.ts): frame, group and section switches.
+    LayerType(layer_type::Act),
     /// A command recorded with [`Editor::push_undo_entry`]: its registered callback.
     Callback(u64),
 }
@@ -558,6 +562,7 @@ impl Editor {
             Act::E7(act) => self.run_e7_act(g, act),
             Act::E3(act) => self.run_e3_act(g, act),
             Act::Reorder(step, redo) => self.run_reorder_act(g, step, *redo),
+            Act::LayerType(act) => self.run_layer_type_conversion(g, act),
             Act::Callback(id) => self.run_custom_action(g, *id),
         }
     }

@@ -11,7 +11,7 @@
 //! harness returns a runtime over `desktop_media::http::RecordedHttp`.
 
 use desktop_media::credentials::CredentialBackend;
-use desktop_media::http::{HttpClient, HttpError, HttpRequest};
+use desktop_media::http::{HttpClient, HttpError, HttpRequest, UreqHttp};
 use desktop_media::image_ai::agent::agent_result;
 use desktop_media::image_ai::apply::{can_hold_image_fill, orientation_for};
 use desktop_media::image_ai::preferences::ImageAiPreferences;
@@ -51,9 +51,26 @@ const STOCK_PHOTO_TARGET_TYPES: [&str; 11] = [
     "INSTANCE",
 ];
 
+/// Creates one [`HttpClient`] per independent request flow, so stock-photo searches and
+/// downloads can each hold a client on their own thread (`HttpClient::fetch` takes `&mut self`).
+/// Desktop implementations return `UreqHttp::new()` (stateless, one agent per request); replay
+/// implementations share scripted state behind a mutex.
+pub trait HttpClientSource: Send + Sync {
+    fn client(&self) -> Box<dyn HttpClient + Send>;
+}
+
+/// Live HTTP clients over `desktop-media`'s ureq transport.
+pub struct LiveHttpClients;
+
+impl HttpClientSource for LiveHttpClients {
+    fn client(&self) -> Box<dyn HttpClient + Send> {
+        Box::new(UreqHttp::new())
+    }
+}
+
 /// The app-side pieces one `image_ai` tool session runs on.
 pub struct ImageAiRuntime {
-    pub http: Box<dyn HttpClient + Send>,
+    pub http: Box<dyn HttpClientSource>,
     pub credentials: Box<dyn CredentialBackend + Send>,
     pub image_ai_preferences: ImageAiPreferences,
     pub vectorize_preferences: VectorizePreferences,
@@ -360,8 +377,9 @@ fn generate_image(
         orientation,
         transparent,
     };
+    let mut http = runtime.http.client();
     let outcome = request_image_generation(
-        &mut *runtime.http,
+        &mut *http,
         &runtime.image_ai_preferences,
         &*runtime.credentials,
         &request,
@@ -464,8 +482,9 @@ fn generate_svg(
     let Some(runtime) = runtime else {
         return Err(IMAGE_AI_UNAVAILABLE.to_owned());
     };
+    let mut http = runtime.http.client();
     let outcome = request_svg_generation(
-        &mut *runtime.http,
+        &mut *http,
         &runtime.vectorize_preferences,
         &*runtime.credentials,
         &prompt,
@@ -549,8 +568,9 @@ fn remove_background(
     runtime: Option<&mut ImageAiRuntime>,
 ) -> Result<Value, String> {
     edit_layer_image(g, args, runtime, |runtime, bytes, _prompt| {
+        let mut http = runtime.http.client();
         let outcome = request_background_removal(
-            &mut *runtime.http,
+            &mut *http,
             &runtime.image_ai_preferences,
             &*runtime.credentials,
             &mut *runtime.prepare_engine,
@@ -567,8 +587,9 @@ fn replace_background(
     runtime: Option<&mut ImageAiRuntime>,
 ) -> Result<Value, String> {
     edit_layer_image(g, args, runtime, |runtime, bytes, prompt| {
+        let mut http = runtime.http.client();
         let outcome = request_background_replacement(
-            &mut *runtime.http,
+            &mut *http,
             &runtime.image_ai_preferences,
             &*runtime.credentials,
             &mut *runtime.prepare_engine,
@@ -627,76 +648,21 @@ fn stock_fill(image_hash: &str) -> Value {
     })
 }
 
-fn stock_photo(
-    g: &mut Graph,
-    args: &Value,
-    runtime: Option<&mut ImageAiRuntime>,
-) -> Result<Value, String> {
-    let Some(runtime) = runtime else {
-        return Err(STOCK_PHOTO_NO_KEY.to_owned());
-    };
-    let Some(provider_name) = runtime.stock_photo.active_provider().map(str::to_owned) else {
-        return Err(STOCK_PHOTO_NO_KEY.to_owned());
-    };
-    let Some(service) = StockPhotoService::parse(&provider_name) else {
-        return Err(STOCK_PHOTO_NO_KEY.to_owned());
-    };
-    let requests_text = arg_str(args, "requests").unwrap_or_default();
-    let requests = parse_photo_requests(requests_text)?;
-    let mut slots: Vec<Option<Value>> = vec![None; requests.len()];
-    let mut pending: Vec<(usize, String, StockPhotoResult)> = Vec::new();
-    for (idx, request) in requests.iter().enumerate() {
-        let id = request
-            .get("id")
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_owned();
-        match prepare_photo(&mut *runtime, g, service, request, &id) {
-            Ok(photo) => pending.push((idx, id, photo)),
-            Err(message) => slots[idx] = Some(json!({ "id": id, "error": message })),
-        }
-    }
-    for (idx, id, photo) in pending {
-        slots[idx] = Some(
-            match apply_downloaded_photo(&mut *runtime, g, service, &provider_name, &id, &photo) {
-                Ok(value) => value,
-                Err(message) => json!({ "id": id, "error": message }),
-            },
-        );
-    }
-    let results: Vec<Value> = slots
-        .into_iter()
-        .map(|slot| slot.unwrap_or(Value::Null))
-        .collect();
-    let applied = results
-        .iter()
-        .filter(|result| result.get("photo").is_some())
-        .count();
-    let failed = results.len() - applied;
-    let mut out = Map::new();
-    out.insert("applied".into(), json!(applied));
-    out.insert("failed".into(), json!(failed));
-    out.insert("provider".into(), Value::String(provider_name));
-    out.insert("results".into(), Value::Array(results));
-    Ok(Value::Object(out))
+struct StockFlow {
+    slot: usize,
+    id: String,
+    query: String,
+    index: f64,
+    orientation: Option<StockPhotoOrientation>,
+    target_dim: f64,
 }
 
-/// The checks and search half of `applyPhoto`. Requests run sequentially in the host, so every
-/// search is issued before any download to match the recorded (immediate-response) TS fetch
-/// order; true concurrency (a slow later search while an earlier photo downloads/applies) is not
-/// modelled here.
-fn prepare_photo(
-    runtime: &mut ImageAiRuntime,
-    g: &Graph,
-    service: StockPhotoService,
-    request: &Value,
-    id: &str,
-) -> Result<StockPhotoResult, String> {
-    let Some(node) = g.node(&js(id)).cloned() else {
+fn validate_stock_target(g: &Graph, id: &str) -> Result<(), String> {
+    let Some(node) = g.node(&js(id)) else {
         return Err("Not found".to_owned());
     };
-    let node_name = node_name(&node);
-    let node_type = node_type(&node);
+    let node_name = node_name(node);
+    let node_type = node_type(node);
     if !STOCK_PHOTO_TARGET_TYPES.contains(&node_type.as_str()) {
         return Err(format!(
             "\"{node_name}\" ({node_type}) is not a suitable stock photo target"
@@ -723,66 +689,160 @@ fn prepare_photo(
             "\"{node_name}\" has children — use a leaf image placeholder"
         ));
     }
-    let index = request.get("index").and_then(Value::as_f64).unwrap_or(0.0);
-    let query = request
-        .get("query")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned();
-    let per_page = (index + 3.0).min(15.0);
-    let orientation = match request.get("orientation").and_then(Value::as_str) {
-        Some("portrait") => Some(StockPhotoOrientation::Portrait),
-        Some("square") => Some(StockPhotoOrientation::Square),
-        _ => Some(StockPhotoOrientation::Landscape),
-    };
-    let target_dim = node_width(&node).max(node_height(&node));
-    let options = StockPhotoSearchOptions {
-        per_page,
-        page: None,
-        orientation,
-        target_dim,
-    };
-    let photos = runtime
-        .stock_photo
-        .search(&mut *runtime.http, service, &query, &options)
-        .map_err(|error| media_error_message(&error))?;
-    if photos.is_empty() {
-        return Err(format!("No photos for \"{query}\""));
-    }
-    let selected = index.max(0.0).min((photos.len() - 1) as f64) as usize;
-    photos
-        .get(selected)
-        .cloned()
-        .ok_or_else(|| format!("No photos for \"{query}\""))
+    Ok(())
 }
 
-fn apply_downloaded_photo(
-    runtime: &mut ImageAiRuntime,
+fn stock_photo(
     g: &mut Graph,
-    service: StockPhotoService,
-    provider_name: &str,
-    id: &str,
-    photo: &StockPhotoResult,
+    args: &Value,
+    runtime: Option<&mut ImageAiRuntime>,
 ) -> Result<Value, String> {
-    let bytes = download_photo(&mut *runtime.http, &photo.url)
-        .map_err(|message| format!("Download: {message}"))?;
-    let hash = store_image(g, &bytes);
-    update_node_fills(g, id, vec![stock_fill(&hash)])?;
-    if service == StockPhotoService::Unsplash {
-        let _ = runtime
-            .stock_photo
-            .report_use(&mut *runtime.http, service, photo);
-    }
-    Ok(json!({
-        "id": id,
-        "photo": {
-            "sourceId": photo.source_id,
-            "photographer": photo.photographer,
-            "width": photo.width,
-            "height": photo.height,
-            "provider": provider_name
+    let Some(runtime) = runtime else {
+        return Err(STOCK_PHOTO_NO_KEY.to_owned());
+    };
+    let Some(provider_name) = runtime.stock_photo.active_provider().map(str::to_owned) else {
+        return Err(STOCK_PHOTO_NO_KEY.to_owned());
+    };
+    let Some(service) = StockPhotoService::parse(&provider_name) else {
+        return Err(STOCK_PHOTO_NO_KEY.to_owned());
+    };
+    let requests_text = arg_str(args, "requests").unwrap_or_default();
+    let requests = parse_photo_requests(requests_text)?;
+    let mut slots: Vec<Option<Value>> = vec![None; requests.len()];
+    let mut flows = Vec::new();
+    for (idx, request) in requests.iter().enumerate() {
+        let id = request
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        match validate_stock_target(g, &id) {
+            Ok(()) => {
+                let query = request
+                    .get("query")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned();
+                let index = request.get("index").and_then(Value::as_f64).unwrap_or(0.0);
+                let orientation = match request.get("orientation").and_then(Value::as_str) {
+                    Some("portrait") => Some(StockPhotoOrientation::Portrait),
+                    Some("square") => Some(StockPhotoOrientation::Square),
+                    _ => Some(StockPhotoOrientation::Landscape),
+                };
+                let target_dim = g
+                    .node(&js(&id))
+                    .map(|node| node_width(node).max(node_height(node)))
+                    .unwrap_or(0.0);
+                flows.push(StockFlow {
+                    slot: idx,
+                    id,
+                    query,
+                    index,
+                    orientation,
+                    target_dim,
+                });
+            }
+            Err(message) => slots[idx] = Some(json!({ "id": id, "error": message })),
         }
-    }))
+    }
+    // TS runs `Promise.all(reqs.map(applyPhoto))`, so each request's search and download overlap
+    // with the others. One scoped thread per request over its own `HttpClient` client and a
+    // snapshot of the stock client keeps results in request order while the network waits overlap.
+    let expected: Vec<(usize, String)> = flows
+        .iter()
+        .map(|flow| (flow.slot, flow.id.clone()))
+        .collect();
+    let clients: Vec<(Box<dyn HttpClient + Send>, StockPhotoClient)> = flows
+        .iter()
+        .map(|_| (runtime.http.client(), runtime.stock_photo.clone()))
+        .collect();
+    let outcomes: Vec<Result<(StockPhotoResult, Vec<u8>), String>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = flows
+            .into_iter()
+            .zip(clients)
+            .map(|(flow, (client, stock))| {
+                scope.spawn(move || run_stock_flow(service, &flow, client, stock))
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|handle| {
+                handle
+                    .join()
+                    .unwrap_or_else(|_| Err("The stock photo request failed".to_owned()))
+            })
+            .collect()
+    });
+    for ((slot, id), outcome) in expected.into_iter().zip(outcomes) {
+        slots[slot] = Some(match outcome {
+            Err(message) => json!({ "id": id, "error": message }),
+            Ok((photo, bytes)) => {
+                let hash = store_image(g, &bytes);
+                match update_node_fills(g, &id, vec![stock_fill(&hash)]) {
+                    Ok(()) => json!({
+                        "id": id,
+                        "photo": {
+                            "sourceId": photo.source_id,
+                            "photographer": photo.photographer,
+                            "width": photo.width,
+                            "height": photo.height,
+                            "provider": provider_name
+                        }
+                    }),
+                    Err(message) => json!({ "id": id, "error": message }),
+                }
+            }
+        });
+    }
+    let results: Vec<Value> = slots
+        .into_iter()
+        .map(|slot| slot.unwrap_or(Value::Null))
+        .collect();
+    let applied = results
+        .iter()
+        .filter(|result| result.get("photo").is_some())
+        .count();
+    let failed = results.len() - applied;
+    let mut out = Map::new();
+    out.insert("applied".into(), json!(applied));
+    out.insert("failed".into(), json!(failed));
+    out.insert("provider".into(), Value::String(provider_name));
+    out.insert("results".into(), Value::Array(results));
+    Ok(Value::Object(out))
+}
+
+/// One request's independent stock-photo flow: search, pick the photo, download it, and report
+/// an Unsplash use (errors ignored). Runs on its own thread; the caller applies the bytes to the
+/// graph in request order.
+fn run_stock_flow(
+    service: StockPhotoService,
+    flow: &StockFlow,
+    mut client: Box<dyn HttpClient + Send>,
+    mut stock: StockPhotoClient,
+) -> Result<(StockPhotoResult, Vec<u8>), String> {
+    let options = StockPhotoSearchOptions {
+        per_page: (flow.index + 3.0).min(15.0),
+        page: None,
+        orientation: flow.orientation,
+        target_dim: flow.target_dim,
+    };
+    let photos = stock
+        .search(&mut *client, service, &flow.query, &options)
+        .map_err(|error| media_error_message(&error))?;
+    if photos.is_empty() {
+        return Err(format!("No photos for \"{}\"", flow.query));
+    }
+    let selected = flow.index.max(0.0).min((photos.len() - 1) as f64) as usize;
+    let photo = photos
+        .get(selected)
+        .cloned()
+        .ok_or_else(|| format!("No photos for \"{}\"", flow.query))?;
+    let bytes = download_photo(&mut *client, &photo.url)
+        .map_err(|message| format!("Download: {message}"))?;
+    if service == StockPhotoService::Unsplash {
+        let _ = stock.report_use(&mut *client, service, &photo);
+    }
+    Ok((photo, bytes))
 }
 
 fn download_photo(http: &mut dyn HttpClient, url: &str) -> Result<Vec<u8>, String> {

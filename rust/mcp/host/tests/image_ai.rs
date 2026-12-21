@@ -1,13 +1,14 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use base64::Engine as _;
 use desktop_media::credentials::MemoryCredentialBackend;
 use desktop_media::http::{
-    HttpClient, HttpError, HttpRequest, RawResponse, RecordedHttp, ScriptedOutcome,
-    ScriptedResponse,
+    BodyError, HttpClient, HttpError, HttpRequest, RawResponse, RecordedHttp, ResponseBody,
+    ScriptedOutcome, ScriptedResponse,
 };
 use desktop_media::image_ai::credentials::set_image_ai_credential;
 use desktop_media::image_ai::preferences::ImageAiPreferences;
@@ -18,7 +19,7 @@ use desktop_media::vectorize::preferences::VectorizePreferences;
 use desktop_media::vectorize::providers::VectorizeProviderId;
 use desktop_media::vectorize::request::VectorizePreparer;
 use pairdraw_mcp_host::parity_compare::{compare_reply_with_written_files, compare_value_adr044};
-use pairdraw_mcp_host::{CachedEditorRunner, ImageAiApp, ImageAiRuntime};
+use pairdraw_mcp_host::{CachedEditorRunner, HttpClientSource, ImageAiApp, ImageAiRuntime};
 use pairdraw_mcp_manifest::policy::ToolPolicy;
 use pairdraw_mcp_manifest::skill::AgentKind;
 use pairdraw_mcp_server::{
@@ -113,6 +114,8 @@ struct ImageAiCase {
     replies: Vec<Value>,
     #[serde(default)]
     requests: Vec<Value>,
+    #[serde(default, rename = "unorderedRequests")]
+    unordered_requests: bool,
     #[serde(rename = "finalDump")]
     final_dump: Value,
 }
@@ -144,18 +147,42 @@ impl VectorizePreparer for ScriptedVectorizer {
     }
 }
 
-struct SharingHttp {
-    inner: RecordedHttp,
-    captured: Arc<std::sync::Mutex<Vec<HttpRequest>>>,
+#[derive(Default)]
+struct ScriptedHttpState {
+    queues: HashMap<String, VecDeque<ScriptedOutcome>>,
+    captured: Vec<HttpRequest>,
 }
 
-impl HttpClient for SharingHttp {
+struct ScriptedHttpSource {
+    state: Arc<Mutex<ScriptedHttpState>>,
+}
+
+struct ScriptedHttpClient {
+    state: Arc<Mutex<ScriptedHttpState>>,
+}
+
+impl HttpClientSource for ScriptedHttpSource {
+    fn client(&self) -> Box<dyn HttpClient + Send> {
+        Box::new(ScriptedHttpClient {
+            state: Arc::clone(&self.state),
+        })
+    }
+}
+
+impl HttpClient for ScriptedHttpClient {
     fn fetch(&mut self, request: &HttpRequest) -> Result<RawResponse, HttpError> {
-        let result = self.inner.fetch(request);
-        if let Some(recorded) = self.inner.requests().last()
-            && let Ok(mut list) = self.captured.lock()
+        let outcome = self.state.lock().ok().and_then(|mut state| {
+            state
+                .queues
+                .get_mut(&request.url)
+                .and_then(VecDeque::pop_front)
+        });
+        let mut single = RecordedHttp::new(outcome);
+        let result = single.fetch(request);
+        if let Some(recorded) = single.requests().first()
+            && let Ok(mut state) = self.state.lock()
         {
-            list.push(recorded.clone());
+            state.captured.push(recorded.clone());
         }
         result
     }
@@ -206,7 +233,7 @@ fn scripted_outcomes(http: &[ScriptedHttp]) -> Vec<ScriptedOutcome> {
         .collect()
 }
 
-fn build_app(case: &ImageAiCase) -> (ReplayImageAi, Arc<std::sync::Mutex<Vec<HttpRequest>>>) {
+fn build_app(case: &ImageAiCase) -> (ReplayImageAi, Arc<Mutex<ScriptedHttpState>>) {
     let mut preferences = ImageAiPreferences::default();
     if let Some(provider) = &case.preferences.provider {
         preferences.set_provider_id(provider);
@@ -246,13 +273,21 @@ fn build_app(case: &ImageAiCase) -> (ReplayImageAi, Arc<std::sync::Mutex<Vec<Htt
     let mut stock_photo = StockPhotoClient::new();
     stock_photo.set_pexels_api_key(case.stock.pexels.as_deref());
     stock_photo.set_unsplash_access_key(case.stock.unsplash.as_deref());
-    let captured = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let mut queues: HashMap<String, VecDeque<ScriptedOutcome>> = HashMap::new();
+    for (request, outcome) in case.requests.iter().zip(scripted_outcomes(&case.http)) {
+        if let Some(url) = request.get("url").and_then(Value::as_str) {
+            queues.entry(url.to_owned()).or_default().push_back(outcome);
+        }
+    }
+    let state = Arc::new(Mutex::new(ScriptedHttpState {
+        queues,
+        captured: Vec::new(),
+    }));
     (
         ReplayImageAi {
             runtime: ImageAiRuntime {
-                http: Box::new(SharingHttp {
-                    inner: RecordedHttp::new(scripted_outcomes(&case.http)),
-                    captured: Arc::clone(&captured),
+                http: Box::new(ScriptedHttpSource {
+                    state: Arc::clone(&state),
                 }),
                 credentials: Box::new(credentials),
                 image_ai_preferences: preferences,
@@ -265,7 +300,7 @@ fn build_app(case: &ImageAiCase) -> (ReplayImageAi, Arc<std::sync::Mutex<Vec<Htt
                 stock_photo,
             },
         },
-        captured,
+        state,
     )
 }
 
@@ -407,7 +442,7 @@ async fn run_case(
     let dump = host.dump_state().await?;
     let requests = captured
         .lock()
-        .map(|requests| requests.iter().map(request_json).collect::<Vec<_>>())
+        .map(|state| state.captured.iter().map(request_json).collect::<Vec<_>>())
         .unwrap_or_default();
     drop(host);
     Ok((replies, Some(dump), requests))
@@ -464,13 +499,19 @@ async fn replays_recorded_image_ai_provider_cases() {
                 {
                     failures.push(format!("{}/{} finalDump: {diff}", case.case, case.case));
                 }
-                if requests != case.requests {
+                let mut expected_requests = case.requests.clone();
+                let mut actual_requests = requests;
+                if case.unordered_requests {
+                    expected_requests.sort_by_key(Value::to_string);
+                    actual_requests.sort_by_key(Value::to_string);
+                }
+                if actual_requests != expected_requests {
                     failures.push(format!(
                         "{}/{} requests: expected {}, got {}",
                         case.case,
                         case.case,
-                        Value::Array(case.requests.clone()),
-                        Value::Array(requests)
+                        Value::Array(expected_requests),
+                        Value::Array(actual_requests)
                     ));
                 }
             }
@@ -564,5 +605,128 @@ async fn image_ai_success_records_an_undo_step() {
             .as_array()
             .is_some_and(|nodes| nodes.iter().any(|n| n["id"] == node_id)),
         "undo removes the generated node"
+    );
+}
+
+const SLEEPY_PEXELS_SEARCH: &str = r#"{"photos":[{"id":101,"width":1200,"height":800,"url":"https://www.pexels.com/photo/101/","photographer":"Ada Peaks","photographer_url":"https://www.pexels.com/@ada","src":{"original":"https://images.pexels.test/101-original.png","large2x":"https://images.pexels.test/101-large2x.png","large":"https://images.pexels.test/101-large.png","medium":"https://images.pexels.test/101-medium.png","small":"https://images.pexels.test/101-small.png"}}]}"#;
+
+struct MemoryBody(Vec<u8>);
+
+impl ResponseBody for MemoryBody {
+    fn read_bounded(&mut self, _max_bytes: usize) -> Result<Vec<u8>, BodyError> {
+        Ok(self.0.clone())
+    }
+}
+
+struct SleepyHttpSource {
+    delay: Duration,
+}
+
+struct SleepyHttpClient {
+    delay: Duration,
+}
+
+impl HttpClientSource for SleepyHttpSource {
+    fn client(&self) -> Box<dyn HttpClient + Send> {
+        Box::new(SleepyHttpClient { delay: self.delay })
+    }
+}
+
+impl HttpClient for SleepyHttpClient {
+    fn fetch(&mut self, request: &HttpRequest) -> Result<RawResponse, HttpError> {
+        std::thread::sleep(self.delay);
+        let (content_type, bytes) = if request.url.starts_with("https://api.pexels.com/v1/search") {
+            ("application/json", SLEEPY_PEXELS_SEARCH.as_bytes().to_vec())
+        } else {
+            (
+                "image/png",
+                base64::engine::general_purpose::STANDARD
+                    .decode(TINY_PNG)
+                    .unwrap_or_default(),
+            )
+        };
+        Ok(RawResponse {
+            status: 200,
+            status_text: "OK".to_owned(),
+            url: request.url.clone(),
+            headers: vec![("content-type".to_owned(), content_type.to_owned())],
+            body: Box::new(MemoryBody(bytes)),
+        })
+    }
+}
+
+/// Three photos each search then download. Sequential execution (before concurrency) took
+/// 1282 ms (6 x 200 ms); overlapping the three flows costs two 200 ms waves.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stock_photo_runs_three_photo_requests_concurrently() {
+    pairdraw_mcp_host::configure_recorded_web_fonts(
+        repo_root().join("rust/parity/fonts/responses"),
+    )
+    .expect("the font recording loads");
+    let mut stock_photo = StockPhotoClient::new();
+    stock_photo.set_pexels_api_key(Some("pk-test"));
+    let app = ReplayImageAi {
+        runtime: ImageAiRuntime {
+            http: Box::new(SleepyHttpSource {
+                delay: Duration::from_millis(200),
+            }),
+            credentials: Box::new(MemoryCredentialBackend::new()),
+            image_ai_preferences: ImageAiPreferences::default(),
+            vectorize_preferences: VectorizePreferences::default(),
+            prepare_engine: Box::new(ScriptedPrepare {
+                width: 1,
+                height: 1,
+            }),
+            vectorize_preparer: Box::new(ScriptedVectorizer),
+            stock_photo,
+        },
+    };
+    let runner = CachedEditorRunner::new();
+    let host = Arc::new(
+        runner
+            .start_session_with_apps(
+                Some(repo_root().join("rust/parity/fixtures/circle-text.fig")),
+                None,
+                Some(Box::new(app)),
+            )
+            .expect("session"),
+    );
+    let requests = json!([
+        { "id": "0:4", "query": "mountain" },
+        { "id": "0:4", "query": "valley" },
+        { "id": "0:4", "query": "ocean" }
+    ]);
+    let started = Instant::now();
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    host.dispatch(
+        ToolCallRequest {
+            command: "tool".to_owned(),
+            args: json!({
+                "name": "image_ai",
+                "args": { "action": "stock_photo", "requests": requests.to_string() }
+            }),
+            cancelled: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        },
+        tx,
+    );
+    let reply = rx.await.expect("reply");
+    let elapsed = started.elapsed();
+    assert!(reply.ok, "{:?}", reply.error);
+    let result = reply.result.expect("result");
+    let results = result["results"].as_array().expect("results");
+    assert_eq!(results.len(), 3);
+    for item in results {
+        assert_eq!(item["id"], "0:4");
+        assert_eq!(item["photo"]["sourceId"], "101");
+        assert_eq!(item["photo"]["provider"], "pexels");
+    }
+    println!(
+        "MEASURE stock_photo three requests elapsed_ms={}",
+        elapsed.as_millis()
+    );
+    assert!(
+        elapsed < Duration::from_millis(900),
+        "three stock requests took {} ms; sequential cost is ~1200 ms",
+        elapsed.as_millis()
     );
 }

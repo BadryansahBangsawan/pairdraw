@@ -104,6 +104,7 @@ interface CaseSpec {
   preferences?: Record<string, string>
   stock?: { pexels?: string; unsplash?: string }
   prepare?: { width: number; height: number; encodedB64?: string }
+  unorderedRequests?: boolean
 }
 
 type Rec = Record<string, unknown>
@@ -262,6 +263,21 @@ const PEXELS_SEARCH = {
         large: 'https://images.pexels.test/101-large.png',
         medium: 'https://images.pexels.test/101-medium.png',
         small: 'https://images.pexels.test/101-small.png'
+      }
+    },
+    {
+      id: 102,
+      width: 1000,
+      height: 1000,
+      url: 'https://www.pexels.com/photo/102/',
+      photographer: 'Bo Valley',
+      photographer_url: 'https://www.pexels.com/@bo',
+      src: {
+        original: 'https://images.pexels.test/102-original.png',
+        large2x: 'https://images.pexels.test/102-large2x.png',
+        large: 'https://images.pexels.test/102-large.png',
+        medium: 'https://images.pexels.test/102-medium.png',
+        small: 'https://images.pexels.test/102-small.png'
       }
     }
   ]
@@ -469,6 +485,7 @@ function cases(): CaseSpec[] {
     },
     {
       case: 'stock_photo_two_requests',
+      unorderedRequests: true,
       calls: [
         {
           tool: 'image_ai',
@@ -476,7 +493,7 @@ function cases(): CaseSpec[] {
             action: 'stock_photo',
             requests: JSON.stringify([
               { id: '0:4', query: 'mountain' },
-              { id: '0:6', query: 'valley', orientation: 'square' }
+              { id: '0:6', query: 'valley', orientation: 'square', index: 1 }
             ])
           }
         }
@@ -590,6 +607,34 @@ function cases(): CaseSpec[] {
       ],
       http: [],
       stock: { pexels: 'pk-test' }
+    },
+    {
+      case: 'generate_locked_instance_parent',
+      calls: [
+        { tool: 'component', args: { action: 'create', ids: ['0:3'] } },
+        { tool: 'component', args: { action: 'instance', component_id: '2:1' } },
+        {
+          tool: 'image_ai',
+          args: { action: 'generate', prompt: 'a locked layer', parent_id: '2:2' }
+        }
+      ],
+      http: [],
+      credentials: { openai: 'sk-test' },
+      preferences: { provider: 'openai' }
+    },
+    {
+      case: 'generate_svg_locked_instance_parent',
+      calls: [
+        { tool: 'component', args: { action: 'create', ids: ['0:3'] } },
+        { tool: 'component', args: { action: 'instance', component_id: '2:1' } },
+        {
+          tool: 'image_ai',
+          args: { action: 'generate_svg', prompt: 'a locked icon', parent_id: '2:2' }
+        }
+      ],
+      http: [],
+      credentials: { quiver: 'qk-test' },
+      preferences: { vectorizeProvider: 'quiver' }
     }
   ]
 }
@@ -674,6 +719,7 @@ async function runCase(spec: CaseSpec): Promise<Rec> {
     prepare: spec.prepare ?? { width: 1, height: 1 },
     replies,
     requests: harness.requests,
+    unorderedRequests: spec.unorderedRequests ?? false,
     finalDump: dumpGraphState(doc.graph, doc.figma)
   }
 }

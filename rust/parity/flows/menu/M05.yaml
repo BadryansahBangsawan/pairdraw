@@ -1,0 +1,18 @@
+id: menu/M05
+description: "Text menu: Italic and Underline on a selected text layer (Bold is core/F06)."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: t
+  - pointer: { click: [220, 200] }
+  - wait: 200
+  - type: "Hello"
+  - key: escape
+  # Italic (Text > Italic) sets the selected text layer's italic flag.
+  - menu: [Text, "Italic ⌘I"]
+  - expect: doc
+  # Underline (Text > Underline) sets the selected text layer's decoration.
+  - menu: [Text, "Underline ⌘U"]
+  - expect: doc

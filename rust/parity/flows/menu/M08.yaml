@@ -1,0 +1,29 @@
+id: menu/M08
+description: "Object menu z-order: Bring Forward (MOD+]), Bring to Front (]), Send Backward (MOD+[), Send to Back ([)."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [200, 180]] }
+  - key: r
+  - pointer: { drag: [[130, 120], [230, 200]] }
+  - key: r
+  - pointer: { drag: [[160, 140], [260, 220]] }
+  - key: v
+  # Select the bottom rectangle where only it sits, then raise it.
+  - pointer: { click: [110, 110] }
+  - expect: doc
+  # Bring to Front (]).
+  - key: bracketright
+  - expect: doc
+  # Send to Back ([).
+  - key: bracketleft
+  - expect: doc
+  # Bring Forward (MOD+]).
+  - key: secondary-bracketright
+  - expect: doc
+  # Send Backward (MOD+[).
+  - key: secondary-bracketleft
+  - expect: doc

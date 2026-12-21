@@ -1,0 +1,54 @@
+id: menu/M02
+description: "Edit menu: Cut, Paste, Paste to replace, Duplicate, Delete, Rename Selection, Select Inverse, Find Layers."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [180, 180]] }
+  - key: r
+  - pointer: { drag: [[220, 100], [300, 180]] }
+  - key: r
+  - pointer: { drag: [[340, 100], [420, 180]] }
+  - key: v
+  # Cut the first rectangle, then paste it back from the clipboard.
+  - pointer: { click: [140, 140] }
+  - expect: doc
+  - key: secondary-x
+  - expect: doc
+  - key: secondary-v
+  - wait: 200
+  - expect: doc
+  # Paste to replace: select the second rectangle, replace it with the clipboard layers.
+  - pointer: { click: [260, 140] }
+  - key: secondary-shift-r
+  - wait: 200
+  - expect: doc
+  # Duplicate the selected rectangle, then delete the copy.
+  - pointer: { click: [260, 140] }
+  - key: secondary-d
+  - expect: doc
+  - key: delete
+  - expect: doc
+  # Rename the third rectangle (Rename Selection, MOD+R).
+  - pointer: { click: [380, 140] }
+  - key: secondary-r
+  - wait: 200
+  - key: secondary-a
+  - type: Hero
+  - key: enter
+  - expect: doc
+  # Select Inverse: select one layer, invert to the rest.
+  - pointer: { click: [260, 140] }
+  - key: secondary-shift-a
+  - expect: doc
+  # Find Layers: search for a layer by name and pick it.
+  - key: escape
+  - key: secondary-f
+  - wait: 200
+  - type: Rectangle
+  - wait: 200
+  - click: { role: option, label: Rectangle 1 }
+  - wait: 200
+  - expect: doc

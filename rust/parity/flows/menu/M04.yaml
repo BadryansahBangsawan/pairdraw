@@ -1,0 +1,91 @@
+id: menu/M04
+description: "Object menu: Use as Mask, Flip Horizontal/Vertical, Union/Subtract/Intersect/Exclude, Flatten, Convert to Frame."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  # Use as Mask (MOD+ALT+M) on two overlapping rectangles.
+  - key: r
+  - pointer: { drag: [[100, 100], [200, 180]] }
+  - key: r
+  - pointer: { drag: [[150, 130], [250, 210]] }
+  - key: v
+  - key: secondary-a
+  - key: alt-secondary-m
+  - expect: doc
+  # Flip Horizontal (SHIFT+H) and Flip Vertical (SHIFT+V) set the node's flip bits.
+  - key: escape
+  - key: r
+  - pointer: { drag: [[400, 100], [480, 180]] }
+  - key: v
+  - pointer: { click: [440, 140] }
+  - key: shift-h
+  - expect: doc
+  - key: shift-v
+  - expect: doc
+  # Union selection (ALT+SHIFT+U).
+  - key: escape
+  - key: r
+  - pointer: { drag: [[100, 280], [180, 360]] }
+  - key: r
+  - pointer: { drag: [[140, 300], [220, 380]] }
+  - key: v
+  - pointer: { click: [120, 320] }
+  - pointer: { click: [200, 360], mods: [shift] }
+  - key: alt-shift-u
+  - expect: doc
+  # Subtract selection (ALT+SHIFT+S).
+  - key: escape
+  - key: r
+  - pointer: { drag: [[300, 280], [380, 360]] }
+  - key: r
+  - pointer: { drag: [[340, 300], [420, 380]] }
+  - key: v
+  - pointer: { click: [320, 320] }
+  - pointer: { click: [400, 360], mods: [shift] }
+  - key: alt-shift-s
+  - expect: doc
+  # Intersect selection (ALT+SHIFT+I).
+  - key: escape
+  - key: r
+  - pointer: { drag: [[500, 280], [580, 360]] }
+  - key: r
+  - pointer: { drag: [[540, 300], [620, 380]] }
+  - key: v
+  - pointer: { click: [520, 320] }
+  - pointer: { click: [600, 360], mods: [shift] }
+  - key: alt-shift-i
+  - expect: doc
+  # Exclude selection (ALT+SHIFT+E).
+  - key: escape
+  - key: r
+  - pointer: { drag: [[700, 280], [780, 360]] }
+  - key: r
+  - pointer: { drag: [[740, 300], [820, 380]] }
+  - key: v
+  - pointer: { click: [720, 320] }
+  - pointer: { click: [800, 360], mods: [shift] }
+  - key: alt-shift-e
+  - expect: doc
+  # Flatten (ALT+SHIFT+F) turns the two rectangles into one vector.
+  - key: escape
+  - key: r
+  - pointer: { drag: [[900, 280], [980, 360]] }
+  - key: r
+  - pointer: { drag: [[940, 300], [1020, 380]] }
+  - key: v
+  - pointer: { click: [920, 320] }
+  - pointer: { click: [1000, 360], mods: [shift] }
+  - key: alt-shift-f
+  - expect: doc
+  # Convert to Frame (Object > Convert to frame) on a main component.
+  - key: escape
+  - key: r
+  - pointer: { drag: [[100, 560], [260, 660]] }
+  - key: v
+  - pointer: { click: [180, 610] }
+  - key: secondary-alt-k
+  - expect: doc
+  - menu: [Object, "Convert to frame"]
+  - expect: doc

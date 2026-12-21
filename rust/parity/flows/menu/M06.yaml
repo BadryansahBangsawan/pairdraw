@@ -1,0 +1,86 @@
+id: menu/M06
+description: "Arrange menu: align six ways, distribute, tidy, pack, and every Auto Arrange submenu item."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [180, 160]] }
+  - key: r
+  - pointer: { drag: [[260, 140], [360, 220]] }
+  - key: r
+  - pointer: { drag: [[420, 80], [480, 200]] }
+  - key: v
+  - key: secondary-a
+  # Align Left, Center, Right, Top, Middle, Bottom.
+  - key: alt-a
+  - expect: doc
+  - key: alt-h
+  - expect: doc
+  - key: alt-d
+  - expect: doc
+  - key: alt-w
+  - expect: doc
+  - key: alt-v
+  - expect: doc
+  - key: alt-s
+  - expect: doc
+  # Distribute Horizontal/Vertical Spacing and Tidy Up on a fresh row of three rectangles.
+  - key: escape
+  - key: r
+  - pointer: { drag: [[100, 320], [160, 380]] }
+  - key: r
+  - pointer: { drag: [[240, 330], [300, 370]] }
+  - key: r
+  - pointer: { drag: [[420, 310], [500, 390]] }
+  - key: v
+  - key: secondary-a
+  - key: ctrl-alt-h
+  - expect: doc
+  - key: ctrl-alt-v
+  - expect: doc
+  - key: ctrl-alt-t
+  - expect: doc
+  # Pack horizontal and Pack vertical.
+  - menu: [Arrange, Pack horizontal]
+  - expect: doc
+  - menu: [Arrange, Pack vertical]
+  - expect: doc
+  # Auto Arrange submenu: every item rearranges a fresh row of three rectangles.
+  - key: escape
+  - key: r
+  - pointer: { drag: [[100, 480], [160, 540]] }
+  - key: r
+  - pointer: { drag: [[240, 470], [300, 520]] }
+  - key: r
+  - pointer: { drag: [[420, 500], [480, 580]] }
+  - key: v
+  - key: secondary-a
+  - menu: [Arrange, Auto arrange, Spread apart]
+  - wait: 300
+  - expect: doc
+  - menu: [Arrange, Auto arrange, Spread and compact]
+  - wait: 300
+  - expect: doc
+  - menu: [Arrange, Auto arrange, Pack into rows]
+  - wait: 300
+  - expect: doc
+  - menu: [Arrange, Auto arrange, "Flow, top to bottom"]
+  - wait: 300
+  - expect: doc
+  - menu: [Arrange, Auto arrange, "Flow, left to right"]
+  - wait: 300
+  - expect: doc
+  - menu: [Arrange, Auto arrange, "Tree, top to bottom"]
+  - wait: 300
+  - expect: doc
+  - menu: [Arrange, Auto arrange, "Tree, left to right"]
+  - wait: 300
+  - expect: doc
+  - menu: [Arrange, Auto arrange, Radial map]
+  - wait: 300
+  - expect: doc
+  - menu: [Arrange, Auto arrange, Network]
+  - wait: 300
+  - expect: doc

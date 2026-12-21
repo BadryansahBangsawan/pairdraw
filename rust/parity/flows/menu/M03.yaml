@@ -1,0 +1,45 @@
+id: menu/M03
+description: "View menu: Zoom to 100%, Zoom to Next/Previous Frame, Next Page, Toggle UI."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: f
+  - pointer: { drag: [[100, 100], [300, 220]] }
+  - key: f
+  - pointer: { drag: [[500, 100], [700, 220]] }
+  - key: r
+  - pointer: { drag: [[140, 140], [200, 180]] }
+  - key: v
+  # Zoom to 100% (MOD+0) after zooming in.
+  - key: secondary-equal
+  - expect: canvas
+  - key: secondary-0
+  - expect: canvas
+  # Zoom to Next Frame (N) selects and zooms the first, then the second frame.
+  - key: n
+  - wait: 200
+  - expect: [doc, canvas]
+  - key: n
+  - wait: 200
+  - expect: [doc, canvas]
+  # Zoom to Previous Frame (SHIFT+N) goes back to the first frame.
+  - key: shift-n
+  - wait: 200
+  - expect: [doc, canvas]
+  # Next Page (PageDown) after adding a second page.
+  - key: escape
+  - click: { role: button, label: Layers }
+  - click: { role: button, label: Add page }
+  - type: Beta
+  - key: enter
+  - click: { role: button, label: "Page 1" }
+  - key: pagedown
+  - wait: 200
+  - expect: doc
+  # Toggle UI (MOD+\) hides the chrome, changing the canvas region.
+  - key: escape
+  - key: secondary-backslash
+  - wait: 200
+  - expect: canvas

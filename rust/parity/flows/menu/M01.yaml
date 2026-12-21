@@ -1,0 +1,32 @@
+id: menu/M01
+description: "File menu: New Tab, Select Previous/Next Tab, Export Selection as .fig, Open the Tour."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [220, 180]] }
+  - key: v
+  # New Tab (MOD+T) opens another document tab.
+  - key: secondary-t
+  - wait: 500
+  - expect: doc
+  # Select Previous Tab (Ctrl+Shift+Tab) goes back to the first tab.
+  - key: ctrl-shift-tab
+  - wait: 300
+  - expect: doc
+  # Select Next Tab (Ctrl+Tab) returns to the new tab.
+  - key: ctrl-tab
+  - wait: 300
+  - expect: doc
+  - key: ctrl-shift-tab
+  - wait: 300
+  # Export Selection as .fig (File > Export Selection > .fig writes the selection).
+  - pointer: { click: [150, 140] }
+  - export: { format: fig, as: selection.fig }
+  - expect: file
+  # Open the Tour opens the bundled tour document in a tab.
+  - menu: [File, Open the Tour]
+  - wait: 1500
+  - expect: doc

@@ -1,0 +1,98 @@
+id: menu/M07
+description: "Object/Edit component items: Go to Main Component, Push Changes to Main Component, Reset All Changes, Replace inside instance, Create Slot, Outline text/stroke, Move to Page."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  # A line with a stroke, kept for Outline stroke later.
+  - key: l
+  - pointer: { drag: [[80, 480], [200, 520]] }
+  - key: v
+  - pointer: { click: [400, 250] }
+  # Copy a replacement layer, then make a component and an instance from a rectangle.
+  - key: r
+  - pointer: { drag: [[500, 100], [560, 150]] }
+  - key: v
+  - pointer: { click: [530, 125] }
+  - key: secondary-c
+  - key: r
+  - pointer: { drag: [[100, 100], [220, 180]] }
+  - key: v
+  - pointer: { click: [160, 140] }
+  - key: secondary-alt-k
+  - menu: [Object, Create instance]
+  - expect: doc
+  # Go to Main Component moves the selection to the component.
+  - menu: [Object, Go to main component]
+  - expect: doc
+  # Replace inside instance (ALT+SHIFT+R): select the instance's child and replace it with the clipboard.
+  - pointer: { doubleClick: [320, 140] }
+  - key: alt-shift-r
+  - expect: doc
+  # Override the instance's fill, push the change to the main component, then reset all changes.
+  - pointer: { click: [400, 250] }
+  - pointer: { click: [370, 170] }
+  - expect: doc
+  - click: { role: button, label: Design }
+  - click: { role: textbox, label: Fill, region: Fill }
+  - key: secondary-a
+  - type: FF0000
+  - key: enter
+  - key: tab
+  - menu: [Object, Push changes to main component]
+  - expect: doc
+  # A fresh override on the instance again, then Reset all changes reverts it to the main component.
+  - click: { role: textbox, label: Fill, region: Fill }
+  - key: secondary-a
+  - type: 00FF00
+  - key: enter
+  - key: tab
+  - menu: [Object, Reset all changes]
+  - expect: doc
+  # Create slot: a frame inside a main component becomes a slot.
+  - pointer: { click: [400, 250] }
+  - key: escape
+  - key: f
+  - pointer: { drag: [[100, 300], [300, 400]] }
+  - key: v
+  - expect: doc
+  - key: secondary-alt-k
+  - expect: doc
+  - key: f
+  - pointer: { drag: [[140, 330], [220, 370]] }
+  - key: v
+  - expect: doc
+  - menu: [Object, Create slot]
+  - expect: doc
+  # Outline text: a text node becomes a vector.
+  - pointer: { click: [400, 250] }
+  - key: escape
+  - key: t
+  - pointer: { click: [380, 450] }
+  - wait: 200
+  - type: "Hello"
+  - key: escape
+  - menu: [Object, Outline text]
+  - expect: doc
+  # Outline stroke: a line's stroke becomes a vector.
+  - pointer: { click: [400, 250] }
+  - pointer: { click: [140, 500] }
+  - expect: doc
+  - menu: [Object, Outline stroke]
+  - expect: doc
+  # Move to Page: move the selected layer to a second page.
+  - pointer: { click: [400, 250] }
+  - key: escape
+  - key: r
+  - pointer: { drag: [[400, 480], [460, 540]] }
+  - key: v
+  - pointer: { click: [430, 510] }
+  - click: { role: button, label: Layers }
+  - click: { role: button, label: Add page }
+  - type: Beta
+  - key: enter
+  - click: { role: button, label: "Page 1" }
+  - pointer: { click: [430, 510] }
+  - menu: [Object, Move to page, Beta]
+  - expect: doc

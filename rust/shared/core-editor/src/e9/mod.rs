@@ -16,7 +16,7 @@ mod html;
 mod layout;
 mod pen_io;
 mod registry;
-pub(crate) mod subgraph;
+pub mod subgraph;
 pub mod svg;
 pub use svg::{SvgVectorizeResult, svg_to_vector_paths};
 pub mod tokens;

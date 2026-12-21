@@ -103,11 +103,23 @@ fn depth_of(source: &Graph, id: &JsString) -> usize {
     depth
 }
 
-fn new_graph() -> R<Graph> {
+fn new_graph(source: &Graph) -> R<Graph> {
+    let mut prefix = String::from("copy-mint:");
+    loop {
+        let prefix_units: Vec<u16> = prefix.encode_utf16().collect();
+        if !source.nodes().any(|node| {
+            node.id
+                .value()
+                .is_some_and(|id| id.0.starts_with(&prefix_units))
+        }) {
+            break;
+        }
+        prefix.insert(0, '_');
+    }
     let mut counter = 0u64;
     let ids: IdGen = Rc::new(std::cell::RefCell::new(move |_: &Graph| {
         counter += 1;
-        format!("0:{counter}")
+        format!("{prefix}{counter}")
     }));
     Graph::new(ids)
 }
@@ -175,7 +187,7 @@ fn copy_referenced_tables(source: &Graph, graph: &mut Graph) -> R<()> {
 }
 
 fn clone_into_graph(source: &Graph, mut ids: Ids, options: Options) -> R<Graph> {
-    let mut graph = new_graph()?;
+    let mut graph = new_graph(source)?;
     let root = source.root_id().clone();
     for (collection, mode) in source.vars().active_mode() {
         graph.set_active_mode(collection.clone(), mode.clone());

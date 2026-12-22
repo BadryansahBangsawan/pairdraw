@@ -93,6 +93,9 @@ import {
 import { handleNodeEditDoubleClick } from '../../../packages/vue/src/canvas/vector-input/double-click.ts'
 import { updateNodeEditHover } from '../../../packages/vue/src/canvas/vector-input/input.ts'
 import { handleBendHandleMove } from '../../../packages/vue/src/canvas/vector-input/bend.ts'
+import { createVectorEditActions } from '../../../src/app/editor/vector/create.ts'
+import { createPenActions } from '../../../src/app/editor/pen/create.ts'
+import { runNodeEditKey } from '../../../src/app/shell/keyboard/node-edit.ts'
 
 const asObject = (value) =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? value : null
@@ -259,6 +262,79 @@ function sanitizeProps(raw) {
       })
     }
     out.guides = guides
+  }
+  const network = asObject(src.vectorNetwork)
+  if (network) {
+    const verticesRaw = Array.isArray(network.vertices) ? network.vertices : []
+    const segmentsRaw = Array.isArray(network.segments) ? network.segments : []
+    const regionsRaw = Array.isArray(network.regions) ? network.regions : []
+    const vertices = []
+    let valid = verticesRaw.length > 0 || (segmentsRaw.length === 0 && regionsRaw.length === 0)
+    for (const item of verticesRaw) {
+      const v = asObject(item)
+      if (!v || typeof v.x !== 'number' || !Number.isFinite(v.x) || typeof v.y !== 'number' || !Number.isFinite(v.y)) {
+        valid = false
+        break
+      }
+      const kept = { x: v.x, y: v.y }
+      if (typeof v.strokeCap === 'string') kept.strokeCap = v.strokeCap
+      if (typeof v.strokeJoin === 'string') kept.strokeJoin = v.strokeJoin
+      if (typeof v.cornerRadius === 'number' && Number.isFinite(v.cornerRadius)) kept.cornerRadius = v.cornerRadius
+      if (['NONE', 'ANGLE', 'ANGLE_AND_LENGTH'].includes(v.handleMirroring)) kept.handleMirroring = v.handleMirroring
+      vertices.push(kept)
+    }
+    const segments = []
+    const inRange = (n) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < vertices.length
+    if (valid) {
+      for (const item of segmentsRaw) {
+        const seg = asObject(item)
+        const ts = seg && asObject(seg.tangentStart)
+        const te = seg && asObject(seg.tangentEnd)
+        if (
+          !seg || !ts || !te || !inRange(seg.start) || !inRange(seg.end) ||
+          typeof ts.x !== 'number' || !Number.isFinite(ts.x) ||
+          typeof ts.y !== 'number' || !Number.isFinite(ts.y) ||
+          typeof te.x !== 'number' || !Number.isFinite(te.x) ||
+          typeof te.y !== 'number' || !Number.isFinite(te.y)
+        ) {
+          valid = false
+          break
+        }
+        segments.push({
+          start: seg.start,
+          end: seg.end,
+          tangentStart: { x: ts.x, y: ts.y },
+          tangentEnd: { x: te.x, y: te.y }
+        })
+      }
+    }
+    const regions = []
+    if (valid) {
+      for (const item of regionsRaw) {
+        const r = asObject(item)
+        if (!r || (r.windingRule !== 'NONZERO' && r.windingRule !== 'EVENODD') || !Array.isArray(r.loops)) {
+          valid = false
+          break
+        }
+        const loops = []
+        for (const loopRaw of r.loops) {
+          if (!Array.isArray(loopRaw)) { valid = false; break }
+          const loop = []
+          for (const idx of loopRaw) {
+            if (typeof idx !== 'number' || !Number.isInteger(idx) || idx < 0 || idx >= segments.length) {
+              valid = false
+              break
+            }
+            loop.push(idx)
+          }
+          if (!valid) break
+          loops.push(loop)
+        }
+        if (!valid) break
+        regions.push({ windingRule: r.windingRule, loops })
+      }
+    }
+    if (valid) out.vectorNetwork = { vertices, segments, regions }
   }
   const arc = asObject(src.arcData)
   if (
@@ -670,6 +746,15 @@ function gestureSnapshot(editor, graph, input) {
           selectionAnchor: editor.textEditor.state.selectionAnchor ?? null
         }
       : null,
+    pencil: state.pencilState
+      ? {
+          points: structuredClone(state.pencilState.points),
+          preview: {
+            color: structuredClone(state.pencilState.preview.color),
+            weight: state.pencilState.preview.weight
+          }
+        }
+      : null,
     autoLayoutValueEdit: input.autoLayoutValueEdit?.value
       ? {
           nodeId: input.autoLayoutValueEdit.value.nodeId,
@@ -732,6 +817,44 @@ function gestureSnapshot(editor, graph, input) {
           axis: hover.axis ?? null,
           index: hover.index ?? null,
           side: hover.side ?? null
+        }
+      : null,
+    pen: state.penState
+      ? {
+          count: state.penState.vertices.length,
+          first: state.penState.vertices[0]
+            ? { x: state.penState.vertices[0].x, y: state.penState.vertices[0].y }
+            : null,
+          pendingClose: !!state.penState.pendingClose,
+          snapVertices: [
+            ...(state.penState.resumedPath?.network.vertices ?? []),
+            ...state.penState.vertices
+          ].map((v) => ({ x: v.x, y: v.y }))
+        }
+      : null,
+    nodeEditState: state.nodeEditState
+      ? {
+          nodeId: state.nodeEditState.nodeId,
+          vertices: structuredClone(state.nodeEditState.vertices),
+          segments: structuredClone(state.nodeEditState.segments),
+          regions: structuredClone(state.nodeEditState.regions),
+          selectedVertexIndices: [...state.nodeEditState.selectedVertexIndices],
+          selectedSegmentIndices: [...state.nodeEditState.selectedSegmentIndices],
+          selectedHandles: [...state.nodeEditState.selectedHandles],
+          selectedRegions: [...(state.nodeEditState.selectedRegions ?? [])],
+          hoveredHandleInfo: state.nodeEditState.hoveredHandleInfo
+            ? {
+                segmentIndex: state.nodeEditState.hoveredHandleInfo.segmentIndex,
+                tangentField: state.nodeEditState.hoveredHandleInfo.tangentField
+              }
+            : null,
+          hoveredRegion: state.nodeEditState.hoveredRegion ?? null,
+          cutTool: !!state.nodeEditState.cutTool,
+          transformBox: state.nodeEditState.transformBox
+            ? structuredClone(state.nodeEditState.transformBox.map((p) => ({ x: p.x, y: p.y })))
+            : null,
+          historyLength: state.nodeEditState.history.length,
+          futureLength: state.nodeEditState.future.length
         }
       : null,
     shapeHandleHover: shapeHover
@@ -833,6 +956,13 @@ async function runGesture(op) {
   if (Array.isArray(op.selection) && op.selection.length > 0) {
     editor.select(stringList(op.selection))
   }
+  Object.assign(editor, createVectorEditActions(editor, editor.state))
+  const penActions = createPenActions(editor, editor.state)
+  Object.assign(editor, {
+    penResumeOnPath: penActions.penResumeOnPath,
+    penResumeFromEndpoint: penActions.penResumeFromEndpoint,
+    penStartPiece: penActions.penStartPiece
+  })
   const canvas = makeCanvas()
   const scope = effectScope()
   let input
@@ -900,7 +1030,31 @@ async function runGesture(op) {
     ArrowLeft: [-1, 0],
     ArrowRight: [1, 0]
   }
+  function nodeEditKeyStore() {
+    return {
+      state: editor.state,
+      nodeEditSetCutTool: (on) => editor.nodeEditSetCutTool(on),
+      nodeEditJoinEndpoints: () => editor.nodeEditJoinEndpoints(),
+      nodeEditNudgeSelected: (dx, dy, record) => editor.nodeEditNudgeSelected(dx, dy, record)
+    }
+  }
   function selectionKeyDown(event) {
+    const es = editor.state.nodeEditState
+    if (es && (event.code === 'Delete' || event.code === 'Backspace')) {
+      if (
+        es.selectedHandles.size > 0 ||
+        es.selectedVertexIndices.size > 0 ||
+        es.selectedSegmentIndices.size > 0
+      ) {
+        if (event.altKey) editor.nodeEditBreakAtVertex()
+        else editor.nodeEditDeleteSelected()
+        return
+      }
+    }
+    if (event.code === 'Escape') {
+      if (es && !input.drag.value) editor.exitNodeEditMode?.(true)
+      return
+    }
     const noMods = !event.metaKey && !event.ctrlKey && !event.altKey
     if (event.code === 'Enter' && event.shiftKey) {
       editor.selectParent()
@@ -946,6 +1100,8 @@ async function runGesture(op) {
         editor.state.activeTool = text(spec.tool) || 'SELECT'
       } else if (type === 'select') {
         editor.select(stringList(spec.ids), flag(spec.additive, false))
+      } else if (type === 'alignVertices') {
+        editor.nodeEditAlignVertices(text(spec.axis) || 'horizontal', text(spec.mode) || 'min')
       } else if (type === 'valueEditUpdate') {
         input.updateAutoLayoutValueEdit(num(spec.value))
       } else if (type === 'valueEditCommit') {
@@ -964,8 +1120,16 @@ async function runGesture(op) {
         else if (type === 'leave') canvas.dispatch('mouseleave', event)
         else if (type === 'blur') windowTarget.dispatch('blur', event)
         else if (type === 'keydown') {
-          windowTarget.dispatch('keydown', event)
-          selectionKeyDown(event)
+          let nodeHandled = false
+          if (editor.state.nodeEditState) {
+            event.preventDefault = () => {}
+            event.stopImmediatePropagation = () => {}
+            nodeHandled = runNodeEditKey(nodeEditKeyStore(), event, true)
+          }
+          if (!nodeHandled) {
+            windowTarget.dispatch('keydown', event)
+            selectionKeyDown(event)
+          }
         }
         else if (type === 'keyup') windowTarget.dispatch('keyup', event)
         else if (type === 'wheel') canvas.dispatch('wheel', event)

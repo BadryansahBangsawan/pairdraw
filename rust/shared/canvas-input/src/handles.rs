@@ -226,7 +226,7 @@ const MOVE_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" hei
 "#;
 
 /// `encodeURIComponent`: everything but `A-Z a-z 0-9 - _ . ! ~ * ' ( )`.
-fn encode_uri_component(text: &str) -> String {
+pub(crate) fn encode_uri_component(text: &str) -> String {
     let mut out = String::new();
     for byte in text.as_bytes() {
         let c = *byte as char;

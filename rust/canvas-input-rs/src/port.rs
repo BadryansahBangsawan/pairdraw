@@ -351,7 +351,8 @@ fn static_tool(name: &str) -> &'static str {
         "SECTION" => "SECTION",
         "SLICE" => "SLICE",
         "COMMENT" => "COMMENT",
-        _ => "SELECT",
+        "SHAPE_WITH_TEXT" => "SHAPE_WITH_TEXT",
+        _ => "__INVALID_TOOL__",
     }
 }
 
@@ -425,6 +426,7 @@ fn gesture_snapshot(editor: &Editor, g: &Graph, gesture: &Gesture) -> Value {
         Some(GestureDrag::TextSelect(_)) => json!({ "type": "text-select" }),
         Some(GestureDrag::Handled(handled)) => json!({ "type": handled.kind() }),
         Some(GestureDrag::Guide(_)) => json!({ "type": "guide" }),
+        Some(GestureDrag::Vector(drag)) => json!({ "type": drag.kind() }),
         None => match &gesture.canvas.drag {
             Some(drag) => json!({ "type": drag.kind() }),
             None => Value::Null,
@@ -485,6 +487,13 @@ fn gesture_snapshot(editor: &Editor, g: &Graph, gesture: &Gesture) -> Value {
             break;
         }
     }
+    let pencil = match canvas_input::pencil::live_stroke(editor) {
+        Some(stroke) => json!({
+            "points": stroke.points.iter().map(|(x, y)| json!({ "x": x, "y": y })).collect::<Vec<_>>(),
+            "preview": { "color": stroke.color, "weight": stroke.weight }
+        }),
+        None => Value::Null,
+    };
     json!({
         "nodes": nodes,
         "selectedIds": selected,
@@ -499,6 +508,7 @@ fn gesture_snapshot(editor: &Editor, g: &Graph, gesture: &Gesture) -> Value {
             }),
             None => Value::Null,
         },
+        "pencil": pencil,
         "autoLayoutValueEdit": match &gesture.value_edit {
             Some(edit) => json!({
                 "nodeId": js_text(&edit.node_id),
@@ -517,6 +527,19 @@ fn gesture_snapshot(editor: &Editor, g: &Graph, gesture: &Gesture) -> Value {
         "rotationPreview": rotation_preview,
         "hoveredNodeId": opt_js_text(editor.view.hovered_node_id.as_ref()),
         "autoLayoutHover": auto_layout_hover,
+        "pen": match editor.pen_state() {
+            Some(ps) => json!({
+                "count": ps.vertices.len(),
+                "first": ps.vertices.first().map(|v| json!({ "x": v.x, "y": v.y })),
+                "pendingClose": ps.pending_close,
+                "snapVertices": editor.pen_snap_vertices().iter().map(|(x, y)| json!({ "x": x, "y": y })).collect::<Vec<_>>()
+            }),
+            None => Value::Null,
+        },
+        "nodeEditState": match &gesture.node_edit {
+            Some(es) => canvas_input::vector_engine::snapshot_json(es),
+            None => Value::Null,
+        },
         "shapeHandleHover": match &gesture.shape_handle_hover {
             Some(hover) => json!({
                 "nodeId": hover.node_id,
@@ -677,18 +700,37 @@ fn run_gesture(op: &Map<String, Value>) -> Result<Value, String> {
                 let pointer = gesture_pointer(spec, &editor);
                 gesture.double_click(&mut editor, &mut graph, &pointer)?;
             }
+            "alignVertices" => {
+                let axis = text(spec.get("axis"));
+                let axis = if axis == "vertical" {
+                    "vertical"
+                } else {
+                    "horizontal"
+                };
+                let mode = text(spec.get("mode"));
+                let mode = if mode == "max" {
+                    "max"
+                } else if mode == "center" {
+                    "center"
+                } else {
+                    "min"
+                };
+                gesture.node_edit_align(&mut editor, axis, mode);
+            }
             "keydown" => {
                 let code = text(spec.get("code"));
-                gesture.key_down(&mut editor, &mut graph, &code)?;
                 let chord = KeyChord {
-                    code,
+                    code: code.clone(),
                     key: text(spec.get("key")),
                     shift: flag(spec.get("shift"), false),
                     alt: flag(spec.get("alt"), false),
                     meta: flag(spec.get("meta"), false),
                     ctrl: flag(spec.get("ctrl"), false),
                 };
-                gesture.selection_key_down(&mut editor, &mut graph, &chord)?;
+                if !gesture.node_edit_key(&mut editor, &mut graph, &chord)? {
+                    gesture.key_down(&mut editor, &mut graph, &code)?;
+                    gesture.selection_key_down(&mut editor, &mut graph, &chord)?;
+                }
             }
             "keyup" => {
                 let code = text(spec.get("code"));

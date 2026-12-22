@@ -34,6 +34,8 @@ use crate::moving::{
 };
 use crate::resize_drag::{self, ResizeState};
 use crate::snap::{js_round, snap_grid_step};
+use crate::vector_engine::{self, NodeEditState};
+use crate::vector_gesture::{self, Mods, VectorDrag};
 use crate::world::{f64_field, kind_of, layout_mode, layout_positioning, visible};
 
 const AUTO_LAYOUT_REORDER_CLICK_SLOP: f64 = 3.0;
@@ -121,6 +123,7 @@ pub enum GestureDrag {
     TextSelect(TextSelectDrag),
     Handled(Box<Handled>),
     Guide(Box<GuideDrag>),
+    Vector(Box<VectorDrag>),
 }
 
 /// Canvas input of one editor, plus the modifier state the composable tracks.
@@ -157,6 +160,42 @@ pub struct Gesture {
     pub guide_selected: Option<GuideSelection>,
     pub guide_preview: Option<GuidePreview>,
     pub guide_redline: Option<crate::guides::GuideRedline>,
+    pub node_edit: Option<NodeEditState>,
+}
+
+fn is_canvas_tool(tool: &str) -> bool {
+    matches!(
+        tool,
+        "SELECT"
+            | "SCALE"
+            | "ZOOM"
+            | "HAND"
+            | "COMMENT"
+            | "EYEDROPPER"
+            | "PEN"
+            | "PENCIL"
+            | "TEXT"
+            | "CONNECTOR"
+            | "STICKY"
+            | "FRAME"
+            | "SECTION"
+            | "SLICE"
+            | "RECTANGLE"
+            | "ELLIPSE"
+            | "LINE"
+            | "POLYGON"
+            | "STAR"
+            | "SHAPE_WITH_TEXT"
+    )
+}
+
+const PEN_SVG: &str = include_str!("assets/pen.svg");
+
+fn pen_cursor() -> String {
+    format!(
+        "url(\"data:image/svg+xml,{}\") 4 4, crosshair",
+        crate::handles::encode_uri_component(PEN_SVG)
+    )
 }
 
 fn node_id(node: &SceneNode) -> JsString {
@@ -563,8 +602,22 @@ fn text_index_at(text: &[u16], x: f64, y: f64) -> usize {
 }
 
 fn is_word_boundary(unit: u16) -> bool {
-    let ch = char::from_u32(unit as u32);
-    if ch.is_some_and(|c| c.is_whitespace()) || unit == 0xFEFF {
+    // JavaScript's `\s`: WhiteSpace plus LineTerminator without U+0085 (Rust's
+    // `char::is_whitespace` includes it) and with U+FEFF.
+    if matches!(
+        unit,
+        0x0009..=0x000D
+            | 0x0020
+            | 0x00A0
+            | 0x1680
+            | 0x2000..=0x200A
+            | 0x2028
+            | 0x2029
+            | 0x202F
+            | 0x205F
+            | 0x3000
+            | 0xFEFF
+    ) {
         return true;
     }
     matches!(
@@ -670,6 +723,7 @@ impl Gesture {
             Some(GestureDrag::TextSelect(_)) => Some("text-select"),
             Some(GestureDrag::Handled(handled)) => Some(handled.kind()),
             Some(GestureDrag::Guide(_)) => Some("guide"),
+            Some(GestureDrag::Vector(drag)) => Some(drag.kind()),
             None => self.canvas.drag.as_ref().map(Drag::kind),
         }
     }
@@ -759,6 +813,21 @@ impl Gesture {
         if self.click_count == 1 {
             self.selected_before_click_sequence = editor.state.selected_ids.clone();
         }
+        if editor.view.active_tool == "SELECT" && self.node_edit.is_some() {
+            let mods = Mods {
+                shift: p.shift,
+                alt: p.alt,
+                meta: p.meta,
+                ctrl: p.ctrl,
+            };
+            vector_gesture::press(self, editor, p.cx, p.cy, &mods)?;
+            editor.set_transforming(false);
+            return Ok(self.drag.is_some());
+        }
+        if editor.view.active_tool == "PEN" && self.node_edit.is_some() {
+            vector_gesture::pen_press(self, editor, g, p.cx, p.cy, p.alt)?;
+            return Ok(false);
+        }
         if editor.view.active_tool == "SELECT" && editor.e6.editing_text_id.is_some() {
             let handled = self.handle_text_edit_click(editor, g, p.cx, p.cy, p.shift)?;
             if handled {
@@ -774,7 +843,13 @@ impl Gesture {
             editor.set_transforming(false);
             return Ok(true);
         }
+        if p.button != 1 && !is_canvas_tool(editor.view.active_tool) {
+            return Err("TypeError: unknown canvas tool".to_owned());
+        }
         let started = self.canvas.press(editor, g, p)?;
+        if editor.view.active_tool == "PEN" && matches!(self.canvas.drag, Some(Drag::Pen(_))) {
+            self.cursor = Some(pen_cursor());
+        }
         if matches!(self.canvas.drag, Some(Drag::Move(_)))
             && let Some(Drag::Move(core)) = self.canvas.drag.take()
         {
@@ -823,6 +898,13 @@ impl Gesture {
         if self.drag.is_some() || self.canvas.drag.is_some() {
             return Ok(());
         }
+        if !is_canvas_tool(editor.view.active_tool) {
+            return Err("TypeError: unknown canvas tool".to_owned());
+        }
+        vector_gesture::hover(self, editor, p.cx, p.cy);
+        if editor.view.active_tool == "PEN" && self.node_edit.is_some() {
+            vector_gesture::pen_hover(self, editor, p.cx, p.cy);
+        }
         self.hover_state(editor, g, p, true, false)
     }
 
@@ -843,6 +925,10 @@ impl Gesture {
             };
             if let Some(cursor) = guide_cursor {
                 self.cursor = Some(cursor);
+            } else if self.node_edit.is_some() {
+                editor.set_overlay_id("setHoveredNode", None);
+                let deep = editor.view.measurement_mode == "deep" || p.meta || p.ctrl;
+                self.cursor = vector_gesture::cursor(self, editor, p.cx, p.cy, deep);
             } else {
                 self.canvas.hover(editor, g, p)?;
                 let hovered = self
@@ -915,6 +1001,15 @@ impl Gesture {
     pub fn move_to(&mut self, editor: &mut Editor, g: &mut Graph, p: Pointer) -> R<()> {
         self.last_pointer = Some(p);
         self.pointer_inside = true;
+        if matches!(self.drag, Some(GestureDrag::Vector(_))) {
+            let mods = Mods {
+                shift: p.shift,
+                alt: p.alt,
+                meta: p.meta,
+                ctrl: p.ctrl,
+            };
+            return vector_gesture::move_drag(self, editor, g, &p, &mods);
+        }
         match self.drag.take() {
             Some(GestureDrag::Move(mut state)) => {
                 let result = self.move_move(editor, g, &mut state, &p);
@@ -957,6 +1052,10 @@ impl Gesture {
                 }
                 result
             }
+            Some(GestureDrag::Vector(drag)) => {
+                self.drag = Some(GestureDrag::Vector(drag));
+                Ok(())
+            }
             None => self.canvas.move_to(editor, g, p),
         }
     }
@@ -965,6 +1064,12 @@ impl Gesture {
         if self.drag.is_none() && self.canvas.drag.is_none() {
             return Ok(());
         }
+        if matches!(self.drag, Some(GestureDrag::Vector(_)))
+            && vector_gesture::release(self, editor, g)?
+        {
+            return Ok(());
+        }
+        let releasing_pen = self.drag.is_none() && matches!(self.canvas.drag, Some(Drag::Pen(_)));
         match self.drag.take() {
             Some(GestureDrag::Move(state)) => {
                 self.move_up(editor, g, *state)?;
@@ -984,11 +1089,18 @@ impl Gesture {
             Some(GestureDrag::Guide(state)) => {
                 guide_drags::finish(self, editor, g, &state)?;
             }
+            Some(GestureDrag::Vector(drag)) => {
+                self.drag = Some(GestureDrag::Vector(drag));
+            }
             None => {
                 self.canvas.release(editor, g)?;
             }
         }
         editor.set_transforming(false);
+        if releasing_pen {
+            // onMouseUp returns from its pen-drag branch before clearing the cursor or refreshing.
+            return Ok(());
+        }
         self.cursor = None;
         let mode = self.measurement_mode(editor);
         editor.set_measurement_mode(mode);
@@ -1023,6 +1135,11 @@ impl Gesture {
             Some(GestureDrag::TextSelect(_)) => Ok(()),
             Some(GestureDrag::Handled(handled)) => handle_drags::cancel(self, editor, g, &handled),
             Some(GestureDrag::Guide(_)) => Ok(()),
+            Some(GestureDrag::Vector(drag)) => {
+                self.drag = Some(GestureDrag::Vector(drag));
+                vector_gesture::cancel(self, editor);
+                Ok(())
+            }
             None => self.canvas.cancel(editor, g),
         };
         editor.set_transforming(false);
@@ -1115,6 +1232,13 @@ impl Gesture {
 
     /// `confirmOrEditSelection` (`shell/keyboard/actions.ts:44`).
     fn confirm_or_edit_selection(&mut self, editor: &mut Editor, g: &mut Graph) -> R<()> {
+        if self.node_edit.is_some() {
+            let Some(mut es) = self.node_edit.take() else {
+                return Ok(());
+            };
+            vector_engine::exit_node_edit(editor, g, &mut es, true)?;
+            return Ok(());
+        }
         if editor.pen_shape().is_some() {
             editor.pen_commit(g, false)?;
             return Ok(());
@@ -1126,6 +1250,11 @@ impl Gesture {
         };
         if let Some(node) = &node {
             if kind_of(node) == "VECTOR" {
+                let id = node_id(node);
+                if let Some(es) = vector_engine::enter_node_edit(editor, g, &id)? {
+                    self.node_edit = Some(es);
+                    self.guide_guides.clear();
+                }
                 return Ok(());
             }
             let id = node_id(node);
@@ -1438,6 +1567,10 @@ impl Gesture {
         if handle_drags::start_value_edit(self, editor, g, p.cx, p.cy)? {
             return Ok(());
         }
+        if self.node_edit.is_some() {
+            vector_gesture::double_click(self, editor, p.cx, p.cy, p.meta || p.ctrl);
+            return Ok(());
+        }
         if editor.e6.editing_text_id.is_some() {
             return Ok(());
         }
@@ -1497,6 +1630,10 @@ impl Gesture {
             return Ok(());
         }
         if kind_of(&hit) == "VECTOR" {
+            if let Some(es) = vector_engine::enter_node_edit(editor, g, &hit_id)? {
+                self.node_edit = Some(es);
+                self.guide_guides.clear();
+            }
             return Ok(());
         }
         if g.generated_frame_text(&hit).is_some() {
@@ -1509,13 +1646,17 @@ impl Gesture {
 
     /// `cancelPointerInteraction` from a blur or pointer cancel: drops the drag and its overlays.
     pub fn cancel_interaction(&mut self, editor: &mut Editor, g: &mut Graph) -> R<()> {
+        let vector_cancel = matches!(self.drag, Some(GestureDrag::Vector(_)));
         let marquee = editor.view.marquee;
-        let result = if self.drag.is_some() || self.canvas.drag.is_some() {
+        let result = if vector_cancel {
+            vector_gesture::cancel(self, editor);
+            Ok(())
+        } else if self.drag.is_some() || self.canvas.drag.is_some() {
             self.cancel(editor, g)
         } else {
             Ok(())
         };
-        if marquee.is_some() {
+        if marquee.is_some() && !vector_cancel {
             // A cancelled marquee keeps its rectangle on the editor state, as TS does.
             editor.view.marquee = marquee;
         }
@@ -1567,6 +1708,9 @@ impl Gesture {
             if self.drag.is_some() {
                 return Ok(false);
             }
+            if vector_gesture::escape(self, editor, g)? {
+                return Ok(true);
+            }
             return self.canvas.escape(editor, g);
         }
         self.update_modifier(editor, g, code, true)?;
@@ -1578,6 +1722,19 @@ impl Gesture {
             return Ok(true);
         }
         Ok(false)
+    }
+
+    pub fn node_edit_key(
+        &mut self,
+        editor: &mut Editor,
+        g: &mut Graph,
+        chord: &KeyChord,
+    ) -> R<bool> {
+        vector_gesture::key_down(self, editor, g, chord)
+    }
+
+    pub fn node_edit_align(&mut self, editor: &mut Editor, axis: &str, mode: &str) {
+        vector_gesture::align(self, editor, axis, mode);
     }
 
     pub fn key_up(&mut self, editor: &mut Editor, g: &mut Graph, code: &str) -> R<bool> {
@@ -1725,6 +1882,7 @@ impl Gesture {
     ) -> Option<ShapeHandleHover> {
         if editor.view.host.read_only
             || editor.view.active_tool != "SELECT"
+            || self.node_edit.is_some()
             || editor.state.selected_ids.len() != 1
             || editor.e6.editing_text_id.is_some()
             || editor.pen_shape().is_some()

@@ -389,6 +389,7 @@ fn resize_snap(
         &active,
         &targets,
         g,
+        &[],
         &explicit,
         gesture.snapping,
         zoom,

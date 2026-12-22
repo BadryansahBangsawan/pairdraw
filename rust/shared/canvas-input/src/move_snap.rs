@@ -25,7 +25,7 @@ pub struct Guide {
 }
 
 impl Guide {
-    fn line(axis: &'static str, position: f64, from: f64, to: f64) -> Self {
+    pub(crate) fn line(axis: &'static str, position: f64, from: f64, to: f64) -> Self {
         Guide {
             axis,
             position,
@@ -64,7 +64,7 @@ fn world_bounds(g: &Graph, node: &SceneNode) -> Bounds {
 
 /// `worldBoundsNode(node, editor)` (snap.ts:78): a rotation-less synthetic node at its world
 /// bounds.
-fn world_bounds_node(g: &Graph, node: &SceneNode) -> SceneNode {
+pub(crate) fn world_bounds_node(g: &Graph, node: &SceneNode) -> SceneNode {
     let b = world_bounds(g, node);
     let mut out = node.clone();
     out.x = Field::Value(b.x);
@@ -390,6 +390,7 @@ pub fn resolve_object_pixel_snap(
     moving_bounds: &Bounds,
     targets: &[SceneNode],
     g: &mut Graph,
+    geometry_targets: &[Guide],
     explicit_targets: &[Guide],
     prefs: SnapPrefs,
     zoom: f64,
@@ -407,6 +408,8 @@ pub fn resolve_object_pixel_snap(
         moving_bounds.y + moving_bounds.height / 2.0,
         moving_bounds.y + moving_bounds.height,
     ];
+    let (geometry_x, geometry_y) =
+        nearest_per_axis(geometry_targets, &x_anchors, &y_anchors, threshold);
     let (explicit_x, explicit_y) =
         nearest_per_axis(explicit_targets, &x_anchors, &y_anchors, threshold);
     let objects = prefs.objects;
@@ -468,8 +471,15 @@ pub fn resolve_object_pixel_snap(
     } else {
         (0.0, 0.0)
     };
-    let winning = |explicit: &Option<(f64, Guide)>, matched: bool, delta: f64, pixel: f64| -> f64 {
-        if let Some((explicit_delta, _)) = explicit {
+    let winning = |geometry: &Option<(f64, Guide)>,
+                   explicit: &Option<(f64, Guide)>,
+                   matched: bool,
+                   delta: f64,
+                   pixel: f64|
+     -> f64 {
+        if let Some((geometry_delta, _)) = geometry {
+            *geometry_delta
+        } else if let Some((explicit_delta, _)) = explicit {
             *explicit_delta
         } else if matched {
             delta
@@ -477,15 +487,20 @@ pub fn resolve_object_pixel_snap(
             pixel
         }
     };
-    let correction_x = winning(&explicit_x, x_matched, x_delta, pixel_dx);
-    let correction_y = winning(&explicit_y, y_matched, y_delta, pixel_dy);
+    let correction_x = winning(&geometry_x, &explicit_x, x_matched, x_delta, pixel_dx);
+    let correction_y = winning(&geometry_y, &explicit_y, y_matched, y_delta, pixel_dy);
+    let geometry_guides: Vec<Guide> = [geometry_x.as_ref(), geometry_y.as_ref()]
+        .into_iter()
+        .flatten()
+        .map(|(_, guide)| guide.clone())
+        .collect();
     let explicit_guides: Vec<Guide> = [explicit_x.as_ref(), explicit_y.as_ref()]
         .into_iter()
         .flatten()
         .map(|(_, guide)| guide.clone())
         .collect();
-    let x_blocked = explicit_x.is_some();
-    let y_blocked = explicit_y.is_some();
+    let x_blocked = geometry_x.is_some();
+    let y_blocked = geometry_y.is_some();
     let spacing_guides = match &spacing {
         Some(targets) => {
             let moved_bounds = Bounds {
@@ -498,6 +513,7 @@ pub fn resolve_object_pixel_snap(
         None => Vec::new(),
     };
     let mut all: Vec<Guide> = Vec::new();
+    all.extend(geometry_guides);
     all.extend(
         explicit_guides
             .iter()
@@ -621,6 +637,7 @@ pub fn apply_move_snap(
         &selection_bounds,
         &targets,
         g,
+        &[],
         &explicit,
         prefs,
         zoom,

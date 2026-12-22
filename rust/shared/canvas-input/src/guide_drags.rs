@@ -306,7 +306,13 @@ pub fn move_guide(
         None => owner_at(editor, g, cx, cy),
     };
     drag.position = position_for(g, &drag.owner_id, drag.axis, cx, cy);
-    let source = if !drag.duplicate {
+    let has_source = !drag.duplicate
+        && drag.guide_id.as_ref().is_some_and(|id| !id.0.is_empty())
+        && drag
+            .original_owner_id
+            .as_ref()
+            .is_some_and(|id| !id.0.is_empty());
+    let source = if has_source {
         match (&drag.guide_id, &drag.original_owner_id) {
             (Some(guide), Some(owner)) => Some(GuideSelection {
                 owner_id: owner.clone(),
@@ -336,6 +342,15 @@ pub fn move_guide(
     Ok(())
 }
 
+fn guide_pair(drag: &GuideDrag) -> Option<(&JsString, &JsString)> {
+    let guide = drag.guide_id.as_ref().filter(|id| !id.0.is_empty())?;
+    let owner = drag
+        .original_owner_id
+        .as_ref()
+        .filter(|id| !id.0.is_empty())?;
+    Some((guide, owner))
+}
+
 /// `guideInput.finish(drag)` on release: writes the guide, moves or duplicates it, or drops it.
 pub fn finish(
     gesture: &mut Gesture,
@@ -346,13 +361,13 @@ pub fn finish(
     if drag.drag_started {
         if drag.current_screen_x < RULER_SIZE || drag.current_screen_y < RULER_SIZE {
             if !drag.duplicate
-                && let (Some(guide), Some(owner)) = (&drag.guide_id, &drag.original_owner_id)
+                && let Some((guide, owner)) = guide_pair(drag)
             {
                 editor.remove_guide(g, owner, guide)?;
                 set_selected_guide(editor, gesture, None);
             }
         } else if drag.duplicate {
-            if let (Some(guide), Some(owner)) = (&drag.guide_id, &drag.original_owner_id)
+            if let Some((guide, owner)) = guide_pair(drag)
                 && guide_source(g, owner, guide).is_some()
                 && let Some(id) = editor.add_guide(g, &drag.owner_id, drag.axis, drag.position)?
             {
@@ -365,7 +380,7 @@ pub fn finish(
                     }),
                 );
             }
-        } else if let (Some(guide), Some(owner)) = (&drag.guide_id, &drag.original_owner_id) {
+        } else if let Some((guide, owner)) = guide_pair(drag) {
             if drag.owner_id == *owner {
                 editor.move_guide(g, owner, guide, drag.position)?;
             } else {

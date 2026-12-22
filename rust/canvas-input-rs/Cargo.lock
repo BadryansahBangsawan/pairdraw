@@ -112,6 +112,8 @@ dependencies = [
  "pairdraw-scene-graph",
  "serde",
  "serde_json",
+ "sg-color",
+ "sg-vector-network",
 ]
 
 [[package]]

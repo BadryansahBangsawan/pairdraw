@@ -7,7 +7,7 @@ use std::rc::Rc;
 use scene_graph::scene::Graph;
 use scene_graph::scene::defaults::create_default_node;
 use scene_graph::types::{Field, JsString, NodeType, SceneNode, decode_node_patch};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// A fresh graph and its first page's id (`$page` in the script resolves to it).
 pub struct World {
@@ -139,6 +139,9 @@ pub fn sanitize_props(props: Option<&Value>) -> Value {
     }
     if let Some(text) = map.get("text").and_then(Value::as_str) {
         out.insert("text".to_owned(), Value::String(text.to_owned()));
+    }
+    if let Some(network) = map.get("vectorNetwork").and_then(sanitize_vector_network) {
+        out.insert("vectorNetwork".to_owned(), network);
     }
     if let Some(guides) = map.get("guides").and_then(Value::as_array) {
         let mut out_guides = Vec::new();
@@ -306,4 +309,116 @@ pub fn node_name(node: &scene_graph::types::SceneNode) -> String {
 
 pub fn js_string(text: &str) -> JsString {
     JsString::from(text)
+}
+
+fn sanitize_vector_network(value: &Value) -> Option<Value> {
+    let network = value.as_object()?;
+    let empty = Vec::new();
+    let vertices_raw = network
+        .get("vertices")
+        .and_then(Value::as_array)
+        .unwrap_or(&empty);
+    let segments_raw = network
+        .get("segments")
+        .and_then(Value::as_array)
+        .unwrap_or(&empty);
+    let regions_raw = network
+        .get("regions")
+        .and_then(Value::as_array)
+        .unwrap_or(&empty);
+    let mut vertices = Vec::new();
+    for item in vertices_raw {
+        let v = item.as_object()?;
+        let x = v
+            .get("x")
+            .and_then(Value::as_f64)
+            .filter(|n| n.is_finite())?;
+        let y = v
+            .get("y")
+            .and_then(Value::as_f64)
+            .filter(|n| n.is_finite())?;
+        let mut kept = serde_json::Map::new();
+        kept.insert("x".to_owned(), json!(x));
+        kept.insert("y".to_owned(), json!(y));
+        if let Some(cap) = v.get("strokeCap").and_then(Value::as_str) {
+            kept.insert("strokeCap".to_owned(), json!(cap));
+        }
+        if let Some(join) = v.get("strokeJoin").and_then(Value::as_str) {
+            kept.insert("strokeJoin".to_owned(), json!(join));
+        }
+        if let Some(radius) = v
+            .get("cornerRadius")
+            .and_then(Value::as_f64)
+            .filter(|n| n.is_finite())
+        {
+            kept.insert("cornerRadius".to_owned(), json!(radius));
+        }
+        if let Some(mirroring) = v.get("handleMirroring").and_then(Value::as_str)
+            && matches!(mirroring, "NONE" | "ANGLE" | "ANGLE_AND_LENGTH")
+        {
+            kept.insert("handleMirroring".to_owned(), json!(mirroring));
+        }
+        vertices.push(Value::Object(kept));
+    }
+    let count = vertices.len() as f64;
+    let in_range = |n: Option<&Value>| -> Option<f64> {
+        let n = n?.as_f64()?;
+        if n.fract() == 0.0 && n >= 0.0 && n < count {
+            Some(n)
+        } else {
+            None
+        }
+    };
+    let mut segments = Vec::new();
+    for item in segments_raw {
+        let seg = item.as_object()?;
+        let start = in_range(seg.get("start"))?;
+        let end = in_range(seg.get("end"))?;
+        let vector = |key: &str| -> Option<Value> {
+            let v = seg.get(key)?.as_object()?;
+            let x = v
+                .get("x")
+                .and_then(Value::as_f64)
+                .filter(|n| n.is_finite())?;
+            let y = v
+                .get("y")
+                .and_then(Value::as_f64)
+                .filter(|n| n.is_finite())?;
+            Some(json!({ "x": x, "y": y }))
+        };
+        let ts = vector("tangentStart")?;
+        let te = vector("tangentEnd")?;
+        segments.push(json!({ "start": start, "end": end, "tangentStart": ts, "tangentEnd": te }));
+    }
+    let segment_count = segments.len() as f64;
+    let seg_in_range = |n: Option<&Value>| -> Option<f64> {
+        let n = n?.as_f64()?;
+        if n.fract() == 0.0 && n >= 0.0 && n < segment_count {
+            Some(n)
+        } else {
+            None
+        }
+    };
+    let mut regions = Vec::new();
+    for item in regions_raw {
+        let r = item.as_object()?;
+        let rule = r.get("windingRule").and_then(Value::as_str)?;
+        if rule != "NONZERO" && rule != "EVENODD" {
+            return None;
+        }
+        let loops_raw = r.get("loops").and_then(Value::as_array)?;
+        let mut loops = Vec::new();
+        for loop_raw in loops_raw {
+            let loop_items = loop_raw.as_array()?;
+            let mut loop_indices = Vec::new();
+            for idx in loop_items {
+                loop_indices.push(seg_in_range(Some(idx))?);
+            }
+            loops.push(Value::Array(
+                loop_indices.iter().map(|n| json!(n)).collect(),
+            ));
+        }
+        regions.push(json!({ "windingRule": rule, "loops": loops }));
+    }
+    Some(json!({ "vertices": vertices, "segments": segments, "regions": regions }))
 }

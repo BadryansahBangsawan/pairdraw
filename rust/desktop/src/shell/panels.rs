@@ -21,8 +21,7 @@ use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 use super::paint::{Category, paint_of_stroke};
 use super::{Shell, layer_icons};
 use crate::{
-    App, EffectRowData, ExportRowData, FontRowData, LayerRowData, LayoutGridRowData, PageRowData,
-    PaintRowData, Panels,
+    App, EffectRowData, LayerRowData, LayoutGridRowData, PageRowData, PaintRowData, Panels,
 };
 
 /// `LAYER_TREE_ROW_HEIGHT` (`LayerTree/geometry.ts`).
@@ -46,8 +45,6 @@ pub struct PanelState {
     signature: Option<Signature>,
     /// What the colour picker edits (`paint::Target`): `fill:<i>`, `stroke:<i>`, `page`, …
     pub(super) picker: Option<String>,
-    fonts_open: bool,
-    font_query: String,
     /// The open select menu: its field and the value of each option.
     pub(super) menu: Option<(String, Vec<String>)>,
     /// Which layout guide row is expanded in `LayoutGridSection`.
@@ -255,7 +252,7 @@ fn node_icon_name(node: &SceneNode) -> &'static str {
     }
 }
 
-fn name_of(node: &SceneNode) -> String {
+pub(super) fn name_of(node: &SceneNode) -> String {
     node.name.value().map(JsString::spelled).unwrap_or_default()
 }
 
@@ -411,42 +408,6 @@ const EXPORT_FORMATS: [(&str, &str); 8] = [
     ("pptx", "PPTX"),
     ("drawio", "draw.io"),
 ];
-
-/// `TYPOGRAPHY_WEIGHTS`: the faces a family whose faces are unknown offers.
-const STANDARD_FACES: [(&str, f64); 9] = [
-    ("Thin", 100.0),
-    ("ExtraLight", 200.0),
-    ("Light", 300.0),
-    ("Regular", 400.0),
-    ("Medium", 500.0),
-    ("SemiBold", 600.0),
-    ("Bold", 700.0),
-    ("ExtraBold", 800.0),
-    ("Black", 900.0),
-];
-
-/// A face name's weight and slant ("Semi Bold Italic" is 600, italic).
-fn face_of_style(style: &str) -> (f64, bool) {
-    let spelled: String = style
-        .chars()
-        .filter(|c| !c.is_whitespace() && *c != '-')
-        .collect::<String>()
-        .to_lowercase();
-    let italic = spelled.contains("italic") || spelled.contains("oblique");
-    let base = spelled.replace("italic", "").replace("oblique", "");
-    let weight = match base.as_str() {
-        "thin" | "hairline" => 100.0,
-        "extralight" | "ultralight" => 200.0,
-        "light" => 300.0,
-        "medium" => 500.0,
-        "semibold" | "demibold" => 600.0,
-        "bold" => 700.0,
-        "extrabold" | "ultrabold" => 800.0,
-        "black" | "heavy" => 900.0,
-        _ => 400.0,
-    };
-    (weight, italic)
-}
 
 fn json_color(c: &Color) -> String {
     format!(r#"{{"r":{},"g":{},"b":{},"a":{}}}"#, c.r, c.g, c.b, c.a)
@@ -798,6 +759,8 @@ impl Shell {
         self.refresh_u9p2();
         self.refresh_ui5();
         self.refresh_icons();
+        self.refresh_fonts();
+        self.refresh_boards();
     }
 
     /// Refreshes the design panel alone, as a picker's drag previews its changes.
@@ -1236,75 +1199,6 @@ impl Shell {
         self.panels_state().picker.clone()
     }
 
-    // -- font picker ----------------------------------------------------------------------------
-
-    pub(super) fn open_fonts(&mut self, y: f32) {
-        {
-            let mut state = self.panels_state();
-            state.fonts_open = true;
-            state.font_query.clear();
-        }
-        self.show_fonts();
-        if let Some(window) = self.window() {
-            let panels = window.global::<Panels>();
-            panels.set_fonts_y(y);
-            panels.set_fonts_query(SharedString::new());
-            panels.set_fonts_open(true);
-        }
-    }
-
-    /// `FontPicker`'s list: `fontManager.listFamilyOptions()` (bundled, installed and web
-    /// families, sorted as the manager sorts them) filtered by the search.
-    fn show_fonts(&self) {
-        let Some(window) = self.window() else { return };
-        let query = self.panels_state().font_query.to_lowercase();
-        let current = window.global::<Panels>().get_font_family().to_string();
-        let mut options: Vec<(String, String)> = core_font_host::process_host()
-            .map(|host| {
-                host.borrow()
-                    .list_family_options()
-                    .into_iter()
-                    .filter(|o| o.source != core_font_host::FamilySource::Fallback)
-                    .map(|o| (o.family, o.source.as_str().to_uppercase()))
-                    .collect()
-            })
-            .unwrap_or_default();
-        if options.is_empty() {
-            options.push(("Inter".to_owned(), "BUNDLED".to_owned()));
-        }
-        let rows: Vec<FontRowData> = options
-            .into_iter()
-            .filter(|(f, _)| query.is_empty() || f.to_lowercase().contains(&query))
-            .filter(|(f, _)| !f.starts_with("Pairdraw "))
-            .map(|(family, source)| FontRowData {
-                selected: family == current,
-                family: family.into(),
-                source: source.into(),
-            })
-            .collect();
-        let chosen = rows.iter().position(|r| r.selected).unwrap_or(0);
-        let panels = window.global::<Panels>();
-        panels.set_fonts_scroll(chosen as f32 * 36.0);
-        panels.set_fonts(ModelRc::new(VecModel::from(rows)));
-    }
-
-    pub(super) fn fonts_query_edited(&mut self, query: &str) {
-        self.panels_state().font_query = query.to_owned();
-        self.show_fonts();
-    }
-
-    pub(super) fn font_chosen(&mut self, family: &str) {
-        let family = family.to_owned();
-        self.with_app(|app| {
-            let _ = set_text_style(
-                app,
-                "fontFamily",
-                &format!("{{\"fontFamily\":{}}}", serde_json::Value::from(family)),
-            );
-        });
-        self.fonts_close();
-    }
-
     /// Opens the option menu of the select field `field` under it (`AppSelect`).
     pub(super) fn open_menu(&mut self, field: &str, x: f32, y: f32, width: f32) {
         let Some(window) = self.window() else { return };
@@ -1313,6 +1207,19 @@ impl Shell {
         let paint_menu = self.paint_menu(field);
         let Some(app) = self.app() else { return };
         let app = app.borrow();
+        let own = self.board_menu(&app, field);
+        if let Some(menu) = own.or_else(|| self.memory_menu(&app, field)) {
+            let place = (x, y, width);
+            self.show_menu(
+                field,
+                &menu.label,
+                menu.options,
+                menu.current,
+                menu.icons,
+                place,
+            );
+            return;
+        }
         let nodes = selected_nodes(&app);
         let (menu, rest) = field.split_once(':').unwrap_or((field, ""));
         let index: usize = rest.parse().unwrap_or(0);
@@ -1325,11 +1232,13 @@ impl Shell {
             }
             "code-source" => (
                 "Source",
-                vec![
-                    ("design-jsx".to_owned(), "Design JSX".to_owned()),
-                    ("html-css".to_owned(), "HTML + CSS".to_owned()),
-                ],
+                super::code::code_sources(),
                 Some(self.u6.code_source.clone()),
+            ),
+            "code-icons" => (
+                "Icons",
+                self.code_icon_options(),
+                Some(self.code_icon_package()),
             ),
             "blend" => {
                 let modes: Vec<&str> = nodes
@@ -1408,6 +1317,25 @@ impl Shell {
                     ("STRETCH".to_owned(), "Stretch".to_owned()),
                 ];
                 ("Type", options, Some(current))
+            }
+            "export-scale" => {
+                let graph = app.document.graph();
+                let setting = nodes
+                    .first()
+                    .or_else(|| graph.node(&app.editor.state.current_page_id))
+                    .and_then(|node| node.export_settings.value()?.get(index).cloned());
+                let options = super::exports::EXPORT_SCALES
+                    .iter()
+                    .map(|scale| {
+                        let scale = number_text(*scale);
+                        (scale.clone(), format!("{scale}x"))
+                    })
+                    .collect();
+                (
+                    "Export scale",
+                    options,
+                    setting.map(|setting| number_text(setting.scale)),
+                )
             }
             "export-format" => {
                 let target = nodes.first().cloned().or_else(|| {
@@ -1526,47 +1454,24 @@ impl Shell {
                 )
             }
             "font-weight" => {
-                let texts: Vec<&SceneNode> = nodes.iter().filter(|n| kind(n) == "TEXT").collect();
-                let Some(first) = texts.first() else { return };
-                let family = first
-                    .font_family
-                    .value()
-                    .map(|f| f.to_string())
-                    .unwrap_or_default();
-                let italic = first.italic.value().copied().unwrap_or(false);
-                let mut faces: Vec<(String, f64)> = core_font_host::bundled_faces()
-                    .iter()
-                    .filter(|f| f.family == family)
-                    .map(|f| (f.style.to_owned(), face_of_style(f.style)))
-                    .filter(|(_, (_, i))| *i == italic)
-                    .map(|(style, (weight, _))| (style, weight))
-                    .collect();
+                let faces = self.face_options(&app);
                 if faces.is_empty() {
-                    faces = STANDARD_FACES
-                        .iter()
-                        .map(|(s, w)| {
-                            let name = if italic {
-                                if *s == "Regular" {
-                                    "Italic".to_owned()
-                                } else {
-                                    format!("{s} Italic")
-                                }
-                            } else {
-                                (*s).to_owned()
-                            };
-                            (name, *w)
-                        })
-                        .collect();
+                    return;
                 }
-                faces.sort_by(|a, b| a.1.total_cmp(&b.1));
-                faces.dedup_by(|a, b| a.0 == b.0);
                 let current = panels.get_font_weight().to_string();
-                let options = faces.into_iter().map(|(s, _)| (s.clone(), s)).collect();
+                let options = faces.into_iter().map(|s| (s.clone(), s)).collect();
                 ("Font weight", options, Some(current))
+            }
+            "replace-style" => {
+                let Some((styles, current)) = self.replace_style_menu(index) else {
+                    return;
+                };
+                let options = styles.into_iter().map(|s| (s.clone(), s)).collect();
+                ("Font style", options, Some(current))
             }
             _ => {
                 if let Some((label, options, current)) =
-                    super::dp2::open_dp2_menu(menu, index, &nodes)
+                    super::dp2::open_dp2_menu(menu, index, &app, &nodes)
                         .or_else(|| super::dp::open_dp_menu(menu, rest, index, &app, &nodes))
                 {
                     (label, options, current)
@@ -1575,39 +1480,42 @@ impl Shell {
                     let Some((label, options, current)) = self.open_u4_menu(field) else {
                         return;
                     };
-                    let current_index = current
-                        .and_then(|c| options.iter().position(|(v, l)| *v == c || *l == c))
-                        .map_or(-1, |i| i as i32);
-                    let labels: Vec<SharedString> =
-                        options.iter().map(|(_, l)| l.as_str().into()).collect();
-                    let values = options.into_iter().map(|(v, _)| v).collect();
-                    self.panels_state().menu = Some((field.to_owned(), values));
-                    panels.set_menu_label(label.into());
-                    panels.set_menu_off(ModelRc::default());
-                    panels.set_menu_items(ModelRc::new(VecModel::from(labels)));
-                    panels.set_menu_current(current_index);
-                    panels.set_menu_x(x);
-                    panels.set_menu_y(y);
-                    panels.set_menu_width(width);
-                    panels.set_menu_open(true);
+                    self.show_menu(field, label, options, current, Vec::new(), (x, y, width));
                     return;
                 }
             }
         };
+        drop(app);
+        self.show_menu(field, label, options, current, Vec::new(), (x, y, width));
+    }
+
+    /// Lists the options over the field at `place` (its left, top and width), each with its icon
+    /// when it has one.
+    fn show_menu(
+        &self,
+        field: &str,
+        label: &str,
+        options: Vec<(String, String)>,
+        current: Option<String>,
+        icons: Vec<slint::Image>,
+        place: (f32, f32, f32),
+    ) {
+        let Some(window) = self.window() else { return };
+        let panels = window.global::<Panels>();
         let current_index = current
             .and_then(|c| options.iter().position(|(v, l)| *v == c || *l == c))
             .map_or(-1, |i| i as i32);
         let labels: Vec<SharedString> = options.iter().map(|(_, l)| l.as_str().into()).collect();
         let values = options.into_iter().map(|(v, _)| v).collect();
-        drop(app);
         self.panels_state().menu = Some((field.to_owned(), values));
         panels.set_menu_label(label.into());
         panels.set_menu_off(ModelRc::default());
         panels.set_menu_items(ModelRc::new(VecModel::from(labels)));
+        panels.set_menu_icons(ModelRc::new(VecModel::from(icons)));
         panels.set_menu_current(current_index);
-        panels.set_menu_x(x);
-        panels.set_menu_y(y);
-        panels.set_menu_width(width);
+        panels.set_menu_x(place.0);
+        panels.set_menu_y(place.1);
+        panels.set_menu_width(place.2);
         panels.set_menu_open(true);
     }
 
@@ -1644,10 +1552,18 @@ impl Shell {
                 self.set_code_source(&value);
                 return;
             }
+            "code-icons" => {
+                self.set_code_icon_package(&value);
+                return;
+            }
             "blend" => format!("blend:{value}"),
             "effect-type" => format!("effect-type:{rest}:{value}"),
             "grid-pattern" => format!("grid-pattern:{rest}:{value}"),
             "grid-type" => format!("grid-type:{rest}:{value}"),
+            "export-scale" => {
+                self.design_field(&format!("export-scale:{rest}"), &value);
+                return;
+            }
             "export-format" => format!("export-format:{rest}:{value}"),
             "sizing" => {
                 if let Some(prop) = value.strip_prefix("add:") {
@@ -1672,15 +1588,20 @@ impl Shell {
                 format!("sizing:{rest}:{value}")
             }
             "font-weight" => {
-                let (weight, italic) = face_of_style(&value);
-                let json = format!(
-                    r#"{{"fontWeight":{weight},"italic":{italic},"fontStyle":{}}}"#,
-                    serde_json::Value::from(value.as_str())
-                );
-                self.with_app(|app| {
-                    let _ = set_text_style(app, "fontStyle", &json);
-                });
+                self.choose_face(&value);
                 self.after_panel_edit();
+                return;
+            }
+            field if field.starts_with("board-") => {
+                self.pick_board_menu(field, &value);
+                return;
+            }
+            "memory-enforce" => {
+                self.pick_memory_menu(&field, &value);
+                return;
+            }
+            "replace-style" => {
+                self.pick_replace_style(rest.parse().unwrap_or(0), &value);
                 return;
             }
             _ => {
@@ -1707,15 +1628,6 @@ impl Shell {
         if let Some(window) = self.window() {
             window.global::<Panels>().set_menu_open(false);
         }
-    }
-
-    pub(super) fn fonts_close(&mut self) {
-        self.panels_state().fonts_open = false;
-        if let Some(window) = self.window() {
-            window.global::<Panels>().set_fonts_open(false);
-        }
-        self.after_panel_edit();
-        self.focus_canvas();
     }
 }
 
@@ -1864,10 +1776,7 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
         panels.set_page_hex(hex(&color).into());
         panels.set_page_opacity(number_text((color.a * 100.0).round()).into());
         panels.set_show_typography(false);
-        panels.set_exports(ModelRc::new(VecModel::from(Vec::<ExportRowData>::new())));
-        panels.set_export_target_name(SharedString::new());
-        panels.set_export_srgb_note(false);
-        panels.set_export_pdf_pages_note(false);
+        super::exports::fill_exports(panels, app, &[]);
         super::dp::fill_dp(panels, app, state);
         super::dp2::fill_dp2(panels, app, state);
         return;
@@ -2066,7 +1975,9 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
             panels.set_layout_grids(m)
         });
     }
-    let texts: Vec<&&SceneNode> = nodes.iter().filter(|n| kind(n) == "TEXT").collect();
+    let texts: Vec<&SceneNode> = (nodes.iter())
+        .filter_map(|n| typography_text(graph, n))
+        .collect();
     panels.set_show_typography(!texts.is_empty());
     if !texts.is_empty() {
         // While text is edited, the panel shows the selected characters' style
@@ -2124,12 +2035,10 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
             .into(),
         );
         panels.set_letter_spacing(
-            shared(texts.iter().map(|n| match n.letter_spacing.value() {
-                Some(length) if length.unit.as_str() == "PERCENT" => {
-                    format!("{}%", number_text(panel_number(length.value)))
-                }
-                Some(length) => number_text(panel_number(length.value)),
-                None => "0%".to_owned(),
+            // The unit stands beside the field.
+            shared(texts.iter().map(|n| {
+                let length = n.letter_spacing.value();
+                length.map_or_else(|| "0".to_owned(), |l| number_text(panel_number(l.value)))
             }))
             .into(),
         );
@@ -2152,8 +2061,6 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
     panels.set_fills_mixed(fills_mixed);
     panels.set_strokes_mixed(strokes_mixed);
     panels.set_effects_mixed(effects_mixed);
-    // Exports show the first layer's.
-    let first = nodes[0];
     let fills: Vec<PaintRowData> = fill_node
         .fills
         .value()
@@ -2206,55 +2113,10 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
         .unwrap_or_default();
     let effects = if effects_mixed { Vec::new() } else { effects };
     sync_rows(panels.get_effects(), effects, |m| panels.set_effects(m));
-    let exports: Vec<ExportRowData> = first
-        .export_settings
-        .value()
-        .map(|exports| {
-            exports
-                .iter()
-                .enumerate()
-                .map(|(index, export)| {
-                    let fmt = export.format.as_str();
-                    ExportRowData {
-                        index: index as i32,
-                        scale: format!("{}x", number_text(export.scale)).into(),
-                        format: fmt.to_uppercase().into(),
-                        quality: number_text(export.quality.value().copied().unwrap_or(90.0))
-                            .into(),
-                        supports_scale: crate::export::format_supports_scale(fmt),
-                        supports_quality: crate::export::format_supports_quality(fmt),
-                        is_html: fmt.eq_ignore_ascii_case("html"),
-                    }
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    let is_p3 = String::from_utf16_lossy(&graph.document_color_space.0) == "display-p3";
-    let maps_srgb = first.export_settings.value().is_some_and(|list| {
-        list.iter()
-            .any(|e| crate::export::format_maps_to_srgb(e.format.as_str()))
-    });
-    let pdf_pages = nodes.len() > 1
-        && first.export_settings.value().is_some_and(|list| {
-            list.iter()
-                .any(|e| e.format.as_str().eq_ignore_ascii_case("pdf"))
-        });
-    let target_name = if nodes.len() == 1 {
-        name_of(nodes[0])
-    } else if nodes.len() > 1 {
-        "Export".to_owned()
-    } else {
-        graph
-            .node(&app.editor.state.current_page_id)
-            .map(name_of)
-            .unwrap_or_else(|| "Page".to_owned())
-    };
-    panels.set_export_target_name(target_name.into());
-    panels.set_export_srgb_note(is_p3 && maps_srgb);
-    panels.set_export_pdf_pages_note(pdf_pages);
-    sync_rows(panels.get_exports(), exports, |m| panels.set_exports(m));
+    super::exports::fill_exports(panels, app, &nodes);
     super::dp::fill_dp(panels, app, state);
     super::dp2::fill_dp2(panels, app, state);
+    super::boards::hide_sections(panels, &nodes);
 }
 
 /// A paint's row: its swatch (`fillSwatchBackground`), its name or hex code and its opacity.
@@ -2288,6 +2150,56 @@ fn paint_row(
         kind_label: category.swatch_label().into(),
         blend_label: blend_label.into(),
     }
+}
+
+/// `useTextLength`: a typed line height or letter spacing with its unit. A bare number keeps the
+/// unit the texts share, and is in pixels when they share none.
+fn text_length<'a>(
+    app: &App,
+    typed: &'a str,
+    unit_of: impl Fn(&SceneNode) -> Option<&'static str>,
+) -> (&'a str, &'static str) {
+    if let Some(number) = typed.strip_suffix('%') {
+        return (number, "PERCENT");
+    }
+    if let Some(number) = typed.strip_suffix("px") {
+        return (number, "PIXELS");
+    }
+    let texts = selected_texts(app);
+    let mut units = texts.iter().filter_map(unit_of);
+    let unit = units.next().unwrap_or("PIXELS");
+    if units.all(|other| other == unit) {
+        (typed, unit)
+    } else {
+        (typed, "PIXELS")
+    }
+}
+
+/// `typographyTargets`: the text a layer's typography edits, its own or its label's when it is a
+/// shape with text.
+pub(super) fn typography_text<'g>(
+    graph: &'g scene_graph::scene::Graph,
+    node: &'g SceneNode,
+) -> Option<&'g SceneNode> {
+    if kind(node) == "TEXT" {
+        Some(node)
+    } else {
+        design_jsx::shapes::label(graph, node)
+    }
+}
+
+/// The texts the Typography section shows and edits.
+pub(super) fn selected_texts(app: &App) -> Vec<SceneNode> {
+    let graph = app.document.graph();
+    (selected_nodes(app).iter())
+        .filter_map(|node| typography_text(graph, node).cloned())
+        .collect()
+}
+
+pub(super) fn selected_text_ids(app: &App) -> Vec<JsString> {
+    (selected_texts(app).iter())
+        .filter_map(|text| text.id.value().cloned())
+        .collect()
 }
 
 pub(super) fn selected_nodes(app: &App) -> Vec<SceneNode> {
@@ -2530,12 +2442,8 @@ fn commit_field(app: &mut App, id: &str, text: &str) -> Result<(), String> {
             editor.commit_preview(g)
         }
         "font-size" => {
-            let current = shared(
-                nodes
-                    .iter()
-                    .filter(|n| kind(n) == "TEXT")
-                    .map(|n| number_text(num(&n.font_size))),
-            );
+            let current =
+                shared((selected_texts(app).iter()).map(|n| number_text(num(&n.font_size))));
             let Some(value) = typed(text, &current) else {
                 return Ok(());
             };
@@ -2546,25 +2454,25 @@ fn commit_field(app: &mut App, id: &str, text: &str) -> Result<(), String> {
             let trimmed = text.trim();
             let json = if trimmed.eq_ignore_ascii_case("auto") || trimmed.is_empty() {
                 r#"{"lineHeight":null}"#.to_owned()
-            } else if let Some(percent) = trimmed.strip_suffix('%') {
-                let Some(value) = typed(percent, "") else {
-                    return Ok(());
-                };
-                format!(r#"{{"lineHeight":{{"unit":"PERCENT","value":{value}}}}}"#)
             } else {
-                let Some(value) = typed(trimmed, "") else {
+                let (number, unit) = text_length(app, trimmed, |node| {
+                    let length = node.line_height.value()?.as_ref();
+                    length.map(|length| length.unit.as_str())
+                });
+                let Some(value) = typed(number, "") else {
                     return Ok(());
                 };
-                format!(r#"{{"lineHeight":{{"unit":"PIXELS","value":{value}}}}}"#)
+                format!(r#"{{"lineHeight":{{"unit":"{unit}","value":{value}}}}}"#)
             };
             set_text_style(app, "lineHeight", &json)
         }
         "letter-spacing" => {
             let trimmed = text.trim();
-            let (number, unit) = match trimmed.strip_suffix('%') {
-                Some(n) => (n, "PERCENT"),
-                None => (trimmed, "PIXELS"),
-            };
+            let (number, unit) = text_length(app, trimmed, |node| {
+                node.letter_spacing
+                    .value()
+                    .map(|length| length.unit.as_str())
+            });
             let Some(value) = typed(number, "") else {
                 return Ok(());
             };
@@ -2616,7 +2524,7 @@ fn commit_field(app: &mut App, id: &str, text: &str) -> Result<(), String> {
                 .strip_prefix("export-scale:")
                 .and_then(|i| i.parse::<usize>().ok())
             {
-                let Some(value) = typed(text.trim_end_matches(['x', 'X']), "") else {
+                let Some(value) = super::exports::typed_scale(text) else {
                     return Ok(());
                 };
                 let App {
@@ -2658,7 +2566,7 @@ fn commit_field(app: &mut App, id: &str, text: &str) -> Result<(), String> {
                 };
                 edit_exports(editor, g, &targets, "Update export quality", |list| {
                     if let Some(setting) = list.get_mut(index) {
-                        setting.quality = Field::Value(value.round().clamp(0.0, 100.0));
+                        setting.quality = Field::Value(value.round().clamp(1.0, 100.0));
                     }
                 })?;
             }
@@ -2684,21 +2592,24 @@ fn commit_field(app: &mut App, id: &str, text: &str) -> Result<(), String> {
 /// resizes the layer has the faces its runs ask for) and after it: a face the change asked for
 /// lays its texts out again once loaded, as the TS font status does (`fonts/status.ts`).
 fn set_text_style(app: &mut App, key: &str, json: &str) -> Result<(), String> {
+    with_measured_text(app, |app| apply_text_style(app, key, json))
+}
+
+/// Runs an edit of the selected texts with their faces loaded, and measures them after it.
+pub(super) fn with_measured_text(
+    app: &mut App,
+    edit: impl FnOnce(&mut App) -> Result<(), String>,
+) -> Result<(), String> {
     let page = app.page_id.clone();
     let _ = app.render.prepare(app.document.graph(), &page);
     let result = {
         // The measure takes the faces loaded when it is installed.
         let _measurer = app.render.font_host().map(|host| host.install());
-        apply_text_style(app, key, json)
+        edit(app)
     };
     let _ = app.render.prepare(app.document.graph(), &page);
     let _measurer = app.render.font_host().map(|host| host.install());
-    let texts: Vec<JsString> = selected_nodes(app)
-        .iter()
-        .filter(|n| kind(n) == "TEXT")
-        .map(|n| JsString::from(id_of(n).as_str()))
-        .collect();
-    for id in &texts {
+    for id in &selected_text_ids(app) {
         let _ = core_editor::e6::size_auto_resizing_text(app.document.graph_mut(), id, false);
     }
     result
@@ -2744,10 +2655,7 @@ fn apply_text_style(app: &mut App, key: &str, json: &str) -> Result<(), String> 
             return Ok(());
         }
     }
-    let targets: Vec<SceneNode> = selected_nodes(app)
-        .into_iter()
-        .filter(|n| kind(n) == "TEXT")
-        .collect();
+    let targets = selected_texts(app);
     if targets.is_empty() {
         return Ok(());
     }
@@ -2810,6 +2718,7 @@ fn edit_paints(
 /// A Design panel button's action on the selection.
 fn run_action(app: &mut App, action: &str) -> Result<(), String> {
     let nodes = selected_nodes(app);
+    let texts = selected_texts(app);
     let ids: Vec<JsString> = nodes
         .iter()
         .map(|n| JsString::from(id_of(n).as_str()))
@@ -3218,7 +3127,7 @@ fn run_action(app: &mut App, action: &str) -> Result<(), String> {
             };
             let label = JsString::from("Change text alignment");
             editor.run_batch(g, &label, |editor, g| {
-                for node in nodes.iter().filter(|n| kind(n) == "TEXT") {
+                for node in &texts {
                     editor.update_node_with_undo(
                         g,
                         &JsString::from(id_of(node).as_str()),
@@ -3772,18 +3681,6 @@ pub(super) fn install(window: &crate::MainWindow, shell: &std::rc::Rc<RefCell<Sh
     {
         let with = with.clone();
         panels.on_open_fonts(move |y| with(&|s| s.open_fonts(y)));
-    }
-    {
-        let with = with.clone();
-        panels.on_fonts_query_edited(move |query| with(&|s| s.fonts_query_edited(&query)));
-    }
-    {
-        let with = with.clone();
-        panels.on_font_chosen(move |family| with(&|s| s.font_chosen(&family)));
-    }
-    {
-        let with = with.clone();
-        panels.on_fonts_close(move || with(&|s| s.fonts_close()));
     }
     {
         let with = with.clone();

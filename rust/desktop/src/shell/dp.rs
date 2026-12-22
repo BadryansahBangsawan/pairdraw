@@ -1419,7 +1419,9 @@ pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
     }
 
     // Extended Typography (`TypographySection.vue`).
-    let texts: Vec<&&SceneNode> = nodes.iter().filter(|n| kind_of(n) == "TEXT").collect();
+    let texts: Vec<&SceneNode> = (nodes.iter())
+        .filter_map(|n| super::panels::typography_text(graph, n))
+        .collect();
     if !texts.is_empty() {
         let t = texts[0];
         let dir = t
@@ -2018,8 +2020,7 @@ pub(super) fn open_dp_menu(
             Some(("Blend mode", options, Some(cur)))
         }
         "text-direction" => {
-            let cur = nodes
-                .first()
+            let cur = (super::panels::selected_texts(app).first())
                 .and_then(|n| n.text_direction.value())
                 .map_or("AUTO", |d| d.as_str())
                 .to_owned();
@@ -2031,8 +2032,7 @@ pub(super) fn open_dp_menu(
             Some(("Direction", options, Some(cur)))
         }
         "text-case" => {
-            let cur = nodes
-                .first()
+            let cur = (super::panels::selected_texts(app).first())
                 .and_then(|n| n.text_case.value())
                 .map_or("ORIGINAL", |c| c.as_str())
                 .to_owned();
@@ -2045,8 +2045,7 @@ pub(super) fn open_dp_menu(
             Some(("Text case", options, Some(cur)))
         }
         "text-truncation" => {
-            let cur = nodes
-                .first()
+            let cur = (super::panels::selected_texts(app).first())
                 .and_then(|n| n.text_truncation.value())
                 .map_or("DISABLED", |t| t.as_str())
                 .to_owned();
@@ -2091,6 +2090,7 @@ pub(super) fn pick_dp_menu(
     value: &str,
 ) -> Result<bool, String> {
     let ids = app.editor.state.selected_ids.clone();
+    let text_ids = super::panels::selected_text_ids(app);
     match menu {
         "frame-preset" => {
             resize_frame_to_preset(app, value)?;
@@ -2456,8 +2456,8 @@ pub(super) fn pick_dp_menu(
             let g = document.graph_mut();
             let label = JsString::from("Change text direction");
             editor.run_batch(g, &label, |editor, g| {
-                for id in &ids {
-                    if g.node(id).is_some_and(|n| kind_of(n) == "TEXT") {
+                for id in &text_ids {
+                    if g.node(id).is_some() {
                         editor.update_node_with_undo(
                             g,
                             id,
@@ -2480,8 +2480,8 @@ pub(super) fn pick_dp_menu(
             let g = document.graph_mut();
             let label = JsString::from("Change text case");
             editor.run_batch(g, &label, |editor, g| {
-                for id in &ids {
-                    if g.node(id).is_some_and(|n| kind_of(n) == "TEXT") {
+                for id in &text_ids {
+                    if g.node(id).is_some() {
                         editor.update_node_with_undo(
                             g,
                             id,
@@ -2505,8 +2505,8 @@ pub(super) fn pick_dp_menu(
             let g = document.graph_mut();
             let label = JsString::from("Change truncation");
             editor.run_batch(g, &label, |editor, g| {
-                for id in &ids {
-                    if g.node(id).is_some_and(|n| kind_of(n) == "TEXT") {
+                for id in &text_ids {
+                    if g.node(id).is_some() {
                         let mut fields = vec![NodeField::Texttruncation(Slot::Value(t))];
                         if t == TextTruncation::Ending
                             && g.node(id)
@@ -2728,6 +2728,7 @@ pub(super) fn run_dp_action(
     action: &str,
 ) -> Result<bool, String> {
     let ids = app.editor.state.selected_ids.clone();
+    let text_ids = super::panels::selected_text_ids(app);
     let (head, rest) = action.split_once(':').unwrap_or((action, ""));
     match head {
         "ignore-al" | "abs-pos" => {
@@ -3006,8 +3007,8 @@ pub(super) fn run_dp_action(
             } = app;
             let g = document.graph_mut();
             editor.run_batch(g, &label, |editor, g| {
-                for id in &ids {
-                    if g.node(id).is_some_and(|n| kind_of(n) == "TEXT") {
+                for id in &text_ids {
+                    if g.node(id).is_some() {
                         editor.update_node_with_undo(
                             g,
                             id,
@@ -3033,8 +3034,8 @@ pub(super) fn run_dp_action(
             } = app;
             let g = document.graph_mut();
             editor.run_batch(g, &label, |editor, g| {
-                for id in &ids {
-                    if g.node(id).is_some_and(|n| kind_of(n) == "TEXT") {
+                for id in &text_ids {
+                    if g.node(id).is_some() {
                         editor.update_node_with_undo(
                             g,
                             id,
@@ -3061,8 +3062,8 @@ pub(super) fn run_dp_action(
             } = app;
             let g = document.graph_mut();
             editor.run_batch(g, &label, |editor, g| {
-                for id in &ids {
-                    if g.node(id).is_some_and(|n| kind_of(n) == "TEXT") {
+                for id in &text_ids {
+                    if g.node(id).is_some() {
                         editor.update_node_with_undo(
                             g,
                             id,
@@ -3097,8 +3098,8 @@ pub(super) fn run_dp_action(
             } = app;
             let g = document.graph_mut();
             editor.run_batch(g, &label, |editor, g| {
-                for id in &ids {
-                    if g.node(id).is_some_and(|n| kind_of(n) == "TEXT") {
+                for id in &text_ids {
+                    if g.node(id).is_some() {
                         editor.update_node_with_undo(
                             g,
                             id,
@@ -3122,8 +3123,8 @@ pub(super) fn run_dp_action(
             } = app;
             let g = document.graph_mut();
             editor.run_batch(g, &label, |editor, g| {
-                for id in &ids {
-                    if g.node(id).is_some_and(|n| kind_of(n) == "TEXT") {
+                for id in &text_ids {
+                    if g.node(id).is_some() {
                         editor.update_node_with_undo(
                             g,
                             id,
@@ -3213,6 +3214,7 @@ pub(super) fn commit_dp_field(
     text: &str,
 ) -> Result<bool, String> {
     let ids = app.editor.state.selected_ids.clone();
+    let text_ids = super::panels::selected_text_ids(app);
     let Some(first_id) = ids.first().cloned() else {
         return Ok(false);
     };
@@ -3618,8 +3620,8 @@ pub(super) fn commit_dp_field(
             let g = document.graph_mut();
             let label = JsString::from("Change maximum lines");
             editor.run_batch(g, &label, |editor, g| {
-                for nid in &ids {
-                    if g.node(nid).is_some_and(|n| kind_of(n) == "TEXT") {
+                for nid in &text_ids {
+                    if g.node(nid).is_some() {
                         editor.update_node_with_undo(
                             g,
                             nid,
@@ -3648,8 +3650,8 @@ pub(super) fn commit_dp_field(
             let g = document.graph_mut();
             let label = JsString::from("Change paragraph spacing");
             editor.run_batch(g, &label, |editor, g| {
-                for nid in &ids {
-                    if g.node(nid).is_some_and(|n| kind_of(n) == "TEXT") {
+                for nid in &text_ids {
+                    if g.node(nid).is_some() {
                         editor.update_node_with_undo(
                             g,
                             nid,

@@ -725,6 +725,10 @@ impl Shell {
     /// else the entered containers are left, the selection cleared and the tool set to Move.
     pub fn escape_or_deselect(&mut self) -> bool {
         if self.escape_icon_overlay()
+            || self.escape_fonts_overlay()
+            || self.escape_boards_overlay()
+            || self.escape_check_overlay()
+            || self.escape_memory_overlay()
             || self.escape_ui5_overlay()
             || self.escape_u9p2_overlay()
             || self.escape_u9_overlay()

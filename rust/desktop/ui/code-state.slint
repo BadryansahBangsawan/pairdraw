@@ -1,0 +1,49 @@
+// The state of the code view (`code-view.slint`). `src/shell/code.rs` writes it.
+
+/// A run of code in one colour, placed by its line on screen and its column.
+export struct CodeRunData {
+    line: int,
+    column: int,
+    text: string,
+    /// 0 plain, 1 keyword, 2 tag or type, 3 string, 4 number, 5 comment, 6 punctuation.
+    kind: int,
+}
+
+export struct CodeNumberData {
+    line: int,
+    number: int,
+    active: bool,
+}
+
+/// The selected part of a line on screen.
+export struct CodeBandData {
+    line: int,
+    column: int,
+    columns: int,
+}
+
+export global Code {
+    in-out property <[CodeRunData]> runs;
+    in-out property <[CodeNumberData]> numbers;
+    in-out property <[CodeBandData]> bands;
+    /// The lines on screen the code takes, and those of the line last clicked.
+    in-out property <int> lines;
+    in-out property <int> active-line;
+    in-out property <int> active-lines: 1;
+    in-out property <length> gutter: 24px;
+    in-out property <string> label;
+
+    /// Whether the panel offers icon packages, as it does for components.
+    in-out property <bool> components;
+    in-out property <string> icons-label;
+    in-out property <string> icons;
+    in-out property <string> empty-label;
+    in-out property <string> empty-detail;
+
+    /// The view's width, height, scroll and the width of a character.
+    callback measured(length, length, length, length);
+    /// A press, or a drag from it: a line on screen, a column and whether it extends.
+    callback point(int, int, bool);
+    callback select-all();
+    callback copy();
+}

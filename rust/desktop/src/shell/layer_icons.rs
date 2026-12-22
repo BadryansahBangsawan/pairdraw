@@ -198,7 +198,7 @@ fn outline_svg(node: &SceneNode) -> Option<String> {
 }
 
 /// `shapeKindIconSVG(kind)`, from the geometry the canvas draws the kind from.
-fn shape_kind_icon(kind: ShapeWithTextType) -> slint::Image {
+pub(super) fn shape_kind_icon(kind: ShapeWithTextType) -> slint::Image {
     KINDS.with(|cache| {
         if let Some((_, image)) = cache.borrow().iter().find(|(known, _)| *known == kind) {
             return image.clone();

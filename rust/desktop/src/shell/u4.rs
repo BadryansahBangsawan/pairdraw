@@ -1,23 +1,14 @@
-//! Components/variants, variables dialog and panel bindings, comments mode,
-//! design memory, and design check (Lint) UI for `Shell` (milestone 4, slice U4).
+//! Comments mode and the design memory sections for `Shell` (milestone 4, slice U4).
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use app_collab_extras::comments::format::comment_preview;
 use app_collab_extras::design_memory::{
-    DesignMemoryUiState, allow_design_memory_value, create_design_memory_from_document,
-    describe_design_memory_json, learn_design_memory, open_design_memory_dialog,
-    show_design_example, toggle_design_examples,
+    DesignMemoryUiState, create_design_memory_from_document, describe_design_memory_json,
+    learn_design_memory, open_design_memory_dialog, toggle_design_examples,
 };
-use app_design_extras::design_check::format::DesignCheckMessages;
-use app_design_extras::design_check::issues::{
-    group_issues_by_rule, issues_within, to_design_issues,
-};
-use app_design_extras::design_check::session::parse_lint_fix_requests;
-use core_editor::e7::fixes::apply_lint_fixes;
-use core_editor::e7::lint::{LintOptions, lint};
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
 use scene_graph::scene::extra::edit_comment_thread;
@@ -25,12 +16,8 @@ use scene_graph::types::{Color, Field, JsString, NodeField, NodePatch, SceneNode
 use serde_json::{Value, json};
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
-use super::{Shell, ToastTone};
-use crate::{
-    App, CommentPinData, CommentReplyData, CommentThreadRowData, DesignMemoryDecisionData,
-    DesignMemoryExampleData, DesignMemoryRuleData, LintGroupRowData, LintIssueRowData, MainWindow,
-    Panels, U4,
-};
+use super::{Shell, ToastTone, memory};
+use crate::{App, CommentPinData, CommentReplyData, CommentThreadRowData, MainWindow, U4};
 
 // `src/app/collab/guest-name.ts`
 const GUEST_COLORS: &[&str] = &[
@@ -255,14 +242,6 @@ pub struct U4UiState {
     // Design memory
     pub dm_state: DesignMemoryUiState,
 
-    // Design check (Lint)
-    pub lint_scope: String,
-    pub lint_show_error: bool,
-    pub lint_show_warning: bool,
-    pub lint_show_info: bool,
-    pub lint_group_open: BTreeMap<String, bool>,
-    pub lint_issues_cache: Vec<Value>,
-
     // Misc
     pub next_seq: u64,
     pub refresh_gen: u64,
@@ -284,12 +263,6 @@ impl Default for U4UiState {
             comment_author_color,
             comp_doc_link_invalid: false,
             dm_state: DesignMemoryUiState::default(),
-            lint_scope: "page".to_owned(),
-            lint_show_error: true,
-            lint_show_warning: true,
-            lint_show_info: true,
-            lint_group_open: BTreeMap::new(),
-            lint_issues_cache: Vec::new(),
             next_seq: 1,
             refresh_gen: 0,
         }
@@ -350,43 +323,6 @@ pub fn comments_for_dump(graph: &Graph) -> Vec<Value> {
         }));
     }
     out
-}
-
-fn lint_config_for_scope(app: &App, scope: &str) -> LintOptions {
-    let root_ids = match scope {
-        "selection" => app.editor.state.selected_ids.clone(),
-        "document" => app.document.graph().get_pages(false),
-        _ => vec![app.editor.state.current_page_id.clone()],
-    };
-    LintOptions {
-        preset: Some("recommended".to_owned()),
-        root_ids,
-        ..LintOptions::default()
-    }
-}
-
-fn run_lint_check(app: &App, scope: &str) -> Vec<Value> {
-    let opts = lint_config_for_scope(app, scope);
-    let Ok(json_text) = lint(app.document.graph(), &opts) else {
-        return Vec::new();
-    };
-    let Ok(val) = serde_json::from_str::<Value>(&json_text) else {
-        return Vec::new();
-    };
-    let raw: Vec<Value> = val
-        .get("messages")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    let page_id = s_of(&app.editor.state.current_page_id);
-    let issues = to_design_issues(&raw, &page_id);
-    if scope == "selection" {
-        let roots: std::collections::HashSet<String> =
-            app.editor.state.selected_ids.iter().map(s_of).collect();
-        issues_within(&issues, app.document.graph(), &roots)
-    } else {
-        issues
-    }
 }
 
 /// The component commands of `useSelectionCapabilities()`; `None` for other ids.
@@ -587,7 +523,7 @@ impl Shell {
         u4.set_var_count(var_count as i32);
         u4.set_var_collection_count(col_count as i32);
 
-        let mut u4_state = self.u4.borrow_mut();
+        let u4_state = self.u4.borrow();
 
         self.prototype.refresh(&window, Some(&app));
 
@@ -749,10 +685,6 @@ impl Shell {
         let dm_json = core_editor::Editor::design_memory(g).map(|v| app_collab_extras::from_js(&v));
         let dm_exists = dm_json.is_some();
         u4.set_dm_exists(dm_exists);
-        u4.set_dm_dialog_open(
-            u4_state.dm_state.open && (dm_exists || u4_state.dm_state.learn_from.is_some()),
-        );
-        u4.set_dm_learning(u4_state.dm_state.learn_from.is_some());
         let design_sel_ids: Vec<String> = sel_nodes
             .iter()
             .filter_map(|n| {
@@ -781,285 +713,28 @@ impl Shell {
             u4.set_dm_selection_pinned(
                 !design_sel_ids.is_empty() && design_sel_ids.iter().all(|id| ex_ids.contains(id)),
             );
-            if u4_state.dm_state.open || u4_state.dm_state.learn_from.is_some() {
-                let report = describe_design_memory_json(g).ok();
-                let count_group = |key: &str| -> usize {
-                    report
-                        .as_ref()
-                        .and_then(|r| r.get("groups"))
-                        .and_then(|gr| gr.get(key))
-                        .map(|g| {
-                            g.get("allowed")
-                                .and_then(Value::as_array)
-                                .map_or(0, Vec::len)
-                                + g.get("more").and_then(Value::as_u64).unwrap_or(0) as usize
-                        })
-                        .unwrap_or(0)
+            // The summary shows while nothing is selected.
+            if sel.is_empty() {
+                let report = describe_design_memory_json(g).unwrap_or_default();
+                let allowed = |group: &str| {
+                    let group = &report["groups"][group];
+                    let listed = group["allowed"].as_array().map_or(0, Vec::len);
+                    listed + group["more"].as_u64().unwrap_or(0) as usize
                 };
-                let n_colors = count_group("colors");
-                let n_fonts = count_group("fonts");
-                let n_sizes = count_group("fontSizes");
-                let n_dec = mem
-                    .get("decisions")
-                    .and_then(Value::as_array)
-                    .map_or(0, Vec::len);
-                let n_ex = ex_ids.len();
-                u4.set_dm_summary_colors(format!("{n_colors} colors").into());
-                u4.set_dm_summary_fonts(format!("{n_fonts} fonts").into());
-                u4.set_dm_summary_sizes(format!("{n_sizes} sizes").into());
-                u4.set_dm_summary_decisions(format!("{n_dec} decisions").into());
-                u4.set_dm_summary_examples(format!("{n_ex} examples").into());
-
-                let mut rules = Vec::new();
-                for group in ["colors", "fonts", "fontSizes", "spacing", "radius"] {
-                    if let Some(vals) = mem
-                        .get(group)
-                        .and_then(|o| o.get("values"))
-                        .and_then(Value::as_array)
-                    {
-                        for val in vals {
-                            let label = match val {
-                                Value::String(s) => s.clone(),
-                                Value::Number(n) => n.to_string(),
-                                other => other.to_string(),
-                            };
-                            let (has_swatch, swatch) = if group == "colors" {
-                                if let Some(c) = parse_hex_color(&label) {
-                                    (true, slint_color(&c))
-                                } else {
-                                    (false, slint::Color::default())
-                                }
-                            } else {
-                                (false, slint::Color::default())
-                            };
-                            rules.push(DesignMemoryRuleData {
-                                group: group.into(),
-                                value: label.as_str().into(),
-                                label: label.into(),
-                                swatch,
-                                has_swatch,
-                            });
-                        }
-                    }
-                }
-                u4.set_dm_rules(ModelRc::new(VecModel::from(rules)));
-
-                let decisions: Vec<DesignMemoryDecisionData> = mem
-                    .get("decisions")
-                    .and_then(Value::as_array)
-                    .map(|arr| {
-                        arr.iter()
-                            .map(|d| DesignMemoryDecisionData {
-                                id: d.get("id").and_then(Value::as_str).unwrap_or("").into(),
-                                text: d.get("text").and_then(Value::as_str).unwrap_or("").into(),
-                            })
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                u4.set_dm_decisions(ModelRc::new(VecModel::from(decisions)));
-
-                let examples: Vec<DesignMemoryExampleData> = mem
-                    .get("examples")
-                    .and_then(Value::as_array)
-                    .map(|arr| {
-                        arr.iter()
-                            .map(|e| {
-                                let nid = e.get("nodeId").and_then(Value::as_str).unwrap_or("");
-                                let name = g
-                                    .node(&js_str(nid))
-                                    .and_then(|n| n.name.value())
-                                    .map(s_of)
-                                    .unwrap_or_else(|| nid.to_owned());
-                                let pname = g
-                                    .page_of(&js_str(nid))
-                                    .and_then(|p| g.node(&p))
-                                    .and_then(|n| n.name.value())
-                                    .map(s_of)
-                                    .unwrap_or_default();
-                                DesignMemoryExampleData {
-                                    node_id: nid.into(),
-                                    name: name.into(),
-                                    page_name: pname.into(),
-                                }
-                            })
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                u4.set_dm_examples(ModelRc::new(VecModel::from(examples)));
+                let kept = |key: &str| mem[key].as_array().map_or(0, Vec::len);
+                u4.set_dm_summary_colors(memory::summary("colorCount", allowed("colors")));
+                u4.set_dm_summary_fonts(memory::summary("fontCount", allowed("fonts")));
+                u4.set_dm_summary_sizes(memory::summary("sizeCount", allowed("fontSizes")));
+                u4.set_dm_summary_decisions(memory::summary("decisionCount", kept("decisions")));
+                u4.set_dm_summary_examples(memory::summary("exampleCount", kept("examples")));
             }
         } else {
             u4.set_dm_selection_pinned(false);
-            u4.set_dm_rules(ModelRc::default());
-            u4.set_dm_decisions(ModelRc::default());
-            u4.set_dm_examples(ModelRc::default());
         }
-
-        // -- Design check (Lint) --
-        let lint_active = window.global::<Panels>().get_properties_tab() == "lint";
-        u4.set_lint_scope(u4_state.lint_scope.as_str().into());
-        u4.set_lint_show_error(u4_state.lint_show_error);
-        u4.set_lint_show_warning(u4_state.lint_show_warning);
-        u4.set_lint_show_info(u4_state.lint_show_info);
-        if lint_active {
-            let issues = run_lint_check(&app, &u4_state.lint_scope);
-            u4_state.lint_issues_cache = issues.clone();
-            let mut err_c = 0i32;
-            let mut warn_c = 0i32;
-            let mut info_c = 0i32;
-            for item in &issues {
-                match item
-                    .get("severity")
-                    .and_then(Value::as_str)
-                    .unwrap_or("info")
-                {
-                    "error" => err_c += 1,
-                    "warning" => warn_c += 1,
-                    _ => info_c += 1,
-                }
-            }
-            u4.set_lint_error_count(err_c);
-            u4.set_lint_warning_count(warn_c);
-            u4.set_lint_info_count(info_c);
-            u4.set_lint_count(err_c + warn_c + info_c);
-
-            let filtered: Vec<Value> = issues
-                .into_iter()
-                .filter(|item| {
-                    match item
-                        .get("severity")
-                        .and_then(Value::as_str)
-                        .unwrap_or("info")
-                    {
-                        "error" => u4_state.lint_show_error,
-                        "warning" => u4_state.lint_show_warning,
-                        _ => u4_state.lint_show_info,
-                    }
-                })
-                .collect();
-            let msgs = DesignCheckMessages::new("en");
-            let groups = group_issues_by_rule(&filtered).unwrap_or_default();
-            let group_rows: Vec<LintGroupRowData> = groups
-                .into_iter()
-                .map(|grp| {
-                    let rule_id = grp
-                        .get("ruleId")
-                        .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .to_owned();
-                    let severity = grp
-                        .get("severity")
-                        .and_then(Value::as_str)
-                        .unwrap_or("info")
-                        .to_owned();
-                    let title =
-                        app_design_extras::design_check::format::rule_title(&rule_id, &msgs);
-                    let help = app_design_extras::design_check::format::rule_help(&rule_id, &msgs)
-                        .unwrap_or_default();
-                    let open = u4_state
-                        .lint_group_open
-                        .get(&rule_id)
-                        .copied()
-                        .unwrap_or_else(|| severity != "info");
-                    let raw_issues = grp
-                        .get("issues")
-                        .and_then(Value::as_array)
-                        .cloned()
-                        .unwrap_or_default();
-                    let rows: Vec<LintIssueRowData> = raw_issues
-                        .iter()
-                        .map(|iss| {
-                            let iid = iss
-                                .get("id")
-                                .and_then(Value::as_str)
-                                .unwrap_or("")
-                                .to_owned();
-                            let nid = iss
-                                .get("nodeId")
-                                .and_then(Value::as_str)
-                                .unwrap_or("")
-                                .to_owned();
-                            let nname = iss
-                                .get("nodeName")
-                                .and_then(Value::as_str)
-                                .map(str::to_owned)
-                                .or_else(|| {
-                                    g.node(&js_str(&nid)).and_then(|n| n.name.value()).map(s_of)
-                                })
-                                .unwrap_or_else(|| nid.clone());
-                            let detail =
-                                app_design_extras::design_check::format::issue_detail(iss, &msgs)
-                                    .unwrap_or_default();
-                            let sw = app_design_extras::design_check::format::issue_swatch(iss);
-                            let (has_swatch, swatch) = match sw {
-                                Some(app_design_extras::design_check::format::IssueSwatch::Color {
-                                    color,
-                                }) => (
-                                    true,
-                                    parse_hex_color(&color)
-                                        .map(|c| slint_color(&c))
-                                        .unwrap_or_default(),
-                                ),
-                                Some(
-                                    app_design_extras::design_check::format::IssueSwatch::Contrast {
-                                        foreground,
-                                        ..
-                                    },
-                                ) => (
-                                    true,
-                                    parse_hex_color(&foreground)
-                                        .map(|c| slint_color(&c))
-                                        .unwrap_or_default(),
-                                ),
-                                None => (false, slint::Color::default()),
-                            };
-                            let action =
-                                app_design_extras::design_check::format::issue_action(iss, &msgs)
-                                    .ok()
-                                    .flatten();
-                            let allowance =
-                                app_design_extras::design_check::format::issue_allowance(iss);
-                            LintIssueRowData {
-                                id: iid.into(),
-                                rule_id: rule_id.as_str().into(),
-                                node_id: nid.into(),
-                                node_name: nname.into(),
-                                detail: detail.into(),
-                                severity: severity.as_str().into(),
-                                has_swatch,
-                                swatch,
-                                can_fix: action.is_some(),
-                                fix_label: action.map(|a| a.label).unwrap_or_default().into(),
-                                can_allow: allowance.is_some() && dm_exists,
-                                allow_label: allowance
-                                    .map(|a| format!("Allow {}", a.value))
-                                    .unwrap_or_default()
-                                    .into(),
-                            }
-                        })
-                        .collect();
-                    let can_fix_all = rows.iter().filter(|r| r.can_fix).count() > 1;
-                    LintGroupRowData {
-                        rule_id: rule_id.into(),
-                        title: title.into(),
-                        help: help.into(),
-                        severity: severity.into(),
-                        count: rows.len() as i32,
-                        open,
-                        can_fix_all,
-                        issues: ModelRc::new(VecModel::from(rows)),
-                    }
-                })
-                .collect();
-            u4.set_lint_empty_label(
-                if err_c + warn_c + info_c == 0 {
-                    "No issues found"
-                } else {
-                    "No issues match your filters"
-                }
-                .into(),
-            );
-            u4.set_lint_groups(ModelRc::new(VecModel::from(group_rows)));
-        }
+        drop(u4_state);
+        drop(app);
+        self.refresh_memory();
+        self.refresh_design_check();
     }
 
     pub(super) fn handle_comment_canvas_click(&mut self, scene_x: f64, scene_y: f64) -> bool {
@@ -1133,13 +808,6 @@ impl Shell {
         }
         if st.active_thread_id.is_some() {
             st.active_thread_id = None;
-            drop(st);
-            self.refresh_u4();
-            return true;
-        }
-        if st.dm_state.open {
-            st.dm_state.open = false;
-            st.dm_state.learn_from = None;
             drop(st);
             self.refresh_u4();
             return true;
@@ -1531,39 +1199,6 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     }
     {
         let with = with.clone();
-        u4.on_dm_close_dialog(move || {
-            with(&|s| {
-                let mut st = s.u4.borrow_mut();
-                st.dm_state.open = false;
-                st.dm_state.learn_from = None;
-                drop(st);
-                s.refresh_u4();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_dm_delete_memory(move || {
-            with(&|s| {
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let _ = editor.set_design_memory(
-                        document.graph_mut(),
-                        None,
-                        Some(js_str("Delete design memory")),
-                    );
-                    app.dirty = true;
-                }
-                s.u4.borrow_mut().dm_state.open = false;
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
         u4.on_dm_pin_toggle(move || {
             with(&|s| {
                 if let Some(app_rc) = s.app() {
@@ -1600,361 +1235,7 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
             });
         });
     }
-    {
-        let with = with.clone();
-        u4.on_dm_confirm_learn(move || {
-            with(&|s| {
-                let Some(app_rc) = s.app() else { return };
-                let mut app = app_rc.borrow_mut();
-                let mem = core_editor::Editor::design_memory(app.document.graph())
-                    .map(|v| app_collab_extras::from_js(&v))
-                    .unwrap_or_else(|| {
-                        json!({
-                            "version": 1,
-                            "colors": { "values": [] },
-                            "fonts": { "values": [] },
-                            "fontSizes": { "values": [] },
-                            "spacing": { "values": [] },
-                            "radius": { "values": [] },
-                            "decisions": [],
-                            "examples": [],
-                        })
-                    });
-                let App {
-                    document, editor, ..
-                } = &mut *app;
-                let _ = editor.set_design_memory(
-                    document.graph_mut(),
-                    Some(app_collab_extras::to_js(&mem)),
-                    Some(js_str("Create design memory")),
-                );
-                app.dirty = true;
-                drop(app);
-                s.u4.borrow_mut().dm_state.learn_from = None;
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_dm_add_decision(move |text| {
-            with(&|s| {
-                let trimmed = text.trim().to_owned();
-                if trimmed.is_empty() {
-                    return;
-                }
-                let id = s.u4.borrow_mut().next_id("dec");
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let _ = app_collab_extras::design_memory::change_design_memory(
-                        editor,
-                        document.graph_mut(),
-                        |mem| {
-                            let mut next = mem.clone();
-                            let arr = next
-                                .as_object_mut()?
-                                .entry("decisions")
-                                .or_insert_with(|| Value::Array(Vec::new()))
-                                .as_array_mut()?;
-                            arr.push(json!({ "id": id, "text": trimmed }));
-                            Some(next)
-                        },
-                        Some("Add design decision".to_owned()),
-                    );
-                    app.dirty = true;
-                }
-                if let Some(w) = s.window() {
-                    w.global::<U4>().set_dm_new_decision(SharedString::new());
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_dm_remove_decision(move |id| {
-            with(&|s| {
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let _ = app_collab_extras::design_memory::change_design_memory(
-                        editor,
-                        document.graph_mut(),
-                        |mem| {
-                            let mut next = mem.clone();
-                            if let Some(arr) = next
-                                .as_object_mut()?
-                                .get_mut("decisions")
-                                .and_then(Value::as_array_mut)
-                            {
-                                arr.retain(|d| {
-                                    d.get("id").and_then(Value::as_str) != Some(id.as_str())
-                                });
-                            }
-                            Some(next)
-                        },
-                        Some("Remove design decision".to_owned()),
-                    );
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_dm_remove_rule(move |group, value| {
-            with(&|s| {
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let _ = app_collab_extras::design_memory::change_design_memory(
-                        editor,
-                        document.graph_mut(),
-                        |mem| {
-                            let mut next = mem.clone();
-                            if let Some(arr) = next
-                                .as_object_mut()?
-                                .get_mut(group.as_str())
-                                .and_then(|o| o.get_mut("values"))
-                                .and_then(Value::as_array_mut)
-                            {
-                                arr.retain(|v| match v {
-                                    Value::String(s) => s != value.as_str(),
-                                    Value::Number(n) => n.to_string() != value.as_str(),
-                                    _ => true,
-                                });
-                            }
-                            Some(next)
-                        },
-                        Some("Remove design rule".to_owned()),
-                    );
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_dm_show_example(move |node_id| {
-            with(&|s| {
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let _ = show_design_example(
-                        editor,
-                        document.graph_mut(),
-                        &mut s.u4.borrow_mut().dm_state,
-                        &node_id,
-                    );
-                    app.follow_page();
-                    app.sync_view();
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_dm_remove_example(move |node_id| {
-            with(&|s| {
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let _ = toggle_design_examples(
-                        editor,
-                        document.graph_mut(),
-                        &[node_id.to_string()],
-                    );
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
 
-    // Design check (Lint)
-    {
-        let with = with.clone();
-        u4.on_lint_set_scope(move |scope| {
-            with(&|s| {
-                s.u4.borrow_mut().lint_scope = scope.to_string();
-                s.refresh_u4();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_lint_toggle_severity(move |sev| {
-            with(&|s| {
-                let mut st = s.u4.borrow_mut();
-                match sev.as_str() {
-                    "error" => st.lint_show_error = !st.lint_show_error,
-                    "warning" => st.lint_show_warning = !st.lint_show_warning,
-                    _ => st.lint_show_info = !st.lint_show_info,
-                }
-                drop(st);
-                s.refresh_u4();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_lint_toggle_group(move |rule_id| {
-            with(&|s| {
-                let mut st = s.u4.borrow_mut();
-                let cur = st
-                    .lint_group_open
-                    .get(rule_id.as_str())
-                    .copied()
-                    .unwrap_or_else(|| {
-                        st.lint_issues_cache
-                            .iter()
-                            .find(|i| {
-                                i.get("ruleId").and_then(Value::as_str) == Some(rule_id.as_str())
-                            })
-                            .and_then(|i| i.get("severity").and_then(Value::as_str))
-                            .is_some_and(|sev| sev != "info")
-                    });
-                st.lint_group_open.insert(rule_id.to_string(), !cur);
-                drop(st);
-                s.refresh_u4();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_lint_open_issue(move |issue_id| {
-            with(&|s| {
-                let nid =
-                    s.u4.borrow()
-                        .lint_issues_cache
-                        .iter()
-                        .find(|i| i.get("id").and_then(Value::as_str) == Some(issue_id.as_str()))
-                        .and_then(|i| i.get("nodeId").and_then(Value::as_str).map(str::to_owned));
-                if let (Some(nid), Some(app_rc)) = (nid, s.app()) {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let _ = editor.select(document.graph(), &[js_str(&nid)], false);
-                    editor.reveal_nodes(document.graph(), &[js_str(&nid)], 48.0);
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_lint_allow_issue(move |issue_id| {
-            with(&|s| {
-                let allowance =
-                    s.u4.borrow()
-                        .lint_issues_cache
-                        .iter()
-                        .find(|i| i.get("id").and_then(Value::as_str) == Some(issue_id.as_str()))
-                        .and_then(app_design_extras::design_check::format::issue_allowance);
-                if let (Some(a), Some(app_rc)) = (allowance, s.app()) {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    if let Err(err) =
-                        allow_design_memory_value(editor, document.graph_mut(), &a.group, &a.value)
-                    {
-                        drop(app);
-                        s.toast(&err, ToastTone::Error);
-                        return;
-                    }
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_lint_fix_issue(move |issue_id| {
-            with(&|s| {
-                let msg = DesignCheckMessages::new("en");
-                let req_json =
-                    s.u4.borrow()
-                        .lint_issues_cache
-                        .iter()
-                        .find(|i| i.get("id").and_then(Value::as_str) == Some(issue_id.as_str()))
-                        .and_then(|i| {
-                            app_design_extras::design_check::format::issue_action(i, &msg)
-                                .ok()
-                                .flatten()
-                        })
-                        .and_then(|a| serde_json::to_value(&a.request).ok());
-                if let (Some(req_val), Some(app_rc)) = (req_json, s.app())
-                    && let Ok(parsed) = parse_lint_fix_requests(&[req_val])
-                {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let _ = apply_lint_fixes(editor, document.graph_mut(), &parsed);
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_lint_fix_all(move |rule_id| {
-            with(&|s| {
-                let msg = DesignCheckMessages::new("en");
-                let req_vals: Vec<Value> = s
-                    .u4
-                    .borrow()
-                    .lint_issues_cache
-                    .iter()
-                    .filter(|i| i.get("ruleId").and_then(Value::as_str) == Some(rule_id.as_str()))
-                    .filter_map(|i| {
-                        let a = app_design_extras::design_check::format::issue_action(i, &msg)
-                            .ok()
-                            .flatten()?;
-                        serde_json::to_value(&a.request).ok()
-                    })
-                    .collect();
-                if !req_vals.is_empty()
-                    && let Some(app_rc) = s.app()
-                    && let Ok(parsed) = parse_lint_fix_requests(&req_vals)
-                {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let _ = apply_lint_fixes(editor, document.graph_mut(), &parsed);
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_lint_turn_off_rule(move |_rule_id| {
-            with(&|s| {
-                s.refresh_u4();
-            });
-        });
-    }
     // Component description and documentation link
     {
         let with = with.clone();

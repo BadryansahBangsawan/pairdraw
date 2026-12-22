@@ -1,0 +1,80 @@
+// The state of the board sections of the Design panel (`boards.slint`): sticky notes, shapes with
+// text and connectors. `src/shell/boards.rs` writes it.
+
+/// A colour of a board palette; the one named `none` stands for no colour.
+export struct BoardSwatchData {
+    name: string,
+    label: string,
+    color: color,
+    chosen: bool,
+}
+
+/// A select field: the value it shows and the icon before it.
+export struct BoardSelectData {
+    value: string,
+    icon: image,
+    placeholder: bool,
+}
+
+/// A shape kind of the picker, placed by the shell; a heading has no kind.
+export struct BoardShapeData {
+    kind: string,
+    label: string,
+    icon: image,
+    heading: bool,
+    column: int,
+    top: length,
+}
+
+export global Boards {
+    /// `sticky`, `shape`, `connector`, or none of them.
+    in-out property <string> showing;
+    in-out property <string> title;
+    in-out property <[BoardSwatchData]> colors;
+    in-out property <[BoardSwatchData]> line-colors;
+    in-out property <string> color-label;
+    in-out property <string> line-label;
+    in-out property <string> thick-label;
+    in-out property <string> dashed-label;
+    in-out property <string> transparent-label;
+    in-out property <bool> thick;
+    in-out property <bool> dashed;
+    in-out property <bool> transparent;
+    in-out property <string> size-label;
+    in-out property <BoardSelectData> size;
+    in-out property <string> typeface-label;
+    in-out property <BoardSelectData> typeface;
+    in-out property <string> author-label;
+    in-out property <bool> author;
+    in-out property <string> route-label;
+    in-out property <BoardSelectData> route;
+    in-out property <string> start-label;
+    in-out property <BoardSelectData> start;
+    in-out property <string> end-label;
+    in-out property <BoardSelectData> end;
+    in-out property <BoardSelectData> kind;
+
+    // The shape picker (`ShapeKindPicker.vue`).
+    in-out property <bool> picking;
+    in-out property <length> pick-y;
+    in-out property <string> query;
+    in-out property <string> search-label;
+    in-out property <string> empty-label;
+    in-out property <string> close-label;
+    in-out property <[BoardShapeData]> shapes;
+    in-out property <length> shapes-height;
+    in-out property <string> highlighted;
+    in-out property <string> chosen-kind;
+    in-out property <string> footer;
+    in-out property <bool> footer-strong;
+
+    /// A field and the value it takes; a switch gives `on` or nothing.
+    callback set(string, string);
+    callback open-picker(length);
+    callback close-picker();
+    callback query-edited(string);
+    callback hover(string);
+    callback move(int, int);
+    callback pick(string);
+    callback pick-highlighted();
+}

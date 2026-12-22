@@ -513,57 +513,12 @@ pub fn write_export_output(path: &Path, output: &ExportOutput) -> Result<(), Str
     Ok(())
 }
 
-/// Generates static read-only code for the Code panel (ADR-008):
-/// - `source`: `"design-jsx"` or `"html-css"`
-/// - `styling`: `"inline"` (CSS) or `"tailwind"` (used for `html-css`)
-pub fn generate_code_preview(
-    graph: &Graph,
-    node_ids: &[JsString],
-    source: &str,
-    styling: &str,
-) -> Result<String, String> {
-    if node_ids.is_empty() {
-        return Ok(String::new());
-    }
-    if source == "design-jsx" {
-        if node_ids.len() == 1 {
-            design_jsx::export::node::scene_node_to_jsx(graph, &node_ids[0])
-        } else {
-            design_jsx::export::node::selection_to_jsx(graph, node_ids)
-        }
-    } else {
-        let project_options = dom_css_project::ProjectOptions {
-            include_source_ids: false,
-            include_layer_names: true,
-            vector_element: Some(&dom_css_project::vector::vector_element),
-            tokens: true,
-            shown: None,
-        };
-        let document =
-            dom_css_project::scene_nodes_to_design_document(graph, node_ids, &project_options)?;
-        if document.children.is_empty() {
-            return Ok(String::new());
-        }
-        let bundle = dom_css_bundle::export_html_bundle(
-            &document,
-            &dom_css_bundle::Options {
-                html: dom_css_bundle::HtmlMode::Fragment,
-                style: if styling == "tailwind" {
-                    dom_css_bundle::CssStyle::Tailwind
-                } else {
-                    dom_css_bundle::CssStyle::Inline
-                },
-                assets: dom_css_bundle::AssetMode::Inline,
-                asset_base_path: "export.assets".to_owned(),
-                token_css: String::new(),
-            },
-        )?;
-        let entry = bundle
-            .files
-            .iter()
-            .find(|file| file.path == bundle.entrypoint)
-            .ok_or_else(|| "Could not generate HTML.".to_owned())?;
-        Ok(String::from_utf8_lossy(&entry.content).into_owned())
+/// The Design JSX of the selected layers, for the Code panel.
+pub fn generate_code_preview(graph: &Graph, node_ids: &[JsString]) -> Result<String, String> {
+    match node_ids {
+        [] => Ok(String::new()),
+        [one] => design_jsx::export::node::scene_node_to_jsx(graph, one),
+        _ => design_jsx::export::node::selection_to_jsx(graph, node_ids),
     }
 }
 

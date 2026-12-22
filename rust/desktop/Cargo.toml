@@ -36,6 +36,8 @@ wgpu = "30"
 skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
 core-editor = { path = "../shared/core-editor" }
 core-font-host = { path = "../shared/core-font-host" }
+core-font-readiness = { path = "../shared/core-font-readiness" }
+core-web-font = { path = "../shared/core-web-font" }
 core-skia-paths = { path = "../shared/core-skia-paths" }
 core-export = { path = "../shared/core-export" }
 core-text = { path = "../shared/core-text" }
@@ -52,6 +54,8 @@ core-mermaid-layers = { path = "../shared/core-mermaid-layers" }
 pairdraw-design-jsx = { path = "../shared/design-jsx" }
 mermaid = { path = "../shared/mermaid" }
 design-tokens = { path = "../shared/design-tokens" }
+dom-css-components = { path = "../shared/dom-css-components" }
+dom-css-layers = { path = "../shared/dom-css-layers" }
 dom-css-tokens = { path = "../shared/dom-css-tokens" }
 dom-css-project = { path = "../shared/dom-css-project" }
 dom-css-bundle = { path = "../shared/dom-css-bundle" }

@@ -73,7 +73,7 @@ pub(super) fn plain_color(app: &App, frozen: &[SelColor], target: Target) -> Opt
             _ => None,
         },
         Target::Selection(index) => frozen.get(index).map(|entry| entry.color.clone()),
-        Target::Paint { .. } | Target::Icon | Target::Variable => None,
+        Target::Paint { .. } | Target::Icon | Target::Variable | Target::Memory => None,
     }
 }
 
@@ -87,7 +87,7 @@ pub(super) fn label(target: Target) -> &'static str {
         Target::Shadow(_) | Target::Noise(_) | Target::NoiseSecond(_) => "Change effect",
         Target::Selection(_) => "Change selection color",
         // Their own edits name their steps.
-        Target::Icon | Target::Variable => "",
+        Target::Icon | Target::Variable | Target::Memory => "",
     }
 }
 
@@ -255,7 +255,7 @@ pub(super) fn write_plain(
             *entry = SelColor::new(color, entry.opacity);
             preview(app, updates)
         }
-        Target::Paint { .. } | Target::Icon | Target::Variable => Ok(()),
+        Target::Paint { .. } | Target::Icon | Target::Variable | Target::Memory => Ok(()),
     }
 }
 

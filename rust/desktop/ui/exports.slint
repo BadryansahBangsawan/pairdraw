@@ -1,0 +1,74 @@
+// The scale of an export setting (`properties/ExportScaleInput.vue`): typed, or picked from the
+// presets of its menu.
+
+import { Theme } from "shell-theme.slint";
+import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+import { FieldRing } from "number-field.slint";
+
+export component ExportScaleField inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    callback commit(string);
+    callback open-presets(length, length, length);
+    width: 96px;
+    height: 28px;
+    border-radius: Tokens.radius-field;
+    background: input.has-focus ? Theme.panel-field-hover : Theme.panel-field;
+    FieldRing {
+        width: root.width - 2 * self.inset;
+        height: root.height - 2 * self.inset;
+        strong: input.has-focus;
+        strong-color: Theme.panel-focus;
+    }
+    input := TextInput {
+        property <bool> cancelled;
+        x: 9px;
+        width: parent.width - 36px;
+        height: 100%;
+        text: root.value;
+        single-line: true;
+        vertical-alignment: center;
+        font-size: 12px;
+        letter-spacing: Theme.tracking;
+        color: Theme.surface;
+        selection-background-color: Theme.accent.with-alpha(0.3);
+        accessible-role: text-input;
+        accessible-label: root.label;
+        accessible-value: self.text;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                self.cancelled = true;
+                self.clear-focus();
+                return accept;
+            }
+            reject
+        }
+        accepted => { self.clear-focus(); }
+        changed has-focus => {
+            if (self.has-focus) {
+                self.cancelled = false;
+                self.select-all();
+            } else {
+                if (!self.cancelled) { root.commit(self.text); }
+                self.text = root.value;
+            }
+        }
+    }
+    changed value => { if (!input.has-focus) { input.text = root.value; } }
+    touch := TouchArea {
+        x: parent.width - 24px;
+        width: 24px;
+        mouse-cursor: pointer;
+        accessible-role: button;
+        accessible-label: root.label;
+        accessible-action-default => { root.open-presets(root.absolute-position.x, root.absolute-position.y, root.width); }
+        clicked => { root.open-presets(root.absolute-position.x, root.absolute-position.y, root.width); }
+        Image {
+            width: 12px;
+            height: 12px;
+            source: @image-url("icons/chevron-down.svg");
+            colorize: touch.has-hover ? Theme.surface : Theme.muted;
+            accessible-role: none;
+        }
+    }
+}

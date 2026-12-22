@@ -21,12 +21,18 @@ import {
     BoundContentBand, BoundVisibleRows, CompArea, ComponentSections, CompLinkButton, CompSwapButton, CompSwapChip, CompSwapLinkButton,
     InstancePropertiesSection, OverrideMark,
 } from "components.slint";
-import { U4, CommentsPanel, DesignCheckPanel } from "u4.slint";
+import { U4, CommentsPanel } from "u4.slint";
+import { DesignCheck, DesignCheckPanel } from "design-check.slint";
+import { Memory } from "memory-state.slint";
 import { BrowserNodeSection } from "u7.slint";
 import { Paint } from "paint-state.slint";
 import { PaintSwatch, Checkerboard } from "paint-swatch.slint";
 import { U9, U9Button, AssetsPanel, InstanceUpdateAction } from "u9.slint";
 import { U9P2, LayerTypeButton } from "u9p2.slint";
+import { ExportScaleField } from "exports.slint";
+import { Code, CodeView } from "code-view.slint";
+import { Boards, BoardControls } from "boards.slint";
+import { Fonts, FontFeatures, MissingFontMark } from "fonts.slint";
 import { Icons, IconSwapField, IconToggleRow, IconColorSwatch } from "icons.slint";
 
 /// A page row (`PagesPanel.vue`).
@@ -180,13 +186,6 @@ export struct ExportRowData {
     supports-scale: bool,
     supports-quality: bool,
     is-html: bool,
-}
-
-export struct FontRowData {
-    family: string,
-    selected: bool,
-    /// Where the family comes from (`BUNDLED`, `LOCAL`, `FONTSOURCE`, ...).
-    source: string,
 }
 
 /// What the sidebar shows and what its controls send; `shell/panels.rs` owns both.
@@ -449,12 +448,7 @@ export global Panels {
     in-out property <length> picker-y;
 
     // Font picker (`FontPicker`).
-    in-out property <bool> fonts-open;
     /// How far the list starts scrolled, so the chosen family shows first.
-    in-out property <length> fonts-scroll;
-    in-out property <length> fonts-y;
-    in-out property <string> fonts-query;
-    in-out property <[FontRowData]> fonts;
 
     callback choose-view(string);
     callback page-click(string);
@@ -509,6 +503,9 @@ export global Panels {
     in-out property <string> code-styling: "inline";
     in-out property <bool> code-has-selection;
     in-out property <string> code-text;
+    in-out property <string> code-generated-label;
+    /// Said when the selected layers have export settings of their own; empty otherwise.
+    in-out property <string> export-mixed;
     in-out property <string> code-error;
     in-out property <bool> code-copied;
     callback choose-properties-tab(string);
@@ -516,9 +513,6 @@ export global Panels {
     callback copy-code();
     callback export-code-html();
     callback open-fonts(length);
-    callback fonts-query-edited(string);
-    callback font-chosen(string);
-    callback fonts-close();
 
     // The option menu of a select field (`AppSelect`).
     in-out property <bool> menu-open;
@@ -529,6 +523,8 @@ export global Panels {
     in-out property <[string]> menu-items;
     /// The items that cannot be chosen; empty when all can.
     in-out property <[bool]> menu-off;
+    /// An icon for each option, or none at all.
+    in-out property <[image]> menu-icons;
     in-out property <int> menu-current: -1;
     callback open-menu(string, length, length, length);
     callback menu-pick(int);
@@ -877,6 +873,12 @@ component PrototypeBody inherits Rectangle {
             }
         }
     }
+}
+
+/// The line between the groups of the Typography section.
+component TypographyRule inherits Rectangle {
+    height: 9px;
+    Rectangle { y: 5px; height: 1px; background: Theme.border; }
 }
 
 /// The segmented switch of `SegmentedControl.vue`: a `rounded-lg bg-well p-0.5` track, the
@@ -2498,6 +2500,11 @@ component DesignPanel inherits Rectangle {
                 }
             }
             if Icons.show-section: IconSection {}
+            if Boards.showing != "": Section {
+                title: Boards.title;
+                SectionHeading { title: Boards.title; }
+                BoardControls { open-menu(field, x, y, w) => { Panels.open-menu(field, x, y, w); } }
+            }
             if Panels.show-position: Section {
                 title: "Position";
                 SectionHeading {
@@ -2568,7 +2575,8 @@ component DesignPanel inherits Rectangle {
                         field-id: "y";
                     }
                 }
-                HorizontalLayout {
+                // A sticky note does not turn.
+                if Boards.showing != "sticky": HorizontalLayout {
                     spacing: 6px;
                     NumberField {
                         width: root.half;
@@ -3505,6 +3513,7 @@ component DesignPanel inherits Rectangle {
                         value: Panels.font-family;
                         clicked => { root.open-fonts(self.absolute-position.y); }
                     }
+                    if Fonts.missing-label != "": MissingFontMark { }
                     ff-bind := Rectangle {
                         y: 4px;
                         width: 20px;
@@ -3548,7 +3557,7 @@ component DesignPanel inherits Rectangle {
                         }
                     }
                     VerticalLayout {
-                        width: 88px;
+                        horizontal-stretch: 1;
                         spacing: 4px;
                         FieldLabel { text: "Font size"; }
                         NumberField {
@@ -3582,9 +3591,10 @@ component DesignPanel inherits Rectangle {
                         if !axis.optical-auto: Rectangle {
                             height: 16px;
                             Rectangle {
-                                y: 6px; width: parent.width; height: 4px; border-radius: 2px; background: Theme.panel-field;
+                                x: 0px; y: 6px; width: parent.width; height: 4px; border-radius: 2px; background: Theme.panel-field;
                             }
                             Rectangle {
+                                x: 0px;
                                 y: 6px;
                                 width: clamp(parent.width * ((axis.value - axis.min) / max(0.001, axis.max - axis.min)), 0px, parent.width);
                                 height: 4px; border-radius: 2px; background: Theme.accent;
@@ -3636,6 +3646,7 @@ component DesignPanel inherits Rectangle {
                         }
                     }
                 }
+                TypographyRule { }
                 VerticalLayout {
                     spacing: 4px;
                     FieldLabel { text: "Direction"; }
@@ -3645,11 +3656,11 @@ component DesignPanel inherits Rectangle {
                         menu: "text-direction";
                     }
                 }
-                HorizontalLayout {
-                    spacing: 6px;
+                VerticalLayout {
+                    spacing: 4px;
+                    FieldLabel { text: "Text alignment"; }
                     Rectangle {
                         height: 28px;
-                        width: min(104px, (root.width - 30px) * 0.57);
                         border-radius: 8px;
                         background: Theme.well;
                         accessible-role: groupbox;
@@ -3683,9 +3694,12 @@ component DesignPanel inherits Rectangle {
                             }
                         }
                     }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    FieldLabel { text: "Vertical text alignment"; }
                     Rectangle {
                         height: 28px;
-                        width: min(78px, (root.width - 30px) * 0.42);
                         border-radius: 8px;
                         background: Theme.well;
                         accessible-role: groupbox;
@@ -3717,21 +3731,29 @@ component DesignPanel inherits Rectangle {
                         }
                     }
                 }
-                Rectangle {
-                    height: 28px;
-                    width: 134px;
-                    border-radius: 8px;
-                    background: Theme.well;
-                    accessible-role: groupbox;
-                    accessible-label: "Text formatting";
+                TypographyRule { }
+                VerticalLayout {
+                    spacing: 4px;
+                    FieldLabel { text: "Text formatting"; }
                     HorizontalLayout {
-                        padding: 2px;
-                        spacing: 2px;
-                        PanelIconButton { size: 24px; icon: @image-url("icons/bold.svg"); label: "Bold"; active: Panels.text-bold; clicked => { Panels.action("text-bold"); } }
-                        PanelIconButton { size: 24px; icon: @image-url("icons/italic.svg"); label: "Italic"; active: Panels.text-italic; clicked => { Panels.action("text-italic"); } }
-                        PanelIconButton { size: 24px; icon: @image-url("icons/underline.svg"); label: "Underline"; active: Panels.text-underline; clicked => { Panels.action("text-underline"); } }
-                        PanelIconButton { size: 24px; icon: @image-url("icons/strikethrough.svg"); label: "Strikethrough"; active: Panels.text-strikethrough; clicked => { Panels.action("text-strikethrough"); } }
-                        PanelIconButton { size: 24px; icon: @image-url("icons/link.svg"); label: UI5.link-present ? "Edit link" : "Add link"; clicked => { UI5.link-open-editor(); } }
+                        alignment: start;
+                        Rectangle {
+                            height: 28px;
+                            width: 134px;
+                            border-radius: 8px;
+                            background: Theme.well;
+                            accessible-role: groupbox;
+                            accessible-label: "Text formatting";
+                            HorizontalLayout {
+                                padding: 2px;
+                                spacing: 2px;
+                                PanelIconButton { size: 24px; icon: @image-url("icons/bold.svg"); label: "Bold"; active: Panels.text-bold; clicked => { Panels.action("text-bold"); } }
+                                PanelIconButton { size: 24px; icon: @image-url("icons/italic.svg"); label: "Italic"; active: Panels.text-italic; clicked => { Panels.action("text-italic"); } }
+                                PanelIconButton { size: 24px; icon: @image-url("icons/underline.svg"); label: "Underline"; active: Panels.text-underline; clicked => { Panels.action("text-underline"); } }
+                                PanelIconButton { size: 24px; icon: @image-url("icons/strikethrough.svg"); label: "Strikethrough"; active: Panels.text-strikethrough; clicked => { Panels.action("text-strikethrough"); } }
+                                PanelIconButton { size: 24px; icon: @image-url("icons/link.svg"); label: UI5.link-present ? "Edit link" : "Add link"; clicked => { UI5.link-open-editor(); } }
+                            }
+                        }
                     }
                 }
                 HorizontalLayout {
@@ -3754,6 +3776,7 @@ component DesignPanel inherits Rectangle {
                     FieldLabel { text: "Maximum lines"; }
                     NumberField { width: root.half; label: "Maximum lines"; value: Panels.text-max-lines; field-id: "text-max-lines"; }
                 }
+                TypographyRule { }
                 VerticalLayout {
                     spacing: 4px;
                     FieldLabel { text: "Lists and paragraphs"; }
@@ -3807,6 +3830,7 @@ component DesignPanel inherits Rectangle {
                         NumberField { horizontal-stretch: 1; label: "Paragraph indent"; has-icon: true; icon: @image-url("icons/arrow-right-to-line.svg"); value: Panels.text-paragraph-indent; field-id: "text-paragraph-indent"; bind-target: "num:paragraphIndent"; }
                     }
                 }
+                FontFeatures { }
             }
             if Panels.show-fill: Section {
                 title: "Fill";
@@ -4436,23 +4460,6 @@ component DesignPanel inherits Rectangle {
                 }
                 PrototypeBody {}
             }
-            if U4.dm-show-selection: Section {
-                title: "Design memory";
-                SectionHeading {
-                    title: "Design memory";
-                    if U4.dm-exists: PanelIconButton {
-                        icon: U4.dm-selection-pinned ? @image-url("icons/pin-off.svg") : @image-url("icons/pin.svg");
-                        label: U4.dm-selection-pinned ? "Unpin example" : "Pin example";
-                        active: U4.dm-selection-pinned;
-                        clicked => { U4.dm-pin-toggle(); }
-                    }
-                    PanelIconButton {
-                        icon: @image-url("icons/wand-sparkles.svg");
-                        label: "Learn from selection";
-                        clicked => { U4.dm-learn-selection(); }
-                    }
-                }
-            }
             if Panels.design-mode == 0: Section {
                 title: "Document";
                 SectionHeading {
@@ -4478,39 +4485,49 @@ component DesignPanel inherits Rectangle {
                         clicked => { Panels.action("export-add"); }
                     }
                 }
-                for export in Panels.exports: HorizontalLayout {
-                    height: 28px;
+                if Panels.export-mixed != "": Text {
+                    text: Panels.export-mixed;
+                    font-size: 11px;
+                    letter-spacing: Theme.tracking;
+                    color: Theme.muted;
+                    accessible-role: text;
+                }
+                if Panels.exports.length > 0: VerticalLayout {
                     spacing: 4px;
-                    if export.supports-scale: NumberField {
-                        width: 72px;
-                        label: "Export scale";
-                        value: export.scale;
-                        numeric: false; field-id: "export-scale:" + export.index;
-                    }
-                    SelectBox {
-                        horizontal-stretch: 1;
-                        label: "Export format";
-                        value: export.format;
-                        menu: "export-format:" + export.index;
-                    }
-                    if export.supports-quality: NumberField {
-                        width: 52px;
-                        label: "Quality";
-                        value: export.quality;
-                        field-id: "export-quality:" + export.index;
-                    }
-                    if export.is-html: PanelIconButton {
-                        y: 2px;
-                        icon: @image-url("icons/sliders-horizontal.svg");
-                        label: "HTML export options";
-                        active: Panels.html-popover-open;
-                        clicked => { Panels.toggle-html-popover(); }
-                    }
-                    PanelIconButton {
-                        y: 2px;
-                        icon: @image-url("icons/minus.svg");
-                        label: "Remove export";
-                        clicked => { Panels.action("export-remove:" + export.index); }
+                    for export in Panels.exports: HorizontalLayout {
+                        height: 28px;
+                        spacing: 4px;
+                        if export.supports-scale: ExportScaleField {
+                            label: "Export scale";
+                            value: export.scale;
+                            commit(text) => { Panels.field("export-scale:" + export.index, text); }
+                            open-presets(x, y, w) => { Panels.open-menu("export-scale:" + export.index, x, y, w); }
+                        }
+                        SelectBox {
+                            horizontal-stretch: 1;
+                            label: "Export format";
+                            value: export.format;
+                            menu: "export-format:" + export.index;
+                        }
+                        if export.supports-quality: NumberField {
+                            width: 44px;
+                            label: "Quality";
+                            value: export.quality;
+                            field-id: "export-quality:" + export.index;
+                        }
+                        if export.is-html: PanelIconButton {
+                            y: 2px;
+                            icon: @image-url("icons/sliders-horizontal.svg");
+                            label: "HTML export options";
+                            active: Panels.html-popover-open;
+                            clicked => { Panels.toggle-html-popover(); }
+                        }
+                        PanelIconButton {
+                            y: 2px;
+                            icon: @image-url("icons/minus.svg");
+                            label: "Remove export";
+                            clicked => { Panels.action("export-remove:" + export.index); }
+                        }
                     }
                 }
                 if Panels.export-srgb-note: Text {
@@ -4532,7 +4549,7 @@ component DesignPanel inherits Rectangle {
                 if Panels.exports.length > 0: Rectangle {
                     height: 28px;
                     border-radius: 8px;
-                    background: export-btn-touch.has-hover ? Theme.accent.darker(0.08) : Theme.accent;
+                    background: export-btn-touch.has-hover ? Theme.surface.transparentize(0.15) : Theme.surface;
                     accessible-role: button;
                     accessible-label: "Export " + Panels.export-target-name;
                     accessible-action-default => { Panels.export-now(); }
@@ -4544,7 +4561,7 @@ component DesignPanel inherits Rectangle {
                         font-size: 12px;
                         letter-spacing: Theme.tracking;
                         font-weight: Theme.weight-medium;
-                        color: Theme.on-accent;
+                        color: Theme.panel;
                         accessible-role: none;
                     }
                     export-btn-touch := TouchArea {
@@ -4621,6 +4638,23 @@ component DesignPanel inherits Rectangle {
                     }
                 }
             }
+            if U4.dm-show-selection: Section {
+                title: "Design memory";
+                SectionHeading {
+                    title: "Design memory";
+                    if U4.dm-exists: PanelIconButton {
+                        icon: U4.dm-selection-pinned ? @image-url("icons/pin-off.svg") : @image-url("icons/pin.svg");
+                        label: U4.dm-selection-pinned ? Memory.labels.unpin : Memory.labels.pin;
+                        active: U4.dm-selection-pinned;
+                        clicked => { U4.dm-pin-toggle(); }
+                    }
+                    PanelIconButton {
+                        icon: @image-url("icons/wand-sparkles.svg");
+                        label: "Learn from selection";
+                        clicked => { U4.dm-learn-selection(); }
+                    }
+                }
+            }
             BrowserNodeSection {}
         }
     }
@@ -4634,10 +4668,10 @@ component CodePanel inherits Rectangle {
     VerticalLayout {
         // Header: source select + CSS/Tailwind segmented control.
         HorizontalLayout {
-            padding-left: 12px;
-            padding-right: 12px;
-            padding-top: 8px;
-            padding-bottom: 8px;
+            padding-left: 14px;
+            padding-right: 14px;
+            padding-top: 10px;
+            padding-bottom: 10px;
             spacing: 8px;
             Rectangle {
                 horizontal-stretch: 1;
@@ -4648,7 +4682,7 @@ component CodePanel inherits Rectangle {
                     menu: "code-source";
                 }
             }
-            if Panels.code-source == "html-css": Rectangle {
+            if Panels.code-source != "design-jsx": Rectangle {
                 width: 112px;
                 height: 28px;
                 border-radius: 8px;
@@ -4677,24 +4711,60 @@ component CodePanel inherits Rectangle {
             height: 1px;
             background: Theme.divider;
         }
+        if Code.components: HorizontalLayout {
+            height: 44px;
+            padding-left: 14px;
+            padding-right: 14px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            spacing: 8px;
+            Text {
+                horizontal-stretch: 1;
+                text: Code.icons-label;
+                vertical-alignment: center;
+                font-size: 12px;
+                letter-spacing: Theme.tracking;
+                color: Theme.muted;
+                accessible-role: none;
+            }
+            Rectangle {
+                width: 116px;
+                SelectBox {
+                    label: Code.icons-label;
+                    value: Code.icons;
+                    menu: "code-icons";
+                }
+            }
+        }
+        if Code.components: Rectangle {
+            height: 1px;
+            background: Theme.divider;
+        }
         if !Panels.code-has-selection: Rectangle {
             vertical-stretch: 1;
             VerticalLayout {
                 padding-top: 40px;
                 padding-left: 20px;
                 padding-right: 20px;
-                spacing: 6px;
+                spacing: 12px;
                 alignment: start;
-                Image {
-                    horizontal-alignment: center;
-                    width: 20px;
-                    height: 20px;
-                    source: @image-url("icons/code.svg");
-                    colorize: Theme.muted;
-                    accessible-role: none;
+                Rectangle {
+                    height: 40px;
+                    Rectangle {
+                        width: 40px;
+                        border-radius: 20px;
+                        background: Theme.hover;
+                        Image {
+                            width: 16px;
+                            height: 16px;
+                            source: @image-url("icons/code.svg");
+                            colorize: Theme.muted;
+                            accessible-role: none;
+                        }
+                    }
                 }
                 Text {
-                    text: "No selection";
+                    text: Code.empty-label;
                     horizontal-alignment: center;
                     font-size: 12px;
                     letter-spacing: Theme.tracking;
@@ -4702,8 +4772,8 @@ component CodePanel inherits Rectangle {
                     color: Theme.surface;
                     accessible-role: text;
                 }
-                Text {
-                    text: "Select a layer to inspect its generated code.";
+                if Code.empty-detail != "": Text {
+                    text: Code.empty-detail;
                     horizontal-alignment: center;
                     wrap: word-wrap;
                     font-size: 11px;
@@ -4713,27 +4783,9 @@ component CodePanel inherits Rectangle {
                 }
             }
         }
-        if Panels.code-has-selection: Flickable {
+        if Panels.code-has-selection: CodeView {
             vertical-stretch: 1;
-            interactive: true;
-            content-width: self.width;
-            content-height: max(self.height, code-out.preferred-height + 24px);
-            code-out := TextInput {
-                x: 12px;
-                y: 10px;
-                width: parent.width - 24px;
-                read-only: true;
-                single-line: false;
-                wrap: word-wrap;
-                font-family: "Menlo";
-                font-size: 11px;
-                letter-spacing: Theme.tracking;
-                color: Theme.surface;
-                text: Panels.code-text;
-                accessible-role: text-input;
-                accessible-label: "Generated code";
-                accessible-read-only: true;
-            }
+            text: Panels.code-text;
         }
         if Panels.code-error != "": Rectangle {
             height: err-text.preferred-height + 16px;
@@ -4764,7 +4816,7 @@ component CodePanel inherits Rectangle {
             spacing: 4px;
             Text {
                 horizontal-stretch: 1;
-                text: "Generated · Read-only";
+                text: Panels.code-generated-label;
                 vertical-alignment: center;
                 overflow: elide;
                 font-size: 11px;
@@ -5185,14 +5237,14 @@ export component LeftPanel inherits Rectangle {
                             width: 30px;
                             text: "";
                             tip: Panels.lint-label;
-                            accessible-label: U4.lint-count > 0 ? Panels.lint-label + " (" + U4.lint-count + ")" : Panels.lint-label;
+                            accessible-label: DesignCheck.problems > 0 ? Panels.lint-label + " (" + DesignCheck.problems + ")" : Panels.lint-label;
                             active: Panels.properties-tab == "lint";
                             clicked => { Panels.choose-properties-tab("lint"); }
                             Image {
                                 width: 14px;
                                 height: 14px;
                                 source: @image-url("icons/list-checks.svg");
-                                colorize: Panels.properties-tab == "lint" ? Theme.surface : Theme.muted;
+                                colorize: DesignCheck.worst == "error" ? Theme.error : DesignCheck.worst == "warning" ? Theme.warning : Panels.properties-tab == "lint" ? Theme.surface : Theme.muted;
                                 accessible-role: none;
                             }
                         }
@@ -5215,120 +5267,6 @@ export component LeftPanel inherits Rectangle {
         }
     }
 }
-
-/// The font picker (`FontPicker`): a search field over the families the app can draw.
-export component FontPickerPopover inherits Rectangle {
-    // `FontPicker.vue`: the trigger's width, a search field over the families, the chosen one
-    // checked, each with where it comes from.
-    width: 224px;
-    height: 327px;
-    background: Theme.panel;
-    border-radius: 12px;
-    border-width: 1px;
-    border-color: Theme.border;
-    drop-shadow-color: Theme.floating-shadow-color;
-    drop-shadow-blur: Theme.floating-shadow-blur;
-    drop-shadow-offset-y: Theme.floating-shadow-y;
-    accessible-role: groupbox;
-    accessible-label: "Fonts";
-    clip: true;
-    TouchArea {}
-    search := TextInput {
-        x: 12px;
-        y: 1px;
-        width: parent.width - 24px;
-        height: 37px;
-        vertical-alignment: center;
-        single-line: true;
-        font-size: 14px;
-        letter-spacing: Theme.tracking;
-        color: Theme.surface;
-        text: Panels.fonts-query;
-        accessible-role: text-input;
-        accessible-label: "Search fonts";
-        init => { self.focus(); }
-        edited => { Panels.fonts-query-edited(self.text); }
-    }
-    if search.text == "": Text {
-        x: 12px;
-        y: 1px;
-        height: 37px;
-        text: "Search fonts...";
-        vertical-alignment: center;
-        font-size: 14px;
-        letter-spacing: Theme.tracking;
-        color: Theme.muted;
-        accessible-role: none;
-    }
-    Rectangle {
-        y: 38px;
-        height: 1px;
-        background: Theme.divider;
-    }
-    Flickable {
-        y: 39px;
-        height: parent.height - 40px;
-        content-height: Panels.fonts.length * 36px;
-        init => { self.content-y = -min(Panels.fonts-scroll, max(0px, self.content-height - self.height)); }
-        for font[i] in Panels.fonts: Rectangle {
-            x: 0px;
-            y: i * 36px;
-            width: parent.width;
-            height: 36px;
-            accessible-role: list-item;
-            accessible-label: font.family;
-            accessible-item-selected: font.selected;
-            accessible-action-default => { Panels.font-chosen(font.family); }
-            Rectangle {
-                y: 4px;
-                height: 28px;
-                border-radius: 6px;
-                background: font.selected || font-touch.has-hover ? Theme.hover : transparent;
-            }
-            if font.selected: Image {
-                x: 12px;
-                y: 12px;
-                width: 12px;
-                height: 12px;
-                source: @image-url("icons/check.svg");
-                colorize: Theme.accent;
-                accessible-role: none;
-            }
-            Text {
-                x: 32px;
-                width: parent.width - 32px - 92px;
-                height: 36px;
-                text: font.family;
-                vertical-alignment: center;
-                overflow: elide;
-                font-family: font.family;
-                font-size: 14px;
-                letter-spacing: Theme.tracking;
-                color: Theme.surface;
-                accessible-role: none;
-            }
-            tag := Rectangle {
-                x: parent.width - 12px - self.width;
-                y: (parent.height - 15px) / 2;
-                width: tag-text.preferred-width + 12px;
-                height: 15px;
-                border-radius: 4px;
-                background: Theme.panel-field;
-                tag-text := Text {
-                    text: font.source;
-                    font-size: 9px;
-                    letter-spacing: 0.5px;
-                    color: Theme.muted;
-                    accessible-role: none;
-                }
-            }
-            font-touch := TouchArea {
-                clicked => { Panels.font-chosen(font.family); }
-            }
-        }
-    }
-}
-
 
 /// The option list of a select field (`AppSelect`'s `SelectContent`, `position="item-aligned"`):
 /// one `h-7` row per option, the chosen one checked and laid over the field.
@@ -5371,9 +5309,18 @@ export component SelectMenuPopover inherits Rectangle {
                 colorize: Theme.accent;
                 accessible-role: none;
             }
-            Text {
+            if i < Panels.menu-icons.length: Image {
                 x: 24px;
-                width: parent.width - 32px;
+                y: 6px;
+                width: 16px;
+                height: 16px;
+                source: Panels.menu-icons[i];
+                colorize: Theme.muted;
+                accessible-role: none;
+            }
+            Text {
+                x: i < Panels.menu-icons.length ? 48px : 24px;
+                width: parent.width - self.x - 8px;
                 text: item;
                 vertical-alignment: center;
                 overflow: elide;

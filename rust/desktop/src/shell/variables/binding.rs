@@ -244,6 +244,16 @@ fn apply_binding(
     editor.refresh_variables(graph, &Scope::Subtrees(vec![node.clone()]))
 }
 
+/// Lets a field go from its variable, for an edit that sets its value (`updateEach`'s `detach`).
+pub(in crate::shell) fn unbind_field(
+    editor: &mut Editor,
+    graph: &mut Graph,
+    node_id: &JsString,
+    path: &str,
+) -> Result<(), String> {
+    change_binding(editor, graph, node_id, path, None)
+}
+
 /// Binds a path to a variable, or lets it go, as one undo step.
 fn change_binding(
     editor: &mut Editor,

@@ -1,0 +1,108 @@
+// The state of the design memory dialog (`memory.slint`). `src/shell/memory.rs` writes it.
+
+/// A value a group allows, or one the selection uses.
+export struct MemoryValueData {
+    value: string,
+    /// The label of the button that takes it away, or how often it is used.
+    note: string,
+    has-swatch: bool,
+    swatch: color,
+    checked: bool,
+}
+
+export struct MemoryGroupData {
+    id: string,
+    title: string,
+    enforcement: string,
+    from-system: bool,
+    system-count: string,
+    system: [MemoryValueData],
+    more: string,
+    values: [MemoryValueData],
+    unchecked: bool,
+}
+
+export struct MemoryDecisionData {
+    id: string,
+    text: string,
+    agent: bool,
+}
+
+export struct MemoryExampleData {
+    id: string,
+    name: string,
+    missing: bool,
+    page: string,
+    size: string,
+}
+
+/// The values of a group the selection uses.
+export struct MemoryLearnData {
+    id: string,
+    title: string,
+    values: [MemoryValueData],
+}
+
+export struct MemoryLabels {
+    heading: string,
+    close: string,
+    cancel: string,
+    rules: string,
+    decisions: string,
+    examples: string,
+    enforcement: string,
+    from-system: string,
+    not-checked: string,
+    add-value: string,
+    pick-color: string,
+    new-decision: string,
+    add-decision: string,
+    edit-decision: string,
+    remove-decision: string,
+    move-up: string,
+    move-down: string,
+    by-agent: string,
+    no-decisions: string,
+    no-decisions-detail: string,
+    no-examples: string,
+    no-examples-detail: string,
+    show-example: string,
+    remove-example: string,
+    learn-heading: string,
+    learn-hint: string,
+    nothing-to-learn: string,
+    add-checked: string,
+    delete: string,
+    pin: string,
+    unpin: string,
+}
+
+export global Memory {
+    in-out property <bool> open;
+    in-out property <bool> learning;
+    in-out property <string> tab: "rules";
+    in-out property <MemoryLabels> labels;
+    in-out property <[MemoryGroupData]> groups;
+    in-out property <[MemoryDecisionData]> decisions;
+    in-out property <[MemoryExampleData]> examples;
+    in-out property <[MemoryLearnData]> learned;
+    /// The decision being reworded.
+    in-out property <string> editing;
+    /// Where the colour button is, for the picker beside it.
+    in-out property <length> pick-x;
+
+    callback close();
+    callback delete();
+    callback set-from-system(string, bool);
+    callback add-value(string, string);
+    callback remove-value(string, string);
+    callback pick-color(length, length);
+    callback add-decision(string);
+    callback save-decision(string, string);
+    callback move-decision(int, int);
+    callback remove-decision(string);
+    callback show-example(string);
+    callback remove-example(string);
+    callback toggle-learned(string, string);
+    callback add-learned();
+}

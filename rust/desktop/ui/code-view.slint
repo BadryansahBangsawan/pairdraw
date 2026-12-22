@@ -1,0 +1,113 @@
+// The generated code of the Code panel, as CodeMirror draws it (`code-editor/CodeEditor.vue`,
+// `theme/code/editor.ts`): line numbers, the line last clicked, colours and wrapped lines.
+
+import { Theme } from "shell-theme.slint";
+import { Code, CodeRunData, CodeNumberData, CodeBandData } from "code-state.slint";
+export { Code, CodeRunData, CodeNumberData, CodeBandData }
+
+export component CodeView inherits Rectangle {
+    in property <string> text;
+    property <length> line-height: 19.8px;
+    property <length> char-width: probe.preferred-width / 20;
+    property <length> left: Code.gutter + 12.5px + 8px;
+    property <string> measure: "\{self.width / 1px} \{self.height / 1px} \{self.char-width / 1px}";
+    changed measure => { self.report(); }
+    function report() {
+        Code.measured(root.width - root.left - 12px, view.height, -view.content-y, root.char-width);
+    }
+    // The size is known only once the view is laid out.
+    first := Timer {
+        interval: 1ms;
+        running: true;
+        triggered => { first.running = false; root.report(); }
+    }
+    clip: true;
+    accessible-role: text-input;
+    accessible-label: Code.label;
+    accessible-value: root.text;
+    accessible-read-only: true;
+    probe := Text {
+        visible: false;
+        text: "00000000000000000000";
+        font-family: Theme.font-mono;
+        font-size: 12px;
+        accessible-role: none;
+    }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.modifiers.control && (event.text == "c" || event.text == "C")) { Code.copy(); return accept; }
+            if (event.modifiers.control && (event.text == "a" || event.text == "A")) { Code.select-all(); return accept; }
+            reject
+        }
+        view := Flickable {
+            mouse-drag-pan-enabled: false;
+            content-width: self.width;
+            content-height: max(self.height, Code.lines * root.line-height + 20px);
+            changed content-y => { root.report(); }
+            Rectangle {
+                x: 0px;
+                y: 10px + Code.active-line * root.line-height;
+                height: Code.active-lines * root.line-height;
+                background: Theme.hover.transparentize(0.55);
+            }
+            Rectangle {
+                x: 0px;
+                y: 10px + Code.active-line * root.line-height;
+                width: Code.gutter + 12.5px;
+                height: Code.active-lines * root.line-height;
+                background: Theme.hover;
+            }
+            for band in Code.bands: Rectangle {
+                x: root.left + band.column * root.char-width;
+                y: 10px + band.line * root.line-height;
+                width: band.columns * root.char-width;
+                height: root.line-height;
+                background: Theme.accent.with-alpha(0.22);
+            }
+            for number in Code.numbers: Text {
+                x: 0px;
+                y: 9px + number.line * root.line-height;
+                width: Code.gutter - 4px;
+                height: root.line-height;
+                text: number.number;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                font-family: Theme.font-mono;
+                font-size: 12px;
+                color: number.active ? Theme.surface : Theme.muted;
+                accessible-role: none;
+            }
+            for run in Code.runs: Text {
+                x: root.left + run.column * root.char-width;
+                y: 9px + run.line * root.line-height;
+                height: root.line-height;
+                text: run.text;
+                wrap: no-wrap;
+                vertical-alignment: center;
+                font-family: Theme.font-mono;
+                font-size: 12px;
+                font-italic: run.kind == 5;
+                color: run.kind == 1 ? Theme.code-keyword
+                    : run.kind == 2 ? Theme.code-tag
+                    : run.kind == 3 ? Theme.code-string
+                    : run.kind == 4 ? Theme.code-number
+                    : run.kind == 5 ? Theme.code-comment
+                    : run.kind == 6 ? Theme.muted
+                    : Theme.surface;
+                accessible-role: none;
+            }
+            touch := TouchArea {
+                mouse-cursor: MouseCursor.text;
+                function line-at(y: length) -> int { return floor((y - 10px) / root.line-height); }
+                function column-at(x: length) -> int { return round((x - root.left) / root.char-width); }
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                        keys.focus();
+                        Code.point(self.line-at(self.mouse-y), self.column-at(self.mouse-x), event.modifiers.shift);
+                    }
+                }
+                moved => { Code.point(self.line-at(self.mouse-y), self.column-at(self.mouse-x), true); }
+            }
+        }
+    }
+}

@@ -277,9 +277,8 @@ fn apply_scale(app: &mut App, state: &PanelState, factor: f64) -> Result<(), Str
 }
 
 fn fill_font_axes(panels: &Panels<'_>, app: &App, nodes: &[&SceneNode]) {
-    let text_nodes: Vec<&&SceneNode> = nodes
-        .iter()
-        .filter(|n| n.type_.value().is_some_and(|t| t.as_str() == "TEXT"))
+    let text_nodes: Vec<&SceneNode> = (nodes.iter())
+        .filter_map(|n| super::panels::typography_text(app.document.graph(), n))
         .collect();
     if text_nodes.is_empty() {
         sync_rows(panels.get_font_axes(), Vec::new(), |m| {
@@ -287,7 +286,7 @@ fn fill_font_axes(panels: &Panels<'_>, app: &App, nodes: &[&SceneNode]) {
         });
         return;
     }
-    let first = *text_nodes[0];
+    let first = text_nodes[0];
     let family = first
         .font_family
         .value()
@@ -344,10 +343,9 @@ fn fill_font_axes(panels: &Panels<'_>, app: &App, nodes: &[&SceneNode]) {
     sync_rows(panels.get_font_axes(), rows, |m| panels.set_font_axes(m));
 }
 
-fn fill_text_extras(panels: &Panels<'_>, nodes: &[&SceneNode]) {
-    let text_nodes: Vec<&&SceneNode> = nodes
-        .iter()
-        .filter(|n| n.type_.value().is_some_and(|t| t.as_str() == "TEXT"))
+fn fill_text_extras(panels: &Panels<'_>, app: &App, nodes: &[&SceneNode]) {
+    let text_nodes: Vec<&SceneNode> = (nodes.iter())
+        .filter_map(|n| super::panels::typography_text(app.document.graph(), n))
         .collect();
     if text_nodes.is_empty() {
         panels.set_line_height_auto(false);
@@ -374,7 +372,7 @@ fn fill_text_extras(panels: &Panels<'_>, nodes: &[&SceneNode]) {
         _ => -1,
     };
     panels.set_text_list_type(list_code);
-    let first = *text_nodes[0];
+    let first = text_nodes[0];
     let has_ff_bind = first
         .bound_variables
         .value()
@@ -464,13 +462,18 @@ pub(super) fn fill_dp2(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
         .collect();
 
     // Typography extras & variable font axes.
-    fill_text_extras(panels, &nodes);
+    fill_text_extras(panels, app, &nodes);
     fill_font_axes(panels, app, &nodes);
 }
 
 pub(super) type MenuSpec = (&'static str, Vec<(String, String)>, Option<String>);
 
-pub(super) fn open_dp2_menu(menu: &str, index: usize, nodes: &[SceneNode]) -> Option<MenuSpec> {
+pub(super) fn open_dp2_menu(
+    menu: &str,
+    index: usize,
+    app: &App,
+    nodes: &[SceneNode],
+) -> Option<MenuSpec> {
     match menu {
         "fill-blend" => {
             let cur = nodes
@@ -486,8 +489,7 @@ pub(super) fn open_dp2_menu(menu: &str, index: usize, nodes: &[SceneNode]) -> Op
             Some(("Blend mode", opts, cur))
         }
         "line-height-mode" => {
-            let is_auto = nodes
-                .iter()
+            let is_auto = (super::panels::selected_texts(app).iter())
                 .all(|n| n.line_height.value().and_then(|o| o.as_ref()).is_none());
             Some((
                 "Line height mode",
@@ -499,8 +501,7 @@ pub(super) fn open_dp2_menu(menu: &str, index: usize, nodes: &[SceneNode]) -> Op
             ))
         }
         "optical-size-mode" => {
-            let is_auto = nodes
-                .iter()
+            let is_auto = (super::panels::selected_texts(app).iter())
                 .all(|n| n.optical_size_from_font_size.value() != Some(&false));
             Some((
                 "Optical size mode",
@@ -560,7 +561,7 @@ pub(super) fn pick_dp2_menu(
             Ok(true)
         }
         "line-height-mode" => {
-            let ids = app.editor.state.selected_ids.clone();
+            let ids = super::panels::selected_text_ids(app);
             let App {
                 document, editor, ..
             } = app;
@@ -603,7 +604,7 @@ pub(super) fn pick_dp2_menu(
         }
         "optical-size-mode" => {
             let auto = value == "AUTO";
-            let ids = app.editor.state.selected_ids.clone();
+            let ids = super::panels::selected_text_ids(app);
             let App {
                 document, editor, ..
             } = app;
@@ -659,7 +660,7 @@ pub(super) fn run_dp2_action(
                 "2" => TextListType::Ordered,
                 _ => TextListType::None,
             };
-            let ids = app.editor.state.selected_ids.clone();
+            let ids = super::panels::selected_text_ids(app);
             let App {
                 document, editor, ..
             } = app;
@@ -728,7 +729,7 @@ pub(super) fn commit_dp2_field(
         let Some(val) = typed(text, "") else {
             return Ok(true);
         };
-        let ids = app.editor.state.selected_ids.clone();
+        let ids = super::panels::selected_text_ids(app);
         let App {
             document, editor, ..
         } = app;

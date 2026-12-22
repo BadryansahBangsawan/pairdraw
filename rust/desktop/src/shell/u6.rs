@@ -900,10 +900,9 @@ impl Shell {
     }
 
     pub fn set_code_source(&mut self, source: &str) {
-        self.u6.code_source = if source == "html-css" {
-            "html-css".to_owned()
-        } else {
-            "design-jsx".to_owned()
+        self.u6.code_source = match source {
+            "html-css" | "vue" | "react" => source.to_owned(),
+            _ => "design-jsx".to_owned(),
         };
         self.u6.code_copied = false;
         self.refresh_code_panel();
@@ -925,12 +924,12 @@ impl Shell {
         panels.set_properties_tab(self.u6.properties_tab.as_str().into());
         panels.set_code_source(self.u6.code_source.as_str().into());
         panels.set_code_source_label(
-            if self.u6.code_source == "html-css" {
-                "HTML + CSS"
-            } else {
-                "Design JSX"
-            }
-            .into(),
+            super::code::code_sources()
+                .into_iter()
+                .find(|(source, _)| *source == self.u6.code_source)
+                .map(|(_, label)| label)
+                .unwrap_or_default()
+                .into(),
         );
         panels.set_code_styling(self.u6.code_styling.as_str().into());
         panels.set_code_copied(self.u6.code_copied);
@@ -942,12 +941,15 @@ impl Shell {
                 if ids.is_empty() {
                     (false, String::new(), String::new())
                 } else {
-                    match generate_code_preview(
-                        app.document.graph(),
-                        ids,
-                        &self.u6.code_source,
-                        &self.u6.code_styling,
-                    ) {
+                    let graph = app.document.graph();
+                    let source = self.u6.code_source.as_str();
+                    let generated = if source == "design-jsx" {
+                        generate_code_preview(graph, ids)
+                    } else {
+                        let icons = self.code_icon_package();
+                        super::code::layer_code(graph, ids, source, &self.u6.code_styling, &icons)
+                    };
+                    match generated {
                         Ok(code) => (true, code, String::new()),
                         Err(err) => (true, String::new(), err),
                     }
@@ -958,6 +960,7 @@ impl Shell {
         panels.set_code_has_selection(has_selection);
         panels.set_code_text(generated.into());
         panels.set_code_error(error.into());
+        self.refresh_code_view();
     }
 
     pub fn copy_code_panel(&mut self) {

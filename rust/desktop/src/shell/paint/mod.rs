@@ -48,6 +48,8 @@ pub(super) enum Target {
     Icon,
     /// A variable's value; `PaintState::name` says which, in which mode.
     Variable,
+    /// A colour being picked for the design memory, which takes it as the picker closes.
+    Memory,
 }
 
 impl Target {
@@ -57,6 +59,9 @@ impl Target {
         }
         if text == "icon" {
             return Some(Target::Icon);
+        }
+        if text == super::memory::PICKER_TARGET {
+            return Some(Target::Memory);
         }
         if text.starts_with(VARIABLE) {
             return Some(Target::Variable);
@@ -85,7 +90,10 @@ impl Target {
 
     /// Whether a colour is an edit of the document as it is picked, with no preview to commit.
     fn is_saved(self) -> bool {
-        matches!(self, Target::Page | Target::Icon | Target::Variable)
+        matches!(
+            self,
+            Target::Page | Target::Icon | Target::Variable | Target::Memory
+        )
     }
 }
 
@@ -146,6 +154,8 @@ pub(super) struct PaintState {
     formats: HashMap<String, String>,
     format: String,
     sampling: bool,
+    /// The colour picked for the design memory so far.
+    loose: Option<Color>,
     /// Counts openings, so an image that arrives for an earlier one is dropped.
     opening: u64,
     image: image::ImageState,
@@ -199,16 +209,27 @@ struct Shown {
     color: Color,
 }
 
+/// The colour an `<input type="color">` without a value starts at.
+fn black() -> Color {
+    Color {
+        r: 0.0,
+        g: 0.0,
+        b: 0.0,
+        a: 1.0,
+    }
+}
+
 /// The colour of a target that holds one.
 fn plain_color(
     app: &App,
-    name: &str,
+    state: &PaintState,
     frozen: &[super::dp::SelColor],
     target: Target,
 ) -> Option<Color> {
     match target {
         Target::Icon => icon_color(app),
-        Target::Variable => variable_color(app, name),
+        Target::Variable => variable_color(app, &state.name),
+        Target::Memory => Some(state.loose.clone().unwrap_or_else(black)),
         _ => edit::plain_color(app, frozen, target),
     }
 }
@@ -223,7 +244,7 @@ fn read(
         return Some(Shown {
             category: Category::Solid,
             fill: None,
-            color: plain_color(app, &state.name, frozen, target)?,
+            color: plain_color(app, state, frozen, target)?,
         });
     };
     let fill = edit::shown_paint(app, fills, index)?;
@@ -309,6 +330,11 @@ impl Shell {
         self.end_paint_edit();
         self.close_photo_picker();
         self.drop_picker();
+        let picked = self.paint.borrow_mut().loose.take();
+        // As the input's `change`: a colour that is still the first one is not a pick.
+        if let Some(color) = picked.filter(|color| *color != black()) {
+            self.add_picked_memory_color(&color);
+        }
         self.after_panel_edit();
         self.focus_canvas();
     }
@@ -469,6 +495,10 @@ impl Shell {
             self.pick_icon_color(color);
             return;
         }
+        if target == Target::Memory {
+            self.paint.borrow_mut().loose = Some(color.clone());
+            return;
+        }
         let name = self.paint.borrow().name.clone();
         self.with_app(|app| {
             let _ = if target == Target::Variable {
@@ -499,8 +529,8 @@ impl Shell {
         };
         if pressed && first && (session || target.is_saved()) {
             let before = self.with_app(|app| {
-                let name = &self.paint.borrow().name;
-                plain_color(app, name, &self.panels_state().selection_colors, target)
+                let state = self.paint.borrow();
+                plain_color(app, &state, &self.panels_state().selection_colors, target)
             });
             if let Some(press) = self.paint.borrow_mut().press.as_mut() {
                 press.before = before.flatten();

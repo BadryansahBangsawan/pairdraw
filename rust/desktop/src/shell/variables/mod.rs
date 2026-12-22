@@ -13,6 +13,8 @@ mod menus;
 mod model;
 mod sync;
 
+pub(super) use binding::unbind_field;
+
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
@@ -25,7 +27,7 @@ use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, VecModel};
 
 pub use sync::TokenCssSession;
 
-use super::{Shell, ToastTone};
+use super::{Shell, ToastTone, locale};
 use crate::{App, MainWindow, U4, Vars, VarsBound, VarsLine, VarsPiece};
 
 fn js_str(text: &str) -> JsString {
@@ -39,10 +41,6 @@ fn s_of(units: &JsString) -> String {
 fn slint_color(color: &Color) -> slint::Color {
     let byte = |channel: f64| (channel.clamp(0.0, 1.0) * 255.0).round() as u8;
     slint::Color::from_argb_u8(byte(color.a), byte(color.r), byte(color.g), byte(color.b))
-}
-
-fn locale() -> String {
-    super::LOCALE.with(|current| current.borrow().clone())
 }
 
 /// A string of the `variables` namespace, or of another as `namespace.key`.
@@ -62,7 +60,7 @@ fn t_count(namespace: &str, key: &str, count: usize) -> String {
 }
 
 /// `prefix:` with eight hex digits, as `randomHex(8)` ids are written.
-fn random_id(prefix: &str) -> String {
+pub(super) fn random_id(prefix: &str) -> String {
     use std::hash::{BuildHasher as _, Hasher as _};
     let hash = std::collections::hash_map::RandomState::new()
         .build_hasher()

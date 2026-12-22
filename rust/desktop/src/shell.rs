@@ -27,15 +27,21 @@ use crate::{App, MainWindow, MenuModel, PaletteRow, Theme, ToastData};
 
 include!(concat!(env!("OUT_DIR"), "/menu-ui/menu_checked.rs"));
 
+mod boards;
 mod canvas;
+mod code;
 pub mod commands;
 mod components;
 pub mod context_menu;
+mod design_check;
 mod dp;
 mod dp2;
+mod exports;
+mod fonts;
 mod home;
 mod icons;
 mod layer_icons;
+mod memory;
 mod num;
 mod paint;
 mod panels;
@@ -47,6 +53,7 @@ mod settings;
 mod sh;
 mod side_layout;
 mod thumbnails;
+mod tools;
 mod tour;
 mod u4;
 mod u6;
@@ -81,10 +88,15 @@ pub fn set_locale(locale: &str) {
     LOCALE.with(|current| *current.borrow_mut() = locale.to_owned());
 }
 
+/// The language `text` reads.
+fn locale() -> String {
+    LOCALE.with(|current| current.borrow().clone())
+}
+
 /// `namespace.key` in the language in effect, else its English default (a `params()` message
 /// keeps its `{name}` slots).
 pub fn text(namespace: &str, key: &str) -> Option<String> {
-    let locale = LOCALE.with(|current| current.borrow().clone());
+    let locale = locale();
     if locale != "en"
         && let Some(translated) = ui_theme::messages::translation(&locale, namespace, key)
     {
@@ -290,6 +302,7 @@ pub fn apply_theme(window: &MainWindow, theme: ResolvedTheme, accent: &AccentPre
     global.set_error_bg(token("--color-error-bg"));
     global.set_error_border(token("--color-error-border"));
     global.set_success(token("--color-success"));
+    global.set_code_comment(token("--color-code-comment"));
     global.set_raised(token("--color-raised"));
     global.set_surface(token("--color-surface"));
     global.set_muted(token("--color-muted"));
@@ -317,6 +330,7 @@ pub fn apply_theme(window: &MainWindow, theme: ResolvedTheme, accent: &AccentPre
     global.set_warning(token("--color-warning"));
     global.set_warning_bg(token("--color-warning-bg"));
     global.set_warning_border(token("--color-warning-border"));
+    global.set_warning_action(token("--color-warning-action"));
     global.set_error_fill(token("--color-error-fill"));
     global.set_white(token("--color-white"));
     global.set_black(token("--color-black"));
@@ -1116,6 +1130,14 @@ pub struct Shell {
     context_menu: RefCell<context_menu::ContextMenuState>,
     /// The icon picker and the Icon section.
     pub(crate) icons: RefCell<icons::IconUiState>,
+    /// The font list, the banner of missing fonts and Replace fonts.
+    fonts: RefCell<fonts::FontsUiState>,
+    /// The shape picker of the board sections.
+    boards: RefCell<boards::BoardsUiState>,
+    memory: RefCell<memory::MemoryUiState>,
+    design_check: RefCell<design_check::DesignCheckUiState>,
+    /// The coloured code of the Code panel.
+    code: RefCell<code::CodeView>,
     /// The open tours, which follow the app's theme.
     tours: Vec<tour::Tour>,
     /// The design panel's Prototype section and play on the canvas (`shell/prototype.rs`).
@@ -2203,6 +2225,11 @@ pub(super) fn copy_to_clipboard(text: &str) -> bool {
 /// Sets the window's labels from the string catalog.
 fn apply_labels(window: &MainWindow) {
     icons::apply_labels(window);
+    fonts::apply_labels(window);
+    boards::apply_labels(window);
+    memory::apply_labels(window);
+    design_check::apply_labels(window);
+    code::apply_labels(window);
     let preview_shortcut = if cfg!(target_os = "macos") {
         "⌘⌥↩"
     } else {
@@ -2342,6 +2369,11 @@ pub fn install(
             ui5: RefCell::default(),
             context_menu: RefCell::default(),
             icons: RefCell::default(),
+            fonts: RefCell::default(),
+            boards: RefCell::default(),
+            memory: RefCell::default(),
+            design_check: RefCell::default(),
+            code: RefCell::default(),
             tours: Vec::new(),
             prototype: prototype::PrototypeUi::default(),
             components: RefCell::default(),
@@ -2385,6 +2417,11 @@ pub fn install(
     icons::install(window, &shell);
     prototype::install(window, &shell);
     components::install(window, &shell);
+    fonts::install(window, &shell);
+    boards::install(window, &shell);
+    memory::install(window, &shell);
+    design_check::install(window, &shell);
+    code::install(window, &shell);
     let weak = Rc::downgrade(&shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
         if let Some(shell) = weak.upgrade() {

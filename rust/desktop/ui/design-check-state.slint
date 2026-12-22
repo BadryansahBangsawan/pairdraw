@@ -1,0 +1,99 @@
+// The state of the design check panel (`design-check.slint`). `src/shell/design_check.rs` writes it.
+
+export struct CheckIssueData {
+    id: string,
+    icon: image,
+    name: string,
+    missing: bool,
+    selected: bool,
+    hidden: bool,
+    page: string,
+    detail: string,
+    /// "color", "contrast" or nothing.
+    swatch: string,
+    paint: color,
+    ink: color,
+    fix: string,
+    /// What the fix does: "bind-variable", "convert-to-frame", "delete" or another kind.
+    fix-kind: string,
+    allow: string,
+}
+
+export struct CheckGroupData {
+    rule: string,
+    title: string,
+    help: string,
+    severity: string,
+    count: int,
+    open: bool,
+    /// The button that fixes every issue, when there is more than one to fix.
+    fix-all: string,
+    more: string,
+    issues: [CheckIssueData],
+}
+
+export struct CheckFilterData {
+    severity: string,
+    count: int,
+    label: string,
+    tip: string,
+    on: bool,
+}
+
+export struct CheckMenuItemData {
+    id: string,
+    text: string,
+    checked: bool,
+    separated: bool,
+}
+
+export struct CheckLabels {
+    scope: string,
+    page: string,
+    selection: string,
+    document: string,
+    filters: string,
+    rules: string,
+    rule-actions: string,
+    hidden: string,
+    missing: string,
+    clear: string,
+}
+
+export global DesignCheck {
+    in-out property <CheckLabels> labels;
+    in-out property <string> scope: "page";
+    in-out property <[CheckFilterData]> filters;
+    in-out property <[CheckGroupData]> groups;
+    /// "no-selection", "filtered", "clean" or nothing.
+    in-out property <string> empty;
+    in-out property <string> empty-label;
+    in-out property <string> empty-detail;
+    /// The worst severity on the page: the colour of the tab's icon.
+    in-out property <string> worst;
+    /// The errors and warnings the tab's name counts.
+    in-out property <int> problems;
+
+    /// The open menu: "rules", or the rule whose actions it lists.
+    in-out property <string> menu;
+    in-out property <string> menu-title;
+    in-out property <[CheckMenuItemData]> menu-items;
+    in-out property <length> menu-right;
+    in-out property <length> menu-y;
+
+    callback set-scope(string);
+    callback toggle-filter(string);
+    callback clear-filters();
+    callback toggle-group(string);
+    callback show-more(string);
+    callback hover(string);
+    callback leave(string);
+    callback open-issue(string);
+    callback fix-issue(string);
+    callback fix-all(string);
+    callback allow-issue(string);
+    /// The menu under a button: its right edge and its bottom.
+    callback open-menu(string, length, length);
+    callback pick(string);
+    callback close-menu();
+}

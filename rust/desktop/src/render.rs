@@ -96,7 +96,10 @@ impl CanvasRender {
             .node(page_id)
             .and_then(|page| page.child_ids.value().cloned())
             .unwrap_or_default();
-        self.state.resolve_fonts(graph, &roots)
+        self.state.resolve_fonts(graph, &roots)?;
+        // What did not load by now is not coming: its text draws in the substitute.
+        self.state.export_fonts_settled = true;
+        Ok(())
     }
 
     /// `renderFromEditorState`'s canvas half: clear the page colour, apply the viewport matrix

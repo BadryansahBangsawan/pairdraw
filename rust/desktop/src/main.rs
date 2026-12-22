@@ -14,6 +14,8 @@ mod proto_shots;
 mod u12_shots;
 mod u14_scene;
 mod u14_shots;
+mod u17_scene;
+mod u17_shots;
 mod ui5_shots;
 mod variables_shots;
 mod win_shots;
@@ -868,6 +870,16 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
             pairdraw_desktop::install_system_fonts();
             dp_shot_state(&shell, &dp[3..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
+        u17 if u17.starts_with("u17-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            u17_shots::show(&shell, &u17[4..])?;
             let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
             std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
             println!("shot {state} -> {out}");

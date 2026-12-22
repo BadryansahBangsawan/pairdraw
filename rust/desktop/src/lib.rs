@@ -121,6 +121,8 @@ pub struct App {
     /// Whether canvas annotations are shown (`store.state.showAnnotations`).
     pub show_annotations: bool,
     /// `state.guides.selected`.
+    /// The layer of the design issue being pointed at.
+    pub issue_highlight: Option<pairdraw_renderer::overlays::state::DesignIssueHighlight>,
     pub selected_guide: Option<pairdraw_renderer::overlays::state::GuideSelection>,
     /// The pointer's last place on the canvas (`cursorCanvasX`, `cursorCanvasY`).
     pub canvas_cursor: Option<(f64, f64)>,
@@ -231,7 +233,49 @@ pub fn install_system_fonts() {
     if let Ok(host) = core_font_host::process_host() {
         host.borrow_mut()
             .set_local_font_source(Some(Box::new(SystemFonts(None))));
+        SYSTEM_FONTS.store(true, std::sync::atomic::Ordering::Relaxed);
     }
+}
+
+/// Whether the installed fonts are offered.
+static SYSTEM_FONTS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// A face of an installed family: its weight, whether it is slanted, and its name.
+pub(crate) type SystemFace = (f64, bool, String);
+
+/// The faces an installed family has at its normal width, as the platform names them; `None` for
+/// a family that is not installed.
+pub(crate) fn system_family_faces(family: &str) -> Option<Vec<SystemFace>> {
+    thread_local! {
+        static KNOWN: std::cell::RefCell<std::collections::HashMap<String, Option<Vec<SystemFace>>>> =
+            std::cell::RefCell::default();
+    }
+    if !SYSTEM_FONTS.load(std::sync::atomic::Ordering::Relaxed) || family.starts_with('.') {
+        return None;
+    }
+    KNOWN.with(|known| {
+        known
+            .borrow_mut()
+            .entry(family.to_owned())
+            .or_insert_with(|| {
+                let mut styles = skia_safe::FontMgr::new().match_family(family);
+                let mut faces: Vec<SystemFace> = Vec::new();
+                for index in 0..styles.count() {
+                    let (style, name) = styles.style(index);
+                    let weight = f64::from(*style.weight());
+                    let italic = style.slant() != skia_safe::font_style::Slant::Upright;
+                    let name = name.unwrap_or_default();
+                    if !faces
+                        .iter()
+                        .any(|(w, i, n)| (*w, *i) == (weight, italic) && *n == name)
+                    {
+                        faces.push((weight, italic, name));
+                    }
+                }
+                (!faces.is_empty()).then_some(faces)
+            })
+            .clone()
+    })
 }
 
 /// The modifier keys of a Slint pointer event (`control` is ⌘ on macOS, `meta` is ⌃).
@@ -372,6 +416,7 @@ impl App {
             show_rulers: false,
             show_pixel_grid: true,
             show_annotations: false,
+            issue_highlight: None,
             selected_guide: None,
             canvas_cursor: None,
             show_layout_grids: true,
@@ -688,6 +733,7 @@ impl App {
             hovered_node_id: self.input.hovered.clone(),
             show_pixel_grid: Some(self.show_pixel_grid),
             show_annotations: self.show_annotations,
+            design_issue_highlight: self.issue_highlight.clone(),
             guides: self.selected_guide.as_ref().map(|selected| {
                 pairdraw_renderer::overlays::state::GuideOverlayState {
                     selected: Some(selected.clone()),

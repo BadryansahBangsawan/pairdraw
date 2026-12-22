@@ -1,0 +1,103 @@
+// The state of the font controls (`fonts.slint`): the OpenType switches and the missing-font mark
+// of Typography, the font list, the banner of missing fonts and Replace fonts.
+// `src/shell/fonts.rs` writes it.
+
+/// One OpenType feature (`TypographySection.vue`): 0 off, 1 on, 2 when the texts differ.
+export struct FontFeatureData {
+    tag: string,
+    label: string,
+    state: int,
+}
+
+/// A family of the font list, placed by the shell: only the rows in view are drawn.
+export struct FontRowData {
+    family: string,
+    source: string,
+    selected: bool,
+    index: int,
+}
+
+/// A missing face in the banner's list.
+export struct FontIssueData {
+    name: string,
+    substitute: string,
+    note: string,
+    layers: string,
+}
+
+/// A font of the document in Replace fonts.
+export struct FontReplaceRowData {
+    name: string,
+    missing: bool,
+    layers: string,
+    chosen: bool,
+    family: string,
+    style: string,
+}
+
+export global Fonts {
+    // Typography.
+    in-out property <[FontFeatureData]> common;
+    in-out property <[FontFeatureData]> own;
+    in-out property <bool> own-open: false;
+    in-out property <string> more-label;
+    in-out property <string> missing-label;
+    callback set-feature(string, bool);
+
+    // The font list (`FontPicker.vue`).
+    in-out property <bool> open: false;
+    in-out property <length> x;
+    /// The top of the field it opens from.
+    in-out property <length> anchor-y;
+    in-out property <string> query;
+    in-out property <string> search-label;
+    in-out property <string> empty-label;
+    in-out property <string> empty-hint;
+    in-out property <[FontRowData]> rows;
+    in-out property <int> total;
+    in-out property <int> highlighted: -1;
+    /// The list's `content-y`, so above it is negative.
+    in-out property <length> scroll;
+    in-out property <string> replace-label;
+    callback query-edited(string);
+    callback scrolled();
+    callback hover(int);
+    /// Up and Down go a row, Home and End to the ends (`-9999`, `9999`).
+    callback move(int);
+    callback pick(string);
+    callback pick-highlighted();
+    callback close();
+
+    // `FontStatusBanner.vue`.
+    in-out property <string> issues-label;
+    in-out property <[FontIssueData]> issues;
+    in-out property <bool> issues-open: false;
+    in-out property <string> select-label;
+    in-out property <string> retry-label;
+    in-out property <bool> retrying: false;
+    in-out property <string> expand-label;
+    in-out property <string> collapse-label;
+    in-out property <string> no-substitute-label;
+    /// A web provider answered with a family's faces.
+    callback answers-ready();
+    callback select-affected();
+    callback retry();
+
+    // `ReplaceFontsDialog.vue`.
+    in-out property <bool> replacing: false;
+    in-out property <[FontReplaceRowData]> replace-rows;
+    in-out property <bool> needs-choice: false;
+    in-out property <string> replace-description;
+    in-out property <string> missing-tag;
+    in-out property <string> replace-with-label;
+    in-out property <string> style-label;
+    in-out property <string> nothing-label;
+    in-out property <string> choose-label;
+    in-out property <string> apply-label;
+    in-out property <string> cancel-label;
+    callback open-replace();
+    callback close-replace();
+    callback toggle-row(int);
+    callback open-row-fonts(int, length, length);
+    callback apply();
+}
